@@ -6,7 +6,7 @@ import argparse
 import os
 from pathlib import Path
 
-from pinecone import RateLimitError
+from pinecone import PineconeError, RateLimitError
 
 from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
@@ -42,8 +42,12 @@ def _run_ingest(args: argparse.Namespace, settings: Settings) -> None:
         raise SystemExit(str(exc)) from exc
     except RateLimitError as exc:
         raise SystemExit(
-            "Pinecone rate limit or monthly quota hit. Nothing more was written this run. "
+            "Pinecone rate limit or monthly quota hit while reading the index. Nothing was written this run. "
             f"Check usage in the Pinecone console and retry later. ({exc})"
+        ) from exc
+    except PineconeError as exc:
+        raise SystemExit(
+            f"Pinecone call failed while reading the index. Nothing was written this run. Retry later. ({exc})"
         ) from exc
     print(format_report(report))
 
@@ -56,12 +60,16 @@ def format_report(report: IngestReport) -> str:
         f"estimated embed tokens per model: {report.estimated_embed_tokens:,} "
         f"(monthly budget {report.monthly_embed_token_budget:,})",
     ]
+    if report.dry_run:
+        lines.append("upper bound: every chunk. A real run estimates only added and updated chunks.")
     if report.over_budget:
         lines.append("over budget: a real run needs --confirm-quota (the owner decides)")
     if not report.dry_run:
-        lines.append(f"added: {report.added}")
-    lines.append(
-        f"updated: {report.updated} unchanged: {report.unchanged} deleted: {report.deleted} "
-        f"failed: {report.failed} {report.failed_ids}"
-    )
+        lines.append(
+            f"added: {report.added} updated: {report.updated} unchanged: {report.unchanged} "
+            f"deleted: {report.deleted} failed: {report.failed} {report.failed_ids}"
+        )
+        if report.failed:
+            lines.append(f"first failure: {report.first_failure_reason}")
+            lines.append("re-run ragbot ingest to retry the failed items")
     return "\n".join(lines)

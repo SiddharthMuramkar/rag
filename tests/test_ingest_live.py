@@ -15,7 +15,7 @@ from dotenv import dotenv_values
 from pinecone import NotFoundError, Pinecone
 
 from ragbot.config import ENV_FILE, Settings
-from ragbot.ingest import IngestOptions, ingest
+from ragbot.ingest import IngestOptions, build_schema, ingest
 from tests.conftest import slide_record, transcript_record
 
 FIELDS = ["text", "source_kind", "module", "source", "content_hash", "doc_type", "courses"]
@@ -120,3 +120,84 @@ def _wait_until(predicate, description: str) -> None:
         if time.monotonic() > deadline:
             pytest.fail(f"{description} not visible after {POLL_TIMEOUT_SECONDS}s")
         time.sleep(POLL_SECONDS)
+
+
+@pytest.mark.live
+def test_scratch_index_reingest_zero_writes_then_updates_then_deletes(make_corpus):
+    """One scratch index, at most three records, deleted in `finally`.
+
+    Phase a: pre-created index with no namespace yet; first run adds three; a second
+    run on the same corpus must write nothing. Phase b: edit one record; only it is
+    updated. Phase c: remove one record; it is deleted. Prints the observed
+    visibility lag of fetch and list after writes (run with -s to see it).
+    """
+    settings = live_settings()
+    if not settings.pinecone_api_key or not settings.lithosai_api_key:
+        pytest.skip("live test needs PINECONE_API_KEY and LITHOSAI_API_KEY")
+
+    index_name = f"ragbot-test-t4-{secrets.token_hex(4)}"
+    scratch = replace(settings, index_name=index_name)
+    client = Pinecone(api_key=scratch.pinecone_api_key)
+    slide_a = slide_record(1, text="Sampling bias, timing bias and survivor bias distort tests.")
+    slide_b = slide_record(2, text="Interest coverage ratio drives the default spread.")
+    transcript = transcript_record(1, text="Damodaran explains why valuation and corporate finance differ.")
+    ids = [slide_a["id"], slide_b["id"], transcript["id"]]
+    try:
+        client.indexes.create(
+            name=index_name,
+            schema=build_schema(),
+            deployment={"deployment_type": "managed", "cloud": scratch.cloud, "region": scratch.region},
+        )
+        index = client.index(name=index_name)
+
+        # Phase a: first run on an index with no namespace yet, then a no-op re-run.
+        root = make_corpus(slides=[slide_a, slide_b], transcripts=[transcript])
+        first = ingest(root, IngestOptions(settings=scratch))
+        assert (first.added, first.updated, first.unchanged, first.deleted, first.failed) == (3, 0, 0, 0, 0)
+        started = time.monotonic()
+        _wait_for_documents(index, ids)
+        print(f"\nfetch visible {time.monotonic() - started:.1f}s after first run returned")
+        prefixed = {entry.id for entry in index.documents.list(namespace="course", prefix="transcripts/")}
+        assert prefixed == {transcript["id"]}, "list with prefix must match only IDs under that prefix"
+
+        second = ingest(root, IngestOptions(settings=scratch))
+        assert (second.added, second.updated, second.unchanged, second.deleted, second.failed) == (0, 0, 3, 0, 0)
+        assert second.failed_ids == []
+
+        # Phase b: edit one record. Only that record is rewritten.
+        edited = slide_record(2, text="Interest coverage ratio drives the default spread. Revised.")
+        root = make_corpus(slides=[slide_a, edited], transcripts=[transcript])
+        third = ingest(root, IngestOptions(settings=scratch))
+        assert (third.added, third.updated, third.unchanged, third.deleted, third.failed) == (0, 1, 2, 0, 0)
+        assert third.failed_ids == []
+        started = time.monotonic()
+        _wait_until(
+            lambda: _stored_hash(index, edited["id"]) == _sha(edited["text"]),
+            f"edited hash for {edited['id']}",
+        )
+        print(f"\nedited hash visible {time.monotonic() - started:.1f}s after update run returned")
+
+        # Phase c: remove slide_a. Its record is deleted; the other two stay.
+        root = make_corpus(slides=[edited], transcripts=[transcript])
+        fourth = ingest(root, IngestOptions(settings=scratch))
+        assert (fourth.added, fourth.updated, fourth.unchanged, fourth.deleted, fourth.failed) == (0, 0, 2, 1, 0)
+        _wait_until(lambda: slide_a["id"] not in _listed_ids(index), f"{slide_a['id']} removed from list")
+        _wait_until(lambda: _stored_hash(index, slide_a["id"]) is None, f"{slide_a['id']} absent from fetch")
+    finally:
+        try:
+            client.indexes.delete(index_name)
+        except NotFoundError:
+            pass
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _stored_hash(index, doc_id: str):
+    found = index.documents.fetch(namespace="course", ids=[doc_id], include_fields=["content_hash"]).documents
+    return found[doc_id].get("content_hash") if doc_id in found else None
+
+
+def _listed_ids(index) -> set[str]:
+    return {entry.id for entry in index.documents.list(namespace="course")}

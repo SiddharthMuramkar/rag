@@ -6,8 +6,10 @@ tests never touch the network.
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from pinecone import ApiError, Document
 
 
 def slide_record(i: int, text: str | None = None) -> dict:
@@ -67,6 +69,9 @@ def make_corpus(tmp_path):
     return _make
 
 
+MAX_IDS_PER_REQUEST = 1000  # fetch and delete by ID cap on the real API
+
+
 class FakeIndexes:
     def __init__(self, existing: bool, owner: "FakePinecone"):
         self._owner = owner
@@ -82,14 +87,64 @@ class FakeIndexes:
 
 
 class FakeDocuments:
+    """In-memory document store. Shared by every client the fixture hands out."""
+
     def __init__(self, owner: "FakePinecone"):
         self._owner = owner
 
+    def _space(self, namespace):
+        return self._owner.store.setdefault(namespace, {})
+
     def upsert(self, *, namespace, documents, timeout=None):
-        if self._owner.upsert_errors:
-            raise self._owner.upsert_errors.pop(0)
-        self._owner.upserts.append((namespace, list(documents)))
+        owner = self._owner
+        if owner.upsert_errors:
+            raise owner.upsert_errors.pop(0)
+        rejected = [doc["_id"] for doc in documents if doc["_id"] in owner.reject_ids]
+        if rejected:
+            raise ApiError(f"document {rejected[0]} rejected", 400)
+        owner.upserts.append((namespace, list(documents)))
+        space = self._space(namespace)
+        for doc in documents:
+            space[doc["_id"]] = dict(doc)
         return {"upserted_count": len(documents)}
+
+    def fetch(self, *, namespace, ids=None, filter=None, include_fields=None, pagination_token=None, limit=None, timeout=None):
+        owner = self._owner
+        if owner.read_errors:
+            raise owner.read_errors.pop(0)
+        ids = list(ids or [])
+        if len(ids) > MAX_IDS_PER_REQUEST:
+            raise ValueError(f"fetch takes at most {MAX_IDS_PER_REQUEST} ids, got {len(ids)}")
+        owner.fetches.append((namespace, ids))
+        space = self._space(namespace)
+        wanted = None if include_fields is None else set(include_fields) | {"_id"}
+        found = {}
+        for doc_id in ids:
+            if doc_id in space:
+                data = {k: v for k, v in space[doc_id].items() if wanted is None or k in wanted}
+                found[doc_id] = Document(data)
+        return SimpleNamespace(documents=found, namespace=namespace, usage=None, pagination=None)
+
+    def list(self, *, namespace, prefix=None, limit=None, pagination_token=None, timeout=None):
+        owner = self._owner
+        if owner.read_errors:
+            raise owner.read_errors.pop(0)
+        owner.lists.append((namespace, prefix))
+        ids = sorted(doc_id for doc_id in self._space(namespace) if prefix is None or doc_id.startswith(prefix))
+        return [SimpleNamespace(id=doc_id) for doc_id in ids]
+
+    def delete(self, *, namespace, ids=None, filter=None, delete_all=False, timeout=None):
+        owner = self._owner
+        if owner.delete_errors:
+            raise owner.delete_errors.pop(0)
+        ids = list(ids or [])
+        if len(ids) > MAX_IDS_PER_REQUEST:
+            raise ValueError(f"delete takes at most {MAX_IDS_PER_REQUEST} ids, got {len(ids)}")
+        owner.deletes.append((namespace, ids))
+        space = self._space(namespace)
+        for doc_id in ids:
+            space.pop(doc_id, None)
+        return SimpleNamespace(matched_records=None, response_info=None)
 
 
 class FakeIndex:
@@ -98,30 +153,63 @@ class FakeIndex:
 
 
 class FakePinecone:
-    """Stands in for pinecone.Pinecone. Records every call for assertions."""
+    """Stands in for pinecone.Pinecone. Records every call for assertions.
 
-    def __init__(self, api_key=None, *, index_exists=True, upsert_errors=None):
+    One instance is the whole fake backend: the fixture returns the same object
+    to every ``Pinecone(...)`` call, so a second ``ingest()`` sees the first
+    run's writes, as the real service would.
+    """
+
+    def __init__(
+        self,
+        api_key=None,
+        *,
+        index_exists=True,
+        upsert_errors=None,
+        read_errors=None,
+        delete_errors=None,
+        reject_ids=(),
+    ):
         self.api_key = api_key
         self.created: list[dict] = []
         self.upserts: list[tuple[str, list[dict]]] = []
+        self.deletes: list[tuple[str, list[str]]] = []
+        self.fetches: list[tuple[str, list[str]]] = []
+        self.lists: list[tuple[str, str | None]] = []
+        self.store: dict[str, dict[str, dict]] = {}
         self.upsert_errors = list(upsert_errors or [])
+        self.read_errors = list(read_errors or [])
+        self.delete_errors = list(delete_errors or [])
+        self.reject_ids = set(reject_ids)  # upserts containing these ids fail with a 400
         self.indexes = FakeIndexes(index_exists, self)
         self._index = FakeIndex(self)
 
     def index(self, name="", **_):
         return self._index
 
+    def stored_ids(self, namespace="course") -> set[str]:
+        return set(self.store.get(namespace, {}))
+
+
+NO_SLEEP = lambda _seconds: None  # noqa: E731
+
 
 @pytest.fixture
 def fake_pinecone(monkeypatch):
-    """Patch ragbot.ingest.Pinecone with a FakePinecone factory and return the instances."""
+    """Patch ragbot.ingest.Pinecone with one shared fake backend and return the constructions.
+
+    The returned list gets one entry per ``Pinecone(...)`` call, all pointing at
+    the same backend, so ``clients[0]`` is the backend and ``len(clients)``
+    counts client constructions.
+    """
     instances: list[FakePinecone] = []
 
-    def configure(index_exists=True, upsert_errors=None):
+    def configure(index_exists=True, **backend_options):
+        backend = FakePinecone(index_exists=index_exists, **backend_options)
+
         def factory(api_key=None, **kwargs):
-            client = FakePinecone(api_key, index_exists=index_exists, upsert_errors=upsert_errors)
-            instances.append(client)
-            return client
+            instances.append(backend)
+            return backend
 
         monkeypatch.setattr("ragbot.ingest.Pinecone", factory)
         return instances
