@@ -11,12 +11,45 @@ Decisions recorded here:
 - Metadata is flat. Every prepared field is kept except ``id`` and ``text``.
   The one list field, transcript ``courses`` (284 rows), is stored as a
   comma-joined string. ``None`` values are dropped. ``content_hash`` is the
-  sha256 of ``text``.
+  sha256 of ``text`` only, so a metadata-only edit does not update a Chunk.
 - Duplicate text under different IDs is kept. Every Chunk is indexed.
 - Corpus files are only read, never written.
-- The quota guard counts one run's estimated embed tokens (chars/4) against the
-  monthly budget, per model. Both models embed each Chunk, so one estimate covers
-  both. It does not know tokens already spent earlier in the month.
+
+Re-ingest is a diff against the index:
+
+- Added: a Chunk whose ID has no stored record. Updated: the stored
+  ``content_hash`` differs. Unchanged: equal. Stored hashes are read by ID with
+  ``fetch``, not with metadata filters (filtered queries lag writes by about a
+  minute). Only added and updated Chunks are written.
+- Deleted: any stored ID that is not in the current corpus. That covers a
+  removed Source and a Chunk position that a shrunk Source no longer has.
+  Stored IDs come from a full ``list`` walk of the namespace, not a prefix
+  walk: a removed Source's module can be absent from the corpus, so its prefix
+  is unknown. A list call costs 1 read unit per call, so the walk is cheap.
+- Failures are per item. A write batch that still fails after transient-error
+  retries (429, 5xx, timeouts, connection errors) is recorded under
+  ``failed_ids`` and the run continues; it does not raise. Delete batches work
+  the same way. A failed item keeps its old state in the index (absent for an
+  add, stale for an update or delete), so the next run classifies it again and
+  retries it. Read failures (fetch, list) raise before any write: the run cannot
+  classify safely without them.
+- Upserts and deletes apply asynchronously. Observed live: an inserted record was
+  visible to fetch on the first read (about 1s after the run); an edited record's
+  new hash took about 6s to appear. A run started within seconds of another run's
+  update can therefore see the old hash and rewrite that Chunk once more. That is
+  an extra write, not a wrong index. The owner's runs are minutes apart, so this
+  is accepted. The live test waits for visibility before its next run.
+
+Quota guard:
+
+- Estimates embed tokens as characters divided by 4, summed over the Chunks this
+  run will write (added plus updated), after the diff. Both models embed each
+  Chunk, so one estimate covers both. The budget is per model per month.
+- Known gap: embed tokens spent by earlier runs in the same month are not counted.
+  The guard sees one run, not the month.
+- A dry run makes no network call, so it cannot diff. Its estimate is an upper
+  bound: every Chunk in the corpus.
+- A refused run writes nothing. The index is not created until the guard passes.
 """
 
 from __future__ import annotations
@@ -25,25 +58,39 @@ import hashlib
 import json
 import time
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
-from pinecone import Pinecone, RateLimitError, SchemaBuilder
+from pinecone import (
+    Pinecone,
+    PineconeConnectionError,
+    PineconeError,
+    PineconeTimeoutError,
+    RateLimitError,
+    SchemaBuilder,
+    ServiceError,
+)
 
 from ragbot.config import Settings, require_keys
 
 CORPUS_FILES = ("prepared/chunks.jsonl", "prepared/transcripts/chunks.jsonl")
 SOURCE_KIND_TO_GLOSSARY = {"slides": "slide", "transcript": "transcript"}
 UPSERT_BATCH_SIZE = 96  # documents per request when the schema has embed fields
-MAX_UPSERT_RETRIES = 6
+FETCH_BATCH_SIZE = 1000  # ids per fetch request (API cap)
+DELETE_BATCH_SIZE = 1000  # ids per delete request (API cap)
+MAX_RETRIES = 6
 MAX_BACKOFF_SECONDS = 60
+TRANSIENT_ERRORS = (RateLimitError, ServiceError, PineconeTimeoutError, PineconeConnectionError)
 DENSE_MODEL = "llama-text-embed-v2"
 DENSE_DIMENSION = 1024
 SPARSE_MODEL = "pinecone-sparse-english-v0"
 SPARSE_MAX_TOKENS = 2048
 MAX_ID_LENGTH = 512
+
+T = TypeVar("T")
 
 
 class QuotaRefusedError(RuntimeError):
@@ -71,22 +118,42 @@ class IngestOptions:
 
 @dataclass
 class IngestReport:
+    """Counts for one run. ``failed`` counts failed upserts and failed deletes.
+
+    ``added`` and ``updated`` count Chunks that were written. ``failed_ids`` lists
+    every item that was not written or deleted, by ID.
+    """
+
     dry_run: bool
     total_chunks: int
     chunks_by_source_kind: dict[str, int]
-    estimated_embed_tokens: int
+    estimated_embed_tokens: int  # tokens for this run's writes; dry run: upper bound
     monthly_embed_token_budget: int
     added: int = 0
-    # Placeholders filled in by the change-detection ticket (#4).
     updated: int = 0
     unchanged: int = 0
     deleted: int = 0
     failed: int = 0
     failed_ids: list[str] = field(default_factory=list)
+    first_failure_reason: str | None = None
 
     @property
     def over_budget(self) -> bool:
         return self.estimated_embed_tokens > self.monthly_embed_token_budget
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What a run will do, decided from the corpus and the index's current state."""
+
+    added: list[Chunk]
+    updated: list[Chunk]
+    unchanged: list[Chunk]
+    stale_ids: list[str]
+
+    @property
+    def pending(self) -> list[Chunk]:
+        return self.added + self.updated
 
 
 def to_chunk(record: Mapping[str, Any]) -> Chunk:
@@ -131,13 +198,38 @@ def load_corpus(corpus_root: Path) -> list[Chunk]:
     return chunks
 
 
-def estimate_embed_tokens(chunks: list[Chunk]) -> int:
-    """Heuristic: characters divided by 4, summed over every Chunk. Per model."""
+def estimate_embed_tokens(chunks: Sequence[Chunk]) -> int:
+    """Heuristic: characters divided by 4, summed over the given Chunks. Per model."""
     return sum(len(chunk.text) // 4 for chunk in chunks)
 
 
 def count_by_source_kind(chunks: list[Chunk]) -> dict[str, int]:
     return dict(Counter(chunk.metadata["source_kind"] for chunk in chunks))
+
+
+def plan_writes(
+    chunks: Sequence[Chunk],
+    stored_hashes: Mapping[str, str | None],
+    stored_ids: Collection[str],
+) -> Plan:
+    """Classify each Chunk against the index. Pure: no network.
+
+    ``stored_hashes`` maps the stored IDs among the corpus's IDs to their stored
+    ``content_hash``. ``stored_ids`` is every ID in the namespace.
+    """
+    added: list[Chunk] = []
+    updated: list[Chunk] = []
+    unchanged: list[Chunk] = []
+    for chunk in chunks:
+        if chunk.id not in stored_hashes:
+            added.append(chunk)
+        elif stored_hashes[chunk.id] != chunk.metadata["content_hash"]:
+            updated.append(chunk)
+        else:
+            unchanged.append(chunk)
+    current = {chunk.id for chunk in chunks}
+    stale = sorted(doc_id for doc_id in stored_ids if doc_id not in current)
+    return Plan(added=added, updated=updated, unchanged=unchanged, stale_ids=stale)
 
 
 def build_schema() -> dict[str, Any]:
@@ -163,45 +255,71 @@ def build_schema() -> dict[str, Any]:
 
 
 def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
-    """Index every prepared Chunk. Returns the run report.
+    """Bring the index in line with the corpus. Returns the run report.
 
-    Order: key check, corpus read, quota guard, then client and index setup.
-    A dry run stops after the corpus read and never builds a client.
+    Order: key check, corpus read, then (unless a dry run) the index diff, the
+    quota guard, index creation if missing, deletes, and upserts. A dry run stops
+    after the corpus read and never builds a client.
     """
     settings = options.settings
     require_keys(settings)
 
     chunks = load_corpus(corpus_root)
+    if options.dry_run:
+        return IngestReport(
+            dry_run=True,
+            total_chunks=len(chunks),
+            chunks_by_source_kind=count_by_source_kind(chunks),
+            estimated_embed_tokens=estimate_embed_tokens(chunks),
+            monthly_embed_token_budget=settings.monthly_embed_token_budget,
+        )
+
+    client = Pinecone(api_key=settings.pinecone_api_key)
+    index = _open_index(client, settings, options)
+    if index is None:
+        stored_hashes: dict[str, str | None] = {}
+        stored_ids: set[str] = set()
+    else:
+        stored_hashes = _read_stored_hashes(index, settings.namespace, [chunk.id for chunk in chunks], options)
+        stored_ids = _read_stored_ids(index, settings.namespace, options)
+    plan = plan_writes(chunks, stored_hashes, stored_ids)
+
     report = IngestReport(
-        dry_run=options.dry_run,
+        dry_run=False,
         total_chunks=len(chunks),
         chunks_by_source_kind=count_by_source_kind(chunks),
-        estimated_embed_tokens=estimate_embed_tokens(chunks),
+        estimated_embed_tokens=estimate_embed_tokens(plan.pending),
         monthly_embed_token_budget=settings.monthly_embed_token_budget,
+        unchanged=len(plan.unchanged),
     )
-    if options.dry_run:
-        return report
     if report.over_budget and not options.confirm_quota:
         raise QuotaRefusedError(
             f"Refusing ingest: estimated {report.estimated_embed_tokens:,} embed tokens per model "
-            f"exceeds the monthly budget of {report.monthly_embed_token_budget:,}. "
+            f"for {len(plan.pending)} pending chunks exceeds the monthly budget of "
+            f"{report.monthly_embed_token_budget:,}. "
             "The owner must decide: re-run with --confirm-quota to go past the budget, "
             "or raise RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET."
         )
 
-    client = Pinecone(api_key=settings.pinecone_api_key)
-    index = _ensure_index(client, settings)
-    documents = [chunk.to_document() for chunk in chunks]
-    for start in range(0, len(documents), options.batch_size):
-        batch = documents[start : start + options.batch_size]
-        _upsert_with_backoff(index, settings.namespace, batch, options)
-        report.added += len(batch)
+    if index is None:
+        _ensure_index(client, settings, options)
+        index = client.index(name=settings.index_name)
+    _apply_deletes(index, settings.namespace, plan.stale_ids, options, report)
+    _apply_upserts(index, settings.namespace, plan, options, report)
     return report
 
 
-def _ensure_index(client: Pinecone, settings: Settings):
-    if not client.indexes.exists(settings.index_name):
-        client.indexes.create(
+def _open_index(client: Pinecone, settings: Settings, options: IngestOptions):
+    """Return the index if it exists, else None. Creation waits until after the quota guard."""
+    if not _call_with_backoff(partial(client.indexes.exists, settings.index_name), options):
+        return None
+    return client.index(name=settings.index_name)
+
+
+def _ensure_index(client: Pinecone, settings: Settings, options: IngestOptions) -> None:
+    _call_with_backoff(
+        partial(
+            client.indexes.create,
             name=settings.index_name,
             schema=build_schema(),
             deployment={
@@ -209,22 +327,90 @@ def _ensure_index(client: Pinecone, settings: Settings):
                 "cloud": settings.cloud,
                 "region": settings.region,
             },
+        ),
+        options,
+    )
+
+
+def _read_stored_hashes(
+    index, namespace: str, ids: list[str], options: IngestOptions
+) -> dict[str, str | None]:
+    """Stored content_hash for each ID that exists in the namespace. Missing IDs are absent."""
+    found: dict[str, str | None] = {}
+    for batch in _batches(ids, FETCH_BATCH_SIZE):
+        call = partial(
+            index.documents.fetch, namespace=namespace, ids=batch, include_fields=["content_hash"]
         )
-    return client.index(name=settings.index_name)
+        response = _call_with_backoff(call, options)
+        for doc_id, doc in response.documents.items():
+            found[doc_id] = doc.get("content_hash")
+    return found
 
 
-def _upsert_with_backoff(index, namespace: str, batch: list[dict[str, Any]], options: IngestOptions) -> None:
+def _read_stored_ids(index, namespace: str, options: IngestOptions) -> set[str]:
+    """Every ID in the namespace, from a full list walk (no prefix)."""
+
+    def walk() -> set[str]:
+        return {entry.id for entry in index.documents.list(namespace=namespace)}
+
+    return _call_with_backoff(walk, options)
+
+
+def _apply_deletes(
+    index, namespace: str, stale_ids: list[str], options: IngestOptions, report: IngestReport
+) -> None:
+    for batch in _batches(stale_ids, DELETE_BATCH_SIZE):
+        try:
+            _call_with_backoff(partial(index.documents.delete, namespace=namespace, ids=batch), options)
+        except PineconeError as err:
+            _record_failed(report, batch, err)
+        else:
+            report.deleted += len(batch)
+
+
+def _apply_upserts(
+    index, namespace: str, plan: Plan, options: IngestOptions, report: IngestReport
+) -> None:
+    updated_ids = {chunk.id for chunk in plan.updated}
+    for batch in _batches(plan.pending, options.batch_size):
+        documents = [chunk.to_document() for chunk in batch]
+        try:
+            _call_with_backoff(partial(index.documents.upsert, namespace=namespace, documents=documents), options)
+        except PineconeError as err:
+            _record_failed(report, [chunk.id for chunk in batch], err)
+            continue
+        for chunk in batch:
+            if chunk.id in updated_ids:
+                report.updated += 1
+            else:
+                report.added += 1
+
+
+def _record_failed(report: IngestReport, ids: list[str], error: PineconeError) -> None:
+    report.failed += len(ids)
+    report.failed_ids.extend(ids)
+    if report.first_failure_reason is None:
+        report.first_failure_reason = str(error)
+
+
+def _call_with_backoff(call: Callable[[], T], options: IngestOptions) -> T:
+    """Call once, retrying transient errors with backoff. Non-transient errors propagate at once."""
     attempt = 0
     while True:
         try:
-            index.documents.upsert(namespace=namespace, documents=batch)
-            return
-        except RateLimitError as err:
+            return call()
+        except TRANSIENT_ERRORS as err:
             attempt += 1
-            if attempt > MAX_UPSERT_RETRIES:
+            if attempt > MAX_RETRIES:
                 raise
-            if err.retry_after is not None:
-                wait = float(err.retry_after)
+            retry_after = getattr(err, "retry_after", None)
+            if retry_after is not None:
+                wait = float(retry_after)
             else:
                 wait = min(2**attempt, MAX_BACKOFF_SECONDS)
             (options.sleep or time.sleep)(wait)
+
+
+def _batches(items: Sequence[T], size: int) -> Iterator[list[T]]:
+    for start in range(0, len(items), size):
+        yield list(items[start : start + size])
