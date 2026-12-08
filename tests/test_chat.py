@@ -1,0 +1,35 @@
+"""Multi-turn chat: ChatSession over the ask() core, and the run_chat loop. No network.
+
+Pinecone and LithosAI are faked at the SDK boundary by the ``world`` fixture from test_answer.py.
+"""
+
+import io
+
+import pytest
+from pinecone import RateLimitError
+
+from ragbot.answer import AskError
+from ragbot.chat import HISTORY_TURNS, ChatSession
+from ragbot.config import Settings
+from tests.test_answer import world, slide_and_transcript_index  # noqa: F401  (fixture and helper)
+
+KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
+
+
+def settings() -> Settings:
+    return Settings.from_env(KEYS)
+
+
+def test_follow_up_turn_sends_the_previous_question_and_answer_to_the_model(world):
+    slide_and_transcript_index(world)
+    session = ChatSession(settings())
+    world.llm_content = "Survivor bias is a sampling error."
+    session.ask("What is survivor bias?")
+
+    world.llm_content = "For example, a fund list built only from today's survivors."
+    session.ask("Give me an example of it.")
+
+    messages = world.llm_calls[1]["messages"]
+    assert messages[1] == {"role": "user", "content": "What is survivor bias?"}
+    assert messages[2] == {"role": "assistant", "content": "Survivor bias is a sampling error."}
+    assert messages[-1]["content"].endswith("Question: Give me an example of it.")
