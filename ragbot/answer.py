@@ -161,13 +161,14 @@ def ask(
         turns=len(history),
     ):
         report("retrieving")
+        search_query = retrieval_query(question, history)
         with _pinecone_errors(settings):
             client = Pinecone(api_key=settings.pinecone_api_key)
             index = client.index(name=settings.index_name)
             candidates = hybrid_candidates(
                 index,
                 namespace=settings.namespace,
-                question=question,
+                question=search_query,
                 metadata_filter=metadata_filter(session_filters),
                 fetch_k=settings.candidates,
             )
@@ -184,7 +185,7 @@ def ask(
         with logfire.span(
             "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
         ) as rerank_span:
-            chunks = select_for_generation(client, question, candidates, settings.top_n)
+            chunks = select_for_generation(client, search_query, candidates, settings.top_n)
             rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
 
         llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
@@ -204,6 +205,14 @@ def _namespace_has_chunks(index: Any, namespace: str) -> bool:
     """True when the namespace holds at least one vector. Counts are eventually consistent."""
     summary = index.describe_index_stats().namespaces.get(namespace)
     return summary is not None and summary.vector_count > 0
+
+
+def retrieval_query(question: str, history: Sequence[Turn]) -> str:
+    """The text searched for. A follow-up is searched with the previous question in front, so a
+    pronoun such as "it" resolves to the topic that was asked about. No extra model call."""
+    if not history:
+        return question
+    return f"{history[-1].question}\n{question}"
 
 
 def _no_phase(phase: str) -> None:

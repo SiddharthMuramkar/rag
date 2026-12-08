@@ -645,6 +645,26 @@ def test_prior_turns_are_sent_as_plain_question_and_answer_before_the_grounded_q
     assert grounded.endswith("Question: Give me an example of it.")
 
 
+def test_follow_up_retrieval_query_carries_the_previous_question_so_pronouns_resolve(world):
+    slide_and_transcript_index(world)
+    history = [Turn(question="What is survivor bias?", answer="Survivor bias is a sampling error.")]
+
+    ask("Give me an example of it.", settings=settings(), history=history)
+
+    queries = [search.clause.query for search in world.searches]
+    assert queries == ["What is survivor bias?\nGive me an example of it."] * 2, "dense and sparse both"
+    assert world.rerank_calls[0].query == "What is survivor bias?\nGive me an example of it."
+
+
+def test_first_question_is_its_own_retrieval_query(world):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    assert [search.clause.query for search in world.searches] == ["What is survivor bias?"] * 2
+    assert world.rerank_calls[0].query == "What is survivor bias?"
+
+
 def test_ask_reports_retrieving_then_generating_in_order(world):
     slide_and_transcript_index(world)
     phases: list[str] = []
