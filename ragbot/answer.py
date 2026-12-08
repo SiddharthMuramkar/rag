@@ -6,8 +6,8 @@ Pipeline:
   1. Hybrid retrieval: a dense search and a sparse search over the Namespace with the
      same metadata filter, each returning CANDIDATES results.
   2. Reciprocal Rank Fusion (k=60) over the two lists, keeping CANDIDATES fused results.
-  3. Rerank seam: ``select_for_generation``. Ticket #6 inserts the hosted reranker here.
-     Until then it keeps the fused order and takes the top TOP_N.
+  3. Rerank seam: ``select_for_generation``. The hosted reranker (bge-reranker-v2-m3) orders
+     the fused CANDIDATES by relevance to the question; the top TOP_N reach generation.
   4. Generation: the versioned grounded prompt, thinking on. The answer is read from
      ``content`` only, so reasoning can never reach ``Answer.text``.
 """
@@ -32,7 +32,7 @@ from pinecone import (
     UnauthorizedError,
 )
 
-from ragbot.config import LITHOSAI_BASE_URL, Settings, require_keys
+from ragbot.config import LITHOSAI_BASE_URL, RERANK_MODEL, Settings, require_keys
 
 PROMPT_VERSION = "v1"
 RRF_K = 60
@@ -119,7 +119,7 @@ def ask(
             EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
         )
 
-    chunks = select_for_generation(question, candidates, settings.top_n)
+    chunks = select_for_generation(client, question, candidates, settings.top_n)
     llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
     text = generate(llm, settings, question, chunks)
     return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
@@ -165,9 +165,24 @@ def hybrid_candidates(
     return [_to_chunk(by_id[doc_id]) for doc_id in fused]
 
 
-def select_for_generation(question: str, candidates: list[RetrievedChunk], top_n: int) -> list[RetrievedChunk]:
-    """Rerank seam. Ticket #6 replaces this body with the hosted reranker."""
-    return candidates[:top_n]
+def select_for_generation(
+    client: Any, question: str, candidates: list[RetrievedChunk], top_n: int
+) -> list[RetrievedChunk]:
+    """Rerank seam: the hosted reranker orders ``candidates``; the best ``top_n`` are returned.
+
+    ``top_n`` is capped at the candidate count so the request never asks for more results than
+    it sent documents.
+    """
+    result = client.inference.rerank(
+        model=RERANK_MODEL,
+        query=question,
+        documents=[{"text": chunk.text} for chunk in candidates],
+        rank_fields=["text"],
+        top_n=min(top_n, len(candidates)),
+        return_documents=False,
+        parameters={"truncate": "END"},
+    )
+    return [candidates[ranked.index] for ranked in result.data][:top_n]
 
 
 def build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, str]]:

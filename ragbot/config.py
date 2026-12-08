@@ -30,6 +30,7 @@ DEFAULT_CANDIDATES = 50  # hybrid candidates kept after fusion
 TOP_N_ENV = "RAGBOT_TOP_N"
 DEFAULT_TOP_N = 8  # fused candidates passed to generation
 LITHOSAI_BASE_URL = "https://api.lithosai.cloud/v1"
+RERANK_MODEL = "bge-reranker-v2-m3"  # hosted by Pinecone; one call per question
 
 INDEX_NAME = "ragbot-course"
 NAMESPACE = "course"
