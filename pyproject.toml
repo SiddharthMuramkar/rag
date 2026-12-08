@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ragbot"
+version = "0.1.0"
+description = "Terminal RAG chatbot over the course corpus"
+requires-python = ">=3.12"
+dependencies = [
+    "pinecone",
+    "openai",
+    "logfire",
+    "python-dotenv",
+]
+
+[project.scripts]
+ragbot = "ragbot.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["ragbot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: calls real Pinecone or LithosAI; skipped when the matching key is absent",
+]

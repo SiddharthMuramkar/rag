@@ -1,0 +1,518 @@
+"""Answer one question from indexed Chunks, text only.
+
+Seam: ``ask(question, session_filters=None) -> Answer``.
+
+Pipeline:
+  1. Hybrid retrieval: a dense search and a sparse search over the Namespace with the
+     same metadata filter, each returning CANDIDATES results.
+  2. Reciprocal Rank Fusion (k=60) over the two lists, keeping CANDIDATES fused results.
+  3. Rerank seam: ``select_for_generation``. The hosted reranker (bge-reranker-v2-m3) orders
+     the fused CANDIDATES by relevance to the question; the top TOP_N reach generation.
+  4. Generation: the versioned grounded prompt, thinking on. The answer is read from
+     ``content`` only, so reasoning can never reach ``Answer.text``. The model ends its
+     content with a ``Used excerpts:`` line naming the excerpts it relied on. That line is
+     removed from the text and decides ``Answer.images``: image Chunks among those excerpts.
+     A refusal lists no images.
+
+Tracing: each ``ask`` is one Logfire trace. Its children are ``retrieval`` (dense, sparse
+and fused Chunk IDs), ``rerank`` (IDs in and out), and ``generation`` (model, token usage,
+estimated cost), with the LithosAI HTTP call under ``generation``.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Any, cast
+
+import logfire
+import openai
+from pinecone import (
+    EmbedQuery,
+    ForbiddenError,
+    NotFoundError,
+    Pinecone,
+    PineconeConnectionError,
+    PineconeError,
+    PineconeTimeoutError,
+    RateLimitError,
+    ServiceError,
+    SparseEmbedQuery,
+    UnauthorizedError,
+)
+
+from ragbot.config import RERANK_MODEL, Settings, require_keys
+from ragbot.filters import SourceKind
+from ragbot.llm import lithosai_client
+from ragbot.observability import estimate_cost_usd
+
+PROMPT_VERSION = "v2"
+RRF_K = 60
+RETRIEVAL_FIELDS = ["text", "source_kind", "module", "source", "image_path"]
+# Reasoning and answer share max_tokens. This is the documented default when thinking is on.
+MAX_OUTPUT_TOKENS = 65_536
+REFUSAL = "The course material does not contain the answer to this question."
+USED_EXCERPTS_LINE = re.compile(r"^[ \t]*Used excerpts:[ \t]*(?P<numbers>[^\n]*)$", re.IGNORECASE | re.MULTILINE)
+
+SYSTEM_PROMPT = f"""You answer questions about one university course. Version {PROMPT_VERSION}.
+
+Rules:
+1. Answer only from the course excerpts in the user message. Do not use outside knowledge, even if you know the answer.
+2. If the excerpts do not answer the question, reply with exactly this sentence and nothing else: "{REFUSAL}"
+3. Write plain text. Do not add citations, bracketed markers, footnotes, or a list of sources. Do not name the excerpts.
+4. Keep the answer short and direct.
+5. If you give an answer (not the refusal sentence), end your reply with one more line, in exactly this form: "Used excerpts: 2, 5", listing the numbers (the n attribute) of the excerpts your answer relied on, or "Used excerpts: none" if you relied on none. A program reads this line and removes it before the answer is shown. Do not mention it in the answer."""
+
+
+class AskError(RuntimeError):
+    """An owner-facing failure. The message says what happened and what to do."""
+
+
+class IndexNotReadyError(AskError):
+    """The index or namespace is missing or holds no Chunks."""
+
+
+class RerankError(AskError):
+    """The hosted reranker failed. No answer was generated; the message says why."""
+
+
+class ProviderUnavailableError(AskError):
+    """A provider could not be reached, or failed on its side (connection, timeout, 5xx). Nothing was
+    answered. Retry later."""
+
+
+PINECONE_UNAVAILABLE_MESSAGE = (
+    "Pinecone is unavailable (connection failed, timed out, or server error). Nothing was answered. Retry later."
+)
+LITHOSAI_UNAVAILABLE_MESSAGE = (
+    "LithosAI could not be reached (connection failed or timed out). Nothing was answered. Check the network, then retry."
+)
+
+
+EMPTY_INDEX_MESSAGE = (
+    "Pinecone index '{index}' has no Chunks in namespace '{namespace}'. Run `ragbot ingest` first."
+)
+MISSING_INDEX_MESSAGE = (
+    "Pinecone index '{index}' or its namespace '{namespace}' does not exist. Run `ragbot ingest` first."
+)
+
+
+@dataclass(frozen=True)
+class ImageRef:
+    """A slide image the answer relied on. ``id`` is the image Chunk's stable ID, which is its
+    served path; ``served_path`` is that path relative to the corpus root. No citation fields."""
+
+    id: str
+    served_path: str
+
+
+@dataclass(frozen=True)
+class Answer:
+    text: str
+    images: list[ImageRef] = field(default_factory=list)
+    prompt_version: str = PROMPT_VERSION
+    model: str = ""
+    # The reranked chunks that reached generation, best first. Empty when the model was not called.
+    chunks: list[RetrievedChunk] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Turn:
+    """One completed exchange from earlier in a chat. Only the question and answer text are kept."""
+
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True)
+class RetrievedChunk:
+    id: str
+    text: str
+    source_kind: SourceKind
+    module: str
+    image_path: str = ""  # set on image Chunks only: the slide image's served path
+
+
+def ask(
+    question: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    *,
+    settings: Settings | None = None,
+    history: Sequence[Turn] = (),
+    on_phase: Callable[[str], None] | None = None,
+) -> Answer:
+    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
+
+    ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress.
+    """
+    if settings is None:
+        settings = Settings.from_env(os.environ)
+    require_keys(settings)
+    on_phase = on_phase or _no_phase
+
+    with logfire.span(
+        "ask",
+        question=question,
+        model=settings.answer_model,
+        prompt_version=PROMPT_VERSION,
+        filters=dict(session_filters or {}),
+        turns=len(history),
+    ):
+        on_phase("retrieving")
+        search_query = retrieval_query(question, history)
+        with _pinecone_errors(settings):
+            client = Pinecone(api_key=settings.pinecone_api_key)
+            index = client.index(name=settings.index_name)
+            candidates = hybrid_candidates(
+                index,
+                namespace=settings.namespace,
+                question=search_query,
+                metadata_filter=metadata_filter(session_filters),
+                fetch_k=settings.candidates,
+            )
+            # An empty namespace is reported as empty, with or without a filter. Only a filter that
+            # matches nothing in a non-empty namespace is a refusal.
+            if not candidates and not _namespace_has_chunks(index, settings.namespace):
+                raise IndexNotReadyError(
+                    EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
+                )
+
+        if not candidates:
+            return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
+
+        with logfire.span(
+            "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
+        ) as rerank_span:
+            chunks = select_for_generation(client, search_query, candidates, settings.top_n)
+            rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
+
+        llm = lithosai_client(settings.lithosai_api_key)
+        on_phase("generating")
+        text, used = generate(llm, settings, question, chunks, history)
+        images = [] if text == REFUSAL else supporting_images(chunks, used)
+        return Answer(
+            text=text,
+            images=images,
+            prompt_version=PROMPT_VERSION,
+            model=settings.answer_model,
+            chunks=chunks,
+        )
+
+
+def _namespace_has_chunks(index: Any, namespace: str) -> bool:
+    """True when the namespace holds at least one vector. Counts are eventually consistent."""
+    summary = index.describe_index_stats().namespaces.get(namespace)
+    return summary is not None and summary.vector_count > 0
+
+
+def retrieval_query(question: str, history: Sequence[Turn]) -> str:
+    """The text searched for. A follow-up is searched with the previous question in front, so a
+    pronoun such as "it" resolves to the topic that was asked about. No extra model call."""
+    if not history:
+        return question
+    return f"{history[-1].question}\n{question}"
+
+
+def _no_phase(phase: str) -> None:
+    """Default progress callback: report nothing."""
+
+
+def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
+    """Reciprocal Rank Fusion: score = sum over lists of 1 / (k + rank), best first."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, chunk_id in enumerate(ranking, start=1):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)
+
+
+def hybrid_candidates(
+    index: Any,
+    *,
+    namespace: str,
+    question: str,
+    metadata_filter: dict[str, Any] | None,
+    fetch_k: int,
+) -> list[RetrievedChunk]:
+    """Dense and sparse searches with the same filter, fused by RRF, top ``fetch_k``."""
+    with logfire.span("retrieval", namespace=namespace, fetch_k=fetch_k) as span:
+        dense = index.documents.search(
+            namespace=namespace,
+            score_by=[EmbedQuery(field="text", query=question)],
+            top_k=fetch_k,
+            include_fields=RETRIEVAL_FIELDS,
+            filter=metadata_filter,
+        ).matches
+        sparse = index.documents.search(
+            namespace=namespace,
+            score_by=[SparseEmbedQuery(field="text", query=question)],
+            top_k=fetch_k,
+            include_fields=RETRIEVAL_FIELDS,
+            filter=metadata_filter,
+        ).matches
+
+        by_id: dict[str, Any] = {}
+        for match in [*dense, *sparse]:
+            by_id.setdefault(match.id, match)
+        fused = rrf_fuse([[match.id for match in dense], [match.id for match in sparse]])[:fetch_k]
+        span.set_attributes(
+            {
+                "dense_ids": [match.id for match in dense],
+                "sparse_ids": [match.id for match in sparse],
+                "fused_ids": fused,
+            }
+        )
+    return [_retrieved_chunk(by_id[chunk_id]) for chunk_id in fused]
+
+
+def select_for_generation(
+    client: Any, question: str, candidates: list[RetrievedChunk], top_n: int
+) -> list[RetrievedChunk]:
+    """Rerank seam: the hosted reranker orders ``candidates``; the best ``top_n`` are returned.
+
+    ``top_n`` is capped at the candidate count so the request never asks for more results than
+    it sent documents.
+    """
+    with _rerank_errors():
+        result = client.inference.rerank(
+            model=RERANK_MODEL,
+            query=question,
+            documents=[{"text": chunk.text} for chunk in candidates],
+            rank_fields=["text"],
+            top_n=min(top_n, len(candidates)),
+            return_documents=False,
+            parameters={"truncate": "END"},
+        )
+    return [candidates[ranked.index] for ranked in result.data][:top_n]
+
+
+def build_messages(
+    question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()
+) -> list[dict[str, str]]:
+    excerpts = "\n\n".join(
+        f'<excerpt n="{number}" source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
+        for number, chunk in enumerate(chunks, start=1)
+    )
+    user = f"Course excerpts:\n\n{excerpts}\n\nQuestion: {question}"
+    earlier: list[dict[str, str]] = []
+    for turn in history:
+        earlier.append({"role": "user", "content": turn.question})
+        earlier.append({"role": "assistant", "content": turn.answer})
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        *earlier,
+        {"role": "user", "content": user},
+    ]
+
+
+def generate(
+    llm: Any,
+    settings: Settings,
+    question: str,
+    chunks: list[RetrievedChunk],
+    history: Sequence[Turn] = (),
+) -> tuple[str, tuple[int, ...]]:
+    """Return the answer text and the 1-based numbers of the excerpts the model declared used."""
+    with logfire.span(
+        "generation",
+        model=settings.answer_model,
+        prompt_version=PROMPT_VERSION,
+        excerpts=len(chunks),
+        turns=len(history),
+    ) as span:
+        try:
+            response = llm.chat.completions.create(
+                model=settings.answer_model,
+                messages=build_messages(question, chunks, history),
+                max_tokens=MAX_OUTPUT_TOKENS,
+                extra_body={"thinking": {"type": "enabled"}},
+            )
+        except openai.APIConnectionError as err:  # also covers APITimeoutError
+            raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
+        except openai.APIStatusError as err:
+            raise _lithosai_error(err, settings) from err
+        _record_usage(span, response.usage, settings.answer_model)
+
+        choice = response.choices[0]
+        if choice.finish_reason == "length":
+            raise AskError(
+                "The answer model ran out of output tokens before it finished. Reasoning and the answer "
+                "share max_tokens, so the answer was cut off. Ask a narrower question."
+            )
+        # Only `content` is read. The reasoning in `reasoning_content` never reaches the answer text.
+        text, used = split_declared_excerpts(choice.message.content or "", len(chunks))
+        if not text:
+            raise AskError("The answer model returned no answer text. Ask the question again.")
+        return text, used
+
+
+def split_declared_excerpts(content: str, excerpt_count: int) -> tuple[str, tuple[int, ...]]:
+    """Split the model's content into the answer text and the excerpts it declared used.
+
+    The last ``Used excerpts:`` line gives the numbers; numbers outside 1..excerpt_count are
+    dropped. Every such line is removed from the text. With no line, the text is the whole
+    content and nothing is declared used.
+    """
+    matches = list(USED_EXCERPTS_LINE.finditer(content))
+    if not matches:
+        return content.strip(), ()
+    numbers = (int(number) for number in re.findall(r"\d+", matches[-1].group("numbers")))
+    used = tuple(sorted({number for number in numbers if 1 <= number <= excerpt_count}))
+    return USED_EXCERPTS_LINE.sub("", content).strip(), used
+
+
+def supporting_images(chunks: Sequence[RetrievedChunk], used: Sequence[int]) -> list[ImageRef]:
+    """ImageRefs for the image Chunks among the declared-used excerpts, in excerpt order."""
+    return [
+        ImageRef(id=chunks[number - 1].id, served_path=chunks[number - 1].image_path)
+        for number in used
+        if chunks[number - 1].source_kind == "image" and chunks[number - 1].image_path
+    ]
+
+
+def _record_usage(span: Any, usage: Any, model: str) -> None:
+    """Token counts from the response, and an estimated cost when the model's rates are known."""
+    if usage is None:
+        return
+    reasoning = usage.completion_tokens_details.reasoning_tokens if usage.completion_tokens_details else 0
+    cached = usage.prompt_tokens_details.cached_tokens if usage.prompt_tokens_details else 0
+    attributes: dict[str, Any] = {
+        "input_tokens": usage.prompt_tokens,
+        "output_tokens": usage.completion_tokens,
+        "reasoning_tokens": reasoning or 0,
+        "cached_input_tokens": cached or 0,
+    }
+    cost = estimate_cost_usd(
+        model,
+        input_tokens=usage.prompt_tokens,
+        cached_input_tokens=cached or 0,
+        output_tokens=usage.completion_tokens,
+    )
+    if cost is not None:
+        attributes["cost_usd"] = cost
+    span.set_attributes(attributes)
+
+
+def metadata_filter(session_filters: Mapping[str, str | Sequence[str]] | None) -> dict[str, Any] | None:
+    """Render session filters as a Pinecone metadata filter.
+
+    A string is an exact match (``$eq``). A sequence of strings matches any of its
+    values (``$in``). Several filters are combined with ``$and``.
+    """
+    if not session_filters:
+        return None
+    clauses = [_clause(name, value) for name, value in session_filters.items()]
+    return clauses[0] if len(clauses) == 1 else {"$and": clauses}
+
+
+def _clause(name: str, value: str | Sequence[str]) -> dict[str, Any]:
+    if isinstance(value, str):
+        return {name: {"$eq": value}}
+    return {name: {"$in": list(value)}}
+
+
+def _retrieved_chunk(match: Any) -> RetrievedChunk:
+    return RetrievedChunk(
+        id=match.id,
+        text=match.get("text") or "",
+        source_kind=cast(SourceKind, match.get("source_kind") or ""),
+        module=match.get("module") or "",
+        image_path=match.get("image_path") or "",
+    )
+
+
+@contextmanager
+def _pinecone_errors(settings: Settings):
+    index_name, namespace = settings.index_name, settings.namespace
+    try:
+        yield
+    except NotFoundError as err:
+        raise IndexNotReadyError(MISSING_INDEX_MESSAGE.format(index=index_name, namespace=namespace)) from err
+    except RateLimitError as err:
+        raise AskError(
+            "Pinecone rate limit or monthly quota hit. Nothing was answered. Retry later, or check the "
+            "Pinecone console usage."
+        ) from err
+    except ForbiddenError as err:
+        raise AskError(
+            "Pinecone refused the request (403). This is usually an object or plan limit on the account. "
+            "Check the Pinecone console."
+        ) from err
+    except UnauthorizedError as err:
+        raise AskError("Pinecone rejected PINECONE_API_KEY (401). Check the key.") from err
+    except (PineconeConnectionError, PineconeTimeoutError, ServiceError) as err:
+        raise ProviderUnavailableError(PINECONE_UNAVAILABLE_MESSAGE) from err
+
+
+@contextmanager
+def _rerank_errors():
+    """Map reranker failures to RerankError. Kept apart from _pinecone_errors: there, a 404 means
+    the index is missing; here it means the model name is not served."""
+    try:
+        yield
+    except RateLimitError as err:
+        raise RerankError(
+            f"Pinecone rerank rate limit or monthly quota hit (model {RERANK_MODEL!r}). Nothing was "
+            "answered. Retry later, or check the Pinecone console usage."
+        ) from err
+    except ForbiddenError as err:
+        raise RerankError(
+            f"Pinecone refused the rerank model {RERANK_MODEL!r} (403). The project may not be authorized "
+            "for it, or the model may be deprecated. Check the Pinecone console."
+        ) from err
+    except NotFoundError as err:
+        raise RerankError(
+            f"Pinecone does not serve the rerank model {RERANK_MODEL!r} (404). Check the model name."
+        ) from err
+    except UnauthorizedError as err:
+        raise RerankError("Pinecone rejected PINECONE_API_KEY on the rerank call (401). Check the key.") from err
+    except PineconeError as err:
+        status = getattr(err, "status_code", None)
+        raise RerankError(
+            f"Pinecone rerank failed ({status if status is not None else 'no status'}): {err}. "
+            "Nothing was answered. Retry later."
+        ) from err
+
+
+def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
+    error = _error_body(err)
+    code, kind = error.get("code"), error.get("type")
+    if err.status_code == 402:
+        return AskError(
+            "LithosAI credit or quota is used up (insufficient_quota). Top up the LithosAI balance, then retry. "
+            "This is not retried automatically."
+        )
+    if err.status_code == 429 and code == "provider_overloaded":
+        return AskError("LithosAI model is overloaded (provider_overloaded). Retry in a few minutes.")
+    if err.status_code == 429:
+        return AskError(
+            f"LithosAI rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later."
+        )
+    if err.status_code == 401:
+        return AskError("LithosAI rejected LITHOSAI_API_KEY (401). Check the key.")
+    if err.status_code == 404 and code == "model_not_found":
+        return AskError(f"LithosAI does not know model {settings.answer_model!r}. Check RAGBOT_ANSWER_MODEL.")
+    return AskError(f"LithosAI request failed ({err.status_code}): {code or err.message}")
+
+
+def _error_body(err: openai.APIStatusError) -> dict[str, Any]:
+    body = err.body if isinstance(err.body, dict) else {}
+    inner = body.get("error", body)
+    return inner if isinstance(inner, dict) else {}
+
+
+__all__ = [
+    "Answer",
+    "AskError",
+    "ImageRef",
+    "IndexNotReadyError",
+    "PROMPT_VERSION",
+    "ProviderUnavailableError",
+    "REFUSAL",
+    "Turn",
+    "ask",
+    "rrf_fuse",
+]
