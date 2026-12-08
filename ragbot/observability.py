@@ -14,7 +14,7 @@ from typing import Any
 import logfire
 from logfire import ScrubbingOptions, ScrubMatch
 
-from ragbot.config import Settings
+from ragbot.config import LITHOSAI_MODEL, Settings
 
 # Corpus Chunk IDs are not secrets, but the default scrubber redacts any value that contains
 # a word such as 'session' or 'auth'. A slide named Session2A.md would reach Logfire as
@@ -49,7 +49,7 @@ def _keep_chunk_ids(match: ScrubMatch) -> Any:
 # "Base" tier). The plain model ID is assumed to bill at this tier; the docs name the tier only
 # for the -fast and -ultra IDs. Cost is an estimate for the trace, not an invoice.
 LITHOSAI_RATES_PER_MILLION_USD: dict[str, dict[str, float]] = {
-    "deepseek-ai/DeepSeek-V4.1-Flash": {"input": 0.15, "cached_input": 0.003, "output": 0.60},
+    LITHOSAI_MODEL: {"input": 0.15, "cached_input": 0.003, "output": 0.60},
 }
 
 

@@ -25,8 +25,11 @@ LOGFIRE_CREDENTIAL_ENVS = ("LOGFIRE_TOKEN", "LOGFIRE_API_KEY")
 BUDGET_ENV = "RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET"
 DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET = 10_000_000  # owner-approved paid spend ceiling per model
 
+# The LithosAI model. It answers questions, describes slide images, and judges eval answers unless
+# RAGBOT_ANSWER_MODEL names another. The one place this string is written.
+LITHOSAI_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"
 ANSWER_MODEL_ENV = "RAGBOT_ANSWER_MODEL"
-DEFAULT_ANSWER_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"
+DEFAULT_ANSWER_MODEL = LITHOSAI_MODEL
 CANDIDATES_ENV = "RAGBOT_CANDIDATES"
 DEFAULT_CANDIDATES = 50  # hybrid candidates kept after fusion
 TOP_N_ENV = "RAGBOT_TOP_N"
@@ -40,7 +43,6 @@ NAMESPACE = "course"
 CLOUD = "aws"
 REGION = "us-east-1"
 
-LITHOSAI_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"  # slide image descriptions
 IMAGE_CACHE_PATH = REPO_ROOT / ".ragbot-cache" / "image-descriptions.jsonl"
 
 

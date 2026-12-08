@@ -125,7 +125,7 @@ def test_describe_sends_the_png_as_a_base64_data_url_to_the_model():
     describe_image(client, b"PNGDATA", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
 
     (call,) = client.chat.completions.calls
-    assert call["model"] == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert call["model"] == LITHOSAI_MODEL
     image_part = call["messages"][0]["content"][1]
     assert image_part == {
         "type": "image_url",
