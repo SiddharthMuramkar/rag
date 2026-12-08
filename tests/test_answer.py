@@ -18,7 +18,7 @@ from pinecone import (
     RateLimitError,
     SparseEmbedQuery,
 )
-from pinecone import ApiError, PineconeError
+from pinecone import ApiError, UnauthorizedError
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
@@ -348,7 +348,32 @@ def test_candidates_and_top_n_control_how_many_reach_generation(world):
     ask("What is survivor bias?", settings=settings(candidates=3, top_n=2))
 
     assert all(search.top_k == 3 for search in world.searches)
+    assert len(world.rerank_calls[0].documents) == 3
+    assert world.rerank_calls[0].top_n == 2
     assert len(excerpt_texts(world)) == 2
+
+
+def test_candidate_and_top_n_depth_change_without_code_change(world):
+    generated = generated_ids(20)
+    world.dense = ranked(*generated)
+    world.sparse = ranked(*reversed(generated))
+
+    ask("What is survivor bias?", settings=settings(candidates=20, top_n=5))
+
+    assert len(world.rerank_calls[0].documents) == 20
+    assert world.rerank_calls[0].top_n == 5
+    assert len(excerpt_texts(world)) == 5
+
+
+def test_top_n_is_capped_at_the_number_of_candidates_found(world):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, SLIDE_ID)
+
+    answer = ask("What is survivor bias?", settings=settings(top_n=8))
+
+    assert world.rerank_calls[0].top_n == 2
+    assert len(excerpt_texts(world)) == 2
+    assert answer.text
 
 
 def test_slide_and_transcript_chunks_both_reach_the_prompt_with_kind_and_module(world):
@@ -381,6 +406,7 @@ def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
 
     assert answer.text == REFUSAL
     assert world.llm_calls == []
+    assert world.rerank_calls == []
 
 
 # --- errors: owner-facing messages, no retries of quota errors -------------------------
@@ -439,6 +465,28 @@ def test_lithosai_rate_limit_and_quota_errors_name_the_cause(world, status, body
     with pytest.raises(AskError, match=expected):
         ask("What is survivor bias?", settings=settings())
     assert len(world.llm_calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (RateLimitError("too many requests", 429), "rerank rate limit or monthly quota"),
+        (ForbiddenError("not authorized", 403, body={"error": {"code": "FORBIDDEN"}}), "refused the rerank model"),
+        (NotFoundError("no such model", 404), "does not serve the rerank model"),
+        (UnauthorizedError("bad key", 401), "PINECONE_API_KEY"),
+        (ApiError("server error", 500), r"rerank failed \(500\)"),
+    ],
+)
+def test_reranker_failure_is_a_clear_error_and_nothing_is_generated(world, error, expected):
+    slide_and_transcript_index(world)
+    world.rerank_error = error
+
+    with pytest.raises(AskError, match=expected) as info:
+        ask("What is survivor bias?", settings=settings())
+
+    assert type(info.value).__name__ == "RerankError"
+    assert "ragbot ingest" not in str(info.value)
+    assert world.llm_calls == []
 
 
 def test_pinecone_rate_limit_names_the_cause(world):

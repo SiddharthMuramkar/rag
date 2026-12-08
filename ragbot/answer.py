@@ -27,6 +27,7 @@ from pinecone import (
     ForbiddenError,
     NotFoundError,
     Pinecone,
+    PineconeError,
     RateLimitError,
     SparseEmbedQuery,
     UnauthorizedError,
@@ -56,6 +57,10 @@ class AskError(RuntimeError):
 
 class IndexNotReadyError(AskError):
     """The index or namespace is missing or holds no Chunks."""
+
+
+class RerankError(AskError):
+    """The hosted reranker failed. No answer was generated; the message says why."""
 
 
 EMPTY_INDEX_MESSAGE = (
@@ -173,15 +178,16 @@ def select_for_generation(
     ``top_n`` is capped at the candidate count so the request never asks for more results than
     it sent documents.
     """
-    result = client.inference.rerank(
-        model=RERANK_MODEL,
-        query=question,
-        documents=[{"text": chunk.text} for chunk in candidates],
-        rank_fields=["text"],
-        top_n=min(top_n, len(candidates)),
-        return_documents=False,
-        parameters={"truncate": "END"},
-    )
+    with _rerank_errors():
+        result = client.inference.rerank(
+            model=RERANK_MODEL,
+            query=question,
+            documents=[{"text": chunk.text} for chunk in candidates],
+            rank_fields=["text"],
+            top_n=min(top_n, len(candidates)),
+            return_documents=False,
+            parameters={"truncate": "END"},
+        )
     return [candidates[ranked.index] for ranked in result.data][:top_n]
 
 
@@ -253,6 +259,36 @@ def _pinecone_errors(settings: Settings):
         ) from err
     except UnauthorizedError as err:
         raise AskError("Pinecone rejected PINECONE_API_KEY (401). Check the key.") from err
+
+
+@contextmanager
+def _rerank_errors():
+    """Map reranker failures to RerankError. Kept apart from _pinecone_errors: there, a 404 means
+    the index is missing; here it means the model name is not served."""
+    try:
+        yield
+    except RateLimitError as err:
+        raise RerankError(
+            f"Pinecone rerank rate limit or monthly quota hit (model {RERANK_MODEL!r}). Nothing was "
+            "answered. Retry later, or check the Pinecone console usage."
+        ) from err
+    except ForbiddenError as err:
+        raise RerankError(
+            f"Pinecone refused the rerank model {RERANK_MODEL!r} (403). The project may not be authorized "
+            "for it, or the model may be deprecated. Check the Pinecone console."
+        ) from err
+    except NotFoundError as err:
+        raise RerankError(
+            f"Pinecone does not serve the rerank model {RERANK_MODEL!r} (404). Check the model name."
+        ) from err
+    except UnauthorizedError as err:
+        raise RerankError("Pinecone rejected PINECONE_API_KEY on the rerank call (401). Check the key.") from err
+    except PineconeError as err:
+        status = getattr(err, "status_code", None)
+        raise RerankError(
+            f"Pinecone rerank failed ({status if status is not None else 'no status'}): {err}. "
+            "Nothing was answered. Retry later."
+        ) from err
 
 
 def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
