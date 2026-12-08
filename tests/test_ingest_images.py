@@ -7,7 +7,7 @@ faked by injecting a describer: a plain function from PNG bytes to description t
 import pytest
 
 from ragbot.config import Settings
-from ragbot.images import DescriptionError
+from ragbot.images import DescriptionError, VisionAccessError
 from ragbot.ingest import IngestOptions, ingest
 from tests.conftest import NO_SLEEP, add_slide_images, slide_record
 
@@ -144,6 +144,19 @@ def test_uncached_images_use_the_lithosai_describer_built_from_settings(make_cor
     ingest(root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
 
     assert seen_keys == ["li-test"]
+
+
+def test_account_refusal_stops_the_run_before_any_index_write(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+
+    def refused(png: bytes) -> str:
+        raise VisionAccessError("HTTP 402: insufficient credit")
+
+    with pytest.raises(VisionAccessError, match="402"):
+        ingest(root, options(tmp_path, refused))
+    assert clients == [], "nothing is written when the account refuses the run"
 
 
 def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus, fake_pinecone, tmp_path):
