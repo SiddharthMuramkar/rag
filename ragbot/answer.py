@@ -15,7 +15,7 @@ Pipeline:
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -97,7 +97,7 @@ class RetrievedChunk:
 
 def ask(
     question: str,
-    session_filters: Mapping[str, str] | None = None,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
     *,
     settings: Settings | None = None,
 ) -> Answer:
@@ -113,7 +113,7 @@ def ask(
             index,
             namespace=settings.namespace,
             question=question,
-            metadata_filter=_metadata_filter(session_filters),
+            metadata_filter=metadata_filter(session_filters),
             fetch_k=settings.candidates,
         )
 
@@ -224,11 +224,22 @@ def generate(llm: Any, settings: Settings, question: str, chunks: list[Retrieved
     return text
 
 
-def _metadata_filter(session_filters: Mapping[str, str] | None) -> dict[str, Any] | None:
+def metadata_filter(session_filters: Mapping[str, str | Sequence[str]] | None) -> dict[str, Any] | None:
+    """Render session filters as a Pinecone metadata filter.
+
+    A string is an exact match (``$eq``). A sequence of strings matches any of its
+    values (``$in``). Several filters are combined with ``$and``.
+    """
     if not session_filters:
         return None
-    clauses = [{name: {"$eq": value}} for name, value in session_filters.items()]
+    clauses = [_clause(name, value) for name, value in session_filters.items()]
     return clauses[0] if len(clauses) == 1 else {"$and": clauses}
+
+
+def _clause(name: str, value: str | Sequence[str]) -> dict[str, Any]:
+    if isinstance(value, str):
+        return {name: {"$eq": value}}
+    return {name: {"$in": list(value)}}
 
 
 def _to_chunk(match: Any) -> RetrievedChunk:

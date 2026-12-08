@@ -132,3 +132,56 @@ def test_ask_requires_a_question(cli_env):
     with pytest.raises(SystemExit) as info:
         main(["ask"])
     assert info.value.code != 0
+
+
+# --- ask filters: --source-kind and --module -------------------------------------------
+
+
+def _capture_ask(cli_env):
+    from ragbot.answer import Answer
+
+    seen = {}
+
+    def fake_ask(question, settings=None, **kwargs):
+        seen.update(kwargs)
+        return Answer(text="ok", images=[], prompt_version="v1", model="m")
+
+    cli_env.setattr("ragbot.cli.ask", fake_ask)
+    return seen
+
+
+def test_ask_passes_source_kind_and_module_as_session_filters(cli_env, capsys):
+    seen = _capture_ask(cli_env)
+    main(["ask", "What is survivor bias?", "--source-kind", "slide", "--module", "statistics"])
+    assert seen["session_filters"] == {
+        "source_kind": "slide",
+        "module": ("02-Statistics-101", "03_statistics"),
+    }
+
+
+def test_ask_accepts_a_raw_module_name_as_well(cli_env, capsys):
+    seen = _capture_ask(cli_env)
+    main(["ask", "What is survivor bias?", "--module", "03_statistics"])
+    assert seen["session_filters"] == {"module": ("02-Statistics-101", "03_statistics")}
+
+
+def test_ask_without_filter_flags_passes_no_session_filters(cli_env, capsys):
+    seen = _capture_ask(cli_env)
+    main(["ask", "What is survivor bias?"])
+    assert seen["session_filters"] is None
+
+
+def test_ask_rejects_an_unknown_source_kind(cli_env):
+    _capture_ask(cli_env)
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?", "--source-kind", "video"])
+    assert info.value.code != 0
+
+
+def test_ask_rejects_an_unknown_module_and_lists_the_choices(cli_env, capsys):
+    _capture_ask(cli_env)
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?", "--module", "no-such-module"])
+    assert info.value.code != 0
+    err = capsys.readouterr().err
+    assert "statistics" in err
