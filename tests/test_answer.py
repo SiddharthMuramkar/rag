@@ -379,3 +379,49 @@ def test_length_finish_reason_is_a_clear_error_not_a_partial_answer(world):
 
     with pytest.raises(AskError, match="ran out of output tokens"):
         ask("What is survivor bias?", settings=settings())
+
+
+# --- filters: a module list becomes $in, source kind and module combine with $and -------
+
+SLIDE_STATS_RAW = "02-Statistics-101"
+TRANSCRIPT_STATS_RAW = "03_statistics"
+
+
+def test_module_filter_given_as_raw_names_becomes_an_in_clause(world):
+    slide_and_transcript_index(world)
+
+    ask(
+        "What is survivor bias?",
+        session_filters={"module": (SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW)},
+        settings=settings(),
+    )
+
+    assert len(world.searches) == 2
+    for search in world.searches:
+        assert search.filter == {"module": {"$in": [SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW]}}
+
+
+def test_source_kind_and_module_filters_combine_with_and(world):
+    slide_and_transcript_index(world)
+
+    ask(
+        "What is survivor bias?",
+        session_filters={"source_kind": "slide", "module": (SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW)},
+        settings=settings(),
+    )
+
+    for search in world.searches:
+        assert search.filter == {
+            "$and": [
+                {"source_kind": {"$eq": "slide"}},
+                {"module": {"$in": [SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW]}},
+            ]
+        }
+
+
+def test_source_kind_filter_alone_is_an_exact_match(world):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", session_filters={"source_kind": "transcript"}, settings=settings())
+
+    assert all(search.filter == {"source_kind": {"$eq": "transcript"}} for search in world.searches)
