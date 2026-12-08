@@ -181,3 +181,60 @@ def test_connection_error_is_a_failed_description():
 
     with pytest.raises(DescriptionError):
         describe_image(client, b"PNG")
+
+
+def test_pngs_outside_every_manifest_row_are_not_slide_images(tmp_path):
+    add_slide_images(
+        tmp_path,
+        doc_id="01-Accounting-101/postclass/session2Atest.md",
+        module="01-Accounting-101",
+        doc_type="test",
+        image_dir=DIR,
+        pngs={"session2Atest.pdf-0003-01.png": b"in scope"},
+    )
+    orphan_dir = "assets/05-Valuation-Online/slides/skipped_assets"
+    (tmp_path / orphan_dir).mkdir(parents=True)
+    (tmp_path / orphan_dir / "skipped.pdf-0001-01.png").write_bytes(b"duplicate of a skipped doc")
+
+    images = discover_slide_images(tmp_path)
+
+    assert [image.served_path for image in images] == [f"{DIR}/session2Atest.pdf-0003-01.png"]
+
+
+def test_manifest_row_without_image_dir_contributes_no_images(tmp_path):
+    manifest = tmp_path / "prepared" / "manifest.jsonl"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        '{"doc_id": "01-Accounting-101/postclass/session2Asoln.md", "module": "01-Accounting-101", '
+        '"doc_type": "soln", "image_dir": null}\n',
+        encoding="utf-8",
+    )
+
+    assert discover_slide_images(tmp_path) == []
+
+
+def test_manifest_image_dir_missing_on_disk_fails_loudly(tmp_path):
+    manifest = tmp_path / "prepared" / "manifest.jsonl"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        '{"doc_id": "d.md", "module": "m", "doc_type": "slides", "image_dir": "assets/gone_assets"}\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="missing on disk"):
+        discover_slide_images(tmp_path)
+
+
+def test_page_number_comes_from_either_naming_pattern(tmp_path):
+    add_slide_images(
+        tmp_path,
+        doc_id="04-Corporate-Finance-Online/slides/HPAnnual.md",
+        module="04-Corporate-Finance-Online",
+        doc_type="annual-report",
+        image_dir="assets/04-Corporate-Finance-Online/slides/HPAnnual_assets",
+        pngs={"HPAnnual-page0002.png": b"a", "session2.pdf-0006-01.png": b"b"},
+    )
+
+    pages = {image.served_path.rsplit("/", 1)[1]: image.page for image in discover_slide_images(tmp_path)}
+
+    assert pages == {"HPAnnual-page0002.png": 2, "session2.pdf-0006-01.png": 6}
