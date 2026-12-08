@@ -213,6 +213,25 @@ def test_quota_guard_counts_the_new_image_descriptions_and_refuses_without_writi
     assert len(clients[0].upserts) == 1, "the refused run must not upsert the image chunk"
 
 
+def test_image_chunk_has_flat_metadata_and_source_kind_image_while_slides_stay_slide(
+    make_corpus, fake_pinecone, tmp_path
+):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    ingest(root, options(tmp_path, lambda png: "A bar chart."))
+
+    store = clients[0].store["course"]
+    image_doc = store[SERVED]
+    text_doc = store[slide_record(1)["id"]]
+    assert image_doc["source_kind"] == "image"
+    assert text_doc["source_kind"] == "slide"
+    for key, value in image_doc.items():
+        if key == "_id":
+            continue
+        assert isinstance(value, (str, int, float, bool)), f"{key} is {type(value).__name__}"
+
+
 def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus, fake_pinecone, tmp_path):
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
