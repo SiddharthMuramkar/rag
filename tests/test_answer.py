@@ -400,3 +400,92 @@ def test_length_finish_reason_is_a_clear_error_not_a_partial_answer(world):
 
     with pytest.raises(AskError, match="ran out of output tokens"):
         ask("What is survivor bias?", settings=settings())
+
+
+# --- tracing: one trace per ask, with retrieval, rerank and generation spans ------------
+
+def spans_named(capfire, name: str) -> list[dict]:
+    spans = capfire.exporter.exported_spans_as_dict(parse_json_attributes=True)  # lists come back as lists
+    return [span for span in spans if span["name"] == name]
+
+
+def test_each_ask_is_one_trace_rooted_at_an_ask_span(world, capfire):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    spans = capfire.exporter.exported_spans_as_dict()
+    assert len({span["context"]["trace_id"] for span in spans}) == 1
+    assert [span["name"] for span in spans if span["parent"] is None] == ["ask"]
+
+
+def test_retrieval_rerank_and_generation_are_children_of_the_ask_span(world, capfire):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    [ask_span] = spans_named(capfire, "ask")
+    for name in ("retrieval", "rerank", "generation"):
+        [stage] = spans_named(capfire, name)
+        assert stage["parent"]["span_id"] == ask_span["context"]["span_id"], name
+
+
+def test_retrieval_span_lists_dense_sparse_and_fused_chunk_ids(world, capfire):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, OTHER_SLIDE_ID)
+
+    ask("What is survivor bias?", settings=settings())
+
+    [retrieval] = spans_named(capfire, "retrieval")
+    assert list(retrieval["attributes"]["dense_ids"]) == [SLIDE_ID, TRANSCRIPT_ID]
+    assert list(retrieval["attributes"]["sparse_ids"]) == [TRANSCRIPT_ID, OTHER_SLIDE_ID]
+    # RRF (k=60) by hand: TRANSCRIPT = 1/62 (dense rank 2) + 1/61 (sparse rank 1) is the top score.
+    # SLIDE = 1/61 (dense rank 1 only). OTHER_SLIDE = 1/62 (sparse rank 2 only).
+    assert list(retrieval["attributes"]["fused_ids"]) == [TRANSCRIPT_ID, SLIDE_ID, OTHER_SLIDE_ID]
+
+
+def test_rerank_span_shows_which_chunk_ids_reached_generation(world, capfire):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID)
+
+    ask("What is survivor bias?", settings=settings(candidates=50, top_n=2))
+
+    [rerank] = spans_named(capfire, "rerank")
+    assert list(rerank["attributes"]["input_ids"]) == [TRANSCRIPT_ID, SLIDE_ID, OTHER_TRANSCRIPT_ID, OTHER_SLIDE_ID]
+    assert list(rerank["attributes"]["reranked_ids"]) == [TRANSCRIPT_ID, SLIDE_ID]
+
+
+def test_generation_span_has_model_token_usage_and_cost(world, capfire):
+    slide_and_transcript_index(world)
+    world.llm_usage = {
+        "prompt_tokens": 1000,
+        "completion_tokens": 200,
+        "total_tokens": 1200,
+        "completion_tokens_details": {"reasoning_tokens": 150},
+        "prompt_tokens_details": {"cached_tokens": 400},
+    }
+
+    ask("What is survivor bias?", settings=settings())
+
+    [generation] = spans_named(capfire, "generation")
+    attributes = generation["attributes"]
+    assert attributes["model"] == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert attributes["input_tokens"] == 1000
+    assert attributes["output_tokens"] == 200
+    assert attributes["reasoning_tokens"] == 150
+    assert attributes["cached_input_tokens"] == 400
+    # Priced by hand from LithosAI's published Base rates per 1M tokens:
+    # 600 uncached input x $0.15, 400 cached x $0.003, 200 output x $0.60.
+    assert attributes["cost_usd"] == pytest.approx(600 * 0.15 / 1e6 + 400 * 0.003 / 1e6 + 200 * 0.60 / 1e6)
+    assert attributes["cost_usd"] == pytest.approx(0.0002112)
+
+
+def test_the_lithosai_request_is_traced_inside_the_generation_span(world, capfire):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    [generation] = spans_named(capfire, "generation")
+    children = [span for span in capfire.exporter.exported_spans_as_dict() if span["parent"]
+                and span["parent"]["span_id"] == generation["context"]["span_id"]]
+    assert children, "logfire.instrument_openai should add the HTTP call span under generation"

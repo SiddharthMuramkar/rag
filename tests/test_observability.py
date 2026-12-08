@@ -40,3 +40,25 @@ def test_console_output_is_off_so_ask_prints_only_the_answer(configure_calls):
     configure_logfire(Settings.from_env(BASE_ENV))
 
     assert configure_calls[0]["console"] is False
+
+
+# --- scrubbing: Chunk IDs survive, other values keep the default redaction --------------
+
+SESSION_CHUNK_ID = "02-Statistics-101/slides/Session2A.md#0001"
+
+
+def test_chunk_id_attributes_are_not_redacted_even_when_they_contain_sensitive_words(capfire):
+    with logfire.span("probe", dense_ids=[SESSION_CHUNK_ID]):
+        pass
+
+    [span] = capfire.exporter.exported_spans_as_dict(parse_json_attributes=True)
+    assert list(span["attributes"]["dense_ids"]) == [SESSION_CHUNK_ID]
+
+
+def test_other_attributes_keep_the_default_redaction(capfire):
+    with logfire.span("probe", note="a Session transcript"):
+        pass
+
+    [span] = capfire.exporter.exported_spans_as_dict()
+    assert "Scrubbed" in span["attributes"]["note"]
+    assert "a Session transcript" not in span["attributes"]["note"]

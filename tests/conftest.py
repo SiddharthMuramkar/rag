@@ -8,8 +8,30 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import logfire
 import pytest
 from pinecone import ApiError, Document
+
+from ragbot.observability import scrubbing_policy
+
+
+@pytest.fixture(autouse=True)
+def logfire_offline(monkeypatch):
+    """Every test runs with Logfire set to send nothing, under ragbot's scrubbing policy.
+
+    ``capfire`` calls ``logfire.configure`` itself, so this also patches that call: any
+    configure that does not name its own scrubbing gets the production policy, and
+    spans reach the test exporter as production would send them.
+    """
+    real_configure = logfire.configure
+    policy = scrubbing_policy()
+
+    def configure_with_policy(**kwargs):
+        kwargs.setdefault("scrubbing", policy)
+        return real_configure(**kwargs)
+
+    monkeypatch.setattr(logfire, "configure", configure_with_policy)
+    configure_with_policy(send_to_logfire=False, console=False)
 
 
 def slide_record(i: int, text: str | None = None) -> dict:

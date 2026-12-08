@@ -10,6 +10,10 @@ Pipeline:
      Until then it keeps the fused order and takes the top TOP_N.
   4. Generation: the versioned grounded prompt, thinking on. The answer is read from
      ``content`` only, so reasoning can never reach ``Answer.text``.
+
+Tracing: each ``ask`` is one Logfire trace. Its children are ``retrieval`` (dense, sparse
+and fused Chunk IDs), ``rerank`` (IDs in and out), and ``generation`` (model, token usage,
+estimated cost), with the LithosAI HTTP call under ``generation``.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
+import logfire
 import openai
 from openai import OpenAI
 from pinecone import (
@@ -33,6 +38,7 @@ from pinecone import (
 )
 
 from ragbot.config import LITHOSAI_BASE_URL, Settings, require_keys
+from ragbot.observability import estimate_cost_usd, instrument_llm
 
 PROMPT_VERSION = "v1"
 RRF_K = 60
@@ -101,28 +107,40 @@ def ask(
         settings = Settings.from_env(os.environ)
     require_keys(settings)
 
-    with _pinecone_errors(settings):
-        client = Pinecone(api_key=settings.pinecone_api_key)
-        index = client.index(name=settings.index_name)
-        candidates = hybrid_candidates(
-            index,
-            namespace=settings.namespace,
-            question=question,
-            metadata_filter=_metadata_filter(session_filters),
-            fetch_k=settings.candidates,
-        )
+    with logfire.span(
+        "ask",
+        question=question,
+        model=settings.answer_model,
+        prompt_version=PROMPT_VERSION,
+        filters=dict(session_filters or {}),
+    ):
+        with _pinecone_errors(settings):
+            client = Pinecone(api_key=settings.pinecone_api_key)
+            index = client.index(name=settings.index_name)
+            candidates = hybrid_candidates(
+                index,
+                namespace=settings.namespace,
+                question=question,
+                metadata_filter=_metadata_filter(session_filters),
+                fetch_k=settings.candidates,
+            )
 
-    if not candidates:
-        if session_filters:
-            return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
-        raise IndexNotReadyError(
-            EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
-        )
+        if not candidates:
+            if session_filters:
+                return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
+            raise IndexNotReadyError(
+                EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
+            )
 
-    chunks = select_for_generation(question, candidates, settings.top_n)
-    llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
-    text = generate(llm, settings, question, chunks)
-    return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
+        with logfire.span(
+            "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
+        ) as rerank_span:
+            chunks = select_for_generation(question, candidates, settings.top_n)
+            rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
+
+        llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
+        text = generate(llm, settings, question, chunks)
+        return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
 
 
 def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
@@ -143,25 +161,33 @@ def hybrid_candidates(
     fetch_k: int,
 ) -> list[RetrievedChunk]:
     """Dense and sparse searches with the same filter, fused by RRF, top ``fetch_k``."""
-    dense = index.documents.search(
-        namespace=namespace,
-        score_by=[EmbedQuery(field="text", query=question)],
-        top_k=fetch_k,
-        include_fields=RETRIEVAL_FIELDS,
-        filter=metadata_filter,
-    ).matches
-    sparse = index.documents.search(
-        namespace=namespace,
-        score_by=[SparseEmbedQuery(field="text", query=question)],
-        top_k=fetch_k,
-        include_fields=RETRIEVAL_FIELDS,
-        filter=metadata_filter,
-    ).matches
+    with logfire.span("retrieval", namespace=namespace, fetch_k=fetch_k) as span:
+        dense = index.documents.search(
+            namespace=namespace,
+            score_by=[EmbedQuery(field="text", query=question)],
+            top_k=fetch_k,
+            include_fields=RETRIEVAL_FIELDS,
+            filter=metadata_filter,
+        ).matches
+        sparse = index.documents.search(
+            namespace=namespace,
+            score_by=[SparseEmbedQuery(field="text", query=question)],
+            top_k=fetch_k,
+            include_fields=RETRIEVAL_FIELDS,
+            filter=metadata_filter,
+        ).matches
 
-    by_id: dict[str, Any] = {}
-    for match in [*dense, *sparse]:
-        by_id.setdefault(match.id, match)
-    fused = rrf_fuse([[match.id for match in dense], [match.id for match in sparse]])[:fetch_k]
+        by_id: dict[str, Any] = {}
+        for match in [*dense, *sparse]:
+            by_id.setdefault(match.id, match)
+        fused = rrf_fuse([[match.id for match in dense], [match.id for match in sparse]])[:fetch_k]
+        span.set_attributes(
+            {
+                "dense_ids": [match.id for match in dense],
+                "sparse_ids": [match.id for match in sparse],
+                "fused_ids": fused,
+            }
+        )
     return [_to_chunk(by_id[doc_id]) for doc_id in fused]
 
 
@@ -180,27 +206,54 @@ def build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str
 
 
 def generate(llm: Any, settings: Settings, question: str, chunks: list[RetrievedChunk]) -> str:
-    try:
-        response = llm.chat.completions.create(
-            model=settings.answer_model,
-            messages=build_messages(question, chunks),
-            max_tokens=MAX_OUTPUT_TOKENS,
-            extra_body={"thinking": {"type": "enabled"}},
-        )
-    except openai.APIStatusError as err:
-        raise _lithosai_error(err, settings) from err
+    with logfire.span(
+        "generation", model=settings.answer_model, prompt_version=PROMPT_VERSION, excerpts=len(chunks)
+    ) as span:
+        try:
+            response = llm.chat.completions.create(
+                model=settings.answer_model,
+                messages=build_messages(question, chunks),
+                max_tokens=MAX_OUTPUT_TOKENS,
+                extra_body={"thinking": {"type": "enabled"}},
+            )
+        except openai.APIStatusError as err:
+            raise _lithosai_error(err, settings) from err
+        _record_usage(span, response.usage, settings.answer_model)
 
-    choice = response.choices[0]
-    if choice.finish_reason == "length":
-        raise AskError(
-            "The answer model ran out of output tokens before it finished. Reasoning and the answer "
-            "share max_tokens, so the answer was cut off. Ask a narrower question."
-        )
-    # Only `content` is read. The reasoning in `reasoning_content` never reaches the answer text.
-    text = (choice.message.content or "").strip()
-    if not text:
-        raise AskError("The answer model returned no answer text. Ask the question again.")
-    return text
+        choice = response.choices[0]
+        if choice.finish_reason == "length":
+            raise AskError(
+                "The answer model ran out of output tokens before it finished. Reasoning and the answer "
+                "share max_tokens, so the answer was cut off. Ask a narrower question."
+            )
+        # Only `content` is read. The reasoning in `reasoning_content` never reaches the answer text.
+        text = (choice.message.content or "").strip()
+        if not text:
+            raise AskError("The answer model returned no answer text. Ask the question again.")
+        return text
+
+
+def _record_usage(span: Any, usage: Any, model: str) -> None:
+    """Token counts from the response, and an estimated cost when the model's rates are known."""
+    if usage is None:
+        return
+    reasoning = usage.completion_tokens_details.reasoning_tokens if usage.completion_tokens_details else 0
+    cached = usage.prompt_tokens_details.cached_tokens if usage.prompt_tokens_details else 0
+    attributes: dict[str, Any] = {
+        "input_tokens": usage.prompt_tokens,
+        "output_tokens": usage.completion_tokens,
+        "reasoning_tokens": reasoning or 0,
+        "cached_input_tokens": cached or 0,
+    }
+    cost = estimate_cost_usd(
+        model,
+        input_tokens=usage.prompt_tokens,
+        cached_input_tokens=cached or 0,
+        output_tokens=usage.completion_tokens,
+    )
+    if cost is not None:
+        attributes["cost_usd"] = cost
+    span.set_attributes(attributes)
 
 
 def _metadata_filter(session_filters: Mapping[str, str] | None) -> dict[str, Any] | None:
