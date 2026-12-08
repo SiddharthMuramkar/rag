@@ -22,7 +22,7 @@ from pinecone import ApiError, UnauthorizedError
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
-from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, ask
+from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, Turn, ask
 from ragbot.config import MissingKeyError, Settings
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
@@ -531,3 +531,73 @@ def test_length_finish_reason_is_a_clear_error_not_a_partial_answer(world):
 
     with pytest.raises(AskError, match="ran out of output tokens"):
         ask("What is survivor bias?", settings=settings())
+
+
+def test_prior_turns_are_sent_as_plain_question_and_answer_before_the_grounded_question(world):
+    slide_and_transcript_index(world)
+    history = [Turn(question="What is survivor bias?", answer="Survivor bias is a sampling error.")]
+
+    ask("Give me an example of it.", settings=settings(), history=history)
+
+    messages = world.llm_calls[0]["messages"]
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
+    assert messages[1]["content"] == "What is survivor bias?"
+    assert messages[2]["content"] == "Survivor bias is a sampling error."
+    grounded = messages[3]["content"]
+    assert grounded.startswith("Course excerpts:")
+    assert grounded.endswith("Question: Give me an example of it.")
+
+
+def test_ask_reports_retrieving_then_generating_in_order(world):
+    slide_and_transcript_index(world)
+    phases: list[str] = []
+
+    ask("What is survivor bias?", settings=settings(), on_phase=phases.append)
+
+    assert phases == ["retrieving", "generating"]
+
+
+# --- filters: a module list becomes $in, source kind and module combine with $and -------
+
+SLIDE_STATS_RAW = "02-Statistics-101"
+TRANSCRIPT_STATS_RAW = "03_statistics"
+
+
+def test_module_filter_given_as_raw_names_becomes_an_in_clause(world):
+    slide_and_transcript_index(world)
+
+    ask(
+        "What is survivor bias?",
+        session_filters={"module": (SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW)},
+        settings=settings(),
+    )
+
+    assert len(world.searches) == 2
+    for search in world.searches:
+        assert search.filter == {"module": {"$in": [SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW]}}
+
+
+def test_source_kind_and_module_filters_combine_with_and(world):
+    slide_and_transcript_index(world)
+
+    ask(
+        "What is survivor bias?",
+        session_filters={"source_kind": "slide", "module": (SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW)},
+        settings=settings(),
+    )
+
+    for search in world.searches:
+        assert search.filter == {
+            "$and": [
+                {"source_kind": {"$eq": "slide"}},
+                {"module": {"$in": [SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW]}},
+            ]
+        }
+
+
+def test_source_kind_filter_alone_is_an_exact_match(world):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", session_filters={"source_kind": "transcript"}, settings=settings())
+
+    assert all(search.filter == {"source_kind": {"$eq": "transcript"}} for search in world.searches)
