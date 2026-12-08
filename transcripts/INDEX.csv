@@ -1,0 +1,380 @@
+folder,file,video_id,title,status,duration,channel
+01_foundations_of_finance,01_introduction.md,aK4qHbDkJ-s,Session 1: First Steps in Finance,ok,11m 5s,Aswath Damodaran
+01_foundations_of_finance,02_the-structure-of-a-business.md,TKoLoLVI_Js,Session 2: The Structure of a Business,ok,13m 13s,Aswath Damodaran
+01_foundations_of_finance,03_cash-flows.md,y_T3kubRm7Q,Session 3: Cash Flows,TranscriptsDisabled,,Aswath Damodaran
+01_foundations_of_finance,04_what-is-risk.md,lj1qoksmKjc,Session 4: What is risk?,ok,13m 1s,Aswath Damodaran
+01_foundations_of_finance,05_measuring-risk.md,BbdbjW8Pq04,Session 5: Measuring Risk,ok,19m 25s,Aswath Damodaran
+01_foundations_of_finance,06_the-time-value-of-money.md,PMENh4UWr-Y,Session 6: The Time Value of Money,ok,15m 32s,Aswath Damodaran
+01_foundations_of_finance,07_valuing-contractual-claims-bonds.md,rBWBUKZd4WY,Session 7:  Valuing Bonds,ok,15m 38s,Aswath Damodaran
+01_foundations_of_finance,08_valuing-residual-claims-equity.md,82V2CafoYs0,Session 8:  Introduction to Equity Valuation,ok,10m 52s,Aswath Damodaran
+01_foundations_of_finance,09_valuing-contingent-claims-options.md,GbpHHt08obE,Session 9:  Introduction to Option Valuation,ok,16m 36s,Aswath Damodaran
+01_foundations_of_finance,10_inflation.md,4UKaQpe1Yfs,"Session 10: Inflation, the Hidden Tax",ok,15m 25s,Aswath Damodaran
+01_foundations_of_finance,11_interest-rates.md,0IlSi0pyQD4,Session 11: Interest Rates - Drivers and Determinants,ok,17m 32s,Aswath Damodaran
+01_foundations_of_finance,12_exchange-rates.md,FXbXksS4kNs,Session 12: Cracking the Currency Code!,ok,15m 52s,Aswath Damodaran
+02_accounting,01_introduction-to-sessions.md,Jbp3-AU9v_g,Accounting 101: A Preview,ok,2m 6s,Aswath Damodaran
+02_accounting,02_financial-statements-an-overview.md,7rW7lpQZpqY,Session 1: The Financial Statements - An Overview,ok,12m 39s,Aswath Damodaran
+02_accounting,03_income-statements-measuring-profits.md,Q8wKr1QDSwg,Session 2: The Income Statement,ok,16m 26s,Aswath Damodaran
+02_accounting,04_income-statements-illustrations.md,UYxJl2GvdGw,Session 2A: The Income Statement (Examples),ok,17m 41s,Aswath Damodaran
+02_accounting,05_balance-sheets-asset-base-and-debt-due.md,cSuc2HHQpxc,Session 3: The Balance Sheet,ok,14m 6s,Aswath Damodaran
+02_accounting,06_balance-sheets-illustrations.md,Gr4JwDB1iRM,Session 3A: The Balance Sheet (Examples),ok,17m 26s,Aswath Damodaran
+02_accounting,07_cashflow-statements-cash-in-and-out.md,XobT12fvkXc,Session 4: The Statement of Cash Flows,ok,13m 21s,Aswath Damodaran
+02_accounting,08_cash-flow-statements-illustrations.md,U954oEU7_0w,Session 4A: The Statement of Cash Flows (Examples),ok,15m 37s,Aswath Damodaran
+02_accounting,09_accounting-inconsistencies-consequences.md,un6-H_wOizM,Session 5: Accounting Inconsistencies,ok,16m 27s,Aswath Damodaran
+02_accounting,10_accounting-inconsistencies-illustrations.md,o4_GwR_6jR4,Session 5A: Accounting Inconsistencies (Examples),ok,22m 17s,Aswath Damodaran
+02_accounting,11_financial-ratios-of-comps-and-peer-groups.md,ZXXF-rSaE9E,Session 6: Financial Ratios,ok,18m 13s,Aswath Damodaran
+02_accounting,12_financial-ratios-illustrations.md,pL2wIDWXN68,Session 6A: Financial Ratios (Examples),ok,17m 9s,Aswath Damodaran
+03_statistics,01_class-preview.md,t5pyFgnFn5E,Statistics 101: A Class Preview,ok,8m 37s,Aswath Damodaran
+03_statistics,02_statistics-101-what-and-why.md,w0dsBZn7DsI,Session 1: Introduction to statistics,ok,16m 51s,Aswath Damodaran
+03_statistics,03_sampling-lead-in.md,zVAgoo9mg74,Session 2: Sampling in Statistics,ok,24m 14s,Aswath Damodaran
+03_statistics,04_sampling-applications.md,fEEcFFGxh7k,Session 2A: Sampling - Applications in Finance & Investing,ok,26m 22s,Aswath Damodaran
+03_statistics,05_data-descriptives-lead-in.md,uKstNleBOkA,Session 3: Descriptive Statistics,ok,19m 25s,Aswath Damodaran
+03_statistics,06_data-descriptives-applications.md,3ECw8-su_hk,Session 3A: Descriptive Statistics - Applications in Finance & Investing,ok,21m 4s,Aswath Damodaran
+03_statistics,07_data-distributions-lead-in.md,mWjkdCZ0URE,Session 4: Statistical Distributions,ok,14m 57s,Aswath Damodaran
+03_statistics,08_data-distributions-applications.md,bLO9-9dcdMw,Session 4A: Statistical Distributions - Applications in Finance & Investing,ok,12m 51s,Aswath Damodaran
+03_statistics,09_data-relationships-lead-in.md,5HIVw3kvZ20,Session 5: Data Relationships,ok,31m 59s,Aswath Damodaran
+03_statistics,10_data-relationships-applications.md,FrpB3UmVFxQ,Session 5A: Data Relationships - Applications in Finance & Investing,ok,29m 26s,Aswath Damodaran
+03_statistics,11_data-relationships-more-applications.md,i7oD_8gPXnI,Session 5B: Data Relationships - More Applications in Finance & Investing,ok,23m 44s,Aswath Damodaran
+03_statistics,12_probabilities-lead-in.md,u-NuNKCkmR0,Session 6: Probability and Probabilistic Tools,ok,24m 54s,Aswath Damodaran
+03_statistics,13_probability-tools-applications.md,WPUACQfJ6bs,Session 6A: Probabilistic Tools in Finance & Investing,ok,34m 15s,Aswath Damodaran
+03_statistics,14_simulations-applications.md,eXhCXobViJc,Session 6B: Monte Carlo Simulations in Finance & Investing,ok,21m 17s,Aswath Damodaran
+04_corporate_life_cycle,00_class-overview.md,YwLAdkHYvAc,The Corporate Life Cycle: The Key Ideas,ok,35m 13s,Aswath Damodaran
+04_corporate_life_cycle,01_the-search-for-a-unifying-theory.md,vg6H9248onQ,Chapter/Session 1: The Search for a Unifying Theory,ok,19m 20s,Aswath Damodaran
+04_corporate_life_cycle,02_the-basics-of-the-corporate-life-cycle.md,2sC-szm7tfE,Chapter/Session 2: The Corporate Life Cycle - Basics,ok,27m 54s,Aswath Damodaran
+04_corporate_life_cycle,03_corporate-life-cycle-measures-and-determinants.md,x7dbavHECfc,Chapter/Session 3: The Corporate Life Cycle - Measures and Determinants,ok,27m 18s,Aswath Damodaran
+04_corporate_life_cycle,04_corporate-life-cycle-transitions.md,erRg4CL13VM,Chapter/Session 4: Corporate Life Cycle - Transitions,ok,30m 57s,Aswath Damodaran
+04_corporate_life_cycle,05_corporate-finance-101.md,dkstj88dw1E,Chapter/Session 5: Corporate Finance 101,ok,26m 18s,Aswath Damodaran
+04_corporate_life_cycle,06_investing-across-the-life-cycle.md,Tf-VW0XiQtM,Chapter/Session 6: Business Investing across the Life Cycle,ok,31m 2s,Aswath Damodaran
+04_corporate_life_cycle,07_financing-across-the-life-cycle.md,loRxUyfqMEk,Chapter/Session 7: Business Financing across the Life Cycle,ok,28m 3s,Aswath Damodaran
+04_corporate_life_cycle,08_dividends-across-the-life-cycle.md,Aw_ljPKgFVw,Chapter/Session 8: Cash Return (Dividends) across the Life Cycle,ok,18m 11s,Aswath Damodaran
+04_corporate_life_cycle,09_valuation-and-pricing-101.md,EP-RSiVtwA0,Chapter/Session 9: Valuation and Pricing 101,ok,25m 54s,Aswath Damodaran
+04_corporate_life_cycle,10_valuing-and-pricing-start-ups-and-young-growth-firms.md,i80avS70k8E,Chapter/Session 10: Valuing and Pricing Start-ups and Young High Growth Firms,ok,28m 51s,Aswath Damodaran
+04_corporate_life_cycle,11_valuing-and-pricing-high-growth-firms.md,rioTguFIH3U,Chapter/Session 11: Valuing Growth Firms,ok,42m 47s,Aswath Damodaran
+04_corporate_life_cycle,12_valuing-and-pricing-mature-firms.md,rioTguFIH3U,Chapter/Session 11: Valuing Growth Firms,ok,42m 47s,Aswath Damodaran
+04_corporate_life_cycle,13_valuing-and-pricing-declining-distressed-firms.md,mpx-__Trhak,Chapter/Session 13: Valuing and Pricing Declining Firms,ok,32m 3s,Aswath Damodaran
+04_corporate_life_cycle,14_investing-101.md,u8_J1Z4Mt2w,Chapter/Session 14: Investment Philosophies 101,ok,29m 24s,Aswath Damodaran
+04_corporate_life_cycle,15_investing-in-youth.md,9vMxyAL1dB0,Chapter/Session 15: Investing in Youth,ok,27m 41s,Aswath Damodaran
+04_corporate_life_cycle,16_investing-in-middle-age.md,Oax7apxhUP8,Chapter/Session 16: Investing in Middle Age,ok,38m 11s,Aswath Damodaran
+04_corporate_life_cycle,17_investing-in-decline.md,tBXho7i8_8Q,Chapter/Session 17: Investing in Decline,ok,28m 31s,Aswath Damodaran
+04_corporate_life_cycle,18_managing-across-the-life-cycle.md,V1UcOCHTmFM,Chapter/Session 18: Managing across the life cycle,ok,32m 36s,Aswath Damodaran
+04_corporate_life_cycle,19_fighting-aging.md,PHlERmgzSHM,Chapter/Session 19: Aging with grace!,ok,23m 3s,Aswath Damodaran
+04_corporate_life_cycle,20_aging-gracefully.md,7s3-Xb2gnTY,Chapter/Session 20: Lessons for the Road,ok,22m 8s,Aswath Damodaran
+05_corporate_finance_online,01_class-overview.md,6oaw9U973s8,Class Setup,ok,54s,Aswath Damodaran
+05_corporate_finance_online,02_what-is-corporate-finance.md,Tdu0QPfoYZQ,Session 1: Corporate Finance: What is it?,ok,17m 35s,Aswath Damodaran
+05_corporate_finance_online,03_the-objective-in-decision-making-i.md,RZYuuX6FOBg,Session 2: The Objective in Corporate Finance,ok,21m 15s,Aswath Damodaran
+05_corporate_finance_online,04_the-objective-in-decision-making-ii.md,5TeThVJFyPU,Session 3: The Objective in Corporate Finance - Reality,ok,13m 48s,Aswath Damodaran
+05_corporate_finance_online,05_hurdle-rates-i.md,qofdyX0vudk,Session 4: Defining and Measuring Risk,ok,16m 50s,Aswath Damodaran
+05_corporate_finance_online,06_hurdle-rates-ii.md,584q2f4aTdc,Session 5: Estimating Hurdle Rates - The Risk free Rate,ok,15m 5s,Aswath Damodaran
+05_corporate_finance_online,07_hurdle-rates-iii.md,laJkrov4nqk,Session 6: Estimating Hurdle Rates - Equity Risk Premiums - Historical & Survey,ok,15m 37s,Aswath Damodaran
+05_corporate_finance_online,08_hurdle-rates-iv.md,CxJ9e61wJyQ,"Session 7: Estimating Hurdle Rates - Implied ERP, Country Risk and Company Risk",ok,12m 57s,Aswath Damodaran
+05_corporate_finance_online,09_hurdle-rates-v.md,4jKYuSt40N8,Session 8: Estimating Hurdle Rates - Regression Betas,ok,20m 30s,Aswath Damodaran
+05_corporate_finance_online,10_hurdle-rates-vi.md,moFnk44scfg,Session 9: Estimating Hurdle Rates - Betas and Fundamentals,ok,12m 44s,Aswath Damodaran
+05_corporate_finance_online,11_hurdle-rates-vii.md,rcVCKoJFjhk,Session 10: Estimating Hurdle Rates - Bottom up Betas,ok,16m 55s,Aswath Damodaran
+05_corporate_finance_online,12_hurdle-rates-viii.md,I2bkISzheQA,Session 11: Estimating Hurdle Rates - More on bottom up betas,ok,14m 43s,Aswath Damodaran
+05_corporate_finance_online,13_hurdle-rates-ix.md,-OCBUKg_trY,Session 12: Estimating Hurdle Rates - Debt & its Cost,ok,17m 56s,Aswath Damodaran
+05_corporate_finance_online,14_hurdle-rates-x.md,G6-W2ICTgPo,Session 13: Estimating Hurdle Rates- Financing Weights & Cost of Capital,ok,12m 59s,Aswath Damodaran
+05_corporate_finance_online,15_investment-returns-i.md,w0WE8jsG-Ig,Session 14: Investment Returns I- Setting the Table,ok,23m 5s,Aswath Damodaran
+05_corporate_finance_online,16_investment-returns-ii.md,YrHfFS4u5WE,Session 15: Investment Returns II - Getting to Time Weighted Cash Flows,ok,16m 53s,Aswath Damodaran
+05_corporate_finance_online,17_investment-returns-iii.md,_3ZqmUNdzys,Session 16: Investment Returns III - Wrapping up Loose Ends,NoTranscriptFound,,Aswath Damodaran
+05_corporate_finance_online,18_optimal-financing-mix-i.md,pQYRAt6Z7Gw,Session 17: Optimal Financing Mix I - The Trade Off,ok,18m 44s,Aswath Damodaran
+05_corporate_finance_online,19_optimal-financing-mix-ii.md,e1JVOluxr-M,Session 18: Optimal Financing Mix II- The cost of capital approach,ok,19m 4s,Aswath Damodaran
+05_corporate_finance_online,20_optimal-financing-mix-iii.md,idSng0GyvvM,Session 19: Optimal Financing Mix III - Following up the Cost of Capital Approach,ok,17m 35s,Aswath Damodaran
+05_corporate_finance_online,21_optimal-financing-mix-iv.md,3Pn-Hh_GR94,Session 20: Optimal Financing Mix IV - Wrapping up the Cost of Capital Approach,ok,17m 54s,Aswath Damodaran
+05_corporate_finance_online,22_optimal-financing-mix-v.md,kcWtcZHUX6g,Session 21: Optimal Financing Mix V - Alternate Approaches,ok,17m 19s,Aswath Damodaran
+05_corporate_finance_online,23_moving-to-optimal-financing-mix.md,nbLwsUUboy0,Session 22: Moving to the Optimal Financing Mix,ok,15m 5s,Aswath Damodaran
+05_corporate_finance_online,24_the-right-type-of-financing.md,03Sx48LW7qQ,Session 23: The Right Type of Financing,ok,24m 29s,Aswath Damodaran
+05_corporate_finance_online,25_dividend-policy-trends-measures.md,C2XMM-E48BA,Session 24: Dividend Policy - Trends & Measures,ok,15m 38s,Aswath Damodaran
+05_corporate_finance_online,26_dividend-policy-the-trade-off.md,F_6mcUPfoTk,Session 25: Divided Policy - The Trade Off,ok,20m 32s,Aswath Damodaran
+05_corporate_finance_online,27_dividend-policy-assessment.md,DI4JeKjFlEI,Session 26: Dividend Policy - Assessment,ok,17m 32s,Aswath Damodaran
+05_corporate_finance_online,28_dividend-policy-action-and-follow-up.md,VpGrRE6t9U0,Session 27: Dividend Policy - Action & Follow Up,ok,17m 29s,Aswath Damodaran
+05_corporate_finance_online,29_dividend-policy-end-game.md,rTHDKTIt200,Session 28: Dividend Policy - The End Game,ok,11m 11s,Aswath Damodaran
+05_corporate_finance_online,30_valuation-first-steps.md,u76ddYwoNUk,Session 29: Valuation - First Steps,ok,14m 10s,Aswath Damodaran
+05_corporate_finance_online,31_valuation-cash-flows-discount-rates.md,BFFhDAYFZM4,Session 30: Valuation - Cash Flows & Discount Rates,ok,16m 31s,Aswath Damodaran
+05_corporate_finance_online,32_valuation-future-growth.md,56ErOtE8Mts,Session 31: Cash Flows & Growth Rates,ok,14m 57s,Aswath Damodaran
+05_corporate_finance_online,33_valuation-terminal-value.md,pN5dOi5OmCI,Session 32: Terminal Value,ok,22m 8s,Aswath Damodaran
+05_corporate_finance_online,34_valuation-loose-ends.md,QUr3qHHiDus,Session 33: Valuation Loose Ends,ok,16m 53s,Aswath Damodaran
+05_corporate_finance_online,35_valuation-the-value-of-control.md,PKWOBNqgvPg,Session 34: The Value of Control,ok,12m 45s,Aswath Damodaran
+05_corporate_finance_online,36_valuation-it-is-all-relative.md,8N69eLBLTvA,Session 35: Relative Valuation,ok,20m 0s,Aswath Damodaran
+05_corporate_finance_online,37_corporate-finance-closing-thoughts.md,7mCsz0Eqg6c,Session 36: Closing Thoughts,ok,11m 43s,Aswath Damodaran
+06_valuation_online,01_introduction-to-valuation.md,znmQ7oMiQrM,Session 1: Introduction to Valuation,ok,16m 4s,Aswath Damodaran
+06_valuation_online,02_intrinsic-value-foundations.md,8vYQpWXQ5hE,Session 2: Intrinsic Value - Foundation,ok,11m 31s,Aswath Damodaran
+06_valuation_online,03_the-risk-free-rate.md,xV80dt1OZtQ,Session 3: The Risk Free Rate,ok,17m 32s,Aswath Damodaran
+06_valuation_online,04_the-equity-risk-premium.md,U3D9a_H_Vrs,Session 4: Equity Risk Premiums,ok,16m 45s,Aswath Damodaran
+06_valuation_online,05_betas-relative-risk-measures.md,qKy5UGcvWaw,Session 5: Betas (Relative Risk Measures),ok,13m 18s,Aswath Damodaran
+06_valuation_online,06_costs-of-debt-capital.md,N_FH89DCdGs,Session 6: Cost of Debt and Capital,ok,15m 3s,Aswath Damodaran
+06_valuation_online,07_estimating-cash-flows.md,8gYT3Xgs6NE,Session 7: Estimating Cash Flows,ok,19m 30s,Aswath Damodaran
+06_valuation_online,08_estimating-growth.md,fRNcP9xjk-8,Session 8: Estimating Growth,ok,15m 4s,Aswath Damodaran
+06_valuation_online,09_terminal-value.md,83yR6EFEl5Y,Session 9: Terminal Value,ok,10m 8s,Aswath Damodaran
+06_valuation_online,10_value-enhancement.md,9XHtztcbbUI,Session 10: Value Enhancement,ok,15m 49s,Aswath Damodaran
+06_valuation_online,11_loose-ends-in-valuation.md,C5ZDAEqQkvA,Session 11: Loose Ends in Valuation,ok,13m 9s,Aswath Damodaran
+06_valuation_online,12_acquisition-ornaments-synergy-control-complexity.md,QneDmX_WUyA,"Session 12: Acquisition Ornaments: Synergy, control & complexity",ok,15m 33s,Aswath Damodaran
+06_valuation_online,13_loose-ends-distress-dilution-illiquidity.md,Ae3iitQA9Ms,"Session 13: Loose Ends - Distress, Dilution and Illiquidity",ok,15m 30s,Aswath Damodaran
+06_valuation_online,14_relative-valuation-first-principles.md,WDZwqSierZ4,Session 14: Relative Valuation - First Principles,ok,18m 4s,Aswath Damodaran
+06_valuation_online,15_pe-ratios.md,42iyR6Geqiw,Session 15: PE Ratios,ok,16m 30s,Aswath Damodaran
+06_valuation_online,16_other-earnings-multiples.md,xI-KTlxfNDU,Session 16: Other Earnings Multiples,ok,12m 15s,Aswath Damodaran
+06_valuation_online,17_book-value-multiples.md,O8KojGTlz-E,Session 17: Book Value Multiples,ok,13m 19s,Aswath Damodaran
+06_valuation_online,18_revenue-multiples.md,_ECSqmEppqA,Session 18: Revenue Multiples,ok,10m 56s,Aswath Damodaran
+06_valuation_online,19_asset-based-valuation.md,HmDQISjLxig,Session 19: Asset Based Valuation,ok,14m 5s,Aswath Damodaran
+06_valuation_online,20_private-company-valuation.md,Y_xqFmOrP2Y,Session 20: Private Company Valuation,ok,15m 51s,Aswath Damodaran
+06_valuation_online,21_the-essence-of-real-options.md,T1JKwzJ-KMc,Session 21: The Essence of Real Options,ok,15m 42s,Aswath Damodaran
+06_valuation_online,22_the-option-to-delay-patents-undeveloped-reserves.md,7qbQR_5SkIM,Session 22: The Option to Delay (Patents & Natural Resources),ok,15m 57s,Aswath Damodaran
+06_valuation_online,23_the-option-to-expand-abandon.md,8ymeDSfEzrA,Session 23: The Options to Expand and Abandon,ok,12m 57s,Aswath Damodaran
+06_valuation_online,24_distressed-equity-as-an-option.md,L2luFJSpQo8,Session 24: Distressed Equity as an option,ok,12m 33s,Aswath Damodaran
+06_valuation_online,25_closing-thoughts.md,Q_8rnowvoYw,Session 25: Closing Thoughts,ok,8m 54s,Aswath Damodaran
+07_investment_philosophies_2025,01_introduction-to-investment-philosophies.md,5NuOTAVw6K4,Session 1 (of 42): Introduction to Investment Philosophies,ok,19m 19s,Aswath Damodaran
+07_investment_philosophies_2025,02_understanding-risk-i-defining-and-measuring-risk.md,mTGJz2AUaeY,Session 2 (of 42): Understanding Risk I: Defining and Measuring Risk,ok,15m 14s,Aswath Damodaran
+07_investment_philosophies_2025,03_understanding-risk-ii-the-risk-in-bonds.md,X8rLxfoZ4JU,Session 3 (of 42): Understanding Risk II: The Risk in Bonds,ok,13m 15s,Aswath Damodaran
+07_investment_philosophies_2025,04_understanding-risk-iii-the-risk-in-equities.md,nc6EKMUFPcc,Session 4 (of 42): Understanding Risk III: The Risk in Equities,ok,26m 59s,Aswath Damodaran
+07_investment_philosophies_2025,05_valuation-the-basics.md,nc6EKMUFPcc,Session 4 (of 42): Understanding Risk III: The Risk in Equities,ok,26m 59s,Aswath Damodaran
+07_investment_philosophies_2025,06_trading-costs-and-taxes.md,qf_OESkvs3M,Session 6 (of 42): Trading Costs and Taxes,ok,25m 19s,Aswath Damodaran
+07_investment_philosophies_2025,07_market-efficiency-i-laying-the-groundwork.md,V8KoxUIajug,Session 7 (of 42): Market Efficiency I - Laying the Groundwork,ok,15m 48s,Aswath Damodaran
+07_investment_philosophies_2025,08_market-efficiency-ii-testing-market-beating-schemes.md,91yKnqGSb48,Session 8 (of 42): Market Efficient II - Testing market-beating schemes and strategies,ok,24m 19s,Aswath Damodaran
+07_investment_philosophies_2025,09_random-walks-and-momentum.md,vPmEiwfyzfo,Session 9 (of 42): Random Walks and Momentum,ok,23m 54s,Aswath Damodaran
+07_investment_philosophies_2025,10_temporal-patterns.md,fqu_xw-ZuoM,Session 10 (of 42): Temporal Price Patterns,ok,8m 48s,Aswath Damodaran
+07_investment_philosophies_2025,11_technical-analysis.md,9ScOr10BgEE,Session 11 (of 42): Technical Analysis,ok,19m 21s,Aswath Damodaran
+07_investment_philosophies_2025,12_introduction-to-value-investing.md,JPtHVRPDnJg,Session 12 (of 42): Introduction to Value Investing,ok,20m 59s,Aswath Damodaran
+07_investment_philosophies_2025,13_value-investing-the-passive-screeners.md,MkMggWTZCh8,Session 13 (of 42): Value Investing - The Passive Screeners,ok,21m 14s,Aswath Damodaran
+07_investment_philosophies_2025,14_value-investing-the-contrarians.md,4X1gdlQunWI,Session 14 (of 42): Value Investing - The Contrarians,ok,13m 5s,Aswath Damodaran
+07_investment_philosophies_2025,15_value-investing-the-activists.md,hM58vM7rnx8,Session 15 (of 42): Value Investing - The Activists,ok,18m 0s,Aswath Damodaran
+07_investment_philosophies_2025,16_value-investing-where-is-the-beef.md,XmZHXxxFWBQ,Session 16 (of 42): Value Investing - Where's the beef?,ok,18m 5s,Aswath Damodaran
+07_investment_philosophies_2025,17_investing-on-hope-introduction-to-growth-investing.md,SLRv6YsNM4E,Session 17 (of 42): Investing on Hope - Introduction to Growth Investing,ok,17m 26s,Aswath Damodaran
+07_investment_philosophies_2025,18_get-in-on-the-ground-floor-the-ipo-story.md,LfQP4DXJGjc,Session 18 (of 42): Get in on the ground floor - The IPO Story,ok,16m 24s,Aswath Damodaran
+07_investment_philosophies_2025,19_growth-investing-garp.md,MhUFRRvytEs,Session 19 (of 42): Growth Investing - Growth at a Reasonable Price (GARP),ok,12m 19s,Aswath Damodaran
+07_investment_philosophies_2025,20_activist-growth-investing.md,C21URP9N8tA,Session 20 (of 42): Activist Growth Investing - Be your own change agent!,ok,22m 11s,Aswath Damodaran
+07_investment_philosophies_2025,21_growth-investing-against-the-tide-of-history.md,naKbhKUaTYY,Session 21 (of 42): Growth Investing - Against the tide of history!,ok,15m 39s,Aswath Damodaran
+07_investment_philosophies_2025,22_information-trading-trade-on-the-news.md,iwY_oELvwS0,Session 22 (of 42): Information Trading - Trade on the News,ok,10m 9s,Aswath Damodaran
+07_investment_philosophies_2025,23_information-trading-following-the-insiders.md,GcoTiTBrYMY,Session 23 (of 42): Information Trading - Following the Insiders,ok,12m 41s,Aswath Damodaran
+07_investment_philosophies_2025,24_information-trading-following-the-analysts.md,ZmuIVvmPnMA,Session 24 (of 42): Information Trading - Following the Analysts,ok,20m 54s,Aswath Damodaran
+07_investment_philosophies_2025,25_information-trading-earnings-reports.md,bCuR4bP7Lng,Session 25 (of 42): Information Trading - Earnings Reports,ok,12m 52s,Aswath Damodaran
+07_investment_philosophies_2025,26_information-trading-other-than-earnings.md,8KHIF606vS0,Session 26 (of 42): Information Trading - Other Announcements,ok,17m 33s,Aswath Damodaran
+07_investment_philosophies_2025,27_too-good-to-be-true-pure-arbitrage.md,d8XtxUP2JPA,Session 27 (of 42): Too Good to be True - Pure Arbitrage,ok,26m 43s,Aswath Damodaran
+07_investment_philosophies_2025,28_close-enough-near-arbitrage.md,xu2sngA0lIQ,Session 28 (of 42): Close Enough - Near Arbitrage,ok,17m 52s,Aswath Damodaran
+07_investment_philosophies_2025,29_not-riskless-not-even-close-speculative-arbitrage.md,YQt0fomcf80,"Session 29 (of 42): Not riskless, not even close - Pseudo or Speculative Arbitrage",ok,15m 21s,Aswath Damodaran
+07_investment_philosophies_2025,30_market-timing-setting-the-table.md,BNZYzfxVF3c,Session 30 (of 42): Market Timing - Setting the Table,ok,12m 0s,Aswath Damodaran
+07_investment_philosophies_2025,31_market-timing-non-financial-technical-indicators.md,wCxhOvcH8z0,Session 31 (of 42): Market Timing - Non-financial and technical indicators,ok,20m 31s,Aswath Damodaran
+07_investment_philosophies_2025,32_market-timing-mean-reversion-macro-fundamentals.md,1IJTjiVtAaM,Session 32 (of 42): Market Timing - Mean Reversion and Macro Fundamentals,ok,15m 33s,Aswath Damodaran
+07_investment_philosophies_2025,33_market-timing-valuing-the-market.md,8WPPozFWjuI,Session 33 (of 42): Market Timing - Valuing the Market,ok,17m 26s,Aswath Damodaran
+07_investment_philosophies_2025,34_market-timing-does-it-work.md,xxoGclTR6FI,Session 34 (of 42): Market Timing - Does it work?,ok,18m 28s,Aswath Damodaran
+07_investment_philosophies_2025,35_the-case-for-passive-investing.md,Ldu9iEgPFBA,Session 35 (of 42): The Case for Passive Investing - Active Investors' Track Record,ok,15m 36s,Aswath Damodaran
+07_investment_philosophies_2025,36_more-on-investor-performance-continuity-consistency.md,mQefuvnTuzI,Session 36 (of 42): More on Investor Performance - Continuity and Consistency,ok,16m 29s,Aswath Damodaran
+07_investment_philosophies_2025,37_passive-investing-choices.md,90kl7abCjps,Session 37 (of 42): Passive Investing Choices,ok,14m 37s,Aswath Damodaran
+07_investment_philosophies_2025,38_alternative-investments.md,6fr1Mu1ephs,Session 38 (of 42): Alternative Investments,ok,34m 43s,Aswath Damodaran
+07_investment_philosophies_2025,39_collectibles.md,s2ldevkz0Nw,Session 39 (of 42): Collectibles!,ok,37m 15s,Aswath Damodaran
+07_investment_philosophies_2025,40_bitcoin-and-crypto.md,31bLutt4XeU,Session 40 (of 42): Bitcoin and Crypto,ok,18m 24s,Aswath Damodaran
+07_investment_philosophies_2025,41_the-promise-and-peril-of-alternatives.md,iF_kZlmEj3o,Session 41 (of 42): The Promise and Peril of Alternatives!,ok,12m 4s,Aswath Damodaran
+07_investment_philosophies_2025,42_the-grand-finale.md,7zH9FM44KiA,Session 42 (of 42): The Grand Finale,ok,13m 0s,Aswath Damodaran
+08_investment_philosophies_older,00_class-overview.md,h37fJcDjjWg,Investment Philosophies: Overview of class,ok,4m 45s,Aswath Damodaran
+08_investment_philosophies_older,01_introduction.md,CKuAStbkjuA,Session 1: Introduction,ok,14m 0s,Aswath Damodaran
+08_investment_philosophies_older,02_understanding-risk-i-the-risk-in-bonds.md,h37fJcDjjWg,Investment Philosophies: Overview of class,ok,4m 45s,Aswath Damodaran
+08_investment_philosophies_older,03_understanding-risk-ii-the-risk-in-stocks.md,Hqol9Fc0PLU,Session 3: Understanding risk - The risk in stocks,ok,28m 9s,Aswath Damodaran
+08_investment_philosophies_older,04_financial-statement-analysis.md,qaDFkAh3J4k,Session 4: Financial Statement Analysis,ok,20m 21s,Aswath Damodaran
+08_investment_philosophies_older,05_valuation-the-basics.md,bUJUGsDQ16w,Session 5: Valuation - The Basics,ok,27m 34s,Aswath Damodaran
+08_investment_philosophies_older,06_trading-costs-and-taxes.md,FNF3ncQgABk,Session 6: Trading Costs & Taxes,TranscriptsDisabled,,Aswath Damodaran
+08_investment_philosophies_older,07_market-efficiency-i.md,P-iCZBjbiH4,Session 7: Market Efficiency - Laying the Groundwork,ok,18m 29s,Aswath Damodaran
+08_investment_philosophies_older,08_market-efficiency-ii.md,I3v2yuvJ_Qs,Session 8: Market Efficiency - Testing Market Beating Schemes,ok,29m 46s,Aswath Damodaran
+08_investment_philosophies_older,09_random-walks-and-momentum.md,T3WoIU8_ebQ,Session 9: Random Walks and Momentum,ok,14m 59s,Aswath Damodaran
+08_investment_philosophies_older,10_temporal-patterns.md,BUGhiSZuLYQ,Session 10: Temporal Patterns,ok,11m 57s,Aswath Damodaran
+08_investment_philosophies_older,11_technical-analysis.md,e0i3qH_8R_4,Session 11: Technical Analysis,ok,17m 41s,Aswath Damodaran
+08_investment_philosophies_older,12_introduction-to-value-investing.md,RhuhX2VvJqI,Session 12: Introduction to Value Investing,TranscriptsDisabled,,Aswath Damodaran
+08_investment_philosophies_older,13_value-investing-the-passive-screeners.md,70k1gqx3sYU,Session 13: Value Investing - The Passive Screeners,ok,23m 37s,Aswath Damodaran
+08_investment_philosophies_older,14_value-investing-the-contrarians.md,dDXFCsJZP2I,Session 14: Value Investing - The Contrarians,ok,12m 15s,Aswath Damodaran
+08_investment_philosophies_older,15_value-investing-the-activists.md,rpItkmNa2YE,Session 15: Value Investing - The Activists,ok,22m 1s,Aswath Damodaran
+08_investment_philosophies_older,16_value-investing-where-is-the-beef.md,0sn1fVNlcn8,Session 16: Value Investors - where's the beef?,ok,22m 27s,Aswath Damodaran
+08_investment_philosophies_older,17_investing-on-hope-growth-and-small-cap-investing.md,QxBzKn0wj7U,Session 17: Investing on Hope - Growth & Small Cap Investing,ok,15m 48s,Aswath Damodaran
+08_investment_philosophies_older,18_get-in-on-the-ground-floor-the-ipo-story.md,dOtiJHnLQCA,Session 18: Get in on the ground floor - The IPO story,ok,13m 44s,Aswath Damodaran
+08_investment_philosophies_older,19_growth-investing-garp.md,gwAlE6q6UuA,Session 19: Growth Investing - Growth at a reasonable price (GARP),ok,13m 32s,Aswath Damodaran
+08_investment_philosophies_older,20_activist-growth-investing.md,shOnY8QWnDk,Session 20: Activist Growth Investing - Be your own change agent,ok,13m 56s,Aswath Damodaran
+08_investment_philosophies_older,21_growth-investing-against-the-tide-of-history.md,eTGOEWtntWI,Session 21: Growth Investing - Against the tide of history?,ok,11m 3s,Aswath Damodaran
+08_investment_philosophies_older,22_information-trading-trade-on-the-news.md,3nKBoTR74ug,Session 22: Information Trading - Trading on the news,ok,9m 26s,Aswath Damodaran
+08_investment_philosophies_older,23_information-trading-following-the-insiders.md,XEJockZRcMw,Session 23: Information Trading - Following the insiders,ok,12m 32s,Aswath Damodaran
+08_investment_philosophies_older,24_information-trading-following-the-analysts.md,QDdrWXPDLmQ,Session 24: Information Trading - Following the analysts,TranscriptsDisabled,,Aswath Damodaran
+08_investment_philosophies_older,25_information-trading-earnings-reports.md,4yjdmylrH68,Session 25: Information Trading - Public InformatIon - Earnings Reports,ok,10m 38s,Aswath Damodaran
+08_investment_philosophies_older,26_information-trading-other-than-earnings.md,zY82OrGCf5I,"Session 26: Information Trading - Public information, other than earnings",ok,20m 50s,Aswath Damodaran
+08_investment_philosophies_older,27_too-good-to-be-true-pure-arbitrage.md,WKiQJryfKsk,Session 27: Too Good to be true? Pure Arbitrage,TranscriptsDisabled,,Aswath Damodaran
+08_investment_philosophies_older,28_close-enough-near-arbitrage.md,ewblM3NG028,Session 28: Close Enough? Near Arbitrage,ok,13m 28s,Aswath Damodaran
+08_investment_philosophies_older,29_not-riskless-not-even-close.md,uHtcrQg2fEI,Session 29: Not Riskless - Pseudo & Speculative Arbitrage,ok,14m 31s,Aswath Damodaran
+08_investment_philosophies_older,30_market-timing-setting-the-table.md,2wYJJ_bw1QM,Session 30: Market Timing - Setting the Table,ok,9m 49s,Aswath Damodaran
+08_investment_philosophies_older,31_market-timing-non-financing-technical-indicators.md,lNptwXfmisQ,Session 31: Market Timing - Nonfinancial & Technical Indicators,ok,19m 56s,Aswath Damodaran
+08_investment_philosophies_older,32_market-timing-mean-reversion-macro-fundamentals.md,zNrzqkNkaso,Session 32: Market Timing Approaches - Mean Reversion & Macro Fundamentals,TranscriptsDisabled,,Aswath Damodaran
+08_investment_philosophies_older,33_market-timing-valuing-the-market.md,3g1KmniI1Hs,Session 33: Market Timing Approaches - Valuing the Market,ok,13m 15s,Aswath Damodaran
+08_investment_philosophies_older,34_market-timing-does-it-work.md,b0HNM_3jKvY,Session 34: Market Timing - Does it Work?,ok,17m 35s,Aswath Damodaran
+08_investment_philosophies_older,35_the-case-for-passive-investing.md,s4oaIxJhrO8,Session 35: The case for passive investing -Active Investor Track Records,ok,14m 54s,Aswath Damodaran
+08_investment_philosophies_older,36_more-on-investor-performance.md,45XCT1vVWEA,Session 36: More in Investor Performance- Continuity & Consistency,ok,15m 49s,Aswath Damodaran
+08_investment_philosophies_older,37_passive-investing-choices.md,eQbZlbmbIJs,Session 37: Passive Investing Choices,ok,14m 9s,Aswath Damodaran
+08_investment_philosophies_older,38_the-grand-finale.md,kEHvOptWiUs,Session 38: The Grand Finale,ok,13m 46s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,00_preview.md,L-6kF8T4dSs,Introduction to Corporate Finance Class (Short),TranscriptsDisabled,,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,01_session-1-this-is-corporate-finance-themes.md,5rhild0Juf4,"Session 1: Class themes, structure and logistics",ok,1h 22m 56s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,02_session-2-objective-of-a-business.md,CqwuN4dLLFg,Session 2: The End Game in Business,ok,1h 22m 14s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,03_session-3-corporate-governance-continued.md,IPTe5Ww2kOk,Session 3: Corporate Governance - Power abhors a vacuum!,ok,1h 22m 38s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,04_session-4-alternatives-to-stock-price-maximization.md,cLotdkcvdd4,"Session 4: Closure on the End Game - Stakeholders, Sustainability and ESG",ok,1h 24m 27s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,05_session-5-wrapping-up-end-game-risk-and-return.md,_SxIBHEGhbo,Session 5: Closure on the end game and first steps on risk,ok,1h 22m 35s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,06_session-6-risk-return-risk-free-rates-erp-start.md,oeRtLInQTAM,Session 6: Riskfree Rates and Equity Risk Premiums,ok,1h 21m 57s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,07_quiz-1-review.md,jH8L7cW6Yns,Quiz 1 Review,ok,27m 54s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,08_session-7-implied-erp-country-erp.md,nGXi-YnQqao,Session 7: Equity Risk Premiums and Betas,ok,4h 59m 13s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,09_in-practice-webcast-4b-erp.md,NZICjFahlPU,Valuation Tools Webcast #3: Implied Equity Risk Premiums,ok,18m 28s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,10_in-practice-webcast-4c-company-erp.md,D3IGn6tH03c,In Practice 3a: Estimating ERP for a company,ok,14m 2s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,11_session-8-beta-regressions.md,nQ9OFaatyPA,Session 8: Expected returns and Costs of Equity,ok,1h 20m 23s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,12_session-9-bottom-up-betas.md,awEyDWhEdhg,Session 9: More on beta - bottom up betas and private company betas,ok,1h 20m 39s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,13_session-10-quiz-1-solution-shortened.md,RNeCC28qbVI,Session 10: Debt and the Cost of Debt,ok,56m 34s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,14_session-11-more-on-cost-of-capital-investment-analysis.md,0FeHGmeqcX0,Session 11: Hurdle Rates Closure and First Steps on Investment Returns,ok,1h 21m 36s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,15_session-12-measuring-investment-returns.md,CncUmN65lDs,"Session 12: Incremental, time-weighted Cash Flow Returns",ok,1h 21m 6s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,16_session-13-time-weighted-cash-flows-currencies-uncertainty.md,vxuuxJ68Dj8,Session 13: Dealing with uncertainty and more project analyses,ok,1h 16m 18s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,17_in-practice-webcast-7-roic-and-roe.md,An2SduBDYQE,Valuation Tools Webcast #7: Measuring Accounting Returns,ok,20m 43s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,18_quiz-2-review.md,wsSwIfvaIG4,Corporate Finance Quiz 2: Review Session,ok,32m 47s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,19_session-14-npv-vs-irr.md,k7fGl2kvq-U,Session 14: Choosing between investments and Side Costs/Benefits,ok,1h 37m 4s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,20_session-15-celsius-case-real-options.md,pz2hF0_ygm4,"Session 15: Celsius Case Analysis, Real Options and Investment Post-mortems",ok,1h 22m 6s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,21_session-16-debt-vs-equity.md,4ZWSccnMaa4,Session 16: The Debt Equity Tradeoff,ok,1h 35m 4s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,22_session-17-cost-of-capital-approach.md,fdEnaqWUYzM,Session 17: Optimizing the Debt Mix with Cost of Capital approach,ok,1h 21m 23s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,23_in-practice-webcast-9-debt-vs-equity-trade-off.md,W8t9aDjKgpw,In Practice Webcast #9: The Trade off on Debt,ok,23m 13s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,24_session-18-quiz-1-solution.md,zDbBR8-myEQ,Session 18: Finishing up with Cost of Capital Optimization,ok,51m 47s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,25_session-19-optimal-debt-ratio-determinants-apv.md,jv-mk7lpIdg,Session 19: The APV and Peer Group Approaches to Financing Mix,ok,1h 21m 10s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,26_in-practice-webcast-10-optimal-debt-ratio.md,RuaQvw5zHQQ,In Practice Webcast #10: Estimating an Optimal Debt Ratio,ok,19m 50s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,27_session-20-moving-to-the-optimal.md,Kk7BEn3Y4XY,Session 20: Debt Design,ok,1h 20m 8s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,28_quiz-3-review.md,5UNYKC8rYiU,Quiz 3: Review Session,ok,45m 34s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,29_session-21-designing-the-perfect-financing-dividends.md,Ka_oFIhWmwo,Session 21: Dividends and Cash Return - First Steps,ok,1h 24m 16s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,30_session-22-quiz-3-and-solution.md,HwmBqsMySTg,Session 22: Dividend Trade offs,ok,47m 9s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,31_session-23-dividends-are-bad-good.md,juhEybZYE2M,Session 23: Assessing Dividend (and Cash Return) Policy,ok,1h 23m 59s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,32_final-exam-review.md,XOCfyjEdg-k,Corporate Finance: Final Exam Review,ok,44m 56s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,33_session-24-dividend-assessment-continued.md,bm1zE4wCQvI,Session 24: Closure on Dividends and First Steps on Valuation,ok,1h 20m 22s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,34_session-25-valuation-cash-flows-discount-rates-tv.md,CERMihGaLlA,Session 25: Valuation - The Final Frontier!,ok,1h 19m 6s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,35_in-practice-webcast-15-valuation-narrative.md,kyKfJ_7-mdg,Valuation Modeling: Excel as a tool,ok,49m 12s,Aswath Damodaran
+09_corporate_finance_mba_spring_2025,36_session-26-closing-presentation.md,dRBc9uFgD_A,Session 26: The End Game,ok,1h 7m 39s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,01_session-1-this-is-corporate-finance.md,ua4oVQ46F98,Session 1 (Undergraduate): Introduction to Class,ok,1h 22m 6s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,02_session-2-last-themes-the-project.md,SkBNurlXRGs,Session 2 (Undergraduate): More themes in corporate finance & introducing its objective,ok,1h 21m 57s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,03_session-3-the-real-world-intrudes.md,IWt9c5AvUwc,Session 3 (Undergraduate): Corporate Governance,ok,1h 22m 7s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,04_corporate-finance-puzzle-2.md,hmUmd9Y1mRk,Corporate Finance Puzzle #2,missing,,
+10_corporate_finance_ug_spring_2016,05_session-4-more-on-the-objective-function.md,JGkQzlF4-AM,Session 4 (Undergraduate): Conflicts of Interest and Corporate Objectives,ok,1h 22m 3s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,06_session-5-risk-and-return.md,O0eOdrK85uk,Session 5 (Undergraduate): Risk and Return Models,ok,1h 21m 58s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,07_session-6-risk-free-rate-erp-basics.md,aDG8HKJQsrU,Session 6 (Undergraduate): Risk free Rates and Risk Premiums (Part 1),ok,1h 22m 5s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,08_session-7-erp-basics-estimation.md,-wrG8JsW9KU,Session 7: ERP basics; estimation,missing,,
+10_corporate_finance_ug_spring_2016,09_in-practice-webcast-4a-company-erp.md,D3IGn6tH03c,In Practice 3a: Estimating ERP for a company,ok,14m 2s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,10_session-8-betas.md,raSl2NNp1uQ,Session 8 (Undergraduate): Reading a Beta Regression,ok,1h 21m 51s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,11_session-9-determinants-of-beta.md,dyNjZndDJ1s,Session 9: Determinants of beta,missing,,
+10_corporate_finance_ug_spring_2016,12_session-10-bottom-up-betas.md,N6hPbNg_1fc,Quiz 1: Review Session (Undergraduate),ok,1h 7m 2s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,13_quiz-1-review.md,9t0KEC3NqfA,Session 10 (Undergraduate): Bottom Up Betas,ok,1h 22m 1s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,14_session-11-first-quiz-and-solution.md,SPi_es8LCmQ,Session 11(Undergraduate): Debt and its cost,ok,43m 17s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,15_session-12-cost-of-capital-continued.md,o5nur2yZRiw,Session 12 (Undergraduate): Show me the money (Measuring Investment Returns),ok,1h 22m 5s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,16_session-13-measuring-investment-returns.md,4hIu7Gs0-H0,Session 13: From Earnings to Incremental Cash Flows - A Journey,ok,1h 21m 47s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,17_session-14-dealing-with-uncertainty.md,hjf2LN04zf8,Session 14 (Undergraduate): Time Weighted Returns & Equity Analysis,TranscriptsDisabled,,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,18_session-15-acquisition-valuation-npv-vs-irr.md,42tQjOkYyho,"Session 15 (Undergraduate): NPV vs IRR, Side Costs and Side Benefits",TranscriptsDisabled,,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,19_session-16-side-benefits-options.md,OyHvZC9aT40,Session 16 (Undergraduate): Options in Projects and First Steps on Debt,ok,1h 22m 6s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,20_session-17-netflix-studio-case-debt-vs-equity.md,rzLi4VJtpOE,Session 17 (Undergraduate): The Netflix Studio - Case Discussion,TranscriptsDisabled,,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,21_session-18-second-quiz-and-solution.md,ETI9lyhZYxw,Session 18 (Undergraduate): The Debt Trade off (continued),ok,47m 16s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,22_session-19-cost-of-capital-approach.md,uW5NK8vkkAw,Session 19 (Undergraduate): More on the debt trade off & the cost of capital approach,ok,1h 22m 6s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,23_session-20-cost-of-capital-approach-concerns.md,hNSUygf4bxQ,Session 20 (Undergraduate): The Cost of Capital and Financing Mix,ok,1h 22m 4s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,24_session-21-why-the-optimal-varies-apv.md,RT9kr4u1T7Y,"Session 21(Undergraduate): APV, Relative Analysis and Debt Mix",ok,1h 22m 7s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,25_session-22-moving-to-the-optimal.md,hIYUcaVbJgY,Session 22 (Undergraduate): Moving to the Optimal & The Right Debt,TranscriptsDisabled,,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,26_session-23-designing-the-perfect-financing.md,1kP56cX6pH8,Session 23: More Debt Design & First Steps on Dividends,ok,1h 21m 57s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,27_quiz-3-review.md,gg8MhWjWSs8,Quiz 3: Review Webcast,ok,1h 7m 5s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,28_session-24-second-quiz-solution.md,-oF4BOqn7Vc,Session 24 (Undergraduate): The Trade off on Dividends,ok,48m 20s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,29_session-25-designing-the-perfect-financing.md,Elf69hLDaWQ,Session 25 (Undergraduate): Potential Dividends and Cash Balances,ok,1h 22m 6s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,30_session-26-designing-the-perfect-financing.md,cttCBnIDDxA,Session 26 (Undergraduate): Dividend Closing & Valuation Opening,ok,1h 21m 19s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,31_session-27-valuation-approaches-and-drivers.md,9OpT-tJDueY,Session 27 (Undergraduate): Valuation,ok,1h 21m 13s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,32_session-28-closing-presentation.md,jqNG9Tx1FFM,Session 28(Undergraduate): The Last Hurrah,ok,1h 22m 5s,Aswath Damodaran
+10_corporate_finance_ug_spring_2016,33_final-review.md,WZ7bwKnONsw,Review for Final Exam,ok,1h 7m 5s,Aswath Damodaran
+11_valuation_mba_spring_2025,00_preview.md,oi6M5KBWydg,Introduction to Valuation class (Short),ok,6m 30s,Aswath Damodaran
+11_valuation_mba_spring_2025,01_session-1-priors-and-preconceptions.md,eIcyARH3FiM,"Session 1: Class themes, structure and sequence",ok,1h 19m 43s,Aswath Damodaran
+11_valuation_mba_spring_2025,02_session-2-valuation-bias-a-test.md,KGXjL13owBk,Session 2: The Bermuda Triangle of Valuation,ok,1h 20m 36s,Aswath Damodaran
+11_valuation_mba_spring_2025,03_tools-webcast-1.md,UzUJzdn7c2w,Valuation Tools Webcast: Reading a 10K,ok,43m 28s,Aswath Damodaran
+11_valuation_mba_spring_2025,04_session-3-cash-flow-consistency-congoleum.md,Hf4niCYe1R8,Session 3: Valuation Introduction (completed) and Cashflow Consistency,ok,1h 22m 7s,Aswath Damodaran
+11_valuation_mba_spring_2025,05_session-4-risk-free-rates-a-test.md,oFz94rZbc4c,Session 4: DCF Big Picture and First Steps in Riskfree Rates,ok,1h 24m 48s,Aswath Damodaran
+11_valuation_mba_spring_2025,06_tools-webcast-2-estimating-a-risk-free-rate.md,imfy-O9QuVc,Valuation Tools Webcast #2: Estimating Risk free Rates,ok,13m 59s,Aswath Damodaran
+11_valuation_mba_spring_2025,07_session-5-implied-equity-risk-premium.md,1wyr2R471Dc,Session 5: Closure on Riskfree Rates & Equity Risk Premiums,ok,1h 23m 6s,Aswath Damodaran
+11_valuation_mba_spring_2025,09_tools-webcast-4-company-equity-risk-premium.md,D3IGn6tH03c,In Practice 3a: Estimating ERP for a company,ok,14m 2s,Aswath Damodaran
+11_valuation_mba_spring_2025,10_session-7-cashflows-a-test.md,FT7ZfG6Abzg,Session 7: Measuring Relative Risk - Betas and Alternatives,ok,1h 22m 0s,Aswath Damodaran
+11_valuation_mba_spring_2025,11_session-8-cost-of-debt-a-test.md,MtsRSkV4HUg,Session 8: Closure on Cost of Capital + First steps on cash flows,ok,1h 19m 56s,Aswath Damodaran
+11_valuation_mba_spring_2025,12_session-9-cash-flows-ii-a-test.md,EOwEdlva1Rc,Session 9: Digging Deeper into Cash Flows,ok,1h 22m 36s,Aswath Damodaran
+11_valuation_mba_spring_2025,13_tools-webcast-5a-trailing-12-month-earnings.md,3xKK2Baiso0,Valuation Tools Webcast #6: Estimating Trailing 12-month number,ok,17m 17s,Aswath Damodaran
+11_valuation_mba_spring_2025,14_session-10-quiz-1-solution-shortened.md,BH66ZpTVTdg,Session 10: Estimating Growth,ok,49m 31s,Aswath Damodaran
+11_valuation_mba_spring_2025,15_session-11-start-of-the-class-test.md,so6vCWKCiXE,Session 11: More on Growth and Terminal Value,ok,1h 50m 25s,Aswath Damodaran
+11_valuation_mba_spring_2025,16_tools-webcast-8-accounting-returns.md,An2SduBDYQE,Valuation Tools Webcast #7: Measuring Accounting Returns,ok,20m 43s,Aswath Damodaran
+11_valuation_mba_spring_2025,17_tools-webcast-9-checking-terminal-value.md,JW-S4BVSZV0,Valuation Tools Webcast #8: Terminal Value,ok,14m 36s,Aswath Damodaran
+11_valuation_mba_spring_2025,18_session-12-start-of-the-class-test.md,JOJWcEs0uWw,Session 12: Loose Ends in Valuation,ok,1h 26m 12s,Aswath Damodaran
+11_valuation_mba_spring_2025,19_session-13-start-of-the-class-test.md,nmPDxY7Q3lk,Session 13: Stock-based Compensation and Stories in Valuation,ok,1h 25m 17s,Aswath Damodaran
+11_valuation_mba_spring_2025,20_tools-webcast-10-employee-options.md,-sGw4oLPTsM,Valuation Tools Webcast #9: Dealing with Employee Options,TranscriptsDisabled,,Aswath Damodaran
+11_valuation_mba_spring_2025,21_quiz-2-review.md,VzFkMJm3Qe8,Valuation Quiz 2 Review,ok,27m 16s,Aswath Damodaran
+11_valuation_mba_spring_2025,22_session-14-class-test.md,WEgelyAqeeA,Session 14: Closure on stories and numbers and fist valuations!,ok,1h 39m 26s,Aswath Damodaran
+11_valuation_mba_spring_2025,23_session-15-class-test.md,oBLZ-tPH9X0,Session 15: Valuations across the life cycle,ok,1h 25m 1s,Aswath Damodaran
+11_valuation_mba_spring_2025,24_session-16-class-test.md,knln8-Ni9OA,Session 16: Closure on Intrinsic Value,ok,1h 16m 34s,Aswath Damodaran
+11_valuation_mba_spring_2025,25_session-17-class-test.md,ldTsmcTNJE8,Session 17: Pricing 101,ok,1h 22m 0s,Aswath Damodaran
+11_valuation_mba_spring_2025,26_tools-webcast-11-ev-firm-value-equity-value.md,hARFCjXQ-G0,"Valuation Tools Webcast #11: Enterprise Value, Firm Value and Equity Value",ok,23m 8s,Aswath Damodaran
+11_valuation_mba_spring_2025,27_session-18-quiz-2-solution-tariff-talk.md,QAivDIaMVk4,Session 18: Tariff Talk and Market PE ratios,ok,51m 25s,Aswath Damodaran
+11_valuation_mba_spring_2025,28_session-19-undergrad-video-substitute-slides-45-78.md,rjqwM6ZTpA0,Session 21 (UG) and Session 19 (MBA): Pricing Analytics and Peer Groups,ok,1h 16m 16s,Aswath Damodaran
+11_valuation_mba_spring_2025,29_session-20-class-test.md,oSSRcLhum1s,Session 20: Pricing Closure and Asset-based Valuation/Pricing,ok,1h 19m 37s,Aswath Damodaran
+11_valuation_mba_spring_2025,30_quiz-3-review.md,G3Pc-N-oLUk,Quiz 3: Review Session,ok,25m 35s,Aswath Damodaran
+11_valuation_mba_spring_2025,31_session-21-class-test.md,T0DcUKaNgzY,Session 21: Valuing Privately owned businesses (not publicly listed),ok,1h 23m 0s,Aswath Damodaran
+11_valuation_mba_spring_2025,32_session-22-quiz-3-and-solution.md,77fpOozQl-s,Session 22: Closure on IPOs and Introduction to Real Options,ok,42m 21s,Aswath Damodaran
+11_valuation_mba_spring_2025,33_session-23-class-test.md,brwQ8urELjg,Session 23: Patents and Natural Resources as Options,ok,1h 24m 55s,Aswath Damodaran
+11_valuation_mba_spring_2025,34_tools-webcast-13-patents-as-options.md,7nQ0A-wlcUg,Valuation Tools Webcast #13: The Option to Delay (Valuing Patents),ok,14m 56s,Aswath Damodaran
+11_valuation_mba_spring_2025,35_tools-webcast-14-distressed-equity-as-an-option.md,H_MCn5J0jfg,Valuation Tools Webcast #14: Valuing Equity as an Option,ok,15m 42s,Aswath Damodaran
+11_valuation_mba_spring_2025,36_final-review.md,_8HYZ-BaBSA,Valuation: Final Exam Review Session,ok,38m 58s,Aswath Damodaran
+11_valuation_mba_spring_2025,37_session-24-through-the-class-test.md,7oUgHVSn5Y0,Session 24: Distressed Equity as an Option and Acquisition Valuation,ok,1h 21m 51s,Aswath Damodaran
+11_valuation_mba_spring_2025,38_session-25-start-of-class-test.md,fU7vcy0dv_w,Session 25: Acquisition Closure + Value Enhancement,ok,1h 23m 28s,Aswath Damodaran
+11_valuation_mba_spring_2025,39_session-26-project-summaries.md,dRBc9uFgD_A,Session 26: The End Game,ok,1h 7m 39s,Aswath Damodaran
+12_valuation_ug_spring_2025,00_preview.md,oi6M5KBWydg,Introduction to Valuation class (Short),ok,6m 30s,Aswath Damodaran
+12_valuation_ug_spring_2025,01_session-1-priors-and-preconceptions-self-test.md,PeFt2BkTNhI,Session 1: Class Logistics and Structure,ok,1h 15m 48s,Aswath Damodaran
+12_valuation_ug_spring_2025,02_tools-webcast-1.md,UzUJzdn7c2w,Valuation Tools Webcast: Reading a 10K,ok,43m 28s,Aswath Damodaran
+12_valuation_ug_spring_2025,03_session-2-valuation-bias-a-test.md,Kv7j9SNexFM,Session 2: The Bermuda Triangle of Valuation,ok,1h 17m 1s,Aswath Damodaran
+12_valuation_ug_spring_2025,04_session-3-cash-flow-consistency.md,SCWhnok1w9I,Session 3: Cash flow consistency,missing,,
+12_valuation_ug_spring_2025,05_session-4-risk-free-rates-a-test.md,bK6YC8oBX-c,Session 4: The DCF Big Picture and first steps on Riskfree rates,ok,1h 17m 32s,Aswath Damodaran
+12_valuation_ug_spring_2025,06_session-5-equity-risk-premiums.md,7NgfMyUHoFg,Session 5: Finishing up riskfree rates and moving on to risk premiums,ok,1h 17m 1s,Aswath Damodaran
+12_valuation_ug_spring_2025,07_tools-webcast-2a-risk-free-rate.md,imfy-O9QuVc,Valuation Tools Webcast #2: Estimating Risk free Rates,ok,13m 59s,Aswath Damodaran
+12_valuation_ug_spring_2025,08_session-6-implied-erp.md,GcFNj2f7EOQ,Session 6: Implied Equity Risk Premiums,ok,1h 18m 21s,Aswath Damodaran
+12_valuation_ug_spring_2025,09_session-7-betas-a-test.md,qWSxyWsA09w,"Session 7: Betas, relative risk and first steps on cost of debt",ok,1h 17m 17s,Aswath Damodaran
+12_valuation_ug_spring_2025,10_tools-webcast-3-implied-erps.md,NZICjFahlPU,Valuation Tools Webcast #3: Implied Equity Risk Premiums,ok,18m 28s,Aswath Damodaran
+12_valuation_ug_spring_2025,11_tools-webcast-4-company-erp.md,D3IGn6tH03c,In Practice 3a: Estimating ERP for a company,ok,14m 2s,Aswath Damodaran
+12_valuation_ug_spring_2025,12_session-8-cashflows-a-test.md,QpeK80N9mhM,Session 8: Cost of capital closure + First steps on cash flows,ok,1h 19m 57s,Aswath Damodaran
+12_valuation_ug_spring_2025,13_session-9-cash-flows-ii-a-test.md,U7tMwDUpBxM,"Session 9: Tax rates, Cap Ex and Working Capital",ok,1h 18m 36s,Aswath Damodaran
+12_valuation_ug_spring_2025,14_tools-webcast-5a-trailing-12-month-earnings.md,3xKK2Baiso0,Valuation Tools Webcast #6: Estimating Trailing 12-month number,ok,17m 17s,Aswath Damodaran
+12_valuation_ug_spring_2025,15_tools-webcast-6-converting-leases-to-debt.md,cxAM6p8dyS4,Valuation Tools Webcast #4: Capitalizing Leases,TranscriptsDisabled,,Aswath Damodaran
+12_valuation_ug_spring_2025,16_tools-webcast-7-capitalizing-r-d.md,Y_UpzqNk3I4,Valuation Tools Webcast #5: Capitalizing R&D,TranscriptsDisabled,,Aswath Damodaran
+12_valuation_ug_spring_2025,17_session-10-growth-rates-a-test.md,56p95fwiZYM,Session 10: FCFE Closure and First Steps on Growth,ok,1h 49m 11s,Aswath Damodaran
+12_valuation_ug_spring_2025,18_session-11-growth-rates-ii-a-test.md,C4zBohJ_Pts,Session 11: Closure on Growth and First Steps on Terminal Value,ok,1h 33m 2s,Aswath Damodaran
+12_valuation_ug_spring_2025,19_tools-webcast-8-accounting-returns.md,An2SduBDYQE,Valuation Tools Webcast #7: Measuring Accounting Returns,ok,20m 43s,Aswath Damodaran
+12_valuation_ug_spring_2025,20_session-12-quiz-1-solution.md,A3MJAXEyJiY,Session 12: The Terminal Value,ok,44m 30s,Aswath Damodaran
+12_valuation_ug_spring_2025,21_session-13-start-of-class-test-first-3-pages.md,JE55w2FLL1A,Session 13: Loose Ends in Valuation,ok,1h 20m 43s,Aswath Damodaran
+12_valuation_ug_spring_2025,22_tools-webcast-9-terminal-value.md,JW-S4BVSZV0,Valuation Tools Webcast #8: Terminal Value,ok,14m 36s,Aswath Damodaran
+12_valuation_ug_spring_2025,23_session-14-class-test.md,0S_3bx0QfeA,Session 14: Last Loose Ends + First Steps on Storytelling,ok,1h 16m 58s,Aswath Damodaran
+12_valuation_ug_spring_2025,24_session-15-class-test.md,H0q6MxqfnsA,Session 15: More story telling and first company valuations,ok,1h 16m 59s,Aswath Damodaran
+12_valuation_ug_spring_2025,25_tools-webcast-10-employee-options.md,-sGw4oLPTsM,Valuation Tools Webcast #9: Dealing with Employee Options,TranscriptsDisabled,,Aswath Damodaran
+12_valuation_ug_spring_2025,26_quiz-2-review.md,VzFkMJm3Qe8,Valuation Quiz 2 Review,ok,27m 16s,Aswath Damodaran
+12_valuation_ug_spring_2025,27_session-16-class-test.md,6GM2HcXYcsY,Session 16: Valuing the market and companies across the life cycle,ok,1h 17m 9s,Aswath Damodaran
+12_valuation_ug_spring_2025,28_session-17-class-test.md,ml2Hfnx3kos,"Session 17: Valuing Declining, Emerging Market and Financial Service companies",ok,1h 34m 58s,Aswath Damodaran
+12_valuation_ug_spring_2025,29_session-19-class-test.md,9zFaoB7KIRI,Session 19: Pricing Continued,ok,1h 17m 12s,Aswath Damodaran
+12_valuation_ug_spring_2025,30_tools-webcast-11-ev-firm-value-equity-value.md,hARFCjXQ-G0,"Valuation Tools Webcast #11: Enterprise Value, Firm Value and Equity Value",ok,23m 8s,Aswath Damodaran
+12_valuation_ug_spring_2025,31_session-20-quiz-2-solution-tariff-talk.md,1rPW7_yRMlU,Session 20: Tariff Talk,ok,46m 45s,Aswath Damodaran
+12_valuation_ug_spring_2025,32_session-21-class-test.md,rjqwM6ZTpA0,Session 21 (UG) and Session 19 (MBA): Pricing Analytics and Peer Groups,ok,1h 16m 16s,Aswath Damodaran
+12_valuation_ug_spring_2025,33_session-22-class-test.md,MqNyBBttuK8,Session 22: Pricing Closure and Asset-based Valuation/Pricing,ok,1h 17m 28s,Aswath Damodaran
+12_valuation_ug_spring_2025,34_quiz-3-review.md,G3Pc-N-oLUk,Quiz 3: Review Session,ok,25m 35s,Aswath Damodaran
+12_valuation_ug_spring_2025,35_session-23-class-test.md,H4vQFg61h8A,Session 23: Private company valuation,ok,1h 15m 33s,Aswath Damodaran
+12_valuation_ug_spring_2025,36_session-24-quiz-3-and-solution.md,T9gkMYLm_Pk,Session 24: IPO Closure and Introduction to Real Options,ok,42m 21s,Aswath Damodaran
+12_valuation_ug_spring_2025,37_session-25-class-test.md,QVpB4TwhUK4,Session 25: Patents and Natural Resource Options,ok,1h 32m 33s,Aswath Damodaran
+12_valuation_ug_spring_2025,38_tools-webcast-13-patents-as-options.md,7nQ0A-wlcUg,Valuation Tools Webcast #13: The Option to Delay (Valuing Patents),ok,14m 56s,Aswath Damodaran
+12_valuation_ug_spring_2025,39_tools-webcast-14-distressed-equity-as-an-option.md,H_MCn5J0jfg,Valuation Tools Webcast #14: Valuing Equity as an Option,ok,15m 42s,Aswath Damodaran
+12_valuation_ug_spring_2025,40_final-review.md,_8HYZ-BaBSA,Valuation: Final Exam Review Session,ok,38m 58s,Aswath Damodaran
+12_valuation_ug_spring_2025,41_session-26-class-test.md,Z-h8bchiwwo,Session 26: Distressed Equity as an Option and Acquisition Valuation,ok,1h 17m 8s,Aswath Damodaran
+12_valuation_ug_spring_2025,42_session-27-class-test.md,jiRhnpgwoeg,Session 27: Closure on Acquisitons + Value Enhancement,ok,1h 28m 46s,Aswath Damodaran
+12_valuation_ug_spring_2025,43_session-28-project-summaries.md,qKvotUBFuj4,Session 28: The Fat Lady is Singing!,ok,1h 18m 7s,Aswath Damodaran
+13_corporate_finance_exec_2016,01a_corporate-finance-first-principles.md,H8QYr-Z5qfY,Session 1: Introduction to the class,ok,1h 43m 33s,Aswath Damodaran
+13_corporate_finance_exec_2016,01b_conflict-of-interest-governance.md,S_SI29b_pzM,Session 2: The End Game in Business,ok,1h 38m 8s,Aswath Damodaran
+13_corporate_finance_exec_2016,02a_defining-risk-capm.md,bLZlEBARdE8,Session 3: First Steps on Risk,ok,1h 40m 24s,Aswath Damodaran
+13_corporate_finance_exec_2016,02b_erp-us-and-global.md,eOrIwtS-0uw,Session 4: Risk free Rates and Equity Risk Premiums,ok,1h 13m 43s,Aswath Damodaran
+13_corporate_finance_exec_2016,03a_erp-for-a-company-beta-regression.md,7fNM_rTQVNA,Session 5: Betas and Relative Risk,ok,1h 41m 4s,Aswath Damodaran
+13_corporate_finance_exec_2016,03b_determinants-of-betas.md,AtWeS8b9Igw,Session 6: Bottom Up Betas,ok,1h 37m 54s,Aswath Damodaran
+13_corporate_finance_exec_2016,04a_betas-for-private-businesses-cost-of-debt.md,ubeZj_duhW8,Session 7: Costs of Debt and Capital,ok,1h 46m 52s,Aswath Damodaran
+13_corporate_finance_exec_2016,04b_from-earnings-to-cash-flows.md,X0MFx1DU1uk,Session 8: Measuring Investment Returns,ok,1h 4m 59s,Aswath Damodaran
+13_corporate_finance_exec_2016,05a_side-costs-and-benefits-debt-vs-equity.md,X0MFx1DU1uk,Session 8: Measuring Investment Returns,ok,1h 4m 59s,Aswath Damodaran
+13_corporate_finance_exec_2016,05b_optimizing-the-debt-mix.md,u95jN9xTvVk,Session 10: More on financial mix and type,ok,1h 43m 30s,Aswath Damodaran
+13_corporate_finance_exec_2016,06a_facts-about-dividends.md,ehnZ_MbE-Os,Session 11: Dividend Policy,ok,1h 20m 40s,Aswath Damodaran
+13_corporate_finance_exec_2016,06b_valuation-basics.md,iqyAHpXZ0Ws,Session 12: Valuation,ok,1h 3m 16s,Aswath Damodaran
+14_standalone_videos,00_teaching-html-intro.md,NrpMuK54RbA,Teaching in the AI Age: My Spring 2027 Class Offerings!,ok,44m 19s,Aswath Damodaran
+14_standalone_videos,01_class-guide-regularclass-onlineclass.md,x8qna3jElZg,A Return to Teaching: The Spring 2023 Edition,ok,24m 57s,Aswath Damodaran
+14_standalone_videos,02_data-html.md,nvR2gxNREHM,Data Update 1 for 2026: The Push and Pull of Data,ok,29m 33s,Aswath Damodaran
+14_standalone_videos,03_datacurrent-1.md,rxmttgceSjg,Beta Data: Guide to Spreadsheet,ok,4m 55s,Aswath Damodaran
+14_standalone_videos,04_datacurrent-2.md,ypvQuufNUrY,Cost of Capital Data: Guide to Spreadsheet,ok,5m 17s,Aswath Damodaran
+14_standalone_videos,05_valseminar-bias-and-preconceptions.md,ZIob25D9uL4,Bias: The Achilles heel of Valuation Practice!,ok,11m 48s,Aswath Damodaran
+14_standalone_videos,06_teachingother.md,-lL5qj_h1RE,The Dark Side of Valuation: India Business Forum,ok,47m 53s,NYU Stern
+14_standalone_videos,07_podcasts-google-talks-1.md,Z5chrxMuBoo,Valuation in Four Lessons | Aswath Damodaran | Talks at Google,ok,1h 1m 25s,Talks at Google
+14_standalone_videos,08_podcasts-google-talks-2.md,uH-ffKIgb38,The Value of Stories in Business | Aswath Damodaran | Talks at Google,ok,1h 31m 11s,Talks at Google
+14_standalone_videos,09_podcasts-vivek-bajaj.md,XHEy_-RqUeA,Is Stock Valuation still Relevant? #Face2Face with Aswath Damodaran,ok,1h 5m 49s,Trading & Investing 1M+
+14_standalone_videos,10_spreadsh-fcffsimpleginzu.md,ufg-sMoEWNQ,Using the Ginzu Spreadsheet in Valuation,ok,32m 33s,Aswath Damodaran
+14_standalone_videos,11_spreadsh-fcffsimpleginzucorona.md,F9GfXJ-IrSA,Valuation Tools Webcast: Becoming a spreadsheet ninja (not)!,ok,34m 4s,Aswath Damodaran

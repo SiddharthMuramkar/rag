@@ -1,0 +1,27 @@
+<!-- page 1 -->
+
+# **Session 2A: Post Class tests**
+
+_Income statement of 3 companies: manufacturing, retail & technology_
+
+<!-- page 2 -->
+
+1. Using the income statements for Navistar, Nordstrom and Google, estimate <u>COGS as a percent of revenues. How would you explain the differences and</u> why do they matter?
+
+2. Using the income statements for Navistar, Nordstrom and Google, estimate <u>SG&A expenses as a percent of total operating expenses. How would you</u> explain the differences and what are the implications?
+
+3. Navistar reports a financing revenue and expense. What is your reading of what these items are and why they exist?
+
+4. Each of the companies reports a tax expense on its income statement. Which of the following best describes what these taxes represent?
+
+   - a. Cash taxes paid by the company during the fiscal year
+
+   - b. Taxes on taxable income in income statement, based upon the tax code
+
+   - c. Taxes on operating income, ignoring interest expenses
+
+   - d. Taxes on taxable income in tax books, based upon the tax code
+
+   - e. None of the above
+
+5. Navistar reports a currency exchange loss and Google reports a currency exchange gain, in the same year. How would you explain the difference?

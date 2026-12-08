@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+
+# python
+__pycache__/
+*.pyc
+
+# editor
+.vscode/
+
+# source slides: separate repo (SiddharthMuramkar/Damodaran-Slides), 1.6 GB, not part of this repo
+assets/

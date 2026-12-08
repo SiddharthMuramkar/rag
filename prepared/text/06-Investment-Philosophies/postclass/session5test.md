@@ -1,0 +1,73 @@
+<!-- page 1 -->
+
+# **Session 5**
+
+# **Valuation: The Basics**
+
+# _Test_
+
+1. In intrinsic valuation, you value an asset based upon its fundamentals. Which of the following will not affect value in an intrinsic valuation?
+
+   - a. The operating income generated on existing investments
+
+   - b. The expected growth rate in earnings over time
+
+   - c. The reinvestment needed to sustain that growth
+
+   - d. The risk in the cash flows
+
+   - e. All of the above
+
+2. There are two ways you can approach valuation: you can value the equity stake in the business or value the entire business. If you value the entire business, you should estimate cash flows to all claimholders (including lenders). Which of the following will measure cash flows to all claimholders (the firm)?
+
+   - a. Cash flows before taxes, debt payments and reinvestment needs
+
+   - b. Cash flows after taxes, but before debt payments and reinvestment needs c. Cash flows after taxes and debt payments, but before reinvestment needs d. Cash flows after taxes and reinvestment needs, but before debt payments e. Cash flows after taxes, reinvestment needs and debt payments
+
+3. If you decide to value a business, you should discount cash flows to the firm at a cost of capital. Which of the following is the best way of estimating the cost of capital?
+
+   - a. A book-value weighted average of the cost of equity and an after-tax book interest rate (interest expenses/ book value of debt).
+
+   - b. A book-value weighted average of the cost of equity and a pre-tax book interest rate (interest expenses/ book value of debt).
+
+   - c. A market-value weighted average of the cost of equity and an after-tax book interest rate (interest expenses/ book value of debt).
+
+   - d. A market-value weighted average of the cost of equity and a pre-tax book interest rate (interest expenses/ book value of debt).
+
+   - e. A market-value weighted average of the cost of equity and an after-tax long term, current borrowing rate.
+
+   - f. A market-value weighted average of the cost of equity and an after-tax long term, current borrowing rate.
+
+4. In the long term, the expected growth rate in a company is a function of two variables: how much it reinvests back in the business and the return it makes on that reinvestment. Which of the following statements best characterizes the value of expected growth?
+
+   - a. Growth will always add value to a business
+
+   - b. Growth will always destroy value in a business
+
+   - c. Growth will have no effect on value because it requires reinvestment
+
+   - d. Growth will increase value only if the return on reinvested capital = cost of capital
+
+<!-- page 2 -->
+
+   - e. Growth will increase value only if the return on reinvested capital < cost of capital
+
+   - f. Growth will increase value only if the return on reinvested capital > cost of capital
+
+5. Assume that you are valuing a company, which is trading at a PE ratio of 10 in a sector where the median PE is 15. Which of the following conclusions can you draw about the company?
+
+   - a. The company is under valued (cheap).
+
+   - b. The company is under valued (cheap), if it is less risky and has less growth than the average company in the sector.
+
+   - c. The company is under valued (cheap), if it is less risky and has more growth than the average company in the sector.
+
+   - d. The company is under valued (cheap), if it is more risky and has more growth than the average company in the sector
+
+   - e. The company is under valued (cheap), if it is more risky and has less growth than the average company in the sector
+
+6. In intrinsic valuation, you value a company based upon its fundamentals. In relative valuation, you value a company, given how other companies are being priced and after controlling for differences in fundamentals. Can a company be cheap on an intrinsic value basis and over valued on a relative value basis at the same time?
+
+   - a. Yes
+
+   - b. No

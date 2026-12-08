@@ -1,0 +1,380 @@
+course	idx	title	video_id
+foundations	01	Introduction	aK4qHbDkJ-s
+foundations	02	The Structure of a Business	TKoLoLVI_Js
+foundations	03	Cash Flows	y_T3kubRm7Q
+foundations	04	What is risk?	lj1qoksmKjc
+foundations	05	Measuring Risk	BbdbjW8Pq04
+foundations	06	The Time Value of Money	PMENh4UWr-Y
+foundations	07	Valuing Contractual Claims (Bonds)	rBWBUKZd4WY
+foundations	08	Valuing Residual Claims (Equity)	82V2CafoYs0
+foundations	09	Valuing Contingent Claims (Options)	GbpHHt08obE
+foundations	10	Inflation	4UKaQpe1Yfs
+foundations	11	Interest Rates	0IlSi0pyQD4
+foundations	12	Exchange Rates	FXbXksS4kNs
+accounting	01	Introduction to sessions	Jbp3-AU9v_g
+accounting	02	Financial Statements: An Overview	7rW7lpQZpqY
+accounting	03	Income Statements: Measuring Profits	Q8wKr1QDSwg
+accounting	04	Income Statements: Illustrations	UYxJl2GvdGw
+accounting	05	Balance Sheets: Asset Base and Debt Due	cSuc2HHQpxc
+accounting	06	Balance Sheets: Illustrations	Gr4JwDB1iRM
+accounting	07	Cashflow Statements: Cash In and Out	XobT12fvkXc
+accounting	08	Cash Flow Statements: Illustrations	U954oEU7_0w
+accounting	09	Accounting Inconsistencies & Consequences	un6-H_wOizM
+accounting	10	Accounting Inconsistencies: Illustrations	o4_GwR_6jR4
+accounting	11	Financial Ratios: Of comps and peer groups	ZXXF-rSaE9E
+accounting	12	Financial Ratios: Illustrations	pL2wIDWXN68
+statistics	01	Class Preview	t5pyFgnFn5E
+statistics	02	Statistics 101: What and Why?	w0dsBZn7DsI
+statistics	03	Sampling: Lead In	zVAgoo9mg74
+statistics	04	Sampling: Applications	fEEcFFGxh7k
+statistics	05	Data Descriptives: Lead In	uKstNleBOkA
+statistics	06	Data Descriptives: Applications	3ECw8-su_hk
+statistics	07	Data Distributions: Lead In	mWjkdCZ0URE
+statistics	08	Data Distributions: Applications	bLO9-9dcdMw
+statistics	09	Data Relationships: Lead In	5HIVw3kvZ20
+statistics	10	Data Relationships: Applications	FrpB3UmVFxQ
+statistics	11	Data Relationships: More Applications	i7oD_8gPXnI
+statistics	12	Probabilities: Lead In	u-NuNKCkmR0
+statistics	13	Probability Tools: Applications	WPUACQfJ6bs
+statistics	14	Simulations: Applications	eXhCXobViJc
+clc	00	Class Overview	YwLAdkHYvAc
+clc	01	The Search for a Unifying Theory	vg6H9248onQ
+clc	02	The Basics of the Corporate Life Cycle	2sC-szm7tfE
+clc	03	Corporate Life Cycle: Measures and Determinants	x7dbavHECfc
+clc	04	Corporate Life Cycle: Transitions	erRg4CL13VM
+clc	05	Corporate Finance 101	dkstj88dw1E
+clc	06	Investing across the Life Cycle	Tf-VW0XiQtM
+clc	07	Financing across the Life Cycle	loRxUyfqMEk
+clc	08	Dividends across the Life Cycle	Aw_ljPKgFVw
+clc	09	Valuation and Pricing 101	EP-RSiVtwA0
+clc	10	Valuing and Pricing Start-ups and Young Growth Firms	i80avS70k8E
+clc	11	Valuing and Pricing High Growth Firms	rioTguFIH3U
+clc	12	Valuing and Pricing Mature Firms	rioTguFIH3U
+clc	13	Valuing and Pricing Declining/Distressed Firms	mpx-__Trhak
+clc	14	Investing 101	u8_J1Z4Mt2w
+clc	15	Investing in Youth	9vMxyAL1dB0
+clc	16	Investing in Middle Age	Oax7apxhUP8
+clc	17	Investing In Decline	tBXho7i8_8Q
+clc	18	Managing across the Life Cycle	V1UcOCHTmFM
+clc	19	Fighting Aging	PHlERmgzSHM
+clc	20	Aging Gracefully	7s3-Xb2gnTY
+cfonline	01	Class Overview	6oaw9U973s8
+cfonline	02	What is corporate finance?	Tdu0QPfoYZQ
+cfonline	03	The Objective in Decision Making I	RZYuuX6FOBg
+cfonline	04	The Objective in Decision Making II	5TeThVJFyPU
+cfonline	05	Hurdle Rates I	qofdyX0vudk
+cfonline	06	Hurdle Rates II	584q2f4aTdc
+cfonline	07	Hurdle Rates III	laJkrov4nqk
+cfonline	08	Hurdle Rates IV	CxJ9e61wJyQ
+cfonline	09	Hurdle Rates V	4jKYuSt40N8
+cfonline	10	Hurdle Rates VI	moFnk44scfg
+cfonline	11	Hurdle Rates VII	rcVCKoJFjhk
+cfonline	12	Hurdle Rates VIII	I2bkISzheQA
+cfonline	13	Hurdle Rates IX	-OCBUKg_trY
+cfonline	14	Hurdle Rates X	G6-W2ICTgPo
+cfonline	15	Investment Returns I	w0WE8jsG-Ig
+cfonline	16	Investment Returns II	YrHfFS4u5WE
+cfonline	17	Investment Returns III	_3ZqmUNdzys
+cfonline	18	Optimal Financing Mix I	pQYRAt6Z7Gw
+cfonline	19	Optimal Financing Mix II	e1JVOluxr-M
+cfonline	20	Optimal Financing Mix III	idSng0GyvvM
+cfonline	21	Optimal Financing Mix IV	3Pn-Hh_GR94
+cfonline	22	Optimal Financing Mix V	kcWtcZHUX6g
+cfonline	23	Moving to Optimal Financing Mix	nbLwsUUboy0
+cfonline	24	The Right Type of Financing	03Sx48LW7qQ
+cfonline	25	Dividend Policy: Trends & Measures	C2XMM-E48BA
+cfonline	26	Dividend Policy: The Trade off	F_6mcUPfoTk
+cfonline	27	Dividend Policy: Assessment	DI4JeKjFlEI
+cfonline	28	Dividend Policy: Action and follow up	VpGrRE6t9U0
+cfonline	29	Dividend Policy: End Game	rTHDKTIt200
+cfonline	30	Valuation: First Steps	u76ddYwoNUk
+cfonline	31	Valuation: Cash flows & Discount Rates	BFFhDAYFZM4
+cfonline	32	Valuation: Future Growth	56ErOtE8Mts
+cfonline	33	Valuation: Terminal Value	pN5dOi5OmCI
+cfonline	34	Valuation: Loose Ends	QUr3qHHiDus
+cfonline	35	Valuation: The value of control	PKWOBNqgvPg
+cfonline	36	Valuation: It is all relative	8N69eLBLTvA
+cfonline	37	Corporate Finance: Closing Thoughts	7mCsz0Eqg6c
+valonline	01	Introduction to valuation	znmQ7oMiQrM
+valonline	02	Intrinsic Value: Foundations	8vYQpWXQ5hE
+valonline	03	The Risk Free Rate	xV80dt1OZtQ
+valonline	04	The Equity Risk Premium	U3D9a_H_Vrs
+valonline	05	Betas: Relative Risk Measures	qKy5UGcvWaw
+valonline	06	Costs of Debt & Capital	N_FH89DCdGs
+valonline	07	Estimating Cash Flows	8gYT3Xgs6NE
+valonline	08	Estimating Growth	fRNcP9xjk-8
+valonline	09	Terminal Value	83yR6EFEl5Y
+valonline	10	Value Enhancement	9XHtztcbbUI
+valonline	11	Loose Ends in Valuation	C5ZDAEqQkvA
+valonline	12	Acquisition Ornaments: Synergy, Control & Complexity	QneDmX_WUyA
+valonline	13	Loose Ends: Distress, Dilution & Illiquidity	Ae3iitQA9Ms
+valonline	14	Relative Valuation: First Principles	WDZwqSierZ4
+valonline	15	PE Ratios	42iyR6Geqiw
+valonline	16	Other Earnings Multiples	xI-KTlxfNDU
+valonline	17	Book Value Multiples	O8KojGTlz-E
+valonline	18	Revenue Multiples	_ECSqmEppqA
+valonline	19	Asset Based Valuation	HmDQISjLxig
+valonline	20	Private Company Valuation	Y_xqFmOrP2Y
+valonline	21	The Essence of Real Options	T1JKwzJ-KMc
+valonline	22	The Option to Delay (Patents & Undeveloped Reserves)	7qbQR_5SkIM
+valonline	23	The Option to Expand & Abandon	8ymeDSfEzrA
+valonline	24	Distressed Equity as an Option	L2luFJSpQo8
+valonline	25	Closing Thoughts	Q_8rnowvoYw
+invphil2025	01	Introduction to Investment Philosophies	5NuOTAVw6K4
+invphil2025	02	Understanding Risk I: Defining and Measuring Risk	mTGJz2AUaeY
+invphil2025	03	Understanding Risk II: The risk in bonds	X8rLxfoZ4JU
+invphil2025	04	Understanding Risk III: The risk in equities	nc6EKMUFPcc
+invphil2025	05	Valuation: The Basics	nc6EKMUFPcc
+invphil2025	06	Trading Costs and Taxes	qf_OESkvs3M
+invphil2025	07	Market Efficiency I: Laying the Groundwork	V8KoxUIajug
+invphil2025	08	Market Efficiency II: Testing market-beating schemes	91yKnqGSb48
+invphil2025	09	Random Walks and Momentum	vPmEiwfyzfo
+invphil2025	10	Temporal Patterns	fqu_xw-ZuoM
+invphil2025	11	Technical Analysis	9ScOr10BgEE
+invphil2025	12	Introduction to Value Investing	JPtHVRPDnJg
+invphil2025	13	Value Investing: The Passive Screeners	MkMggWTZCh8
+invphil2025	14	Value Investing: The Contrarians	4X1gdlQunWI
+invphil2025	15	Value Investing: The Activists	hM58vM7rnx8
+invphil2025	16	Value Investing: Where is the beef?	XmZHXxxFWBQ
+invphil2025	17	Investing on hope: Introduction to Growth investing	SLRv6YsNM4E
+invphil2025	18	Get in on the ground floor: The IPO story	LfQP4DXJGjc
+invphil2025	19	Growth Investing: GARP	MhUFRRvytEs
+invphil2025	20	Activist Growth Investing	C21URP9N8tA
+invphil2025	21	Growth Investing: Against the tide of history?	naKbhKUaTYY
+invphil2025	22	Information Trading: Trade on the news?	iwY_oELvwS0
+invphil2025	23	Information Trading: Following the Insiders	GcoTiTBrYMY
+invphil2025	24	Information Trading: Following the analysts	ZmuIVvmPnMA
+invphil2025	25	Information Trading: Earnings Reports	bCuR4bP7Lng
+invphil2025	26	Information Trading: Other than Earnings	8KHIF606vS0
+invphil2025	27	Too good to be true? Pure Arbitrage	d8XtxUP2JPA
+invphil2025	28	Close Enough? Near Arbitrage	xu2sngA0lIQ
+invphil2025	29	Not riskless, not even close! Speculative Arbitrage	YQt0fomcf80
+invphil2025	30	Market Timing: Setting the table	BNZYzfxVF3c
+invphil2025	31	Market Timing: Non-financial & Technical Indicators	wCxhOvcH8z0
+invphil2025	32	Market Timing: Mean Reversion & Macro Fundamentals	1IJTjiVtAaM
+invphil2025	33	Market Timing: Valuing the Market	8WPPozFWjuI
+invphil2025	34	Market Timing: Does it work?	xxoGclTR6FI
+invphil2025	35	The case for passive investing	Ldu9iEgPFBA
+invphil2025	36	More on investor performance: Continuity & Consistency	mQefuvnTuzI
+invphil2025	37	Passive Investing Choices	90kl7abCjps
+invphil2025	38	Alternative Investments	6fr1Mu1ephs
+invphil2025	39	Collectibles	s2ldevkz0Nw
+invphil2025	40	Bitcoin and Crypto	31bLutt4XeU
+invphil2025	41	The Promise and Peril of Alternatives	iF_kZlmEj3o
+invphil2025	42	The Grand Finale	7zH9FM44KiA
+invphil	00	Class Overview	h37fJcDjjWg
+invphil	01	Introduction	CKuAStbkjuA
+invphil	02	Understanding Risk I: The risk in bonds	h37fJcDjjWg
+invphil	03	Understanding Risk II: The risk in stocks	Hqol9Fc0PLU
+invphil	04	Financial Statement Analysis	qaDFkAh3J4k
+invphil	05	Valuation: The Basics	bUJUGsDQ16w
+invphil	06	Trading Costs and Taxes	FNF3ncQgABk
+invphil	07	Market Efficiency I	P-iCZBjbiH4
+invphil	08	Market Efficiency II	I3v2yuvJ_Qs
+invphil	09	Random Walks and Momentum	T3WoIU8_ebQ
+invphil	10	Temporal Patterns	BUGhiSZuLYQ
+invphil	11	Technical Analysis	e0i3qH_8R_4
+invphil	12	Introduction to Value Investing	RhuhX2VvJqI
+invphil	13	Value Investing: The Passive Screeners	70k1gqx3sYU
+invphil	14	Value Investing: The Contrarians	dDXFCsJZP2I
+invphil	15	Value Investing: The Activists	rpItkmNa2YE
+invphil	16	Value Investing: Where is the beef?	0sn1fVNlcn8
+invphil	17	Investing on hope: Growth and Small Cap Investing	QxBzKn0wj7U
+invphil	18	Get in on the ground floor: The IPO story	dOtiJHnLQCA
+invphil	19	Growth Investing: GARP	gwAlE6q6UuA
+invphil	20	Activist Growth Investing	shOnY8QWnDk
+invphil	21	Growth Investing: Against the tide of history?	eTGOEWtntWI
+invphil	22	Information Trading: Trade on the news?	3nKBoTR74ug
+invphil	23	Information Trading: Following the Insiders	XEJockZRcMw
+invphil	24	Information Trading: Following the analysts	QDdrWXPDLmQ
+invphil	25	Information Trading: Earnings Reports	4yjdmylrH68
+invphil	26	Information Trading: Other than Earnings	zY82OrGCf5I
+invphil	27	Too good to be true? Pure Arbitrage	WKiQJryfKsk
+invphil	28	Close Enough? Near Arbitrage	ewblM3NG028
+invphil	29	Not riskless, not even close!	uHtcrQg2fEI
+invphil	30	Market Timing: Setting the table	2wYJJ_bw1QM
+invphil	31	Market Timing: Non-financing & Technical Indicators	lNptwXfmisQ
+invphil	32	Market Timing: Mean Reversion & Macro Fundamentals	zNrzqkNkaso
+invphil	33	Market Timing: Valuing the Market	3g1KmniI1Hs
+invphil	34	Market Timing: Does it work?	b0HNM_3jKvY
+invphil	35	The case for passive investing	s4oaIxJhrO8
+invphil	36	More on investor performance	45XCT1vVWEA
+invphil	37	Passive Investing Choices	eQbZlbmbIJs
+invphil	38	The Grand Finale	kEHvOptWiUs
+cfspr25	00	Preview	L-6kF8T4dSs
+cfspr25	01	Session 1: This is corporate finance! Themes	5rhild0Juf4
+cfspr25	02	Session 2: Objective of a business	CqwuN4dLLFg
+cfspr25	03	Session 3: Corporate Governance (continued)	IPTe5Ww2kOk
+cfspr25	04	Session 4: Alternatives to stock price maximization	cLotdkcvdd4
+cfspr25	05	Session 5: Wrapping up End Game; Risk and Return	_SxIBHEGhbo
+cfspr25	06	Session 6: Risk & Return; risk-free rates; ERP start	oeRtLInQTAM
+cfspr25	07	Quiz 1 review	jH8L7cW6Yns
+cfspr25	08	Session 7: Implied ERP; country ERP	nGXi-YnQqao
+cfspr25	09	In Practice Webcast #4b (ERP)	NZICjFahlPU
+cfspr25	10	In Practice Webcast #4c (company ERP)	D3IGn6tH03c
+cfspr25	11	Session 8: Beta Regressions	nQ9OFaatyPA
+cfspr25	12	Session 9: Bottom Up Betas	awEyDWhEdhg
+cfspr25	13	Session 10: Quiz 1 solution (shortened)	RNeCC28qbVI
+cfspr25	14	Session 11: More on cost of capital; investment analysis	0FeHGmeqcX0
+cfspr25	15	Session 12: Measuring investment returns	CncUmN65lDs
+cfspr25	16	Session 13: Time-weighted cash flows; currencies; uncertainty	vxuuxJ68Dj8
+cfspr25	17	In Practice Webcast #7 (ROIC and ROE)	An2SduBDYQE
+cfspr25	18	Quiz 2 review	wsSwIfvaIG4
+cfspr25	19	Session 14: NPV vs IRR	k7fGl2kvq-U
+cfspr25	20	Session 15: Celsius case; real options	pz2hF0_ygm4
+cfspr25	21	Session 16: Debt vs Equity	4ZWSccnMaa4
+cfspr25	22	Session 17: Cost of capital approach	fdEnaqWUYzM
+cfspr25	23	In Practice Webcast #9 (debt vs equity trade-off)	W8t9aDjKgpw
+cfspr25	24	Session 18: Quiz 1, solution	zDbBR8-myEQ
+cfspr25	25	Session 19: Optimal debt ratio determinants; APV	jv-mk7lpIdg
+cfspr25	26	In Practice Webcast #10 (optimal debt ratio)	RuaQvw5zHQQ
+cfspr25	27	Session 20: Moving to the optimal	Kk7BEn3Y4XY
+cfspr25	28	Quiz 3 review	5UNYKC8rYiU
+cfspr25	29	Session 21: Designing the perfect financing; dividends	Ka_oFIhWmwo
+cfspr25	30	Session 22: Quiz 3 and solution	HwmBqsMySTg
+cfspr25	31	Session 23: Dividends are bad / good	juhEybZYE2M
+cfspr25	32	Final exam review	XOCfyjEdg-k
+cfspr25	33	Session 24: Dividend assessment (continued)	bm1zE4wCQvI
+cfspr25	34	Session 25: Valuation: cash flows, discount rates, TV	CERMihGaLlA
+cfspr25	35	In Practice Webcast #15 (valuation narrative)	kyKfJ_7-mdg
+cfspr25	36	Session 26: Closing presentation	dRBc9uFgD_A
+cfUG16	01	Session 1: This is corporate finance!	ua4oVQ46F98
+cfUG16	02	Session 2: Last themes; the project	SkBNurlXRGs
+cfUG16	03	Session 3: The real world intrudes	IWt9c5AvUwc
+cfUG16	04	Corporate Finance Puzzle #2	hmUmd9Y1mRk
+cfUG16	05	Session 4: More on the objective function	JGkQzlF4-AM
+cfUG16	06	Session 5: Risk and Return	O0eOdrK85uk
+cfUG16	07	Session 6: Risk-free rate; ERP basics	aDG8HKJQsrU
+cfUG16	08	Session 7: ERP basics; estimation	-wrG8JsW9KU
+cfUG16	09	In Practice Webcast #4a (company ERP)	D3IGn6tH03c
+cfUG16	10	Session 8: Betas	raSl2NNp1uQ
+cfUG16	11	Session 9: Determinants of beta	dyNjZndDJ1s
+cfUG16	12	Session 10: Bottom Up Betas	N6hPbNg_1fc
+cfUG16	13	Quiz 1 review	9t0KEC3NqfA
+cfUG16	14	Session 11: First quiz and solution	SPi_es8LCmQ
+cfUG16	15	Session 12: Cost of capital (continued)	o5nur2yZRiw
+cfUG16	16	Session 13: Measuring investment returns	4hIu7Gs0-H0
+cfUG16	17	Session 14: Dealing with uncertainty	hjf2LN04zf8
+cfUG16	18	Session 15: Acquisition valuation; NPV vs IRR	42tQjOkYyho
+cfUG16	19	Session 16: Side benefits; options	OyHvZC9aT40
+cfUG16	20	Session 17: Netflix studio case; debt vs equity	rzLi4VJtpOE
+cfUG16	21	Session 18: Second quiz and solution	ETI9lyhZYxw
+cfUG16	22	Session 19: Cost of capital approach	uW5NK8vkkAw
+cfUG16	23	Session 20: Cost of capital approach (concerns)	hNSUygf4bxQ
+cfUG16	24	Session 21: Why the optimal varies; APV	RT9kr4u1T7Y
+cfUG16	25	Session 22: Moving to the optimal	hIYUcaVbJgY
+cfUG16	26	Session 23: Designing the perfect financing	1kP56cX6pH8
+cfUG16	27	Quiz 3 review	gg8MhWjWSs8
+cfUG16	28	Session 24: Second quiz solution	-oF4BOqn7Vc
+cfUG16	29	Session 25: Designing the perfect financing	Elf69hLDaWQ
+cfUG16	30	Session 26: Designing the perfect financing	cttCBnIDDxA
+cfUG16	31	Session 27: Valuation: approaches and drivers	9OpT-tJDueY
+cfUG16	32	Session 28: Closing presentation	jqNG9Tx1FFM
+cfUG16	33	Final review	WZ7bwKnONsw
+valspr25	00	Preview	oi6M5KBWydg
+valspr25	01	Session 1: Priors and Preconceptions	eIcyARH3FiM
+valspr25	02	Session 2: Valuation bias: a test	KGXjL13owBk
+valspr25	03	Tools Webcast #1	UzUJzdn7c2w
+valspr25	04	Session 3: Cash flow consistency (Congoleum)	Hf4niCYe1R8
+valspr25	05	Session 4: Risk-free rates: a test	oFz94rZbc4c
+valspr25	06	Tools Webcast #2: Estimating a risk-free rate	imfy-O9QuVc
+valspr25	07	Session 5: Implied Equity Risk Premium	1wyr2R471Dc
+valspr25	09	Tools Webcast #4: Company Equity Risk Premium	D3IGn6tH03c
+valspr25	10	Session 7: Cashflows: a test	FT7ZfG6Abzg
+valspr25	11	Session 8: Cost of Debt: a test	MtsRSkV4HUg
+valspr25	12	Session 9: Cash Flows II: a test	EOwEdlva1Rc
+valspr25	13	Tools Webcast #5a: Trailing 12-month earnings	3xKK2Baiso0
+valspr25	14	Session 10: Quiz 1 solution (shortened)	BH66ZpTVTdg
+valspr25	15	Session 11: Start of the class test	so6vCWKCiXE
+valspr25	16	Tools Webcast #8: Accounting returns	An2SduBDYQE
+valspr25	17	Tools Webcast #9: Checking Terminal Value	JW-S4BVSZV0
+valspr25	18	Session 12: Start of the class test	JOJWcEs0uWw
+valspr25	19	Session 13: Start of the class test	nmPDxY7Q3lk
+valspr25	20	Tools Webcast #10: Employee Options	-sGw4oLPTsM
+valspr25	21	Quiz 2 review	VzFkMJm3Qe8
+valspr25	22	Session 14: Class test	WEgelyAqeeA
+valspr25	23	Session 15: Class test	oBLZ-tPH9X0
+valspr25	24	Session 16: Class test	knln8-Ni9OA
+valspr25	25	Session 17: Class test	ldTsmcTNJE8
+valspr25	26	Tools Webcast #11: EV, Firm Value, Equity Value	hARFCjXQ-G0
+valspr25	27	Session 18: Quiz 2 solution; Tariff Talk	QAivDIaMVk4
+valspr25	28	Session 19: Undergrad video substitute (slides 45-78)	rjqwM6ZTpA0
+valspr25	29	Session 20: Class test	oSSRcLhum1s
+valspr25	30	Quiz 3 review	G3Pc-N-oLUk
+valspr25	31	Session 21: Class test	T0DcUKaNgzY
+valspr25	32	Session 22: Quiz 3 and solution	77fpOozQl-s
+valspr25	33	Session 23: Class test	brwQ8urELjg
+valspr25	34	Tools Webcast #13: Patents as Options	7nQ0A-wlcUg
+valspr25	35	Tools Webcast #14: Distressed Equity as an Option	H_MCn5J0jfg
+valspr25	36	Final review	_8HYZ-BaBSA
+valspr25	37	Session 24: Through the class test	7oUgHVSn5Y0
+valspr25	38	Session 25: Start of class test	fU7vcy0dv_w
+valspr25	39	Session 26: Project summaries	dRBc9uFgD_A
+valUG25	00	Preview	oi6M5KBWydg
+valUG25	01	Session 1: Priors and Preconceptions (self-test)	PeFt2BkTNhI
+valUG25	02	Tools Webcast #1	UzUJzdn7c2w
+valUG25	03	Session 2: Valuation bias: a test	Kv7j9SNexFM
+valUG25	04	Session 3: Cash flow consistency	SCWhnok1w9I
+valUG25	05	Session 4: Risk-free rates: a test	bK6YC8oBX-c
+valUG25	06	Session 5: Equity Risk Premiums	7NgfMyUHoFg
+valUG25	07	Tools Webcast #2a: Risk-free rate	imfy-O9QuVc
+valUG25	08	Session 6: Implied ERP	GcFNj2f7EOQ
+valUG25	09	Session 7: Betas: a test	qWSxyWsA09w
+valUG25	10	Tools Webcast #3: Implied ERPs	NZICjFahlPU
+valUG25	11	Tools Webcast #4: Company ERP	D3IGn6tH03c
+valUG25	12	Session 8: Cashflows: a test	QpeK80N9mhM
+valUG25	13	Session 9: Cash Flows II: a test	U7tMwDUpBxM
+valUG25	14	Tools Webcast #5a: Trailing 12-month earnings	3xKK2Baiso0
+valUG25	15	Tools Webcast #6: Converting leases to debt	cxAM6p8dyS4
+valUG25	16	Tools Webcast #7: Capitalizing R&D	Y_UpzqNk3I4
+valUG25	17	Session 10: Growth Rates: a test	56p95fwiZYM
+valUG25	18	Session 11: Growth Rates II: a test	C4zBohJ_Pts
+valUG25	19	Tools Webcast #8: Accounting returns	An2SduBDYQE
+valUG25	20	Session 12: Quiz 1 solution	A3MJAXEyJiY
+valUG25	21	Session 13: Start of class test (first 3 pages)	JE55w2FLL1A
+valUG25	22	Tools Webcast #9: Terminal Value	JW-S4BVSZV0
+valUG25	23	Session 14: Class test	0S_3bx0QfeA
+valUG25	24	Session 15: Class test	H0q6MxqfnsA
+valUG25	25	Tools Webcast #10: Employee Options	-sGw4oLPTsM
+valUG25	26	Quiz 2 review	VzFkMJm3Qe8
+valUG25	27	Session 16: Class test	6GM2HcXYcsY
+valUG25	28	Session 17: Class test	ml2Hfnx3kos
+valUG25	29	Session 19: Class test	9zFaoB7KIRI
+valUG25	30	Tools Webcast #11: EV, Firm Value, Equity Value	hARFCjXQ-G0
+valUG25	31	Session 20: Quiz 2 solution; Tariff Talk	1rPW7_yRMlU
+valUG25	32	Session 21: Class test	rjqwM6ZTpA0
+valUG25	33	Session 22: Class test	MqNyBBttuK8
+valUG25	34	Quiz 3 review	G3Pc-N-oLUk
+valUG25	35	Session 23: Class test	H4vQFg61h8A
+valUG25	36	Session 24: Quiz 3 and solution	T9gkMYLm_Pk
+valUG25	37	Session 25: Class test	QVpB4TwhUK4
+valUG25	38	Tools Webcast #13: Patents as Options	7nQ0A-wlcUg
+valUG25	39	Tools Webcast #14: Distressed Equity as an Option	H_MCn5J0jfg
+valUG25	40	Final review	_8HYZ-BaBSA
+valUG25	41	Session 26: Class test	Z-h8bchiwwo
+valUG25	42	Session 27: Class test	jiRhnpgwoeg
+valUG25	43	Session 28: Project summaries	qKvotUBFuj4
+execcf16	01a	Corporate Finance: First Principles	H8QYr-Z5qfY
+execcf16	01b	Conflict of interest; governance	S_SI29b_pzM
+execcf16	02a	Defining risk; CAPM	bLZlEBARdE8
+execcf16	02b	ERP: US and global	eOrIwtS-0uw
+execcf16	03a	ERP for a company; beta regression	7fNM_rTQVNA
+execcf16	03b	Determinants of betas	AtWeS8b9Igw
+execcf16	04a	Betas for private businesses; cost of debt	ubeZj_duhW8
+execcf16	04b	From earnings to cash flows	X0MFx1DU1uk
+execcf16	05a	Side costs and benefits; debt vs equity	X0MFx1DU1uk
+execcf16	05b	Optimizing the debt mix	u95jN9xTvVk
+execcf16	06a	Facts about dividends	ehnZ_MbE-Os
+execcf16	06b	Valuation basics	iqyAHpXZ0Ws
+standalone	00	teaching.html intro	NrpMuK54RbA
+standalone	01	Class guide (regularclass/onlineclass)	x8qna3jElZg
+standalone	02	data.html	nvR2gxNREHM
+standalone	03	datacurrent (1)	rxmttgceSjg
+standalone	04	datacurrent (2)	ypvQuufNUrY
+standalone	05	valseminar: Bias and Preconceptions	ZIob25D9uL4
+standalone	06	teachingother	-lL5qj_h1RE
+standalone	07	podcasts: Google Talks 1	Z5chrxMuBoo
+standalone	08	podcasts: Google Talks 2	uH-ffKIgb38
+standalone	09	podcasts: Vivek Bajaj	XHEy_-RqUeA
+standalone	10	spreadsh: fcffsimpleginzu	ufg-sMoEWNQ
+standalone	11	spreadsh: fcffsimpleginzuCorona	F9GfXJ-IrSA
