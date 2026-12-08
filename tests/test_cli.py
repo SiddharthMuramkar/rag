@@ -3,6 +3,8 @@
 import json
 from types import SimpleNamespace
 
+import httpx
+import openai
 import pytest
 from pinecone import PineconeConnectionError, RateLimitError
 
@@ -261,12 +263,27 @@ def _eval_golden(tmp_path):
 
 
 def _eval_judge(content="yes"):
-    def create(**_):
-        message = SimpleNamespace(role="assistant", content=content, reasoning_content="ignored")
-        return SimpleNamespace(choices=[SimpleNamespace(finish_reason="stop", message=message)])
+    """A LithosAI client factory for the judge: a real openai client whose transport answers with ``content``."""
 
-    completions = SimpleNamespace(create=create)
-    return lambda **_: SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = {
+            "id": "chatcmpl-judge",
+            "object": "chat.completion",
+            "created": 0,
+            "model": "m",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": content}}],
+        }
+        return httpx.Response(200, json=body)
+
+    def make_client(api_key=None, base_url=None, **_):
+        return openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            max_retries=0,
+            http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        )
+
+    return make_client
 
 
 def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env, capsys):
@@ -275,7 +292,7 @@ def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env,
         "ragbot.eval.ask",
         lambda question, settings=None, **_: Answer(text="Survivor bias is a sampling error.", chunks=[chunk]),
     )
-    cli_env.setattr("ragbot.eval.OpenAI", _eval_judge("yes"))
+    cli_env.setattr("ragbot.llm.OpenAI", _eval_judge("yes"))
     out = tmp_path / "summary.json"
 
     main(["eval", "--golden", str(_eval_golden(tmp_path)), "--out", str(out)])
@@ -295,7 +312,7 @@ def test_eval_exits_nonzero_when_a_question_errored_and_still_writes_the_summary
         raise AskError("no index")
 
     cli_env.setattr("ragbot.eval.ask", failing_ask)
-    cli_env.setattr("ragbot.eval.OpenAI", _eval_judge("yes"))
+    cli_env.setattr("ragbot.llm.OpenAI", _eval_judge("yes"))
     out = tmp_path / "summary.json"
 
     with pytest.raises(SystemExit) as info:

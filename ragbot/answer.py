@@ -30,7 +30,6 @@ from typing import Any, cast
 
 import logfire
 import openai
-from openai import OpenAI
 from pinecone import (
     EmbedQuery,
     ForbiddenError,
@@ -45,9 +44,10 @@ from pinecone import (
     UnauthorizedError,
 )
 
-from ragbot.config import LITHOSAI_BASE_URL, RERANK_MODEL, Settings, require_keys
+from ragbot.config import RERANK_MODEL, Settings, require_keys
 from ragbot.filters import SourceKind
-from ragbot.observability import estimate_cost_usd, instrument_llm
+from ragbot.llm import lithosai_client
+from ragbot.observability import estimate_cost_usd
 
 PROMPT_VERSION = "v2"
 RRF_K = 60
@@ -189,7 +189,7 @@ def ask(
             chunks = select_for_generation(client, search_query, candidates, settings.top_n)
             rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
 
-        llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
+        llm = lithosai_client(settings.lithosai_api_key)
         on_phase("generating")
         text, used = generate(llm, settings, question, chunks, history)
         images = [] if text == REFUSAL else supporting_images(chunks, used)

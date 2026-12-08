@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Any
 
 import openai
-from openai import OpenAI
 
 from ragbot.answer import PROMPT_VERSION, REFUSAL, Answer, AskError, RetrievedChunk, ask
-from ragbot.config import LITHOSAI_BASE_URL, REPO_ROOT, Settings, require_keys
+from ragbot.config import REPO_ROOT, Settings, require_keys
+from ragbot.llm import lithosai_client
 
 DEFAULT_GOLDEN_PATH = REPO_ROOT / "eval" / "golden_set.json"
 DEFAULT_SUMMARY_PATH = REPO_ROOT / "eval" / "summary.json"
@@ -77,7 +77,7 @@ def run_eval(
     require_keys(settings)
     ask_fn = ask_fn or ask
     if llm is None:
-        llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
+        llm = lithosai_client(settings.lithosai_api_key)
     cutoff = settings.top_n
     rows = [_evaluate_item(item, settings, ask_fn, llm, cutoff) for item in items]
     return _summarize(rows, settings, cutoff)

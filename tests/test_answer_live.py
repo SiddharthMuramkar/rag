@@ -90,7 +90,7 @@ def llm_calls(monkeypatch):
         completions.create = recorded_create
         return client
 
-    monkeypatch.setattr("ragbot.answer.OpenAI", factory)
+    monkeypatch.setattr("ragbot.llm.OpenAI", factory)
     return calls
 
 

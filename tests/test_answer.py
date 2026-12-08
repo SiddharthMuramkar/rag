@@ -253,7 +253,7 @@ def world(monkeypatch) -> World:
         )
 
     monkeypatch.setattr("ragbot.answer.Pinecone", make_pinecone)
-    monkeypatch.setattr("ragbot.answer.OpenAI", make_openai)
+    monkeypatch.setattr("ragbot.llm.OpenAI", make_openai)
     return state
 
 

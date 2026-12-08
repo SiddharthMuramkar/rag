@@ -208,7 +208,7 @@ def test_vision_request_names_the_model_it_was_given(monkeypatch):
             http_client=httpx.Client(transport=httpx.MockTransport(handler)),
         )
 
-    monkeypatch.setattr("ragbot.images.OpenAI", make_client)
+    monkeypatch.setattr("ragbot.llm.OpenAI", make_client)
     describe = make_describer("li-test", "custom/vision-model")
 
     assert describe(CHUNK_ID, b"PNG") == "A chart."

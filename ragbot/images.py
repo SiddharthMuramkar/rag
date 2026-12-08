@@ -22,10 +22,8 @@ from pathlib import Path
 
 import logfire
 import openai
-from openai import OpenAI
 
-from ragbot.config import LITHOSAI_BASE_URL
-from ragbot.observability import instrument_llm
+from ragbot.llm import lithosai_client
 
 ImageDescriber = Callable[[str, bytes], str]  # (image Chunk ID, PNG bytes) -> description
 DESCRIPTION_PROMPT = (
@@ -197,7 +195,7 @@ def _record_vision_usage(span, usage) -> None:
 
 def make_describer(api_key: str, model: str) -> ImageDescriber:
     """A describer that calls LithosAI's ``model`` through its OpenAI-compatible endpoint."""
-    client = instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL))
+    client = lithosai_client(api_key)
 
     def describe(chunk_id: str, png: bytes) -> str:
         return describe_image(client, png, model=model, chunk_id=chunk_id)
