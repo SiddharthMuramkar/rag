@@ -44,7 +44,11 @@ def run_chat(
     require_keys(settings)
     session = ChatSession(settings)
     while True:
-        question = read("you> ").strip()
+        try:
+            question = read("you> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print(file=out)
+            return
         if question.lower() in QUIT_WORDS:
             return
         answer = session.ask(question)

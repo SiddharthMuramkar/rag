@@ -84,3 +84,22 @@ def test_each_question_prints_its_answer_and_quit_ends_the_chat(world):
 
     assert out.getvalue() == "Survivor bias is a sampling error.\n"
     assert len(world.llm_calls) == 1
+
+
+def test_end_of_input_exits_the_chat_without_error(world):
+    def closed(prompt=""):
+        raise EOFError
+
+    run_chat(settings(), read=closed, out=io.StringIO(), err=io.StringIO())
+
+    assert world.llm_calls == []
+
+
+def test_ctrl_c_at_the_prompt_exits_cleanly_and_ends_the_line(world):
+    def interrupted(prompt=""):
+        raise KeyboardInterrupt
+
+    out = io.StringIO()
+    run_chat(settings(), read=interrupted, out=out, err=io.StringIO())
+
+    assert out.getvalue() == "\n", "the shell prompt must start on a fresh line"
