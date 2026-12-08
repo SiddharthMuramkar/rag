@@ -4,6 +4,7 @@ Pinecone and LithosAI are faked at the SDK boundary by the ``world`` fixture fro
 """
 
 import io
+import re
 
 import pytest
 from pinecone import RateLimitError
@@ -103,3 +104,21 @@ def test_ctrl_c_at_the_prompt_exits_cleanly_and_ends_the_line(world):
     run_chat(settings(), read=interrupted, out=out, err=io.StringIO())
 
     assert out.getvalue() == "\n", "the shell prompt must start on a fresh line"
+
+
+def terminal_line(stream_text: str) -> str:
+    """What a reader sees on the status line: text after the last carriage return, minus escape codes."""
+    last = stream_text.rsplit("\r", 1)[-1]
+    return re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", last)
+
+
+def test_status_line_shows_retrieving_then_generating_and_is_cleared_after_the_turn(world):
+    slide_and_transcript_index(world)
+    err = io.StringIO()
+
+    run_chat(settings(), read=scripted(["What is survivor bias?", "quit"]), out=io.StringIO(), err=err)
+
+    shown = err.getvalue()
+    assert "retrieving..." in shown and "generating..." in shown
+    assert shown.index("retrieving...") < shown.index("generating...")
+    assert terminal_line(shown) == ""

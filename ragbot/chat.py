@@ -16,6 +16,26 @@ from ragbot.config import Settings, require_keys
 
 HISTORY_TURNS = 6  # completed question and answer pairs carried into each new prompt
 QUIT_WORDS = frozenset({"quit", "exit"})
+CLEAR_LINE = "\r\x1b[2K"  # return to column 0 and erase the line
+
+
+class _StatusLine:
+    """One transient line on the error stream, shown while a turn runs and erased afterwards."""
+
+    def __init__(self, stream: TextIO) -> None:
+        self._stream = stream
+        self._showing = False
+
+    def show(self, phase: str) -> None:
+        self._stream.write(f"{CLEAR_LINE}{phase}...")
+        self._stream.flush()
+        self._showing = True
+
+    def clear(self) -> None:
+        if self._showing:
+            self._stream.write(CLEAR_LINE)
+            self._stream.flush()
+            self._showing = False
 
 
 class ChatSession:
@@ -41,8 +61,10 @@ def run_chat(
     """Read questions until quit, then print each answer. Raises MissingKeyError before any turn."""
     read = read or input
     out = out if out is not None else sys.stdout
+    err = err if err is not None else sys.stderr
     require_keys(settings)
     session = ChatSession(settings)
+    status = _StatusLine(err)
     while True:
         try:
             question = read("you> ").strip()
@@ -51,5 +73,8 @@ def run_chat(
             return
         if question.lower() in QUIT_WORDS:
             return
-        answer = session.ask(question)
+        try:
+            answer = session.ask(question, on_phase=status.show)
+        finally:
+            status.clear()
         print(answer.text, file=out)
