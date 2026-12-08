@@ -75,7 +75,7 @@ from pinecone import (
 )
 
 from ragbot.config import IMAGE_CACHE_PATH, Settings, require_keys
-from ragbot.images import SlideImage, discover_slide_images
+from ragbot.images import DescriptionCache, SlideImage, discover_slide_images
 
 ImageDescriber = Callable[[bytes], str]
 
@@ -301,8 +301,8 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
             monthly_embed_token_budget=settings.monthly_embed_token_budget,
         )
 
-    image_chunks = _describe_slide_images(corpus_root, options)
-    all_chunks = chunks + image_chunks
+    images = _describe_slide_images(corpus_root, options)
+    all_chunks = chunks + images.chunks
 
     client = Pinecone(api_key=settings.pinecone_api_key)
     index = _open_index(client, settings, options)
@@ -339,12 +339,31 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     return report
 
 
-def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> list[Chunk]:
+@dataclass
+class ImageStep:
+    chunks: list[Chunk] = field(default_factory=list)
+    from_cache: int = 0
+    described: int = 0
+
+
+def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> ImageStep:
+    """Image Chunks for every in-scope slide image. Cache hits make no vision call."""
+    step = ImageStep()
     images = discover_slide_images(corpus_root)
     if not images:
-        return []
+        return step
+    cache = DescriptionCache(options.image_cache_path)
     describe = options.describe
-    return [image_chunk(image, describe(image.path.read_bytes())) for image in images]
+    for image in images:
+        description = cache.get(image.sha256)
+        if description is None:
+            description = describe(image.path.read_bytes())
+            cache.put(image.sha256, description)
+            step.described += 1
+        else:
+            step.from_cache += 1
+        step.chunks.append(image_chunk(image, description))
+    return step
 
 
 def _open_index(client: Pinecone, settings: Settings, options: IngestOptions):

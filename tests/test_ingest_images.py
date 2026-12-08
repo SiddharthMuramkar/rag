@@ -51,3 +51,20 @@ def test_slide_image_is_indexed_as_one_image_chunk_whose_text_is_the_description
     assert stored["image_path"] == SERVED
     assert stored["page"] == 3
     assert report.added == 2  # the slide text chunk and the image chunk
+
+
+def test_unchanged_image_on_rerun_makes_no_vision_call(make_corpus, fake_pinecone, tmp_path):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    calls: list[bytes] = []
+
+    def describe(png: bytes) -> str:
+        calls.append(png)
+        return "A bar chart of sales by quarter."
+
+    ingest(root, options(tmp_path, describe))
+    report = ingest(root, options(tmp_path, describe))
+
+    assert len(calls) == 1, "the second run must hit the description cache"
+    assert (report.added, report.updated, report.unchanged) == (0, 0, 2)
