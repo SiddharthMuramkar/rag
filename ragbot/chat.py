@@ -79,6 +79,10 @@ def run_chat(
             status.clear()
             print(exc, file=err)
             continue
+        except KeyboardInterrupt:
+            status.clear()
+            print(file=out)
+            return
         finally:
             status.clear()
         print(answer.text, file=out)

@@ -143,3 +143,14 @@ def test_an_owner_facing_error_is_printed_and_the_chat_keeps_going(world):
     assert "generating...Pinecone" not in err.getvalue() and "retrieving...Pinecone" not in err.getvalue(), (
         "the status line must be cleared before the error is printed"
     )
+
+
+def test_ctrl_c_during_an_answer_exits_cleanly_with_the_status_line_cleared(world):
+    slide_and_transcript_index(world)
+    world.llm_error = KeyboardInterrupt()
+    out, err = io.StringIO(), io.StringIO()
+
+    run_chat(settings(), read=scripted(["What is survivor bias?"]), out=out, err=err)
+
+    assert terminal_line(err.getvalue()) == ""
+    assert out.getvalue() == "\n"
