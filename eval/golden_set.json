@@ -1,0 +1,162 @@
+[
+  {
+    "id": "g01",
+    "question": "In the 'Testing Investment Strategies' slide, what three biases does Damodaran list that can distort a strategy test?",
+    "expected_chunk_ids": ["02-Statistics-101/slides/Session2A.md#0001"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: sampling bias, timing bias, survivor bias. The 'Testing Investment Strategies' slide in Session 2A lists all three."
+  },
+  {
+    "id": "g02",
+    "question": "In the ratings table, what rating, default spread and interest rate apply to an interest coverage ratio between 4.25 and 5.5?",
+    "expected_chunk_ids": ["04-Corporate-Finance-Online/slides/session18.md#0003"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: A2/A, 1.00% spread, 3.75% interest rate. Ratings table row '4.25 – 5.5 | A2/A | 1.00% | 3.75%' is in this chunk."
+  },
+  {
+    "id": "g03",
+    "question": "On the nominal-to-real slide, what shortcut formula converts nominal growth into real growth?",
+    "expected_chunk_ids": ["03-Foundations-of-Finance/slides/session10.md#0002"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: Real Growth Rate = Nominal Growth Rate minus Inflation Rate (the shortcut; a compounding version is listed alongside). Formula text is in this chunk."
+  },
+  {
+    "id": "g04",
+    "question": "According to the cash flow statement slide, how are negative cash flows shown?",
+    "expected_chunk_ids": ["01-Accounting-101/slides/session4.md#0000"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: as minuses; positive cash flows as pluses. Slide text: 'preserves the signs on cash flows, with negative cash flows shown as minuses and positive cash flows as pluses.'"
+  },
+  {
+    "id": "g05",
+    "question": "How many chart patterns and technical indicators does the slide say investors claim make money?",
+    "expected_chunk_ids": ["06-Investment-Philosophies/slides/session11.md#0000"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: hundreds (perhaps thousands). Slide bullet: 'There are hundreds (perhaps thousands) of chart patterns and technical indicators that investors claim works at making them money.'"
+  },
+  {
+    "id": "g06",
+    "question": "In the relative valuation data analysis example, which sector and which multiple are set in the table?",
+    "expected_chunk_ids": ["05-Valuation-Online/slides/multipleanalysis.md#0000"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: Banks in the US; Price to Book Ratios. 'Setting the table' slide text: 'Sector being assessed: Banks in the US Multiple chosen: Price to Book Ratios'."
+  },
+  {
+    "id": "g07",
+    "question": "According to the accounting slides, what is the accountant's role with respect to forecasting and valuation?",
+    "expected_chunk_ids": ["01-Accounting-101/slides/session1.md#0000"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: an accountant is a historian, chronicling events that have already occurred, not predicting the future (and not forecasting or valuing). Slide 2 text, 'The Accountant's Role'."
+  },
+  {
+    "id": "g08",
+    "question": "According to the normality slide, how many standard errors from the mean can individual-stock returns fall?",
+    "expected_chunk_ids": ["02-Statistics-101/slides/Session4A.md#0002"],
+    "out_of_corpus": false,
+    "kind": "slide",
+    "notes": "Answer: four, five or even six. Slide 'The perils of assuming normality' in this chunk: returns can fall four, five or even six standard errors from the mean."
+  },
+  {
+    "id": "g09",
+    "question": "In Session 1 of the Foundations of Finance course, how many building blocks does Damodaran say make up finance?",
+    "expected_chunk_ids": ["transcripts/01_foundations_of_finance/aK4qHbDkJ-s#0000"],
+    "out_of_corpus": false,
+    "kind": "transcript",
+    "notes": "Answer: six. Speaker: 'these are the six building blocks that to me make up finance'."
+  },
+  {
+    "id": "g10",
+    "question": "In the Session 10 inflation lecture, what real growth rate does he get by subtracting 2% inflation from 10% nominal growth?",
+    "expected_chunk_ids": ["transcripts/01_foundations_of_finance/4UKaQpe1Yfs#0006"],
+    "out_of_corpus": false,
+    "kind": "transcript",
+    "notes": "Answer: 8%. Speaker: 'the inflation rate is two percent 10 minus two is eight percent real growth rate', then adds that compounding gives a slightly lower figure."
+  },
+  {
+    "id": "g11",
+    "question": "In the currency example, what exchange rate and inflation rates does he assume for India and the US?",
+    "expected_chunk_ids": ["transcripts/01_foundations_of_finance/FXbXksS4kNs#0006"],
+    "out_of_corpus": false,
+    "kind": "transcript",
+    "notes": "Answer: 0.013 dollars per rupee; 10% inflation in India, 1% in the US. Speaker: 'point zero one three dollars per rupee and the inflation rate is ten percent in india and one percent in us dollars'."
+  },
+  {
+    "id": "g12",
+    "question": "Which add-on to Excel does he use to run Monte Carlo simulations?",
+    "expected_chunk_ids": ["transcripts/03_statistics/eXhCXobViJc#0003"],
+    "out_of_corpus": false,
+    "kind": "transcript",
+    "notes": "Answer: Crystal Ball. Speaker: 'it's called crystal ball it's one of three or four add-ons you can get to excel'."
+  },
+  {
+    "id": "g13",
+    "question": "Why does he describe the TIPS rate as a real interest rate?",
+    "expected_chunk_ids": ["transcripts/01_foundations_of_finance/0IlSi0pyQD4#0001"],
+    "out_of_corpus": false,
+    "kind": "transcript",
+    "notes": "Answer: TIPS guarantee a real return (1% in his example) and inflation is added on top: 2% inflation gives 3%, 10% gives 11%. Speaker: 'so tips rate is a real interest rate'."
+  },
+  {
+    "id": "g14",
+    "question": "For about 80% of companies, what does he set the return on capital equal to in the stable-growth terminal value?",
+    "expected_chunk_ids": ["transcripts/06_valuation_online/83yR6EFEl5Y#0004"],
+    "out_of_corpus": false,
+    "kind": "transcript",
+    "notes": "Answer: the cost of capital. Speaker: 'my rule of thumb with return on Capital and stable growth is for 80% of companies I go to the default ... I set it equal to the cost of capital'."
+  },
+  {
+    "id": "g15",
+    "question": "How many additional observations does he say you need before adding each extra independent variable to a regression?",
+    "expected_chunk_ids": ["transcripts/03_statistics/i7oD_8gPXnI#0008"],
+    "out_of_corpus": false,
+    "kind": "transcript",
+    "notes": "Answer: every 10 to 15 additional observations (35 observations allows two variables, 50 allows three). Speaker's rule of thumb in this chunk."
+  },
+  {
+    "id": "g16",
+    "question": "On the Disney annual returns histogram (1962 to 2021), which return bin has the most years, and about how many?",
+    "expected_chunk_ids": ["02-Statistics-101/slides/Session4A.md#0000"],
+    "out_of_corpus": false,
+    "kind": "image",
+    "notes": "Answer: the 0 To 0.2 bin, about 18 years. Image-only: the chunk has bin labels but no bar heights. Slide 3 image: assets/02-Statistics-101/slides/Session4A_assets/Session4A-page0003.png"
+  },
+  {
+    "id": "g17",
+    "question": "On the Apple annual returns histogram (1981 to 2020), which return bin has the most years, and about how many?",
+    "expected_chunk_ids": ["02-Statistics-101/slides/Session4A.md#0000"],
+    "out_of_corpus": false,
+    "kind": "image",
+    "notes": "Answer: the 0 To 0.5 bin, about 14 years. Image-only: bar heights are not in the chunk text. Slide 5 image: assets/02-Statistics-101/slides/Session4A_assets/Session4A-page0005.png"
+  },
+  {
+    "id": "g18",
+    "question": "On the Figure 8.2 'Cost of Capital and Firm Value' chart, at which x-axis value (0 to 100%) does the firm value bar peak and the cost of capital line bottom out?",
+    "expected_chunk_ids": ["04-Corporate-Finance-Online/slides/session18.md#0001"],
+    "out_of_corpus": false,
+    "kind": "image",
+    "notes": "Answer: 50%. Image-only: the chart values are not in the chunk text, and the image has no x-axis title. Chart is in the U-shaped cost of capital section of the session 18 deck: assets/04-Corporate-Finance-Online/slides/session18_assets/session18.pdf-0005-01.png"
+  },
+  {
+    "id": "g19",
+    "question": "What adult dose of ibuprofen should I take for lower back pain?",
+    "expected_chunk_ids": [],
+    "out_of_corpus": true,
+    "kind": "slide",
+    "notes": "Out of corpus: the course has no medical content. 'ibuprofen' has 0 hits across slide and transcript chunks. Kind is nominal."
+  },
+  {
+    "id": "g20",
+    "question": "How do I set up a Kubernetes ingress controller for this course's website?",
+    "expected_chunk_ids": [],
+    "out_of_corpus": true,
+    "kind": "transcript",
+    "notes": "Out of corpus: the course has no software deployment content. 'Kubernetes' has 0 hits across slide and transcript chunks. Kind is nominal."
+  }
+]
