@@ -15,7 +15,7 @@ Pipeline:
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -104,12 +104,18 @@ def ask(
     *,
     settings: Settings | None = None,
     history: Sequence[Turn] = (),
+    on_phase: Callable[[str], None] | None = None,
 ) -> Answer:
-    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError."""
+    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
+
+    ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress.
+    """
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
+    report = on_phase or _no_phase
 
+    report("retrieving")
     with _pinecone_errors(settings):
         client = Pinecone(api_key=settings.pinecone_api_key)
         index = client.index(name=settings.index_name)
@@ -130,8 +136,13 @@ def ask(
 
     chunks = select_for_generation(question, candidates, settings.top_n)
     llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
+    report("generating")
     text = generate(llm, settings, question, chunks, history)
     return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
+
+
+def _no_phase(phase: str) -> None:
+    """Default progress callback: report nothing."""
 
 
 def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:

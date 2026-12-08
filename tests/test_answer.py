@@ -394,3 +394,12 @@ def test_prior_turns_are_sent_as_plain_question_and_answer_before_the_grounded_q
     grounded = messages[3]["content"]
     assert grounded.startswith("Course excerpts:")
     assert grounded.endswith("Question: Give me an example of it.")
+
+
+def test_ask_reports_retrieving_then_generating_in_order(world):
+    slide_and_transcript_index(world)
+    phases: list[str] = []
+
+    ask("What is survivor bias?", settings=settings(), on_phase=phases.append)
+
+    assert phases == ["retrieving", "generating"]
