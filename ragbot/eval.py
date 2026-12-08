@@ -46,7 +46,7 @@ class GoldenItem:
     question: str
     expected_chunk_ids: list[str]
     out_of_corpus: bool
-    kind: str
+    source_kind: str  # the golden file's "kind" field: slide, transcript or image
     notes: str
 
 
@@ -59,7 +59,7 @@ def load_golden_set(path: Path = DEFAULT_GOLDEN_PATH) -> list[GoldenItem]:
             question=row["question"],
             expected_chunk_ids=list(row["expected_chunk_ids"]),
             out_of_corpus=bool(row["out_of_corpus"]),
-            kind=row["kind"],
+            source_kind=row["kind"],
             notes=row["notes"],
         )
         for row in raw
@@ -130,7 +130,7 @@ def _evaluate_item(
 ) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": item.id,
-        "kind": item.kind,
+        "source_kind": item.source_kind,
         "question": item.question,
         "out_of_corpus": item.out_of_corpus,
         "expected_chunk_ids": list(item.expected_chunk_ids),

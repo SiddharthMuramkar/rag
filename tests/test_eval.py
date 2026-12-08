@@ -37,7 +37,7 @@ SUMMARY_FIELDS = {
 }
 ITEM_FIELDS = {
     "id",
-    "kind",
+    "source_kind",
     "question",
     "out_of_corpus",
     "expected_chunk_ids",
@@ -67,7 +67,7 @@ def item(item_id: str, expected=(), out=False, question=None) -> GoldenItem:
         question=question or f"question {item_id}?",
         expected_chunk_ids=list(expected),
         out_of_corpus=out,
-        kind="slide",
+        source_kind="slide",
         notes="",
     )
 
@@ -312,7 +312,7 @@ def test_load_golden_set_reads_the_item_fields(tmp_path):
     )
 
     assert load_golden_set(path) == [
-        GoldenItem(id="g01", question="Q?", expected_chunk_ids=["a#0000"], out_of_corpus=False, kind="slide", notes="n")
+        GoldenItem(id="g01", question="Q?", expected_chunk_ids=["a#0000"], out_of_corpus=False, source_kind="slide", notes="n")
     ]
 
 
