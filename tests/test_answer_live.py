@@ -1,8 +1,7 @@
 """Live ask() on a scratch index holding one real slide Chunk and one real transcript Chunk.
 
-Marked `live`; skipped without keys. Budget: one scratch index, deleted in `finally`, and
-exactly two LithosAI calls (one on-corpus, one off-corpus). Never touches `ragbot-course`,
-never calls the rerank API.
+Marked `live`; skipped without keys. Budget: one scratch index (`ragbot-test-t6-*`), deleted in
+`finally`; one reranker request and one LithosAI call per ask(). Never touches `ragbot-course`.
 """
 
 import json
@@ -51,7 +50,7 @@ def scratch(tmp_path_factory):
     if not settings.pinecone_api_key or not settings.lithosai_api_key:
         pytest.skip("live test needs PINECONE_API_KEY and LITHOSAI_API_KEY")
 
-    index_name = f"ragbot-test-t5-{secrets.token_hex(4)}"
+    index_name = f"ragbot-test-t6-{secrets.token_hex(4)}"
     scratch_settings = replace(settings, index_name=index_name)
     root = tmp_path_factory.mktemp("corpus")
     write_jsonl(root / "prepared" / "chunks.jsonl", [prepared_record("prepared/chunks.jsonl", SLIDE_ID)])
