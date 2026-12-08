@@ -47,3 +47,17 @@ def test_history_keeps_only_the_most_recent_turns_in_the_window(world):
     assert len(messages) == 2 + 2 * HISTORY_TURNS, "system, one pair per kept turn, then the grounded question"
     assert messages[1]["content"] == "question 1", "the two oldest turns fall out of the window"
     assert messages[-2]["content"] == f"answer {total - 2}"
+
+
+def test_a_failed_turn_is_not_carried_into_later_turns(world):
+    slide_and_transcript_index(world)
+    session = ChatSession(settings())
+    world.search_error = RateLimitError("too many requests", 429)
+    with pytest.raises(AskError):
+        session.ask("What is survivor bias?")
+
+    world.search_error = None
+    session.ask("Give me an example of it.")
+
+    messages = world.llm_calls[-1]["messages"]
+    assert [m["role"] for m in messages] == ["system", "user"]
