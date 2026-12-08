@@ -1,7 +1,6 @@
 """CLI: `ragbot ingest` and `ragbot eval` flags, messages, and exit behaviour. No network."""
 
 import json
-from types import SimpleNamespace
 
 import httpx
 import openai

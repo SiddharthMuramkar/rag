@@ -198,6 +198,34 @@ class IngestReport:
     def over_budget(self) -> bool:
         return self.estimated_embed_tokens > self.monthly_embed_token_budget
 
+    def record_on(self, span: Any) -> None:
+        """Set this run's counts as attributes on the ``ingest`` span."""
+        span.set_attributes(
+            {
+                "total_chunks": self.total_chunks,
+                "chunks_by_source_kind": self.chunks_by_source_kind,
+                "estimated_embed_tokens": self.estimated_embed_tokens,
+                "over_budget": self.over_budget,
+                "added": self.added,
+                "updated": self.updated,
+                "unchanged": self.unchanged,
+                "deleted": self.deleted,
+                "failed": self.failed,
+                "images": self.images,
+                "images_from_cache": self.images_from_cache,
+                "images_described": self.images_described,
+                "description_failed": len(self.description_failed_ids),
+            }
+        )
+
+
+@dataclass(frozen=True)
+class IndexNamespace:
+    """One namespace of one index: the handle every read and write goes through."""
+
+    index: Any
+    name: str
+
 
 @dataclass(frozen=True)
 class Plan:
@@ -358,7 +386,7 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     require_keys(options.settings)
     with logfire.span("ingest", dry_run=options.dry_run, confirm_quota=options.confirm_quota) as run:
         report = _ingest(corpus_root, options)
-        _record_report(run, report)
+        report.record_on(run)
         return report
 
 
@@ -395,10 +423,11 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         stored_hashes: dict[str, StoredHashes] = {}
         stored_ids: set[str] = set()
     else:
+        target = IndexNamespace(index, settings.namespace)
         stored_hashes = _read_stored_hashes(
-            index, settings.namespace, [chunk.id for chunk in chunks + known_images] + uncached, options
+            target, [chunk.id for chunk in chunks + known_images] + uncached, options
         )
-        stored_ids = _read_stored_ids(index, settings.namespace, options)
+        stored_ids = _read_stored_ids(target, options)
 
     known_plan = plan_writes(chunks + known_images, stored_hashes, stored_ids, keep_ids=uncached)
     planned_tokens = estimate_embed_tokens(known_plan.pending) + len(uncached) * PLANNED_DESCRIPTION_EMBED_TOKENS
@@ -433,8 +462,9 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     if index is None:
         _ensure_index(client, settings, options)
         index = client.index(name=settings.index_name)
-    _apply_deletes(index, settings.namespace, plan.stale_ids, options, report)
-    _apply_upserts(index, settings.namespace, plan, options, report)
+    target = IndexNamespace(index, settings.namespace)
+    _apply_deletes(target, plan.stale_ids, options, report)
+    _apply_upserts(target, plan, options, report)
     return report
 
 
@@ -538,26 +568,6 @@ def _refuse_if_over_budget(
     )
 
 
-def _record_report(run: Any, report: IngestReport) -> None:
-    run.set_attributes(
-        {
-            "total_chunks": report.total_chunks,
-            "chunks_by_source_kind": report.chunks_by_source_kind,
-            "estimated_embed_tokens": report.estimated_embed_tokens,
-            "over_budget": report.over_budget,
-            "added": report.added,
-            "updated": report.updated,
-            "unchanged": report.unchanged,
-            "deleted": report.deleted,
-            "failed": report.failed,
-            "images": report.images,
-            "images_from_cache": report.images_from_cache,
-            "images_described": report.images_described,
-            "description_failed": len(report.description_failed_ids),
-        }
-    )
-
-
 def _emit_item_spans(items: list[tuple[str, str]], outcome: str) -> None:
     """One span per (chunk_id, action) with its outcome. Emitted after the batch call returns.
 
@@ -598,14 +608,14 @@ def _ensure_index(client: Pinecone, settings: Settings, options: IngestOptions) 
 
 
 def _read_stored_hashes(
-    index, namespace: str, ids: list[str], options: IngestOptions
+    target: IndexNamespace, ids: list[str], options: IngestOptions
 ) -> dict[str, StoredHashes]:
     """Stored hashes for each ID that exists in the namespace. Missing IDs are absent."""
     found: dict[str, StoredHashes] = {}
     for batch in _batches(ids, FETCH_BATCH_SIZE):
         call = partial(
-            index.documents.fetch,
-            namespace=namespace,
+            target.index.documents.fetch,
+            namespace=target.name,
             ids=batch,
             include_fields=["content_hash", "metadata_hash"],
         )
@@ -615,47 +625,80 @@ def _read_stored_hashes(
     return found
 
 
-def _read_stored_ids(index, namespace: str, options: IngestOptions) -> set[str]:
+def _read_stored_ids(target: IndexNamespace, options: IngestOptions) -> set[str]:
     """Every ID in the namespace, from a full list walk (no prefix)."""
 
     def walk() -> set[str]:
-        return {entry.id for entry in index.documents.list(namespace=namespace)}
+        return {entry.id for entry in target.index.documents.list(namespace=target.name)}
 
     return _call_with_backoff(walk, options)
 
 
-def _apply_deletes(
-    index, namespace: str, stale_ids: list[str], options: IngestOptions, report: IngestReport
-) -> None:
-    for batch in _batches(stale_ids, DELETE_BATCH_SIZE):
-        try:
-            _call_with_backoff(partial(index.documents.delete, namespace=namespace, ids=batch), options)
-        except PineconeError as err:
-            _record_failed(report, batch, err)
-            _emit_item_spans([(chunk_id, "deleted") for chunk_id in batch], "failed")
-        else:
-            report.deleted += len(batch)
-            _emit_item_spans([(chunk_id, "deleted") for chunk_id in batch], "ok")
+def _apply_deletes(target: IndexNamespace, stale_ids: list[str], options: IngestOptions, report: IngestReport) -> None:
+    def delete(batch: list[str]) -> None:
+        target.index.documents.delete(namespace=target.name, ids=batch)
+
+    def count(batch: list[str]) -> None:
+        report.deleted += len(batch)
+
+    _write_batches(
+        _batches(stale_ids, DELETE_BATCH_SIZE),
+        write=delete,
+        item=lambda chunk_id: (chunk_id, "deleted"),
+        on_written=count,
+        options=options,
+        report=report,
+    )
 
 
-def _apply_upserts(
-    index, namespace: str, plan: Plan, options: IngestOptions, report: IngestReport
-) -> None:
+def _apply_upserts(target: IndexNamespace, plan: Plan, options: IngestOptions, report: IngestReport) -> None:
     updated_ids = {chunk.id for chunk in plan.updated}
-    for batch in _batches(plan.pending, options.batch_size):
-        documents = [chunk.to_pinecone_payload() for chunk in batch]
-        items = [(chunk.id, "updated" if chunk.id in updated_ids else "added") for chunk in batch]
-        try:
-            _call_with_backoff(partial(index.documents.upsert, namespace=namespace, documents=documents), options)
-        except PineconeError as err:
-            _record_failed(report, [chunk.id for chunk in batch], err)
-            _emit_item_spans(items, "failed")
-            continue
+
+    def upsert(batch: list[Chunk]) -> None:
+        target.index.documents.upsert(
+            namespace=target.name, documents=[chunk.to_pinecone_payload() for chunk in batch]
+        )
+
+    def count(batch: list[Chunk]) -> None:
         for chunk in batch:
             if chunk.id in updated_ids:
                 report.updated += 1
             else:
                 report.added += 1
+
+    _write_batches(
+        _batches(plan.pending, options.batch_size),
+        write=upsert,
+        item=lambda chunk: (chunk.id, "updated" if chunk.id in updated_ids else "added"),
+        on_written=count,
+        options=options,
+        report=report,
+    )
+
+
+def _write_batches(
+    batches: Iterator[list[T]],
+    *,
+    write: Callable[[list[T]], None],
+    item: Callable[[T], tuple[str, str]],
+    on_written: Callable[[list[T]], None],
+    options: IngestOptions,
+    report: IngestReport,
+) -> None:
+    """The shape shared by delete and upsert batches. One request per batch, with transient retries.
+
+    A batch that still fails is recorded under failed_ids and the run goes on. Each item gets one
+    span with its (chunk ID, action) and outcome, emitted after the batch call returns.
+    """
+    for batch in batches:
+        items = [item(entry) for entry in batch]
+        try:
+            _call_with_backoff(partial(write, batch), options)
+        except PineconeError as err:
+            _record_failed(report, [chunk_id for chunk_id, _ in items], err)
+            _emit_item_spans(items, "failed")
+            continue
+        on_written(batch)
         _emit_item_spans(items, "ok")
 
 
