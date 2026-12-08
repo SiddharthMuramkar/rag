@@ -68,3 +68,18 @@ def test_unchanged_image_on_rerun_makes_no_vision_call(make_corpus, fake_pinecon
 
     assert len(calls) == 1, "the second run must hit the description cache"
     assert (report.added, report.updated, report.unchanged) == (0, 0, 2)
+
+
+def test_changed_image_is_re_described_and_only_its_chunk_is_rewritten(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root, data=b"version A")
+    ingest(root, options(tmp_path, lambda png: f"described {png.decode()}"))
+
+    (root / SERVED).write_bytes(b"version B")  # same path, new bytes
+    report = ingest(root, options(tmp_path, lambda png: f"described {png.decode()}"))
+
+    assert clients[0].store["course"][SERVED]["text"] == "described version B"
+    assert (report.added, report.updated, report.unchanged) == (0, 1, 1)
+    rewritten = [doc["_id"] for _, docs in clients[0].upserts[1:] for doc in docs]
+    assert rewritten == [SERVED]
