@@ -375,6 +375,26 @@ def test_generation_follows_the_reranker_order_not_the_fused_order(world):
     assert excerpt_texts(world) == [OTHER_SLIDE_TEXT, OTHER_TRANSCRIPT_TEXT, SLIDE_TEXT]
 
 
+def test_answer_carries_the_reranked_chunks_that_reached_generation_in_rerank_order(world):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID)
+    world.rerank_order = [OTHER_SLIDE_TEXT, OTHER_TRANSCRIPT_TEXT, SLIDE_TEXT, TRANSCRIPT_TEXT]
+
+    answer = ask("What is survivor bias?", settings=settings(top_n=3))
+
+    assert [chunk.id for chunk in answer.chunks] == [OTHER_SLIDE_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID]
+    assert [chunk.text for chunk in answer.chunks] == excerpt_texts(world)
+
+
+def test_refusal_without_a_model_call_carries_no_chunks(world):
+    world.dense = []
+    world.sparse = []
+
+    answer = ask("What is the capital of France?", session_filters={"module": "no-such-module"}, settings=settings())
+
+    assert answer.chunks == []
+
+
 def test_candidates_and_top_n_control_how_many_reach_generation(world):
     world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID, OTHER_TRANSCRIPT_ID)
     world.sparse = ranked(OTHER_TRANSCRIPT_ID, OTHER_SLIDE_ID, TRANSCRIPT_ID, SLIDE_ID)

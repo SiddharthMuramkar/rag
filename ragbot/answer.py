@@ -91,6 +91,8 @@ class Answer:
     images: list[ImageRef] = field(default_factory=list)
     prompt_version: str = PROMPT_VERSION
     model: str = ""
+    # The reranked chunks that reached generation, best first. Empty when the model was not called.
+    chunks: list[RetrievedChunk] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -162,7 +164,9 @@ def ask(
         llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
         report("generating")
         text = generate(llm, settings, question, chunks, history)
-        return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
+        return Answer(
+            text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model, chunks=chunks
+        )
 
 
 def _no_phase(phase: str) -> None:

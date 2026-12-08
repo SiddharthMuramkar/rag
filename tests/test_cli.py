@@ -1,9 +1,12 @@
-"""CLI: `ragbot ingest` flags, messages, and exit behaviour. No network."""
+"""CLI: `ragbot ingest` and `ragbot eval` flags, messages, and exit behaviour. No network."""
+
+import json
+from types import SimpleNamespace
 
 import pytest
 from pinecone import RateLimitError
 
-from ragbot.answer import Answer
+from ragbot.answer import Answer, AskError, RetrievedChunk
 from ragbot.cli import main
 from tests.conftest import slide_record
 
@@ -127,6 +130,88 @@ def test_ask_owner_facing_error_exits_nonzero_with_its_message(cli_env, monkeypa
         main(["ask", "What is survivor bias?"])
     assert info.value.code != 0
     assert "ragbot ingest" in str(info.value.code)
+
+
+EVAL_CHUNK_ID = "02-Statistics-101/slides/Session2A.md#0001"
+
+
+def _eval_golden(tmp_path):
+    golden = tmp_path / "golden.json"
+    golden.write_text(
+        json.dumps(
+            [
+                {
+                    "id": "g01",
+                    "question": "What is survivor bias?",
+                    "expected_chunk_ids": [EVAL_CHUNK_ID],
+                    "out_of_corpus": False,
+                    "kind": "slide",
+                    "notes": "",
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return golden
+
+
+def _eval_judge(content="yes"):
+    def create(**_):
+        message = SimpleNamespace(role="assistant", content=content, reasoning_content="ignored")
+        return SimpleNamespace(choices=[SimpleNamespace(finish_reason="stop", message=message)])
+
+    completions = SimpleNamespace(create=create)
+    return lambda **_: SimpleNamespace(chat=SimpleNamespace(completions=completions))
+
+
+def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env, capsys):
+    chunk = RetrievedChunk(id=EVAL_CHUNK_ID, text="Survivor bias excerpt", source_kind="slide", module="02")
+    cli_env.setattr(
+        "ragbot.eval.ask",
+        lambda question, settings=None, **_: Answer(text="Survivor bias is a sampling error.", chunks=[chunk]),
+    )
+    cli_env.setattr("ragbot.eval.OpenAI", _eval_judge("yes"))
+    out = tmp_path / "summary.json"
+
+    main(["eval", "--golden", str(_eval_golden(tmp_path)), "--out", str(out)])
+
+    text = capsys.readouterr().out
+    assert "recall@8: 1.00" in text
+    assert "grounded: 1/1" in text
+    assert "errors: 0" in text
+    assert str(out) in text
+    summary = json.loads(out.read_text(encoding="utf-8"))
+    assert summary["item_count"] == 1
+    assert summary["items"][0]["grounded"] is True
+
+
+def test_eval_exits_nonzero_when_a_question_errored_and_still_writes_the_summary(tmp_path, cli_env):
+    def failing_ask(question, settings=None, **_):
+        raise AskError("no index")
+
+    cli_env.setattr("ragbot.eval.ask", failing_ask)
+    cli_env.setattr("ragbot.eval.OpenAI", _eval_judge("yes"))
+    out = tmp_path / "summary.json"
+
+    with pytest.raises(SystemExit) as info:
+        main(["eval", "--golden", str(_eval_golden(tmp_path)), "--out", str(out)])
+
+    assert info.value.code != 0
+    assert json.loads(out.read_text(encoding="utf-8"))["errors"] == 1
+
+
+def test_eval_missing_key_exits_naming_the_key_before_any_question(tmp_path, cli_env):
+    cli_env.delenv("LITHOSAI_API_KEY")
+    def must_not_be_asked(*args, **kwargs):
+        raise AssertionError("asked before the key check")
+
+    cli_env.setattr("ragbot.eval.ask", must_not_be_asked)
+
+    with pytest.raises(SystemExit) as info:
+        main(["eval", "--golden", str(_eval_golden(tmp_path)), "--out", str(tmp_path / "summary.json")])
+
+    assert "LITHOSAI_API_KEY" in str(info.value.code)
+    assert not (tmp_path / "summary.json").exists()
 
 
 def test_ask_requires_a_question(cli_env):
