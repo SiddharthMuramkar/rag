@@ -14,6 +14,7 @@ from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
 from ragbot.eval import DEFAULT_GOLDEN_PATH, DEFAULT_SUMMARY_PATH, load_golden_set, run_eval, write_summary
 from ragbot.filters import SOURCE_KINDS, resolve_module, session_filters
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
+from ragbot.observability import configure_logfire
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -56,6 +57,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     load_env_file()
     settings = Settings.from_env(os.environ)
+    configure_logfire(settings)
     if args.command == "ingest":
         _run_ingest(args, settings)
     elif args.command == "ask":

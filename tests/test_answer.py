@@ -1,9 +1,13 @@
 """ask(): hybrid retrieval, grounded text-only answer, owner-facing errors.
 
-Pinecone and LithosAI are faked at the SDK boundary (the ``Pinecone`` and
-``OpenAI`` constructors in ``ragbot.answer``), so these tests never touch the network.
+Pinecone is faked at the SDK boundary (the ``Pinecone`` constructor in
+``ragbot.answer``). LithosAI is stubbed one layer lower: the real ``openai``
+client is built, and its HTTP transport is an ``httpx.MockTransport``. So the
+request bodies, status codes and error classes are the SDK's own, and the
+client is a real client for ``logfire.instrument_openai``.
 """
 
+import json
 import re
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
@@ -22,7 +26,7 @@ from pinecone import ApiError, UnauthorizedError
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
-from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, Turn, ask
+from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, RerankError, Turn, ask
 from ragbot.config import MissingKeyError, Settings
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
@@ -92,11 +96,21 @@ class World:
     index_error: Exception | None = None
     pinecone_keys: list = field(default_factory=list)
     llm_inits: list = field(default_factory=list)
-    llm_calls: list = field(default_factory=list)
-    llm_error: Exception | None = None
+    llm_calls: list = field(default_factory=list)  # parsed JSON request bodies, as sent on the wire
+    # Either an exception to raise out of the call (e.g. KeyboardInterrupt), or (HTTP status, JSON
+    # error body) to return as an error response.
+    llm_error: BaseException | tuple[int, dict] | None = None
     llm_content: str | None = "A grounded answer from the excerpts."
     llm_reasoning: str | None = "private chain of thought"
     llm_finish: str = "stop"
+    llm_usage: dict = field(
+        default_factory=lambda: {
+            "prompt_tokens": 1200,
+            "completion_tokens": 340,
+            "total_tokens": 1540,
+            "completion_tokens_details": {"reasoning_tokens": 300},
+        }
+    )
     rerank_calls: list = field(default_factory=list)
     rerank_order: list | None = None  # texts, best first; unlisted texts keep input order, after listed ones
     rerank_error: Exception | None = None
@@ -173,21 +187,35 @@ class FakePinecone:
         return FakeIndex(self._world)
 
 
-class FakeLLM:
-    def __init__(self, world: World):
-        self._world = world
-        self.chat = SimpleNamespace(completions=self)
+def lithosai_transport(world: World) -> httpx.MockTransport:
+    """Answer POST /chat/completions the way LithosAI does, from the World's settings."""
 
-    def create(self, **kwargs):
-        self._world.llm_calls.append(kwargs)
-        if self._world.llm_error is not None:
-            raise self._world.llm_error
-        message = SimpleNamespace(
-            role="assistant",
-            content=self._world.llm_content,
-            reasoning_content=self._world.llm_reasoning,
+    def reply(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        world.llm_calls.append(body)
+        if isinstance(world.llm_error, BaseException):
+            raise world.llm_error
+        if world.llm_error is not None:
+            status, error_body = world.llm_error
+            return httpx.Response(status, json=error_body)
+        message = {
+            "role": "assistant",
+            "content": world.llm_content,
+            "reasoning_content": world.llm_reasoning,
+        }
+        return httpx.Response(
+            200,
+            json={
+                "id": "chatcmpl-test",
+                "object": "chat.completion",
+                "created": 0,
+                "model": body["model"],
+                "choices": [{"index": 0, "finish_reason": world.llm_finish, "message": message}],
+                "usage": world.llm_usage,
+            },
         )
-        return SimpleNamespace(choices=[SimpleNamespace(finish_reason=self._world.llm_finish, message=message)])
+
+    return httpx.MockTransport(reply)
 
 
 @pytest.fixture
@@ -200,7 +228,13 @@ def world(monkeypatch) -> World:
 
     def make_openai(api_key=None, base_url=None, **_):
         state.llm_inits.append({"api_key": api_key, "base_url": base_url})
-        return FakeLLM(state)
+        # max_retries=0: a stubbed 429 or 5xx must surface at once, not sleep and retry.
+        return openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            max_retries=0,
+            http_client=httpx.Client(transport=lithosai_transport(state)),
+        )
 
     monkeypatch.setattr("ragbot.answer.Pinecone", make_pinecone)
     monkeypatch.setattr("ragbot.answer.OpenAI", make_openai)
@@ -276,7 +310,7 @@ def test_answer_model_name_comes_from_config_and_thinking_is_on(world):
 
     call = world.llm_calls[0]
     assert call["model"] == "some/other-model"
-    assert call["extra_body"] == {"thinking": {"type": "enabled"}}
+    assert call["thinking"] == {"type": "enabled"}  # extra_body is merged into the JSON body
     assert call["max_tokens"] > 0
     assert answer.model == "some/other-model"
     assert world.llm_inits == [{"api_key": "li-test", "base_url": "https://api.lithosai.cloud/v1"}]
@@ -431,14 +465,6 @@ def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
 
 # --- errors: owner-facing messages, no retries of quota errors -------------------------
 
-LITHOSAI_URL = "https://api.lithosai.cloud/v1/chat/completions"
-
-
-def lithosai_error(cls, status: int, body: dict) -> Exception:
-    response = httpx.Response(status, request=httpx.Request("POST", LITHOSAI_URL))
-    return cls("lithosai error", response=response, body=body)
-
-
 def test_missing_pinecone_key_is_named_before_any_client_is_built(world):
     with pytest.raises(MissingKeyError, match="PINECONE_API_KEY"):
         ask("q", settings=replace(settings(), pinecone_api_key=None))
@@ -479,8 +505,7 @@ def test_missing_index_says_run_ingest(world):
 )
 def test_lithosai_rate_limit_and_quota_errors_name_the_cause(world, status, body, expected):
     slide_and_transcript_index(world)
-    cls = openai.RateLimitError if status == 429 else openai.APIStatusError
-    world.llm_error = lithosai_error(cls, status, body)
+    world.llm_error = (status, body)
 
     with pytest.raises(AskError, match=expected):
         ask("What is survivor bias?", settings=settings())
@@ -601,3 +626,119 @@ def test_source_kind_filter_alone_is_an_exact_match(world):
     ask("What is survivor bias?", session_filters={"source_kind": "transcript"}, settings=settings())
 
     assert all(search.filter == {"source_kind": {"$eq": "transcript"}} for search in world.searches)
+
+
+# --- tracing: one trace per ask, with retrieval, rerank and generation spans ------------
+
+
+def spans_named(capfire, name: str) -> list[dict]:
+    spans = capfire.exporter.exported_spans_as_dict(parse_json_attributes=True)  # lists come back as lists
+    return [span for span in spans if span["name"] == name]
+
+
+def test_each_ask_is_one_trace_rooted_at_an_ask_span(world, capfire):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    spans = capfire.exporter.exported_spans_as_dict()
+    assert len({span["context"]["trace_id"] for span in spans}) == 1
+    assert [span["name"] for span in spans if span["parent"] is None] == ["ask"]
+
+
+def test_retrieval_rerank_and_generation_are_children_of_the_ask_span(world, capfire):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    [ask_span] = spans_named(capfire, "ask")
+    for name in ("retrieval", "rerank", "generation"):
+        [stage] = spans_named(capfire, name)
+        assert stage["parent"]["span_id"] == ask_span["context"]["span_id"], name
+
+
+def test_retrieval_span_lists_dense_sparse_and_fused_chunk_ids(world, capfire):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, OTHER_SLIDE_ID)
+
+    ask("What is survivor bias?", settings=settings())
+
+    [retrieval] = spans_named(capfire, "retrieval")
+    assert list(retrieval["attributes"]["dense_ids"]) == [SLIDE_ID, TRANSCRIPT_ID]
+    assert list(retrieval["attributes"]["sparse_ids"]) == [TRANSCRIPT_ID, OTHER_SLIDE_ID]
+    # RRF (k=60) by hand: TRANSCRIPT = 1/62 (dense rank 2) + 1/61 (sparse rank 1) is the top score.
+    # SLIDE = 1/61 (dense rank 1 only). OTHER_SLIDE = 1/62 (sparse rank 2 only).
+    assert list(retrieval["attributes"]["fused_ids"]) == [TRANSCRIPT_ID, SLIDE_ID, OTHER_SLIDE_ID]
+
+
+def test_rerank_span_shows_fused_ids_in_and_the_reranked_ids_that_reached_generation(world, capfire):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID)
+    world.rerank_order = [OTHER_SLIDE_TEXT, TRANSCRIPT_TEXT]  # the reranker promotes OTHER_SLIDE
+
+    ask("What is survivor bias?", settings=settings(candidates=50, top_n=2))
+
+    [rerank] = spans_named(capfire, "rerank")
+    assert list(rerank["attributes"]["input_ids"]) == [TRANSCRIPT_ID, SLIDE_ID, OTHER_TRANSCRIPT_ID, OTHER_SLIDE_ID]
+    assert list(rerank["attributes"]["reranked_ids"]) == [OTHER_SLIDE_ID, TRANSCRIPT_ID]
+
+
+def test_a_reranker_failure_marks_the_rerank_span_as_an_error(world, capfire):
+    slide_and_transcript_index(world)
+    world.rerank_error = NotFoundError("no such model", 404)
+
+    with pytest.raises(RerankError):
+        ask("What is survivor bias?", settings=settings())
+
+    [rerank] = spans_named(capfire, "rerank")
+    assert rerank["attributes"]["logfire.level_num"] >= 17  # error level
+    assert spans_named(capfire, "generation") == []
+
+
+def test_generation_span_has_model_token_usage_and_cost(world, capfire):
+    slide_and_transcript_index(world)
+    world.llm_usage = {
+        "prompt_tokens": 1000,
+        "completion_tokens": 200,
+        "total_tokens": 1200,
+        "completion_tokens_details": {"reasoning_tokens": 150},
+        "prompt_tokens_details": {"cached_tokens": 400},
+    }
+
+    ask("What is survivor bias?", settings=settings())
+
+    [generation] = spans_named(capfire, "generation")
+    attributes = generation["attributes"]
+    assert attributes["model"] == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert attributes["input_tokens"] == 1000
+    assert attributes["output_tokens"] == 200
+    assert attributes["reasoning_tokens"] == 150
+    assert attributes["cached_input_tokens"] == 400
+    # Priced by hand from LithosAI's published Base rates per 1M tokens:
+    # 600 uncached input x $0.15, 400 cached x $0.003, 200 output x $0.60.
+    assert attributes["cost_usd"] == pytest.approx(600 * 0.15 / 1e6 + 400 * 0.003 / 1e6 + 200 * 0.60 / 1e6)
+    assert attributes["cost_usd"] == pytest.approx(0.0002112)
+
+
+def test_the_lithosai_request_is_traced_inside_the_generation_span(world, capfire):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    [generation] = spans_named(capfire, "generation")
+    exported = capfire.exporter.exported_spans_as_dict()
+    children = [span for span in exported if span["parent"] and span["parent"]["span_id"] == generation["context"]["span_id"]]
+    assert children, "logfire.instrument_openai should add the HTTP call span under generation"
+
+
+def test_a_failed_lithosai_call_marks_the_generation_and_ask_spans_as_errors(world, capfire):
+    slide_and_transcript_index(world)
+    world.llm_error = (402, {"error": {"code": "insufficient_quota"}})
+
+    with pytest.raises(AskError, match="insufficient_quota"):
+        ask("What is survivor bias?", settings=settings())
+
+    [generation] = spans_named(capfire, "generation")
+    assert generation["attributes"]["logfire.level_num"] >= 17
+    [ask_span] = spans_named(capfire, "ask")
+    assert ask_span["attributes"]["logfire.level_num"] >= 17

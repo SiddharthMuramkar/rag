@@ -64,6 +64,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, TypeVar
 
+import logfire
 from pinecone import (
     Pinecone,
     PineconeConnectionError,
@@ -260,10 +261,19 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     Order: key check, corpus read, then (unless a dry run) the index diff, the
     quota guard, index creation if missing, deletes, and upserts. A dry run stops
     after the corpus read and never builds a client.
-    """
-    settings = options.settings
-    require_keys(settings)
 
+    Tracing: each run is one ``ingest`` span with the run's counts, and each Chunk that is
+    written or deleted gets one ``ingest item`` span with its action and outcome.
+    """
+    require_keys(options.settings)
+    with logfire.span("ingest", dry_run=options.dry_run, confirm_quota=options.confirm_quota) as run:
+        report = _ingest(corpus_root, options)
+        _record_report(run, report)
+        return report
+
+
+def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
+    settings = options.settings
     chunks = load_corpus(corpus_root)
     if options.dry_run:
         return IngestReport(
@@ -307,6 +317,38 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     _apply_deletes(index, settings.namespace, plan.stale_ids, options, report)
     _apply_upserts(index, settings.namespace, plan, options, report)
     return report
+
+
+def _record_report(run: Any, report: IngestReport) -> None:
+    run.set_attributes(
+        {
+            "total_chunks": report.total_chunks,
+            "chunks_by_source_kind": report.chunks_by_source_kind,
+            "estimated_embed_tokens": report.estimated_embed_tokens,
+            "over_budget": report.over_budget,
+            "added": report.added,
+            "updated": report.updated,
+            "unchanged": report.unchanged,
+            "deleted": report.deleted,
+            "failed": report.failed,
+        }
+    )
+
+
+def _emit_item_spans(items: list[tuple[str, str]], outcome: str) -> None:
+    """One span per (chunk_id, action) with its outcome. Emitted after the batch call returns.
+
+    A batch is one request, so the item spans record outcomes, not per-item latency.
+    """
+    for chunk_id, action in items:
+        with logfire.span(
+            "ingest item",
+            chunk_id=chunk_id,
+            action=action,
+            outcome=outcome,
+            _level="error" if outcome == "failed" else None,
+        ):
+            pass
 
 
 def _open_index(client: Pinecone, settings: Settings, options: IngestOptions):
@@ -364,8 +406,10 @@ def _apply_deletes(
             _call_with_backoff(partial(index.documents.delete, namespace=namespace, ids=batch), options)
         except PineconeError as err:
             _record_failed(report, batch, err)
+            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "failed")
         else:
             report.deleted += len(batch)
+            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "ok")
 
 
 def _apply_upserts(
@@ -374,16 +418,19 @@ def _apply_upserts(
     updated_ids = {chunk.id for chunk in plan.updated}
     for batch in _batches(plan.pending, options.batch_size):
         documents = [chunk.to_document() for chunk in batch]
+        items = [(chunk.id, "updated" if chunk.id in updated_ids else "added") for chunk in batch]
         try:
             _call_with_backoff(partial(index.documents.upsert, namespace=namespace, documents=documents), options)
         except PineconeError as err:
             _record_failed(report, [chunk.id for chunk in batch], err)
+            _emit_item_spans(items, "failed")
             continue
         for chunk in batch:
             if chunk.id in updated_ids:
                 report.updated += 1
             else:
                 report.added += 1
+        _emit_item_spans(items, "ok")
 
 
 def _record_failed(report: IngestReport, ids: list[str], error: PineconeError) -> None:

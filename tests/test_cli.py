@@ -220,6 +220,19 @@ def test_ask_requires_a_question(cli_env):
     assert info.value.code != 0
 
 
+def test_cli_configures_logfire_before_the_command_runs(make_corpus, cli_env, monkeypatch):
+    order: list[str] = []
+    monkeypatch.setattr("ragbot.cli.configure_logfire", lambda settings: order.append("configure"))
+
+    def fake_ask(question, session_filters=None, settings=None):
+        order.append("ask")
+        return Answer(text="ok")
+
+    monkeypatch.setattr("ragbot.cli.ask", fake_ask)
+    main(["ask", "What is survivor bias?"])
+    assert order == ["configure", "ask"]
+
+
 def test_chat_runs_the_multi_turn_loop_with_settings_from_the_environment(cli_env):
     seen = {}
 

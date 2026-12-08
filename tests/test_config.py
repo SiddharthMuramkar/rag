@@ -78,6 +78,21 @@ def test_top_n_cannot_exceed_candidates():
         Settings.from_env({"RAGBOT_CANDIDATES": "5", "RAGBOT_TOP_N": "6"})
 
 
+def test_logfire_token_presence_is_recorded_and_the_token_is_not_kept():
+    settings = Settings.from_env({"LOGFIRE_TOKEN": "pylf-test-not-real"})
+    assert settings.logfire_token_present is True
+    assert "pylf-test-not-real" not in repr(settings)
+
+
+def test_logfire_api_key_also_counts_as_a_logfire_credential():
+    assert Settings.from_env({"LOGFIRE_API_KEY": "k"}).logfire_token_present is True
+
+
+def test_no_logfire_credential_or_a_blank_one_means_not_present():
+    assert Settings.from_env({}).logfire_token_present is False
+    assert Settings.from_env({"LOGFIRE_TOKEN": "   "}).logfire_token_present is False
+
+
 def test_candidates_at_the_reranker_document_limit_are_allowed():
     assert Settings.from_env({"RAGBOT_CANDIDATES": "100"}).candidates == 100
 
