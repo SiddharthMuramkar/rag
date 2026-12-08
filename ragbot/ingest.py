@@ -11,14 +11,15 @@ Decisions recorded here:
 - Metadata is flat. Every prepared field is kept except ``id`` and ``text``.
   The one list field, transcript ``courses`` (284 rows), is stored as a
   comma-joined string. ``None`` values are dropped. ``content_hash`` is the
-  sha256 of ``text`` only, so a metadata-only edit does not update a Chunk.
+  sha256 of ``text``. ``metadata_hash`` is the sha256 of every other metadata
+  field. A Chunk is rewritten when either hash differs.
 - Duplicate text under different IDs is kept. Every Chunk is indexed.
 - Corpus files are only read, never written.
 
 Re-ingest is a diff against the index:
 
-- Added: a Chunk whose ID has no stored record. Updated: the stored
-  ``content_hash`` differs. Unchanged: equal. Stored hashes are read by ID with
+- Added: a Chunk whose ID has no stored chunk. Updated: the stored
+  ``content_hash`` or ``metadata_hash`` differs. Unchanged: both equal. Stored hashes are read by ID with
   ``fetch``, not with metadata filters (filtered queries lag writes by about a
   minute). Only added and updated Chunks are written.
 - Deleted: any stored ID that is not in the current corpus. That covers a
@@ -133,12 +134,24 @@ class QuotaRefusedError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class StoredHashes:
+    """The two hashes that decide whether a stored Chunk is current. None when the index lacks them."""
+
+    content_hash: str | None
+    metadata_hash: str | None
+
+
+@dataclass(frozen=True)
 class Chunk:
     id: str
     text: str
     metadata: Mapping[str, Any]
 
-    def to_document(self) -> dict[str, Any]:
+    @property
+    def hashes(self) -> StoredHashes:
+        return StoredHashes(self.metadata["content_hash"], self.metadata["metadata_hash"])
+
+    def to_pinecone_payload(self) -> dict[str, Any]:
         return {"_id": self.id, "text": self.text, **self.metadata}
 
 
@@ -199,18 +212,25 @@ class Plan:
         return self.added + self.updated
 
 
-def to_chunk(record: Mapping[str, Any]) -> Chunk:
-    """Map one prepared JSON record to a Chunk with flat, filterable metadata."""
-    chunk_id = record["id"]
+def _add_hashes(text: str, metadata: dict[str, Any]) -> None:
+    """Set ``metadata_hash`` (every field so far) and ``content_hash`` (the text). Call last."""
+    canonical = json.dumps(metadata, sort_keys=True, ensure_ascii=False)
+    metadata["metadata_hash"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    metadata["content_hash"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def chunk_from_prepared_row(row: Mapping[str, Any]) -> Chunk:
+    """Map one prepared JSON row to a Chunk with flat, filterable metadata."""
+    chunk_id = row["id"]
     if not chunk_id.isascii() or len(chunk_id) > MAX_ID_LENGTH:
         raise ValueError(f"chunk id must be ASCII and at most {MAX_ID_LENGTH} characters: {chunk_id!r}")
-    prepared_kind = record["source_kind"]
+    prepared_kind = row["source_kind"]
     if prepared_kind not in SOURCE_KIND_TO_GLOSSARY:
         raise ValueError(f"unknown source_kind {prepared_kind!r} in {chunk_id}")
-    text = record["text"]
+    text = row["text"]
 
     metadata: dict[str, Any] = {}
-    for key, value in record.items():
+    for key, value in row.items():
         if key in ("id", "text", "source_kind") or value is None:
             continue
         if isinstance(value, list):
@@ -220,7 +240,7 @@ def to_chunk(record: Mapping[str, Any]) -> Chunk:
         metadata[key] = value
     metadata["source_kind"] = SOURCE_KIND_TO_GLOSSARY[prepared_kind]
     metadata["source"] = chunk_id.rsplit("#", 1)[0]
-    metadata["content_hash"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    _add_hashes(text, metadata)
     return Chunk(id=chunk_id, text=text, metadata=metadata)
 
 
@@ -239,10 +259,10 @@ def image_chunk(image: SlideImage, description: str) -> Chunk:
         "doc_type": image.doc_type,
         "image_path": image.served_path,
         "image_sha256": image.sha256,
-        "content_hash": hashlib.sha256(description.encode("utf-8")).hexdigest(),
     }
     if image.page is not None:
         metadata["page"] = image.page
+    _add_hashes(description, metadata)
     return Chunk(id=image.served_path, text=description, metadata=metadata)
 
 
@@ -255,7 +275,7 @@ def load_corpus(corpus_root: Path) -> list[Chunk]:
             for line in fh:
                 if not line.strip():
                     continue
-                chunk = to_chunk(json.loads(line))
+                chunk = chunk_from_prepared_row(json.loads(line))
                 if chunk.id in seen:
                     raise ValueError(f"duplicate chunk id across corpus files: {chunk.id}")
                 seen.add(chunk.id)
@@ -274,14 +294,14 @@ def count_by_source_kind(chunks: list[Chunk]) -> dict[str, int]:
 
 def plan_writes(
     chunks: Sequence[Chunk],
-    stored_hashes: Mapping[str, str | None],
+    stored_hashes: Mapping[str, StoredHashes],
     stored_ids: Collection[str],
     keep_ids: Collection[str] = (),
 ) -> Plan:
     """Classify each Chunk against the index. Pure: no network.
 
-    ``stored_hashes`` maps the stored IDs among the corpus's IDs to their stored
-    ``content_hash``. ``stored_ids`` is every ID in the namespace. ``keep_ids`` are
+    ``stored_hashes`` maps the stored IDs among the corpus's IDs to their stored hashes.
+    A Chunk is updated when either hash differs. ``stored_ids`` is every ID in the namespace. ``keep_ids`` are
     IDs that are not in ``chunks`` on purpose (an image whose description failed
     this run); they keep their stored state and are never deleted as stale.
     """
@@ -291,7 +311,7 @@ def plan_writes(
     for chunk in chunks:
         if chunk.id not in stored_hashes:
             added.append(chunk)
-        elif stored_hashes[chunk.id] != chunk.metadata["content_hash"]:
+        elif stored_hashes[chunk.id] != chunk.hashes:
             updated.append(chunk)
         else:
             unchanged.append(chunk)
@@ -371,7 +391,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     client = Pinecone(api_key=settings.pinecone_api_key)
     index = _open_index(client, settings, options)
     if index is None:
-        stored_hashes: dict[str, str | None] = {}
+        stored_hashes: dict[str, StoredHashes] = {}
         stored_ids: set[str] = set()
     else:
         stored_hashes = _read_stored_hashes(
@@ -578,16 +598,19 @@ def _ensure_index(client: Pinecone, settings: Settings, options: IngestOptions) 
 
 def _read_stored_hashes(
     index, namespace: str, ids: list[str], options: IngestOptions
-) -> dict[str, str | None]:
-    """Stored content_hash for each ID that exists in the namespace. Missing IDs are absent."""
-    found: dict[str, str | None] = {}
+) -> dict[str, StoredHashes]:
+    """Stored hashes for each ID that exists in the namespace. Missing IDs are absent."""
+    found: dict[str, StoredHashes] = {}
     for batch in _batches(ids, FETCH_BATCH_SIZE):
         call = partial(
-            index.documents.fetch, namespace=namespace, ids=batch, include_fields=["content_hash"]
+            index.documents.fetch,
+            namespace=namespace,
+            ids=batch,
+            include_fields=["content_hash", "metadata_hash"],
         )
         response = _call_with_backoff(call, options)
         for doc_id, doc in response.documents.items():
-            found[doc_id] = doc.get("content_hash")
+            found[doc_id] = StoredHashes(doc.get("content_hash"), doc.get("metadata_hash"))
     return found
 
 
@@ -619,7 +642,7 @@ def _apply_upserts(
 ) -> None:
     updated_ids = {chunk.id for chunk in plan.updated}
     for batch in _batches(plan.pending, options.batch_size):
-        documents = [chunk.to_document() for chunk in batch]
+        documents = [chunk.to_pinecone_payload() for chunk in batch]
         items = [(chunk.id, "updated" if chunk.id in updated_ids else "added") for chunk in batch]
         try:
             _call_with_backoff(partial(index.documents.upsert, namespace=namespace, documents=documents), options)
