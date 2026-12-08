@@ -327,3 +327,15 @@ def test_dry_run_rejects_the_same_duplicate_ids_as_a_real_run(make_corpus, monke
 
     with pytest.raises(ValueError, match="duplicate chunk id"):
         ingest(root, IngestOptions(settings=Settings.from_env(KEYS), dry_run=True, image_cache_path=tmp_path / "c.jsonl"))
+
+
+def test_every_description_failing_still_writes_the_full_text_index(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    slides = [slide_record(1), slide_record(2)]
+    root = make_corpus(slides=slides)
+    add_one_slide_image(root)
+
+    report = ingest(root, options(tmp_path, broken_describer))
+
+    assert (report.added, report.images_described, report.description_failed_ids) == (2, 0, [SERVED])
+    assert set(clients[0].stored_ids()) == {slide["id"] for slide in slides}, "text retrieval is not blocked by images"
