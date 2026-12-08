@@ -26,7 +26,7 @@ from pinecone import ApiError, UnauthorizedError
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
-from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, RerankError, Turn, ask
+from ragbot.answer import REFUSAL, AskError, ImageRef, IndexNotReadyError, RerankError, Turn, ask
 from ragbot.config import MissingKeyError, Settings
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
@@ -43,12 +43,22 @@ OTHER_SLIDE_TEXT = "Navistar has the highest COGS relative to revenue, and Googl
 OTHER_TRANSCRIPT_ID = "transcripts/01_foundations_of_finance/aK4qHbDkJ-s#0000"
 OTHER_TRANSCRIPT_TEXT = "There are six building blocks that you need no matter what finance class you take."
 
+IMAGE_PATH = "assets/02-Statistics-101/slides/Session2A_assets/Session2A.pdf-0003-01.png"
+IMAGE_ID = IMAGE_PATH  # an image Chunk's ID is its served path
+IMAGE_TEXT = "Slide diagram: three bars labelled Alpha, Beta and Gamma. Beta is marked as delisted."
+OTHER_IMAGE_PATH = "assets/01-Accounting-101/postclass/session2Atest_assets/Session2A.pdf-0001-02.png"
+OTHER_IMAGE_ID = OTHER_IMAGE_PATH
+OTHER_IMAGE_TEXT = "Slide table: COGS as a share of revenue for five companies."
+
 DOCS = {
     SLIDE_ID: ("slide", "02-Statistics-101", SLIDE_TEXT),
     TRANSCRIPT_ID: ("transcript", "03_statistics", TRANSCRIPT_TEXT),
     OTHER_SLIDE_ID: ("slide", "01-Accounting-101", OTHER_SLIDE_TEXT),
     OTHER_TRANSCRIPT_ID: ("transcript", "01_foundations_of_finance", OTHER_TRANSCRIPT_TEXT),
+    IMAGE_ID: ("image", "02-Statistics-101", IMAGE_TEXT),
+    OTHER_IMAGE_ID: ("image", "01-Accounting-101", OTHER_IMAGE_TEXT),
 }
+IMAGE_PATHS = {IMAGE_ID: IMAGE_PATH, OTHER_IMAGE_ID: OTHER_IMAGE_PATH}
 
 
 def settings(**overrides) -> Settings:
@@ -70,18 +80,17 @@ def ranked(*ids: str, score_start: float = 0.9) -> list[Document]:
     matches = []
     for offset, doc_id in enumerate(ids):
         source_kind, module, text = DOCS[doc_id]
-        matches.append(
-            Document(
-                {
-                    "_id": doc_id,
-                    "_score": score_start - 0.01 * offset,
-                    "text": text,
-                    "source_kind": source_kind,
-                    "module": module,
-                    "source": doc_id.rsplit("#", 1)[0],
-                }
-            )
-        )
+        fields = {
+            "_id": doc_id,
+            "_score": score_start - 0.01 * offset,
+            "text": text,
+            "source_kind": source_kind,
+            "module": module,
+            "source": doc_id.rsplit("#", 1)[0],
+        }
+        if doc_id in IMAGE_PATHS:
+            fields["image_path"] = IMAGE_PATHS[doc_id]
+        matches.append(Document(fields))
     return matches
 
 
@@ -299,7 +308,7 @@ def test_prompt_version_and_model_are_recorded_on_the_answer(world):
 
     answer = ask("What is survivor bias?", settings=settings())
 
-    assert answer.prompt_version == "v1"
+    assert answer.prompt_version == "v2"
     assert answer.model == "deepseek-ai/DeepSeek-V4.1-Flash"
 
 
@@ -417,6 +426,25 @@ def test_candidate_and_top_n_depth_change_without_code_change(world):
     assert len(world.rerank_calls[0].documents) == 20
     assert world.rerank_calls[0].top_n == 5
     assert len(excerpt_texts(world)) == 5
+
+
+def test_retrieval_asks_for_the_served_path_of_image_chunks(world):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    assert all("image_path" in search.include_fields for search in world.searches)
+
+
+def test_slide_image_the_answer_used_is_listed_with_its_stable_id_and_served_path(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
+    world.llm_content = "The delisted company is the one marked in the diagram.\nUsed excerpts: 2"
+
+    answer = ask("Which company was delisted?", settings=settings(top_n=2))
+
+    assert answer.images == [ImageRef(id=IMAGE_ID, served_path=IMAGE_PATH)]
 
 
 def test_top_n_is_capped_at_the_number_of_candidates_found(world):

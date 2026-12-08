@@ -135,7 +135,7 @@ def test_summary_file_has_the_expected_fields(tmp_path):
     data = json.loads(path.read_text(encoding="utf-8"))
     assert SUMMARY_FIELDS <= set(data)
     assert data["item_count"] == 2
-    assert data["prompt_version"] == "v1"
+    assert data["prompt_version"] == "v2"
     assert data["answer_model"] == DEFAULT_ANSWER_MODEL
     assert data["candidates"] == 50
     assert data["cutoff"] == 8
