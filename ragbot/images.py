@@ -32,7 +32,7 @@ DESCRIPTION_PROMPT = (
     "labels, numbers, formulas, table contents, and what any figure shows. Plain text, no markdown."
 )
 # Thinking is on by default and shares max_tokens with the answer. A cut-off answer
-# (finish_reason "length") is retried once with the larger budget, never accepted.
+# (finish_reason "length") is retried with the next, larger budget; it is never accepted.
 MAX_TOKEN_BUDGETS = (16_384, 65_536)
 ACCESS_STATUS_CODES = frozenset({401, 402, 403, 404})  # refusals that stop the whole run
 
@@ -69,6 +69,7 @@ def discover_slide_images(corpus_root: Path) -> list[SlideImage]:
     if not manifest.exists():
         return []
     images: list[SlideImage] = []
+    seen: set[str] = set()
     for line in manifest.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -80,12 +81,16 @@ def discover_slide_images(corpus_root: Path) -> list[SlideImage]:
         if not folder.is_dir():
             raise ValueError(f"manifest image_dir is missing on disk: {image_dir}")
         for path in sorted(folder.glob("*.png")):
+            served = f"{image_dir}/{path.name}"
+            if served in seen:  # the image ID is the served path; two rows must not claim one PNG
+                raise ValueError(f"duplicate chunk id: {served} is listed by more than one manifest row")
+            seen.add(served)
             images.append(
                 SlideImage(
                     doc_id=row["doc_id"],
                     module=row["module"],
                     doc_type=row["doc_type"],
-                    served_path=f"{image_dir}/{path.name}",
+                    served_path=served,
                     path=path,
                     page=_page_number(path.name),
                     sha256=hashlib.sha256(path.read_bytes()).hexdigest(),

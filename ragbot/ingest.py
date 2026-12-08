@@ -40,6 +40,26 @@ Re-ingest is a diff against the index:
   an extra write, not a wrong index. The owner's runs are minutes apart, so this
   is accepted. The live test waits for visibility before its next run.
 
+Slide images (ticket #9):
+
+- Each in-scope slide image is one image Chunk. Its ID is the served path (for
+  example ``assets/<module>/<folder>/<stem>_assets/<file>.png``), its text is the
+  Image description, and its ``source`` is the slide document (the manifest
+  ``doc_id``). Scope is the manifest: PNGs in no manifest ``image_dir`` (skipped
+  duplicates, excluded legacy slides) are not described or indexed.
+- Descriptions are cached in ``.ragbot-cache/image-descriptions.jsonl`` (git-ignored)
+  by the PNG's sha256, the model and the prompt version. A cache hit makes no vision
+  call. Identical bytes in two decks are described once. Only successful descriptions
+  are cached, one line each, as soon as they are made.
+- A per-image failure (DescriptionError) is recorded by image ID and the run goes on.
+  Its stored state is kept, not treated as stale, so the next run retries it.
+- An account or model refusal (VisionAccessError: 401, 402, 403, 404) stops the run
+  before any index write.
+- Descriptions are made before the quota guard runs, because the guard needs their
+  text. A refused run therefore may already have spent vision calls. The cache keeps
+  them, so the next run does not pay again.
+- A dry run reads the cache only. It counts uncached images and makes no vision call.
+
 Quota guard:
 
 - Estimates embed tokens as characters divided by 4, summed over the Chunks this

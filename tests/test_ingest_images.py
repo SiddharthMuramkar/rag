@@ -317,3 +317,13 @@ def test_changed_image_is_re_described_and_only_its_chunk_is_rewritten(make_corp
     assert (report.added, report.updated, report.unchanged) == (0, 1, 1)
     rewritten = [doc["_id"] for _, docs in clients[0].upserts[1:] for doc in docs]
     assert rewritten == [SERVED]
+
+
+def test_dry_run_rejects_the_same_duplicate_ids_as_a_real_run(make_corpus, monkeypatch, tmp_path):
+    monkeypatch.setattr("ragbot.ingest.Pinecone", lambda *a, **k: pytest.fail("no client on a dry run"))
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    add_one_slide_image(root)  # a second manifest row for the same image_dir
+
+    with pytest.raises(ValueError, match="duplicate chunk id"):
+        ingest(root, IngestOptions(settings=Settings.from_env(KEYS), dry_run=True, image_cache_path=tmp_path / "c.jsonl"))
