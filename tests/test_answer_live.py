@@ -130,7 +130,8 @@ def test_on_corpus_question_is_answered_from_the_slide_and_the_transcript(scratc
     reasoning = getattr(message, "reasoning_content", None)
     assert reasoning, "thinking should be on: reasoning_content came back empty"
     assert reasoning not in answer.text
-    assert answer.text == message.content.strip()
+    assert answer.text in message.content
+    assert "Used excerpts" not in answer.text
 
 
 @pytest.mark.live

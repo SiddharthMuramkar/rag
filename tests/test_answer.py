@@ -7,6 +7,7 @@ request bodies, status codes and error classes are the SDK's own, and the
 client is a real client for ``logfire.instrument_openai``.
 """
 
+import dataclasses
 import json
 import re
 from dataclasses import dataclass, field, replace
@@ -273,7 +274,7 @@ def test_answer_text_is_the_model_content_with_no_citations_or_source_list(world
     assert not re.search(r"\[\d+\]|\[\^|\bSources?\b|\bcitations?\b", answer.text, flags=re.IGNORECASE)
 
 
-def test_answer_exposes_empty_images_list_in_this_ticket(world):
+def test_answer_without_image_chunks_has_empty_images(world):
     slide_and_transcript_index(world)
 
     answer = ask("What is survivor bias?", settings=settings())
@@ -770,3 +771,108 @@ def test_a_failed_lithosai_call_marks_the_generation_and_ask_spans_as_errors(wor
     assert generation["attributes"]["logfire.level_num"] >= 17
     [ask_span] = spans_named(capfire, "ask")
     assert ask_span["attributes"]["logfire.level_num"] >= 17
+
+
+def test_used_excerpts_line_is_removed_from_the_answer_text(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
+    world.llm_content = "The delisted company is the one marked in the diagram.\nUsed excerpts: 2"
+
+    answer = ask("Which company was delisted?", settings=settings(top_n=2))
+
+    assert answer.text == "The delisted company is the one marked in the diagram."
+    assert "Used excerpts" not in answer.text
+
+
+def test_image_in_context_that_the_answer_did_not_use_is_not_listed(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
+    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: 1"
+
+    answer = ask("What is survivor bias?", settings=settings(top_n=2))
+
+    assert len(excerpt_texts(world)) == 2
+    assert answer.images == []
+
+
+def test_answer_with_no_declared_image_has_empty_images(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
+
+    without_line = ask("What is survivor bias?", settings=settings(top_n=2))
+    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: none"
+    with_none = ask("What is survivor bias?", settings=settings(top_n=2))
+
+    assert without_line.images == []
+    assert with_none.images == []
+    assert with_none.text == "Survivor bias is a sampling error."
+
+
+def test_reasoning_cannot_put_an_image_in_the_output(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
+    world.llm_reasoning = "I will rely on excerpt 2, the diagram. Used excerpts: 2"
+    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: none"
+
+    answer = ask("What is survivor bias?", settings=settings(top_n=2))
+
+    assert answer.images == []
+    assert "excerpt 2" not in answer.text
+
+
+def test_refusal_lists_no_images_even_when_a_line_names_one(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
+    world.llm_content = f"{REFUSAL}\nUsed excerpts: 2"
+
+    answer = ask("What is the capital of France?", settings=settings(top_n=2))
+
+    assert answer.text == REFUSAL
+    assert answer.images == []
+
+
+def test_excerpt_numbers_outside_the_excerpts_and_text_excerpts_are_ignored(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [IMAGE_TEXT, SLIDE_TEXT]
+    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: 2, 9"
+
+    answer = ask("What is survivor bias?", settings=settings(top_n=2))
+
+    assert answer.images == []
+
+
+def test_several_declared_images_are_listed_once_each_in_excerpt_order(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID, OTHER_IMAGE_ID)
+    world.sparse = ranked(OTHER_IMAGE_ID, IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT, OTHER_IMAGE_TEXT]
+    world.llm_content = "Both diagrams support this.\nUsed excerpts: 3, 2, 3"
+
+    answer = ask("What is survivor bias?", settings=settings(top_n=3))
+
+    assert answer.images == [
+        ImageRef(id=IMAGE_ID, served_path=IMAGE_PATH),
+        ImageRef(id=OTHER_IMAGE_ID, served_path=OTHER_IMAGE_PATH),
+    ]
+
+
+def test_excerpts_are_numbered_in_the_order_the_model_sees_them(world):
+    world.dense = ranked(SLIDE_ID, IMAGE_ID)
+    world.sparse = ranked(IMAGE_ID, SLIDE_ID)
+    world.rerank_order = [IMAGE_TEXT, SLIDE_TEXT]
+
+    ask("What is survivor bias?", settings=settings(top_n=2))
+
+    assert re.findall(r'<excerpt n="(\d+)"', user_message(world)) == ["1", "2"]
+    assert excerpt_texts(world) == [IMAGE_TEXT, SLIDE_TEXT]
+
+
+def test_image_ref_has_only_an_id_and_a_served_path(world):
+    fields = [field_.name for field_ in dataclasses.fields(ImageRef)]
+
+    assert fields == ["id", "served_path"]
