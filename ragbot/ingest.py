@@ -393,6 +393,8 @@ def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> ImageSt
     for image in images:
         description = cache.get(image.sha256)
         if description is None:
+            if describe is None:  # built only on the first cache miss
+                describe = make_describer(options.settings.lithosai_api_key)
             try:
                 description = describe(image.path.read_bytes())
             except DescriptionError as err:

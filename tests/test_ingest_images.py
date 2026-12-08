@@ -101,6 +101,51 @@ def test_byte_identical_images_in_two_decks_are_described_once(make_corpus, fake
     assert store[SERVED]["text"] == store[f"{other_dir}/session2Asoln.pdf-0003-01.png"]["text"] == "One shared description."
 
 
+def test_text_only_corpus_never_builds_a_vision_client(make_corpus, fake_pinecone, tmp_path, monkeypatch):
+    fake_pinecone(index_exists=True)
+
+    def boom(api_key):
+        raise AssertionError("no slide images means no vision client")
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+    root = make_corpus(slides=[slide_record(1)])
+
+    report = ingest(root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
+
+    assert report.added == 1
+
+
+def test_cached_images_on_rerun_never_build_a_vision_client(make_corpus, fake_pinecone, tmp_path, monkeypatch):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    ingest(root, options(tmp_path, lambda png: "A bar chart."))
+
+    def boom(api_key):
+        raise AssertionError("every image is cached, so no vision client is needed")
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+    report = ingest(root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "image-descriptions.jsonl"))
+
+    assert report.unchanged == 2
+
+
+def test_uncached_images_use_the_lithosai_describer_built_from_settings(make_corpus, fake_pinecone, tmp_path, monkeypatch):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    seen_keys: list[str] = []
+
+    def fake_factory(api_key):
+        seen_keys.append(api_key)
+        return lambda png: "Built from settings."
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", fake_factory)
+    ingest(root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
+
+    assert seen_keys == ["li-test"]
+
+
 def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus, fake_pinecone, tmp_path):
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
