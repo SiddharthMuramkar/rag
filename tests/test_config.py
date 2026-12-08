@@ -76,3 +76,18 @@ def test_retrieval_depth_rejects_non_positive_or_non_integer(name):
 def test_top_n_cannot_exceed_candidates():
     with pytest.raises(ValueError, match="RAGBOT_TOP_N"):
         Settings.from_env({"RAGBOT_CANDIDATES": "5", "RAGBOT_TOP_N": "6"})
+
+
+def test_logfire_token_presence_is_recorded_and_the_token_is_not_kept():
+    settings = Settings.from_env({"LOGFIRE_TOKEN": "pylf-test-not-real"})
+    assert settings.logfire_token_present is True
+    assert "pylf-test-not-real" not in repr(settings)
+
+
+def test_logfire_api_key_also_counts_as_a_logfire_credential():
+    assert Settings.from_env({"LOGFIRE_API_KEY": "k"}).logfire_token_present is True
+
+
+def test_no_logfire_credential_or_a_blank_one_means_not_present():
+    assert Settings.from_env({}).logfire_token_present is False
+    assert Settings.from_env({"LOGFIRE_TOKEN": "   "}).logfire_token_present is False

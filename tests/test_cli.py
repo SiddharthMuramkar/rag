@@ -3,6 +3,7 @@
 import pytest
 from pinecone import RateLimitError
 
+from ragbot.answer import Answer
 from ragbot.cli import main
 from tests.conftest import slide_record
 
@@ -132,3 +133,16 @@ def test_ask_requires_a_question(cli_env):
     with pytest.raises(SystemExit) as info:
         main(["ask"])
     assert info.value.code != 0
+
+
+def test_cli_configures_logfire_before_the_command_runs(make_corpus, cli_env, monkeypatch):
+    order: list[str] = []
+    monkeypatch.setattr("ragbot.cli.configure_logfire", lambda settings: order.append("configure"))
+
+    def fake_ask(question, settings):
+        order.append("ask")
+        return Answer(text="ok")
+
+    monkeypatch.setattr("ragbot.cli.ask", fake_ask)
+    main(["ask", "What is survivor bias?"])
+    assert order == ["configure", "ask"]

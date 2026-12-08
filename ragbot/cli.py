@@ -11,6 +11,7 @@ from pinecone import PineconeError, RateLimitError
 from ragbot.answer import AskError, ask
 from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
+from ragbot.observability import configure_logfire
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -32,6 +33,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     load_env_file()
     settings = Settings.from_env(os.environ)
+    configure_logfire(settings)
     if args.command == "ingest":
         _run_ingest(args, settings)
     elif args.command == "ask":
