@@ -122,3 +122,24 @@ def test_status_line_shows_retrieving_then_generating_and_is_cleared_after_the_t
     assert "retrieving..." in shown and "generating..." in shown
     assert shown.index("retrieving...") < shown.index("generating...")
     assert terminal_line(shown) == ""
+
+
+def test_an_owner_facing_error_is_printed_and_the_chat_keeps_going(world):
+    slide_and_transcript_index(world)
+    world.search_error = RateLimitError("too many requests", 429)
+    script = scripted(["What is survivor bias?", "Give me an example of it.", "quit"])
+
+    def read(prompt=""):
+        line = script(prompt)
+        if line == "Give me an example of it.":
+            world.search_error = None
+        return line
+
+    out, err = io.StringIO(), io.StringIO()
+    run_chat(settings(), read=read, out=out, err=err)
+
+    assert "rate limit" in err.getvalue().lower()
+    assert out.getvalue() == "A grounded answer from the excerpts.\n"
+    assert "generating...Pinecone" not in err.getvalue() and "retrieving...Pinecone" not in err.getvalue(), (
+        "the status line must be cleared before the error is printed"
+    )

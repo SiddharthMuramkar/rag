@@ -11,7 +11,7 @@ from collections import deque
 from collections.abc import Callable
 from typing import TextIO
 
-from ragbot.answer import Answer, Turn, ask
+from ragbot.answer import Answer, AskError, Turn, ask
 from ragbot.config import Settings, require_keys
 
 HISTORY_TURNS = 6  # completed question and answer pairs carried into each new prompt
@@ -75,6 +75,10 @@ def run_chat(
             return
         try:
             answer = session.ask(question, on_phase=status.show)
+        except AskError as exc:
+            status.clear()
+            print(exc, file=err)
+            continue
         finally:
             status.clear()
         print(answer.text, file=out)
