@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import pytest
 
-from ragbot.config import Settings
+from ragbot.config import LITHOSAI_MODEL, Settings
 from ragbot.images import DescriptionCache, DescriptionError, VisionAccessError
 from ragbot.ingest import IngestOptions, QuotaRefusedError, ingest
 from tests.conftest import NO_SLEEP, add_slide_images, slide_record
@@ -28,6 +28,10 @@ def options(tmp_path, describe, **overrides) -> IngestOptions:
         image_cache_path=tmp_path / "image-descriptions.jsonl",
         **overrides,
     )
+
+
+def settings_for(answer_model: str) -> Settings:
+    return Settings.from_env({**KEYS, "RAGBOT_ANSWER_MODEL": answer_model})
 
 
 def add_one_slide_image(root, data=b"PNG slide three"):
@@ -104,10 +108,48 @@ def test_byte_identical_images_in_two_decks_are_described_once(make_corpus, fake
     assert store[SERVED]["text"] == store[f"{other_dir}/session2Asoln.pdf-0003-01.png"]["text"] == "One shared description."
 
 
+def test_uncached_images_are_described_by_the_configured_answer_model(make_corpus, fake_pinecone, tmp_path, monkeypatch):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    seen_models: list[str] = []
+
+    def fake_factory(api_key, model):
+        seen_models.append(model)
+        return lambda png: "Built from settings."
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", fake_factory)
+    ingest(root, IngestOptions(settings=settings_for("custom/vision-model"), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
+
+    assert seen_models == ["custom/vision-model"]
+
+
+def test_a_description_made_by_one_vision_model_is_not_reused_for_another(make_corpus, fake_pinecone, tmp_path):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    cache_path = tmp_path / "image-descriptions.jsonl"
+    first_calls: list[bytes] = []
+    second_calls: list[bytes] = []
+
+    ingest(root, IngestOptions(
+        settings=settings_for("model-a"), sleep=NO_SLEEP, image_cache_path=cache_path,
+        describe=lambda png: first_calls.append(png) or "From model A.",
+    ))
+    report = ingest(root, IngestOptions(
+        settings=settings_for("model-b"), sleep=NO_SLEEP, image_cache_path=cache_path,
+        describe=lambda png: second_calls.append(png) or "From model B.",
+    ))
+
+    assert len(first_calls) == 1
+    assert len(second_calls) == 1, "a cache entry written under model-a is a miss under model-b"
+    assert report.images_described == 1
+
+
 def test_text_only_corpus_never_builds_a_vision_client(make_corpus, fake_pinecone, tmp_path, monkeypatch):
     fake_pinecone(index_exists=True)
 
-    def boom(api_key):
+    def boom(api_key, model):
         raise AssertionError("no slide images means no vision client")
 
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
@@ -124,7 +166,7 @@ def test_cached_images_on_rerun_never_build_a_vision_client(make_corpus, fake_pi
     add_one_slide_image(root)
     ingest(root, options(tmp_path, lambda png: "A bar chart."))
 
-    def boom(api_key):
+    def boom(api_key, model):
         raise AssertionError("every image is cached, so no vision client is needed")
 
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
@@ -139,7 +181,7 @@ def test_uncached_images_use_the_lithosai_describer_built_from_settings(make_cor
     add_one_slide_image(root)
     seen_keys: list[str] = []
 
-    def fake_factory(api_key):
+    def fake_factory(api_key, model):
         seen_keys.append(api_key)
         return lambda png: "Built from settings."
 
@@ -173,7 +215,7 @@ def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(
     monkeypatch.setattr("ragbot.ingest.Pinecone", boom)
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
     cache_path = tmp_path / "image-descriptions.jsonl"
-    DescriptionCache(cache_path).put(hashlib.sha256(b"cached slide").hexdigest(), "x" * 200)
+    DescriptionCache(cache_path, LITHOSAI_MODEL).put(hashlib.sha256(b"cached slide").hexdigest(), "x" * 200)
     root = make_corpus(slides=[slide_record(1, text="a" * 400)])
     add_slide_images(
         root,

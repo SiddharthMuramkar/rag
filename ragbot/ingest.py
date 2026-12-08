@@ -361,7 +361,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     # Order: index state is read, then the quota guard runs on what is known, then any
     # vision call, then the exact guard, then any Pinecone write. The guard never waits
     # behind a vision call except for the images whose description length is unknown.
-    cache = DescriptionCache(options.image_cache_path)
+    cache = DescriptionCache(options.image_cache_path, settings.answer_model)
     slides = discover_slide_images(corpus_root)
     cached_text = {image.served_path: cache.get(image.sha256) for image in slides}
     known_images = [image_chunk(image, cached_text[image.served_path]) for image in slides
@@ -441,7 +441,7 @@ def _dry_run_image_step(corpus_root: Path, options: IngestOptions) -> ImageStep:
     step = ImageStep()
     images = discover_slide_images(corpus_root)
     step.images = len(images)
-    cache = DescriptionCache(options.image_cache_path)
+    cache = DescriptionCache(options.image_cache_path, options.settings.answer_model)
     uncached: set[str] = set()
     for image in images:
         description = cache.get(image.sha256)
@@ -467,7 +467,7 @@ def _describe_slide_images(slides: list[SlideImage], cache: DescriptionCache, op
         description = cache.get(image.sha256)
         if description is None:
             if describe is None:  # built only on the first cache miss
-                describe = make_describer(options.settings.lithosai_api_key)
+                describe = make_describer(options.settings.lithosai_api_key, options.settings.answer_model)
             try:
                 description = describe(image.path.read_bytes())
             except DescriptionError as err:

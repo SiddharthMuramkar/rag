@@ -121,7 +121,7 @@ def add_images(root, pngs):
 
 
 def use_describer(monkeypatch, describe):
-    monkeypatch.setattr("ragbot.ingest.make_describer", lambda api_key: describe)
+    monkeypatch.setattr("ragbot.ingest.make_describer", lambda api_key, model: describe)
 
 
 def test_report_prints_slide_image_counts(make_corpus, cli_images, fake_pinecone, capsys):
@@ -180,7 +180,7 @@ def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
 def test_dry_run_prints_slide_image_counts_without_any_vision_call(
     make_corpus, cli_images, monkeypatch, capsys
 ):
-    def boom(api_key):
+    def boom(api_key, model):
         raise AssertionError("a dry run must not build the vision client")
 
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)

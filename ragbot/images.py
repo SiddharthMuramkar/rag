@@ -24,7 +24,7 @@ from pathlib import Path
 import openai
 from openai import OpenAI
 
-from ragbot.config import LITHOSAI_BASE_URL, LITHOSAI_MODEL
+from ragbot.config import LITHOSAI_BASE_URL
 from ragbot.observability import instrument_llm
 
 ImageDescriber = Callable[[bytes], str]
@@ -108,7 +108,8 @@ class DescriptionCache:
     does not parse (for example a write cut short) is skipped, which means a miss.
     """
 
-    def __init__(self, path: Path, model: str = LITHOSAI_MODEL):
+    def __init__(self, path: Path, model: str):
+        """``model`` is the vision model the descriptions are for. It is part of the cache key."""
         self.path = path
         self._model = model
         self._entries: dict[str, str] = {}
@@ -139,8 +140,8 @@ class DescriptionCache:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def describe_image(client, png: bytes) -> str:
-    """Ask the answer model for a plain-text description of one slide PNG.
+def describe_image(client, png: bytes, *, model: str) -> str:
+    """Ask the vision model ``model`` for a plain-text description of one slide PNG.
 
     Returns ``message.content`` only. ``reasoning_content`` is never used. Raises
     DescriptionError for a per-image failure and VisionAccessError when LithosAI
@@ -150,7 +151,7 @@ def describe_image(client, png: bytes) -> str:
     for max_tokens in MAX_TOKEN_BUDGETS:
         try:
             response = client.chat.completions.create(
-                model=LITHOSAI_MODEL,
+                model=model,
                 messages=[
                     {
                         "role": "user",
@@ -180,10 +181,10 @@ def describe_image(client, png: bytes) -> str:
     raise DescriptionError(f"truncated at max_tokens {MAX_TOKEN_BUDGETS[-1]}")
 
 
-def make_describer(api_key: str) -> ImageDescriber:
-    """A describer that calls LithosAI through its OpenAI-compatible endpoint."""
+def make_describer(api_key: str, model: str) -> ImageDescriber:
+    """A describer that calls LithosAI's ``model`` through its OpenAI-compatible endpoint."""
     client = instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL))
-    return partial(describe_image, client)
+    return partial(describe_image, client, model=model)
 
 
 def _page_number(file_name: str) -> int | None:

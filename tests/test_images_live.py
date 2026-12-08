@@ -57,7 +57,7 @@ def test_one_real_slide_image_is_described_indexed_and_not_redescribed(make_corp
     )
 
     calls: list[int] = []
-    real_describe = make_describer(scratch.lithosai_api_key)
+    real_describe = make_describer(scratch.lithosai_api_key, scratch.answer_model)
 
     def counted(png: bytes) -> str:
         calls.append(len(png))
