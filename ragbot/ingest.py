@@ -45,8 +45,8 @@ Slide images (ticket #9):
 
 - Each in-scope slide image is one image Chunk. Its ID is the served path (for
   example ``assets/<module>/<folder>/<stem>_assets/<file>.png``), its text is the
-  Image description, and its ``source`` is the slide document (the manifest
-  ``doc_id``). Scope is the manifest: PNGs in no manifest ``image_dir`` (skipped
+  Image description, and its ``source`` is the slide Source (the manifest's
+  ``doc_id`` field). Scope is the manifest: PNGs in no manifest ``image_dir`` (skipped
   duplicates, excluded legacy slides) are not described or indexed.
 - Descriptions are cached in ``.ragbot-cache/image-descriptions.jsonl`` (git-ignored)
   by the PNG's sha256, the model and the prompt version. A cache hit makes no vision
@@ -254,7 +254,7 @@ def image_chunk(image: SlideImage, description: str) -> Chunk:
         raise ValueError(f"image id must be ASCII and at most {MAX_ID_LENGTH} characters: {image.served_path!r}")
     metadata: dict[str, Any] = {
         "source_kind": "image",
-        "source": image.doc_id,
+        "source": image.source_id,
         "module": image.module,
         "doc_type": image.doc_type,
         "image_path": image.served_path,
@@ -317,7 +317,7 @@ def plan_writes(
             unchanged.append(chunk)
     current = {chunk.id for chunk in chunks}
     kept = set(keep_ids)
-    stale = sorted(doc_id for doc_id in stored_ids if doc_id not in current and doc_id not in kept)
+    stale = sorted(chunk_id for chunk_id in stored_ids if chunk_id not in current and chunk_id not in kept)
     return Plan(added=added, updated=updated, unchanged=unchanged, stale_ids=stale)
 
 
@@ -609,8 +609,8 @@ def _read_stored_hashes(
             include_fields=["content_hash", "metadata_hash"],
         )
         response = _call_with_backoff(call, options)
-        for doc_id, doc in response.documents.items():
-            found[doc_id] = StoredHashes(doc.get("content_hash"), doc.get("metadata_hash"))
+        for chunk_id, doc in response.documents.items():
+            found[chunk_id] = StoredHashes(doc.get("content_hash"), doc.get("metadata_hash"))
     return found
 
 
@@ -631,10 +631,10 @@ def _apply_deletes(
             _call_with_backoff(partial(index.documents.delete, namespace=namespace, ids=batch), options)
         except PineconeError as err:
             _record_failed(report, batch, err)
-            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "failed")
+            _emit_item_spans([(chunk_id, "deleted") for chunk_id in batch], "failed")
         else:
             report.deleted += len(batch)
-            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "ok")
+            _emit_item_spans([(chunk_id, "deleted") for chunk_id in batch], "ok")
 
 
 def _apply_upserts(

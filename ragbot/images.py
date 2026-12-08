@@ -55,7 +55,7 @@ class VisionAccessError(RuntimeError):
 
 @dataclass(frozen=True)
 class SlideImage:
-    doc_id: str  # the slide document this image belongs to (the Source)
+    source_id: str  # the slide Source this image belongs to (the manifest's doc_id)
     module: str
     doc_type: str
     served_path: str  # relative to the corpus root; also the stable image ID
@@ -88,7 +88,7 @@ def discover_slide_images(corpus_root: Path) -> list[SlideImage]:
             seen.add(served)
             images.append(
                 SlideImage(
-                    doc_id=row["doc_id"],
+                    source_id=row["doc_id"],
                     module=row["module"],
                     doc_type=row["doc_type"],
                     served_path=served,

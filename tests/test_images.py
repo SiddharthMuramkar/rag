@@ -45,7 +45,7 @@ def test_manifest_image_becomes_one_slide_image_with_served_path_and_hash(tmp_pa
     (image,) = discover_slide_images(tmp_path)
 
     assert image.served_path == f"{DIR}/session2Atest.pdf-0003-01.png"
-    assert image.doc_id == "01-Accounting-101/postclass/session2Atest.md"
+    assert image.source_id == "01-Accounting-101/postclass/session2Atest.md"
     assert image.module == "01-Accounting-101"
     assert image.doc_type == "test"
     assert image.page == 3

@@ -223,9 +223,9 @@ def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
     """Reciprocal Rank Fusion: score = sum over lists of 1 / (k + rank), best first."""
     scores: dict[str, float] = {}
     for ranking in rankings:
-        for rank, doc_id in enumerate(ranking, start=1):
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
-    return sorted(scores, key=lambda doc_id: scores[doc_id], reverse=True)
+        for rank, chunk_id in enumerate(ranking, start=1):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)
 
 
 def hybrid_candidates(
@@ -264,7 +264,7 @@ def hybrid_candidates(
                 "fused_ids": fused,
             }
         )
-    return [_to_chunk(by_id[doc_id]) for doc_id in fused]
+    return [_to_chunk(by_id[chunk_id]) for chunk_id in fused]
 
 
 def select_for_generation(
