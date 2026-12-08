@@ -121,6 +121,7 @@ class World:
             "completion_tokens_details": {"reasoning_tokens": 300},
         }
     )
+    namespace_vectors: int = 0  # vectors in the namespace, as describe_index_stats reports them (0 = empty index)
     rerank_calls: list = field(default_factory=list)
     rerank_order: list | None = None  # texts, best first; unlisted texts keep input order, after listed ones
     rerank_error: Exception | None = None
@@ -183,7 +184,12 @@ class FakeDocuments:
 
 class FakeIndex:
     def __init__(self, world: World):
+        self._world = world
         self.documents = FakeDocuments(world)
+
+    def describe_index_stats(self, **_):
+        count = self._world.namespace_vectors
+        return SimpleNamespace(namespaces={"course": SimpleNamespace(vector_count=count)} if count else {})
 
 
 class FakePinecone:
@@ -399,6 +405,7 @@ def test_answer_carries_the_reranked_chunks_that_reached_generation_in_rerank_or
 def test_refusal_without_a_model_call_carries_no_chunks(world):
     world.dense = []
     world.sparse = []
+    world.namespace_vectors = 1200
 
     answer = ask("What is the capital of France?", session_filters={"module": "no-such-module"}, settings=settings())
 
@@ -484,6 +491,7 @@ def test_system_prompt_is_sent_as_the_system_message(world):
 def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
     world.dense = []
     world.sparse = []
+    world.namespace_vectors = 1200  # the index has Chunks; this filter just matches none
 
     answer = ask("What is survivor bias?", session_filters={"module": "no-such-module"}, settings=settings())
 
@@ -513,6 +521,16 @@ def test_empty_index_says_run_ingest(world):
 
     with pytest.raises(IndexNotReadyError, match="ragbot ingest"):
         ask("What is survivor bias?", settings=settings())
+    assert world.llm_calls == []
+
+
+def test_empty_index_with_a_session_filter_says_run_ingest_not_refusal(world):
+    world.dense = []
+    world.sparse = []
+    world.namespace_vectors = 0
+
+    with pytest.raises(IndexNotReadyError, match="ragbot ingest"):
+        ask("What is survivor bias?", session_filters={"module": "statistics"}, settings=settings())
     assert world.llm_calls == []
 
 

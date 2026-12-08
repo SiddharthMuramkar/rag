@@ -171,13 +171,15 @@ def ask(
                 metadata_filter=metadata_filter(session_filters),
                 fetch_k=settings.candidates,
             )
+            # An empty namespace is reported as empty, with or without a filter. Only a filter that
+            # matches nothing in a non-empty namespace is a refusal.
+            if not candidates and not _namespace_has_chunks(index, settings.namespace):
+                raise IndexNotReadyError(
+                    EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
+                )
 
         if not candidates:
-            if session_filters:
-                return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
-            raise IndexNotReadyError(
-                EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
-            )
+            return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
 
         with logfire.span(
             "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
@@ -196,6 +198,12 @@ def ask(
             model=settings.answer_model,
             chunks=chunks,
         )
+
+
+def _namespace_has_chunks(index: Any, namespace: str) -> bool:
+    """True when the namespace holds at least one vector. Counts are eventually consistent."""
+    summary = index.describe_index_stats().namespaces.get(namespace)
+    return summary is not None and summary.vector_count > 0
 
 
 def _no_phase(phase: str) -> None:
