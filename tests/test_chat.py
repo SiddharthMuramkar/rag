@@ -33,3 +33,17 @@ def test_follow_up_turn_sends_the_previous_question_and_answer_to_the_model(worl
     assert messages[1] == {"role": "user", "content": "What is survivor bias?"}
     assert messages[2] == {"role": "assistant", "content": "Survivor bias is a sampling error."}
     assert messages[-1]["content"].endswith("Question: Give me an example of it.")
+
+
+def test_history_keeps_only_the_most_recent_turns_in_the_window(world):
+    slide_and_transcript_index(world)
+    session = ChatSession(settings())
+    total = HISTORY_TURNS + 2
+    for i in range(total):
+        world.llm_content = f"answer {i}"
+        session.ask(f"question {i}")
+
+    messages = world.llm_calls[-1]["messages"]
+    assert len(messages) == 2 + 2 * HISTORY_TURNS, "system, one pair per kept turn, then the grounded question"
+    assert messages[1]["content"] == "question 1", "the two oldest turns fall out of the window"
+    assert messages[-2]["content"] == f"answer {total - 2}"
