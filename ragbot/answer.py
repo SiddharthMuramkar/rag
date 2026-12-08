@@ -36,8 +36,11 @@ from pinecone import (
     ForbiddenError,
     NotFoundError,
     Pinecone,
+    PineconeConnectionError,
     PineconeError,
+    PineconeTimeoutError,
     RateLimitError,
+    ServiceError,
     SparseEmbedQuery,
     UnauthorizedError,
 )
@@ -73,6 +76,19 @@ class IndexNotReadyError(AskError):
 
 class RerankError(AskError):
     """The hosted reranker failed. No answer was generated; the message says why."""
+
+
+class ProviderUnavailableError(AskError):
+    """A provider could not be reached, or failed on its side (connection, timeout, 5xx). Nothing was
+    answered. Retry later."""
+
+
+PINECONE_UNAVAILABLE_MESSAGE = (
+    "Pinecone is unavailable (connection failed, timed out, or server error). Nothing was answered. Retry later."
+)
+LITHOSAI_UNAVAILABLE_MESSAGE = (
+    "LithosAI could not be reached (connection failed or timed out). Nothing was answered. Check the network, then retry."
+)
 
 
 EMPTY_INDEX_MESSAGE = (
@@ -296,6 +312,8 @@ def generate(
                 max_tokens=MAX_OUTPUT_TOKENS,
                 extra_body={"thinking": {"type": "enabled"}},
             )
+        except openai.APIConnectionError as err:  # also covers APITimeoutError
+            raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
         except openai.APIStatusError as err:
             raise _lithosai_error(err, settings) from err
         _record_usage(span, response.usage, settings.answer_model)
@@ -407,6 +425,8 @@ def _pinecone_errors(settings: Settings):
         ) from err
     except UnauthorizedError as err:
         raise AskError("Pinecone rejected PINECONE_API_KEY (401). Check the key.") from err
+    except (PineconeConnectionError, PineconeTimeoutError, ServiceError) as err:
+        raise ProviderUnavailableError(PINECONE_UNAVAILABLE_MESSAGE) from err
 
 
 @contextmanager
@@ -472,6 +492,7 @@ __all__ = [
     "ImageRef",
     "IndexNotReadyError",
     "PROMPT_VERSION",
+    "ProviderUnavailableError",
     "REFUSAL",
     "Turn",
     "ask",

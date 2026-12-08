@@ -23,7 +23,7 @@ from pinecone import (
     RateLimitError,
     SparseEmbedQuery,
 )
-from pinecone import ApiError, UnauthorizedError
+from pinecone import ApiError, PineconeConnectionError, PineconeTimeoutError, ServiceError, UnauthorizedError
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
@@ -575,6 +575,31 @@ def test_pinecone_forbidden_names_the_cause(world):
 
     with pytest.raises(AskError, match="403"):
         ask("What is survivor bias?", settings=settings())
+
+
+@pytest.mark.parametrize(
+    "error",
+    [PineconeConnectionError("connection reset"), PineconeTimeoutError("timed out"), ServiceError("internal error", 503)],
+)
+def test_pinecone_connection_timeout_or_server_error_in_retrieval_is_an_ask_error(world, error):
+    world.search_error = error
+
+    with pytest.raises(AskError, match="Pinecone is unavailable") as info:
+        ask("What is survivor bias?", settings=settings())
+
+    assert type(info.value) is not AskError, "a named subclass, so callers can tell it apart"
+    assert world.llm_calls == []
+
+
+@pytest.mark.parametrize("error", [httpx.ConnectError("connection refused"), httpx.ReadTimeout("read timed out")])
+def test_lithosai_connection_failure_or_timeout_is_an_ask_error_not_a_traceback(world, error):
+    slide_and_transcript_index(world)
+    world.llm_error = error
+
+    with pytest.raises(AskError, match="LithosAI could not be reached") as info:
+        ask("What is survivor bias?", settings=settings())
+
+    assert type(info.value) is not AskError, "a named subclass, so callers can tell it apart"
 
 
 def test_length_finish_reason_is_a_clear_error_not_a_partial_answer(world):

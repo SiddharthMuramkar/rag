@@ -4,12 +4,13 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from pinecone import RateLimitError
+from pinecone import PineconeConnectionError, RateLimitError
 
 from ragbot.answer import Answer, AskError, RetrievedChunk
 from ragbot.cli import main
 from ragbot.images import DescriptionError, VisionAccessError
 from tests.conftest import add_slide_images, slide_record
+from tests.test_answer import world  # noqa: F401  (fixture: fakes Pinecone and LithosAI)
 
 
 @pytest.fixture
@@ -226,6 +227,14 @@ def test_ask_owner_facing_error_exits_nonzero_with_its_message(cli_env, monkeypa
         main(["ask", "What is survivor bias?"])
     assert info.value.code != 0
     assert "ragbot ingest" in str(info.value.code)
+
+
+def test_ask_connection_failure_exits_with_the_message_and_no_traceback(cli_env, world):
+    world.search_error = PineconeConnectionError("connection reset")
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?"])
+    assert isinstance(info.value.code, str)
+    assert "Pinecone is unavailable" in info.value.code
 
 
 EVAL_CHUNK_ID = "02-Statistics-101/slides/Session2A.md#0001"
