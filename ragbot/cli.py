@@ -1,4 +1,4 @@
-"""Command-line entry point: `ragbot ingest [...]` and `ragbot ask "<question>"`."""
+"""Command-line entry point: `ragbot ingest [...]`, `ragbot ask "<question>"`, and `ragbot chat`."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 from pinecone import PineconeError, RateLimitError
 
 from ragbot.answer import AskError, ask
+from ragbot.chat import run_chat
 from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
 
@@ -29,6 +30,11 @@ def main(argv: list[str] | None = None) -> None:
     ask_cmd = commands.add_parser("ask", help="Ask one question. Prints the answer text only.")
     ask_cmd.add_argument("question", help="The question to answer from the indexed course corpus.")
 
+    commands.add_parser(
+        "chat",
+        help="Chat over the course corpus. Earlier turns carry into later ones. 'quit' or Ctrl-C exits.",
+    )
+
     args = parser.parse_args(argv)
     load_env_file()
     settings = Settings.from_env(os.environ)
@@ -36,6 +42,8 @@ def main(argv: list[str] | None = None) -> None:
         _run_ingest(args, settings)
     elif args.command == "ask":
         _run_ask(args, settings)
+    elif args.command == "chat":
+        _run_chat(settings)
 
 
 def _run_ask(args: argparse.Namespace, settings: Settings) -> None:
@@ -44,6 +52,13 @@ def _run_ask(args: argparse.Namespace, settings: Settings) -> None:
     except (MissingKeyError, AskError) as exc:
         raise SystemExit(str(exc)) from exc
     print(answer.text)
+
+
+def _run_chat(settings: Settings) -> None:
+    try:
+        run_chat(settings)
+    except MissingKeyError as exc:
+        raise SystemExit(str(exc)) from exc
 
 
 def _run_ingest(args: argparse.Namespace, settings: Settings) -> None:
