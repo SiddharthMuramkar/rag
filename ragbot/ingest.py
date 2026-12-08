@@ -99,6 +99,7 @@ from pinecone import (
 )
 
 from ragbot.config import IMAGE_CACHE_PATH, Settings, require_keys
+from ragbot.filters import SourceKind
 from ragbot.images import (
     DescriptionCache,
     DescriptionError,
@@ -113,7 +114,7 @@ from ragbot.images import (
 # exact check before any write uses the real descriptions.
 PLANNED_DESCRIPTION_EMBED_TOKENS = 250
 CORPUS_FILES = ("prepared/chunks.jsonl", "prepared/transcripts/chunks.jsonl")
-SOURCE_KIND_TO_GLOSSARY = {"slides": "slide", "transcript": "transcript"}
+SOURCE_KIND_TO_GLOSSARY: dict[str, SourceKind] = {"slides": "slide", "transcript": "transcript"}
 UPSERT_BATCH_SIZE = 96  # documents per request when the schema has embed fields
 FETCH_BATCH_SIZE = 1000  # ids per fetch request (API cap)
 DELETE_BATCH_SIZE = 1000  # ids per delete request (API cap)
@@ -176,7 +177,7 @@ class IngestReport:
 
     dry_run: bool
     total_chunks: int
-    chunks_by_source_kind: dict[str, int]
+    chunks_by_source_kind: dict[SourceKind, int]
     estimated_embed_tokens: int  # tokens for this run's writes; dry run: upper bound
     monthly_embed_token_budget: int
     added: int = 0
@@ -288,7 +289,7 @@ def estimate_embed_tokens(chunks: Sequence[Chunk]) -> int:
     return sum(len(chunk.text) // 4 for chunk in chunks)
 
 
-def count_by_source_kind(chunks: list[Chunk]) -> dict[str, int]:
+def count_by_source_kind(chunks: list[Chunk]) -> dict[SourceKind, int]:
     return dict(Counter(chunk.metadata["source_kind"] for chunk in chunks))
 
 

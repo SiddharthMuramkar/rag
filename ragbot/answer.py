@@ -26,7 +26,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 import logfire
 import openai
@@ -46,6 +46,7 @@ from pinecone import (
 )
 
 from ragbot.config import LITHOSAI_BASE_URL, RERANK_MODEL, Settings, require_keys
+from ragbot.filters import SourceKind
 from ragbot.observability import estimate_cost_usd, instrument_llm
 
 PROMPT_VERSION = "v2"
@@ -130,7 +131,7 @@ class Turn:
 class RetrievedChunk:
     id: str
     text: str
-    source_kind: str
+    source_kind: SourceKind
     module: str
     image_path: str = ""  # set on image Chunks only: the slide image's served path
 
@@ -417,7 +418,7 @@ def _retrieved_chunk(match: Any) -> RetrievedChunk:
     return RetrievedChunk(
         id=match.id,
         text=match.get("text") or "",
-        source_kind=match.get("source_kind") or "",
+        source_kind=cast(SourceKind, match.get("source_kind") or ""),
         module=match.get("module") or "",
         image_path=match.get("image_path") or "",
     )
