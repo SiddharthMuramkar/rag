@@ -37,8 +37,8 @@ def test_both_present_passes():
     require_keys(Settings.from_env({"PINECONE_API_KEY": "p", "LITHOSAI_API_KEY": "l"}))
 
 
-def test_budget_defaults_to_five_million_and_reads_env_override():
-    assert DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET == 5_000_000
-    assert Settings.from_env({}).monthly_embed_token_budget == 5_000_000
+def test_budget_defaults_to_ten_million_and_reads_env_override():
+    assert DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET == 10_000_000
+    assert Settings.from_env({}).monthly_embed_token_budget == 10_000_000
     overridden = Settings.from_env({"RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET": "10000000"})
     assert overridden.monthly_embed_token_budget == 10_000_000

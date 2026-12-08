@@ -89,6 +89,14 @@ def test_duplicate_ids_across_the_corpus_are_rejected(make_corpus):
         load_corpus(root)
 
 
+def test_full_prepared_corpus_fits_default_budget_without_flag():
+    from ragbot.config import DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET
+    from ragbot.ingest import estimate_embed_tokens
+
+    estimate = estimate_embed_tokens(load_corpus(REPO_ROOT))
+    assert 5_000_000 < estimate < DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET
+
+
 def test_prepared_corpus_loads_every_chunk_with_unique_ascii_ids():
     chunks = load_corpus(REPO_ROOT)
     slide_lines = (REPO_ROOT / "prepared" / "chunks.jsonl").read_text(encoding="utf-8").splitlines()
