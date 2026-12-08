@@ -20,7 +20,9 @@ from ragbot.config import Settings
 # a word such as 'session' or 'auth'. A slide named Session2A.md would reach Logfire as
 # "[Scrubbed due to 'Session']". Only the attributes that carry Chunk IDs are exempt.
 # Everything else keeps the default redaction.
-CHUNK_ID_ATTRIBUTES = frozenset({"dense_ids", "sparse_ids", "fused_ids", "input_ids", "reranked_ids"})
+CHUNK_ID_ATTRIBUTES = frozenset(
+    {"dense_ids", "sparse_ids", "fused_ids", "input_ids", "reranked_ids", "chunk_id"}
+)
 
 
 def configure_logfire(settings: Settings) -> None:
