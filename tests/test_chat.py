@@ -154,3 +154,25 @@ def test_ctrl_c_during_an_answer_exits_cleanly_with_the_status_line_cleared(worl
 
     assert terminal_line(err.getvalue()) == ""
     assert out.getvalue() == "\n"
+
+
+def test_blank_lines_are_skipped_without_asking_the_model(world):
+    slide_and_transcript_index(world)
+
+    out = io.StringIO()
+    run_chat(settings(), read=scripted(["", "   ", "What is survivor bias?", "quit"]), out=out, err=io.StringIO())
+
+    assert len(world.llm_calls) == 1
+    assert out.getvalue() == "A grounded answer from the excerpts.\n"
+
+
+def test_reasoning_is_never_shown_in_the_chat(world):
+    slide_and_transcript_index(world)
+    world.llm_reasoning = "SECRET-TRACE: working through the excerpts"
+    world.llm_content = "Final answer only."
+    out, err = io.StringIO(), io.StringIO()
+
+    run_chat(settings(), read=scripted(["What is survivor bias?", "quit"]), out=out, err=err)
+
+    assert out.getvalue() == "Final answer only.\n"
+    assert "SECRET-TRACE" not in out.getvalue() + err.getvalue()

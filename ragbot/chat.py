@@ -73,6 +73,8 @@ def run_chat(
             return
         if question.lower() in QUIT_WORDS:
             return
+        if not question:
+            continue
         try:
             answer = session.ask(question, on_phase=status.show)
         except AskError as exc:
