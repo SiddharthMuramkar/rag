@@ -1,0 +1,378 @@
+"""Answer one question from indexed Chunks, text only.
+
+Seam: ``ask(question, session_filters=None) -> Answer``.
+
+Pipeline:
+  1. Hybrid retrieval: a dense search and a sparse search over the Namespace with the
+     same metadata filter, each returning CANDIDATES results.
+  2. Reciprocal Rank Fusion (k=60) over the two lists, keeping CANDIDATES fused results.
+  3. Rerank seam: ``select_for_generation``. The hosted reranker (bge-reranker-v2-m3) orders
+     the fused CANDIDATES by relevance to the question; the top TOP_N reach generation.
+  4. Generation: the versioned grounded prompt, thinking on. The answer is read from
+     ``content`` only, so reasoning can never reach ``Answer.text``.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Any
+
+import openai
+from openai import OpenAI
+from pinecone import (
+    EmbedQuery,
+    ForbiddenError,
+    NotFoundError,
+    Pinecone,
+    PineconeError,
+    RateLimitError,
+    SparseEmbedQuery,
+    UnauthorizedError,
+)
+
+from ragbot.config import LITHOSAI_BASE_URL, RERANK_MODEL, Settings, require_keys
+
+PROMPT_VERSION = "v1"
+RRF_K = 60
+RETRIEVAL_FIELDS = ["text", "source_kind", "module", "source"]
+# Reasoning and answer share max_tokens. This is the documented default when thinking is on.
+MAX_OUTPUT_TOKENS = 65_536
+REFUSAL = "The course material does not contain the answer to this question."
+
+SYSTEM_PROMPT = f"""You answer questions about one university course. Version {PROMPT_VERSION}.
+
+Rules:
+1. Answer only from the course excerpts in the user message. Do not use outside knowledge, even if you know the answer.
+2. If the excerpts do not answer the question, reply with exactly this sentence and nothing else: "{REFUSAL}"
+3. Write plain text. Do not add citations, bracketed markers, footnotes, or a list of sources. Do not name the excerpts.
+4. Keep the answer short and direct."""
+
+
+class AskError(RuntimeError):
+    """An owner-facing failure. The message says what happened and what to do."""
+
+
+class IndexNotReadyError(AskError):
+    """The index or namespace is missing or holds no Chunks."""
+
+
+class RerankError(AskError):
+    """The hosted reranker failed. No answer was generated; the message says why."""
+
+
+EMPTY_INDEX_MESSAGE = (
+    "Pinecone index '{index}' has no Chunks in namespace '{namespace}'. Run `ragbot ingest` first."
+)
+MISSING_INDEX_MESSAGE = (
+    "Pinecone index '{index}' or its namespace '{namespace}' does not exist. Run `ragbot ingest` first."
+)
+
+
+@dataclass(frozen=True)
+class ImageRef:
+    """A supporting slide image. Ticket #10 fills these in. Ticket #5 always returns none."""
+
+    id: str
+    served_path: str
+
+
+@dataclass(frozen=True)
+class Answer:
+    text: str
+    images: list[ImageRef] = field(default_factory=list)
+    prompt_version: str = PROMPT_VERSION
+    model: str = ""
+
+
+@dataclass(frozen=True)
+class Turn:
+    """One completed exchange from earlier in a chat. Only the question and answer text are kept."""
+
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True)
+class RetrievedChunk:
+    id: str
+    text: str
+    source_kind: str
+    module: str
+
+
+def ask(
+    question: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    *,
+    settings: Settings | None = None,
+    history: Sequence[Turn] = (),
+    on_phase: Callable[[str], None] | None = None,
+) -> Answer:
+    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
+
+    ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress.
+    """
+    if settings is None:
+        settings = Settings.from_env(os.environ)
+    require_keys(settings)
+    report = on_phase or _no_phase
+
+    report("retrieving")
+    with _pinecone_errors(settings):
+        client = Pinecone(api_key=settings.pinecone_api_key)
+        index = client.index(name=settings.index_name)
+        candidates = hybrid_candidates(
+            index,
+            namespace=settings.namespace,
+            question=question,
+            metadata_filter=metadata_filter(session_filters),
+            fetch_k=settings.candidates,
+        )
+
+    if not candidates:
+        if session_filters:
+            return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
+        raise IndexNotReadyError(
+            EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
+        )
+
+    chunks = select_for_generation(client, question, candidates, settings.top_n)
+    llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
+    report("generating")
+    text = generate(llm, settings, question, chunks, history)
+    return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
+
+
+def _no_phase(phase: str) -> None:
+    """Default progress callback: report nothing."""
+
+
+def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
+    """Reciprocal Rank Fusion: score = sum over lists of 1 / (k + rank), best first."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, doc_id in enumerate(ranking, start=1):
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores, key=lambda doc_id: scores[doc_id], reverse=True)
+
+
+def hybrid_candidates(
+    index: Any,
+    *,
+    namespace: str,
+    question: str,
+    metadata_filter: dict[str, Any] | None,
+    fetch_k: int,
+) -> list[RetrievedChunk]:
+    """Dense and sparse searches with the same filter, fused by RRF, top ``fetch_k``."""
+    dense = index.documents.search(
+        namespace=namespace,
+        score_by=[EmbedQuery(field="text", query=question)],
+        top_k=fetch_k,
+        include_fields=RETRIEVAL_FIELDS,
+        filter=metadata_filter,
+    ).matches
+    sparse = index.documents.search(
+        namespace=namespace,
+        score_by=[SparseEmbedQuery(field="text", query=question)],
+        top_k=fetch_k,
+        include_fields=RETRIEVAL_FIELDS,
+        filter=metadata_filter,
+    ).matches
+
+    by_id: dict[str, Any] = {}
+    for match in [*dense, *sparse]:
+        by_id.setdefault(match.id, match)
+    fused = rrf_fuse([[match.id for match in dense], [match.id for match in sparse]])[:fetch_k]
+    return [_to_chunk(by_id[doc_id]) for doc_id in fused]
+
+
+def select_for_generation(
+    client: Any, question: str, candidates: list[RetrievedChunk], top_n: int
+) -> list[RetrievedChunk]:
+    """Rerank seam: the hosted reranker orders ``candidates``; the best ``top_n`` are returned.
+
+    ``top_n`` is capped at the candidate count so the request never asks for more results than
+    it sent documents.
+    """
+    with _rerank_errors():
+        result = client.inference.rerank(
+            model=RERANK_MODEL,
+            query=question,
+            documents=[{"text": chunk.text} for chunk in candidates],
+            rank_fields=["text"],
+            top_n=min(top_n, len(candidates)),
+            return_documents=False,
+            parameters={"truncate": "END"},
+        )
+    return [candidates[ranked.index] for ranked in result.data][:top_n]
+
+
+def build_messages(
+    question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()
+) -> list[dict[str, str]]:
+    excerpts = "\n\n".join(
+        f'<excerpt source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
+        for chunk in chunks
+    )
+    user = f"Course excerpts:\n\n{excerpts}\n\nQuestion: {question}"
+    earlier: list[dict[str, str]] = []
+    for turn in history:
+        earlier.append({"role": "user", "content": turn.question})
+        earlier.append({"role": "assistant", "content": turn.answer})
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        *earlier,
+        {"role": "user", "content": user},
+    ]
+
+
+def generate(
+    llm: Any,
+    settings: Settings,
+    question: str,
+    chunks: list[RetrievedChunk],
+    history: Sequence[Turn] = (),
+) -> str:
+    try:
+        response = llm.chat.completions.create(
+            model=settings.answer_model,
+            messages=build_messages(question, chunks, history),
+            max_tokens=MAX_OUTPUT_TOKENS,
+            extra_body={"thinking": {"type": "enabled"}},
+        )
+    except openai.APIStatusError as err:
+        raise _lithosai_error(err, settings) from err
+
+    choice = response.choices[0]
+    if choice.finish_reason == "length":
+        raise AskError(
+            "The answer model ran out of output tokens before it finished. Reasoning and the answer "
+            "share max_tokens, so the answer was cut off. Ask a narrower question."
+        )
+    # Only `content` is read. The reasoning in `reasoning_content` never reaches the answer text.
+    text = (choice.message.content or "").strip()
+    if not text:
+        raise AskError("The answer model returned no answer text. Ask the question again.")
+    return text
+
+
+def metadata_filter(session_filters: Mapping[str, str | Sequence[str]] | None) -> dict[str, Any] | None:
+    """Render session filters as a Pinecone metadata filter.
+
+    A string is an exact match (``$eq``). A sequence of strings matches any of its
+    values (``$in``). Several filters are combined with ``$and``.
+    """
+    if not session_filters:
+        return None
+    clauses = [_clause(name, value) for name, value in session_filters.items()]
+    return clauses[0] if len(clauses) == 1 else {"$and": clauses}
+
+
+def _clause(name: str, value: str | Sequence[str]) -> dict[str, Any]:
+    if isinstance(value, str):
+        return {name: {"$eq": value}}
+    return {name: {"$in": list(value)}}
+
+
+def _to_chunk(match: Any) -> RetrievedChunk:
+    return RetrievedChunk(
+        id=match.id,
+        text=match.get("text") or "",
+        source_kind=match.get("source_kind") or "",
+        module=match.get("module") or "",
+    )
+
+
+@contextmanager
+def _pinecone_errors(settings: Settings):
+    index_name, namespace = settings.index_name, settings.namespace
+    try:
+        yield
+    except NotFoundError as err:
+        raise IndexNotReadyError(MISSING_INDEX_MESSAGE.format(index=index_name, namespace=namespace)) from err
+    except RateLimitError as err:
+        raise AskError(
+            "Pinecone rate limit or monthly quota hit. Nothing was answered. Retry later, or check the "
+            "Pinecone console usage."
+        ) from err
+    except ForbiddenError as err:
+        raise AskError(
+            "Pinecone refused the request (403). This is usually an object or plan limit on the account. "
+            "Check the Pinecone console."
+        ) from err
+    except UnauthorizedError as err:
+        raise AskError("Pinecone rejected PINECONE_API_KEY (401). Check the key.") from err
+
+
+@contextmanager
+def _rerank_errors():
+    """Map reranker failures to RerankError. Kept apart from _pinecone_errors: there, a 404 means
+    the index is missing; here it means the model name is not served."""
+    try:
+        yield
+    except RateLimitError as err:
+        raise RerankError(
+            f"Pinecone rerank rate limit or monthly quota hit (model {RERANK_MODEL!r}). Nothing was "
+            "answered. Retry later, or check the Pinecone console usage."
+        ) from err
+    except ForbiddenError as err:
+        raise RerankError(
+            f"Pinecone refused the rerank model {RERANK_MODEL!r} (403). The project may not be authorized "
+            "for it, or the model may be deprecated. Check the Pinecone console."
+        ) from err
+    except NotFoundError as err:
+        raise RerankError(
+            f"Pinecone does not serve the rerank model {RERANK_MODEL!r} (404). Check the model name."
+        ) from err
+    except UnauthorizedError as err:
+        raise RerankError("Pinecone rejected PINECONE_API_KEY on the rerank call (401). Check the key.") from err
+    except PineconeError as err:
+        status = getattr(err, "status_code", None)
+        raise RerankError(
+            f"Pinecone rerank failed ({status if status is not None else 'no status'}): {err}. "
+            "Nothing was answered. Retry later."
+        ) from err
+
+
+def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
+    error = _error_body(err)
+    code, kind = error.get("code"), error.get("type")
+    if err.status_code == 402:
+        return AskError(
+            "LithosAI credit or quota is used up (insufficient_quota). Top up the LithosAI balance, then retry. "
+            "This is not retried automatically."
+        )
+    if err.status_code == 429 and code == "provider_overloaded":
+        return AskError("LithosAI model is overloaded (provider_overloaded). Retry in a few minutes.")
+    if err.status_code == 429:
+        return AskError(
+            f"LithosAI rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later."
+        )
+    if err.status_code == 401:
+        return AskError("LithosAI rejected LITHOSAI_API_KEY (401). Check the key.")
+    if err.status_code == 404 and code == "model_not_found":
+        return AskError(f"LithosAI does not know model {settings.answer_model!r}. Check RAGBOT_ANSWER_MODEL.")
+    return AskError(f"LithosAI request failed ({err.status_code}): {code or err.message}")
+
+
+def _error_body(err: openai.APIStatusError) -> dict[str, Any]:
+    body = err.body if isinstance(err.body, dict) else {}
+    inner = body.get("error", body)
+    return inner if isinstance(inner, dict) else {}
+
+
+__all__ = [
+    "Answer",
+    "AskError",
+    "ImageRef",
+    "IndexNotReadyError",
+    "PROMPT_VERSION",
+    "REFUSAL",
+    "Turn",
+    "ask",
+    "rrf_fuse",
+]

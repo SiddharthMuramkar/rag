@@ -42,3 +42,47 @@ def test_budget_defaults_to_ten_million_and_reads_env_override():
     assert Settings.from_env({}).monthly_embed_token_budget == 10_000_000
     overridden = Settings.from_env({"RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET": "10000000"})
     assert overridden.monthly_embed_token_budget == 10_000_000
+
+
+def test_answer_model_defaults_to_deepseek_flash_and_reads_env_override():
+    from ragbot.config import DEFAULT_ANSWER_MODEL
+
+    assert DEFAULT_ANSWER_MODEL == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert Settings.from_env({}).answer_model == "deepseek-ai/DeepSeek-V4.1-Flash"
+    overridden = Settings.from_env({"RAGBOT_ANSWER_MODEL": "some/other-model"})
+    assert overridden.answer_model == "some/other-model"
+
+
+def test_retrieval_depth_defaults_to_50_candidates_and_8_top_n():
+    settings = Settings.from_env({})
+    assert settings.candidates == 50
+    assert settings.top_n == 8
+
+
+def test_retrieval_depth_reads_env_overrides():
+    settings = Settings.from_env({"RAGBOT_CANDIDATES": "20", "RAGBOT_TOP_N": "4"})
+    assert settings.candidates == 20
+    assert settings.top_n == 4
+
+
+@pytest.mark.parametrize("name", ["RAGBOT_CANDIDATES", "RAGBOT_TOP_N"])
+def test_retrieval_depth_rejects_non_positive_or_non_integer(name):
+    with pytest.raises(ValueError, match=name):
+        Settings.from_env({name: "0"})
+    with pytest.raises(ValueError, match=name):
+        Settings.from_env({name: "many"})
+
+
+def test_top_n_cannot_exceed_candidates():
+    with pytest.raises(ValueError, match="RAGBOT_TOP_N"):
+        Settings.from_env({"RAGBOT_CANDIDATES": "5", "RAGBOT_TOP_N": "6"})
+
+
+def test_candidates_at_the_reranker_document_limit_are_allowed():
+    assert Settings.from_env({"RAGBOT_CANDIDATES": "100"}).candidates == 100
+
+
+def test_candidates_above_the_reranker_document_limit_are_refused_at_config_time():
+    with pytest.raises(ValueError, match="RAGBOT_CANDIDATES") as info:
+        Settings.from_env({"RAGBOT_CANDIDATES": "101"})
+    assert "100" in str(info.value)

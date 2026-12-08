@@ -89,6 +89,7 @@ def test_persistent_rate_limit_while_reading_the_index_is_a_clear_exit(make_corp
     with pytest.raises(SystemExit) as info:
         main(["ingest", "--corpus-root", str(root)])
     assert "rate limit" in str(info.value.code).lower()
+    assert "retry later" in str(info.value.code).lower()
     assert "nothing was written" in str(info.value.code).lower()
 
 # --- Slide images in the report -------------------------------------------------------
@@ -186,3 +187,116 @@ def test_dry_run_prints_slide_image_counts_without_any_vision_call(
     out = capsys.readouterr().out
     assert "dry run" in out
     assert "images: 2 (from cache 0, to describe 2)" in out
+
+def test_ask_prints_only_the_answer_text(cli_env, capsys):
+    from ragbot.answer import Answer
+
+    seen = {}
+
+    def fake_ask(question, settings=None, **kwargs):
+        seen["question"] = question
+        seen["settings"] = settings
+        return Answer(text="Survivor bias is a sampling error.", images=[], prompt_version="v1", model="m")
+
+    cli_env.setattr("ragbot.cli.ask", fake_ask)
+    main(["ask", "What is survivor bias?"])
+    assert capsys.readouterr().out == "Survivor bias is a sampling error.\n"
+    assert seen["question"] == "What is survivor bias?"
+
+
+def test_ask_missing_key_exits_with_message_naming_the_key(cli_env):
+    cli_env.delenv("LITHOSAI_API_KEY")
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?"])
+    assert "LITHOSAI_API_KEY" in str(info.value.code)
+
+
+def test_ask_owner_facing_error_exits_nonzero_with_its_message(cli_env, monkeypatch):
+    from ragbot.answer import IndexNotReadyError
+
+    def fake_ask(question, settings=None, **kwargs):
+        raise IndexNotReadyError("Pinecone index 'ragbot-course' has no Chunks. Run `ragbot ingest` first.")
+
+    cli_env.setattr("ragbot.cli.ask", fake_ask)
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?"])
+    assert info.value.code != 0
+    assert "ragbot ingest" in str(info.value.code)
+
+
+def test_ask_requires_a_question(cli_env):
+    with pytest.raises(SystemExit) as info:
+        main(["ask"])
+    assert info.value.code != 0
+
+
+def test_chat_runs_the_multi_turn_loop_with_settings_from_the_environment(cli_env):
+    seen = {}
+
+    def fake_run_chat(settings, **kwargs):
+        seen["settings"] = settings
+
+    cli_env.setattr("ragbot.cli.run_chat", fake_run_chat)
+    main(["chat"])
+    assert seen["settings"].pinecone_api_key == "pc-test"
+    assert seen["settings"].lithosai_api_key == "li-test"
+
+
+def test_chat_missing_key_exits_with_message_naming_the_key(cli_env):
+    cli_env.delenv("LITHOSAI_API_KEY")
+    with pytest.raises(SystemExit) as info:
+        main(["chat"])
+    assert "LITHOSAI_API_KEY" in str(info.value.code)
+
+
+# --- ask filters: --source-kind and --module -------------------------------------------
+
+
+def _capture_ask(cli_env):
+    from ragbot.answer import Answer
+
+    seen = {}
+
+    def fake_ask(question, settings=None, **kwargs):
+        seen.update(kwargs)
+        return Answer(text="ok", images=[], prompt_version="v1", model="m")
+
+    cli_env.setattr("ragbot.cli.ask", fake_ask)
+    return seen
+
+
+def test_ask_passes_source_kind_and_module_as_session_filters(cli_env, capsys):
+    seen = _capture_ask(cli_env)
+    main(["ask", "What is survivor bias?", "--source-kind", "slide", "--module", "statistics"])
+    assert seen["session_filters"] == {
+        "source_kind": "slide",
+        "module": ("02-Statistics-101", "03_statistics"),
+    }
+
+
+def test_ask_accepts_a_raw_module_name_as_well(cli_env, capsys):
+    seen = _capture_ask(cli_env)
+    main(["ask", "What is survivor bias?", "--module", "03_statistics"])
+    assert seen["session_filters"] == {"module": ("02-Statistics-101", "03_statistics")}
+
+
+def test_ask_without_filter_flags_passes_no_session_filters(cli_env, capsys):
+    seen = _capture_ask(cli_env)
+    main(["ask", "What is survivor bias?"])
+    assert seen["session_filters"] is None
+
+
+def test_ask_rejects_an_unknown_source_kind(cli_env):
+    _capture_ask(cli_env)
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?", "--source-kind", "video"])
+    assert info.value.code != 0
+
+
+def test_ask_rejects_an_unknown_module_and_lists_the_choices(cli_env, capsys):
+    _capture_ask(cli_env)
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?", "--module", "no-such-module"])
+    assert info.value.code != 0
+    err = capsys.readouterr().err
+    assert "statistics" in err

@@ -23,13 +23,22 @@ REQUIRED_KEYS = (PINECONE_KEY, LITHOSAI_KEY)
 BUDGET_ENV = "RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET"
 DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET = 10_000_000  # owner-approved paid spend ceiling per model
 
+ANSWER_MODEL_ENV = "RAGBOT_ANSWER_MODEL"
+DEFAULT_ANSWER_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"
+CANDIDATES_ENV = "RAGBOT_CANDIDATES"
+DEFAULT_CANDIDATES = 50  # hybrid candidates kept after fusion
+TOP_N_ENV = "RAGBOT_TOP_N"
+DEFAULT_TOP_N = 8  # fused candidates passed to generation
+LITHOSAI_BASE_URL = "https://api.lithosai.cloud/v1"
+RERANK_MODEL = "bge-reranker-v2-m3"  # hosted by Pinecone; one call per question
+MAX_RERANK_DOCUMENTS = 100  # bge-reranker-v2-m3 accepts at most 100 documents per request
+
 INDEX_NAME = "ragbot-course"
 NAMESPACE = "course"
 CLOUD = "aws"
 REGION = "us-east-1"
 
-LITHOSAI_BASE_URL = "https://api.lithosai.cloud/v1"
-LITHOSAI_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"
+LITHOSAI_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"  # slide image descriptions
 IMAGE_CACHE_PATH = REPO_ROOT / ".ragbot-cache" / "image-descriptions.jsonl"
 
 
@@ -46,6 +55,20 @@ class Settings:
     cloud: str = CLOUD
     region: str = REGION
     monthly_embed_token_budget: int = DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET
+    answer_model: str = DEFAULT_ANSWER_MODEL
+    candidates: int = DEFAULT_CANDIDATES
+    top_n: int = DEFAULT_TOP_N
+
+    def __post_init__(self) -> None:
+        if self.top_n > self.candidates:
+            raise ValueError(
+                f"{TOP_N_ENV} ({self.top_n}) cannot exceed {CANDIDATES_ENV} ({self.candidates})"
+            )
+        if self.candidates > MAX_RERANK_DOCUMENTS:
+            raise ValueError(
+                f"{CANDIDATES_ENV} ({self.candidates}) cannot exceed {MAX_RERANK_DOCUMENTS}, "
+                "the reranker's per-request document limit"
+            )
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Settings:
@@ -53,6 +76,9 @@ class Settings:
             pinecone_api_key=_clean(env.get(PINECONE_KEY)),
             lithosai_api_key=_clean(env.get(LITHOSAI_KEY)),
             monthly_embed_token_budget=_budget(env.get(BUDGET_ENV)),
+            answer_model=_clean(env.get(ANSWER_MODEL_ENV)) or DEFAULT_ANSWER_MODEL,
+            candidates=_positive_int(CANDIDATES_ENV, env.get(CANDIDATES_ENV), DEFAULT_CANDIDATES),
+            top_n=_positive_int(TOP_N_ENV, env.get(TOP_N_ENV), DEFAULT_TOP_N),
         )
 
 
@@ -77,6 +103,18 @@ def _clean(value: str | None) -> str | None:
         return None
     value = value.strip()
     return value or None
+
+
+def _positive_int(env_name: str, raw: str | None, default: int) -> int:
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{env_name} must be a positive integer, got {raw!r}") from exc
+    if value <= 0:
+        raise ValueError(f"{env_name} must be positive, got {value}")
+    return value
 
 
 def _budget(raw: str | None) -> int:

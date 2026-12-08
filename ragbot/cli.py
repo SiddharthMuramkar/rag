@@ -1,4 +1,4 @@
-"""Command-line entry point: `ragbot ingest [--corpus-root PATH] [--dry-run] [--confirm-quota]`."""
+"""Command-line entry point: `ragbot ingest [...]`, `ragbot ask "<question>"`, and `ragbot chat`."""
 
 from __future__ import annotations
 
@@ -8,7 +8,10 @@ from pathlib import Path
 
 from pinecone import PineconeError, RateLimitError
 
+from ragbot.answer import AskError, ask
+from ragbot.chat import run_chat
 from ragbot.config import IMAGE_CACHE_PATH, REPO_ROOT, MissingKeyError, Settings, load_env_file
+from ragbot.filters import SOURCE_KINDS, resolve_module, session_filters
 from ragbot.images import VisionAccessError
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
 
@@ -26,11 +29,56 @@ def main(argv: list[str] | None = None) -> None:
         help="Proceed even when the estimated tokens exceed the monthly embed budget.",
     )
 
+    ask_cmd = commands.add_parser("ask", help="Ask one question. Prints the answer text only.")
+    ask_cmd.add_argument("question", help="The question to answer from the indexed course corpus.")
+    ask_cmd.add_argument(
+        "--source-kind",
+        choices=SOURCE_KINDS,
+        help="Only answer from Chunks of this Source kind.",
+    )
+    ask_cmd.add_argument(
+        "--module",
+        type=_module_arg,
+        help="Only answer from this module's Chunks, slides and transcripts. Canonical name, e.g. statistics.",
+    )
+
+    commands.add_parser(
+        "chat",
+        help="Chat over the course corpus. Earlier turns carry into later ones. 'quit' or Ctrl-C exits.",
+    )
+
     args = parser.parse_args(argv)
     load_env_file()
     settings = Settings.from_env(os.environ)
     if args.command == "ingest":
         _run_ingest(args, settings)
+    elif args.command == "ask":
+        _run_ask(args, settings)
+    elif args.command == "chat":
+        _run_chat(settings)
+
+
+def _module_arg(value: str) -> str:
+    try:
+        return resolve_module(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
+def _run_ask(args: argparse.Namespace, settings: Settings) -> None:
+    filters = session_filters(source_kind=args.source_kind, module=args.module)
+    try:
+        answer = ask(args.question, session_filters=filters, settings=settings)
+    except (MissingKeyError, AskError) as exc:
+        raise SystemExit(str(exc)) from exc
+    print(answer.text)
+
+
+def _run_chat(settings: Settings) -> None:
+    try:
+        run_chat(settings)
+    except MissingKeyError as exc:
+        raise SystemExit(str(exc)) from exc
 
 
 def _run_ingest(args: argparse.Namespace, settings: Settings) -> None:
