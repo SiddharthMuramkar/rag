@@ -59,9 +59,9 @@ def test_one_real_slide_image_is_described_indexed_and_not_redescribed(make_corp
     calls: list[int] = []
     real_describe = make_describer(scratch.lithosai_api_key, scratch.answer_model)
 
-    def counted(png: bytes) -> str:
+    def counted(chunk_id: str, png: bytes) -> str:
         calls.append(len(png))
-        return real_describe(png)
+        return real_describe(chunk_id, png)
 
     options = IngestOptions(
         settings=scratch,

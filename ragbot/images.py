@@ -18,16 +18,16 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 
+import logfire
 import openai
 from openai import OpenAI
 
 from ragbot.config import LITHOSAI_BASE_URL
 from ragbot.observability import instrument_llm
 
-ImageDescriber = Callable[[bytes], str]
+ImageDescriber = Callable[[str, bytes], str]  # (image Chunk ID, PNG bytes) -> description
 DESCRIPTION_PROMPT = (
     "Describe this course slide image so that it can be found by search. Include all visible text, "
     "labels, numbers, formulas, table contents, and what any figure shows. Plain text, no markdown."
@@ -140,35 +140,19 @@ class DescriptionCache:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def describe_image(client, png: bytes, *, model: str) -> str:
+def describe_image(client, png: bytes, *, model: str, chunk_id: str) -> str:
     """Ask the vision model ``model`` for a plain-text description of one slide PNG.
 
-    Returns ``message.content`` only. ``reasoning_content`` is never used. Raises
-    DescriptionError for a per-image failure and VisionAccessError when LithosAI
-    refuses the key, the credit, or the model (the whole run must stop).
+    Each request is one ``vision`` span with the image Chunk ID, the model, the budget and the
+    token counts. Returns ``message.content`` only. ``reasoning_content`` is never used. Raises
+    DescriptionError for a per-image failure and VisionAccessError when LithosAI refuses the key,
+    the credit, or the model (the whole run must stop).
     """
     url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
     for max_tokens in MAX_TOKEN_BUDGETS:
-        try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": DESCRIPTION_PROMPT},
-                            {"type": "image_url", "image_url": {"url": url}},
-                        ],
-                    }
-                ],
-                max_tokens=max_tokens,
-            )
-        except openai.APIStatusError as err:
-            if err.status_code in ACCESS_STATUS_CODES:
-                raise VisionAccessError(f"HTTP {err.status_code}: {err.message}") from err
-            raise DescriptionError(f"HTTP {err.status_code}: {err.message}") from err
-        except openai.APIError as err:
-            raise DescriptionError(str(err)) from err
+        with logfire.span("vision", chunk_id=chunk_id, model=model, max_tokens=max_tokens) as span:
+            response = _vision_request(client, url, model, max_tokens)
+            _record_vision_usage(span, response.usage)
         choice = response.choices[0]
         if choice.finish_reason == "length":
             continue
@@ -181,10 +165,44 @@ def describe_image(client, png: bytes, *, model: str) -> str:
     raise DescriptionError(f"truncated at max_tokens {MAX_TOKEN_BUDGETS[-1]}")
 
 
+def _vision_request(client, url: str, model: str, max_tokens: int):
+    """One chat completion with the image. Maps SDK errors to DescriptionError or VisionAccessError."""
+    try:
+        return client.chat.completions.create(
+            model=model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": DESCRIPTION_PROMPT},
+                        {"type": "image_url", "image_url": {"url": url}},
+                    ],
+                }
+            ],
+            max_tokens=max_tokens,
+        )
+    except openai.APIStatusError as err:
+        if err.status_code in ACCESS_STATUS_CODES:
+            raise VisionAccessError(f"HTTP {err.status_code}: {err.message}") from err
+        raise DescriptionError(f"HTTP {err.status_code}: {err.message}") from err
+    except openai.APIError as err:
+        raise DescriptionError(str(err)) from err
+
+
+def _record_vision_usage(span, usage) -> None:
+    if usage is None:
+        return
+    span.set_attributes({"input_tokens": usage.prompt_tokens, "output_tokens": usage.completion_tokens})
+
+
 def make_describer(api_key: str, model: str) -> ImageDescriber:
     """A describer that calls LithosAI's ``model`` through its OpenAI-compatible endpoint."""
     client = instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL))
-    return partial(describe_image, client, model=model)
+
+    def describe(chunk_id: str, png: bytes) -> str:
+        return describe_image(client, png, model=model, chunk_id=chunk_id)
+
+    return describe
 
 
 def _page_number(file_name: str) -> int | None:

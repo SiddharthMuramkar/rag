@@ -469,7 +469,7 @@ def _describe_slide_images(slides: list[SlideImage], cache: DescriptionCache, op
             if describe is None:  # built only on the first cache miss
                 describe = make_describer(options.settings.lithosai_api_key, options.settings.answer_model)
             try:
-                description = describe(image.path.read_bytes())
+                description = describe(image.served_path, image.path.read_bytes())
             except DescriptionError as err:
                 step.failed_ids.append(image.served_path)
                 if step.first_failure is None:

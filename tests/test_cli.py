@@ -126,7 +126,7 @@ def use_describer(monkeypatch, describe):
 
 def test_report_prints_slide_image_counts(make_corpus, cli_images, fake_pinecone, capsys):
     fake_pinecone(index_exists=True)
-    use_describer(cli_images, lambda png: "A chart.")
+    use_describer(cli_images, lambda chunk_id, png: "A chart.")
     root = make_corpus(slides=[slide_record(1)])
     add_images(root, {"session2Atest.pdf-0003-01.png": b"x"})
 
@@ -141,7 +141,7 @@ def test_failed_description_is_listed_by_id_and_the_run_exits_cleanly(
 ):
     fake_pinecone(index_exists=True)
 
-    def broken(png):
+    def broken(chunk_id, png):
         raise DescriptionError("HTTP 500: upstream down")
 
     use_describer(cli_images, broken)
@@ -162,7 +162,7 @@ def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
 ):
     clients = fake_pinecone(index_exists=True)
 
-    def refused(png):
+    def refused(chunk_id, png):
         raise VisionAccessError("HTTP 402: insufficient credit")
 
     use_describer(cli_images, refused)
