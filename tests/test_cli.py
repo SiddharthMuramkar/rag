@@ -8,7 +8,8 @@ from pinecone import RateLimitError
 
 from ragbot.answer import Answer, AskError, RetrievedChunk
 from ragbot.cli import main
-from tests.conftest import slide_record
+from ragbot.images import DescriptionError, VisionAccessError
+from tests.conftest import add_slide_images, slide_record
 
 
 @pytest.fixture
@@ -95,6 +96,101 @@ def test_persistent_rate_limit_while_reading_the_index_is_a_clear_exit(make_corp
     assert "retry later" in str(info.value.code).lower()
     assert "nothing was written" in str(info.value.code).lower()
 
+# --- Slide images in the report -------------------------------------------------------
+
+IMAGE_DIR = "assets/01-Accounting-101/postclass/session2Atest_assets"
+
+
+@pytest.fixture
+def cli_images(cli_env, tmp_path, monkeypatch):
+    """CLI with images: the description cache lives in tmp, not in the repo."""
+    monkeypatch.setattr("ragbot.cli.IMAGE_CACHE_PATH", tmp_path / "image-descriptions.jsonl")
+    return cli_env
+
+
+def add_images(root, pngs):
+    add_slide_images(
+        root,
+        doc_id="01-Accounting-101/postclass/session2Atest.md",
+        module="01-Accounting-101",
+        doc_type="test",
+        image_dir=IMAGE_DIR,
+        pngs=pngs,
+    )
+
+
+def use_describer(monkeypatch, describe):
+    monkeypatch.setattr("ragbot.ingest.make_describer", lambda api_key: describe)
+
+
+def test_report_prints_slide_image_counts(make_corpus, cli_images, fake_pinecone, capsys):
+    fake_pinecone(index_exists=True)
+    use_describer(cli_images, lambda png: "A chart.")
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0003-01.png": b"x"})
+
+    main(["ingest", "--corpus-root", str(root)])
+
+    out = capsys.readouterr().out
+    assert "images: 1 (from cache 0, described 1, description failed 0)" in out
+
+
+def test_failed_description_is_listed_by_id_and_the_run_exits_cleanly(
+    make_corpus, cli_images, fake_pinecone, capsys
+):
+    fake_pinecone(index_exists=True)
+
+    def broken(png):
+        raise DescriptionError("HTTP 500: upstream down")
+
+    use_describer(cli_images, broken)
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0003-01.png": b"x"})
+
+    main(["ingest", "--corpus-root", str(root)])
+
+    out = capsys.readouterr().out
+    assert "description failed 1" in out
+    assert f"{IMAGE_DIR}/session2Atest.pdf-0003-01.png" in out
+    assert "HTTP 500: upstream down" in out
+    assert "re-run" in out
+
+
+def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
+    make_corpus, cli_images, fake_pinecone
+):
+    clients = fake_pinecone(index_exists=True)
+
+    def refused(png):
+        raise VisionAccessError("HTTP 402: insufficient credit")
+
+    use_describer(cli_images, refused)
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0003-01.png": b"x"})
+
+    with pytest.raises(SystemExit) as info:
+        main(["ingest", "--corpus-root", str(root)])
+
+    assert "402" in str(info.value.code)
+    assert "Nothing was written" in str(info.value.code)
+    assert all(c.upserts == [] and c.deletes == [] and c.created == [] for c in clients)
+
+
+def test_dry_run_prints_slide_image_counts_without_any_vision_call(
+    make_corpus, cli_images, monkeypatch, capsys
+):
+    def boom(api_key):
+        raise AssertionError("a dry run must not build the vision client")
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0003-01.png": b"x", "session2Atest.pdf-0004-01.png": b"y"})
+
+    main(["ingest", "--corpus-root", str(root), "--dry-run"])
+
+    out = capsys.readouterr().out
+    assert "dry run" in out
+    assert "images: 2 (from cache 0, to describe 2)" in out
 
 def test_ask_prints_only_the_answer_text(cli_env, capsys):
     from ragbot.answer import Answer

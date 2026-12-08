@@ -78,6 +78,19 @@ def write_jsonl(path: Path, records: list[dict]) -> None:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def add_slide_images(root: Path, *, doc_id: str, module: str, doc_type: str, image_dir: str, pngs: dict) -> None:
+    """Write PNG bytes under root/image_dir and append the manifest row that points at them."""
+    folder = root / image_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, data in pngs.items():
+        (folder / name).write_bytes(data)
+    row = {"doc_id": doc_id, "module": module, "doc_type": doc_type, "image_dir": image_dir}
+    manifest = root / "prepared" / "manifest.jsonl"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    with manifest.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row) + "\n")
+
+
 @pytest.fixture
 def make_corpus(tmp_path):
     """Write a corpus root with the two prepared chunk files and return its path."""

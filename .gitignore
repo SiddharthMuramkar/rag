@@ -11,6 +11,9 @@ __pycache__/
 # editor
 .vscode/
 
+# local image-description cache (per machine; never committed)
+.ragbot-cache/
+
 # source slides: separate repo (SiddharthMuramkar/Damodaran-Slides), 1.6 GB, not part of this repo
 # no trailing slash so the local assets symlink in git worktrees is ignored too
 assets

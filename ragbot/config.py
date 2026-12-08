@@ -40,6 +40,9 @@ NAMESPACE = "course"
 CLOUD = "aws"
 REGION = "us-east-1"
 
+LITHOSAI_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"  # slide image descriptions
+IMAGE_CACHE_PATH = REPO_ROOT / ".ragbot-cache" / "image-descriptions.jsonl"
+
 
 class MissingKeyError(RuntimeError):
     """A required provider key is absent. The message names every missing key."""

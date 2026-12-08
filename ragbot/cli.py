@@ -10,9 +10,10 @@ from pinecone import PineconeError, RateLimitError
 
 from ragbot.answer import AskError, ask
 from ragbot.chat import run_chat
-from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
+from ragbot.config import IMAGE_CACHE_PATH, REPO_ROOT, MissingKeyError, Settings, load_env_file
 from ragbot.eval import DEFAULT_GOLDEN_PATH, DEFAULT_SUMMARY_PATH, load_golden_set, run_eval, write_summary
 from ragbot.filters import SOURCE_KINDS, resolve_module, session_filters
+from ragbot.images import VisionAccessError
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
 from ragbot.observability import configure_logfire
 
@@ -123,13 +124,23 @@ def _run_chat(settings: Settings) -> None:
 
 
 def _run_ingest(args: argparse.Namespace, settings: Settings) -> None:
-    options = IngestOptions(settings=settings, dry_run=args.dry_run, confirm_quota=args.confirm_quota)
+    options = IngestOptions(
+        settings=settings,
+        dry_run=args.dry_run,
+        confirm_quota=args.confirm_quota,
+        image_cache_path=IMAGE_CACHE_PATH,
+    )
     try:
         report = ingest(args.corpus_root, options)
     except MissingKeyError as exc:
         raise SystemExit(str(exc)) from exc
     except QuotaRefusedError as exc:
         raise SystemExit(str(exc)) from exc
+    except VisionAccessError as exc:
+        raise SystemExit(
+            f"LithosAI refused the run: {exc}. Nothing was written this run. "
+            "Fix the key, credit or model access, then re-run."
+        ) from exc
     except RateLimitError as exc:
         raise SystemExit(
             "Pinecone rate limit or monthly quota hit while reading the index. Nothing was written this run. "
@@ -151,7 +162,22 @@ def format_report(report: IngestReport) -> str:
         f"(monthly budget {report.monthly_embed_token_budget:,})",
     ]
     if report.dry_run:
-        lines.append("upper bound: every chunk. A real run estimates only added and updated chunks.")
+        lines.append(
+            "upper bound: every text chunk, plus cached image descriptions. "
+            "A real run estimates only added and updated chunks."
+        )
+    if report.images:
+        if report.dry_run:
+            lines.append(
+                f"images: {report.images} (from cache {report.images_from_cache}, "
+                f"to describe {report.images_to_describe})"
+            )
+        else:
+            lines.append(
+                f"images: {report.images} (from cache {report.images_from_cache}, "
+                f"described {report.images_described}, "
+                f"description failed {len(report.description_failed_ids)})"
+            )
     if report.over_budget:
         lines.append("over budget: a real run needs --confirm-quota (the owner decides)")
     if not report.dry_run:
@@ -159,7 +185,11 @@ def format_report(report: IngestReport) -> str:
             f"added: {report.added} updated: {report.updated} unchanged: {report.unchanged} "
             f"deleted: {report.deleted} failed: {report.failed} {report.failed_ids}"
         )
+        if report.description_failed_ids:
+            lines.append(f"description failed: {report.description_failed_ids}")
+            lines.append(f"first description failure: {report.first_description_failure}")
         if report.failed:
             lines.append(f"first failure: {report.first_failure_reason}")
+        if report.failed or report.description_failed_ids:
             lines.append("re-run ragbot ingest to retry the failed items")
     return "\n".join(lines)
