@@ -20,7 +20,7 @@ from pinecone import (
 )
 from pinecone.models.documents.document import Document
 
-from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, ask
+from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, Turn, ask
 from ragbot.config import MissingKeyError, Settings
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
@@ -379,3 +379,18 @@ def test_length_finish_reason_is_a_clear_error_not_a_partial_answer(world):
 
     with pytest.raises(AskError, match="ran out of output tokens"):
         ask("What is survivor bias?", settings=settings())
+
+
+def test_prior_turns_are_sent_as_plain_question_and_answer_before_the_grounded_question(world):
+    slide_and_transcript_index(world)
+    history = [Turn(question="What is survivor bias?", answer="Survivor bias is a sampling error.")]
+
+    ask("Give me an example of it.", settings=settings(), history=history)
+
+    messages = world.llm_calls[0]["messages"]
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
+    assert messages[1]["content"] == "What is survivor bias?"
+    assert messages[2]["content"] == "Survivor bias is a sampling error."
+    grounded = messages[3]["content"]
+    assert grounded.startswith("Course excerpts:")
+    assert grounded.endswith("Question: Give me an example of it.")

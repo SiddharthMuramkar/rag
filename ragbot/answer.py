@@ -15,7 +15,7 @@ Pipeline:
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -83,6 +83,14 @@ class Answer:
 
 
 @dataclass(frozen=True)
+class Turn:
+    """One completed exchange from earlier in a chat. Only the question and answer text are kept."""
+
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True)
 class RetrievedChunk:
     id: str
     text: str
@@ -95,6 +103,7 @@ def ask(
     session_filters: Mapping[str, str] | None = None,
     *,
     settings: Settings | None = None,
+    history: Sequence[Turn] = (),
 ) -> Answer:
     """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError."""
     if settings is None:
@@ -121,7 +130,7 @@ def ask(
 
     chunks = select_for_generation(question, candidates, settings.top_n)
     llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
-    text = generate(llm, settings, question, chunks)
+    text = generate(llm, settings, question, chunks, history)
     return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
 
 
@@ -170,20 +179,36 @@ def select_for_generation(question: str, candidates: list[RetrievedChunk], top_n
     return candidates[:top_n]
 
 
-def build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, str]]:
+def build_messages(
+    question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()
+) -> list[dict[str, str]]:
     excerpts = "\n\n".join(
         f'<excerpt source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
         for chunk in chunks
     )
     user = f"Course excerpts:\n\n{excerpts}\n\nQuestion: {question}"
-    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+    earlier: list[dict[str, str]] = []
+    for turn in history:
+        earlier.append({"role": "user", "content": turn.question})
+        earlier.append({"role": "assistant", "content": turn.answer})
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        *earlier,
+        {"role": "user", "content": user},
+    ]
 
 
-def generate(llm: Any, settings: Settings, question: str, chunks: list[RetrievedChunk]) -> str:
+def generate(
+    llm: Any,
+    settings: Settings,
+    question: str,
+    chunks: list[RetrievedChunk],
+    history: Sequence[Turn] = (),
+) -> str:
     try:
         response = llm.chat.completions.create(
             model=settings.answer_model,
-            messages=build_messages(question, chunks),
+            messages=build_messages(question, chunks, history),
             max_tokens=MAX_OUTPUT_TOKENS,
             extra_body={"thinking": {"type": "enabled"}},
         )
@@ -274,6 +299,7 @@ __all__ = [
     "IndexNotReadyError",
     "PROMPT_VERSION",
     "REFUSAL",
+    "Turn",
     "ask",
     "rrf_fuse",
 ]
