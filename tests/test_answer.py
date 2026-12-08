@@ -489,3 +489,16 @@ def test_the_lithosai_request_is_traced_inside_the_generation_span(world, capfir
     children = [span for span in capfire.exporter.exported_spans_as_dict() if span["parent"]
                 and span["parent"]["span_id"] == generation["context"]["span_id"]]
     assert children, "logfire.instrument_openai should add the HTTP call span under generation"
+
+
+def test_a_failed_lithosai_call_marks_the_generation_span_as_an_error(world, capfire):
+    slide_and_transcript_index(world)
+    world.llm_error = (402, {"error": {"code": "insufficient_quota"}})
+
+    with pytest.raises(AskError, match="insufficient_quota"):
+        ask("What is survivor bias?", settings=settings())
+
+    [generation] = spans_named(capfire, "generation")
+    assert generation["attributes"]["logfire.level_num"] >= 17  # error level
+    [ask_span] = spans_named(capfire, "ask")
+    assert ask_span["attributes"]["logfire.level_num"] >= 17
