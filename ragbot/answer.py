@@ -9,7 +9,10 @@ Pipeline:
   3. Rerank seam: ``select_for_generation``. The hosted reranker (bge-reranker-v2-m3) orders
      the fused CANDIDATES by relevance to the question; the top TOP_N reach generation.
   4. Generation: the versioned grounded prompt, thinking on. The answer is read from
-     ``content`` only, so reasoning can never reach ``Answer.text``.
+     ``content`` only, so reasoning can never reach ``Answer.text``. The model ends its
+     content with a ``Used excerpts:`` line naming the excerpts it relied on. That line is
+     removed from the text and decides ``Answer.images``: image Chunks among those excerpts.
+     A refusal lists no images.
 
 Tracing: each ``ask`` is one Logfire trace. Its children are ``retrieval`` (dense, sparse
 and fused Chunk IDs), ``rerank`` (IDs in and out), and ``generation`` (model, token usage,
@@ -19,6 +22,7 @@ estimated cost), with the LithosAI HTTP call under ``generation``.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -41,12 +45,13 @@ from pinecone import (
 from ragbot.config import LITHOSAI_BASE_URL, RERANK_MODEL, Settings, require_keys
 from ragbot.observability import estimate_cost_usd, instrument_llm
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 RRF_K = 60
-RETRIEVAL_FIELDS = ["text", "source_kind", "module", "source"]
+RETRIEVAL_FIELDS = ["text", "source_kind", "module", "source", "image_path"]
 # Reasoning and answer share max_tokens. This is the documented default when thinking is on.
 MAX_OUTPUT_TOKENS = 65_536
 REFUSAL = "The course material does not contain the answer to this question."
+USED_EXCERPTS_LINE = re.compile(r"^[ \t]*Used excerpts:[ \t]*(?P<numbers>[^\n]*)$", re.IGNORECASE | re.MULTILINE)
 
 SYSTEM_PROMPT = f"""You answer questions about one university course. Version {PROMPT_VERSION}.
 
@@ -54,7 +59,8 @@ Rules:
 1. Answer only from the course excerpts in the user message. Do not use outside knowledge, even if you know the answer.
 2. If the excerpts do not answer the question, reply with exactly this sentence and nothing else: "{REFUSAL}"
 3. Write plain text. Do not add citations, bracketed markers, footnotes, or a list of sources. Do not name the excerpts.
-4. Keep the answer short and direct."""
+4. Keep the answer short and direct.
+5. If you give an answer (not the refusal sentence), end your reply with one more line, in exactly this form: "Used excerpts: 2, 5", listing the numbers (the n attribute) of the excerpts your answer relied on, or "Used excerpts: none" if you relied on none. A program reads this line and removes it before the answer is shown. Do not mention it in the answer."""
 
 
 class AskError(RuntimeError):
@@ -79,7 +85,8 @@ MISSING_INDEX_MESSAGE = (
 
 @dataclass(frozen=True)
 class ImageRef:
-    """A supporting slide image. Ticket #10 fills these in. Ticket #5 always returns none."""
+    """A slide image the answer relied on. ``id`` is the image Chunk's stable ID, which is its
+    served path; ``served_path`` is that path relative to the corpus root. No citation fields."""
 
     id: str
     served_path: str
@@ -109,6 +116,7 @@ class RetrievedChunk:
     text: str
     source_kind: str
     module: str
+    image_path: str = ""  # set on image Chunks only: the slide image's served path
 
 
 def ask(
@@ -163,9 +171,14 @@ def ask(
 
         llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
         report("generating")
-        text = generate(llm, settings, question, chunks, history)
+        text, used = generate(llm, settings, question, chunks, history)
+        images = [] if text == REFUSAL else supporting_images(chunks, used)
         return Answer(
-            text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model, chunks=chunks
+            text=text,
+            images=images,
+            prompt_version=PROMPT_VERSION,
+            model=settings.answer_model,
+            chunks=chunks,
         )
 
 
@@ -246,8 +259,8 @@ def build_messages(
     question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()
 ) -> list[dict[str, str]]:
     excerpts = "\n\n".join(
-        f'<excerpt source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
-        for chunk in chunks
+        f'<excerpt n="{number}" source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
+        for number, chunk in enumerate(chunks, start=1)
     )
     user = f"Course excerpts:\n\n{excerpts}\n\nQuestion: {question}"
     earlier: list[dict[str, str]] = []
@@ -267,7 +280,8 @@ def generate(
     question: str,
     chunks: list[RetrievedChunk],
     history: Sequence[Turn] = (),
-) -> str:
+) -> tuple[str, tuple[int, ...]]:
+    """Return the answer text and the 1-based numbers of the excerpts the model declared used."""
     with logfire.span(
         "generation",
         model=settings.answer_model,
@@ -293,10 +307,34 @@ def generate(
                 "share max_tokens, so the answer was cut off. Ask a narrower question."
             )
         # Only `content` is read. The reasoning in `reasoning_content` never reaches the answer text.
-        text = (choice.message.content or "").strip()
+        text, used = split_declared_excerpts(choice.message.content or "", len(chunks))
         if not text:
             raise AskError("The answer model returned no answer text. Ask the question again.")
-        return text
+        return text, used
+
+
+def split_declared_excerpts(content: str, excerpt_count: int) -> tuple[str, tuple[int, ...]]:
+    """Split the model's content into the answer text and the excerpts it declared used.
+
+    The last ``Used excerpts:`` line gives the numbers; numbers outside 1..excerpt_count are
+    dropped. Every such line is removed from the text. With no line, the text is the whole
+    content and nothing is declared used.
+    """
+    matches = list(USED_EXCERPTS_LINE.finditer(content))
+    if not matches:
+        return content.strip(), ()
+    numbers = (int(number) for number in re.findall(r"\d+", matches[-1].group("numbers")))
+    used = tuple(sorted({number for number in numbers if 1 <= number <= excerpt_count}))
+    return USED_EXCERPTS_LINE.sub("", content).strip(), used
+
+
+def supporting_images(chunks: Sequence[RetrievedChunk], used: Sequence[int]) -> list[ImageRef]:
+    """ImageRefs for the image Chunks among the declared-used excerpts, in excerpt order."""
+    return [
+        ImageRef(id=chunks[number - 1].id, served_path=chunks[number - 1].image_path)
+        for number in used
+        if chunks[number - 1].source_kind == "image" and chunks[number - 1].image_path
+    ]
 
 
 def _record_usage(span: Any, usage: Any, model: str) -> None:
@@ -346,6 +384,7 @@ def _to_chunk(match: Any) -> RetrievedChunk:
         text=match.get("text") or "",
         source_kind=match.get("source_kind") or "",
         module=match.get("module") or "",
+        image_path=match.get("image_path") or "",
     )
 
 
