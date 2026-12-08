@@ -134,6 +134,25 @@ def test_ask_requires_a_question(cli_env):
     assert info.value.code != 0
 
 
+def test_chat_runs_the_multi_turn_loop_with_settings_from_the_environment(cli_env):
+    seen = {}
+
+    def fake_run_chat(settings, **kwargs):
+        seen["settings"] = settings
+
+    cli_env.setattr("ragbot.cli.run_chat", fake_run_chat)
+    main(["chat"])
+    assert seen["settings"].pinecone_api_key == "pc-test"
+    assert seen["settings"].lithosai_api_key == "li-test"
+
+
+def test_chat_missing_key_exits_with_message_naming_the_key(cli_env):
+    cli_env.delenv("LITHOSAI_API_KEY")
+    with pytest.raises(SystemExit) as info:
+        main(["chat"])
+    assert "LITHOSAI_API_KEY" in str(info.value.code)
+
+
 # --- ask filters: --source-kind and --module -------------------------------------------
 
 

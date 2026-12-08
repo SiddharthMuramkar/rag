@@ -15,7 +15,7 @@ Pipeline:
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -88,6 +88,14 @@ class Answer:
 
 
 @dataclass(frozen=True)
+class Turn:
+    """One completed exchange from earlier in a chat. Only the question and answer text are kept."""
+
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True)
 class RetrievedChunk:
     id: str
     text: str
@@ -100,12 +108,19 @@ def ask(
     session_filters: Mapping[str, str | Sequence[str]] | None = None,
     *,
     settings: Settings | None = None,
+    history: Sequence[Turn] = (),
+    on_phase: Callable[[str], None] | None = None,
 ) -> Answer:
-    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError."""
+    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
+
+    ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress.
+    """
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
+    report = on_phase or _no_phase
 
+    report("retrieving")
     with _pinecone_errors(settings):
         client = Pinecone(api_key=settings.pinecone_api_key)
         index = client.index(name=settings.index_name)
@@ -126,8 +141,13 @@ def ask(
 
     chunks = select_for_generation(client, question, candidates, settings.top_n)
     llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
-    text = generate(llm, settings, question, chunks)
+    report("generating")
+    text = generate(llm, settings, question, chunks, history)
     return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
+
+
+def _no_phase(phase: str) -> None:
+    """Default progress callback: report nothing."""
 
 
 def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
@@ -191,20 +211,36 @@ def select_for_generation(
     return [candidates[ranked.index] for ranked in result.data][:top_n]
 
 
-def build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, str]]:
+def build_messages(
+    question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()
+) -> list[dict[str, str]]:
     excerpts = "\n\n".join(
         f'<excerpt source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
         for chunk in chunks
     )
     user = f"Course excerpts:\n\n{excerpts}\n\nQuestion: {question}"
-    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+    earlier: list[dict[str, str]] = []
+    for turn in history:
+        earlier.append({"role": "user", "content": turn.question})
+        earlier.append({"role": "assistant", "content": turn.answer})
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        *earlier,
+        {"role": "user", "content": user},
+    ]
 
 
-def generate(llm: Any, settings: Settings, question: str, chunks: list[RetrievedChunk]) -> str:
+def generate(
+    llm: Any,
+    settings: Settings,
+    question: str,
+    chunks: list[RetrievedChunk],
+    history: Sequence[Turn] = (),
+) -> str:
     try:
         response = llm.chat.completions.create(
             model=settings.answer_model,
-            messages=build_messages(question, chunks),
+            messages=build_messages(question, chunks, history),
             max_tokens=MAX_OUTPUT_TOKENS,
             extra_body={"thinking": {"type": "enabled"}},
         )
@@ -336,6 +372,7 @@ __all__ = [
     "IndexNotReadyError",
     "PROMPT_VERSION",
     "REFUSAL",
+    "Turn",
     "ask",
     "rrf_fuse",
 ]
