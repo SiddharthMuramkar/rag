@@ -91,3 +91,13 @@ def test_logfire_api_key_also_counts_as_a_logfire_credential():
 def test_no_logfire_credential_or_a_blank_one_means_not_present():
     assert Settings.from_env({}).logfire_token_present is False
     assert Settings.from_env({"LOGFIRE_TOKEN": "   "}).logfire_token_present is False
+
+
+def test_candidates_at_the_reranker_document_limit_are_allowed():
+    assert Settings.from_env({"RAGBOT_CANDIDATES": "100"}).candidates == 100
+
+
+def test_candidates_above_the_reranker_document_limit_are_refused_at_config_time():
+    with pytest.raises(ValueError, match="RAGBOT_CANDIDATES") as info:
+        Settings.from_env({"RAGBOT_CANDIDATES": "101"})
+    assert "100" in str(info.value)

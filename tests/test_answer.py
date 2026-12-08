@@ -22,9 +22,11 @@ from pinecone import (
     RateLimitError,
     SparseEmbedQuery,
 )
+from pinecone import ApiError, UnauthorizedError
 from pinecone.models.documents.document import Document
+from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
-from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, ask
+from ragbot.answer import REFUSAL, AskError, IndexNotReadyError, RerankError, Turn, ask
 from ragbot.config import MissingKeyError, Settings
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
@@ -51,6 +53,16 @@ DOCS = {
 
 def settings(**overrides) -> Settings:
     return replace(Settings.from_env(KEYS), **overrides)
+
+
+def generated_ids(count: int) -> list[str]:
+    """Register ``count`` more slide Chunks in DOCS and return their ids, for candidate-depth tests."""
+    ids = []
+    for i in range(count):
+        doc_id = f"02-Statistics-101/slides/Generated{i:02d}.md#0000"
+        DOCS.setdefault(doc_id, ("slide", "02-Statistics-101", f"generated excerpt {i:02d} on sampling"))
+        ids.append(doc_id)
+    return ids
 
 
 def ranked(*ids: str, score_start: float = 0.9) -> list[Document]:
@@ -85,7 +97,9 @@ class World:
     pinecone_keys: list = field(default_factory=list)
     llm_inits: list = field(default_factory=list)
     llm_calls: list = field(default_factory=list)  # parsed JSON request bodies, as sent on the wire
-    llm_error: tuple[int, dict] | None = None  # (HTTP status, JSON error body) to return instead
+    # Either an exception to raise out of the call (e.g. KeyboardInterrupt), or (HTTP status, JSON
+    # error body) to return as an error response.
+    llm_error: BaseException | tuple[int, dict] | None = None
     llm_content: str | None = "A grounded answer from the excerpts."
     llm_reasoning: str | None = "private chain of thought"
     llm_finish: str = "stop"
@@ -97,6 +111,49 @@ class World:
             "completion_tokens_details": {"reasoning_tokens": 300},
         }
     )
+    rerank_calls: list = field(default_factory=list)
+    rerank_order: list | None = None  # texts, best first; unlisted texts keep input order, after listed ones
+    rerank_error: Exception | None = None
+
+
+class FakeInference:
+    """Stands in for ``pc.inference``. Mirrors the SDK's rerank contract: returns RankedDocument
+    entries whose ``index`` points into ``documents``, best first, cut to ``top_n``."""
+
+    def __init__(self, world: World):
+        self._world = world
+
+    def rerank(
+        self,
+        model,
+        query,
+        documents,
+        rank_fields=("text",),
+        return_documents=True,
+        top_n=None,
+        parameters=None,
+    ):
+        documents = list(documents)
+        self._world.rerank_calls.append(
+            SimpleNamespace(
+                model=model,
+                query=query,
+                documents=documents,
+                rank_fields=list(rank_fields),
+                top_n=top_n,
+                parameters=parameters,
+                return_documents=return_documents,
+            )
+        )
+        if self._world.rerank_error is not None:
+            raise self._world.rerank_error
+        texts = [document["text"] for document in documents]
+        preferred = self._world.rerank_order or []
+        position = {text: preferred.index(text) for text in preferred}
+        order = sorted(range(len(texts)), key=lambda i: (position.get(texts[i], len(preferred)), i))
+        kept = order if top_n is None else order[:top_n]
+        data = [RankedDocument(index=i, score=1.0 - 0.01 * rank) for rank, i in enumerate(kept)]
+        return RerankResult(model=model, data=data, usage=RerankUsage(rerank_units=len(documents)))
 
 
 class FakeDocuments:
@@ -122,6 +179,7 @@ class FakeIndex:
 class FakePinecone:
     def __init__(self, world: World):
         self._world = world
+        self.inference = FakeInference(world)
 
     def index(self, name="", **_):
         if self._world.index_error is not None:
@@ -135,6 +193,8 @@ def lithosai_transport(world: World) -> httpx.MockTransport:
     def reply(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         world.llm_calls.append(body)
+        if isinstance(world.llm_error, BaseException):
+            raise world.llm_error
         if world.llm_error is not None:
             status, error_body = world.llm_error
             return httpx.Response(status, json=error_body)
@@ -276,7 +336,24 @@ def test_hybrid_search_runs_dense_and_sparse_with_same_filter_and_depth(world):
         assert "source_kind" in search.include_fields
 
 
-def test_fused_candidates_reach_generation_in_reciprocal_rank_order(world):
+def test_fifty_fused_candidates_are_reranked_to_the_top_eight_by_default(world):
+    generated = generated_ids(50)
+    world.dense = ranked(*generated)
+    world.sparse = ranked(*reversed(generated))
+
+    ask("What is survivor bias?", settings=settings())
+
+    assert len(world.rerank_calls) == 1
+    call = world.rerank_calls[0]
+    assert call.model == "bge-reranker-v2-m3"
+    assert call.rank_fields == ["text"]
+    assert call.parameters == {"truncate": "END"}
+    assert call.top_n == 8
+    assert len(call.documents) == 50
+    assert len(excerpt_texts(world)) == 8
+
+
+def test_fused_candidates_reach_the_reranker_in_reciprocal_rank_order(world):
     # dense ranks: SLIDE, TRANSCRIPT, OTHER_SLIDE. sparse ranks: TRANSCRIPT, OTHER_TRANSCRIPT, SLIDE.
     # RRF (k=60) scores: TRANSCRIPT 1/62+1/61 > SLIDE 1/61+1/63 > OTHER_TRANSCRIPT 1/62 > OTHER_SLIDE 1/63.
     world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
@@ -284,7 +361,18 @@ def test_fused_candidates_reach_generation_in_reciprocal_rank_order(world):
 
     ask("What is survivor bias?", settings=settings(candidates=50, top_n=4))
 
-    assert excerpt_texts(world) == [TRANSCRIPT_TEXT, SLIDE_TEXT, OTHER_TRANSCRIPT_TEXT, OTHER_SLIDE_TEXT]
+    sent = [document["text"] for document in world.rerank_calls[0].documents]
+    assert sent == [TRANSCRIPT_TEXT, SLIDE_TEXT, OTHER_TRANSCRIPT_TEXT, OTHER_SLIDE_TEXT]
+
+
+def test_generation_follows_the_reranker_order_not_the_fused_order(world):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID)
+    world.rerank_order = [OTHER_SLIDE_TEXT, OTHER_TRANSCRIPT_TEXT, SLIDE_TEXT, TRANSCRIPT_TEXT]
+
+    ask("What is survivor bias?", settings=settings(top_n=3))
+
+    assert excerpt_texts(world) == [OTHER_SLIDE_TEXT, OTHER_TRANSCRIPT_TEXT, SLIDE_TEXT]
 
 
 def test_candidates_and_top_n_control_how_many_reach_generation(world):
@@ -294,7 +382,32 @@ def test_candidates_and_top_n_control_how_many_reach_generation(world):
     ask("What is survivor bias?", settings=settings(candidates=3, top_n=2))
 
     assert all(search.top_k == 3 for search in world.searches)
+    assert len(world.rerank_calls[0].documents) == 3
+    assert world.rerank_calls[0].top_n == 2
     assert len(excerpt_texts(world)) == 2
+
+
+def test_candidate_and_top_n_depth_change_without_code_change(world):
+    generated = generated_ids(20)
+    world.dense = ranked(*generated)
+    world.sparse = ranked(*reversed(generated))
+
+    ask("What is survivor bias?", settings=settings(candidates=20, top_n=5))
+
+    assert len(world.rerank_calls[0].documents) == 20
+    assert world.rerank_calls[0].top_n == 5
+    assert len(excerpt_texts(world)) == 5
+
+
+def test_top_n_is_capped_at_the_number_of_candidates_found(world):
+    world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID)
+    world.sparse = ranked(TRANSCRIPT_ID, SLIDE_ID)
+
+    answer = ask("What is survivor bias?", settings=settings(top_n=8))
+
+    assert world.rerank_calls[0].top_n == 2
+    assert len(excerpt_texts(world)) == 2
+    assert answer.text
 
 
 def test_slide_and_transcript_chunks_both_reach_the_prompt_with_kind_and_module(world):
@@ -327,6 +440,7 @@ def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
 
     assert answer.text == REFUSAL
     assert world.llm_calls == []
+    assert world.rerank_calls == []
 
 
 # --- errors: owner-facing messages, no retries of quota errors -------------------------
@@ -378,6 +492,28 @@ def test_lithosai_rate_limit_and_quota_errors_name_the_cause(world, status, body
     assert len(world.llm_calls) == 1
 
 
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (RateLimitError("too many requests", 429), "rerank rate limit or monthly quota"),
+        (ForbiddenError("not authorized", 403, body={"error": {"code": "FORBIDDEN"}}), "refused the rerank model"),
+        (NotFoundError("no such model", 404), "does not serve the rerank model"),
+        (UnauthorizedError("bad key", 401), "PINECONE_API_KEY"),
+        (ApiError("server error", 500), r"rerank failed \(500\)"),
+    ],
+)
+def test_reranker_failure_is_a_clear_error_and_nothing_is_generated(world, error, expected):
+    slide_and_transcript_index(world)
+    world.rerank_error = error
+
+    with pytest.raises(AskError, match=expected) as info:
+        ask("What is survivor bias?", settings=settings())
+
+    assert type(info.value).__name__ == "RerankError"
+    assert "ragbot ingest" not in str(info.value)
+    assert world.llm_calls == []
+
+
 def test_pinecone_rate_limit_names_the_cause(world):
     world.search_error = RateLimitError("too many requests", 429)
 
@@ -402,7 +538,78 @@ def test_length_finish_reason_is_a_clear_error_not_a_partial_answer(world):
         ask("What is survivor bias?", settings=settings())
 
 
+def test_prior_turns_are_sent_as_plain_question_and_answer_before_the_grounded_question(world):
+    slide_and_transcript_index(world)
+    history = [Turn(question="What is survivor bias?", answer="Survivor bias is a sampling error.")]
+
+    ask("Give me an example of it.", settings=settings(), history=history)
+
+    messages = world.llm_calls[0]["messages"]
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
+    assert messages[1]["content"] == "What is survivor bias?"
+    assert messages[2]["content"] == "Survivor bias is a sampling error."
+    grounded = messages[3]["content"]
+    assert grounded.startswith("Course excerpts:")
+    assert grounded.endswith("Question: Give me an example of it.")
+
+
+def test_ask_reports_retrieving_then_generating_in_order(world):
+    slide_and_transcript_index(world)
+    phases: list[str] = []
+
+    ask("What is survivor bias?", settings=settings(), on_phase=phases.append)
+
+    assert phases == ["retrieving", "generating"]
+
+
+# --- filters: a module list becomes $in, source kind and module combine with $and -------
+
+SLIDE_STATS_RAW = "02-Statistics-101"
+TRANSCRIPT_STATS_RAW = "03_statistics"
+
+
+def test_module_filter_given_as_raw_names_becomes_an_in_clause(world):
+    slide_and_transcript_index(world)
+
+    ask(
+        "What is survivor bias?",
+        session_filters={"module": (SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW)},
+        settings=settings(),
+    )
+
+    assert len(world.searches) == 2
+    for search in world.searches:
+        assert search.filter == {"module": {"$in": [SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW]}}
+
+
+def test_source_kind_and_module_filters_combine_with_and(world):
+    slide_and_transcript_index(world)
+
+    ask(
+        "What is survivor bias?",
+        session_filters={"source_kind": "slide", "module": (SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW)},
+        settings=settings(),
+    )
+
+    for search in world.searches:
+        assert search.filter == {
+            "$and": [
+                {"source_kind": {"$eq": "slide"}},
+                {"module": {"$in": [SLIDE_STATS_RAW, TRANSCRIPT_STATS_RAW]}},
+            ]
+        }
+
+
+def test_source_kind_filter_alone_is_an_exact_match(world):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", session_filters={"source_kind": "transcript"}, settings=settings())
+
+    assert all(search.filter == {"source_kind": {"$eq": "transcript"}} for search in world.searches)
+
+
 # --- tracing: one trace per ask, with retrieval, rerank and generation spans ------------
+
 
 def spans_named(capfire, name: str) -> list[dict]:
     spans = capfire.exporter.exported_spans_as_dict(parse_json_attributes=True)  # lists come back as lists
@@ -444,15 +651,28 @@ def test_retrieval_span_lists_dense_sparse_and_fused_chunk_ids(world, capfire):
     assert list(retrieval["attributes"]["fused_ids"]) == [TRANSCRIPT_ID, SLIDE_ID, OTHER_SLIDE_ID]
 
 
-def test_rerank_span_shows_which_chunk_ids_reached_generation(world, capfire):
+def test_rerank_span_shows_fused_ids_in_and_the_reranked_ids_that_reached_generation(world, capfire):
     world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
     world.sparse = ranked(TRANSCRIPT_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID)
+    world.rerank_order = [OTHER_SLIDE_TEXT, TRANSCRIPT_TEXT]  # the reranker promotes OTHER_SLIDE
 
     ask("What is survivor bias?", settings=settings(candidates=50, top_n=2))
 
     [rerank] = spans_named(capfire, "rerank")
     assert list(rerank["attributes"]["input_ids"]) == [TRANSCRIPT_ID, SLIDE_ID, OTHER_TRANSCRIPT_ID, OTHER_SLIDE_ID]
-    assert list(rerank["attributes"]["reranked_ids"]) == [TRANSCRIPT_ID, SLIDE_ID]
+    assert list(rerank["attributes"]["reranked_ids"]) == [OTHER_SLIDE_ID, TRANSCRIPT_ID]
+
+
+def test_a_reranker_failure_marks_the_rerank_span_as_an_error(world, capfire):
+    slide_and_transcript_index(world)
+    world.rerank_error = NotFoundError("no such model", 404)
+
+    with pytest.raises(RerankError):
+        ask("What is survivor bias?", settings=settings())
+
+    [rerank] = spans_named(capfire, "rerank")
+    assert rerank["attributes"]["logfire.level_num"] >= 17  # error level
+    assert spans_named(capfire, "generation") == []
 
 
 def test_generation_span_has_model_token_usage_and_cost(world, capfire):
@@ -486,12 +706,12 @@ def test_the_lithosai_request_is_traced_inside_the_generation_span(world, capfir
     ask("What is survivor bias?", settings=settings())
 
     [generation] = spans_named(capfire, "generation")
-    children = [span for span in capfire.exporter.exported_spans_as_dict() if span["parent"]
-                and span["parent"]["span_id"] == generation["context"]["span_id"]]
+    exported = capfire.exporter.exported_spans_as_dict()
+    children = [span for span in exported if span["parent"] and span["parent"]["span_id"] == generation["context"]["span_id"]]
     assert children, "logfire.instrument_openai should add the HTTP call span under generation"
 
 
-def test_a_failed_lithosai_call_marks_the_generation_span_as_an_error(world, capfire):
+def test_a_failed_lithosai_call_marks_the_generation_and_ask_spans_as_errors(world, capfire):
     slide_and_transcript_index(world)
     world.llm_error = (402, {"error": {"code": "insufficient_quota"}})
 
@@ -499,6 +719,6 @@ def test_a_failed_lithosai_call_marks_the_generation_span_as_an_error(world, cap
         ask("What is survivor bias?", settings=settings())
 
     [generation] = spans_named(capfire, "generation")
-    assert generation["attributes"]["logfire.level_num"] >= 17  # error level
+    assert generation["attributes"]["logfire.level_num"] >= 17
     [ask_span] = spans_named(capfire, "ask")
     assert ask_span["attributes"]["logfire.level_num"] >= 17

@@ -6,8 +6,8 @@ Pipeline:
   1. Hybrid retrieval: a dense search and a sparse search over the Namespace with the
      same metadata filter, each returning CANDIDATES results.
   2. Reciprocal Rank Fusion (k=60) over the two lists, keeping CANDIDATES fused results.
-  3. Rerank seam: ``select_for_generation``. Ticket #6 inserts the hosted reranker here.
-     Until then it keeps the fused order and takes the top TOP_N.
+  3. Rerank seam: ``select_for_generation``. The hosted reranker (bge-reranker-v2-m3) orders
+     the fused CANDIDATES by relevance to the question; the top TOP_N reach generation.
   4. Generation: the versioned grounded prompt, thinking on. The answer is read from
      ``content`` only, so reasoning can never reach ``Answer.text``.
 
@@ -19,7 +19,7 @@ estimated cost), with the LithosAI HTTP call under ``generation``.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -32,12 +32,13 @@ from pinecone import (
     ForbiddenError,
     NotFoundError,
     Pinecone,
+    PineconeError,
     RateLimitError,
     SparseEmbedQuery,
     UnauthorizedError,
 )
 
-from ragbot.config import LITHOSAI_BASE_URL, Settings, require_keys
+from ragbot.config import LITHOSAI_BASE_URL, RERANK_MODEL, Settings, require_keys
 from ragbot.observability import estimate_cost_usd, instrument_llm
 
 PROMPT_VERSION = "v1"
@@ -62,6 +63,10 @@ class AskError(RuntimeError):
 
 class IndexNotReadyError(AskError):
     """The index or namespace is missing or holds no Chunks."""
+
+
+class RerankError(AskError):
+    """The hosted reranker failed. No answer was generated; the message says why."""
 
 
 EMPTY_INDEX_MESSAGE = (
@@ -89,6 +94,14 @@ class Answer:
 
 
 @dataclass(frozen=True)
+class Turn:
+    """One completed exchange from earlier in a chat. Only the question and answer text are kept."""
+
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True)
 class RetrievedChunk:
     id: str
     text: str
@@ -98,14 +111,20 @@ class RetrievedChunk:
 
 def ask(
     question: str,
-    session_filters: Mapping[str, str] | None = None,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
     *,
     settings: Settings | None = None,
+    history: Sequence[Turn] = (),
+    on_phase: Callable[[str], None] | None = None,
 ) -> Answer:
-    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError."""
+    """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
+
+    ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress.
+    """
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
+    report = on_phase or _no_phase
 
     with logfire.span(
         "ask",
@@ -113,7 +132,9 @@ def ask(
         model=settings.answer_model,
         prompt_version=PROMPT_VERSION,
         filters=dict(session_filters or {}),
+        turns=len(history),
     ):
+        report("retrieving")
         with _pinecone_errors(settings):
             client = Pinecone(api_key=settings.pinecone_api_key)
             index = client.index(name=settings.index_name)
@@ -121,7 +142,7 @@ def ask(
                 index,
                 namespace=settings.namespace,
                 question=question,
-                metadata_filter=_metadata_filter(session_filters),
+                metadata_filter=metadata_filter(session_filters),
                 fetch_k=settings.candidates,
             )
 
@@ -135,12 +156,17 @@ def ask(
         with logfire.span(
             "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
         ) as rerank_span:
-            chunks = select_for_generation(question, candidates, settings.top_n)
+            chunks = select_for_generation(client, question, candidates, settings.top_n)
             rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
 
         llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
-        text = generate(llm, settings, question, chunks)
+        report("generating")
+        text = generate(llm, settings, question, chunks, history)
         return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
+
+
+def _no_phase(phase: str) -> None:
+    """Default progress callback: report nothing."""
 
 
 def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
@@ -191,28 +217,64 @@ def hybrid_candidates(
     return [_to_chunk(by_id[doc_id]) for doc_id in fused]
 
 
-def select_for_generation(question: str, candidates: list[RetrievedChunk], top_n: int) -> list[RetrievedChunk]:
-    """Rerank seam. Ticket #6 replaces this body with the hosted reranker."""
-    return candidates[:top_n]
+def select_for_generation(
+    client: Any, question: str, candidates: list[RetrievedChunk], top_n: int
+) -> list[RetrievedChunk]:
+    """Rerank seam: the hosted reranker orders ``candidates``; the best ``top_n`` are returned.
+
+    ``top_n`` is capped at the candidate count so the request never asks for more results than
+    it sent documents.
+    """
+    with _rerank_errors():
+        result = client.inference.rerank(
+            model=RERANK_MODEL,
+            query=question,
+            documents=[{"text": chunk.text} for chunk in candidates],
+            rank_fields=["text"],
+            top_n=min(top_n, len(candidates)),
+            return_documents=False,
+            parameters={"truncate": "END"},
+        )
+    return [candidates[ranked.index] for ranked in result.data][:top_n]
 
 
-def build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, str]]:
+def build_messages(
+    question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()
+) -> list[dict[str, str]]:
     excerpts = "\n\n".join(
         f'<excerpt source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
         for chunk in chunks
     )
     user = f"Course excerpts:\n\n{excerpts}\n\nQuestion: {question}"
-    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+    earlier: list[dict[str, str]] = []
+    for turn in history:
+        earlier.append({"role": "user", "content": turn.question})
+        earlier.append({"role": "assistant", "content": turn.answer})
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        *earlier,
+        {"role": "user", "content": user},
+    ]
 
 
-def generate(llm: Any, settings: Settings, question: str, chunks: list[RetrievedChunk]) -> str:
+def generate(
+    llm: Any,
+    settings: Settings,
+    question: str,
+    chunks: list[RetrievedChunk],
+    history: Sequence[Turn] = (),
+) -> str:
     with logfire.span(
-        "generation", model=settings.answer_model, prompt_version=PROMPT_VERSION, excerpts=len(chunks)
+        "generation",
+        model=settings.answer_model,
+        prompt_version=PROMPT_VERSION,
+        excerpts=len(chunks),
+        turns=len(history),
     ) as span:
         try:
             response = llm.chat.completions.create(
                 model=settings.answer_model,
-                messages=build_messages(question, chunks),
+                messages=build_messages(question, chunks, history),
                 max_tokens=MAX_OUTPUT_TOKENS,
                 extra_body={"thinking": {"type": "enabled"}},
             )
@@ -256,11 +318,22 @@ def _record_usage(span: Any, usage: Any, model: str) -> None:
     span.set_attributes(attributes)
 
 
-def _metadata_filter(session_filters: Mapping[str, str] | None) -> dict[str, Any] | None:
+def metadata_filter(session_filters: Mapping[str, str | Sequence[str]] | None) -> dict[str, Any] | None:
+    """Render session filters as a Pinecone metadata filter.
+
+    A string is an exact match (``$eq``). A sequence of strings matches any of its
+    values (``$in``). Several filters are combined with ``$and``.
+    """
     if not session_filters:
         return None
-    clauses = [{name: {"$eq": value}} for name, value in session_filters.items()]
+    clauses = [_clause(name, value) for name, value in session_filters.items()]
     return clauses[0] if len(clauses) == 1 else {"$and": clauses}
+
+
+def _clause(name: str, value: str | Sequence[str]) -> dict[str, Any]:
+    if isinstance(value, str):
+        return {name: {"$eq": value}}
+    return {name: {"$in": list(value)}}
 
 
 def _to_chunk(match: Any) -> RetrievedChunk:
@@ -291,6 +364,36 @@ def _pinecone_errors(settings: Settings):
         ) from err
     except UnauthorizedError as err:
         raise AskError("Pinecone rejected PINECONE_API_KEY (401). Check the key.") from err
+
+
+@contextmanager
+def _rerank_errors():
+    """Map reranker failures to RerankError. Kept apart from _pinecone_errors: there, a 404 means
+    the index is missing; here it means the model name is not served."""
+    try:
+        yield
+    except RateLimitError as err:
+        raise RerankError(
+            f"Pinecone rerank rate limit or monthly quota hit (model {RERANK_MODEL!r}). Nothing was "
+            "answered. Retry later, or check the Pinecone console usage."
+        ) from err
+    except ForbiddenError as err:
+        raise RerankError(
+            f"Pinecone refused the rerank model {RERANK_MODEL!r} (403). The project may not be authorized "
+            "for it, or the model may be deprecated. Check the Pinecone console."
+        ) from err
+    except NotFoundError as err:
+        raise RerankError(
+            f"Pinecone does not serve the rerank model {RERANK_MODEL!r} (404). Check the model name."
+        ) from err
+    except UnauthorizedError as err:
+        raise RerankError("Pinecone rejected PINECONE_API_KEY on the rerank call (401). Check the key.") from err
+    except PineconeError as err:
+        status = getattr(err, "status_code", None)
+        raise RerankError(
+            f"Pinecone rerank failed ({status if status is not None else 'no status'}): {err}. "
+            "Nothing was answered. Retry later."
+        ) from err
 
 
 def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
@@ -327,6 +430,7 @@ __all__ = [
     "IndexNotReadyError",
     "PROMPT_VERSION",
     "REFUSAL",
+    "Turn",
     "ask",
     "rrf_fuse",
 ]
