@@ -75,7 +75,7 @@ from pinecone import (
 )
 
 from ragbot.config import IMAGE_CACHE_PATH, Settings, require_keys
-from ragbot.images import DescriptionCache, SlideImage, discover_slide_images
+from ragbot.images import DescriptionCache, DescriptionError, SlideImage, discover_slide_images
 
 ImageDescriber = Callable[[bytes], str]
 
@@ -141,6 +141,11 @@ class IngestReport:
     failed: int = 0
     failed_ids: list[str] = field(default_factory=list)
     first_failure_reason: str | None = None
+    images: int = 0  # in-scope slide images
+    images_from_cache: int = 0
+    images_described: int = 0
+    description_failed_ids: list[str] = field(default_factory=list)
+    first_description_failure: str | None = None
 
     @property
     def over_budget(self) -> bool:
@@ -238,11 +243,14 @@ def plan_writes(
     chunks: Sequence[Chunk],
     stored_hashes: Mapping[str, str | None],
     stored_ids: Collection[str],
+    keep_ids: Collection[str] = (),
 ) -> Plan:
     """Classify each Chunk against the index. Pure: no network.
 
     ``stored_hashes`` maps the stored IDs among the corpus's IDs to their stored
-    ``content_hash``. ``stored_ids`` is every ID in the namespace.
+    ``content_hash``. ``stored_ids`` is every ID in the namespace. ``keep_ids`` are
+    IDs that are not in ``chunks`` on purpose (an image whose description failed
+    this run); they keep their stored state and are never deleted as stale.
     """
     added: list[Chunk] = []
     updated: list[Chunk] = []
@@ -255,7 +263,8 @@ def plan_writes(
         else:
             unchanged.append(chunk)
     current = {chunk.id for chunk in chunks}
-    stale = sorted(doc_id for doc_id in stored_ids if doc_id not in current)
+    kept = set(keep_ids)
+    stale = sorted(doc_id for doc_id in stored_ids if doc_id not in current and doc_id not in kept)
     return Plan(added=added, updated=updated, unchanged=unchanged, stale_ids=stale)
 
 
@@ -313,7 +322,7 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     else:
         stored_hashes = _read_stored_hashes(index, settings.namespace, [chunk.id for chunk in all_chunks], options)
         stored_ids = _read_stored_ids(index, settings.namespace, options)
-    plan = plan_writes(all_chunks, stored_hashes, stored_ids)
+    plan = plan_writes(all_chunks, stored_hashes, stored_ids, keep_ids=images.failed_ids)
 
     report = IngestReport(
         dry_run=False,
@@ -322,6 +331,11 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         estimated_embed_tokens=estimate_embed_tokens(plan.pending),
         monthly_embed_token_budget=settings.monthly_embed_token_budget,
         unchanged=len(plan.unchanged),
+        images=images.images,
+        images_from_cache=images.from_cache,
+        images_described=images.described,
+        description_failed_ids=images.failed_ids,
+        first_description_failure=images.first_failure,
     )
     if report.over_budget and not options.confirm_quota:
         raise QuotaRefusedError(
@@ -351,14 +365,22 @@ def _check_unique_ids(chunks: Sequence[Chunk]) -> None:
 @dataclass
 class ImageStep:
     chunks: list[Chunk] = field(default_factory=list)
+    images: int = 0
     from_cache: int = 0
     described: int = 0
+    failed_ids: list[str] = field(default_factory=list)
+    first_failure: str | None = None
 
 
 def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> ImageStep:
-    """Image Chunks for every in-scope slide image. Cache hits make no vision call."""
+    """Image Chunks for every in-scope slide image. Cache hits make no vision call.
+
+    A failed description is recorded by image ID and left out of the chunks; the run
+    continues. Only the successful descriptions are cached, so the next run retries.
+    """
     step = ImageStep()
     images = discover_slide_images(corpus_root)
+    step.images = len(images)
     if not images:
         return step
     cache = DescriptionCache(options.image_cache_path)
@@ -366,7 +388,13 @@ def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> ImageSt
     for image in images:
         description = cache.get(image.sha256)
         if description is None:
-            description = describe(image.path.read_bytes())
+            try:
+                description = describe(image.path.read_bytes())
+            except DescriptionError as err:
+                step.failed_ids.append(image.served_path)
+                if step.first_failure is None:
+                    step.first_failure = f"{image.served_path}: {err}"
+                continue
             cache.put(image.sha256, description)
             step.described += 1
         else:

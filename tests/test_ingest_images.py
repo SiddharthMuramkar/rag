@@ -7,6 +7,7 @@ faked by injecting a describer: a plain function from PNG bytes to description t
 import pytest
 
 from ragbot.config import Settings
+from ragbot.images import DescriptionError
 from ragbot.ingest import IngestOptions, ingest
 from tests.conftest import NO_SLEEP, add_slide_images, slide_record
 
@@ -70,6 +71,65 @@ def test_unchanged_image_on_rerun_makes_no_vision_call(make_corpus, fake_pinecon
 
     assert len(calls) == 1, "the second run must hit the description cache"
     assert (report.added, report.updated, report.unchanged) == (0, 0, 2)
+
+
+def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_slide_images(
+        root,
+        doc_id=DOC_ID,
+        module="01-Accounting-101",
+        doc_type="test",
+        image_dir=IMAGE_DIR,
+        pngs={"session2Atest.pdf-0003-01.png": b"good", "session2Atest.pdf-0004-01.png": b"bad"},
+    )
+
+    def describe(png: bytes) -> str:
+        if png == b"bad":
+            raise DescriptionError("model returned nothing usable")
+        return "A bar chart."
+
+    report = ingest(root, options(tmp_path, describe))
+
+    assert report.description_failed_ids == [f"{IMAGE_DIR}/session2Atest.pdf-0004-01.png"]
+    assert "model returned nothing usable" in report.first_description_failure
+    assert (report.added, report.failed) == (2, 0), "the text chunk and the good image are still written"
+    assert set(clients[0].stored_ids()) == {slide_record(1)["id"], f"{IMAGE_DIR}/session2Atest.pdf-0003-01.png"}
+
+
+def test_failed_description_is_retried_and_written_on_the_next_run(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+
+    def broken(png: bytes) -> str:
+        raise DescriptionError("timeout")
+
+    first = ingest(root, options(tmp_path, broken))
+    second = ingest(root, options(tmp_path, lambda png: "A bar chart."))
+
+    assert first.description_failed_ids == [SERVED]
+    assert (second.added, second.description_failed_ids) == (1, [])
+    assert clients[0].store["course"][SERVED]["text"] == "A bar chart."
+
+
+def test_failed_description_of_a_changed_image_keeps_its_old_index_state(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root, data=b"version A")
+    ingest(root, options(tmp_path, lambda png: "old description"))
+
+    (root / SERVED).write_bytes(b"version B")  # changed, but its description fails
+    report = ingest(root, options(tmp_path, broken_describer))
+
+    assert report.description_failed_ids == [SERVED]
+    assert report.deleted == 0, "a failed item keeps its old state; it is not deleted as stale"
+    assert clients[0].store["course"][SERVED]["text"] == "old description"
+
+
+def broken_describer(png: bytes) -> str:
+    raise DescriptionError("timeout")
 
 
 def test_same_image_listed_by_two_manifest_rows_is_rejected_before_any_index_write(

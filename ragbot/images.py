@@ -28,6 +28,14 @@ PAGE_PATTERNS = (
 PROMPT_VERSION = "1"  # bump when the description prompt changes, so cached text is not reused
 
 
+class DescriptionError(RuntimeError):
+    """One image could not be described. Per image: the run records it and continues."""
+
+
+class VisionAccessError(RuntimeError):
+    """LithosAI refused the key, the model, or the account (401, 402, 403, 404). Run level: stop."""
+
+
 @dataclass(frozen=True)
 class SlideImage:
     doc_id: str  # the slide document this image belongs to (the Source)
