@@ -5,9 +5,12 @@
 # python
 __pycache__/
 *.pyc
+.venv/
+.pytest_cache/
 
 # editor
 .vscode/
 
 # source slides: separate repo (SiddharthMuramkar/Damodaran-Slides), 1.6 GB, not part of this repo
-assets/
+# no trailing slash so the local assets symlink in git worktrees is ignored too
+assets
