@@ -23,7 +23,7 @@ from pinecone import (
     RateLimitError,
     SparseEmbedQuery,
 )
-from pinecone import ApiError, UnauthorizedError
+from pinecone import ApiError, PineconeConnectionError, PineconeTimeoutError, ServiceError, UnauthorizedError
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
@@ -121,6 +121,7 @@ class World:
             "completion_tokens_details": {"reasoning_tokens": 300},
         }
     )
+    namespace_vectors: int = 0  # vectors in the namespace, as describe_index_stats reports them (0 = empty index)
     rerank_calls: list = field(default_factory=list)
     rerank_order: list | None = None  # texts, best first; unlisted texts keep input order, after listed ones
     rerank_error: Exception | None = None
@@ -183,7 +184,12 @@ class FakeDocuments:
 
 class FakeIndex:
     def __init__(self, world: World):
+        self._world = world
         self.documents = FakeDocuments(world)
+
+    def describe_index_stats(self, **_):
+        count = self._world.namespace_vectors
+        return SimpleNamespace(namespaces={"course": SimpleNamespace(vector_count=count)} if count else {})
 
 
 class FakePinecone:
@@ -247,7 +253,7 @@ def world(monkeypatch) -> World:
         )
 
     monkeypatch.setattr("ragbot.answer.Pinecone", make_pinecone)
-    monkeypatch.setattr("ragbot.answer.OpenAI", make_openai)
+    monkeypatch.setattr("ragbot.llm.OpenAI", make_openai)
     return state
 
 
@@ -399,6 +405,7 @@ def test_answer_carries_the_reranked_chunks_that_reached_generation_in_rerank_or
 def test_refusal_without_a_model_call_carries_no_chunks(world):
     world.dense = []
     world.sparse = []
+    world.namespace_vectors = 1200
 
     answer = ask("What is the capital of France?", session_filters={"module": "no-such-module"}, settings=settings())
 
@@ -484,6 +491,7 @@ def test_system_prompt_is_sent_as_the_system_message(world):
 def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
     world.dense = []
     world.sparse = []
+    world.namespace_vectors = 1200  # the index has Chunks; this filter just matches none
 
     answer = ask("What is survivor bias?", session_filters={"module": "no-such-module"}, settings=settings())
 
@@ -513,6 +521,16 @@ def test_empty_index_says_run_ingest(world):
 
     with pytest.raises(IndexNotReadyError, match="ragbot ingest"):
         ask("What is survivor bias?", settings=settings())
+    assert world.llm_calls == []
+
+
+def test_empty_index_with_a_session_filter_says_run_ingest_not_refusal(world):
+    world.dense = []
+    world.sparse = []
+    world.namespace_vectors = 0
+
+    with pytest.raises(IndexNotReadyError, match="ragbot ingest"):
+        ask("What is survivor bias?", session_filters={"module": "statistics"}, settings=settings())
     assert world.llm_calls == []
 
 
@@ -577,6 +595,31 @@ def test_pinecone_forbidden_names_the_cause(world):
         ask("What is survivor bias?", settings=settings())
 
 
+@pytest.mark.parametrize(
+    "error",
+    [PineconeConnectionError("connection reset"), PineconeTimeoutError("timed out"), ServiceError("internal error", 503)],
+)
+def test_pinecone_connection_timeout_or_server_error_in_retrieval_is_an_ask_error(world, error):
+    world.search_error = error
+
+    with pytest.raises(AskError, match="Pinecone is unavailable") as info:
+        ask("What is survivor bias?", settings=settings())
+
+    assert type(info.value) is not AskError, "a named subclass, so callers can tell it apart"
+    assert world.llm_calls == []
+
+
+@pytest.mark.parametrize("error", [httpx.ConnectError("connection refused"), httpx.ReadTimeout("read timed out")])
+def test_lithosai_connection_failure_or_timeout_is_an_ask_error_not_a_traceback(world, error):
+    slide_and_transcript_index(world)
+    world.llm_error = error
+
+    with pytest.raises(AskError, match="LithosAI could not be reached") as info:
+        ask("What is survivor bias?", settings=settings())
+
+    assert type(info.value) is not AskError, "a named subclass, so callers can tell it apart"
+
+
 def test_length_finish_reason_is_a_clear_error_not_a_partial_answer(world):
     slide_and_transcript_index(world)
     world.llm_finish = "length"
@@ -600,6 +643,26 @@ def test_prior_turns_are_sent_as_plain_question_and_answer_before_the_grounded_q
     grounded = messages[3]["content"]
     assert grounded.startswith("Course excerpts:")
     assert grounded.endswith("Question: Give me an example of it.")
+
+
+def test_follow_up_retrieval_query_carries_the_previous_question_so_pronouns_resolve(world):
+    slide_and_transcript_index(world)
+    history = [Turn(question="What is survivor bias?", answer="Survivor bias is a sampling error.")]
+
+    ask("Give me an example of it.", settings=settings(), history=history)
+
+    queries = [search.clause.query for search in world.searches]
+    assert queries == ["What is survivor bias?\nGive me an example of it."] * 2, "dense and sparse both"
+    assert world.rerank_calls[0].query == "What is survivor bias?\nGive me an example of it."
+
+
+def test_first_question_is_its_own_retrieval_query(world):
+    slide_and_transcript_index(world)
+
+    ask("What is survivor bias?", settings=settings())
+
+    assert [search.clause.query for search in world.searches] == ["What is survivor bias?"] * 2
+    assert world.rerank_calls[0].query == "What is survivor bias?"
 
 
 def test_ask_reports_retrieving_then_generating_in_order(world):

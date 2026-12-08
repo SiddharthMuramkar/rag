@@ -37,7 +37,7 @@ SUMMARY_FIELDS = {
 }
 ITEM_FIELDS = {
     "id",
-    "kind",
+    "source_kind",
     "question",
     "out_of_corpus",
     "expected_chunk_ids",
@@ -67,7 +67,7 @@ def item(item_id: str, expected=(), out=False, question=None) -> GoldenItem:
         question=question or f"question {item_id}?",
         expected_chunk_ids=list(expected),
         out_of_corpus=out,
-        kind="slide",
+        source_kind="slide",
         notes="",
     )
 
@@ -261,6 +261,40 @@ def test_lithosai_error_during_judging_is_recorded_and_the_run_continues():
     assert summary["errors"] == 1
 
 
+def test_the_grounding_judge_call_is_traced_like_every_lithosai_call(capfire, monkeypatch):
+    """With no injected client, the judge is built by the same LithosAI factory as ask(), so its
+    HTTP request is an instrumented span carrying the model."""
+    items = [item("g01", expected=[cid(1)], question="What is survivor bias?")]
+    outcomes = {items[0].question: Answer(text="It is a sampling error.", chunks=[chunk(1)])}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = {
+            "id": "chatcmpl-judge",
+            "object": "chat.completion",
+            "created": 0,
+            "model": DEFAULT_ANSWER_MODEL,
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "yes"}}],
+        }
+        return httpx.Response(200, json=body)
+
+    def make_client(api_key=None, base_url=None, **_):
+        return openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            max_retries=0,
+            http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        )
+
+    monkeypatch.setattr("ragbot.llm.OpenAI", make_client)
+
+    summary = run_eval(items, settings=settings(), ask_fn=ScriptedAsk(outcomes))
+
+    assert summary["items"][0]["grounded"] is True
+    spans = capfire.exporter.exported_spans_as_dict(parse_json_attributes=True)
+    judged = [span for span in spans if span["attributes"].get("gen_ai.request.model") == DEFAULT_ANSWER_MODEL]
+    assert judged, "the judge's LithosAI request should be an instrumented LLM span"
+
+
 def test_failed_ask_is_recorded_and_is_not_counted_as_a_recall_miss():
     items = [item("g01", expected=[cid(1)]), item("g02", expected=[cid(2)])]
     outcomes = {
@@ -312,7 +346,7 @@ def test_load_golden_set_reads_the_item_fields(tmp_path):
     )
 
     assert load_golden_set(path) == [
-        GoldenItem(id="g01", question="Q?", expected_chunk_ids=["a#0000"], out_of_corpus=False, kind="slide", notes="n")
+        GoldenItem(id="g01", question="Q?", expected_chunk_ids=["a#0000"], out_of_corpus=False, source_kind="slide", notes="n")
     ]
 
 

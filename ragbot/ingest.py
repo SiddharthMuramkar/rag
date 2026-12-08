@@ -11,14 +11,15 @@ Decisions recorded here:
 - Metadata is flat. Every prepared field is kept except ``id`` and ``text``.
   The one list field, transcript ``courses`` (284 rows), is stored as a
   comma-joined string. ``None`` values are dropped. ``content_hash`` is the
-  sha256 of ``text`` only, so a metadata-only edit does not update a Chunk.
+  sha256 of ``text``. ``metadata_hash`` is the sha256 of every other metadata
+  field. A Chunk is rewritten when either hash differs.
 - Duplicate text under different IDs is kept. Every Chunk is indexed.
 - Corpus files are only read, never written.
 
 Re-ingest is a diff against the index:
 
-- Added: a Chunk whose ID has no stored record. Updated: the stored
-  ``content_hash`` differs. Unchanged: equal. Stored hashes are read by ID with
+- Added: a Chunk whose ID has no stored chunk. Updated: the stored
+  ``content_hash`` or ``metadata_hash`` differs. Unchanged: both equal. Stored hashes are read by ID with
   ``fetch``, not with metadata filters (filtered queries lag writes by about a
   minute). Only added and updated Chunks are written.
 - Deleted: any stored ID that is not in the current corpus. That covers a
@@ -44,8 +45,8 @@ Slide images (ticket #9):
 
 - Each in-scope slide image is one image Chunk. Its ID is the served path (for
   example ``assets/<module>/<folder>/<stem>_assets/<file>.png``), its text is the
-  Image description, and its ``source`` is the slide document (the manifest
-  ``doc_id``). Scope is the manifest: PNGs in no manifest ``image_dir`` (skipped
+  Image description, and its ``source`` is the slide Source (the manifest's
+  ``doc_id`` field). Scope is the manifest: PNGs in no manifest ``image_dir`` (skipped
   duplicates, excluded legacy slides) are not described or indexed.
 - Descriptions are cached in ``.ragbot-cache/image-descriptions.jsonl`` (git-ignored)
   by the PNG's sha256, the model and the prompt version. A cache hit makes no vision
@@ -98,6 +99,7 @@ from pinecone import (
 )
 
 from ragbot.config import IMAGE_CACHE_PATH, Settings, require_keys
+from ragbot.filters import SourceKind
 from ragbot.images import (
     DescriptionCache,
     DescriptionError,
@@ -112,7 +114,7 @@ from ragbot.images import (
 # exact check before any write uses the real descriptions.
 PLANNED_DESCRIPTION_EMBED_TOKENS = 250
 CORPUS_FILES = ("prepared/chunks.jsonl", "prepared/transcripts/chunks.jsonl")
-SOURCE_KIND_TO_GLOSSARY = {"slides": "slide", "transcript": "transcript"}
+SOURCE_KIND_TO_GLOSSARY: dict[str, SourceKind] = {"slides": "slide", "transcript": "transcript"}
 UPSERT_BATCH_SIZE = 96  # documents per request when the schema has embed fields
 FETCH_BATCH_SIZE = 1000  # ids per fetch request (API cap)
 DELETE_BATCH_SIZE = 1000  # ids per delete request (API cap)
@@ -133,12 +135,24 @@ class QuotaRefusedError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class StoredHashes:
+    """The two hashes that decide whether a stored Chunk is current. None when the index lacks them."""
+
+    content_hash: str | None
+    metadata_hash: str | None
+
+
+@dataclass(frozen=True)
 class Chunk:
     id: str
     text: str
     metadata: Mapping[str, Any]
 
-    def to_document(self) -> dict[str, Any]:
+    @property
+    def hashes(self) -> StoredHashes:
+        return StoredHashes(self.metadata["content_hash"], self.metadata["metadata_hash"])
+
+    def to_pinecone_payload(self) -> dict[str, Any]:
         return {"_id": self.id, "text": self.text, **self.metadata}
 
 
@@ -163,7 +177,7 @@ class IngestReport:
 
     dry_run: bool
     total_chunks: int
-    chunks_by_source_kind: dict[str, int]
+    chunks_by_source_kind: dict[SourceKind, int]
     estimated_embed_tokens: int  # tokens for this run's writes; dry run: upper bound
     monthly_embed_token_budget: int
     added: int = 0
@@ -184,6 +198,34 @@ class IngestReport:
     def over_budget(self) -> bool:
         return self.estimated_embed_tokens > self.monthly_embed_token_budget
 
+    def record_on(self, span: Any) -> None:
+        """Set this run's counts as attributes on the ``ingest`` span."""
+        span.set_attributes(
+            {
+                "total_chunks": self.total_chunks,
+                "chunks_by_source_kind": self.chunks_by_source_kind,
+                "estimated_embed_tokens": self.estimated_embed_tokens,
+                "over_budget": self.over_budget,
+                "added": self.added,
+                "updated": self.updated,
+                "unchanged": self.unchanged,
+                "deleted": self.deleted,
+                "failed": self.failed,
+                "images": self.images,
+                "images_from_cache": self.images_from_cache,
+                "images_described": self.images_described,
+                "description_failed": len(self.description_failed_ids),
+            }
+        )
+
+
+@dataclass(frozen=True)
+class IndexNamespace:
+    """One namespace of one index: the handle every read and write goes through."""
+
+    index: Any
+    name: str
+
 
 @dataclass(frozen=True)
 class Plan:
@@ -199,18 +241,25 @@ class Plan:
         return self.added + self.updated
 
 
-def to_chunk(record: Mapping[str, Any]) -> Chunk:
-    """Map one prepared JSON record to a Chunk with flat, filterable metadata."""
-    chunk_id = record["id"]
+def _add_hashes(text: str, metadata: dict[str, Any]) -> None:
+    """Set ``metadata_hash`` (every field so far) and ``content_hash`` (the text). Call last."""
+    canonical = json.dumps(metadata, sort_keys=True, ensure_ascii=False)
+    metadata["metadata_hash"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    metadata["content_hash"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def chunk_from_prepared_row(row: Mapping[str, Any]) -> Chunk:
+    """Map one prepared JSON row to a Chunk with flat, filterable metadata."""
+    chunk_id = row["id"]
     if not chunk_id.isascii() or len(chunk_id) > MAX_ID_LENGTH:
         raise ValueError(f"chunk id must be ASCII and at most {MAX_ID_LENGTH} characters: {chunk_id!r}")
-    prepared_kind = record["source_kind"]
+    prepared_kind = row["source_kind"]
     if prepared_kind not in SOURCE_KIND_TO_GLOSSARY:
         raise ValueError(f"unknown source_kind {prepared_kind!r} in {chunk_id}")
-    text = record["text"]
+    text = row["text"]
 
     metadata: dict[str, Any] = {}
-    for key, value in record.items():
+    for key, value in row.items():
         if key in ("id", "text", "source_kind") or value is None:
             continue
         if isinstance(value, list):
@@ -220,7 +269,7 @@ def to_chunk(record: Mapping[str, Any]) -> Chunk:
         metadata[key] = value
     metadata["source_kind"] = SOURCE_KIND_TO_GLOSSARY[prepared_kind]
     metadata["source"] = chunk_id.rsplit("#", 1)[0]
-    metadata["content_hash"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    _add_hashes(text, metadata)
     return Chunk(id=chunk_id, text=text, metadata=metadata)
 
 
@@ -234,15 +283,15 @@ def image_chunk(image: SlideImage, description: str) -> Chunk:
         raise ValueError(f"image id must be ASCII and at most {MAX_ID_LENGTH} characters: {image.served_path!r}")
     metadata: dict[str, Any] = {
         "source_kind": "image",
-        "source": image.doc_id,
+        "source": image.source_id,
         "module": image.module,
         "doc_type": image.doc_type,
         "image_path": image.served_path,
         "image_sha256": image.sha256,
-        "content_hash": hashlib.sha256(description.encode("utf-8")).hexdigest(),
     }
     if image.page is not None:
         metadata["page"] = image.page
+    _add_hashes(description, metadata)
     return Chunk(id=image.served_path, text=description, metadata=metadata)
 
 
@@ -255,7 +304,7 @@ def load_corpus(corpus_root: Path) -> list[Chunk]:
             for line in fh:
                 if not line.strip():
                     continue
-                chunk = to_chunk(json.loads(line))
+                chunk = chunk_from_prepared_row(json.loads(line))
                 if chunk.id in seen:
                     raise ValueError(f"duplicate chunk id across corpus files: {chunk.id}")
                 seen.add(chunk.id)
@@ -268,20 +317,20 @@ def estimate_embed_tokens(chunks: Sequence[Chunk]) -> int:
     return sum(len(chunk.text) // 4 for chunk in chunks)
 
 
-def count_by_source_kind(chunks: list[Chunk]) -> dict[str, int]:
+def count_by_source_kind(chunks: list[Chunk]) -> dict[SourceKind, int]:
     return dict(Counter(chunk.metadata["source_kind"] for chunk in chunks))
 
 
 def plan_writes(
     chunks: Sequence[Chunk],
-    stored_hashes: Mapping[str, str | None],
+    stored_hashes: Mapping[str, StoredHashes],
     stored_ids: Collection[str],
     keep_ids: Collection[str] = (),
 ) -> Plan:
     """Classify each Chunk against the index. Pure: no network.
 
-    ``stored_hashes`` maps the stored IDs among the corpus's IDs to their stored
-    ``content_hash``. ``stored_ids`` is every ID in the namespace. ``keep_ids`` are
+    ``stored_hashes`` maps the stored IDs among the corpus's IDs to their stored hashes.
+    A Chunk is updated when either hash differs. ``stored_ids`` is every ID in the namespace. ``keep_ids`` are
     IDs that are not in ``chunks`` on purpose (an image whose description failed
     this run); they keep their stored state and are never deleted as stale.
     """
@@ -291,13 +340,13 @@ def plan_writes(
     for chunk in chunks:
         if chunk.id not in stored_hashes:
             added.append(chunk)
-        elif stored_hashes[chunk.id] != chunk.metadata["content_hash"]:
+        elif stored_hashes[chunk.id] != chunk.hashes:
             updated.append(chunk)
         else:
             unchanged.append(chunk)
     current = {chunk.id for chunk in chunks}
     kept = set(keep_ids)
-    stale = sorted(doc_id for doc_id in stored_ids if doc_id not in current and doc_id not in kept)
+    stale = sorted(chunk_id for chunk_id in stored_ids if chunk_id not in current and chunk_id not in kept)
     return Plan(added=added, updated=updated, unchanged=unchanged, stale_ids=stale)
 
 
@@ -337,7 +386,7 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     require_keys(options.settings)
     with logfire.span("ingest", dry_run=options.dry_run, confirm_quota=options.confirm_quota) as run:
         report = _ingest(corpus_root, options)
-        _record_report(run, report)
+        report.record_on(run)
         return report
 
 
@@ -353,7 +402,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
             chunks_by_source_kind=count_by_source_kind(dry_chunks),
             estimated_embed_tokens=estimate_embed_tokens(dry_chunks),
             monthly_embed_token_budget=settings.monthly_embed_token_budget,
-            images=images.images,
+            images=images.image_count,
             images_from_cache=images.from_cache,
             images_to_describe=images.to_describe,
         )
@@ -361,7 +410,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     # Order: index state is read, then the quota guard runs on what is known, then any
     # vision call, then the exact guard, then any Pinecone write. The guard never waits
     # behind a vision call except for the images whose description length is unknown.
-    cache = DescriptionCache(options.image_cache_path)
+    cache = DescriptionCache(options.image_cache_path, settings.answer_model)
     slides = discover_slide_images(corpus_root)
     cached_text = {image.served_path: cache.get(image.sha256) for image in slides}
     known_images = [image_chunk(image, cached_text[image.served_path]) for image in slides
@@ -371,13 +420,14 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     client = Pinecone(api_key=settings.pinecone_api_key)
     index = _open_index(client, settings, options)
     if index is None:
-        stored_hashes: dict[str, str | None] = {}
+        stored_hashes: dict[str, StoredHashes] = {}
         stored_ids: set[str] = set()
     else:
+        target = IndexNamespace(index, settings.namespace)
         stored_hashes = _read_stored_hashes(
-            index, settings.namespace, [chunk.id for chunk in chunks + known_images] + uncached, options
+            target, [chunk.id for chunk in chunks + known_images] + uncached, options
         )
-        stored_ids = _read_stored_ids(index, settings.namespace, options)
+        stored_ids = _read_stored_ids(target, options)
 
     known_plan = plan_writes(chunks + known_images, stored_hashes, stored_ids, keep_ids=uncached)
     planned_tokens = estimate_embed_tokens(known_plan.pending) + len(uncached) * PLANNED_DESCRIPTION_EMBED_TOKENS
@@ -401,7 +451,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         estimated_embed_tokens=estimate_embed_tokens(plan.pending),
         monthly_embed_token_budget=settings.monthly_embed_token_budget,
         unchanged=len(plan.unchanged),
-        images=images.images,
+        images=images.image_count,
         images_from_cache=images.from_cache,
         images_described=images.described,
         description_failed_ids=images.failed_ids,
@@ -412,8 +462,9 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     if index is None:
         _ensure_index(client, settings, options)
         index = client.index(name=settings.index_name)
-    _apply_deletes(index, settings.namespace, plan.stale_ids, options, report)
-    _apply_upserts(index, settings.namespace, plan, options, report)
+    target = IndexNamespace(index, settings.namespace)
+    _apply_deletes(target, plan.stale_ids, options, report)
+    _apply_upserts(target, plan, options, report)
     return report
 
 
@@ -428,7 +479,7 @@ def _check_unique_ids(chunks: Sequence[Chunk]) -> None:
 @dataclass
 class ImageStep:
     chunks: list[Chunk] = field(default_factory=list)
-    images: int = 0
+    image_count: int = 0
     from_cache: int = 0
     described: int = 0
     failed_ids: list[str] = field(default_factory=list)
@@ -440,8 +491,8 @@ def _dry_run_image_step(corpus_root: Path, options: IngestOptions) -> ImageStep:
     """Count slide images and use cached descriptions. No vision call, no network."""
     step = ImageStep()
     images = discover_slide_images(corpus_root)
-    step.images = len(images)
-    cache = DescriptionCache(options.image_cache_path)
+    step.image_count = len(images)
+    cache = DescriptionCache(options.image_cache_path, options.settings.answer_model)
     uncached: set[str] = set()
     for image in images:
         description = cache.get(image.sha256)
@@ -461,15 +512,15 @@ def _describe_slide_images(slides: list[SlideImage], cache: DescriptionCache, op
     description is recorded by image ID and left out of the chunks; the run continues.
     Only successful descriptions are cached, so the next run retries the failed ones.
     """
-    step = ImageStep(images=len(slides))
+    step = ImageStep(image_count=len(slides))
     describe = options.describe
     for image in slides:
         description = cache.get(image.sha256)
         if description is None:
             if describe is None:  # built only on the first cache miss
-                describe = make_describer(options.settings.lithosai_api_key)
+                describe = make_describer(options.settings.lithosai_api_key, options.settings.answer_model)
             try:
-                description = describe(image.path.read_bytes())
+                description = describe(image.served_path, image.path.read_bytes())
             except DescriptionError as err:
                 step.failed_ids.append(image.served_path)
                 if step.first_failure is None:
@@ -517,26 +568,6 @@ def _refuse_if_over_budget(
     )
 
 
-def _record_report(run: Any, report: IngestReport) -> None:
-    run.set_attributes(
-        {
-            "total_chunks": report.total_chunks,
-            "chunks_by_source_kind": report.chunks_by_source_kind,
-            "estimated_embed_tokens": report.estimated_embed_tokens,
-            "over_budget": report.over_budget,
-            "added": report.added,
-            "updated": report.updated,
-            "unchanged": report.unchanged,
-            "deleted": report.deleted,
-            "failed": report.failed,
-            "images": report.images,
-            "images_from_cache": report.images_from_cache,
-            "images_described": report.images_described,
-            "description_failed": len(report.description_failed_ids),
-        }
-    )
-
-
 def _emit_item_spans(items: list[tuple[str, str]], outcome: str) -> None:
     """One span per (chunk_id, action) with its outcome. Emitted after the batch call returns.
 
@@ -577,61 +608,97 @@ def _ensure_index(client: Pinecone, settings: Settings, options: IngestOptions) 
 
 
 def _read_stored_hashes(
-    index, namespace: str, ids: list[str], options: IngestOptions
-) -> dict[str, str | None]:
-    """Stored content_hash for each ID that exists in the namespace. Missing IDs are absent."""
-    found: dict[str, str | None] = {}
+    target: IndexNamespace, ids: list[str], options: IngestOptions
+) -> dict[str, StoredHashes]:
+    """Stored hashes for each ID that exists in the namespace. Missing IDs are absent."""
+    found: dict[str, StoredHashes] = {}
     for batch in _batches(ids, FETCH_BATCH_SIZE):
         call = partial(
-            index.documents.fetch, namespace=namespace, ids=batch, include_fields=["content_hash"]
+            target.index.documents.fetch,
+            namespace=target.name,
+            ids=batch,
+            include_fields=["content_hash", "metadata_hash"],
         )
         response = _call_with_backoff(call, options)
-        for doc_id, doc in response.documents.items():
-            found[doc_id] = doc.get("content_hash")
+        for chunk_id, doc in response.documents.items():
+            found[chunk_id] = StoredHashes(doc.get("content_hash"), doc.get("metadata_hash"))
     return found
 
 
-def _read_stored_ids(index, namespace: str, options: IngestOptions) -> set[str]:
+def _read_stored_ids(target: IndexNamespace, options: IngestOptions) -> set[str]:
     """Every ID in the namespace, from a full list walk (no prefix)."""
 
     def walk() -> set[str]:
-        return {entry.id for entry in index.documents.list(namespace=namespace)}
+        return {entry.id for entry in target.index.documents.list(namespace=target.name)}
 
     return _call_with_backoff(walk, options)
 
 
-def _apply_deletes(
-    index, namespace: str, stale_ids: list[str], options: IngestOptions, report: IngestReport
-) -> None:
-    for batch in _batches(stale_ids, DELETE_BATCH_SIZE):
-        try:
-            _call_with_backoff(partial(index.documents.delete, namespace=namespace, ids=batch), options)
-        except PineconeError as err:
-            _record_failed(report, batch, err)
-            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "failed")
-        else:
-            report.deleted += len(batch)
-            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "ok")
+def _apply_deletes(target: IndexNamespace, stale_ids: list[str], options: IngestOptions, report: IngestReport) -> None:
+    def delete(batch: list[str]) -> None:
+        target.index.documents.delete(namespace=target.name, ids=batch)
+
+    def count(batch: list[str]) -> None:
+        report.deleted += len(batch)
+
+    _write_batches(
+        _batches(stale_ids, DELETE_BATCH_SIZE),
+        write=delete,
+        item=lambda chunk_id: (chunk_id, "deleted"),
+        on_written=count,
+        options=options,
+        report=report,
+    )
 
 
-def _apply_upserts(
-    index, namespace: str, plan: Plan, options: IngestOptions, report: IngestReport
-) -> None:
+def _apply_upserts(target: IndexNamespace, plan: Plan, options: IngestOptions, report: IngestReport) -> None:
     updated_ids = {chunk.id for chunk in plan.updated}
-    for batch in _batches(plan.pending, options.batch_size):
-        documents = [chunk.to_document() for chunk in batch]
-        items = [(chunk.id, "updated" if chunk.id in updated_ids else "added") for chunk in batch]
-        try:
-            _call_with_backoff(partial(index.documents.upsert, namespace=namespace, documents=documents), options)
-        except PineconeError as err:
-            _record_failed(report, [chunk.id for chunk in batch], err)
-            _emit_item_spans(items, "failed")
-            continue
+
+    def upsert(batch: list[Chunk]) -> None:
+        target.index.documents.upsert(
+            namespace=target.name, documents=[chunk.to_pinecone_payload() for chunk in batch]
+        )
+
+    def count(batch: list[Chunk]) -> None:
         for chunk in batch:
             if chunk.id in updated_ids:
                 report.updated += 1
             else:
                 report.added += 1
+
+    _write_batches(
+        _batches(plan.pending, options.batch_size),
+        write=upsert,
+        item=lambda chunk: (chunk.id, "updated" if chunk.id in updated_ids else "added"),
+        on_written=count,
+        options=options,
+        report=report,
+    )
+
+
+def _write_batches(
+    batches: Iterator[list[T]],
+    *,
+    write: Callable[[list[T]], None],
+    item: Callable[[T], tuple[str, str]],
+    on_written: Callable[[list[T]], None],
+    options: IngestOptions,
+    report: IngestReport,
+) -> None:
+    """The shape shared by delete and upsert batches. One request per batch, with transient retries.
+
+    A batch that still fails is recorded under failed_ids and the run goes on. Each item gets one
+    span with its (chunk ID, action) and outcome, emitted after the batch call returns.
+    """
+    for batch in batches:
+        items = [item(entry) for entry in batch]
+        try:
+            _call_with_backoff(partial(write, batch), options)
+        except PineconeError as err:
+            _record_failed(report, [chunk_id for chunk_id, _ in items], err)
+            _emit_item_spans(items, "failed")
+            continue
+        on_written(batch)
         _emit_item_spans(items, "ok")
 
 

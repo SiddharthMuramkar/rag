@@ -6,6 +6,7 @@ Pinecone and LithosAI are faked at the SDK boundary by the ``world`` fixture fro
 import io
 import re
 
+import httpx
 import pytest
 from pinecone import RateLimitError
 
@@ -176,3 +177,14 @@ def test_reasoning_is_never_shown_in_the_chat(world):
 
     assert out.getvalue() == "Final answer only.\n"
     assert "SECRET-TRACE" not in out.getvalue() + err.getvalue()
+
+
+def test_a_lithosai_connection_failure_is_printed_and_the_chat_does_not_crash(world):
+    slide_and_transcript_index(world)
+    world.llm_error = httpx.ConnectError("connection refused")
+    out, err = io.StringIO(), io.StringIO()
+
+    run_chat(settings(), read=scripted(["What is survivor bias?", "quit"]), out=out, err=err)
+
+    assert "could not be reached" in err.getvalue()
+    assert out.getvalue() == ""

@@ -26,24 +26,28 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 import logfire
 import openai
-from openai import OpenAI
 from pinecone import (
     EmbedQuery,
     ForbiddenError,
     NotFoundError,
     Pinecone,
+    PineconeConnectionError,
     PineconeError,
+    PineconeTimeoutError,
     RateLimitError,
+    ServiceError,
     SparseEmbedQuery,
     UnauthorizedError,
 )
 
-from ragbot.config import LITHOSAI_BASE_URL, RERANK_MODEL, Settings, require_keys
-from ragbot.observability import estimate_cost_usd, instrument_llm
+from ragbot.config import RERANK_MODEL, Settings, require_keys
+from ragbot.filters import SourceKind
+from ragbot.llm import lithosai_client
+from ragbot.observability import estimate_cost_usd
 
 PROMPT_VERSION = "v2"
 RRF_K = 60
@@ -73,6 +77,19 @@ class IndexNotReadyError(AskError):
 
 class RerankError(AskError):
     """The hosted reranker failed. No answer was generated; the message says why."""
+
+
+class ProviderUnavailableError(AskError):
+    """A provider could not be reached, or failed on its side (connection, timeout, 5xx). Nothing was
+    answered. Retry later."""
+
+
+PINECONE_UNAVAILABLE_MESSAGE = (
+    "Pinecone is unavailable (connection failed, timed out, or server error). Nothing was answered. Retry later."
+)
+LITHOSAI_UNAVAILABLE_MESSAGE = (
+    "LithosAI could not be reached (connection failed or timed out). Nothing was answered. Check the network, then retry."
+)
 
 
 EMPTY_INDEX_MESSAGE = (
@@ -114,7 +131,7 @@ class Turn:
 class RetrievedChunk:
     id: str
     text: str
-    source_kind: str
+    source_kind: SourceKind
     module: str
     image_path: str = ""  # set on image Chunks only: the slide image's served path
 
@@ -134,7 +151,7 @@ def ask(
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
-    report = on_phase or _no_phase
+    on_phase = on_phase or _no_phase
 
     with logfire.span(
         "ask",
@@ -144,33 +161,36 @@ def ask(
         filters=dict(session_filters or {}),
         turns=len(history),
     ):
-        report("retrieving")
+        on_phase("retrieving")
+        search_query = retrieval_query(question, history)
         with _pinecone_errors(settings):
             client = Pinecone(api_key=settings.pinecone_api_key)
             index = client.index(name=settings.index_name)
             candidates = hybrid_candidates(
                 index,
                 namespace=settings.namespace,
-                question=question,
+                question=search_query,
                 metadata_filter=metadata_filter(session_filters),
                 fetch_k=settings.candidates,
             )
+            # An empty namespace is reported as empty, with or without a filter. Only a filter that
+            # matches nothing in a non-empty namespace is a refusal.
+            if not candidates and not _namespace_has_chunks(index, settings.namespace):
+                raise IndexNotReadyError(
+                    EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
+                )
 
         if not candidates:
-            if session_filters:
-                return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
-            raise IndexNotReadyError(
-                EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
-            )
+            return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
 
         with logfire.span(
             "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
         ) as rerank_span:
-            chunks = select_for_generation(client, question, candidates, settings.top_n)
+            chunks = select_for_generation(client, search_query, candidates, settings.top_n)
             rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
 
-        llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
-        report("generating")
+        llm = lithosai_client(settings.lithosai_api_key)
+        on_phase("generating")
         text, used = generate(llm, settings, question, chunks, history)
         images = [] if text == REFUSAL else supporting_images(chunks, used)
         return Answer(
@@ -182,6 +202,20 @@ def ask(
         )
 
 
+def _namespace_has_chunks(index: Any, namespace: str) -> bool:
+    """True when the namespace holds at least one vector. Counts are eventually consistent."""
+    summary = index.describe_index_stats().namespaces.get(namespace)
+    return summary is not None and summary.vector_count > 0
+
+
+def retrieval_query(question: str, history: Sequence[Turn]) -> str:
+    """The text searched for. A follow-up is searched with the previous question in front, so a
+    pronoun such as "it" resolves to the topic that was asked about. No extra model call."""
+    if not history:
+        return question
+    return f"{history[-1].question}\n{question}"
+
+
 def _no_phase(phase: str) -> None:
     """Default progress callback: report nothing."""
 
@@ -190,9 +224,9 @@ def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
     """Reciprocal Rank Fusion: score = sum over lists of 1 / (k + rank), best first."""
     scores: dict[str, float] = {}
     for ranking in rankings:
-        for rank, doc_id in enumerate(ranking, start=1):
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
-    return sorted(scores, key=lambda doc_id: scores[doc_id], reverse=True)
+        for rank, chunk_id in enumerate(ranking, start=1):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)
 
 
 def hybrid_candidates(
@@ -231,7 +265,7 @@ def hybrid_candidates(
                 "fused_ids": fused,
             }
         )
-    return [_to_chunk(by_id[doc_id]) for doc_id in fused]
+    return [_retrieved_chunk(by_id[chunk_id]) for chunk_id in fused]
 
 
 def select_for_generation(
@@ -296,6 +330,8 @@ def generate(
                 max_tokens=MAX_OUTPUT_TOKENS,
                 extra_body={"thinking": {"type": "enabled"}},
             )
+        except openai.APIConnectionError as err:  # also covers APITimeoutError
+            raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
         except openai.APIStatusError as err:
             raise _lithosai_error(err, settings) from err
         _record_usage(span, response.usage, settings.answer_model)
@@ -378,11 +414,11 @@ def _clause(name: str, value: str | Sequence[str]) -> dict[str, Any]:
     return {name: {"$in": list(value)}}
 
 
-def _to_chunk(match: Any) -> RetrievedChunk:
+def _retrieved_chunk(match: Any) -> RetrievedChunk:
     return RetrievedChunk(
         id=match.id,
         text=match.get("text") or "",
-        source_kind=match.get("source_kind") or "",
+        source_kind=cast(SourceKind, match.get("source_kind") or ""),
         module=match.get("module") or "",
         image_path=match.get("image_path") or "",
     )
@@ -407,6 +443,8 @@ def _pinecone_errors(settings: Settings):
         ) from err
     except UnauthorizedError as err:
         raise AskError("Pinecone rejected PINECONE_API_KEY (401). Check the key.") from err
+    except (PineconeConnectionError, PineconeTimeoutError, ServiceError) as err:
+        raise ProviderUnavailableError(PINECONE_UNAVAILABLE_MESSAGE) from err
 
 
 @contextmanager
@@ -472,6 +510,7 @@ __all__ = [
     "ImageRef",
     "IndexNotReadyError",
     "PROMPT_VERSION",
+    "ProviderUnavailableError",
     "REFUSAL",
     "Turn",
     "ask",

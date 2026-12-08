@@ -6,6 +6,7 @@ The vision model is faked at the OpenAI SDK boundary: a client whose
 
 import base64
 import hashlib
+import json
 from types import SimpleNamespace
 
 import httpx
@@ -20,6 +21,7 @@ from ragbot.images import (
     VisionAccessError,
     describe_image,
     discover_slide_images,
+    make_describer,
 )
 from tests.conftest import add_slide_images
 
@@ -43,7 +45,7 @@ def test_manifest_image_becomes_one_slide_image_with_served_path_and_hash(tmp_pa
     (image,) = discover_slide_images(tmp_path)
 
     assert image.served_path == f"{DIR}/session2Atest.pdf-0003-01.png"
-    assert image.doc_id == "01-Accounting-101/postclass/session2Atest.md"
+    assert image.source_id == "01-Accounting-101/postclass/session2Atest.md"
     assert image.module == "01-Accounting-101"
     assert image.doc_type == "test"
     assert image.page == 3
@@ -55,9 +57,9 @@ def test_manifest_image_becomes_one_slide_image_with_served_path_and_hash(tmp_pa
 
 def test_cache_entry_survives_a_new_process_and_is_keyed_by_content_hash(tmp_path):
     path = tmp_path / "cache" / "descriptions.jsonl"
-    DescriptionCache(path).put("abc123", "A bar chart.")
+    DescriptionCache(path, LITHOSAI_MODEL).put("abc123", "A bar chart.")
 
-    reloaded = DescriptionCache(path)
+    reloaded = DescriptionCache(path, LITHOSAI_MODEL)
 
     assert reloaded.get("abc123") == "A bar chart."
     assert reloaded.get("def456") is None
@@ -72,16 +74,16 @@ def test_cache_entry_for_another_model_or_prompt_version_is_a_miss(tmp_path):
         encoding="utf-8",
     )
 
-    assert DescriptionCache(path).get("abc123") is None
+    assert DescriptionCache(path, LITHOSAI_MODEL).get("abc123") is None
 
 
 def test_cache_skips_a_truncated_line_and_keeps_the_good_ones(tmp_path):
     path = tmp_path / "descriptions.jsonl"
-    DescriptionCache(path).put("abc123", "Kept.")
+    DescriptionCache(path, LITHOSAI_MODEL).put("abc123", "Kept.")
     with path.open("a", encoding="utf-8") as fh:
         fh.write('{"sha256": "zzz", "model": ')  # a write cut short
 
-    reloaded = DescriptionCache(path)
+    reloaded = DescriptionCache(path, LITHOSAI_MODEL)
 
     assert reloaded.get("abc123") == "Kept."
     assert reloaded.get("zzz") is None
@@ -107,9 +109,9 @@ def fake_client(*responses) -> SimpleNamespace:
     return SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions(responses)))
 
 
-def completion(content, finish_reason="stop", reasoning=None):
+def completion(content, finish_reason="stop", reasoning=None, usage=None):
     message = SimpleNamespace(content=content, reasoning_content=reasoning)
-    return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason=finish_reason)])
+    return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason=finish_reason)], usage=usage)
 
 
 def status_error(status: int) -> openai.APIStatusError:
@@ -120,10 +122,10 @@ def status_error(status: int) -> openai.APIStatusError:
 def test_describe_sends_the_png_as_a_base64_data_url_to_the_model():
     client = fake_client(completion("A line chart."))
 
-    describe_image(client, b"PNGDATA")
+    describe_image(client, b"PNGDATA", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
 
     (call,) = client.chat.completions.calls
-    assert call["model"] == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert call["model"] == LITHOSAI_MODEL
     image_part = call["messages"][0]["content"][1]
     assert image_part == {
         "type": "image_url",
@@ -134,20 +136,20 @@ def test_describe_sends_the_png_as_a_base64_data_url_to_the_model():
 def test_describe_returns_message_content_and_never_the_reasoning():
     client = fake_client(completion("A line chart.", reasoning="Let me think about the axes..."))
 
-    assert describe_image(client, b"PNG") == "A line chart."
+    assert describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID) == "A line chart."
 
 
 def test_describe_with_empty_content_is_a_failed_description_not_the_reasoning():
     client = fake_client(completion("   ", reasoning="The chart shows sales."))
 
     with pytest.raises(DescriptionError, match="empty"):
-        describe_image(client, b"PNG")
+        describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
 
 
 def test_truncated_description_raises_the_token_budget_and_retries():
     client = fake_client(completion(None, finish_reason="length"), completion("Full description."))
 
-    assert describe_image(client, b"PNG") == "Full description."
+    assert describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID) == "Full description."
     budgets = [call["max_tokens"] for call in client.chat.completions.calls]
     assert budgets[0] < budgets[1], "a cut-off answer is retried with more room, never accepted"
 
@@ -156,7 +158,7 @@ def test_truncation_even_at_the_largest_budget_is_a_failure_not_a_partial_descri
     client = fake_client(completion(None, finish_reason="length"), completion(None, finish_reason="length"))
 
     with pytest.raises(DescriptionError, match="truncated"):
-        describe_image(client, b"PNG")
+        describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
 
 
 @pytest.mark.parametrize("status", [401, 402, 403, 404])
@@ -164,7 +166,7 @@ def test_account_or_model_refusal_stops_the_run(status):
     client = fake_client(status_error(status))
 
     with pytest.raises(VisionAccessError):
-        describe_image(client, b"PNG")
+        describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
 
 
 @pytest.mark.parametrize("status", [400, 429, 500])
@@ -172,7 +174,7 @@ def test_per_image_api_error_is_a_failed_description(status):
     client = fake_client(status_error(status))
 
     with pytest.raises(DescriptionError):
-        describe_image(client, b"PNG")
+        describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
 
 
 def test_connection_error_is_a_failed_description():
@@ -180,7 +182,68 @@ def test_connection_error_is_a_failed_description():
     client = fake_client(openai.APIConnectionError(request=request))
 
     with pytest.raises(DescriptionError):
-        describe_image(client, b"PNG")
+        describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
+
+
+def test_vision_request_names_the_model_it_was_given(monkeypatch):
+    """The describer sends the model it is built with, so RAGBOT_ANSWER_MODEL reaches the vision call."""
+    requested: list[str] = []
+    chat_completion = {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "custom/vision-model",
+        "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "A chart."}}],
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested.append(json.loads(request.content)["model"])
+        return httpx.Response(200, json=chat_completion)
+
+    def make_client(api_key=None, base_url=None, **_):
+        return openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            max_retries=0,
+            http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        )
+
+    monkeypatch.setattr("ragbot.llm.OpenAI", make_client)
+    describe = make_describer("li-test", "custom/vision-model")
+
+    assert describe(CHUNK_ID, b"PNG") == "A chart."
+    assert requested == ["custom/vision-model"]
+
+
+CHUNK_ID = "assets/01-Accounting-101/postclass/session2Atest_assets/session2Atest.pdf-0003-01.png"
+
+
+def vision_spans(capfire) -> list[dict]:
+    spans = capfire.exporter.exported_spans_as_dict(parse_json_attributes=True)
+    return [span for span in spans if span["name"] == "vision"]
+
+
+def test_a_vision_call_is_a_span_with_its_chunk_id_model_and_token_counts(capfire):
+    usage = SimpleNamespace(prompt_tokens=900, completion_tokens=120)
+    client = fake_client(completion("A line chart.", usage=usage))
+
+    describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
+
+    [span] = vision_spans(capfire)
+    assert span["attributes"]["chunk_id"] == CHUNK_ID
+    assert span["attributes"]["model"] == LITHOSAI_MODEL
+    assert span["attributes"]["input_tokens"] == 900
+    assert span["attributes"]["output_tokens"] == 120
+
+
+def test_each_vision_attempt_is_its_own_span_when_a_cut_off_answer_is_retried(capfire):
+    client = fake_client(completion(None, finish_reason="length"), completion("Full description."))
+
+    describe_image(client, b"PNG", model=LITHOSAI_MODEL, chunk_id=CHUNK_ID)
+
+    spans = vision_spans(capfire)
+    assert len(spans) == 2
+    assert [span["attributes"]["max_tokens"] for span in spans] == [16_384, 65_536]
 
 
 def test_pngs_outside_every_manifest_row_are_not_slide_images(tmp_path):

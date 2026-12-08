@@ -181,6 +181,19 @@ def test_edited_chunk_is_the_only_one_rewritten(make_corpus, fake_pinecone):
     assert clients[0].store["course"][edited[1]["id"]]["text"] == "Edited body for slide two."
 
 
+def test_metadata_only_edit_rewrites_the_chunk(make_corpus, fake_pinecone):
+    """The text is unchanged, but the module is reassigned: the Chunk must be rewritten."""
+    clients = fake_pinecone(index_exists=True)
+    original = slide_record(1)
+    ingest(make_corpus(slides=[original]), no_sleep_options())
+
+    moved = dict(original, module="02-Statistics-101")
+    report = ingest(make_corpus(slides=[moved]), no_sleep_options())
+
+    assert (report.added, report.updated, report.unchanged) == (0, 1, 0)
+    assert clients[0].store["course"][moved["id"]]["module"] == "02-Statistics-101"
+
+
 def test_chunk_removed_from_a_source_is_deleted(make_corpus, fake_pinecone):
     clients = fake_pinecone(index_exists=True)
     tail = slide_record(2)

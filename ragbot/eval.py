@@ -25,10 +25,10 @@ from pathlib import Path
 from typing import Any
 
 import openai
-from openai import OpenAI
 
 from ragbot.answer import PROMPT_VERSION, REFUSAL, Answer, AskError, RetrievedChunk, ask
-from ragbot.config import LITHOSAI_BASE_URL, REPO_ROOT, Settings, require_keys
+from ragbot.config import REPO_ROOT, Settings, require_keys
+from ragbot.llm import lithosai_client
 
 DEFAULT_GOLDEN_PATH = REPO_ROOT / "eval" / "golden_set.json"
 DEFAULT_SUMMARY_PATH = REPO_ROOT / "eval" / "summary.json"
@@ -46,7 +46,7 @@ class GoldenItem:
     question: str
     expected_chunk_ids: list[str]
     out_of_corpus: bool
-    kind: str
+    source_kind: str  # the golden file's "kind" field: slide, transcript or image
     notes: str
 
 
@@ -59,7 +59,7 @@ def load_golden_set(path: Path = DEFAULT_GOLDEN_PATH) -> list[GoldenItem]:
             question=row["question"],
             expected_chunk_ids=list(row["expected_chunk_ids"]),
             out_of_corpus=bool(row["out_of_corpus"]),
-            kind=row["kind"],
+            source_kind=row["kind"],
             notes=row["notes"],
         )
         for row in raw
@@ -77,7 +77,7 @@ def run_eval(
     require_keys(settings)
     ask_fn = ask_fn or ask
     if llm is None:
-        llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
+        llm = lithosai_client(settings.lithosai_api_key)
     cutoff = settings.top_n
     rows = [_evaluate_item(item, settings, ask_fn, llm, cutoff) for item in items]
     return _summarize(rows, settings, cutoff)
@@ -130,7 +130,7 @@ def _evaluate_item(
 ) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": item.id,
-        "kind": item.kind,
+        "source_kind": item.source_kind,
         "question": item.question,
         "out_of_corpus": item.out_of_corpus,
         "expected_chunk_ids": list(item.expected_chunk_ids),

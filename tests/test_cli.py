@@ -1,15 +1,17 @@
 """CLI: `ragbot ingest` and `ragbot eval` flags, messages, and exit behaviour. No network."""
 
 import json
-from types import SimpleNamespace
 
+import httpx
+import openai
 import pytest
-from pinecone import RateLimitError
+from pinecone import PineconeConnectionError, RateLimitError
 
 from ragbot.answer import Answer, AskError, RetrievedChunk
 from ragbot.cli import main
 from ragbot.images import DescriptionError, VisionAccessError
 from tests.conftest import add_slide_images, slide_record
+from tests.test_answer import world  # noqa: F401  (fixture: fakes Pinecone and LithosAI)
 
 
 @pytest.fixture
@@ -120,12 +122,12 @@ def add_images(root, pngs):
 
 
 def use_describer(monkeypatch, describe):
-    monkeypatch.setattr("ragbot.ingest.make_describer", lambda api_key: describe)
+    monkeypatch.setattr("ragbot.ingest.make_describer", lambda api_key, model: describe)
 
 
 def test_report_prints_slide_image_counts(make_corpus, cli_images, fake_pinecone, capsys):
     fake_pinecone(index_exists=True)
-    use_describer(cli_images, lambda png: "A chart.")
+    use_describer(cli_images, lambda chunk_id, png: "A chart.")
     root = make_corpus(slides=[slide_record(1)])
     add_images(root, {"session2Atest.pdf-0003-01.png": b"x"})
 
@@ -140,7 +142,7 @@ def test_failed_description_is_listed_by_id_and_the_run_exits_cleanly(
 ):
     fake_pinecone(index_exists=True)
 
-    def broken(png):
+    def broken(chunk_id, png):
         raise DescriptionError("HTTP 500: upstream down")
 
     use_describer(cli_images, broken)
@@ -161,7 +163,7 @@ def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
 ):
     clients = fake_pinecone(index_exists=True)
 
-    def refused(png):
+    def refused(chunk_id, png):
         raise VisionAccessError("HTTP 402: insufficient credit")
 
     use_describer(cli_images, refused)
@@ -179,7 +181,7 @@ def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
 def test_dry_run_prints_slide_image_counts_without_any_vision_call(
     make_corpus, cli_images, monkeypatch, capsys
 ):
-    def boom(api_key):
+    def boom(api_key, model):
         raise AssertionError("a dry run must not build the vision client")
 
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
@@ -228,6 +230,14 @@ def test_ask_owner_facing_error_exits_nonzero_with_its_message(cli_env, monkeypa
     assert "ragbot ingest" in str(info.value.code)
 
 
+def test_ask_connection_failure_exits_with_the_message_and_no_traceback(cli_env, world):
+    world.search_error = PineconeConnectionError("connection reset")
+    with pytest.raises(SystemExit) as info:
+        main(["ask", "What is survivor bias?"])
+    assert isinstance(info.value.code, str)
+    assert "Pinecone is unavailable" in info.value.code
+
+
 EVAL_CHUNK_ID = "02-Statistics-101/slides/Session2A.md#0001"
 
 
@@ -252,12 +262,27 @@ def _eval_golden(tmp_path):
 
 
 def _eval_judge(content="yes"):
-    def create(**_):
-        message = SimpleNamespace(role="assistant", content=content, reasoning_content="ignored")
-        return SimpleNamespace(choices=[SimpleNamespace(finish_reason="stop", message=message)])
+    """A LithosAI client factory for the judge: a real openai client whose transport answers with ``content``."""
 
-    completions = SimpleNamespace(create=create)
-    return lambda **_: SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = {
+            "id": "chatcmpl-judge",
+            "object": "chat.completion",
+            "created": 0,
+            "model": "m",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": content}}],
+        }
+        return httpx.Response(200, json=body)
+
+    def make_client(api_key=None, base_url=None, **_):
+        return openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            max_retries=0,
+            http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        )
+
+    return make_client
 
 
 def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env, capsys):
@@ -266,7 +291,7 @@ def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env,
         "ragbot.eval.ask",
         lambda question, settings=None, **_: Answer(text="Survivor bias is a sampling error.", chunks=[chunk]),
     )
-    cli_env.setattr("ragbot.eval.OpenAI", _eval_judge("yes"))
+    cli_env.setattr("ragbot.llm.OpenAI", _eval_judge("yes"))
     out = tmp_path / "summary.json"
 
     main(["eval", "--golden", str(_eval_golden(tmp_path)), "--out", str(out)])
@@ -286,7 +311,7 @@ def test_eval_exits_nonzero_when_a_question_errored_and_still_writes_the_summary
         raise AskError("no index")
 
     cli_env.setattr("ragbot.eval.ask", failing_ask)
-    cli_env.setattr("ragbot.eval.OpenAI", _eval_judge("yes"))
+    cli_env.setattr("ragbot.llm.OpenAI", _eval_judge("yes"))
     out = tmp_path / "summary.json"
 
     with pytest.raises(SystemExit) as info:

@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import pytest
 
-from ragbot.config import Settings
+from ragbot.config import LITHOSAI_MODEL, Settings
 from ragbot.images import DescriptionCache, DescriptionError, VisionAccessError
 from ragbot.ingest import IngestOptions, QuotaRefusedError, ingest
 from tests.conftest import NO_SLEEP, add_slide_images, slide_record
@@ -30,6 +30,10 @@ def options(tmp_path, describe, **overrides) -> IngestOptions:
     )
 
 
+def settings_for(answer_model: str) -> Settings:
+    return Settings.from_env({**KEYS, "RAGBOT_ANSWER_MODEL": answer_model})
+
+
 def add_one_slide_image(root, data=b"PNG slide three"):
     add_slide_images(
         root,
@@ -48,7 +52,7 @@ def test_slide_image_is_indexed_as_one_image_chunk_whose_text_is_the_description
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
 
-    report = ingest(root, options(tmp_path, describe=lambda png: "A bar chart of sales by quarter."))
+    report = ingest(root, options(tmp_path, describe=lambda chunk_id, png: "A bar chart of sales by quarter."))
 
     stored = clients[0].store["course"][SERVED]
     assert stored["text"] == "A bar chart of sales by quarter."
@@ -65,7 +69,7 @@ def test_unchanged_image_on_rerun_makes_no_vision_call(make_corpus, fake_pinecon
     add_one_slide_image(root)
     calls: list[bytes] = []
 
-    def describe(png: bytes) -> str:
+    def describe(chunk_id: str, png: bytes) -> str:
         calls.append(png)
         return "A bar chart of sales by quarter."
 
@@ -92,7 +96,7 @@ def test_byte_identical_images_in_two_decks_are_described_once(make_corpus, fake
     )
     calls: list[bytes] = []
 
-    def describe(png: bytes) -> str:
+    def describe(chunk_id: str, png: bytes) -> str:
         calls.append(png)
         return "One shared description."
 
@@ -104,10 +108,48 @@ def test_byte_identical_images_in_two_decks_are_described_once(make_corpus, fake
     assert store[SERVED]["text"] == store[f"{other_dir}/session2Asoln.pdf-0003-01.png"]["text"] == "One shared description."
 
 
+def test_uncached_images_are_described_by_the_configured_answer_model(make_corpus, fake_pinecone, tmp_path, monkeypatch):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    seen_models: list[str] = []
+
+    def fake_factory(api_key, model):
+        seen_models.append(model)
+        return lambda chunk_id, png: "Built from settings."
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", fake_factory)
+    ingest(root, IngestOptions(settings=settings_for("custom/vision-model"), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
+
+    assert seen_models == ["custom/vision-model"]
+
+
+def test_a_description_made_by_one_vision_model_is_not_reused_for_another(make_corpus, fake_pinecone, tmp_path):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    cache_path = tmp_path / "image-descriptions.jsonl"
+    first_calls: list[bytes] = []
+    second_calls: list[bytes] = []
+
+    ingest(root, IngestOptions(
+        settings=settings_for("model-a"), sleep=NO_SLEEP, image_cache_path=cache_path,
+        describe=lambda chunk_id, png: first_calls.append(png) or "From model A.",
+    ))
+    report = ingest(root, IngestOptions(
+        settings=settings_for("model-b"), sleep=NO_SLEEP, image_cache_path=cache_path,
+        describe=lambda chunk_id, png: second_calls.append(png) or "From model B.",
+    ))
+
+    assert len(first_calls) == 1
+    assert len(second_calls) == 1, "a cache entry written under model-a is a miss under model-b"
+    assert report.images_described == 1
+
+
 def test_text_only_corpus_never_builds_a_vision_client(make_corpus, fake_pinecone, tmp_path, monkeypatch):
     fake_pinecone(index_exists=True)
 
-    def boom(api_key):
+    def boom(api_key, model):
         raise AssertionError("no slide images means no vision client")
 
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
@@ -122,9 +164,9 @@ def test_cached_images_on_rerun_never_build_a_vision_client(make_corpus, fake_pi
     fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
-    ingest(root, options(tmp_path, lambda png: "A bar chart."))
+    ingest(root, options(tmp_path, lambda chunk_id, png: "A bar chart."))
 
-    def boom(api_key):
+    def boom(api_key, model):
         raise AssertionError("every image is cached, so no vision client is needed")
 
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
@@ -139,9 +181,9 @@ def test_uncached_images_use_the_lithosai_describer_built_from_settings(make_cor
     add_one_slide_image(root)
     seen_keys: list[str] = []
 
-    def fake_factory(api_key):
+    def fake_factory(api_key, model):
         seen_keys.append(api_key)
-        return lambda png: "Built from settings."
+        return lambda chunk_id, png: "Built from settings."
 
     monkeypatch.setattr("ragbot.ingest.make_describer", fake_factory)
     ingest(root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
@@ -154,7 +196,7 @@ def test_account_refusal_stops_the_run_before_any_index_write(make_corpus, fake_
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
 
-    def refused(png: bytes) -> str:
+    def refused(chunk_id: str, png: bytes) -> str:
         raise VisionAccessError("HTTP 402: insufficient credit")
 
     with pytest.raises(VisionAccessError, match="402"):
@@ -173,7 +215,7 @@ def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(
     monkeypatch.setattr("ragbot.ingest.Pinecone", boom)
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
     cache_path = tmp_path / "image-descriptions.jsonl"
-    DescriptionCache(cache_path).put(hashlib.sha256(b"cached slide").hexdigest(), "x" * 200)
+    DescriptionCache(cache_path, LITHOSAI_MODEL).put(hashlib.sha256(b"cached slide").hexdigest(), "x" * 200)
     root = make_corpus(slides=[slide_record(1, text="a" * 400)])
     add_slide_images(
         root,
@@ -201,12 +243,12 @@ def test_quota_guard_refuses_before_any_vision_call_when_the_planned_images_exce
 ):
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
-    ingest(root, options(tmp_path, lambda png: "unused"))  # text chunk only, no images yet
+    ingest(root, options(tmp_path, lambda chunk_id, png: "unused"))  # text chunk only, no images yet
 
     add_one_slide_image(root)
     calls: list[bytes] = []
 
-    def describe(png: bytes) -> str:
+    def describe(chunk_id: str, png: bytes) -> str:
         calls.append(png)
         return "y" * 400
 
@@ -229,7 +271,7 @@ def test_confirm_quota_lets_a_planned_over_budget_run_describe_and_write(make_co
     options_over = IngestOptions(
         settings=replace(Settings.from_env(KEYS), monthly_embed_token_budget=50),
         sleep=NO_SLEEP,
-        describe=lambda png: "A bar chart.",
+        describe=lambda chunk_id, png: "A bar chart.",
         image_cache_path=tmp_path / "image-descriptions.jsonl",
         confirm_quota=True,
     )
@@ -250,7 +292,7 @@ def test_exact_guard_refuses_before_any_write_when_real_descriptions_exceed_the_
     run = IngestOptions(
         settings=replace(Settings.from_env(KEYS), monthly_embed_token_budget=300),
         sleep=NO_SLEEP,
-        describe=lambda png: "z" * 2000,
+        describe=lambda chunk_id, png: "z" * 2000,
         image_cache_path=tmp_path / "image-descriptions.jsonl",
     )
 
@@ -265,7 +307,7 @@ def test_image_chunk_has_flat_metadata_and_source_kind_image_while_slides_stay_s
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
-    ingest(root, options(tmp_path, lambda png: "A bar chart."))
+    ingest(root, options(tmp_path, lambda chunk_id, png: "A bar chart."))
 
     store = clients[0].store["course"]
     image_doc = store[SERVED]
@@ -290,7 +332,7 @@ def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus,
         pngs={"session2Atest.pdf-0003-01.png": b"good", "session2Atest.pdf-0004-01.png": b"bad"},
     )
 
-    def describe(png: bytes) -> str:
+    def describe(chunk_id: str, png: bytes) -> str:
         if png == b"bad":
             raise DescriptionError("model returned nothing usable")
         return "A bar chart."
@@ -308,11 +350,11 @@ def test_failed_description_is_retried_and_written_on_the_next_run(make_corpus, 
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
 
-    def broken(png: bytes) -> str:
+    def broken(chunk_id: str, png: bytes) -> str:
         raise DescriptionError("timeout")
 
     first = ingest(root, options(tmp_path, broken))
-    second = ingest(root, options(tmp_path, lambda png: "A bar chart."))
+    second = ingest(root, options(tmp_path, lambda chunk_id, png: "A bar chart."))
 
     assert first.description_failed_ids == [SERVED]
     assert (second.added, second.description_failed_ids) == (1, [])
@@ -323,7 +365,7 @@ def test_failed_description_of_a_changed_image_keeps_its_old_index_state(make_co
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root, data=b"version A")
-    ingest(root, options(tmp_path, lambda png: "old description"))
+    ingest(root, options(tmp_path, lambda chunk_id, png: "old description"))
 
     (root / SERVED).write_bytes(b"version B")  # changed, but its description fails
     report = ingest(root, options(tmp_path, broken_describer))
@@ -333,7 +375,7 @@ def test_failed_description_of_a_changed_image_keeps_its_old_index_state(make_co
     assert clients[0].store["course"][SERVED]["text"] == "old description"
 
 
-def broken_describer(png: bytes) -> str:
+def broken_describer(chunk_id: str, png: bytes) -> str:
     raise DescriptionError("timeout")
 
 
@@ -346,7 +388,7 @@ def test_same_image_listed_by_two_manifest_rows_is_rejected_before_any_index_wri
     add_one_slide_image(root)  # a second manifest row for the same image_dir
 
     with pytest.raises(ValueError, match="duplicate chunk id"):
-        ingest(root, options(tmp_path, lambda png: "described"))
+        ingest(root, options(tmp_path, lambda chunk_id, png: "described"))
     assert clients == [], "the duplicate check runs before any Pinecone client is built"
 
 
@@ -354,10 +396,10 @@ def test_changed_image_is_re_described_and_only_its_chunk_is_rewritten(make_corp
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root, data=b"version A")
-    ingest(root, options(tmp_path, lambda png: f"described {png.decode()}"))
+    ingest(root, options(tmp_path, lambda chunk_id, png: f"described {png.decode()}"))
 
     (root / SERVED).write_bytes(b"version B")  # same path, new bytes
-    report = ingest(root, options(tmp_path, lambda png: f"described {png.decode()}"))
+    report = ingest(root, options(tmp_path, lambda chunk_id, png: f"described {png.decode()}"))
 
     assert clients[0].store["course"][SERVED]["text"] == "described version B"
     assert (report.added, report.updated, report.unchanged) == (0, 1, 1)

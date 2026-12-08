@@ -13,7 +13,10 @@ so a module filter does not return them under their secondary course.
 
 from __future__ import annotations
 
-SOURCE_KINDS = ("slide", "transcript", "image")
+from typing import Literal, get_args
+
+SourceKind = Literal["slide", "transcript", "image"]  # the GLOSSARY's Source kinds
+SOURCE_KINDS: tuple[SourceKind, ...] = get_args(SourceKind)
 
 MODULE_MAP: dict[str, tuple[str, ...]] = {
     "accounting": ("01-Accounting-101", "02_accounting"),
@@ -48,7 +51,7 @@ def resolve_module(name: str) -> str:
 
 
 def session_filters(
-    *, source_kind: str | None = None, module: str | None = None
+    *, source_kind: SourceKind | None = None, module: str | None = None
 ) -> dict[str, str | tuple[str, ...]] | None:
     """Build the ``session_filters`` mapping for ``ask``. None when no filter is set.
 
