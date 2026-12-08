@@ -28,6 +28,10 @@ NAMESPACE = "course"
 CLOUD = "aws"
 REGION = "us-east-1"
 
+LITHOSAI_BASE_URL = "https://api.lithosai.cloud/v1"
+LITHOSAI_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash"
+IMAGE_CACHE_PATH = REPO_ROOT / ".ragbot-cache" / "image-descriptions.jsonl"
+
 
 class MissingKeyError(RuntimeError):
     """A required provider key is absent. The message names every missing key."""

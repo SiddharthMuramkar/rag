@@ -74,7 +74,10 @@ from pinecone import (
     ServiceError,
 )
 
-from ragbot.config import Settings, require_keys
+from ragbot.config import IMAGE_CACHE_PATH, Settings, require_keys
+from ragbot.images import SlideImage, discover_slide_images
+
+ImageDescriber = Callable[[bytes], str]
 
 CORPUS_FILES = ("prepared/chunks.jsonl", "prepared/transcripts/chunks.jsonl")
 SOURCE_KIND_TO_GLOSSARY = {"slides": "slide", "transcript": "transcript"}
@@ -114,6 +117,8 @@ class IngestOptions:
     confirm_quota: bool = False
     batch_size: int = UPSERT_BATCH_SIZE
     sleep: Callable[[float], None] | None = None
+    describe: ImageDescriber | None = None  # None: build the LithosAI describer from settings
+    image_cache_path: Path = IMAGE_CACHE_PATH
 
 
 @dataclass
@@ -179,6 +184,28 @@ def to_chunk(record: Mapping[str, Any]) -> Chunk:
     metadata["source"] = chunk_id.rsplit("#", 1)[0]
     metadata["content_hash"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return Chunk(id=chunk_id, text=text, metadata=metadata)
+
+
+def image_chunk(image: SlideImage, description: str) -> Chunk:
+    """One slide image as a Chunk: text is the Image description; Source is its slide document.
+
+    The Chunk ID is the stable image ID (the served path). Unlike slide and transcript
+    IDs, it does not end in ``#NNNN``, so ``source`` is set explicitly.
+    """
+    if not image.served_path.isascii() or len(image.served_path) > MAX_ID_LENGTH:
+        raise ValueError(f"image id must be ASCII and at most {MAX_ID_LENGTH} characters: {image.served_path!r}")
+    metadata: dict[str, Any] = {
+        "source_kind": "image",
+        "source": image.doc_id,
+        "module": image.module,
+        "doc_type": image.doc_type,
+        "image_path": image.served_path,
+        "image_sha256": image.sha256,
+        "content_hash": hashlib.sha256(description.encode("utf-8")).hexdigest(),
+    }
+    if image.page is not None:
+        metadata["page"] = image.page
+    return Chunk(id=image.served_path, text=description, metadata=metadata)
 
 
 def load_corpus(corpus_root: Path) -> list[Chunk]:
@@ -274,20 +301,23 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
             monthly_embed_token_budget=settings.monthly_embed_token_budget,
         )
 
+    image_chunks = _describe_slide_images(corpus_root, options)
+    all_chunks = chunks + image_chunks
+
     client = Pinecone(api_key=settings.pinecone_api_key)
     index = _open_index(client, settings, options)
     if index is None:
         stored_hashes: dict[str, str | None] = {}
         stored_ids: set[str] = set()
     else:
-        stored_hashes = _read_stored_hashes(index, settings.namespace, [chunk.id for chunk in chunks], options)
+        stored_hashes = _read_stored_hashes(index, settings.namespace, [chunk.id for chunk in all_chunks], options)
         stored_ids = _read_stored_ids(index, settings.namespace, options)
-    plan = plan_writes(chunks, stored_hashes, stored_ids)
+    plan = plan_writes(all_chunks, stored_hashes, stored_ids)
 
     report = IngestReport(
         dry_run=False,
-        total_chunks=len(chunks),
-        chunks_by_source_kind=count_by_source_kind(chunks),
+        total_chunks=len(all_chunks),
+        chunks_by_source_kind=count_by_source_kind(all_chunks),
         estimated_embed_tokens=estimate_embed_tokens(plan.pending),
         monthly_embed_token_budget=settings.monthly_embed_token_budget,
         unchanged=len(plan.unchanged),
@@ -307,6 +337,14 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     _apply_deletes(index, settings.namespace, plan.stale_ids, options, report)
     _apply_upserts(index, settings.namespace, plan, options, report)
     return report
+
+
+def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> list[Chunk]:
+    images = discover_slide_images(corpus_root)
+    if not images:
+        return []
+    describe = options.describe
+    return [image_chunk(image, describe(image.path.read_bytes())) for image in images]
 
 
 def _open_index(client: Pinecone, settings: Settings, options: IngestOptions):
