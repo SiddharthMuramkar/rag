@@ -1,4 +1,4 @@
-"""Command-line entry point: `ragbot ingest [--corpus-root PATH] [--dry-run] [--confirm-quota]`."""
+"""Command-line entry point: `ragbot ingest [...]` and `ragbot ask "<question>"`."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pinecone import RateLimitError
 
+from ragbot.answer import AskError, ask
 from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
 
@@ -25,11 +26,24 @@ def main(argv: list[str] | None = None) -> None:
         help="Proceed even when the estimated tokens exceed the monthly embed budget.",
     )
 
+    ask_cmd = commands.add_parser("ask", help="Ask one question. Prints the answer text only.")
+    ask_cmd.add_argument("question", help="The question to answer from the indexed course corpus.")
+
     args = parser.parse_args(argv)
     load_env_file()
     settings = Settings.from_env(os.environ)
     if args.command == "ingest":
         _run_ingest(args, settings)
+    elif args.command == "ask":
+        _run_ask(args, settings)
+
+
+def _run_ask(args: argparse.Namespace, settings: Settings) -> None:
+    try:
+        answer = ask(args.question, settings=settings)
+    except (MissingKeyError, AskError) as exc:
+        raise SystemExit(str(exc)) from exc
+    print(answer.text)
 
 
 def _run_ingest(args: argparse.Namespace, settings: Settings) -> None:
