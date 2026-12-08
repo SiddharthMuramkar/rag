@@ -303,6 +303,7 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
 
     images = _describe_slide_images(corpus_root, options)
     all_chunks = chunks + images.chunks
+    _check_unique_ids(all_chunks)
 
     client = Pinecone(api_key=settings.pinecone_api_key)
     index = _open_index(client, settings, options)
@@ -337,6 +338,14 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     _apply_deletes(index, settings.namespace, plan.stale_ids, options, report)
     _apply_upserts(index, settings.namespace, plan, options, report)
     return report
+
+
+def _check_unique_ids(chunks: Sequence[Chunk]) -> None:
+    seen: set[str] = set()
+    for chunk in chunks:
+        if chunk.id in seen:
+            raise ValueError(f"duplicate chunk id: {chunk.id}")
+        seen.add(chunk.id)
 
 
 @dataclass

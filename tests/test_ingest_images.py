@@ -4,6 +4,8 @@ Pinecone is faked at the SDK boundary (fake_pinecone fixture). The vision model 
 faked by injecting a describer: a plain function from PNG bytes to description text.
 """
 
+import pytest
+
 from ragbot.config import Settings
 from ragbot.ingest import IngestOptions, ingest
 from tests.conftest import NO_SLEEP, add_slide_images, slide_record
@@ -68,6 +70,19 @@ def test_unchanged_image_on_rerun_makes_no_vision_call(make_corpus, fake_pinecon
 
     assert len(calls) == 1, "the second run must hit the description cache"
     assert (report.added, report.updated, report.unchanged) == (0, 0, 2)
+
+
+def test_same_image_listed_by_two_manifest_rows_is_rejected_before_any_index_write(
+    make_corpus, fake_pinecone, tmp_path
+):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    add_one_slide_image(root)  # a second manifest row for the same image_dir
+
+    with pytest.raises(ValueError, match="duplicate chunk id"):
+        ingest(root, options(tmp_path, lambda png: "described"))
+    assert clients == [], "the duplicate check runs before any Pinecone client is built"
 
 
 def test_changed_image_is_re_described_and_only_its_chunk_is_rewritten(make_corpus, fake_pinecone, tmp_path):
