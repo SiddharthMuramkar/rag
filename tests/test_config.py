@@ -76,3 +76,13 @@ def test_retrieval_depth_rejects_non_positive_or_non_integer(name):
 def test_top_n_cannot_exceed_candidates():
     with pytest.raises(ValueError, match="RAGBOT_TOP_N"):
         Settings.from_env({"RAGBOT_CANDIDATES": "5", "RAGBOT_TOP_N": "6"})
+
+
+def test_candidates_at_the_reranker_document_limit_are_allowed():
+    assert Settings.from_env({"RAGBOT_CANDIDATES": "100"}).candidates == 100
+
+
+def test_candidates_above_the_reranker_document_limit_are_refused_at_config_time():
+    with pytest.raises(ValueError, match="RAGBOT_CANDIDATES") as info:
+        Settings.from_env({"RAGBOT_CANDIDATES": "101"})
+    assert "100" in str(info.value)

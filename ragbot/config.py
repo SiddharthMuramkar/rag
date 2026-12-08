@@ -31,6 +31,7 @@ TOP_N_ENV = "RAGBOT_TOP_N"
 DEFAULT_TOP_N = 8  # fused candidates passed to generation
 LITHOSAI_BASE_URL = "https://api.lithosai.cloud/v1"
 RERANK_MODEL = "bge-reranker-v2-m3"  # hosted by Pinecone; one call per question
+MAX_RERANK_DOCUMENTS = 100  # bge-reranker-v2-m3 accepts at most 100 documents per request
 
 INDEX_NAME = "ragbot-course"
 NAMESPACE = "course"
@@ -59,6 +60,11 @@ class Settings:
         if self.top_n > self.candidates:
             raise ValueError(
                 f"{TOP_N_ENV} ({self.top_n}) cannot exceed {CANDIDATES_ENV} ({self.candidates})"
+            )
+        if self.candidates > MAX_RERANK_DOCUMENTS:
+            raise ValueError(
+                f"{CANDIDATES_ENV} ({self.candidates}) cannot exceed {MAX_RERANK_DOCUMENTS}, "
+                "the reranker's per-request document limit"
             )
 
     @classmethod
