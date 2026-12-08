@@ -12,13 +12,29 @@ changes. The content hash (sha256 of the PNG bytes) drives the description cache
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
-from ragbot.config import LITHOSAI_MODEL
+import openai
+from openai import OpenAI
+
+from ragbot.config import LITHOSAI_BASE_URL, LITHOSAI_MODEL
+
+ImageDescriber = Callable[[bytes], str]
+DESCRIPTION_PROMPT = (
+    "Describe this course slide image so that it can be found by search. Include all visible text, "
+    "labels, numbers, formulas, table contents, and what any figure shows. Plain text, no markdown."
+)
+# Thinking is on by default and shares max_tokens with the answer. A cut-off answer
+# (finish_reason "length") is retried once with the larger budget, never accepted.
+MAX_TOKEN_BUDGETS = (16_384, 65_536)
+ACCESS_STATUS_CODES = frozenset({401, 402, 403, 404})  # refusals that stop the whole run
 
 MANIFEST = "prepared/manifest.jsonl"
 PAGE_PATTERNS = (
@@ -115,6 +131,53 @@ class DescriptionCache:
         }
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def describe_image(client, png: bytes) -> str:
+    """Ask the answer model for a plain-text description of one slide PNG.
+
+    Returns ``message.content`` only. ``reasoning_content`` is never used. Raises
+    DescriptionError for a per-image failure and VisionAccessError when LithosAI
+    refuses the key, the credit, or the model (the whole run must stop).
+    """
+    url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    for max_tokens in MAX_TOKEN_BUDGETS:
+        try:
+            response = client.chat.completions.create(
+                model=LITHOSAI_MODEL,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": DESCRIPTION_PROMPT},
+                            {"type": "image_url", "image_url": {"url": url}},
+                        ],
+                    }
+                ],
+                max_tokens=max_tokens,
+            )
+        except openai.APIStatusError as err:
+            if err.status_code in ACCESS_STATUS_CODES:
+                raise VisionAccessError(f"HTTP {err.status_code}: {err.message}") from err
+            raise DescriptionError(f"HTTP {err.status_code}: {err.message}") from err
+        except openai.APIError as err:
+            raise DescriptionError(str(err)) from err
+        choice = response.choices[0]
+        if choice.finish_reason == "length":
+            continue
+        if choice.finish_reason != "stop":
+            raise DescriptionError(f"finish_reason {choice.finish_reason!r}")
+        content = (choice.message.content or "").strip()
+        if not content:
+            raise DescriptionError("empty message content")
+        return content
+    raise DescriptionError(f"truncated at max_tokens {MAX_TOKEN_BUDGETS[-1]}")
+
+
+def make_describer(api_key: str) -> ImageDescriber:
+    """A describer that calls LithosAI through its OpenAI-compatible endpoint."""
+    client = OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL)
+    return partial(describe_image, client)
 
 
 def _page_number(file_name: str) -> int | None:

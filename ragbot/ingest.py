@@ -75,9 +75,14 @@ from pinecone import (
 )
 
 from ragbot.config import IMAGE_CACHE_PATH, Settings, require_keys
-from ragbot.images import DescriptionCache, DescriptionError, SlideImage, discover_slide_images
-
-ImageDescriber = Callable[[bytes], str]
+from ragbot.images import (
+    DescriptionCache,
+    DescriptionError,
+    ImageDescriber,
+    SlideImage,
+    discover_slide_images,
+    make_describer,
+)
 
 CORPUS_FILES = ("prepared/chunks.jsonl", "prepared/transcripts/chunks.jsonl")
 SOURCE_KIND_TO_GLOSSARY = {"slides": "slide", "transcript": "transcript"}
