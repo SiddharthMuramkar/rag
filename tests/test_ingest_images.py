@@ -73,6 +73,34 @@ def test_unchanged_image_on_rerun_makes_no_vision_call(make_corpus, fake_pinecon
     assert (report.added, report.updated, report.unchanged) == (0, 0, 2)
 
 
+def test_byte_identical_images_in_two_decks_are_described_once(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    same = b"identical slide bytes"
+    add_one_slide_image(root, data=same)
+    other_dir = "assets/01-Accounting-101/postclass/session2Asoln_assets"
+    add_slide_images(
+        root,
+        doc_id="01-Accounting-101/postclass/session2Asoln.md",
+        module="01-Accounting-101",
+        doc_type="soln",
+        image_dir=other_dir,
+        pngs={"session2Asoln.pdf-0003-01.png": same},
+    )
+    calls: list[bytes] = []
+
+    def describe(png: bytes) -> str:
+        calls.append(png)
+        return "One shared description."
+
+    report = ingest(root, options(tmp_path, describe))
+
+    assert len(calls) == 1, "identical bytes are one vision call"
+    assert report.images_described == 1 and report.images_from_cache == 1
+    store = clients[0].store["course"]
+    assert store[SERVED]["text"] == store[f"{other_dir}/session2Asoln.pdf-0003-01.png"]["text"] == "One shared description."
+
+
 def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus, fake_pinecone, tmp_path):
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
