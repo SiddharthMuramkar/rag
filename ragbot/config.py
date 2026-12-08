@@ -19,6 +19,8 @@ ENV_FILE = REPO_ROOT / ".env"
 PINECONE_KEY = "PINECONE_API_KEY"
 LITHOSAI_KEY = "LITHOSAI_API_KEY"
 REQUIRED_KEYS = (PINECONE_KEY, LITHOSAI_KEY)
+# Either variable is a Logfire credential the SDK would send with. Only presence is recorded.
+LOGFIRE_CREDENTIAL_ENVS = ("LOGFIRE_TOKEN", "LOGFIRE_API_KEY")
 
 BUDGET_ENV = "RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET"
 DEFAULT_MONTHLY_EMBED_TOKEN_BUDGET = 10_000_000  # owner-approved paid spend ceiling per model
@@ -58,6 +60,7 @@ class Settings:
     answer_model: str = DEFAULT_ANSWER_MODEL
     candidates: int = DEFAULT_CANDIDATES
     top_n: int = DEFAULT_TOP_N
+    logfire_token_present: bool = False  # True when a Logfire credential is set. The value is never kept.
 
     def __post_init__(self) -> None:
         if self.top_n > self.candidates:
@@ -79,6 +82,7 @@ class Settings:
             answer_model=_clean(env.get(ANSWER_MODEL_ENV)) or DEFAULT_ANSWER_MODEL,
             candidates=_positive_int(CANDIDATES_ENV, env.get(CANDIDATES_ENV), DEFAULT_CANDIDATES),
             top_n=_positive_int(TOP_N_ENV, env.get(TOP_N_ENV), DEFAULT_TOP_N),
+            logfire_token_present=any(_clean(env.get(name)) for name in LOGFIRE_CREDENTIAL_ENVS),
         )
 
 

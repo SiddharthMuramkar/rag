@@ -55,9 +55,11 @@ Slide images (ticket #9):
   Its stored state is kept, not treated as stale, so the next run retries it.
 - An account or model refusal (VisionAccessError: 401, 402, 403, 404) stops the run
   before any index write.
-- Descriptions are made before the quota guard runs, because the guard needs their
-  text. A refused run therefore may already have spent vision calls. The cache keeps
-  them, so the next run does not pay again.
+- The quota guard runs twice. Before any vision call it counts each uncached image at
+  PLANNED_DESCRIPTION_EMBED_TOKENS (a planning figure), so a run that is over budget
+  makes no vision call. After the descriptions, it checks the real estimate before any
+  Pinecone write, which can refuse if the real descriptions are longer than planned.
+  Descriptions made before that second refusal stay cached.
 - A dry run reads the cache only. It counts uncached images and makes no vision call.
 
 Quota guard:
@@ -84,6 +86,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, TypeVar
 
+import logfire
 from pinecone import (
     Pinecone,
     PineconeConnectionError,
@@ -104,6 +107,10 @@ from ragbot.images import (
     make_describer,
 )
 
+# Planning figure for one image description, in embed tokens (chars/4). Used only by the quota
+# guard before any vision call. One live sample was 752 characters, about 188 tokens; the
+# exact check before any write uses the real descriptions.
+PLANNED_DESCRIPTION_EMBED_TOKENS = 250
 CORPUS_FILES = ("prepared/chunks.jsonl", "prepared/transcripts/chunks.jsonl")
 SOURCE_KIND_TO_GLOSSARY = {"slides": "slide", "transcript": "transcript"}
 UPSERT_BATCH_SIZE = 96  # documents per request when the schema has embed fields
@@ -319,13 +326,23 @@ def build_schema() -> dict[str, Any]:
 def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     """Bring the index in line with the corpus. Returns the run report.
 
-    Order: key check, corpus read, then (unless a dry run) the index diff, the
-    quota guard, index creation if missing, deletes, and upserts. A dry run stops
-    after the corpus read and never builds a client.
-    """
-    settings = options.settings
-    require_keys(settings)
+    Order: key check, corpus read, then (unless a dry run) the index state read, the
+    quota guard before any vision call, the slide image descriptions, the exact quota
+    guard, index creation if missing, deletes, and upserts. A dry run stops after the
+    corpus read and never builds a client or calls a model.
 
+    Tracing: each run is one ``ingest`` span with the run's counts, and each Chunk that is
+    written or deleted gets one ``ingest item`` span with its action and outcome.
+    """
+    require_keys(options.settings)
+    with logfire.span("ingest", dry_run=options.dry_run, confirm_quota=options.confirm_quota) as run:
+        report = _ingest(corpus_root, options)
+        _record_report(run, report)
+        return report
+
+
+def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
+    settings = options.settings
     chunks = load_corpus(corpus_root)
     if options.dry_run:
         images = _dry_run_image_step(corpus_root, options)
@@ -341,9 +358,15 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
             images_to_describe=images.to_describe,
         )
 
-    images = _describe_slide_images(corpus_root, options)
-    all_chunks = chunks + images.chunks
-    _check_unique_ids(all_chunks)
+    # Order: index state is read, then the quota guard runs on what is known, then any
+    # vision call, then the exact guard, then any Pinecone write. The guard never waits
+    # behind a vision call except for the images whose description length is unknown.
+    cache = DescriptionCache(options.image_cache_path)
+    slides = discover_slide_images(corpus_root)
+    cached_text = {image.served_path: cache.get(image.sha256) for image in slides}
+    known_images = [image_chunk(image, cached_text[image.served_path]) for image in slides
+                    if cached_text[image.served_path] is not None]
+    uncached = [image.served_path for image in slides if cached_text[image.served_path] is None]
 
     client = Pinecone(api_key=settings.pinecone_api_key)
     index = _open_index(client, settings, options)
@@ -351,8 +374,24 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         stored_hashes: dict[str, str | None] = {}
         stored_ids: set[str] = set()
     else:
-        stored_hashes = _read_stored_hashes(index, settings.namespace, [chunk.id for chunk in all_chunks], options)
+        stored_hashes = _read_stored_hashes(
+            index, settings.namespace, [chunk.id for chunk in chunks + known_images] + uncached, options
+        )
         stored_ids = _read_stored_ids(index, settings.namespace, options)
+
+    known_plan = plan_writes(chunks + known_images, stored_hashes, stored_ids, keep_ids=uncached)
+    planned_tokens = estimate_embed_tokens(known_plan.pending) + len(uncached) * PLANNED_DESCRIPTION_EMBED_TOKENS
+    _refuse_if_over_budget(
+        planned_tokens,
+        len(known_plan.pending) + len(uncached),
+        options,
+        before_vision=bool(uncached),
+    )
+
+    images = _describe_slide_images(slides, cache, options)
+    all_chunks = chunks + images.chunks
+    _check_unique_ids(all_chunks)
+    _emit_item_spans([(chunk_id, "described") for chunk_id in images.failed_ids], "failed")
     plan = plan_writes(all_chunks, stored_hashes, stored_ids, keep_ids=images.failed_ids)
 
     report = IngestReport(
@@ -368,14 +407,7 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         description_failed_ids=images.failed_ids,
         first_description_failure=images.first_failure,
     )
-    if report.over_budget and not options.confirm_quota:
-        raise QuotaRefusedError(
-            f"Refusing ingest: estimated {report.estimated_embed_tokens:,} embed tokens per model "
-            f"for {len(plan.pending)} pending chunks exceeds the monthly budget of "
-            f"{report.monthly_embed_token_budget:,}. "
-            "The owner must decide: re-run with --confirm-quota to go past the budget, "
-            "or raise RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET."
-        )
+    _refuse_if_over_budget(report.estimated_embed_tokens, len(plan.pending), options)
 
     if index is None:
         _ensure_index(client, settings, options)
@@ -422,20 +454,16 @@ def _dry_run_image_step(corpus_root: Path, options: IngestOptions) -> ImageStep:
     return step
 
 
-def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> ImageStep:
-    """Image Chunks for every in-scope slide image. Cache hits make no vision call.
+def _describe_slide_images(slides: list[SlideImage], cache: DescriptionCache, options: IngestOptions) -> ImageStep:
+    """Image Chunks for every in-scope slide image, in order. Cache hits make no vision call.
 
-    A failed description is recorded by image ID and left out of the chunks; the run
-    continues. Only the successful descriptions are cached, so the next run retries.
+    A cache miss is described once; an identical PNG later in the run is a hit. A failed
+    description is recorded by image ID and left out of the chunks; the run continues.
+    Only successful descriptions are cached, so the next run retries the failed ones.
     """
-    step = ImageStep()
-    images = discover_slide_images(corpus_root)
-    step.images = len(images)
-    if not images:
-        return step
-    cache = DescriptionCache(options.image_cache_path)
+    step = ImageStep(images=len(slides))
     describe = options.describe
-    for image in images:
+    for image in slides:
         description = cache.get(image.sha256)
         if description is None:
             if describe is None:  # built only on the first cache miss
@@ -453,6 +481,76 @@ def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> ImageSt
             step.from_cache += 1
         step.chunks.append(image_chunk(image, description))
     return step
+
+
+def _refuse_if_over_budget(
+    estimated_tokens: int,
+    pending_count: int,
+    options: IngestOptions,
+    *,
+    before_vision: bool = False,
+) -> None:
+    """Raise QuotaRefusedError when the estimate exceeds the budget and --confirm-quota is absent.
+
+    The check before vision uses PLANNED_DESCRIPTION_EMBED_TOKENS for each image whose
+    description is not yet cached. The exact check, before any Pinecone write, uses
+    the real descriptions.
+    """
+    budget = options.settings.monthly_embed_token_budget
+    if estimated_tokens <= budget or options.confirm_quota:
+        return
+    if before_vision:
+        raise QuotaRefusedError(
+            "Refusing ingest before any vision call: estimated "
+            f"{estimated_tokens:,} embed tokens per model for {pending_count} pending chunks, "
+            f"counting each uncached image description at {PLANNED_DESCRIPTION_EMBED_TOKENS} tokens "
+            f"(a planning figure), exceeds the monthly budget of {budget:,}. "
+            "The owner must decide: re-run with --confirm-quota to go past the budget, "
+            "or raise RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET."
+        )
+    raise QuotaRefusedError(
+        f"Refusing ingest: estimated {estimated_tokens:,} embed tokens per model "
+        f"for {pending_count} pending chunks exceeds the monthly budget of "
+        f"{budget:,}. "
+        "The owner must decide: re-run with --confirm-quota to go past the budget, "
+        "or raise RAGBOT_MONTHLY_EMBED_TOKEN_BUDGET."
+    )
+
+
+def _record_report(run: Any, report: IngestReport) -> None:
+    run.set_attributes(
+        {
+            "total_chunks": report.total_chunks,
+            "chunks_by_source_kind": report.chunks_by_source_kind,
+            "estimated_embed_tokens": report.estimated_embed_tokens,
+            "over_budget": report.over_budget,
+            "added": report.added,
+            "updated": report.updated,
+            "unchanged": report.unchanged,
+            "deleted": report.deleted,
+            "failed": report.failed,
+            "images": report.images,
+            "images_from_cache": report.images_from_cache,
+            "images_described": report.images_described,
+            "description_failed": len(report.description_failed_ids),
+        }
+    )
+
+
+def _emit_item_spans(items: list[tuple[str, str]], outcome: str) -> None:
+    """One span per (chunk_id, action) with its outcome. Emitted after the batch call returns.
+
+    A batch is one request, so the item spans record outcomes, not per-item latency.
+    """
+    for chunk_id, action in items:
+        with logfire.span(
+            "ingest item",
+            chunk_id=chunk_id,
+            action=action,
+            outcome=outcome,
+            _level="error" if outcome == "failed" else None,
+        ):
+            pass
 
 
 def _open_index(client: Pinecone, settings: Settings, options: IngestOptions):
@@ -510,8 +608,10 @@ def _apply_deletes(
             _call_with_backoff(partial(index.documents.delete, namespace=namespace, ids=batch), options)
         except PineconeError as err:
             _record_failed(report, batch, err)
+            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "failed")
         else:
             report.deleted += len(batch)
+            _emit_item_spans([(doc_id, "deleted") for doc_id in batch], "ok")
 
 
 def _apply_upserts(
@@ -520,16 +620,19 @@ def _apply_upserts(
     updated_ids = {chunk.id for chunk in plan.updated}
     for batch in _batches(plan.pending, options.batch_size):
         documents = [chunk.to_document() for chunk in batch]
+        items = [(chunk.id, "updated" if chunk.id in updated_ids else "added") for chunk in batch]
         try:
             _call_with_backoff(partial(index.documents.upsert, namespace=namespace, documents=documents), options)
         except PineconeError as err:
             _record_failed(report, [chunk.id for chunk in batch], err)
+            _emit_item_spans(items, "failed")
             continue
         for chunk in batch:
             if chunk.id in updated_ids:
                 report.updated += 1
             else:
                 report.added += 1
+        _emit_item_spans(items, "ok")
 
 
 def _record_failed(report: IngestReport, ids: list[str], error: PineconeError) -> None:

@@ -25,6 +25,7 @@ import openai
 from openai import OpenAI
 
 from ragbot.config import LITHOSAI_BASE_URL, LITHOSAI_MODEL
+from ragbot.observability import instrument_llm
 
 ImageDescriber = Callable[[bytes], str]
 DESCRIPTION_PROMPT = (
@@ -181,7 +182,7 @@ def describe_image(client, png: bytes) -> str:
 
 def make_describer(api_key: str) -> ImageDescriber:
     """A describer that calls LithosAI through its OpenAI-compatible endpoint."""
-    client = OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL)
+    client = instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL))
     return partial(describe_image, client)
 
 

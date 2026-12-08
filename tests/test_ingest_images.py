@@ -159,7 +159,9 @@ def test_account_refusal_stops_the_run_before_any_index_write(make_corpus, fake_
 
     with pytest.raises(VisionAccessError, match="402"):
         ingest(root, options(tmp_path, refused))
-    assert clients == [], "nothing is written when the account refuses the run"
+    assert all(c.upserts == [] and c.deletes == [] and c.created == [] for c in clients), (
+        "nothing is written when the account refuses the run"
+    )
 
 
 def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(
@@ -194,7 +196,7 @@ def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(
     assert report.estimated_embed_tokens == 100 + 50, "cached descriptions count; uncached ones are not guessed"
 
 
-def test_quota_guard_counts_the_new_image_descriptions_and_refuses_without_writing(
+def test_quota_guard_refuses_before_any_vision_call_when_the_planned_images_exceed_the_budget(
     make_corpus, fake_pinecone, tmp_path
 ):
     clients = fake_pinecone(index_exists=True)
@@ -202,15 +204,59 @@ def test_quota_guard_counts_the_new_image_descriptions_and_refuses_without_writi
     ingest(root, options(tmp_path, lambda png: "unused"))  # text chunk only, no images yet
 
     add_one_slide_image(root)
+    calls: list[bytes] = []
+
+    def describe(png: bytes) -> str:
+        calls.append(png)
+        return "y" * 400
+
     refused = IngestOptions(
         settings=replace(Settings.from_env(KEYS), monthly_embed_token_budget=50),
         sleep=NO_SLEEP,
-        describe=lambda png: "y" * 400,  # 100 estimated embed tokens for the image chunk
+        describe=describe,
         image_cache_path=tmp_path / "image-descriptions.jsonl",
     )
-    with pytest.raises(QuotaRefusedError, match="100"):
+    with pytest.raises(QuotaRefusedError, match="before any vision call"):
         ingest(root, refused)
+    assert calls == [], "the guard refuses before the first vision call"
     assert len(clients[0].upserts) == 1, "the refused run must not upsert the image chunk"
+
+
+def test_confirm_quota_lets_a_planned_over_budget_run_describe_and_write(make_corpus, fake_pinecone, tmp_path):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    options_over = IngestOptions(
+        settings=replace(Settings.from_env(KEYS), monthly_embed_token_budget=50),
+        sleep=NO_SLEEP,
+        describe=lambda png: "A bar chart.",
+        image_cache_path=tmp_path / "image-descriptions.jsonl",
+        confirm_quota=True,
+    )
+
+    report = ingest(root, options_over)
+
+    assert report.added == 2
+    assert SERVED in clients[0].stored_ids()
+
+
+def test_exact_guard_refuses_before_any_write_when_real_descriptions_exceed_the_budget(
+    make_corpus, fake_pinecone, tmp_path
+):
+    """The planned figure (250 tokens) passes, but a 2,000-character description is 500 tokens."""
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root)
+    run = IngestOptions(
+        settings=replace(Settings.from_env(KEYS), monthly_embed_token_budget=300),
+        sleep=NO_SLEEP,
+        describe=lambda png: "z" * 2000,
+        image_cache_path=tmp_path / "image-descriptions.jsonl",
+    )
+
+    with pytest.raises(QuotaRefusedError, match="Refusing ingest: estimated"):
+        ingest(root, run)
+    assert all(c.upserts == [] and c.deletes == [] for c in clients), "the exact check runs before any write"
 
 
 def test_image_chunk_has_flat_metadata_and_source_kind_image_while_slides_stay_slide(

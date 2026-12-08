@@ -173,7 +173,7 @@ def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
 
     assert "402" in str(info.value.code)
     assert "Nothing was written" in str(info.value.code)
-    assert clients == []
+    assert all(c.upserts == [] and c.deletes == [] and c.created == [] for c in clients)
 
 
 def test_dry_run_prints_slide_image_counts_without_any_vision_call(
@@ -314,6 +314,19 @@ def test_ask_requires_a_question(cli_env):
     with pytest.raises(SystemExit) as info:
         main(["ask"])
     assert info.value.code != 0
+
+
+def test_cli_configures_logfire_before_the_command_runs(make_corpus, cli_env, monkeypatch):
+    order: list[str] = []
+    monkeypatch.setattr("ragbot.cli.configure_logfire", lambda settings: order.append("configure"))
+
+    def fake_ask(question, session_filters=None, settings=None):
+        order.append("ask")
+        return Answer(text="ok")
+
+    monkeypatch.setattr("ragbot.cli.ask", fake_ask)
+    main(["ask", "What is survivor bias?"])
+    assert order == ["configure", "ask"]
 
 
 def test_chat_runs_the_multi_turn_loop_with_settings_from_the_environment(cli_env):
