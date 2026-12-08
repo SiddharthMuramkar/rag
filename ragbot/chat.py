@@ -45,7 +45,7 @@ class ChatSession:
         self._settings = settings
         self._turns: deque[Turn] = deque(maxlen=HISTORY_TURNS)
 
-    def ask(self, question: str, *, on_phase=None) -> Answer:
+    def ask(self, question: str, *, on_phase: Callable[[str], None] | None = None) -> Answer:
         answer = ask(question, settings=self._settings, history=tuple(self._turns), on_phase=on_phase)
         self._turns.append(Turn(question=question, answer=answer.text))
         return answer
