@@ -150,7 +150,7 @@ def ask(
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
-    report = on_phase or _no_phase
+    on_phase = on_phase or _no_phase
 
     with logfire.span(
         "ask",
@@ -160,7 +160,7 @@ def ask(
         filters=dict(session_filters or {}),
         turns=len(history),
     ):
-        report("retrieving")
+        on_phase("retrieving")
         search_query = retrieval_query(question, history)
         with _pinecone_errors(settings):
             client = Pinecone(api_key=settings.pinecone_api_key)
@@ -189,7 +189,7 @@ def ask(
             rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
 
         llm = instrument_llm(OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL))
-        report("generating")
+        on_phase("generating")
         text, used = generate(llm, settings, question, chunks, history)
         images = [] if text == REFUSAL else supporting_images(chunks, used)
         return Answer(
@@ -264,7 +264,7 @@ def hybrid_candidates(
                 "fused_ids": fused,
             }
         )
-    return [_to_chunk(by_id[chunk_id]) for chunk_id in fused]
+    return [_retrieved_chunk(by_id[chunk_id]) for chunk_id in fused]
 
 
 def select_for_generation(
@@ -413,7 +413,7 @@ def _clause(name: str, value: str | Sequence[str]) -> dict[str, Any]:
     return {name: {"$in": list(value)}}
 
 
-def _to_chunk(match: Any) -> RetrievedChunk:
+def _retrieved_chunk(match: Any) -> RetrievedChunk:
     return RetrievedChunk(
         id=match.id,
         text=match.get("text") or "",

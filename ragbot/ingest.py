@@ -373,7 +373,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
             chunks_by_source_kind=count_by_source_kind(dry_chunks),
             estimated_embed_tokens=estimate_embed_tokens(dry_chunks),
             monthly_embed_token_budget=settings.monthly_embed_token_budget,
-            images=images.images,
+            images=images.image_count,
             images_from_cache=images.from_cache,
             images_to_describe=images.to_describe,
         )
@@ -421,7 +421,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         estimated_embed_tokens=estimate_embed_tokens(plan.pending),
         monthly_embed_token_budget=settings.monthly_embed_token_budget,
         unchanged=len(plan.unchanged),
-        images=images.images,
+        images=images.image_count,
         images_from_cache=images.from_cache,
         images_described=images.described,
         description_failed_ids=images.failed_ids,
@@ -448,7 +448,7 @@ def _check_unique_ids(chunks: Sequence[Chunk]) -> None:
 @dataclass
 class ImageStep:
     chunks: list[Chunk] = field(default_factory=list)
-    images: int = 0
+    image_count: int = 0
     from_cache: int = 0
     described: int = 0
     failed_ids: list[str] = field(default_factory=list)
@@ -460,7 +460,7 @@ def _dry_run_image_step(corpus_root: Path, options: IngestOptions) -> ImageStep:
     """Count slide images and use cached descriptions. No vision call, no network."""
     step = ImageStep()
     images = discover_slide_images(corpus_root)
-    step.images = len(images)
+    step.image_count = len(images)
     cache = DescriptionCache(options.image_cache_path, options.settings.answer_model)
     uncached: set[str] = set()
     for image in images:
@@ -481,7 +481,7 @@ def _describe_slide_images(slides: list[SlideImage], cache: DescriptionCache, op
     description is recorded by image ID and left out of the chunks; the run continues.
     Only successful descriptions are cached, so the next run retries the failed ones.
     """
-    step = ImageStep(images=len(slides))
+    step = ImageStep(image_count=len(slides))
     describe = options.describe
     for image in slides:
         description = cache.get(image.sha256)
