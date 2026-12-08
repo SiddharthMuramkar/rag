@@ -1,4 +1,4 @@
-"""Command-line entry point: `ragbot ingest [...]` and `ragbot ask "<question>"`."""
+"""Command-line entry point: `ragbot ingest [...]`, `ragbot ask "<question>"`, and `ragbot eval [...]`."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pinecone import PineconeError, RateLimitError
 
 from ragbot.answer import AskError, ask
 from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
+from ragbot.eval import DEFAULT_GOLDEN_PATH, DEFAULT_SUMMARY_PATH, load_golden_set, run_eval, write_summary
 from ragbot.ingest import IngestOptions, IngestReport, QuotaRefusedError, ingest
 
 
@@ -29,6 +30,12 @@ def main(argv: list[str] | None = None) -> None:
     ask_cmd = commands.add_parser("ask", help="Ask one question. Prints the answer text only.")
     ask_cmd.add_argument("question", help="The question to answer from the indexed course corpus.")
 
+    eval_cmd = commands.add_parser(
+        "eval", help="Run the golden set through ask(); write recall and grounding to a summary file."
+    )
+    eval_cmd.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH, help="Golden question set (JSON).")
+    eval_cmd.add_argument("--out", type=Path, default=DEFAULT_SUMMARY_PATH, help="Where to write the summary (JSON).")
+
     args = parser.parse_args(argv)
     load_env_file()
     settings = Settings.from_env(os.environ)
@@ -36,6 +43,39 @@ def main(argv: list[str] | None = None) -> None:
         _run_ingest(args, settings)
     elif args.command == "ask":
         _run_ask(args, settings)
+    elif args.command == "eval":
+        _run_eval(args, settings)
+
+
+def _run_eval(args: argparse.Namespace, settings: Settings) -> None:
+    try:
+        items = load_golden_set(args.golden)
+        summary = run_eval(items, settings=settings)
+    except MissingKeyError as exc:
+        raise SystemExit(str(exc)) from exc
+    summary["golden_set"] = str(args.golden)
+    write_summary(summary, args.out)
+    print(format_eval_report(summary, args.out))
+    if summary["errors"]:
+        raise SystemExit(1)
+
+
+def format_eval_report(summary: dict, out: Path) -> str:
+    cutoff = summary["cutoff"]
+    recall = summary["recall_at_cutoff"]
+    recall_text = (
+        f"{recall:.2f} over {summary['in_corpus_count']} in-corpus questions"
+        if recall is not None
+        else "n/a (no in-corpus questions)"
+    )
+    return "\n".join(
+        [
+            f"questions: {summary['item_count']} answered: {summary['answered']} errors: {summary['errors']}",
+            f"recall@{cutoff}: {recall_text}",
+            f"grounded: {summary['grounded_count']}/{summary['graded_count']}",
+            f"summary: {out}",
+        ]
+    )
 
 
 def _run_ask(args: argparse.Namespace, settings: Settings) -> None:

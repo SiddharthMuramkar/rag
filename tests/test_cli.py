@@ -186,7 +186,10 @@ def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env,
 
 
 def test_eval_exits_nonzero_when_a_question_errored_and_still_writes_the_summary(tmp_path, cli_env):
-    cli_env.setattr("ragbot.eval.ask", lambda question, settings=None, **_: (_ for _ in ()).throw(AskError("no index")))
+    def failing_ask(question, settings=None, **_):
+        raise AskError("no index")
+
+    cli_env.setattr("ragbot.eval.ask", failing_ask)
     cli_env.setattr("ragbot.eval.OpenAI", _eval_judge("yes"))
     out = tmp_path / "summary.json"
 
@@ -199,7 +202,10 @@ def test_eval_exits_nonzero_when_a_question_errored_and_still_writes_the_summary
 
 def test_eval_missing_key_exits_naming_the_key_before_any_question(tmp_path, cli_env):
     cli_env.delenv("LITHOSAI_API_KEY")
-    cli_env.setattr("ragbot.eval.ask", lambda *a, **k: (_ for _ in ()).throw(AssertionError("asked too early")))
+    def must_not_be_asked(*args, **kwargs):
+        raise AssertionError("asked before the key check")
+
+    cli_env.setattr("ragbot.eval.ask", must_not_be_asked)
 
     with pytest.raises(SystemExit) as info:
         main(["eval", "--golden", str(_eval_golden(tmp_path)), "--out", str(tmp_path / "summary.json")])

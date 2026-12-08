@@ -80,19 +80,21 @@ class ImageRef:
 
 
 @dataclass(frozen=True)
-class Answer:
-    text: str
-    images: list[ImageRef] = field(default_factory=list)
-    prompt_version: str = PROMPT_VERSION
-    model: str = ""
-
-
-@dataclass(frozen=True)
 class RetrievedChunk:
     id: str
     text: str
     source_kind: str
     module: str
+
+
+@dataclass(frozen=True)
+class Answer:
+    text: str
+    images: list[ImageRef] = field(default_factory=list)
+    prompt_version: str = PROMPT_VERSION
+    model: str = ""
+    # The reranked chunks that reached generation, best first. Empty when the model was not called.
+    chunks: list[RetrievedChunk] = field(default_factory=list)
 
 
 def ask(
@@ -127,7 +129,9 @@ def ask(
     chunks = select_for_generation(client, question, candidates, settings.top_n)
     llm = OpenAI(api_key=settings.lithosai_api_key, base_url=LITHOSAI_BASE_URL)
     text = generate(llm, settings, question, chunks)
-    return Answer(text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model)
+    return Answer(
+        text=text, images=[], prompt_version=PROMPT_VERSION, model=settings.answer_model, chunks=chunks
+    )
 
 
 def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
