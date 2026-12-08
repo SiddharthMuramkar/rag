@@ -6,12 +6,16 @@ one session only. Nothing is written to disk.
 
 from __future__ import annotations
 
+import sys
 from collections import deque
+from collections.abc import Callable
+from typing import TextIO
 
 from ragbot.answer import Answer, Turn, ask
-from ragbot.config import Settings
+from ragbot.config import Settings, require_keys
 
 HISTORY_TURNS = 6  # completed question and answer pairs carried into each new prompt
+QUIT_WORDS = frozenset({"quit", "exit"})
 
 
 class ChatSession:
@@ -25,3 +29,23 @@ class ChatSession:
         answer = ask(question, settings=self._settings, history=tuple(self._turns), on_phase=on_phase)
         self._turns.append(Turn(question=question, answer=answer.text))
         return answer
+
+
+def run_chat(
+    settings: Settings,
+    *,
+    read: Callable[[str], str] | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+) -> None:
+    """Read questions until quit, then print each answer. Raises MissingKeyError before any turn."""
+    read = read or input
+    out = out if out is not None else sys.stdout
+    require_keys(settings)
+    session = ChatSession(settings)
+    while True:
+        question = read("you> ").strip()
+        if question.lower() in QUIT_WORDS:
+            return
+        answer = session.ask(question)
+        print(answer.text, file=out)

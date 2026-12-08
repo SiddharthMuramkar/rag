@@ -9,7 +9,7 @@ import pytest
 from pinecone import RateLimitError
 
 from ragbot.answer import AskError
-from ragbot.chat import HISTORY_TURNS, ChatSession
+from ragbot.chat import HISTORY_TURNS, ChatSession, run_chat
 from ragbot.config import Settings
 from tests.test_answer import world, slide_and_transcript_index  # noqa: F401  (fixture and helper)
 
@@ -61,3 +61,26 @@ def test_a_failed_turn_is_not_carried_into_later_turns(world):
 
     messages = world.llm_calls[-1]["messages"]
     assert [m["role"] for m in messages] == ["system", "user"]
+
+
+def scripted(lines):
+    """A stand-in for input(): returns the scripted lines, then fails loudly if asked for more."""
+    remaining = list(lines)
+
+    def read(prompt=""):
+        if not remaining:
+            raise AssertionError("the chat asked for more input after the script ended")
+        return remaining.pop(0)
+
+    return read
+
+
+def test_each_question_prints_its_answer_and_quit_ends_the_chat(world):
+    slide_and_transcript_index(world)
+    world.llm_content = "Survivor bias is a sampling error."
+    out, err = io.StringIO(), io.StringIO()
+
+    run_chat(settings(), read=scripted(["What is survivor bias?", "quit"]), out=out, err=err)
+
+    assert out.getvalue() == "Survivor bias is a sampling error.\n"
+    assert len(world.llm_calls) == 1
