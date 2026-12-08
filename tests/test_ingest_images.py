@@ -4,10 +4,12 @@ Pinecone is faked at the SDK boundary (fake_pinecone fixture). The vision model 
 faked by injecting a describer: a plain function from PNG bytes to description text.
 """
 
+import hashlib
+
 import pytest
 
 from ragbot.config import Settings
-from ragbot.images import DescriptionError, VisionAccessError
+from ragbot.images import DescriptionCache, DescriptionError, VisionAccessError
 from ragbot.ingest import IngestOptions, ingest
 from tests.conftest import NO_SLEEP, add_slide_images, slide_record
 
@@ -157,6 +159,38 @@ def test_account_refusal_stops_the_run_before_any_index_write(make_corpus, fake_
     with pytest.raises(VisionAccessError, match="402"):
         ingest(root, options(tmp_path, refused))
     assert clients == [], "nothing is written when the account refuses the run"
+
+
+def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(
+    make_corpus, monkeypatch, tmp_path
+):
+    def boom(*args, **kwargs):
+        raise AssertionError("a dry run must not construct a Pinecone or vision client")
+
+    monkeypatch.setattr("ragbot.ingest.Pinecone", boom)
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+    cache_path = tmp_path / "image-descriptions.jsonl"
+    DescriptionCache(cache_path).put(hashlib.sha256(b"cached slide").hexdigest(), "x" * 200)
+    root = make_corpus(slides=[slide_record(1, text="a" * 400)])
+    add_slide_images(
+        root,
+        doc_id=DOC_ID,
+        module="01-Accounting-101",
+        doc_type="test",
+        image_dir=IMAGE_DIR,
+        pngs={
+            "session2Atest.pdf-0001-01.png": b"cached slide",
+            "session2Atest.pdf-0002-01.png": b"new slide",
+            "session2Atest.pdf-0003-01.png": b"new slide",  # same bytes as page 2
+        },
+    )
+
+    report = ingest(root, IngestOptions(settings=Settings.from_env(KEYS), dry_run=True, image_cache_path=cache_path))
+
+    assert report.dry_run is True
+    assert (report.images, report.images_from_cache, report.images_to_describe) == (3, 1, 1)
+    assert report.total_chunks == 2  # the slide text chunk and the one cached image
+    assert report.estimated_embed_tokens == 100 + 50, "cached descriptions count; uncached ones are not guessed"
 
 
 def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus, fake_pinecone, tmp_path):

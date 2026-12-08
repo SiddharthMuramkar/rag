@@ -149,6 +149,7 @@ class IngestReport:
     images: int = 0  # in-scope slide images
     images_from_cache: int = 0
     images_described: int = 0
+    images_to_describe: int = 0  # dry run only: distinct uncached PNG contents, i.e. vision calls a real run needs
     description_failed_ids: list[str] = field(default_factory=list)
     first_description_failure: str | None = None
 
@@ -307,12 +308,17 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
 
     chunks = load_corpus(corpus_root)
     if options.dry_run:
+        images = _dry_run_image_step(corpus_root, options)
+        dry_chunks = chunks + images.chunks
         return IngestReport(
             dry_run=True,
-            total_chunks=len(chunks),
-            chunks_by_source_kind=count_by_source_kind(chunks),
-            estimated_embed_tokens=estimate_embed_tokens(chunks),
+            total_chunks=len(dry_chunks),
+            chunks_by_source_kind=count_by_source_kind(dry_chunks),
+            estimated_embed_tokens=estimate_embed_tokens(dry_chunks),
             monthly_embed_token_budget=settings.monthly_embed_token_budget,
+            images=images.images,
+            images_from_cache=images.from_cache,
+            images_to_describe=images.to_describe,
         )
 
     images = _describe_slide_images(corpus_root, options)
@@ -375,6 +381,25 @@ class ImageStep:
     described: int = 0
     failed_ids: list[str] = field(default_factory=list)
     first_failure: str | None = None
+    to_describe: int = 0  # dry run: distinct uncached contents
+
+
+def _dry_run_image_step(corpus_root: Path, options: IngestOptions) -> ImageStep:
+    """Count slide images and use cached descriptions. No vision call, no network."""
+    step = ImageStep()
+    images = discover_slide_images(corpus_root)
+    step.images = len(images)
+    cache = DescriptionCache(options.image_cache_path)
+    uncached: set[str] = set()
+    for image in images:
+        description = cache.get(image.sha256)
+        if description is None:
+            uncached.add(image.sha256)
+        else:
+            step.from_cache += 1
+            step.chunks.append(image_chunk(image, description))
+    step.to_describe = len(uncached)
+    return step
 
 
 def _describe_slide_images(corpus_root: Path, options: IngestOptions) -> ImageStep:
