@@ -1,9 +1,13 @@
 """ask(): hybrid retrieval, grounded text-only answer, owner-facing errors.
 
-Pinecone and LithosAI are faked at the SDK boundary (the ``Pinecone`` and
-``OpenAI`` constructors in ``ragbot.answer``), so these tests never touch the network.
+Pinecone is faked at the SDK boundary (the ``Pinecone`` constructor in
+``ragbot.answer``). LithosAI is stubbed one layer lower: the real ``openai``
+client is built, and its HTTP transport is an ``httpx.MockTransport``. So the
+request bodies, status codes and error classes are the SDK's own, and the
+client is a real client for ``logfire.instrument_openai``.
 """
 
+import json
 import re
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
@@ -80,11 +84,19 @@ class World:
     index_error: Exception | None = None
     pinecone_keys: list = field(default_factory=list)
     llm_inits: list = field(default_factory=list)
-    llm_calls: list = field(default_factory=list)
-    llm_error: Exception | None = None
+    llm_calls: list = field(default_factory=list)  # parsed JSON request bodies, as sent on the wire
+    llm_error: tuple[int, dict] | None = None  # (HTTP status, JSON error body) to return instead
     llm_content: str | None = "A grounded answer from the excerpts."
     llm_reasoning: str | None = "private chain of thought"
     llm_finish: str = "stop"
+    llm_usage: dict = field(
+        default_factory=lambda: {
+            "prompt_tokens": 1200,
+            "completion_tokens": 340,
+            "total_tokens": 1540,
+            "completion_tokens_details": {"reasoning_tokens": 300},
+        }
+    )
 
 
 class FakeDocuments:
@@ -117,21 +129,33 @@ class FakePinecone:
         return FakeIndex(self._world)
 
 
-class FakeLLM:
-    def __init__(self, world: World):
-        self._world = world
-        self.chat = SimpleNamespace(completions=self)
+def lithosai_transport(world: World) -> httpx.MockTransport:
+    """Answer POST /chat/completions the way LithosAI does, from the World's settings."""
 
-    def create(self, **kwargs):
-        self._world.llm_calls.append(kwargs)
-        if self._world.llm_error is not None:
-            raise self._world.llm_error
-        message = SimpleNamespace(
-            role="assistant",
-            content=self._world.llm_content,
-            reasoning_content=self._world.llm_reasoning,
+    def reply(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        world.llm_calls.append(body)
+        if world.llm_error is not None:
+            status, error_body = world.llm_error
+            return httpx.Response(status, json=error_body)
+        message = {
+            "role": "assistant",
+            "content": world.llm_content,
+            "reasoning_content": world.llm_reasoning,
+        }
+        return httpx.Response(
+            200,
+            json={
+                "id": "chatcmpl-test",
+                "object": "chat.completion",
+                "created": 0,
+                "model": body["model"],
+                "choices": [{"index": 0, "finish_reason": world.llm_finish, "message": message}],
+                "usage": world.llm_usage,
+            },
         )
-        return SimpleNamespace(choices=[SimpleNamespace(finish_reason=self._world.llm_finish, message=message)])
+
+    return httpx.MockTransport(reply)
 
 
 @pytest.fixture
@@ -144,7 +168,13 @@ def world(monkeypatch) -> World:
 
     def make_openai(api_key=None, base_url=None, **_):
         state.llm_inits.append({"api_key": api_key, "base_url": base_url})
-        return FakeLLM(state)
+        # max_retries=0: a stubbed 429 or 5xx must surface at once, not sleep and retry.
+        return openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            max_retries=0,
+            http_client=httpx.Client(transport=lithosai_transport(state)),
+        )
 
     monkeypatch.setattr("ragbot.answer.Pinecone", make_pinecone)
     monkeypatch.setattr("ragbot.answer.OpenAI", make_openai)
@@ -220,7 +250,7 @@ def test_answer_model_name_comes_from_config_and_thinking_is_on(world):
 
     call = world.llm_calls[0]
     assert call["model"] == "some/other-model"
-    assert call["extra_body"] == {"thinking": {"type": "enabled"}}
+    assert call["thinking"] == {"type": "enabled"}  # extra_body is merged into the JSON body
     assert call["max_tokens"] > 0
     assert answer.model == "some/other-model"
     assert world.llm_inits == [{"api_key": "li-test", "base_url": "https://api.lithosai.cloud/v1"}]
@@ -301,14 +331,6 @@ def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
 
 # --- errors: owner-facing messages, no retries of quota errors -------------------------
 
-LITHOSAI_URL = "https://api.lithosai.cloud/v1/chat/completions"
-
-
-def lithosai_error(cls, status: int, body: dict) -> Exception:
-    response = httpx.Response(status, request=httpx.Request("POST", LITHOSAI_URL))
-    return cls("lithosai error", response=response, body=body)
-
-
 def test_missing_pinecone_key_is_named_before_any_client_is_built(world):
     with pytest.raises(MissingKeyError, match="PINECONE_API_KEY"):
         ask("q", settings=replace(settings(), pinecone_api_key=None))
@@ -349,8 +371,7 @@ def test_missing_index_says_run_ingest(world):
 )
 def test_lithosai_rate_limit_and_quota_errors_name_the_cause(world, status, body, expected):
     slide_and_transcript_index(world)
-    cls = openai.RateLimitError if status == 429 else openai.APIStatusError
-    world.llm_error = lithosai_error(cls, status, body)
+    world.llm_error = (status, body)
 
     with pytest.raises(AskError, match=expected):
         ask("What is survivor bias?", settings=settings())
