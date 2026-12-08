@@ -5,12 +5,13 @@ faked by injecting a describer: a plain function from PNG bytes to description t
 """
 
 import hashlib
+from dataclasses import replace
 
 import pytest
 
 from ragbot.config import Settings
 from ragbot.images import DescriptionCache, DescriptionError, VisionAccessError
-from ragbot.ingest import IngestOptions, ingest
+from ragbot.ingest import IngestOptions, QuotaRefusedError, ingest
 from tests.conftest import NO_SLEEP, add_slide_images, slide_record
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
@@ -191,6 +192,25 @@ def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(
     assert (report.images, report.images_from_cache, report.images_to_describe) == (3, 1, 1)
     assert report.total_chunks == 2  # the slide text chunk and the one cached image
     assert report.estimated_embed_tokens == 100 + 50, "cached descriptions count; uncached ones are not guessed"
+
+
+def test_quota_guard_counts_the_new_image_descriptions_and_refuses_without_writing(
+    make_corpus, fake_pinecone, tmp_path
+):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    ingest(root, options(tmp_path, lambda png: "unused"))  # text chunk only, no images yet
+
+    add_one_slide_image(root)
+    refused = IngestOptions(
+        settings=replace(Settings.from_env(KEYS), monthly_embed_token_budget=50),
+        sleep=NO_SLEEP,
+        describe=lambda png: "y" * 400,  # 100 estimated embed tokens for the image chunk
+        image_cache_path=tmp_path / "image-descriptions.jsonl",
+    )
+    with pytest.raises(QuotaRefusedError, match="100"):
+        ingest(root, refused)
+    assert len(clients[0].upserts) == 1, "the refused run must not upsert the image chunk"
 
 
 def test_failed_description_is_reported_by_id_and_the_run_continues(make_corpus, fake_pinecone, tmp_path):
