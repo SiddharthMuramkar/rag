@@ -391,7 +391,7 @@ def ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     Tracing: each run is one ``ingest`` span with the run's counts, and each Chunk that is
     written or deleted gets one ``ingest item`` span with its action and outcome.
     """
-    require_keys(options.settings)
+    require_keys(options.settings, allow_offline=False)  # live-only: offline mode still needs both keys
     with logfire.span("ingest", dry_run=options.dry_run, confirm_quota=options.confirm_quota) as run:
         report = _ingest(corpus_root, options)
         report.record_on(run)

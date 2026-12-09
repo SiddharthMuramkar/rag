@@ -1,8 +1,12 @@
-"""Configuration: provider keys, index naming, and the monthly embed-token budget.
+"""Configuration: provider keys, index naming, the monthly embed-token budget, and the run mode.
 
 Keys come from the git-ignored ``.env`` at the repo root, or from the process
 environment. ``Settings.from_env`` takes an explicit mapping so tests never
 depend on the real environment.
+
+Offline mode (``RAGBOT_OFFLINE=1``) runs on deterministic local models and needs no
+provider key, so ``require_keys`` lets it through. Live-only operations (ingest) ask
+for the strict check with ``require_keys(settings, allow_offline=False)``.
 """
 
 from __future__ import annotations
@@ -45,6 +49,12 @@ REGION = "us-east-1"
 
 IMAGE_CACHE_PATH = REPO_ROOT / ".ragbot-cache" / "image-descriptions.jsonl"
 
+# Offline mode: deterministic local models and retrieval, no provider key and no network call.
+OFFLINE_ENV = "RAGBOT_OFFLINE"
+TRUTHY_VALUES = frozenset({"1", "true", "yes", "on"})  # compared case-insensitively, after stripping
+# Optional SQLite file for course progress. Unset or blank: the API is stateless.
+STATE_DB_ENV = "RAGBOT_STATE_DB"
+
 
 class MissingKeyError(RuntimeError):
     """A required provider key is absent. The message names every missing key."""
@@ -63,6 +73,12 @@ class Settings:
     candidates: int = DEFAULT_CANDIDATES
     top_n: int = DEFAULT_TOP_N
     logfire_token_present: bool = False  # True when a Logfire credential is set. The value is never kept.
+    offline: bool = False  # RAGBOT_OFFLINE: deterministic offline models; no provider key is needed
+    state_db_path: Path | None = None  # RAGBOT_STATE_DB: SQLite file for course progress; None is stateless
+
+    @property
+    def is_offline(self) -> bool:
+        return self.offline
 
     def __post_init__(self) -> None:
         if self.top_n > self.candidates:
@@ -83,11 +99,19 @@ class Settings:
             candidates=_positive_int(CANDIDATES_ENV, env.get(CANDIDATES_ENV), DEFAULT_CANDIDATES),
             top_n=_positive_int(TOP_N_ENV, env.get(TOP_N_ENV), DEFAULT_TOP_N),
             logfire_token_present=any(_clean(env.get(name)) for name in LOGFIRE_CREDENTIAL_ENVS),
+            offline=_truthy(env.get(OFFLINE_ENV)),
+            state_db_path=_optional_path(env.get(STATE_DB_ENV)),
         )
 
 
-def require_keys(settings: Settings) -> None:
-    """Raise MissingKeyError naming each required key that is unset."""
+def require_keys(settings: Settings, *, allow_offline: bool = True) -> None:
+    """Raise MissingKeyError naming each required key that is unset.
+
+    Offline mode needs no key, so it passes, unless ``allow_offline`` is False: a live-only operation
+    such as ingest asks for the strict check, which holds in either mode.
+    """
+    if settings.offline and allow_offline:
+        return
     present = {PINECONE_KEY: settings.pinecone_api_key, LITHOSAI_KEY: settings.lithosai_api_key}
     missing = [name for name in REQUIRED_KEYS if not present[name]]
     if missing:
@@ -105,6 +129,17 @@ def _clean(value: str | None) -> str | None:
         return None
     value = value.strip()
     return value or None
+
+
+def _truthy(raw: str | None) -> bool:
+    """True for 1, true, yes or on in any case, ignoring surrounding whitespace. Anything else is False."""
+    return raw is not None and raw.strip().lower() in TRUTHY_VALUES
+
+
+def _optional_path(raw: str | None) -> Path | None:
+    """A path from the environment, with ``~`` expanded. Unset or blank is None."""
+    cleaned = _clean(raw)
+    return Path(cleaned).expanduser() if cleaned else None
 
 
 def _positive_int(env_name: str, raw: str | None, default: int) -> int:

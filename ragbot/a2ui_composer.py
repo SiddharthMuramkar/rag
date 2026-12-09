@@ -5,7 +5,10 @@ Surfaces:
   - ``sources-surface``: built from the Chunks alone, always emitted. No model call.
   - ``widgets-surface``: a refusal card for a refusal (no model call). Otherwise the LLM composes widgets
     from the excerpts, is validated under STRICT_VALIDATION, and falls back to an ExcerptComparisonPanel of
-    the used excerpts on any failure. Never raises.
+    the used excerpts on any failure. Never raises. With a legacy OpenAI-compatible client (``llm``) the
+    composition is one chat call; with ``llm=None`` it is the ``a2ui_widget_composer_agent`` (Pydantic AI,
+    ``ragbot.ai``) on the model ``build_model`` picks: the deterministic offline model when
+    ``RAGBOT_OFFLINE=1``, else LithosAI. Its output validator runs the same checks.
 
 Thinking is off for the composition call: the output is structured JSON with a fixed budget
 (``max_tokens``), and reasoning would spend that budget before the JSON starts. The reply is read from
@@ -20,9 +23,10 @@ from __future__ import annotations
 import functools
 import html
 import json
+import os
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import logfire
 from a2ui.core.basic_catalog import BasicCatalog
@@ -48,11 +52,15 @@ from ragbot.corpus_index import asset_url, canonical_module, module_label
 from ragbot.dto import split_courses
 from ragbot.filters import MODULE_MAP, SOURCE_KINDS
 
+if TYPE_CHECKING:
+    from ragbot.config import Settings
+
 EXCERPT_LIMIT = 8
 PREVIEW_CHARS = 280
 COMPOSE_MAX_TOKENS = 8192
 SUGGESTION_LIMIT = 4
 QUIZ_MIN_OPTIONS = 2
+ASSESSMENT_CHOICE_KINDS = frozenset({"mcq", "case_mcq"})  # LessonAssessmentCard questions graded by option
 REASON_CHARS = 160
 EMPTY_EVIDENCE_TEXT = "No evidence was retrieved for this question."
 SUGGESTION_TEXT = "Try one of these course modules:"
@@ -594,6 +602,40 @@ def _check_quiz_cards(messages: list[dict]) -> None:
             raise ValueError("ConceptQuizCard topicLabel is blank")
 
 
+def _check_assessment_cards(messages: list[dict]) -> None:
+    """A LessonAssessmentCard needs at least one question, unique non-blank question ids, at least
+    QUIZ_MIN_OPTIONS options on every mcq or case_mcq question, and a passThreshold in (0, 1]. Otherwise
+    the test cannot be taken or graded, so the surface is not used."""
+    for component in _widget_components(messages):
+        if component.get("component") != "LessonAssessmentCard":
+            continue
+        questions = component.get("questions")
+        if not isinstance(questions, list) or not questions:
+            raise ValueError("LessonAssessmentCard has no questions")
+        seen: set[str] = set()
+        for question in questions:
+            if not isinstance(question, dict):
+                raise ValueError("a LessonAssessmentCard question is not an object")
+            question_id = question.get("id")
+            if not isinstance(question_id, str) or not question_id.strip():
+                raise ValueError("a LessonAssessmentCard question id is blank")
+            if question_id in seen:
+                raise ValueError(f"LessonAssessmentCard question id {question_id!r} repeats")
+            seen.add(question_id)
+            if question.get("kind") in ASSESSMENT_CHOICE_KINDS:
+                options = question.get("options")
+                option_ids = (
+                    [item.get("id") for item in options if isinstance(item, dict)] if isinstance(options, list) else []
+                )
+                if len(option_ids) < QUIZ_MIN_OPTIONS:
+                    raise ValueError(
+                        f"LessonAssessmentCard question {question_id!r} needs at least {QUIZ_MIN_OPTIONS} options"
+                    )
+        threshold = component.get("passThreshold")
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0 < threshold <= 1:
+            raise ValueError("LessonAssessmentCard passThreshold must be a number in (0, 1]")
+
+
 def _check_slide_urls(messages: list[dict]) -> None:
     """A SlideDeckViewer's assetUrl, when present, must be a BFF asset URL: it starts with the BFF asset
     prefix, so the image is served by this app and never from another origin."""
@@ -615,8 +657,35 @@ def _model_widget_messages(
     _check_valuation_presets(widgets)
     _check_grounding(widgets, frozenset(chunk.id for chunk in excerpts))
     _check_quiz_cards(widgets)
+    _check_assessment_cards(widgets)
     _check_slide_urls(widgets)
     return widgets
+
+
+def _agent_widget_messages(
+    settings: Settings | None,
+    question: str,
+    answer: Answer,
+    excerpts: Sequence[RetrievedChunk],
+    target_widget: str | None,
+    guided_experiment: str | None,
+) -> list[dict]:
+    """The widget agent's surface; its output validator has run every check above. Raises on any failure.
+    ``settings=None`` reads ``os.environ``."""
+    # Imported here: ragbot.ai imports this module, so a module-level import would be circular.
+    from ragbot.ai.agents import run_widget_composition
+    from ragbot.ai.deps import WidgetDeps
+    from ragbot.config import Settings
+
+    deps = WidgetDeps(
+        settings=settings if settings is not None else Settings.from_env(os.environ),
+        question=question,
+        answer_text=answer.text,
+        excerpts=tuple(excerpts),
+        target_widget=target_widget,
+        guided_experiment=guided_experiment,
+    )
+    return run_widget_composition(deps).messages
 
 
 def _failure_reason(err: BaseException) -> str:
@@ -628,9 +697,18 @@ def _failure_reason(err: BaseException) -> str:
 
 
 def _compose(
-    *, llm: Any, model: str, question: str, answer: Answer, used_indices: Sequence[int]
+    *,
+    llm: Any,
+    model: str,
+    question: str,
+    answer: Answer,
+    used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
 ) -> tuple[list[dict], str]:
-    """The widgets surface and its outcome: refusal, composed, fallback or empty. Never raises."""
+    """The widgets surface and its outcome: refusal, composed, fallback or empty. Never raises. ``llm=None``
+    composes with the widget agent; ``target_widget`` and ``guided_experiment`` reach only the agent."""
     if answer.text == REFUSAL:
         return build_refusal_surface(answer, question), "refusal"
     chunks = list(answer.chunks)
@@ -638,7 +716,12 @@ def _compose(
         return [], "empty"
     used = _used_numbers(used_indices, len(chunks))
     try:
-        widgets = _model_widget_messages(llm, model, question, answer, _prompt_excerpts(chunks, used))
+        if llm is None:
+            widgets = _agent_widget_messages(
+                settings, question, answer, _prompt_excerpts(chunks, used), target_widget, guided_experiment
+            )
+        else:
+            widgets = _model_widget_messages(llm, model, question, answer, _prompt_excerpts(chunks, used))
     except Exception as err:
         logfire.warn("Widget composition failed; using the excerpt panel: {reason}", reason=_failure_reason(err))
         fallback = _fallback_panel(chunks, used)
@@ -660,12 +743,29 @@ def compose_widgets_surface(
     question: str,
     answer: Answer,
     used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
 ) -> list[dict]:
     """The widgets-surface messages, composed by the model from the excerpts. On any failure (a client
     error, a parse error, a validation error, an unknown preset key) it returns the fallback panel of the
-    used excerpts, or [] when none were used. Never raises."""
+    used excerpts, or [] when none were used. Never raises.
+
+    ``llm`` is a legacy OpenAI-compatible client; ``llm=None`` composes with the widget agent on
+    ``build_model(settings, role="widget")`` (``settings=None`` reads ``os.environ``). Only the agent reads
+    ``target_widget`` (a widget name, optionally "ValuationCalculator:<preset>") and ``guided_experiment``.
+    """
     with logfire.span("compose_widgets", chunk_count=len(answer.chunks), model=model) as span:
-        messages, outcome = _compose(llm=llm, model=model, question=question, answer=answer, used_indices=used_indices)
+        messages, outcome = _compose(
+            llm=llm,
+            model=model,
+            question=question,
+            answer=answer,
+            used_indices=used_indices,
+            settings=settings,
+            target_widget=target_widget,
+            guided_experiment=guided_experiment,
+        )
         span.set_attribute("outcome", outcome)
         return messages
 
@@ -677,9 +777,21 @@ def widgets_surface_messages(
     question: str,
     answer: Answer,
     used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
 ) -> list[dict]:
     """A refusal gets the refusal card and no model call. Any other answer goes to compose_widgets_surface."""
-    return compose_widgets_surface(llm=llm, model=model, question=question, answer=answer, used_indices=used_indices)
+    return compose_widgets_surface(
+        llm=llm,
+        model=model,
+        question=question,
+        answer=answer,
+        used_indices=used_indices,
+        settings=settings,
+        target_widget=target_widget,
+        guided_experiment=guided_experiment,
+    )
 
 
 # ---------------------------------------------------------------------------------------------------

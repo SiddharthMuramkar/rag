@@ -19,6 +19,12 @@ Pipeline:
 Tracing: each ``ask`` is one Logfire trace. Its children are ``retrieval`` (dense, sparse
 and fused Chunk IDs), ``rerank`` (IDs in and out), and ``generation`` (model, token usage,
 estimated cost), with the LithosAI HTTP call under ``generation``.
+
+Agent seam: ``generate_with_agent`` generates through ``finance_tutor_agent`` (``ragbot.ai``) on the model
+``build_model`` picks: the deterministic offline model when ``RAGBOT_OFFLINE=1``, else LithosAI. It returns
+the same (text, used excerpts, Usage) triple as ``generate_with_usage`` under the same ``generation`` span.
+Offline mode has no corpus retriever yet, so ``ask_with_metadata`` refuses to run offline rather than call
+Pinecone or LithosAI.
 """
 
 from __future__ import annotations
@@ -28,7 +34,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import logfire
 import openai
@@ -50,6 +56,14 @@ from ragbot.config import RERANK_MODEL, Settings, require_keys
 from ragbot.filters import SourceKind
 from ragbot.llm import lithosai_client
 from ragbot.observability import estimate_cost_usd
+
+if TYPE_CHECKING:
+    from pydantic_ai.models import Model
+    from pydantic_ai.usage import RunUsage
+
+    from ragbot.ai.deps import LessonStepContext
+    from ragbot.course.models import WidgetInteractionEvent
+    from ragbot.retrieval.base import Retriever
 
 PROMPT_VERSION = "v2"
 RRF_K = 60
@@ -110,6 +124,10 @@ PINECONE_UNAVAILABLE_MESSAGE = (
     "Pinecone is unavailable (connection failed, timed out, or server error). Nothing was answered. Retry later."
 )
 LITHOSAI_UNAVAILABLE_MESSAGE = "LithosAI could not be reached (connection failed or timed out). Nothing was answered. Check the network, then retry."
+OFFLINE_ASK_MESSAGE = (
+    "Offline mode (RAGBOT_OFFLINE=1) has no local corpus retriever yet, so nothing was answered and no live "
+    "service was called. Unset RAGBOT_OFFLINE to use Pinecone and LithosAI."
+)
 
 
 EMPTY_INDEX_MESSAGE = "Pinecone index '{index}' has no Chunks in namespace '{namespace}'. Run `ragbot ingest` first."
@@ -233,6 +251,8 @@ def ask_with_metadata(
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
+    if settings.offline:  # never reach Pinecone or LithosAI in offline mode
+        raise AskError(OFFLINE_ASK_MESSAGE)
     on_phase = on_phase or _no_phase
 
     with logfire.span(
@@ -452,6 +472,93 @@ def generate_with_usage(
         return text, used, usage
 
 
+def generate_with_agent(
+    settings: Settings,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    history: Sequence[Turn] = (),
+    *,
+    retriever: Retriever,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    lesson_context: LessonStepContext | None = None,
+    widget_interaction: WidgetInteractionEvent | None = None,
+    model: Model | None = None,
+) -> tuple[str, tuple[int, ...], Usage]:
+    """Generate with ``finance_tutor_agent``: the answer text, the 1-based excerpts it used, and the Usage
+    of the run. ``model`` defaults to ``build_model(settings, role="tutor")``. A refusal uses no excerpts.
+
+    ``retriever`` serves the agent's ``fetch_additional_excerpts`` tool, held to the turn's ``session_filters``
+    (``ragbot.retrieval.base.scoped``): a chat filtered to one course or source kind never draws supplementary
+    excerpts from another. ``lesson_context`` and ``widget_interaction`` make it a lesson-step turn. Raises
+    AskError (ProviderUnavailableError when LithosAI cannot be reached) or MissingKeyError (live mode without
+    LITHOSAI_API_KEY)."""
+    # Imported here: ragbot.ai and ragbot.retrieval import this module, so a module-level import would be circular.
+    from pydantic_ai.exceptions import (
+        AgentRunError,
+        ModelAPIError,
+        ModelConnectionError,
+        ModelHTTPError,
+        ModelRequestTimeout,
+    )
+
+    from ragbot.ai.agents import run_tutor_turn
+    from ragbot.ai.deps import TutorDeps
+    from ragbot.ai.provider import build_model
+    from ragbot.retrieval.base import scoped
+
+    chosen = model if model is not None else build_model(settings, role="tutor")
+    deps = TutorDeps(
+        settings=settings,
+        retriever=scoped(retriever, session_filters),
+        chunks=tuple(chunks),
+        lesson_context=lesson_context,
+        widget_interaction=widget_interaction,
+        history=tuple(history),
+    )
+    with logfire.span(
+        "generation",
+        model=chosen.model_name,
+        prompt_version=PROMPT_VERSION,
+        excerpts=len(chunks),
+        turns=len(history),
+    ) as span:
+        try:
+            turn = run_tutor_turn(deps, question, model=chosen)
+        except (ModelConnectionError, ModelRequestTimeout) as err:
+            raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
+        except ModelHTTPError as err:
+            raise _status_error(err.status_code, _error_dict(err.body), err.message, settings) from err
+        except ModelAPIError as err:
+            raise AskError(f"LithosAI request failed: {err.message}") from err
+        except AgentRunError as err:
+            raise AskError(
+                f"The answer model did not return a valid answer ({err.message}). Ask the question again."
+            ) from err
+        usage = _agent_usage(turn.usage, turn.model_name)
+        _record_usage(span, usage)
+        output = turn.output
+        used = () if output.is_refusal else tuple(output.used_excerpt_numbers)
+        return output.answer_markdown, used, usage
+
+
+def _agent_usage(run_usage: RunUsage, model: str) -> Usage:
+    """The Usage of an agent run: its token counts, and an estimated cost when the model's rates are known
+    (never for an offline model)."""
+    reasoning = run_usage.output_reasoning_tokens or int(run_usage.details.get("reasoning_tokens", 0))
+    return Usage(
+        input_tokens=run_usage.input_tokens,
+        cached_input_tokens=run_usage.cache_read_tokens,
+        output_tokens=run_usage.output_tokens,
+        reasoning_tokens=reasoning,
+        cost_usd=estimate_cost_usd(
+            model,
+            input_tokens=run_usage.input_tokens,
+            cached_input_tokens=run_usage.cache_read_tokens,
+            output_tokens=run_usage.output_tokens,
+        ),
+    )
+
+
 def split_declared_excerpts(content: str, excerpt_count: int) -> tuple[str, tuple[int, ...]]:
     """Split the model's content into the answer text and the excerpts it declared used.
 
@@ -623,27 +730,37 @@ def _rerank_errors():
 
 
 def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
-    error = _error_body(err)
+    return _status_error(err.status_code, _error_body(err), err.message, settings)
+
+
+def _status_error(status_code: int, error: Mapping[str, Any], message: str, settings: Settings) -> AskError:
+    """The owner-facing AskError for a LithosAI HTTP error, from either client: the OpenAI SDK's
+    APIStatusError or Pydantic AI's ModelHTTPError."""
     code, kind = error.get("code"), error.get("type")
-    if err.status_code == 402:
+    if status_code == 402:
         return AskError(
             "LithosAI credit or quota is used up (insufficient_quota). Top up the LithosAI balance, then retry. "
             "This is not retried automatically."
         )
-    if err.status_code == 429 and code == "provider_overloaded":
+    if status_code == 429 and code == "provider_overloaded":
         return AskError("LithosAI model is overloaded (provider_overloaded). Retry in a few minutes.")
-    if err.status_code == 429:
+    if status_code == 429:
         return AskError(f"LithosAI rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later.")
-    if err.status_code == 401:
+    if status_code == 401:
         return AskError("LithosAI rejected LITHOSAI_API_KEY (401). Check the key.")
-    if err.status_code == 404 and code == "model_not_found":
+    if status_code == 404 and code == "model_not_found":
         return AskError(f"LithosAI does not know model {settings.answer_model!r}. Check RAGBOT_ANSWER_MODEL.")
-    return AskError(f"LithosAI request failed ({err.status_code}): {code or err.message}")
+    return AskError(f"LithosAI request failed ({status_code}): {code or message}")
 
 
 def _error_body(err: openai.APIStatusError) -> dict[str, Any]:
-    body = err.body if isinstance(err.body, dict) else {}
-    inner = body.get("error", body)
+    return _error_dict(err.body)
+
+
+def _error_dict(body: object) -> dict[str, Any]:
+    """The provider's error object: the body's "error" member when it has one, else the body itself."""
+    outer = body if isinstance(body, dict) else {}
+    inner = outer.get("error", outer)
     return inner if isinstance(inner, dict) else {}
 
 
@@ -660,5 +777,6 @@ __all__ = [
     "Usage",
     "ask",
     "ask_with_metadata",
+    "generate_with_agent",
     "rrf_fuse",
 ]

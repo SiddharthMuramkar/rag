@@ -1,4 +1,5 @@
-"""Shared A2UI constants: protocol version, catalog identity, surface IDs, action names and the asset prefix.
+"""Shared A2UI constants: protocol version, catalog identity, surface IDs, action names, widget and
+calculator-preset names, and the asset prefix.
 
 Single definitions. ``web/src/lib/a2ui/schemas.ts`` mirrors these string values by hand.
 """
@@ -6,6 +7,7 @@ Single definitions. ``web/src/lib/a2ui/schemas.ts`` mirrors these string values 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal, get_args
 
 from ragbot.config import REPO_ROOT
 
@@ -20,3 +22,40 @@ WIDGETS_SURFACE_ID = "widgets-surface"
 ACTION_NAMES = ("ask_scenario_followup", "explain_quiz_item", "inspect_chunk", "apply_module_filter")
 
 BFF_ASSET_PREFIX = "/api/rag/api/assets/"
+
+# The 14 custom widgets of the finance course, in the order of WIDGET_NAMES in schemas.ts. The JSON
+# catalog holds the first 10 today; CashFlowTimelineChart, CapitalStructureCurveChart,
+# FinancialStatementBridge and LessonAssessmentCard join it with the catalog expansion.
+WidgetName = Literal[
+    "SourceCitationCard",
+    "SlideDeckViewer",
+    "LectureVideoCard",
+    "ExcerptComparisonPanel",
+    "ValuationCalculator",
+    "SensitivityMatrix",
+    "FinancialComparisonTable",
+    "ConceptQuizCard",
+    "FormulaBreakdownCard",
+    "CorporateLifeCycleMap",
+    "CashFlowTimelineChart",
+    "CapitalStructureCurveChart",
+    "FinancialStatementBridge",
+    "LessonAssessmentCard",
+]
+WIDGET_NAMES: tuple[WidgetName, ...] = get_args(WidgetName)
+
+# ValuationCalculator presets: the 8 named presets, then the free-form "custom". The JSON catalog
+# holds the first 5 named presets today; tvm_pv_fv, bond_valuation and fcff_reinvestment join it
+# with the catalog expansion.
+CalculatorPreset = Literal[
+    "wacc",
+    "capm_beta",
+    "dcf_tv",
+    "npv_irr",
+    "debt_tradeoff",
+    "tvm_pv_fv",
+    "bond_valuation",
+    "fcff_reinvestment",
+    "custom",
+]
+CALCULATOR_PRESET_NAMES: tuple[CalculatorPreset, ...] = get_args(CalculatorPreset)
