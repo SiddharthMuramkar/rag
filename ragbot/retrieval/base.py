@@ -1,15 +1,20 @@
 """The retrieval seam: one result type and one protocol, so callers work with any backend.
 
-The local BM25 retriever and the Pinecone hybrid pipeline both satisfy ``Retriever``.
+The local BM25 retriever and the Pinecone hybrid pipeline both satisfy ``Retriever``, both read a
+``session_filters["module"]`` value the same way (``module_names``), and both serve the same depths
+(``check_depth``): the same search selects the same modules, and is accepted or refused alike, whichever backend
+serves it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
 from ragbot.answer import RetrievedChunk
+from ragbot.config import MAX_RERANK_DOCUMENTS
+from ragbot.filters import MODULE_MAP
 
 
 @dataclass(frozen=True)
@@ -32,6 +37,31 @@ class Retriever(Protocol):
         candidates: int = 50,
         top_n: int = 8,
     ) -> RetrievalResult: ...
+
+
+def module_names(value: object) -> tuple[str, ...]:
+    """The stored (raw) module names a ``session_filters["module"]`` value stands for (SPEC 2.2): a canonical
+    MODULE_MAP slug stands for its raw names, any other string for itself, and a sequence for the names of each of
+    its strings, so a slug may sit among raw names. In order, without repeats. A value that is neither a string nor
+    a sequence of strings stands for no module."""
+    items: Iterable[object] = (value,) if isinstance(value, str) else value if isinstance(value, Iterable) else ()
+    return tuple(dict.fromkeys(raw for item in items if isinstance(item, str) for raw in MODULE_MAP.get(item, (item,))))
+
+
+def check_depth(candidates: int, top_n: int) -> None:
+    """Raise ValueError unless every Retriever serves this search depth: ``candidates`` and ``top_n`` positive,
+    ``top_n`` at most ``candidates``, and ``candidates`` at most MAX_RERANK_DOCUMENTS, what the live reranker takes
+    in one request (Settings holds RAGBOT_CANDIDATES and RAGBOT_TOP_N to the same rule). The local retriever could
+    serve more, but refuses as the live one does, so a depth that offline tests accept is one a live search
+    serves."""
+    if candidates < 1 or top_n < 1:
+        raise ValueError(f"candidates and top_n must be positive, got candidates={candidates}, top_n={top_n}")
+    if top_n > candidates:
+        raise ValueError(f"top_n ({top_n}) cannot exceed candidates ({candidates})")
+    if candidates > MAX_RERANK_DOCUMENTS:
+        raise ValueError(
+            f"candidates ({candidates}) cannot exceed {MAX_RERANK_DOCUMENTS}, the reranker's per-request document limit"
+        )
 
 
 @dataclass(frozen=True)

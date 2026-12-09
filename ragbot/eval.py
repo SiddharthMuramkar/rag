@@ -11,7 +11,8 @@ Per question:
      answer goes to the LithosAI grounding judge with the same excerpts the model saw. The judge
      reads ``message.content`` only and runs with thinking off, so one word comes back. In offline
      mode (``RAGBOT_OFFLINE=1``) no LithosAI client is built: ``eval_grounding_judge_agent``
-     (``ragbot.ai``) judges on the deterministic offline model instead.
+     (``ragbot.ai``) judges on the deterministic offline model instead, and the summary's
+     ``answer_model`` names the offline tutor model the answers came from.
 
 A failed question or judge call is recorded on its row and the run continues. Failed rows are
 left out of the recall and grounding averages and counted under ``errors``.
@@ -185,6 +186,17 @@ def _evaluate_item(
     return row
 
 
+def _answer_model(settings: Settings) -> str:
+    """The model the answers come from: offline, the offline tutor model ``ask`` answers on; live, the configured
+    answer model."""
+    if not settings.offline:
+        return settings.answer_model
+    # Imported here: ragbot.ai imports ragbot.answer, so a module-level import would be circular.
+    from ragbot.ai.provider import build_model
+
+    return build_model(settings, role="tutor").model_name
+
+
 def _summarize(rows: list[dict[str, Any]], settings: Settings, cutoff: int) -> dict[str, Any]:
     recalls = [row["recall"] for row in rows if row["recall"] is not None]
     graded = [row["grounded"] for row in rows if row["grounded"] is not None]
@@ -192,7 +204,7 @@ def _summarize(rows: list[dict[str, Any]], settings: Settings, cutoff: int) -> d
     return {
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "prompt_version": PROMPT_VERSION,
-        "answer_model": settings.answer_model,
+        "answer_model": _answer_model(settings),
         "candidates": settings.candidates,
         "cutoff": cutoff,
         "item_count": len(rows),

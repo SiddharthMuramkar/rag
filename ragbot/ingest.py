@@ -258,13 +258,24 @@ def _add_hashes(text: str, metadata: dict[str, Any]) -> None:
 
 def chunk_from_prepared_row(row: Mapping[str, Any]) -> Chunk:
     """Map one prepared JSON row to a Chunk with flat, filterable metadata."""
+    metadata = prepared_metadata(row)
+    text = row["text"]
+    _add_hashes(text, metadata)
+    return Chunk(id=row["id"], text=text, metadata=metadata)
+
+
+def prepared_metadata(row: Mapping[str, Any]) -> dict[str, Any]:
+    """The flat, filterable metadata of one prepared JSON row, before the change-detection hashes
+    ``chunk_from_prepared_row`` adds: every field but id, text and source_kind, with None values and empty
+    lists dropped and other lists comma-joined, then the glossary ``source_kind`` and ``source`` (the id before
+    ``#``). Raises ValueError for an id that is not ASCII or is longer than MAX_ID_LENGTH, or a source_kind
+    with no glossary entry."""
     chunk_id = row["id"]
     if not chunk_id.isascii() or len(chunk_id) > MAX_ID_LENGTH:
         raise ValueError(f"chunk id must be ASCII and at most {MAX_ID_LENGTH} characters: {chunk_id!r}")
     prepared_kind = row["source_kind"]
     if prepared_kind not in SOURCE_KIND_TO_GLOSSARY:
         raise ValueError(f"unknown source_kind {prepared_kind!r} in {chunk_id}")
-    text = row["text"]
 
     metadata: dict[str, Any] = {}
     for key, value in row.items():
@@ -277,8 +288,7 @@ def chunk_from_prepared_row(row: Mapping[str, Any]) -> Chunk:
         metadata[key] = value
     metadata["source_kind"] = SOURCE_KIND_TO_GLOSSARY[prepared_kind]
     metadata["source"] = chunk_id.rsplit("#", 1)[0]
-    _add_hashes(text, metadata)
-    return Chunk(id=chunk_id, text=text, metadata=metadata)
+    return metadata
 
 
 def image_chunk(image: SlideImage, description: str) -> Chunk:

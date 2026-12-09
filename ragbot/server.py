@@ -3,14 +3,22 @@ A2UI action endpoint. Started by ``ragbot serve``.
 
 ``create_app`` takes the RAG pipeline and the LLM client for the widget composer as keyword arguments, so
 tests run the real routes against fakes. No response or log line carries a key value.
+
+Offline mode (``RAGBOT_OFFLINE=1``) needs no key: the default pipeline answers from the corpus under
+``corpus_root`` (``LocalCorpusRetriever``) on the offline tutor, and the widget composer runs its agent on the
+offline widget model (the default LLM factory gives no client). The local index is built in a background thread
+when the server starts, so the first chat turn does not wait for it. ``/health`` reports ``mode``.
 """
 
 import asyncio
 import json
 import logging
 import os
+import threading
 from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -39,7 +47,8 @@ from ragbot.dto import chunk_dto, image_dto, usage_dto
 from ragbot.filters import MODULE_MAP, SOURCE_KINDS, SourceKind
 from ragbot.filters import session_filters as build_session_filters
 from ragbot.llm import lithosai_client
-from ragbot.observability import configure_logfire
+from ragbot.observability import backend_mode, configure_logfire
+from ragbot.retrieval import LocalCorpusRetriever, Retriever, build_retriever
 
 INTERNAL_ERROR_MESSAGE = "Unexpected error. Check the server log."
 # The client message for a missing key. The exception text names an absolute path to .env, which never leaves the server.
@@ -107,7 +116,8 @@ class ChatRequest(BaseModel):
 @dataclass(frozen=True)
 class _Services:
     """What a chat request needs from outside: the settings, the pipeline, and the LLM client the widget
-    composer calls. ``make_llm`` runs in a worker thread, once per chat turn."""
+    composer calls. ``make_llm`` runs in a worker thread, once per chat turn; when it gives None, the composer
+    runs its agent on ``build_model(settings, role="widget")``."""
 
     settings: Settings
     pipeline: Callable[..., AnswerTrace]
@@ -116,6 +126,11 @@ class _Services:
 
 def _lithosai_client_for(settings: Settings) -> Any:
     return lithosai_client(settings.lithosai_api_key)
+
+
+def _no_llm_client(settings: Settings) -> None:
+    """Offline: no client, so the widget composer takes its agent path on the offline model."""
+    return None
 
 
 def _frame(event: str, data: dict[str, Any]) -> str:
@@ -175,11 +190,23 @@ def _widget_messages(
     llm = services.make_llm(services.settings)
     return widgets_surface_messages(
         llm=llm,
-        model=services.settings.answer_model,
+        model=_widget_model_name(services.settings, llm),
         question=question,
         answer=answer,
         used_indices=used_indices,
+        settings=services.settings,
     )
+
+
+def _widget_model_name(settings: Settings, llm: Any) -> str:
+    """The model the widget composer runs, as its span names it: offline without a client, the offline widget
+    model its agent runs on; otherwise the answer model (the client's, or the live agent's)."""
+    if llm is None and settings.offline:
+        # Imported here, as the composer imports it: importing ragbot.server loads no Pydantic AI.
+        from ragbot.ai.provider import build_model
+
+        return build_model(settings, role="widget").model_name
+    return settings.answer_model
 
 
 async def _answer_frames(
@@ -250,6 +277,28 @@ def _facet_payload(facet: ModuleFacet) -> dict[str, Any]:
     }
 
 
+def _warm_index(retriever: Retriever) -> None:
+    """Build the local corpus index ahead of the first chat turn. Never raises: on a failure the error is logged
+    and the first turn builds the index itself (and reports what fails)."""
+    if not isinstance(retriever, LocalCorpusRetriever):
+        return
+    try:
+        retriever.load()
+    except Exception:
+        logger.exception("Warming the local corpus index failed; the first chat turn will build it")
+
+
+def _warming_lifespan(retriever: Retriever) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+    """A lifespan that starts ``_warm_index`` in a daemon thread at startup, so startup never waits for it."""
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        threading.Thread(target=_warm_index, args=(retriever,), name="ragbot-index-warmup", daemon=True).start()
+        yield
+
+    return lifespan
+
+
 def create_app(
     settings: Settings | None = None,
     corpus_root: Path = REPO_ROOT,
@@ -257,16 +306,20 @@ def create_app(
     pipeline: Callable[..., AnswerTrace] | None = None,
     llm_factory: Callable[[Settings], Any] | None = None,
 ) -> FastAPI:
-    """The FastAPI app. ``settings=None`` reads ``os.environ``. ``pipeline`` defaults to ``ask_with_metadata``;
-    ``llm_factory`` defaults to a LithosAI client built from the settings. Logfire is not configured here:
-    ``ragbot serve`` does that before it starts."""
+    """The FastAPI app. ``settings=None`` reads ``os.environ``. ``pipeline`` defaults to ``ask_with_metadata``,
+    which offline answers from the corpus under ``corpus_root``; ``llm_factory`` defaults to a LithosAI client
+    built from the settings, or offline to no client (the widget composer's agent). An explicit ``pipeline`` or
+    ``llm_factory`` is used as given. Logfire is not configured here: ``ragbot serve`` does that before it starts."""
     resolved = settings if settings is not None else Settings.from_env(os.environ)
+    # Offline, the default pipeline searches the corpus under corpus_root; the startup lifespan warms its index.
+    retriever = build_retriever(resolved, corpus_root) if resolved.offline and not pipeline else None
+    default_pipeline = ask_with_metadata if retriever is None else partial(ask_with_metadata, retriever=retriever)
     services = _Services(
         settings=resolved,
-        pipeline=pipeline or ask_with_metadata,
-        make_llm=llm_factory or _lithosai_client_for,
+        pipeline=pipeline or default_pipeline,
+        make_llm=llm_factory or (_no_llm_client if resolved.offline else _lithosai_client_for),
     )
-    app = FastAPI(title="ragbot")
+    app = FastAPI(title="ragbot", lifespan=None if retriever is None else _warming_lifespan(retriever))
 
     @app.get("/health")
     def health() -> dict[str, Any]:
@@ -280,6 +333,7 @@ def create_app(
                 "pinecone": bool(resolved.pinecone_api_key),
                 "lithosai": bool(resolved.lithosai_api_key),
             },
+            "mode": backend_mode(resolved),
         }
 
     @app.get("/api/corpus/facets")

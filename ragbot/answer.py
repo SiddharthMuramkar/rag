@@ -23,8 +23,12 @@ estimated cost), with the LithosAI HTTP call under ``generation``.
 Agent seam: ``generate_with_agent`` generates through ``finance_tutor_agent`` (``ragbot.ai``) on the model
 ``build_model`` picks: the deterministic offline model when ``RAGBOT_OFFLINE=1``, else LithosAI. It returns
 the same (text, used excerpts, Usage) triple as ``generate_with_usage`` under the same ``generation`` span.
-Offline mode has no corpus retriever yet, so ``ask_with_metadata`` refuses to run offline rather than call
-Pinecone or LithosAI.
+
+Offline mode (``RAGBOT_OFFLINE=1``) runs the same steps on local stand-ins, with no key and no network call:
+a ``Retriever`` (by default ``LocalCorpusRetriever`` over the committed corpus, BM25) gives the top
+``settings.top_n`` of ``settings.candidates`` Chunks in place of hybrid search and the reranker, and
+``generate_with_agent`` answers on the offline tutor model. The phases, the ``ask`` span (plus a ``backend``
+attribute), the refusal for an empty result and the AnswerTrace are the live pipeline's.
 """
 
 from __future__ import annotations
@@ -124,15 +128,15 @@ PINECONE_UNAVAILABLE_MESSAGE = (
     "Pinecone is unavailable (connection failed, timed out, or server error). Nothing was answered. Retry later."
 )
 LITHOSAI_UNAVAILABLE_MESSAGE = "LithosAI could not be reached (connection failed or timed out). Nothing was answered. Check the network, then retry."
-OFFLINE_ASK_MESSAGE = (
-    "Offline mode (RAGBOT_OFFLINE=1) has no local corpus retriever yet, so nothing was answered and no live "
-    "service was called. Unset RAGBOT_OFFLINE to use Pinecone and LithosAI."
-)
 
 
 EMPTY_INDEX_MESSAGE = "Pinecone index '{index}' has no Chunks in namespace '{namespace}'. Run `ragbot ingest` first."
 MISSING_INDEX_MESSAGE = (
     "Pinecone index '{index}' or its namespace '{namespace}' does not exist. Run `ragbot ingest` first."
+)
+EMPTY_LOCAL_CORPUS_MESSAGE = (
+    "The local corpus has no Chunks: prepared/chunks.jsonl and prepared/transcripts/chunks.jsonl are missing or "
+    "empty under the corpus root. Nothing was answered."
 )
 
 
@@ -218,11 +222,13 @@ def ask(
     settings: Settings | None = None,
     history: Sequence[Turn] = (),
     on_phase: Callable[[str], None] | None = None,
+    retriever: Retriever | None = None,
 ) -> Answer:
     """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
 
     ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress. The
-    reranking phase is not reported here; ``ask_with_metadata`` reports it.
+    reranking phase is not reported here; ``ask_with_metadata`` reports it. ``retriever`` is
+    ``ask_with_metadata``'s.
     """
     on_phase = on_phase or _no_phase
 
@@ -231,7 +237,7 @@ def ask(
             on_phase(phase)
 
     return ask_with_metadata(
-        question, session_filters, settings=settings, history=history, on_phase=without_reranking
+        question, session_filters, settings=settings, history=history, on_phase=without_reranking, retriever=retriever
     ).answer
 
 
@@ -242,18 +248,29 @@ def ask_with_metadata(
     settings: Settings | None = None,
     history: Sequence[Turn] = (),
     on_phase: Callable[[str], None] | None = None,
+    retriever: Retriever | None = None,
 ) -> AnswerTrace:
     """Answer ``question`` like ``ask`` and return the AnswerTrace. Raises AskError or MissingKeyError.
 
     ``on_phase`` is told "retrieving", then "reranking" just before the reranker runs, then
     "generating". A refusal from an empty candidate list stops after "retrieving".
+
+    ``retriever`` is for offline mode only, where it replaces hybrid search and the reranker and serves the
+    tutor's lookups; None means ``LocalCorpusRetriever`` over the committed corpus. Live mode always runs the
+    Pinecone pipeline.
+
+    Live, ``session_filters`` reach Pinecone as ``metadata_filter`` renders them, so pass stored values, as
+    ``filters.session_filters`` builds them: raw module names and glossary source kinds, and no None value (a
+    canonical module slug would match nothing). Offline the retriever reads them, where a slug stands for its raw
+    module names and a None value sets no condition (``ragbot.retrieval.base.module_names``); a search keyed by slug
+    in both modes goes through ``ragbot.retrieval.build_retriever``.
     """
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
-    if settings.offline:  # never reach Pinecone or LithosAI in offline mode
-        raise AskError(OFFLINE_ASK_MESSAGE)
     on_phase = on_phase or _no_phase
+    if settings.offline:  # never reach Pinecone or LithosAI in offline mode
+        return _ask_offline(question, session_filters, settings, history, on_phase, retriever)
 
     with logfire.span(
         "ask",
@@ -312,6 +329,66 @@ def ask_with_metadata(
         return AnswerTrace(answer=answer, used_indices=declared, usage=usage, search_query=search_query)
 
 
+def _ask_offline(
+    question: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None,
+    settings: Settings,
+    history: Sequence[Turn],
+    on_phase: Callable[[str], None],
+    retriever: Retriever | None,
+) -> AnswerTrace:
+    """``ask_with_metadata`` in offline mode: the live pipeline's phases, ``ask`` span and refusal, with
+    ``retriever`` (default: the local corpus) in place of Pinecone and the offline tutor model in place of
+    LithosAI. ``Answer.model`` is the model that answers in this mode. Raises IndexNotReadyError when the local
+    corpus holds no Chunk at all, as live ``ask`` does for an empty namespace."""
+    # Imported here: ragbot.ai and ragbot.retrieval import this module, so a module-level import would be circular.
+    from ragbot.ai.provider import build_model
+    from ragbot.retrieval import LocalCorpusRetriever, build_retriever
+
+    chosen = retriever if retriever is not None else build_retriever(settings)
+    model = build_model(settings, role="tutor")
+    with logfire.span(
+        "ask",
+        question=question,
+        model=model.model_name,
+        prompt_version=PROMPT_VERSION,
+        filters=dict(session_filters or {}),
+        turns=len(history),
+    ) as span:
+        on_phase("retrieving")
+        search_query = retrieval_query(question, history)
+        result = chosen.search(
+            search_query, session_filters=session_filters, candidates=settings.candidates, top_n=settings.top_n
+        )
+        span.set_attribute("backend", result.backend)
+        # As live: a corpus with no Chunks at all is reported as such; a search that matches nothing is a refusal.
+        if not result.chunks and isinstance(chosen, LocalCorpusRetriever) and not chosen.chunk_count():
+            raise IndexNotReadyError(EMPTY_LOCAL_CORPUS_MESSAGE)
+        if not result.chunks:
+            return AnswerTrace(
+                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=model.model_name),
+                used_indices=(),
+                usage=Usage(),
+                search_query=search_query,
+            )
+
+        on_phase("reranking")  # the retriever's order is final: no hosted reranker offline
+        chunks = list(result.chunks)
+        on_phase("generating")
+        text, used, usage = generate_with_agent(
+            settings, question, chunks, history, retriever=chosen, session_filters=session_filters, model=model
+        )
+        declared = () if text == REFUSAL else used
+        answer = Answer(
+            text=text,
+            images=supporting_images(chunks, declared),
+            prompt_version=PROMPT_VERSION,
+            model=model.model_name,
+            chunks=chunks,
+        )
+        return AnswerTrace(answer=answer, used_indices=declared, usage=usage, search_query=search_query)
+
+
 def _namespace_has_chunks(index: Any, namespace: str) -> bool:
     """True when the namespace holds at least one vector. Counts are eventually consistent."""
     summary = index.describe_index_stats().namespaces.get(namespace)
@@ -339,6 +416,17 @@ def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
     return sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)
 
 
+@dataclass(frozen=True)
+class HybridSearch:
+    """One hybrid search: the dense and the sparse match ids as Pinecone ranked them, the RRF-fused ids (the
+    top ``fetch_k``), and the fused Chunks in that order."""
+
+    dense_ids: tuple[str, ...]
+    sparse_ids: tuple[str, ...]
+    fused_ids: tuple[str, ...]
+    chunks: list[RetrievedChunk]
+
+
 def hybrid_candidates(
     index: Any,
     *,
@@ -348,7 +436,26 @@ def hybrid_candidates(
     fetch_k: int,
 ) -> list[RetrievedChunk]:
     """Dense and sparse searches with the same filter, fused by RRF, top ``fetch_k``."""
-    with logfire.span("retrieval", namespace=namespace, fetch_k=fetch_k) as span:
+    return hybrid_search(
+        index, namespace=namespace, question=question, metadata_filter=metadata_filter, fetch_k=fetch_k
+    ).chunks
+
+
+def hybrid_search(
+    index: Any,
+    *,
+    namespace: str,
+    question: str,
+    metadata_filter: dict[str, Any] | None,
+    fetch_k: int,
+    backend: str | None = None,
+) -> HybridSearch:
+    """``hybrid_candidates`` with the ranked ids of each search kept. ``backend``, when given, is recorded on the
+    ``retrieval`` span (``ragbot.retrieval.pinecone`` names itself; ``ask`` passes none)."""
+    opened: dict[str, Any] = {"namespace": namespace, "fetch_k": fetch_k}
+    if backend is not None:
+        opened["backend"] = backend
+    with logfire.span("retrieval", **opened) as span:
         dense = index.documents.search(
             namespace=namespace,
             score_by=[EmbedQuery(field="text", query=question)],
@@ -375,7 +482,12 @@ def hybrid_candidates(
                 "fused_ids": fused,
             }
         )
-    return [_retrieved_chunk(by_id[chunk_id]) for chunk_id in fused]
+    return HybridSearch(
+        dense_ids=tuple(match.id for match in dense),
+        sparse_ids=tuple(match.id for match in sparse),
+        fused_ids=tuple(fused),
+        chunks=[_retrieved_chunk(by_id[chunk_id]) for chunk_id in fused],
+    )
 
 
 def select_for_generation(

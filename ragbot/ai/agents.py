@@ -78,7 +78,7 @@ from ragbot.ai.schemas import (
     WidgetSurfaceOutput,
 )
 from ragbot.answer import REFUSAL, RetrievedChunk
-from ragbot.config import Settings
+from ragbot.config import DEFAULT_CANDIDATES, MAX_RERANK_DOCUMENTS, Settings
 from ragbot.corpus_index import module_label
 from ragbot.filters import MODULE_MAP, session_filters
 
@@ -291,9 +291,15 @@ def additional_excerpts(
             "every course."
         )
     known = {chunk.id for chunk in deps.chunks} | set(delivered)
+    # A refining query ranks the turn's own excerpts first, so fetch past them to reach unseen ones. Fetching that
+    # deep may need more than the default candidates (RAGBOT_TOP_N near 50), but never more than a Retriever serves
+    # (retrieval.base.check_depth), or every lookup of the turn would fail.
+    wanted = len(known) + budget
+    candidates = min(MAX_RERANK_DOCUMENTS, max(DEFAULT_CANDIDATES, wanted))
     try:
-        # A refining query ranks the turn's own excerpts first, so fetch past them to reach unseen ones.
-        found = deps.retriever.search(cleaned, session_filters=filters, top_n=len(known) + budget).chunks
+        found = deps.retriever.search(
+            cleaned, session_filters=filters, candidates=candidates, top_n=min(wanted, candidates)
+        ).chunks
     except Exception as err:  # a failed search must not end the turn: the numbered excerpts still stand
         return (
             f"The course search failed ({type(err).__name__}), so there are no extra excerpts. Answer from the "

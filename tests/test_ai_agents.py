@@ -111,7 +111,6 @@ from ragbot.ai.provider import build_model
 from ragbot.ai.schemas import GeneratedAssessment, GroundingVerdict, TutorTurnOutput, WidgetSurfaceOutput
 from ragbot.answer import (
     MAX_OUTPUT_TOKENS,
-    OFFLINE_ASK_MESSAGE,
     PROMPT_VERSION,
     REFUSAL,
     Answer,
@@ -2481,13 +2480,17 @@ def test_agent_usage_maps_tokens_and_estimates_cost():
     assert _agent_usage(RunUsage(details={"reasoning_tokens": 7}), "unknown-model").reasoning_tokens == 7
 
 
-def test_offline_ask_refuses_before_any_live_service(monkeypatch):
+def test_offline_ask_answers_from_the_retriever_without_any_live_service(monkeypatch, no_network):
     monkeypatch.setattr("ragbot.answer.Pinecone", lambda *a, **k: pytest.fail("Pinecone was called"))
     monkeypatch.setattr("ragbot.answer.lithosai_client", lambda *a, **k: pytest.fail("LithosAI was called"))
+    retriever = StubRetriever(EXCERPTS)
 
-    with pytest.raises(AskError) as error:
-        ask_with_metadata("What is WACC?", settings=OFFLINE)
-    assert str(error.value) == OFFLINE_ASK_MESSAGE
+    trace = ask_with_metadata("What is the weighted average cost of capital?", settings=OFFLINE, retriever=retriever)
+
+    assert "weighted average of the cost of equity" in trace.answer.text
+    assert trace.answer.model == "ragbot-offline-tutor"
+    assert trace.answer.chunks == list(EXCERPTS)
+    assert retriever.calls[0]["query"] == "What is the weighted average cost of capital?"
 
 
 # --- observability ---------------------------------------------------------------------------------------------

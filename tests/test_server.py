@@ -212,6 +212,7 @@ def test_health_has_the_contract_shape_and_no_key_values(tmp_path):
         "answer_model": SETTINGS.answer_model,
         "prompt_version": PROMPT_VERSION,
         "keys_configured": {"pinecone": True, "lithosai": True},
+        "mode": "live",
     }
     assert PC_KEY not in response.text
     assert LI_KEY not in response.text
