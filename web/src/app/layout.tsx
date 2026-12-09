@@ -1,48 +1,58 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Inter, Inter_Tight } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
 
-// Newsreader for headings, Plus Jakarta Sans for UI, JetBrains Mono for numbers and IDs.
-// All three are variable fonts, so no weight list is needed.
-const editorial = Newsreader({
+// Inter Tight for display headings & wordmark (variable: supports 550/600/650),
+// Inter for UI & body copy, IBM Plex Mono for tabular finance metrics & work-order metadata.
+const display = Inter_Tight({
   subsets: ["latin"],
-  variable: "--font-editorial",
+  variable: "--font-display",
   display: "swap",
 });
 
-const ui = Plus_Jakarta_Sans({
+const ui = Inter({
   subsets: ["latin"],
   variable: "--font-ui",
   display: "swap",
 });
 
-const data = JetBrains_Mono({
+const data = IBM_Plex_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-data",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Ragbot Research Terminal",
+  title: "Diversified — Interactive Finance & Valuation Tutor",
   description:
-    "Grounded answers from the Damodaran course corpus, with cited slides, lectures and interactive finance widgets.",
+    "Systematic corporate finance and valuation courses powered by a grounded RAG tutor and live A2UI financial widgets.",
+  openGraph: {
+    title: "Diversified — Interactive Finance & Valuation Tutor",
+    description:
+      "Master corporate finance and valuation with a side-by-side RAG tutor and live A2UI calculators, matrices, quizzes, and cited course slides.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // suppressHydrationWarning: the pre-paint script may add the dark class before hydration.
+    // suppressHydrationWarning: the pre-paint script may apply dark class & data-theme before hydration.
     <html
       lang="en"
-      className={`${editorial.variable} ${ui.variable} ${data.variable}`}
+      className={`${display.variable} ${ui.variable} ${data.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
+      <body className="min-h-dvh bg-[var(--paper)] font-sans text-[var(--ink)] antialiased">
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
         {children}
       </body>
     </html>

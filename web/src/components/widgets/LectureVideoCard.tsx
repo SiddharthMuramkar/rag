@@ -24,20 +24,23 @@ export function LectureVideoCard({
 }: Props) {
   const part = partLabel(chunkNo, chunkCount);
   return (
-    <WidgetCard name="LectureVideoCard" className="flex flex-col gap-3">
+    <WidgetCard
+      name="LectureVideoCard"
+      className="flex flex-col gap-3 hover:border-[var(--ink)]"
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="accent" className="font-medium uppercase tracking-wide">
+        <Chip tone="accent" className="font-medium uppercase tracking-[0.06em]">
           <Video aria-hidden className="size-3" />
           Lecture
         </Chip>
-        <span className="text-xs text-muted-foreground">{moduleLabel}</span>
+        <span className="font-mono text-[11px] text-[var(--muted)]">{moduleLabel}</span>
       </div>
 
       <div className="min-w-0">
-        <h3 className="break-words font-serif text-lg leading-snug text-foreground">
+        <h3 className="break-words font-display text-[18px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
           {title || "Untitled lecture"}
         </h3>
-        <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+        <p className="mt-1 flex flex-wrap gap-x-2 text-[13.5px] text-[var(--muted)]">
           {channel ? <span>{channel}</span> : null}
           {channel && duration ? <span aria-hidden>·</span> : null}
           {duration ? <span className="font-mono tabular-nums">{duration}</span> : null}
@@ -45,7 +48,10 @@ export function LectureVideoCard({
       </div>
 
       {part ? (
-        <p className="font-mono text-xs tabular-nums text-foreground" data-testid="lecture-part">
+        <p
+          className="w-fit rounded-[5px] border border-[var(--rule)] bg-[var(--wash)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--ink)]"
+          data-testid="lecture-part"
+        >
           {part}
         </p>
       ) : null}
@@ -60,11 +66,15 @@ export function LectureVideoCard({
         </ul>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        {sourceUrl ? <SafeLink href={sourceUrl}>Watch lecture</SafeLink> : <span className="text-sm text-muted-foreground">No video link</span>}
-        <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          {videoId ? <span className="font-mono">{videoId}</span> : null}
-          <span className="max-w-full truncate font-mono" title="Chunk id">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-3">
+        {sourceUrl ? (
+          <SafeLink href={sourceUrl}>Watch lecture</SafeLink>
+        ) : (
+          <span className="text-[13px] text-[var(--muted)]">No video link</span>
+        )}
+        <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
+          {videoId ? <span>{videoId}</span> : null}
+          <span className="max-w-full truncate" title="Chunk id">
             {chunkId}
           </span>
         </div>

@@ -50,12 +50,15 @@ export function ConceptQuizCard({
         <Chip tone="accent" className="font-medium">
           {topicLabel}
         </Chip>
-        <Chip className="uppercase tracking-wide" title="Difficulty">
+        <Chip className="uppercase tracking-[0.06em]" title="Difficulty">
           {capitalize(difficulty)}
         </Chip>
       </div>
 
-      <h3 id={`${idBase}-question`} className="break-words font-serif text-lg leading-snug text-foreground">
+      <h3
+        id={`${idBase}-question`}
+        className="break-words font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]"
+      >
         {question}
       </h3>
 
@@ -72,15 +75,22 @@ export function ConceptQuizCard({
               onClick={() => choose(option.id)}
               data-correct={locked && isAnswer ? "true" : undefined}
               className={cn(
-                "flex w-full items-start gap-3 rounded-md border bg-background px-3 py-2 text-left text-sm text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-accent",
-                !locked && "hover:bg-surface-muted",
+                "flex w-full items-start gap-3 rounded-[8px] border bg-[var(--paper)] px-3.5 py-2.5 text-left text-[14px] text-[var(--ink)] transition-colors duration-[140ms]",
+                !locked && "hover:border-[var(--ink)] hover:bg-[var(--wash)]",
                 locked && "cursor-default",
-                locked && isAnswer && "border-positive text-positive",
-                locked && isSelected && !isAnswer && "border-negative text-negative",
-                !(locked && (isAnswer || isSelected)) && "border-border",
+                locked &&
+                  isAnswer &&
+                  "border-[var(--positive)] bg-[var(--positive)]/10 text-[var(--positive)]",
+                locked &&
+                  isSelected &&
+                  !isAnswer &&
+                  "border-[var(--danger)] bg-[var(--danger)]/10 text-[var(--danger)]",
+                !(locked && (isAnswer || isSelected)) && "border-[var(--line)]",
               )}
             >
-              <span className="mt-px font-mono text-xs font-semibold tabular-nums">{option.label}</span>
+              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-current/25 font-mono text-[11px] font-semibold tabular-nums">
+                {option.label}
+              </span>
               <span className="min-w-0 break-words leading-relaxed">{option.text}</span>
             </button>
           );
@@ -88,18 +98,22 @@ export function ConceptQuizCard({
       </div>
 
       {!gradable ? (
-        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+        <p role="status" aria-live="polite" className="text-[13.5px] text-[var(--muted)]">
           Answer key unavailable for this question, so the options are not graded.
         </p>
       ) : locked ? (
-        <div role="status" aria-live="polite" className="flex flex-col gap-1 text-sm">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-1 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2.5 text-[13.5px]"
+        >
           {isCorrect ? (
-            <p className="font-medium text-positive">Correct.</p>
+            <p className="font-semibold text-[var(--positive)]">Correct.</p>
           ) : (
             <>
-              <p className="font-medium text-negative">Incorrect.</p>
-              <p className="text-foreground">
-                Correct answer: <span className="font-medium">{correctOption.label}.</span>{" "}
+              <p className="font-semibold text-[var(--danger)]">Incorrect.</p>
+              <p className="text-[var(--ink)]">
+                Correct answer: <span className="font-semibold">{correctOption.label}.</span>{" "}
                 {correctOption.text}
               </p>
             </>
@@ -113,7 +127,7 @@ export function ConceptQuizCard({
           aria-expanded={explanationOpen}
           aria-controls={explanationId}
           onClick={() => setExplanationOpen((open) => !open)}
-          className={buttonClass("secondary", "h-8 py-1")}
+          className={buttonClass("secondary", "h-8 py-1 text-[13px]")}
         >
           <Lightbulb aria-hidden className="size-3.5" />
           {explanationOpen ? "Hide explanation" : "Show explanation"}
@@ -128,7 +142,7 @@ export function ConceptQuizCard({
               topicLabel,
             })
           }
-          className={buttonClass("primary", "h-8 py-1")}
+          className={buttonClass("primary", "h-8 py-1 text-[13px]")}
         >
           <MessageCircleQuestion aria-hidden className="size-3.5" />
           Explain Further
@@ -136,14 +150,17 @@ export function ConceptQuizCard({
       </div>
 
       {explanationOpen ? (
-        <p id={explanationId} className="border-l-2 border-brass pl-3 text-sm leading-relaxed text-foreground">
+        <p
+          id={explanationId}
+          className="rounded-r-[8px] border-l-2 border-[var(--blue)] bg-[var(--blue-wash)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+        >
           {explanation || "No explanation in the course material for this item."}
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-3">
         {sourceUrl ? <SafeLink href={sourceUrl}>Source</SafeLink> : <span />}
-        <span className="font-mono text-xs text-muted-foreground" title="Chunk id">
+        <span className="font-mono text-[11px] text-[var(--muted)]" title="Chunk id">
           {sourceChunkId}
         </span>
       </div>

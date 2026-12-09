@@ -67,7 +67,7 @@ export function WidgetCard({
     <div
       data-widget={name}
       className={cn(
-        "min-w-0 rounded-lg border border-border bg-surface p-4 text-foreground",
+        "min-w-0 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition-colors duration-[160ms] @md:p-5",
         className,
       )}
     >
@@ -81,24 +81,27 @@ export function Chip({
   tone = "neutral",
   className,
   title,
+  ...rest
 }: {
   children: ReactNode;
   tone?: "neutral" | "accent" | "highlight" | "positive" | "negative";
   className?: string;
   title?: string;
+  "data-used"?: string;
 }) {
   const toneClass = {
-    neutral: "border-border text-muted-foreground",
-    accent: "border-accent text-accent",
-    highlight: "border-brass bg-highlight text-foreground",
-    positive: "border-positive text-positive",
-    negative: "border-negative text-negative",
+    neutral: "border-[var(--rule)] bg-[var(--wash)] text-[var(--muted)]",
+    accent: "border-[var(--blue)]/35 bg-[var(--blue-wash)] text-[var(--blue)]",
+    highlight: "border-[var(--blue)]/45 bg-[var(--blue-wash)] text-[var(--ink)]",
+    positive: "border-[var(--positive)]/45 bg-[var(--positive)]/10 text-[var(--positive)]",
+    negative: "border-[var(--danger)]/45 bg-[var(--danger)]/10 text-[var(--danger)]",
   }[tone];
   return (
     <span
       title={title}
+      {...rest}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs leading-5",
+        "inline-flex max-w-full items-center gap-1 rounded-[6px] border px-2 py-0.5 font-mono text-[11px] leading-[1.35]",
         toneClass,
         className,
       )}
@@ -116,7 +119,11 @@ const SOURCE_KIND_LABEL: Record<SourceKind, string> = {
 
 export function SourceKindBadge({ kind }: { kind: SourceKind }) {
   return (
-    <Chip tone="accent" className="font-medium uppercase tracking-wide" title={`Source kind: ${kind}`}>
+    <Chip
+      tone="accent"
+      className="font-medium uppercase tracking-[0.06em]"
+      title={`Source kind: ${kind}`}
+    >
       <span data-source-kind={kind}>{SOURCE_KIND_LABEL[kind]}</span>
     </Chip>
   );
@@ -135,7 +142,7 @@ export function SafeLink({
 }) {
   const safe = safeHref(href);
   if (safe === undefined) {
-    return <span className={cn("text-sm text-muted-foreground", className)}>{children}</span>;
+    return <span className={cn("text-[13px] text-[var(--muted)]", className)}>{children}</span>;
   }
   return (
     <a
@@ -143,7 +150,7 @@ export function SafeLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex items-center gap-1 text-sm text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent",
+        "inline-flex items-center gap-1 text-[13px] font-medium text-[var(--blue)] underline-offset-4 transition-colors duration-[140ms] hover:text-[var(--blue-deep)] hover:underline",
         className,
       )}
     >
@@ -157,10 +164,10 @@ export type ButtonVariant = "primary" | "secondary";
 
 export function buttonClass(variant: ButtonVariant = "secondary", className?: string): string {
   return cn(
-    "inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-[13.5px] font-semibold leading-none transition-colors duration-[140ms] disabled:cursor-not-allowed disabled:opacity-40",
     variant === "primary"
-      ? "border-accent bg-accent text-accent-foreground hover:opacity-90"
-      : "border-border bg-surface text-foreground hover:bg-surface-muted",
+      ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)] hover:bg-[var(--fill-hover)] active:bg-[var(--fill-active)]"
+      : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)] hover:bg-[var(--wash)]",
     className,
   );
 }
@@ -174,8 +181,10 @@ export function SourceChunkChips({
 }) {
   if (ids.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
+    <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--rule)] pt-3">
+      <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
+        {label}
+      </span>
       {ids.map((id, index) => (
         <Chip key={`${id}-${index}`} className="font-mono" title="Chunk id">
           {id}
@@ -214,14 +223,20 @@ export function KatexFormula({
   const html = useMemo(() => renderLatex(latex, displayMode), [latex, displayMode]);
   if (html === null) {
     return (
-      <code className={cn("block overflow-x-auto font-mono text-sm", className)} data-latex-fallback="">
+      <code
+        className={cn(
+          "block overflow-x-auto rounded-[6px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[13px] text-[var(--ink)]",
+          className,
+        )}
+        data-latex-fallback=""
+      >
         {latex}
       </code>
     );
   }
   return (
     <div
-      className={cn("max-w-full overflow-x-auto py-1", className)}
+      className={cn("max-w-full overflow-x-auto py-1 text-[var(--ink)]", className)}
       data-latex
       // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.
       dangerouslySetInnerHTML={{ __html: html }}
@@ -230,5 +245,5 @@ export function KatexFormula({
 }
 
 export function sectionLabelClass(): string {
-  return "text-xs font-medium uppercase tracking-wide text-muted-foreground";
+  return "font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]";
 }

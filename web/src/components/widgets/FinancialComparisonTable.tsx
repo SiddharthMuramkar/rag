@@ -26,17 +26,19 @@ export function FinancialComparisonTable({
   sourceChunkIds,
 }: Props) {
   return (
-    <WidgetCard name="FinancialComparisonTable" className="flex flex-col gap-3">
+    <WidgetCard name="FinancialComparisonTable" className="flex flex-col gap-3.5">
       <div className="flex flex-col gap-1">
-        <h3 className="break-words font-serif text-xl leading-snug text-foreground">{title}</h3>
-        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+        <h3 className="break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]">
+          {title}
+        </h3>
+        {subtitle ? <p className="text-[14px] text-[var(--muted)]">{subtitle}</p> : null}
       </div>
 
       {columns.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No columns to show.</p>
+        <p className="text-[14px] text-[var(--muted)]">No columns to show.</p>
       ) : (
-        <div className="max-w-full overflow-x-auto rounded-md border border-border">
-          <table className="w-full min-w-max border-collapse text-sm">
+        <div className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]">
+          <table className="w-full min-w-max border-collapse text-[13.5px]">
             <thead>
               <tr>
                 {columns.map((column) => {
@@ -47,13 +49,15 @@ export function FinancialComparisonTable({
                       scope="col"
                       data-highlight={highlighted ? "true" : undefined}
                       className={cn(
-                        "border-b border-border bg-surface-muted px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground",
+                        "border-b border-[var(--rule)] bg-[var(--wash)] px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)]",
                         ALIGN_CLASS[alignOf(column.align)],
-                        highlighted && "bg-highlight/40 text-foreground",
+                        highlighted && "bg-[var(--blue-wash)] text-[var(--blue)]",
                       )}
                     >
                       {column.label}
-                      {column.unit ? <span className="ml-1 normal-case tracking-normal">({column.unit})</span> : null}
+                      {column.unit ? (
+                        <span className="ml-1 normal-case tracking-normal">({column.unit})</span>
+                      ) : null}
                     </th>
                   );
                 })}
@@ -61,7 +65,10 @@ export function FinancialComparisonTable({
             </thead>
             <tbody>
               {rows.map((row, rowIndex) => (
-                <tr key={`row-${rowIndex}`} className="hover:bg-surface-muted/60">
+                <tr
+                  key={`row-${rowIndex}`}
+                  className="transition-colors duration-[120ms] hover:bg-[var(--wash)]/70"
+                >
                   {columns.map((column) => {
                     const highlighted = column.key === highlightColumn;
                     const raw = row[column.key];
@@ -70,10 +77,10 @@ export function FinancialComparisonTable({
                       <td
                         key={column.key}
                         className={cn(
-                          "border-t border-border px-3 py-2 align-top text-foreground",
+                          "border-t border-[var(--rule)] px-3 py-2.5 align-top text-[var(--ink)]",
                           ALIGN_CLASS[alignOf(column.align)],
                           isNumber && "font-mono tabular-nums",
-                          highlighted && "bg-highlight/30 font-medium",
+                          highlighted && "bg-[var(--blue-wash)]/70 font-medium",
                         )}
                       >
                         {isNumber ? formatNumber(raw) : raw ?? "—"}
@@ -87,7 +94,9 @@ export function FinancialComparisonTable({
         </div>
       )}
 
-      {footnote ? <p className="text-xs leading-relaxed text-muted-foreground">{footnote}</p> : null}
+      {footnote ? (
+        <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">{footnote}</p>
+      ) : null}
 
       <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>

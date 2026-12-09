@@ -19,7 +19,7 @@ const COMPONENTS: Components = {
         href={safe}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-accent underline underline-offset-4 hover:opacity-80"
+        className="font-medium text-[var(--blue)] underline underline-offset-4 transition-colors duration-[140ms] hover:text-[var(--blue-deep)]"
       >
         {children}
       </a>
@@ -35,29 +35,31 @@ const COMPONENTS: Components = {
         src={src}
         alt={alt ?? ""}
         loading="lazy"
-        className="my-3 max-w-full rounded-md border border-border bg-background"
+        className="my-3 max-w-full rounded-[8px] border border-[var(--line)] bg-[var(--paper)]"
       />
     );
   },
   table({ children }) {
     return (
-      <div className="my-3 max-w-full overflow-x-auto rounded-md border border-border">
-        <table className="w-full min-w-max border-collapse text-sm">{children}</table>
+      <div className="my-3 max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]">
+        <table className="w-full min-w-max border-collapse text-[13.5px]">{children}</table>
       </div>
     );
   },
 };
 
 const PROSE_CLASSES = cn(
-  "min-w-0 break-words text-foreground leading-relaxed",
+  "min-w-0 break-words text-[15px] leading-[1.62] text-[var(--ink-2)]",
   "space-y-3",
-  "[&_h1]:font-serif [&_h1]:text-xl [&_h1]:font-semibold",
-  "[&_h2]:font-serif [&_h2]:text-lg [&_h2]:font-semibold",
-  "[&_h3]:font-serif [&_h3]:text-base [&_h3]:font-semibold",
-  "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5",
-  "[&_code]:rounded-sm [&_code]:bg-surface-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em]",
-  "[&_th]:border-b [&_th]:border-border [&_th]:bg-surface-muted [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-medium",
-  "[&_td]:border-t [&_td]:border-border [&_td]:px-2 [&_td]:py-1 [&_td]:align-top",
+  "[&_strong]:font-semibold [&_strong]:text-[var(--ink)]",
+  "[&_h1]:font-display [&_h1]:text-[21px] [&_h1]:font-semibold [&_h1]:tracking-[-0.02em] [&_h1]:text-[var(--ink)]",
+  "[&_h2]:font-display [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--ink)]",
+  "[&_h3]:font-display [&_h3]:text-[16px] [&_h3]:font-semibold [&_h3]:text-[var(--ink)]",
+  "[&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5",
+  "[&_blockquote]:border-l-2 [&_blockquote]:border-[var(--blue)] [&_blockquote]:pl-3.5 [&_blockquote]:text-[var(--muted)]",
+  "[&_code]:rounded-[4px] [&_code]:bg-[var(--wash)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.86em] [&_code]:text-[var(--ink)]",
+  "[&_th]:border-b [&_th]:border-[var(--rule)] [&_th]:bg-[var(--wash)] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11.5px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-[0.05em] [&_th]:text-[var(--muted)]",
+  "[&_td]:border-t [&_td]:border-[var(--rule)] [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_td]:text-[var(--ink)]",
   "[&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1",
 );
 
