@@ -34,6 +34,7 @@ DESCRIPTION_PROMPT = (
 # (finish_reason "length") is retried with the next, larger budget; it is never accepted.
 MAX_TOKEN_BUDGETS = (16_384, 65_536)
 ACCESS_STATUS_CODES = frozenset({401, 402, 403, 404})  # refusals that stop the whole run
+VISION_TIMEOUT_SECONDS = 120.0  # per request; a hung connection fails instead of stalling the run
 
 MANIFEST = "prepared/manifest.jsonl"
 PAGE_PATTERNS = (
@@ -194,8 +195,12 @@ def _record_vision_usage(span, usage) -> None:
 
 
 def make_describer(api_key: str, model: str) -> ImageDescriber:
-    """A describer that calls LithosAI's ``model`` through its OpenAI-compatible endpoint."""
-    client = lithosai_client(api_key)
+    """A describer that calls LithosAI's ``model`` through its OpenAI-compatible endpoint.
+
+    Each request has VISION_TIMEOUT_SECONDS. A stalled request fails and the run moves on,
+    instead of holding the run for the SDK's 600 s default times its retries.
+    """
+    client = lithosai_client(api_key, timeout=VISION_TIMEOUT_SECONDS)
 
     def describe(chunk_id: str, png: bytes) -> str:
         return describe_image(client, png, model=model, chunk_id=chunk_id)

@@ -91,13 +91,13 @@ def scratch(tmp_path_factory):
 def generate_spy(monkeypatch):
     """Record the Chunks that reach generation. The real generate still runs."""
     seen: list[list[str]] = []
-    original = answer_module.generate
+    original = answer_module.generate_with_usage
 
-    def spy(llm, settings, question, chunks):
+    def spy(llm, settings, question, chunks, *rest, **kwargs):
         seen.append([chunk.id for chunk in chunks])
-        return original(llm, settings, question, chunks)
+        return original(llm, settings, question, chunks, *rest, **kwargs)
 
-    monkeypatch.setattr("ragbot.answer.generate", spy)
+    monkeypatch.setattr("ragbot.answer.generate_with_usage", spy)
     return seen
 
 

@@ -427,3 +427,132 @@ def test_every_description_failing_still_writes_the_full_text_index(make_corpus,
 
     assert (report.added, report.images_described, report.description_failed_ids) == (2, 0, [SERVED])
     assert set(clients[0].stored_ids()) == {slide["id"] for slide in slides}, "text retrieval is not blocked by images"
+
+
+# --- Skip mode (--skip-images): no vision call; uncached images are left out and never deleted ---
+
+CACHED_SERVED = f"{IMAGE_DIR}/session2Atest.pdf-0001-01.png"
+UNCACHED_SERVED = f"{IMAGE_DIR}/session2Atest.pdf-0002-01.png"
+
+
+def add_images(root, pngs):
+    add_slide_images(
+        root,
+        doc_id=DOC_ID,
+        module="01-Accounting-101",
+        doc_type="test",
+        image_dir=IMAGE_DIR,
+        pngs=pngs,
+    )
+
+
+def seed_cache(tmp_path, png: bytes, text: str) -> None:
+    DescriptionCache(tmp_path / "image-descriptions.jsonl", LITHOSAI_MODEL).put(hashlib.sha256(png).hexdigest(), text)
+
+
+def unused_describe(chunk_id: str, png: bytes) -> str:
+    raise AssertionError("skip mode must not describe an image")
+
+
+@pytest.fixture
+def no_vision_client(monkeypatch):
+    def boom(api_key, model):
+        raise AssertionError("skip mode must not build the vision client")
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+
+
+def test_skip_images_makes_zero_describe_calls(make_corpus, fake_pinecone, tmp_path, no_vision_client):
+    fake_pinecone(index_exists=True)
+    seed_cache(tmp_path, b"cached slide", "A cached chart.")
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0001-01.png": b"cached slide", "session2Atest.pdf-0002-01.png": b"uncached"})
+
+    report = ingest(root, options(tmp_path, unused_describe, skip_images=True))
+
+    assert report.images_described == 0 and report.description_failed_ids == []
+
+
+def test_skip_images_indexes_cached_descriptions_and_leaves_uncached_images_out(
+    make_corpus, fake_pinecone, tmp_path, no_vision_client
+):
+    clients = fake_pinecone(index_exists=True)
+    seed_cache(tmp_path, b"cached slide", "A cached chart.")
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0001-01.png": b"cached slide", "session2Atest.pdf-0002-01.png": b"uncached"})
+
+    report = ingest(root, options(tmp_path, unused_describe, skip_images=True))
+
+    assert clients[0].store["course"][CACHED_SERVED]["text"] == "A cached chart."
+    assert UNCACHED_SERVED not in clients[0].stored_ids()
+    assert (report.added, report.failed) == (2, 0), "the slide text chunk and the cached image chunk"
+    assert (report.images, report.images_from_cache, report.images_skipped, report.images_described) == (2, 1, 1, 0)
+
+
+def test_skip_images_never_upserts_or_deletes_an_uncached_image_chunk_already_in_the_index(
+    make_corpus, fake_pinecone, tmp_path, no_vision_client
+):
+    clients = fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_one_slide_image(root, data=b"version A")
+    ingest(root, options(tmp_path, lambda chunk_id, png: "old description"))
+    (root / SERVED).write_bytes(b"version B")  # changed, so its hash is not in the cache
+    upserts_before, deletes_before = len(clients[0].upserts), len(clients[0].deletes)
+
+    report = ingest(root, options(tmp_path, unused_describe, skip_images=True))
+
+    new_upserts = clients[0].upserts[upserts_before:]
+    new_deletes = clients[0].deletes[deletes_before:]
+    assert all(SERVED not in [doc["_id"] for doc in docs] for _, docs in new_upserts)
+    assert all(SERVED not in ids for _, ids in new_deletes)
+    assert (report.deleted, report.images_skipped) == (0, 1)
+    assert clients[0].store["course"][SERVED]["text"] == "old description", "the old state is kept, not rewritten"
+
+
+def test_skip_images_span_records_images_skipped(make_corpus, fake_pinecone, tmp_path, no_vision_client, capfire):
+    fake_pinecone(index_exists=True)
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0002-01.png": b"uncached"})
+
+    ingest(root, options(tmp_path, unused_describe, skip_images=True))
+
+    exported = capfire.exporter.exported_spans_as_dict(parse_json_attributes=True)
+    run = next(span for span in exported if span["name"] == "ingest")
+    assert run["attributes"]["images_skipped"] == 1
+
+
+def test_dry_run_with_skip_images_reports_skipped_images_without_a_vision_estimate(
+    make_corpus, monkeypatch, tmp_path
+):
+    def boom(*args, **kwargs):
+        raise AssertionError("a dry run must not construct a Pinecone or vision client")
+
+    monkeypatch.setattr("ragbot.ingest.Pinecone", boom)
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+    cache_path = tmp_path / "image-descriptions.jsonl"
+    DescriptionCache(cache_path, LITHOSAI_MODEL).put(hashlib.sha256(b"cached slide").hexdigest(), "x" * 200)
+    root = make_corpus(slides=[slide_record(1, text="a" * 400)])
+    add_images(
+        root,
+        {
+            "session2Atest.pdf-0001-01.png": b"cached slide",
+            "session2Atest.pdf-0002-01.png": b"new slide",
+            "session2Atest.pdf-0003-01.png": b"new slide",  # same bytes as page 2
+        },
+    )
+
+    report = ingest(
+        root,
+        IngestOptions(
+            settings=Settings.from_env(KEYS), dry_run=True, skip_images=True, image_cache_path=cache_path
+        ),
+    )
+
+    assert (report.images, report.images_from_cache, report.images_skipped, report.images_to_describe) == (3, 1, 2, 0)
+    assert report.total_chunks == 2  # the slide text chunk and the one cached image
+    assert report.estimated_embed_tokens == 100 + 50, "skipped images have no vision estimate"
+
+    without_skip = ingest(
+        root, IngestOptions(settings=Settings.from_env(KEYS), dry_run=True, image_cache_path=cache_path)
+    )
+    assert (without_skip.images_skipped, without_skip.images_to_describe) == (0, 1), "no flag: unchanged"

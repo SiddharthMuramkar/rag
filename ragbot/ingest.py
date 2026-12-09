@@ -62,6 +62,11 @@ Slide images (ticket #9):
   Pinecone write, which can refuse if the real descriptions are longer than planned.
   Descriptions made before that second refusal stay cached.
 - A dry run reads the cache only. It counts uncached images and makes no vision call.
+- Skip mode (``IngestOptions.skip_images``, CLI ``--skip-images``) makes no vision call
+  at all. Cached descriptions index as usual. An uncached image is left out of the run
+  and passed as a ``keep_ids`` entry, like a failed description, so it is never deleted
+  as stale. Its stored state (absent, or the old description of a changed PNG) stays.
+  It is counted as ``images_skipped`` and has no vision estimate.
 
 Quota guard:
 
@@ -161,6 +166,7 @@ class IngestOptions:
     settings: Settings
     dry_run: bool = False
     confirm_quota: bool = False
+    skip_images: bool = False  # make no vision call; index only slide images already in the cache
     batch_size: int = UPSERT_BATCH_SIZE
     sleep: Callable[[float], None] | None = None
     describe: ImageDescriber | None = None  # None: build the LithosAI describer from settings
@@ -191,6 +197,7 @@ class IngestReport:
     images_from_cache: int = 0
     images_described: int = 0
     images_to_describe: int = 0  # dry run only: distinct uncached PNG contents, i.e. vision calls a real run needs
+    images_skipped: int = 0  # skip mode only: uncached images left out of this run (no vision call)
     description_failed_ids: list[str] = field(default_factory=list)
     first_description_failure: str | None = None
 
@@ -214,6 +221,7 @@ class IngestReport:
                 "images": self.images,
                 "images_from_cache": self.images_from_cache,
                 "images_described": self.images_described,
+                "images_skipped": self.images_skipped,
                 "description_failed": len(self.description_failed_ids),
             }
         )
@@ -405,6 +413,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
             images=images.image_count,
             images_from_cache=images.from_cache,
             images_to_describe=images.to_describe,
+            images_skipped=len(images.skipped_ids),
         )
 
     # Order: index state is read, then the quota guard runs on what is known, then any
@@ -430,19 +439,31 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         stored_ids = _read_stored_ids(target, options)
 
     known_plan = plan_writes(chunks + known_images, stored_hashes, stored_ids, keep_ids=uncached)
-    planned_tokens = estimate_embed_tokens(known_plan.pending) + len(uncached) * PLANNED_DESCRIPTION_EMBED_TOKENS
+    # Skip mode makes no vision call, so no uncached image is counted at the planning figure.
+    vision_images = 0 if options.skip_images else len(uncached)
+    planned_tokens = estimate_embed_tokens(known_plan.pending) + vision_images * PLANNED_DESCRIPTION_EMBED_TOKENS
     _refuse_if_over_budget(
         planned_tokens,
-        len(known_plan.pending) + len(uncached),
+        len(known_plan.pending) + vision_images,
         options,
-        before_vision=bool(uncached),
+        before_vision=bool(vision_images),
     )
 
-    images = _describe_slide_images(slides, cache, options)
+    if options.skip_images:
+        images = ImageStep(
+            chunks=known_images,
+            image_count=len(slides),
+            from_cache=len(known_images),
+            skipped_ids=uncached,
+        )
+    else:
+        images = _describe_slide_images(slides, cache, options)
     all_chunks = chunks + images.chunks
     _check_unique_ids(all_chunks)
     _emit_item_spans([(chunk_id, "described") for chunk_id in images.failed_ids], "failed")
-    plan = plan_writes(all_chunks, stored_hashes, stored_ids, keep_ids=images.failed_ids)
+    plan = plan_writes(
+        all_chunks, stored_hashes, stored_ids, keep_ids=images.failed_ids + images.skipped_ids
+    )
 
     report = IngestReport(
         dry_run=False,
@@ -454,6 +475,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         images=images.image_count,
         images_from_cache=images.from_cache,
         images_described=images.described,
+        images_skipped=len(images.skipped_ids),
         description_failed_ids=images.failed_ids,
         first_description_failure=images.first_failure,
     )
@@ -485,10 +507,14 @@ class ImageStep:
     failed_ids: list[str] = field(default_factory=list)
     first_failure: str | None = None
     to_describe: int = 0  # dry run: distinct uncached contents
+    skipped_ids: list[str] = field(default_factory=list)  # skip mode: uncached image IDs, left out of the run
 
 
 def _dry_run_image_step(corpus_root: Path, options: IngestOptions) -> ImageStep:
-    """Count slide images and use cached descriptions. No vision call, no network."""
+    """Count slide images and use cached descriptions. No vision call, no network.
+
+    In skip mode an uncached image is counted as skipped, not as a vision call to make.
+    """
     step = ImageStep()
     images = discover_slide_images(corpus_root)
     step.image_count = len(images)
@@ -496,11 +522,13 @@ def _dry_run_image_step(corpus_root: Path, options: IngestOptions) -> ImageStep:
     uncached: set[str] = set()
     for image in images:
         description = cache.get(image.sha256)
-        if description is None:
-            uncached.add(image.sha256)
-        else:
+        if description is not None:
             step.from_cache += 1
             step.chunks.append(image_chunk(image, description))
+        elif options.skip_images:
+            step.skipped_ids.append(image.served_path)
+        else:
+            uncached.add(image.sha256)
     step.to_describe = len(uncached)
     return step
 

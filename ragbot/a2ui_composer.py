@@ -1,0 +1,761 @@
+"""Compose A2UI v1.0 messages for one answer: the deterministic sources surface, the widgets surface
+(an LLM composition with a grounded fallback, or a refusal card), and the handler for client actions.
+
+Surfaces:
+  - ``sources-surface``: built from the Chunks alone, always emitted. No model call.
+  - ``widgets-surface``: a refusal card for a refusal (no model call). Otherwise the LLM composes widgets
+    from the excerpts, is validated under STRICT_VALIDATION, and falls back to an ExcerptComparisonPanel of
+    the used excerpts on any failure. Never raises.
+
+Thinking is off for the composition call: the output is structured JSON with a fixed budget
+(``max_tokens``), and reasoning would spend that budget before the JSON starts. The reply is read from
+``content`` only. A truncated reply (finish_reason "length") is a failure and falls back.
+
+``used_indices`` are 1-based excerpt numbers: ``answer.chunks[n - 1]`` is excerpt n, as in
+``ragbot.answer.split_declared_excerpts``.
+"""
+
+from __future__ import annotations
+
+import functools
+import html
+import json
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import logfire
+from a2ui.core.basic_catalog import BasicCatalog
+from a2ui.core.processing import MessageProcessor, MessageProcessorOptions
+from a2ui.core.schema.v1_0.renderer_capabilities import A2uiRendererCapabilities
+from a2ui.core.schema.v1_0.renderer_to_agent import A2uiRendererActionMessage
+from a2ui.core.validation import STRICT_VALIDATION
+from a2ui.inference_formats.direct_json import DirectJsonFormatFactory
+from a2ui.processor.catalog_config import CatalogConfig
+from a2ui.processor.generator import A2uiGenerator
+
+from ragbot.a2ui_contract import (
+    ACTION_NAMES,
+    BFF_ASSET_PREFIX,
+    CATALOG_PATH,
+    CUSTOM_CATALOG_ID,
+    PROTOCOL_VERSION,
+    SOURCES_SURFACE_ID,
+    WIDGETS_SURFACE_ID,
+)
+from ragbot.answer import REFUSAL, Answer, RetrievedChunk
+from ragbot.corpus_index import asset_url, canonical_module, module_label
+from ragbot.dto import split_courses
+from ragbot.filters import MODULE_MAP, SOURCE_KINDS
+
+EXCERPT_LIMIT = 8
+PREVIEW_CHARS = 280
+COMPOSE_MAX_TOKENS = 8192
+SUGGESTION_LIMIT = 4
+QUIZ_MIN_OPTIONS = 2
+REASON_CHARS = 160
+EMPTY_EVIDENCE_TEXT = "No evidence was retrieved for this question."
+SUGGESTION_TEXT = "Try one of these course modules:"
+PANEL_TITLE = "Excerpts the answer relied on"
+
+# Contract section 8. The composer's prompt and validation, and the widget's formula keys, must agree.
+PRESET_INPUTS: dict[str, frozenset[str]] = {
+    "wacc": frozenset({"riskFreeRate", "beta", "equityRiskPremium", "preTaxCostOfDebt", "taxRate", "debtRatio"}),
+    "capm_beta": frozenset({"riskFreeRate", "unleveredBeta", "debtToEquity", "taxRate", "equityRiskPremium"}),
+    "dcf_tv": frozenset({"finalYearFcf", "terminalGrowth", "wacc", "yearsToTerminal"}),
+    "npv_irr": frozenset({"initialInvestment", "annualCashFlow", "projectLife", "discountRate"}),
+    "debt_tradeoff": frozenset({"unleveredFirmValue", "debtAmount", "taxRate", "costOfDebt"}),
+}
+PRESET_FORMULAS: dict[str, frozenset[str]] = {
+    "wacc": frozenset({"costOfEquity", "afterTaxCostOfDebt", "wacc"}),
+    "capm_beta": frozenset({"leveredBeta", "capmCostOfEquity"}),
+    "dcf_tv": frozenset({"terminalValue", "pvTerminalValue"}),
+    "npv_irr": frozenset({"npv", "irr"}),
+    "debt_tradeoff": frozenset({"annualTaxShield", "leveredFirmValue", "debtToValue"}),
+}
+
+OUTPUT_RULES = f"""You design the widgets surface for one answer from a finance course.
+
+Output only a JSON array of A2UI v1.0 messages. No prose before or after it, no code fences, and no <a2ui-json> tags, even though the schema below mentions them.
+
+The array has exactly this shape:
+1. {{"version": "1.0", "createSurface": {{"surfaceId": "{WIDGETS_SURFACE_ID}", "catalogId": "{CUSTOM_CATALOG_ID}"}}}}
+2. {{"version": "1.0", "updateComponents": {{"surfaceId": "{WIDGETS_SURFACE_ID}", "components": [...]}}}} where one component has "id": "root" and every other component is reachable from it through child or children ids.
+
+Use only component names from the schema. Props are literal values, never {{"@path": ...}} bindings. Children are ids, never inline objects."""
+
+WIDGET_RULES = """Grounding rules (strict):
+- Every number, formula, table cell, quiz question and chunk ID must come from the excerpts, or be arithmetic on numbers in the excerpts. Invent nothing.
+- Chunk IDs in sourceChunkIds and sourceChunkId may only be chunk_id values shown in the excerpts.
+- At most 3 widgets.
+- If the question is definitional and has no numeric, quiz or lifecycle fit, use one FormulaBreakdownCard or one ExcerptComparisonPanel instead of making up numbers.
+- Every prop listed as required in the schema must be present. Use "" for an empty string, null for an unknown number, [] for an empty list.
+
+ValuationCalculator presets. Use exactly these input keys and formulaKey names, and no others. Rates are in percent units (4.5 means 4.5%):
+- wacc: inputs riskFreeRate (%), beta, equityRiskPremium (%), preTaxCostOfDebt (%), taxRate (%), debtRatio (% of capital, D/(D+E)). formulaKeys: costOfEquity, afterTaxCostOfDebt, wacc.
+- capm_beta: inputs riskFreeRate (%), unleveredBeta, debtToEquity (%), taxRate (%), equityRiskPremium (%). formulaKeys: leveredBeta, capmCostOfEquity.
+- dcf_tv: inputs finalYearFcf, terminalGrowth (%), wacc (%), yearsToTerminal (integer). formulaKeys: terminalValue, pvTerminalValue.
+- npv_irr: inputs initialInvestment, annualCashFlow, projectLife (years, integer), discountRate (%). formulaKeys: npv, irr (%).
+- debt_tradeoff: inputs unleveredFirmValue, debtAmount, taxRate (%), costOfDebt (%). formulaKeys: annualTaxShield, leveredFirmValue, debtToValue (%).
+Every input needs key, label, value (the number the excerpts give), min, max, step, unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits."""
+
+_STOPWORDS = frozenset(
+    {"a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for", "how", "in", "is", "it", "of", "on",
+     "or", "the", "to", "vs", "what", "which", "why", "with"}
+)
+
+
+# ---------------------------------------------------------------------------------------------------
+# SDK objects, built once and reused
+# ---------------------------------------------------------------------------------------------------
+
+
+@functools.cache
+def _catalog_configs() -> tuple[CatalogConfig, CatalogConfig]:
+    """The basic catalog and the Damodaran catalog, both at protocol 1.0."""
+    basic = CatalogConfig(catalog=BasicCatalog(PROTOCOL_VERSION))
+    custom = CatalogConfig.from_path(str(CATALOG_PATH), protocol_version=PROTOCOL_VERSION, catalog_id=CUSTOM_CATALOG_ID)
+    return basic, custom
+
+
+@functools.cache
+def _generator() -> A2uiGenerator:
+    """Both catalogs, with raw JSON messages as the inference format (the default is the Express DSL)."""
+    basic, custom = _catalog_configs()
+    return A2uiGenerator([basic, custom], inference_format_factory=DirectJsonFormatFactory())
+
+
+@functools.cache
+def _schema_prompt() -> str:
+    """The SDK's schema text for the custom catalog: what the model sees as the message format."""
+    capabilities = A2uiRendererCapabilities.model_validate(
+        {PROTOCOL_VERSION: {"supportedCatalogIds": [CUSTOM_CATALOG_ID]}}
+    )
+    return _generator().create_processor(capabilities).prompt_snippet
+
+
+def validate_messages(messages: list[dict]) -> None:
+    """STRICT validation of v1.0 messages against both catalogs. Raises ValueError with the SDK's text."""
+    if not isinstance(messages, list):
+        raise ValueError("messages must be a list")
+    basic, custom = _catalog_configs()
+    processor = MessageProcessor(
+        catalogs=[basic.catalog, custom.catalog],
+        options=MessageProcessorOptions(validation_config=STRICT_VALIDATION),
+    )
+    try:
+        processor.process_messages(messages)
+    except Exception as err:  # A2uiError is a ValueError; anything else is a malformed message shape
+        raise ValueError(str(err) or type(err).__name__) from err
+
+
+# ---------------------------------------------------------------------------------------------------
+# Shared builders
+# ---------------------------------------------------------------------------------------------------
+
+
+def _surface_messages(surface_id: str, components: list[dict]) -> list[dict]:
+    """createSurface first, then one updateComponents carrying every component (one must be "root")."""
+    return [
+        {"version": PROTOCOL_VERSION, "createSurface": {"surfaceId": surface_id, "catalogId": CUSTOM_CATALOG_ID}},
+        {"version": PROTOCOL_VERSION, "updateComponents": {"surfaceId": surface_id, "components": components}},
+    ]
+
+
+def _used_numbers(used_indices: Sequence[int], count: int) -> list[int]:
+    """1-based excerpt numbers in the order given, without duplicates or out-of-range values."""
+    numbers: list[int] = []
+    for number in used_indices:
+        if isinstance(number, bool) or not isinstance(number, int):
+            continue
+        if 1 <= number <= count and number not in numbers:
+            numbers.append(number)
+    return numbers
+
+
+def _excerpt_preview(text: str, limit: int = PREVIEW_CHARS) -> str:
+    """The first ``limit`` characters with runs of whitespace collapsed to single spaces."""
+    return " ".join(text.split())[:limit]
+
+
+def _module_fields(chunk: RetrievedChunk) -> tuple[str, str]:
+    """The canonical module slug and its friendly label for a Chunk."""
+    module = canonical_module(chunk.module)
+    return module, module_label(module)
+
+
+# ---------------------------------------------------------------------------------------------------
+# Sources surface (deterministic)
+# ---------------------------------------------------------------------------------------------------
+
+
+def _slide_deck(number: int, chunk: RetrievedChunk) -> dict[str, Any]:
+    module, label = _module_fields(chunk)
+    return {
+        "id": f"card_{number}",
+        "component": "SlideDeckViewer",
+        "chunkId": chunk.id,
+        "imagePath": chunk.image_path,
+        "assetUrl": asset_url(chunk.image_path),
+        "page": chunk.page,
+        "module": module,
+        "moduleLabel": label,
+        "sourceId": chunk.source,
+        "imageDescription": chunk.text,
+        "sourceUrl": chunk.source_url,
+    }
+
+
+def _lecture_card(number: int, chunk: RetrievedChunk) -> dict[str, Any]:
+    module, label = _module_fields(chunk)
+    return {
+        "id": f"card_{number}",
+        "component": "LectureVideoCard",
+        "chunkId": chunk.id,
+        "videoId": chunk.video_id,
+        "title": chunk.title,
+        "sourceUrl": chunk.source_url,
+        "duration": chunk.duration,
+        "channel": chunk.channel,
+        "module": module,
+        "moduleLabel": label,
+        "chunkNo": chunk.chunk_no,
+        "chunkCount": chunk.chunk_count,
+        "courses": split_courses(chunk.courses),
+    }
+
+
+def _citation_card(number: int, chunk: RetrievedChunk, *, used: bool) -> dict[str, Any]:
+    module, label = _module_fields(chunk)
+    return {
+        "id": f"card_{number}",
+        "component": "SourceCitationCard",
+        "chunkId": chunk.id,
+        "sourceKind": chunk.source_kind,
+        "module": module,
+        "moduleLabel": label,
+        "docType": chunk.doc_type,
+        "title": chunk.title,
+        "heading": chunk.heading,
+        "session": chunk.session,
+        "sourceUrl": chunk.source_url,
+        "pageStart": chunk.page_start,
+        "pageEnd": chunk.page_end,
+        "videoId": chunk.video_id,
+        "duration": chunk.duration,
+        "excerptPreview": _excerpt_preview(chunk.text),
+        "usedByAnswer": used,
+    }
+
+
+def _source_card(number: int, chunk: RetrievedChunk, *, used: bool, show_image: bool) -> dict[str, Any] | None:
+    """One card per Chunk. An image Chunk gets the slide viewer only when the answer used it (or lists it
+    in ``answer.images``) and the answer is not a refusal; otherwise it gets a citation card with no image.
+    A Chunk whose source kind is not a known kind is left out, because no card can state it validly."""
+    if chunk.source_kind == "image" and show_image and chunk.image_path:
+        return _slide_deck(number, chunk)
+    if chunk.source_kind == "transcript":
+        return _lecture_card(number, chunk)
+    if chunk.source_kind in SOURCE_KINDS:
+        return _citation_card(number, chunk, used=used)
+    return None
+
+
+def build_sources_surface(answer: Answer, used_indices: Sequence[int]) -> list[dict]:
+    """The sources-surface messages. Used Chunks first (in ``used_indices`` order), then the rest in rank
+    order. Always emitted: with no Chunks it shows an empty-state Text."""
+    chunks = list(answer.chunks)
+    used = _used_numbers(used_indices, len(chunks))
+    used_set = set(used)
+    refusal = answer.text == REFUSAL
+    listed_images = set() if refusal else {ref.id for ref in answer.images}
+    order = used + [number for number in range(1, len(chunks) + 1) if number not in used_set]
+
+    cards: list[dict[str, Any]] = []
+    for number in order:
+        chunk = chunks[number - 1]
+        show_image = number in used_set or chunk.id in listed_images
+        card = _source_card(number, chunk, used=number in used_set, show_image=show_image and not refusal)
+        if card is not None:
+            cards.append(card)
+
+    if not chunks:
+        components: list[dict[str, Any]] = [
+            {"id": "root", "component": "Column", "children": ["empty_note"]},
+            {"id": "empty_note", "component": "Text", "text": EMPTY_EVIDENCE_TEXT},
+        ]
+    else:
+        components = [{"id": "root", "component": "Column", "children": [card["id"] for card in cards]}, *cards]
+    return _surface_messages(SOURCES_SURFACE_ID, components)
+
+
+# ---------------------------------------------------------------------------------------------------
+# Widgets surface: refusal card and fallback panel (deterministic)
+# ---------------------------------------------------------------------------------------------------
+
+
+def _terms(text: str) -> set[str]:
+    """Lowercase words without stopwords, with a trailing "s" dropped from longer words (plurals)."""
+    terms: set[str] = set()
+    for word in re.findall(r"[a-z0-9]+", text.lower()):
+        if word in _STOPWORDS:
+            continue
+        if len(word) > 3 and word.endswith("s"):
+            word = word[:-1]
+        terms.add(word)
+    return terms
+
+
+def _suggested_modules(question: str) -> list[str]:
+    """Up to SUGGESTION_LIMIT canonical modules: most word overlap with the question first, ties in
+    MODULE_MAP order. With no overlap at all, the first modules in MODULE_MAP order."""
+    asked = _terms(question)
+    ranked = sorted(
+        (-len(asked & _terms(f"{slug} {module_label(slug)}")), index, slug)
+        for index, slug in enumerate(MODULE_MAP)
+    )
+    return [slug for _, _, slug in ranked[:SUGGESTION_LIMIT]]
+
+
+def build_refusal_surface(answer: Answer, question: str) -> list[dict]:
+    """The widgets-surface refusal card: the answer text, and buttons that filter by a course module."""
+    slugs = _suggested_modules(question)
+    button_ids = [f"btn_{index}" for index in range(len(slugs))]
+    components: list[dict[str, Any]] = [
+        {"id": "root", "component": "Card", "child": "body"},
+        {
+            "id": "body",
+            "component": "Column",
+            "children": ["refusal_text", "suggest_text", *button_ids],
+        },
+        {"id": "refusal_text", "component": "Text", "text": answer.text},
+        {"id": "suggest_text", "component": "Text", "text": SUGGESTION_TEXT},
+    ]
+    for index, slug in enumerate(slugs):
+        components.append(
+            {
+                "id": f"btn_{index}",
+                "component": "Button",
+                "child": f"btn_{index}_label",
+                "action": {
+                    "event": {
+                        "name": "apply_module_filter",
+                        "context": {"module": slug, "question": question},
+                    }
+                },
+            }
+        )
+        components.append({"id": f"btn_{index}_label", "component": "Text", "text": module_label(slug)})
+    return _surface_messages(WIDGETS_SURFACE_ID, components)
+
+
+def _meta_summary(chunk: RetrievedChunk, label: str) -> str:
+    parts = [label, chunk.source_kind]
+    if chunk.page_start is not None:
+        page = f"p. {chunk.page_start}"
+        if chunk.page_end is not None and chunk.page_end != chunk.page_start:
+            page += f"-{chunk.page_end}"
+        parts.append(page)
+    elif chunk.chunk_no is not None:
+        part = f"part {chunk.chunk_no}"
+        if chunk.chunk_count:
+            part += f" of {chunk.chunk_count}"
+        parts.append(part)
+    return " · ".join(parts)
+
+
+def _excerpt_item(chunk: RetrievedChunk) -> dict[str, Any]:
+    _, label = _module_fields(chunk)
+    return {
+        "chunkId": chunk.id,
+        "sourceKind": chunk.source_kind,
+        "label": chunk.title or chunk.heading or chunk.file or chunk.id,
+        "excerpt": _excerpt_preview(chunk.text),
+        "sourceUrl": chunk.source_url,
+        "metaSummary": _meta_summary(chunk, label),
+    }
+
+
+def _fallback_panel(chunks: Sequence[RetrievedChunk], used: Sequence[int]) -> list[dict]:
+    """An ExcerptComparisonPanel of the used Chunks, in used order. [] when none were used."""
+    picked = [chunks[number - 1] for number in used if chunks[number - 1].source_kind in SOURCE_KINDS]
+    if not picked:
+        return []
+    components = [
+        {
+            "id": "root",
+            "component": "ExcerptComparisonPanel",
+            "title": PANEL_TITLE,
+            "items": [_excerpt_item(chunk) for chunk in picked],
+            "highlightTerms": [],
+        }
+    ]
+    return _surface_messages(WIDGETS_SURFACE_ID, components)
+
+
+# ---------------------------------------------------------------------------------------------------
+# Widgets surface: LLM composition
+# ---------------------------------------------------------------------------------------------------
+
+
+def _prompt_excerpts(chunks: Sequence[RetrievedChunk], used: Sequence[int]) -> list[RetrievedChunk]:
+    """Up to EXCERPT_LIMIT Chunks for the prompt: used ones first, then the rest in rank order."""
+    used_set = set(used)
+    ordered = [chunks[number - 1] for number in used] + [
+        chunk for number, chunk in enumerate(chunks, start=1) if number not in used_set
+    ]
+    return ordered[:EXCERPT_LIMIT]
+
+
+def _excerpt_block(excerpts: Sequence[RetrievedChunk]) -> str:
+    return "\n\n".join(
+        f'<excerpt n="{number}" chunk_id="{html.escape(chunk.id, quote=True)}" '
+        f'source_kind="{chunk.source_kind}" '
+        f'module="{html.escape(module_label(canonical_module(chunk.module)), quote=True)}">\n'
+        f"{chunk.text}\n</excerpt>"
+        for number, chunk in enumerate(excerpts, start=1)
+    )
+
+
+def _compose_messages(question: str, answer: Answer, excerpts: Sequence[RetrievedChunk]) -> list[dict[str, str]]:
+    system = f"{OUTPUT_RULES}\n\n{WIDGET_RULES}\n\n{_schema_prompt()}"
+    user = (
+        f"Question: {question}\n\n"
+        f"Grounded answer (shown to the user):\n{answer.text}\n\n"
+        "Course excerpts (the only source of numbers, formulas, quiz items and chunk IDs):\n\n"
+        f"{_excerpt_block(excerpts)}"
+    )
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _model_reply(llm: Any, model: str, messages: list[dict[str, str]]) -> str:
+    response = llm.chat.completions.create(
+        model=model,
+        messages=messages,
+        max_tokens=COMPOSE_MAX_TOKENS,
+        extra_body={"thinking": {"type": "disabled"}},
+    )
+    choice = response.choices[0]
+    if getattr(choice, "finish_reason", None) == "length":
+        raise ValueError("model output was cut off at max_tokens")
+    content = choice.message.content
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("model returned no content")
+    return content
+
+
+_WRAPPER_TAG = re.compile(r"</?a2ui-json\s*>", re.IGNORECASE)
+_OPENING_FENCE = re.compile(r"^```[A-Za-z0-9_-]*[ \t]*\n?")
+_CLOSING_FENCE = re.compile(r"\n?```\s*$")
+
+
+def _reject_constant(name: str) -> None:
+    """json.loads accepts NaN, Infinity and -Infinity by default. They are not JSON, so a reply with one is
+    rejected."""
+    raise ValueError(f"reply contains {name}, which is not valid JSON")
+
+
+def parse_widget_messages(content: str) -> list[dict]:
+    """The model's reply as a list of message dicts. Accepts a bare array, or {"messages": [...]}.
+    Code fences and <a2ui-json> tags are removed first. Anything else is a ValueError, including NaN and
+    Infinity."""
+    text = _WRAPPER_TAG.sub("", content).strip()
+    if text.startswith("```"):
+        text = _CLOSING_FENCE.sub("", _OPENING_FENCE.sub("", text, count=1)).strip()
+    value = json.loads(text, parse_constant=_reject_constant)
+    if isinstance(value, dict):
+        value = value.get("messages")
+    if not isinstance(value, list) or not value:
+        raise ValueError("reply is not a JSON array of A2UI messages")
+    if not all(isinstance(message, dict) for message in value):
+        raise ValueError("a reply message is not a JSON object")
+    return value
+
+
+def _force_surface(messages: list[dict]) -> list[dict]:
+    """The widgets surface id on every operation that carries one; the composer's catalog id on
+    createSurface. Both are the composer's to set, not the model's."""
+    for message in messages:
+        for operation in message.values():
+            if isinstance(operation, dict) and "surfaceId" in operation:
+                operation["surfaceId"] = WIDGETS_SURFACE_ID
+        create = message.get("createSurface")
+        if isinstance(create, dict):
+            create["catalogId"] = CUSTOM_CATALOG_ID
+    first = messages[0].get("createSurface")
+    if not isinstance(first, dict) or first.get("surfaceId") != WIDGETS_SURFACE_ID:
+        raise ValueError("first message is not createSurface for the widgets surface")
+    return messages
+
+
+def _check_valuation_presets(messages: list[dict]) -> None:
+    """A named preset's inputs must be exactly the contract keys, and its outputs must use its formula
+    keys. Otherwise the widget cannot compute, so the surface is not used. ``custom`` is free-form."""
+    for message in messages:
+        for operation in message.values():
+            if not isinstance(operation, dict):
+                continue
+            for component in operation.get("components") or []:
+                if isinstance(component, dict) and component.get("component") == "ValuationCalculator":
+                    _check_preset(component)
+
+
+def _check_preset(component: dict) -> None:
+    preset = component.get("preset")
+    if preset == "custom":
+        return
+    if not isinstance(preset, str) or preset not in PRESET_INPUTS:
+        raise ValueError(f"ValuationCalculator preset {preset!r} is not one of the contract presets")
+    inputs = {item.get("key") for item in component.get("inputs") or [] if isinstance(item, dict)}
+    if inputs != PRESET_INPUTS[preset]:
+        raise ValueError(f"ValuationCalculator {preset} inputs do not match the contract keys")
+    formulas = {item.get("formulaKey") for item in component.get("outputs") or [] if isinstance(item, dict)}
+    if not formulas <= PRESET_FORMULAS[preset]:
+        raise ValueError(f"ValuationCalculator {preset} outputs use a formula key the preset does not define")
+
+
+def _widget_components(messages: list[dict]) -> list[dict]:
+    """Every component the messages carry, in order."""
+    return [
+        component
+        for message in messages
+        for operation in message.values()
+        if isinstance(operation, dict)
+        for component in operation.get("components") or []
+        if isinstance(component, dict)
+    ]
+
+
+def _cited_chunk_ids(node: Any) -> list[Any]:
+    """Every value under a sourceChunkId or sourceChunkIds key, at any depth. A sourceChunkIds list gives its
+    items."""
+    found: list[Any] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "sourceChunkId":
+                found.append(value)
+            elif key == "sourceChunkIds":
+                found.extend(value if isinstance(value, list) else [value])
+            else:
+                found.extend(_cited_chunk_ids(value))
+    elif isinstance(node, list):
+        for item in node:
+            found.extend(_cited_chunk_ids(item))
+    return found
+
+
+def _check_grounding(messages: list[dict], excerpt_ids: frozenset[str]) -> None:
+    """Every chunk a widget cites must be one of the excerpts given to the model for this turn. A made-up ID
+    would point the user at a source the course does not contain, so the surface is not used."""
+    for cited in _cited_chunk_ids(messages):
+        if not isinstance(cited, str) or cited not in excerpt_ids:
+            raise ValueError("a widget cites a chunk ID that is not one of the excerpts")
+
+
+def _check_quiz_cards(messages: list[dict]) -> None:
+    """A ConceptQuizCard needs at least QUIZ_MIN_OPTIONS options, a correctOptionId that is one of them, and a
+    non-blank topicLabel. Otherwise the quiz cannot be graded or named, so the surface is not used."""
+    for component in _widget_components(messages):
+        if component.get("component") != "ConceptQuizCard":
+            continue
+        options = component.get("options")
+        option_ids = [item.get("id") for item in options if isinstance(item, dict)] if isinstance(options, list) else []
+        if len(option_ids) < QUIZ_MIN_OPTIONS:
+            raise ValueError(f"ConceptQuizCard needs at least {QUIZ_MIN_OPTIONS} options")
+        correct = component.get("correctOptionId")
+        if not isinstance(correct, str) or correct not in option_ids:
+            raise ValueError("ConceptQuizCard correctOptionId is not one of its option ids")
+        topic = component.get("topicLabel")
+        if not isinstance(topic, str) or not topic.strip():
+            raise ValueError("ConceptQuizCard topicLabel is blank")
+
+
+def _check_slide_urls(messages: list[dict]) -> None:
+    """A SlideDeckViewer's assetUrl, when present, must be a BFF asset URL: it starts with the BFF asset
+    prefix, so the image is served by this app and never from another origin."""
+    for component in _widget_components(messages):
+        if component.get("component") == "SlideDeckViewer" and "assetUrl" in component:
+            url = component["assetUrl"]
+            if not isinstance(url, str) or not url.startswith(BFF_ASSET_PREFIX):
+                raise ValueError("SlideDeckViewer assetUrl is not a BFF asset URL")
+
+
+def _model_widget_messages(
+    llm: Any, model: str, question: str, answer: Answer, excerpts: Sequence[RetrievedChunk]
+) -> list[dict]:
+    """Call, parse, force the surface, validate. Raises ValueError (or the client's error) on any failure."""
+    messages = _compose_messages(question, answer, excerpts)
+    reply = _model_reply(llm, model, messages)
+    widgets = _force_surface(parse_widget_messages(reply))
+    validate_messages(widgets)
+    _check_valuation_presets(widgets)
+    _check_grounding(widgets, frozenset(chunk.id for chunk in excerpts))
+    _check_quiz_cards(widgets)
+    _check_slide_urls(widgets)
+    return widgets
+
+
+def _failure_reason(err: BaseException) -> str:
+    """A short reason for the log. Exception text is kept only for ValueError (our own messages and the
+    SDK's); any other error is named by its type, so no client message reaches the log."""
+    if isinstance(err, ValueError):
+        return (str(err).strip()[:REASON_CHARS]) or type(err).__name__
+    return type(err).__name__
+
+
+def _compose(
+    *, llm: Any, model: str, question: str, answer: Answer, used_indices: Sequence[int]
+) -> tuple[list[dict], str]:
+    """The widgets surface and its outcome: refusal, composed, fallback or empty. Never raises."""
+    if answer.text == REFUSAL:
+        return build_refusal_surface(answer, question), "refusal"
+    chunks = list(answer.chunks)
+    if not chunks:
+        return [], "empty"
+    used = _used_numbers(used_indices, len(chunks))
+    try:
+        widgets = _model_widget_messages(llm, model, question, answer, _prompt_excerpts(chunks, used))
+    except Exception as err:
+        logfire.warn("Widget composition failed; using the excerpt panel: {reason}", reason=_failure_reason(err))
+        fallback = _fallback_panel(chunks, used)
+        if not fallback:
+            return [], "empty"
+        try:
+            validate_messages(fallback)
+        except ValueError as err_fallback:  # a bug in the fallback, not the model: never show it
+            logfire.warn("Fallback panel did not validate: {reason}", reason=_failure_reason(err_fallback))
+            return [], "empty"
+        return fallback, "fallback"
+    return widgets, "composed"
+
+
+def compose_widgets_surface(
+    *,
+    llm: Any,
+    model: str,
+    question: str,
+    answer: Answer,
+    used_indices: Sequence[int],
+) -> list[dict]:
+    """The widgets-surface messages, composed by the model from the excerpts. On any failure (a client
+    error, a parse error, a validation error, an unknown preset key) it returns the fallback panel of the
+    used excerpts, or [] when none were used. Never raises."""
+    with logfire.span("compose_widgets", chunk_count=len(answer.chunks), model=model) as span:
+        messages, outcome = _compose(
+            llm=llm, model=model, question=question, answer=answer, used_indices=used_indices
+        )
+        span.set_attribute("outcome", outcome)
+        return messages
+
+
+def widgets_surface_messages(
+    *,
+    llm: Any,
+    model: str,
+    question: str,
+    answer: Answer,
+    used_indices: Sequence[int],
+) -> list[dict]:
+    """A refusal gets the refusal card and no model call. Any other answer goes to compose_widgets_surface."""
+    return compose_widgets_surface(
+        llm=llm, model=model, question=question, answer=answer, used_indices=used_indices
+    )
+
+
+# ---------------------------------------------------------------------------------------------------
+# Client actions
+# ---------------------------------------------------------------------------------------------------
+
+
+def _action_parts(envelope: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]]:
+    """Name, surface id and context of an action envelope. Validated with A2uiRendererActionMessage when it
+    fits, else read by hand. Raises ValueError for a bad version, an unknown name or a missing surface id."""
+    if not isinstance(envelope, Mapping):
+        raise ValueError("the action envelope must be a JSON object")
+    version = envelope.get("version")
+    if version != PROTOCOL_VERSION:
+        raise ValueError(f"unsupported A2UI version {version!r}; expected {PROTOCOL_VERSION!r}")
+    raw = envelope.get("action")
+    if not isinstance(raw, Mapping):
+        raise ValueError("the envelope has no action object")
+    try:
+        parsed = A2uiRendererActionMessage.model_validate(dict(envelope))
+    except ValueError:
+        name, surface_id, context = raw.get("name"), raw.get("surfaceId"), raw.get("context")
+    else:
+        name, surface_id, context = parsed.action.name, parsed.action.surface_id, parsed.action.context
+    if not isinstance(name, str) or name not in ACTION_NAMES:
+        raise ValueError(f"unknown action name {name!r}")
+    if not isinstance(surface_id, str) or not surface_id.strip():
+        raise ValueError("the action has no surfaceId")
+    return name, surface_id, dict(context) if isinstance(context, Mapping) else {}
+
+
+def _required_text(context: Mapping[str, Any], key: str) -> str:
+    value = context.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"the action context needs a non-empty {key!r}")
+    return value.strip()
+
+
+def _optional_text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _pairs_text(value: Any) -> str:
+    if not isinstance(value, Mapping):
+        return ""
+    return ", ".join(f"{key} = {round(item, 6) if isinstance(item, float) else item}" for key, item in value.items())
+
+
+def _scenario_question(context: Mapping[str, Any]) -> str:
+    preset = _optional_text(context.get("preset"))
+    title = _optional_text(context.get("title"))
+    head = f"{title} ({preset})" if title and preset else (title or preset or "valuation")
+    inputs = _pairs_text(context.get("inputs")) or "none"
+    outputs = _pairs_text(context.get("outputs")) or "none"
+    return (
+        f"Explain the {head} scenario from the course material. "
+        f"Inputs: {inputs}. Outputs: {outputs}. Answer only from the course material."
+    )
+
+
+def handle_a2ui_action(envelope: Mapping[str, Any]) -> dict[str, Any]:
+    """Handle one client action envelope ``{"version": "1.0", "action": {...}}``.
+
+    Returns ``{"messages": [], "follow_up_question": str | None, "filter": {"module": slug} | None}``.
+    Raises ValueError for a bad version, an unknown action name, a missing surface id, a missing context
+    field, or an unknown module (the server maps it to 422).
+    """
+    name, _surface_id, context = _action_parts(envelope)
+    follow_up: str | None = None
+    action_filter: dict[str, str] | None = None
+    if name == "ask_scenario_followup":
+        follow_up = _scenario_question(context)
+    elif name == "explain_quiz_item":
+        question = _required_text(context, "question")
+        topic = _required_text(context, "topicLabel")
+        follow_up = f"Explain further: {question} (topic: {topic}). Answer only from the course material."
+    elif name == "inspect_chunk":
+        _required_text(context, "chunkId")
+    elif name == "apply_module_filter":
+        slug = canonical_module(_required_text(context, "module"))
+        if slug not in MODULE_MAP:
+            raise ValueError(f"unknown module {slug!r}")
+        action_filter = {"module": slug}
+        question = context.get("question")
+        follow_up = question if isinstance(question, str) and question.strip() else None
+    return {"messages": [], "follow_up_question": follow_up, "filter": action_filter}
+
+
+__all__ = [
+    "PRESET_FORMULAS",
+    "PRESET_INPUTS",
+    "build_refusal_surface",
+    "build_sources_surface",
+    "compose_widgets_surface",
+    "handle_a2ui_action",
+    "parse_widget_messages",
+    "validate_messages",
+    "widgets_surface_messages",
+]

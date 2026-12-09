@@ -9,6 +9,10 @@ from ragbot.config import LITHOSAI_BASE_URL
 from ragbot.observability import instrument_llm
 
 
-def lithosai_client(api_key: str | None) -> OpenAI:
-    """An OpenAI-compatible client for LithosAI. Each request it makes is a span."""
-    return instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL))
+def lithosai_client(api_key: str | None, *, timeout: float | None = None) -> OpenAI:
+    """An OpenAI-compatible client for LithosAI. Each request it makes is a span.
+
+    ``timeout`` is in seconds. None keeps the SDK default (600 s, 2 retries).
+    """
+    options = {} if timeout is None else {"timeout": timeout}
+    return instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL, **options))

@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/* Dark mode follows the html.dark class, set by the pre-paint script and the theme toggle. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light: warm archival ivory, deep ink, hairline borders. */
+:root {
+  color-scheme: light;
+  --background: #faf9f6;
+  --foreground: #111827;
+  --surface: #ffffff;
+  --surface-muted: #f3f1ec;
+  --border: #e2ded4;
+  --muted-foreground: #5b6474;
+  --accent: #4f46e5;
+  --accent-foreground: #ffffff;
+  --brass: #b45309;
+  --highlight: #fde9b8;
+  --positive: #047857;
+  --negative: #b91c1c;
+}
+
+/* Dark: full slate, crisp card surfaces, emerald and amber highlights. */
+html.dark {
+  color-scheme: dark;
+  --background: #0b0f17;
+  --foreground: #e5e7eb;
+  --surface: #111827;
+  --surface-muted: #172033;
+  --border: #243047;
+  --muted-foreground: #9aa6b8;
+  --accent: #818cf8;
+  --accent-foreground: #0b0f17;
+  --brass: #f59e0b;
+  --highlight: #78350f;
+  --positive: #34d399;
+  --negative: #f87171;
+}
+
+/*
+ * Utilities map onto the variables above. Accent stays a plain color so
+ * widgets can use bg-accent/15 style opacity steps.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brass: var(--brass);
+  --color-highlight: var(--highlight);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-editorial), ui-serif, Georgia, serif;
+  --font-mono: var(--font-data), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}

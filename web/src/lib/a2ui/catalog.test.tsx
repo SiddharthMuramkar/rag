@@ -1,0 +1,322 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createRagProcessor,
+  damodaranCatalog,
+  RagSurface,
+  WidgetFrame,
+  type RagProcessor,
+} from "@/lib/a2ui/catalog";
+import {
+  CUSTOM_CATALOG_ID,
+  PROTOCOL_VERSION,
+  type ActionEnvelope,
+  type WidgetName,
+} from "@/lib/a2ui/schemas";
+
+const SURFACE_ID = "test-surface";
+
+/** The full 10-widget surface renders slowly under jsdom, so waits are longer than the default 1s. */
+const RENDER_TIMEOUT = { timeout: 5000 };
+
+type Payload = Parameters<RagProcessor["processMessages"]>[0];
+
+/** One literal-valued sample per custom widget. Every prop matches its schema. */
+const WIDGET_SAMPLES: Record<WidgetName, Record<string, unknown>> = {
+  SourceCitationCard: {
+    chunkId: "slide-7",
+    sourceKind: "slide",
+    module: "accounting",
+    moduleLabel: "Accounting 101",
+    docType: "slide",
+    title: "Balance sheet identity",
+    heading: "Assets",
+    session: "session3",
+    sourceUrl: "https://example.com/session3.pdf",
+    pageStart: 12,
+    pageEnd: 12,
+    videoId: "",
+    duration: "",
+    excerptPreview: "Assets equal liabilities plus equity.",
+    usedByAnswer: true,
+  },
+  SlideDeckViewer: {
+    chunkId: "slide-7",
+    imagePath: "assets/03-X/slides/a.png",
+    assetUrl: "/api/rag/api/assets/03-X/slides/a.png",
+    page: 12,
+    module: "accounting",
+    moduleLabel: "Accounting 101",
+    sourceId: "session3.pdf",
+    imageDescription: "Balance sheet slide",
+    sourceUrl: "https://example.com/session3.pdf",
+  },
+  LectureVideoCard: {
+    chunkId: "tr-1",
+    videoId: "abc123",
+    title: "Lecture one",
+    sourceUrl: "https://example.com/watch?v=abc123",
+    duration: "00:45:00",
+    channel: "Damodaran",
+    module: "valuation-ug-2025",
+    moduleLabel: "Valuation UG 2025",
+    chunkNo: 1,
+    chunkCount: 10,
+    courses: ["Valuation UG 2025"],
+  },
+  ExcerptComparisonPanel: {
+    title: "Excerpt comparison",
+    items: [
+      {
+        chunkId: "slide-7",
+        sourceKind: "slide",
+        label: "Slide 7",
+        excerpt: "Assets = Liabilities + Equity",
+        sourceUrl: "",
+        metaSummary: "Session 3",
+      },
+    ],
+    highlightTerms: ["Assets"],
+  },
+  ValuationCalculator: {
+    preset: "wacc",
+    title: "WACC calculator",
+    subtitle: "Cost of capital",
+    formulaLatex: "WACC = (1-D) k_e + D k_d (1-t)",
+    inputs: [
+      {
+        key: "riskFreeRate",
+        label: "Risk-free rate",
+        value: 4,
+        min: 0,
+        max: 10,
+        step: 0.1,
+        unit: "%",
+        description: "Government bond yield",
+      },
+    ],
+    outputs: [
+      {
+        key: "costOfEquity",
+        label: "Cost of equity",
+        formulaKey: "costOfEquity",
+        unit: "%",
+        highlight: true,
+      },
+    ],
+    assumptionsNote: "Course values",
+    sourceChunkIds: ["slide-7"],
+  },
+  SensitivityMatrix: {
+    title: "Sensitivity grid",
+    subtitle: "Value by WACC and growth",
+    rowAxisLabel: "WACC",
+    colAxisLabel: "Growth",
+    rowValues: [8, 9],
+    colValues: [2, 3],
+    rowUnit: "%",
+    colUnit: "%",
+    metricLabel: "Value",
+    metricUnit: "$",
+    cells: [
+      [1, 2],
+      [3, 4],
+    ],
+    baseRowIdx: 0,
+    baseColIdx: 0,
+    sourceChunkIds: ["slide-7"],
+  },
+  FinancialComparisonTable: {
+    title: "Firm comparison",
+    subtitle: "Returns",
+    columns: [
+      { key: "name", label: "Firm", align: "left", unit: "" },
+      { key: "roe", label: "ROE", align: "right", unit: "%" },
+    ],
+    rows: [{ name: "Alpha", roe: 12 }],
+    highlightColumn: "roe",
+    footnote: "Illustrative",
+    sourceChunkIds: ["slide-7"],
+  },
+  ConceptQuizCard: {
+    question: "What does WACC weight?",
+    topicLabel: "WACC",
+    difficulty: "applied",
+    options: [
+      { id: "a", label: "A", text: "Debt and equity" },
+      { id: "b", label: "B", text: "Revenue" },
+    ],
+    correctOptionId: "a",
+    explanation: "WACC weights the costs of debt and equity.",
+    sourceChunkId: "slide-7",
+    sourceUrl: "",
+  },
+  FormulaBreakdownCard: {
+    title: "Accounting identity",
+    latex: "A = L + E",
+    plainSummary: "Assets equal liabilities plus equity.",
+    variables: [
+      {
+        symbol: "A",
+        name: "Assets",
+        meaning: "Resources owned",
+        unit: "$",
+        exampleValue: 100,
+      },
+    ],
+    workedExample: "",
+    sourceChunkIds: ["slide-7"],
+  },
+  CorporateLifeCycleMap: {
+    title: "Life cycle stages",
+    activeStages: ["mature_growth"],
+    focusDimension: "financing",
+    stageInsights: [
+      {
+        stage: "mature_growth",
+        headline: "Mature growth",
+        detail: "Stable reinvestment",
+        keyMetric: "ROIC",
+      },
+    ],
+    sourceChunkIds: ["slide-7"],
+  },
+};
+
+const WIDGET_NAMES = Object.keys(WIDGET_SAMPLES) as WidgetName[];
+
+/** A v1.0 message set: createSurface, the component tree and the data. */
+function sampleMessages(): Payload {
+  const widgetIds = WIDGET_NAMES.map((name) => `w_${name}`);
+  const components = [
+    { id: "root", component: "Card", child: "stack" },
+    { id: "stack", component: "Column", children: ["title", "go", ...widgetIds] },
+    { id: "title", component: "Text", text: "Grounded answer text" },
+    {
+      id: "go",
+      component: "Button",
+      child: "go_label",
+      variant: "primary",
+      action: {
+        event: { name: "apply_module_filter", context: { module: "accounting" } },
+      },
+    },
+    { id: "go_label", component: "Text", text: "Go to Accounting" },
+    ...WIDGET_NAMES.map((name) => ({
+      id: `w_${name}`,
+      component: name,
+      ...WIDGET_SAMPLES[name],
+    })),
+  ];
+  return [
+    {
+      version: PROTOCOL_VERSION,
+      createSurface: { surfaceId: SURFACE_ID, catalogId: CUSTOM_CATALOG_ID },
+    },
+    {
+      version: PROTOCOL_VERSION,
+      updateComponents: { surfaceId: SURFACE_ID, components },
+    },
+  ] as unknown as Payload;
+}
+
+describe("damodaranCatalog", () => {
+  it("keeps the basic components and adds all 10 custom widgets", () => {
+    expect(damodaranCatalog.id).toBe(CUSTOM_CATALOG_ID);
+    expect(damodaranCatalog.components.has("Text")).toBe(true);
+    expect(damodaranCatalog.components.has("Button")).toBe(true);
+    for (const name of WIDGET_NAMES) {
+      expect(damodaranCatalog.components.has(name)).toBe(true);
+    }
+    expect(damodaranCatalog.components.size).toBe(18 + WIDGET_NAMES.length);
+  });
+});
+
+describe("createRagProcessor", () => {
+  it("accepts a v1.0 message set with Card, Text and all 10 custom widgets under STRICT", () => {
+    const processor = createRagProcessor(() => undefined);
+    expect(() => processor.processMessages(sampleMessages())).not.toThrow();
+    expect(processor.getSurfaces().has(SURFACE_ID)).toBe(true);
+  });
+
+  it("rejects a malformed custom prop while processing", () => {
+    const processor = createRagProcessor(() => undefined);
+    const bad = sampleMessages() as unknown as {
+      updateComponents: { components: Record<string, unknown>[] };
+    }[];
+    const widget = bad[1].updateComponents.components.find(
+      (component) => component.id === "w_SourceCitationCard",
+    );
+    if (widget) widget.sourceKind = "video";
+    expect(() => processor.processMessages(bad as unknown as Payload)).toThrow();
+  });
+
+  it("forwards a Button click as a v1.0 action envelope", async () => {
+    const onAction = vi.fn<(envelope: ActionEnvelope) => void>();
+    const processor = createRagProcessor(onAction);
+    processor.processMessages(sampleMessages());
+
+    const { container } = render(
+      <RagSurface processor={processor} surfaceId={SURFACE_ID} />,
+    );
+    await screen.findByText("Go to Accounting", undefined, RENDER_TIMEOUT);
+    // The basic Button handles clicks on its <button>, so the test clicks that element.
+    const button = await waitFor(() => {
+      const found = container.querySelector("button");
+      if (!found) throw new Error("Button not rendered yet");
+      return found;
+    }, RENDER_TIMEOUT);
+    fireEvent.click(button);
+
+    await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+    const envelope = onAction.mock.calls[0][0];
+    expect(envelope.version).toBe(PROTOCOL_VERSION);
+    expect(envelope.action.name).toBe("apply_module_filter");
+    expect(envelope.action.surfaceId).toBe(SURFACE_ID);
+    expect(envelope.action.sourceComponentId).toBe("go");
+    expect(envelope.action.context).toEqual({ module: "accounting" });
+    expect(typeof envelope.action.timestamp).toBe("string");
+  });
+});
+
+describe("RagSurface", () => {
+  it("renders the Text and a custom widget title from the surface", async () => {
+    const processor = createRagProcessor(() => undefined);
+    processor.processMessages(sampleMessages());
+
+    render(<RagSurface processor={processor} surfaceId={SURFACE_ID} />);
+
+    // Markdown text is rendered asynchronously and can replace its node, so
+    // the presence check runs inside waitFor rather than on a stale node.
+    await waitFor(() => {
+      expect(screen.getByText("Grounded answer text")).toBeInTheDocument();
+      expect(screen.getByText("Accounting identity")).toBeInTheDocument();
+    }, RENDER_TIMEOUT);
+  });
+
+  it("renders nothing for a surface that does not exist", () => {
+    const processor = createRagProcessor(() => undefined);
+    const { container } = render(
+      <RagSurface processor={processor} surfaceId="missing" />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("WidgetFrame", () => {
+  it("shows the error card for an invalid prop and does not throw", () => {
+    const badProps = { ...WIDGET_SAMPLES.SourceCitationCard, sourceKind: "video" };
+    expect(() =>
+      render(
+        <WidgetFrame
+          name="SourceCitationCard"
+          props={badProps}
+          componentId="w_bad"
+        />,
+      ),
+    ).not.toThrow();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Widget props invalid: SourceCitationCard",
+    );
+  });
+});
