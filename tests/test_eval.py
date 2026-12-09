@@ -58,7 +58,9 @@ def cid(i: int) -> str:
 
 
 def chunk(i: int) -> RetrievedChunk:
-    return RetrievedChunk(id=cid(i), text=f"excerpt {i} about sampling", source_kind="slide", module="02-Statistics-101")
+    return RetrievedChunk(
+        id=cid(i), text=f"excerpt {i} about sampling", source_kind="slide", module="02-Statistics-101"
+    )
 
 
 def item(item_id: str, expected=(), out=False, question=None) -> GoldenItem:
@@ -346,7 +348,9 @@ def test_load_golden_set_reads_the_item_fields(tmp_path):
     )
 
     assert load_golden_set(path) == [
-        GoldenItem(id="g01", question="Q?", expected_chunk_ids=["a#0000"], out_of_corpus=False, source_kind="slide", notes="n")
+        GoldenItem(
+            id="g01", question="Q?", expected_chunk_ids=["a#0000"], out_of_corpus=False, source_kind="slide", notes="n"
+        )
     ]
 
 

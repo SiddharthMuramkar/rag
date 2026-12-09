@@ -422,8 +422,11 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     cache = DescriptionCache(options.image_cache_path, settings.answer_model)
     slides = discover_slide_images(corpus_root)
     cached_text = {image.served_path: cache.get(image.sha256) for image in slides}
-    known_images = [image_chunk(image, cached_text[image.served_path]) for image in slides
-                    if cached_text[image.served_path] is not None]
+    known_images = [
+        image_chunk(image, description)
+        for image in slides
+        if (description := cached_text[image.served_path]) is not None
+    ]
     uncached = [image.served_path for image in slides if cached_text[image.served_path] is None]
 
     client = Pinecone(api_key=settings.pinecone_api_key)
@@ -433,9 +436,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
         stored_ids: set[str] = set()
     else:
         target = IndexNamespace(index, settings.namespace)
-        stored_hashes = _read_stored_hashes(
-            target, [chunk.id for chunk in chunks + known_images] + uncached, options
-        )
+        stored_hashes = _read_stored_hashes(target, [chunk.id for chunk in chunks + known_images] + uncached, options)
         stored_ids = _read_stored_ids(target, options)
 
     known_plan = plan_writes(chunks + known_images, stored_hashes, stored_ids, keep_ids=uncached)
@@ -461,9 +462,7 @@ def _ingest(corpus_root: Path, options: IngestOptions) -> IngestReport:
     all_chunks = chunks + images.chunks
     _check_unique_ids(all_chunks)
     _emit_item_spans([(chunk_id, "described") for chunk_id in images.failed_ids], "failed")
-    plan = plan_writes(
-        all_chunks, stored_hashes, stored_ids, keep_ids=images.failed_ids + images.skipped_ids
-    )
+    plan = plan_writes(all_chunks, stored_hashes, stored_ids, keep_ids=images.failed_ids + images.skipped_ids)
 
     report = IngestReport(
         dry_run=False,
@@ -635,9 +634,7 @@ def _ensure_index(client: Pinecone, settings: Settings, options: IngestOptions) 
     )
 
 
-def _read_stored_hashes(
-    target: IndexNamespace, ids: list[str], options: IngestOptions
-) -> dict[str, StoredHashes]:
+def _read_stored_hashes(target: IndexNamespace, ids: list[str], options: IngestOptions) -> dict[str, StoredHashes]:
     """Stored hashes for each ID that exists in the namespace. Missing IDs are absent."""
     found: dict[str, StoredHashes] = {}
     for batch in _batches(ids, FETCH_BATCH_SIZE):
@@ -683,9 +680,7 @@ def _apply_upserts(target: IndexNamespace, plan: Plan, options: IngestOptions, r
     updated_ids = {chunk.id for chunk in plan.updated}
 
     def upsert(batch: list[Chunk]) -> None:
-        target.index.documents.upsert(
-            namespace=target.name, documents=[chunk.to_pinecone_payload() for chunk in batch]
-        )
+        target.index.documents.upsert(namespace=target.name, documents=[chunk.to_pinecone_payload() for chunk in batch])
 
     def count(batch: list[Chunk]) -> None:
         for chunk in batch:

@@ -93,9 +93,7 @@ class HistoryTurnRequest(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    question: Annotated[
-        str, StringConstraints(min_length=1, max_length=QUESTION_MAX_CHARS), AfterValidator(_not_blank)
-    ]
+    question: Annotated[str, StringConstraints(min_length=1, max_length=QUESTION_MAX_CHARS), AfterValidator(_not_blank)]
     session_filters: SessionFiltersRequest | None = None
     history: Annotated[list[HistoryTurnRequest], Field(max_length=HISTORY_MAX_ITEMS)] | None = None
     client_capabilities: dict[str, Any] | None = None  # accepted for the client's sake; not used
@@ -155,8 +153,7 @@ def _sources_payload(trace: AnswerTrace) -> dict[str, Any]:
     return {
         "used_indices": list(trace.used_indices),
         "chunks": [
-            chunk_dto(chunk, rank=rank, used=rank in used)
-            for rank, chunk in enumerate(trace.answer.chunks, start=1)
+            chunk_dto(chunk, rank=rank, used=rank in used) for rank, chunk in enumerate(trace.answer.chunks, start=1)
         ],
         "images": [image_dto(ref) for ref in trace.answer.images],
     }
@@ -200,9 +197,7 @@ async def _answer_frames(
         loop.call_soon_threadsafe(phases.put_nowait, phase)
 
     def run_pipeline() -> AnswerTrace:
-        return services.pipeline(
-            question, filters, settings=services.settings, history=history, on_phase=on_phase
-        )
+        return services.pipeline(question, filters, settings=services.settings, history=history, on_phase=on_phase)
 
     pipeline_task = asyncio.create_task(asyncio.to_thread(run_pipeline))
     # Runs after the last phase callback: the worker's phases are queued before the task completes.

@@ -100,8 +100,33 @@ ValuationCalculator presets. Use exactly these input keys and formulaKey names, 
 Every input needs key, label, value (the number the excerpts give), min, max, step, unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits."""
 
 _STOPWORDS = frozenset(
-    {"a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for", "how", "in", "is", "it", "of", "on",
-     "or", "the", "to", "vs", "what", "which", "why", "with"}
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "do",
+        "does",
+        "for",
+        "how",
+        "in",
+        "is",
+        "it",
+        "of",
+        "on",
+        "or",
+        "the",
+        "to",
+        "vs",
+        "what",
+        "which",
+        "why",
+        "with",
+    }
 )
 
 
@@ -311,8 +336,7 @@ def _suggested_modules(question: str) -> list[str]:
     MODULE_MAP order. With no overlap at all, the first modules in MODULE_MAP order."""
     asked = _terms(question)
     ranked = sorted(
-        (-len(asked & _terms(f"{slug} {module_label(slug)}")), index, slug)
-        for index, slug in enumerate(MODULE_MAP)
+        (-len(asked & _terms(f"{slug} {module_label(slug)}")), index, slug) for index, slug in enumerate(MODULE_MAP)
     )
     return [slug for _, _, slug in ranked[:SUGGESTION_LIMIT]]
 
@@ -641,9 +665,7 @@ def compose_widgets_surface(
     error, a parse error, a validation error, an unknown preset key) it returns the fallback panel of the
     used excerpts, or [] when none were used. Never raises."""
     with logfire.span("compose_widgets", chunk_count=len(answer.chunks), model=model) as span:
-        messages, outcome = _compose(
-            llm=llm, model=model, question=question, answer=answer, used_indices=used_indices
-        )
+        messages, outcome = _compose(llm=llm, model=model, question=question, answer=answer, used_indices=used_indices)
         span.set_attribute("outcome", outcome)
         return messages
 
@@ -657,9 +679,7 @@ def widgets_surface_messages(
     used_indices: Sequence[int],
 ) -> list[dict]:
     """A refusal gets the refusal card and no model call. Any other answer goes to compose_widgets_surface."""
-    return compose_widgets_surface(
-        llm=llm, model=model, question=question, answer=answer, used_indices=used_indices
-    )
+    return compose_widgets_surface(llm=llm, model=model, question=question, answer=answer, used_indices=used_indices)
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -743,8 +763,8 @@ def handle_a2ui_action(envelope: Mapping[str, Any]) -> dict[str, Any]:
         if slug not in MODULE_MAP:
             raise ValueError(f"unknown module {slug!r}")
         action_filter = {"module": slug}
-        question = context.get("question")
-        follow_up = question if isinstance(question, str) and question.strip() else None
+        raw_question = context.get("question")
+        follow_up = raw_question if isinstance(raw_question, str) and raw_question.strip() else None
     return {"messages": [], "follow_up_question": follow_up, "filter": action_filter}
 
 

@@ -13,7 +13,7 @@ from pinecone import RateLimitError
 from ragbot.answer import AskError
 from ragbot.chat import HISTORY_TURNS, ChatSession, run_chat
 from ragbot.config import Settings
-from tests.test_answer import world, slide_and_transcript_index  # noqa: F401  (fixture and helper)
+from tests.test_answer import slide_and_transcript_index, world  # noqa: F401  (fixture and helper)
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
 

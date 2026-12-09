@@ -157,7 +157,9 @@ def test_both_filters_combine_and_an_empty_combination_refuses_without_a_model_c
     wait_for_filtered_ids(scratch, session_filters(source_kind="slide", module="statistics"), {SLIDE_STATS})
     wait_for_filtered_ids(scratch, session_filters(source_kind="transcript", module="statistics"), {TRANSCRIPT_STATS})
 
-    answer = ask(QUESTION, session_filters=session_filters(source_kind="transcript", module="accounting"), settings=scratch)
+    answer = ask(
+        QUESTION, session_filters=session_filters(source_kind="transcript", module="accounting"), settings=scratch
+    )
 
     assert answer.text == REFUSAL
     assert generate_spy == [], "no Chunks matched, so no model call was made"

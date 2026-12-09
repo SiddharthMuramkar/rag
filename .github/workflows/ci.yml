@@ -1,0 +1,219 @@
+name: CI
+
+on:
+  push:
+    branches: [oneit, main]
+  pull_request:
+    branches: [oneit, main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RAGBOT_OFFLINE: "1"
+  LITHOSAI_API_KEY: ""
+  PINECONE_API_KEY: ""
+  LOGFIRE_TOKEN: ""
+  LOGFIRE_API_KEY: ""
+  NODE_OPTIONS: "--max-old-space-size=4096"
+
+jobs:
+  guardrails:
+    name: Guardrails (Vercel Lock, Secrets, A2UI Catalog)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify Vercel git deployment lock
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
+          git_cfg = cfg.get("git")
+          assert isinstance(git_cfg, dict) and git_cfg.get("deploymentEnabled") is False, (
+              "vercel.json must keep git.deploymentEnabled = false during autonomous development"
+          )
+          print("OK: vercel.json git.deploymentEnabled is false")
+          PY
+
+      - name: Verify no .env secret files are tracked
+        run: |
+          python3 - <<'PY'
+          import subprocess
+
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          bad = [
+              f for f in files
+              if (f == ".env" or f.endswith("/.env") or ".env." in f)
+              and not f.endswith(".env.example")
+          ]
+          assert not bad, f"Tracked .env files forbidden: {bad}"
+          print("OK: no tracked .env files")
+          PY
+
+      - name: Setup uv and validate A2UI catalog
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Validate catalog/damodaran_catalog.json with a2ui-agent-sdk
+        run: |
+          uv sync --frozen
+          uv run python - <<'PY'
+          import json
+          from pathlib import Path
+          from ragbot.a2ui_composer import _catalog_configs
+
+          raw = json.loads(Path("catalog/damodaran_catalog.json").read_text(encoding="utf-8"))
+          assert isinstance(raw, dict) and raw.get("components"), "Invalid damodaran_catalog.json"
+          _catalog_configs()
+          print(f"OK: loaded {len(raw['components'])} A2UI components cleanly")
+          PY
+
+  python-quality:
+    name: Python (Ruff, Mypy, Pytest >=80% Coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Lint (ruff check)
+        run: uv run ruff check ragbot tests
+
+      - name: Format check (ruff format)
+        run: uv run ruff format --check ragbot tests
+
+      - name: Typecheck (mypy)
+        run: uv run mypy ragbot
+
+      - name: Unit & integration tests (offline, >=80% coverage)
+        run: uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under=80
+
+  web-quality:
+    name: Web (Typecheck, ESLint, Vitest, Next.js Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install web dependencies
+        run: pnpm --dir web install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --dir web typecheck
+
+      - name: ESLint
+        run: pnpm --dir web lint
+
+      - name: Vitest
+        run: pnpm --dir web exec vitest run --maxWorkers=2
+
+      - name: Production build
+        run: pnpm --dir web build
+
+  offline-integration:
+    name: Offline HTTP Smoke & E2E
+    runs-on: ubuntu-latest
+    needs: [guardrails, python-quality, web-quality]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Live offline backend HTTP smoke test
+        run: |
+          uv run ragbot serve --host 127.0.0.1 --port 18000 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          uv run python - <<'PY'
+          import time
+          import httpx
+
+          base = "http://127.0.0.1:18000"
+          for _ in range(40):
+              try:
+                  res = httpx.get(f"{base}/health", timeout=2.0)
+                  if res.status_code == 200:
+                      break
+              except Exception:
+                  time.sleep(0.5)
+          else:
+              raise SystemExit("Backend failed to become healthy within 20s")
+
+          health = res.json()
+          assert health["status"] == "ok", health
+          assert health["keys_configured"] == {"pinecone": False, "lithosai": False}, health
+
+          facets_res = httpx.get(f"{base}/api/corpus/facets", timeout=5.0)
+          assert facets_res.status_code == 200, facets_res.text
+          facets = facets_res.json()
+          assert len(facets["modules"]) == 13, len(facets["modules"])
+          assert sum(m["total_chunks"] for m in facets["modules"]) > 0
+
+          catalog_res = httpx.get(f"{base}/api/course/catalog", timeout=5.0)
+          if catalog_res.status_code != 404:
+              assert catalog_res.status_code == 200, catalog_res.text
+              catalog = catalog_res.json()
+              assert len(catalog["courses"]) == 13, len(catalog["courses"])
+              print(f"OK: /api/course/catalog verified ({catalog.get('total_lessons')} lessons)")
+
+          print("OK: offline backend smoke checks passed")
+          PY
+
+      - name: Check for Playwright E2E suite
+        id: check_e2e
+        run: |
+          if [ -f web/playwright.config.ts ]; then
+            echo "has_e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup pnpm for Playwright E2E
+        if: steps.check_e2e.outputs.has_e2e == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+
+      - name: Setup Node for Playwright E2E
+        if: steps.check_e2e.outputs.has_e2e == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Run Playwright offline E2E suite
+        if: steps.check_e2e.outputs.has_e2e == 'true'
+        run: |
+          pnpm --dir web install --frozen-lockfile
+          pnpm --dir web exec playwright install --with-deps chromium
+          pnpm --dir web build
+          pnpm --dir web test:e2e

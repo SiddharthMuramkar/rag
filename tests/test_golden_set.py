@@ -67,10 +67,5 @@ def test_kinds_cover_slide_transcript_image(golden_set):
 
 
 def test_every_expected_chunk_id_exists(golden_set, chunk_ids):
-    missing = [
-        (item["id"], cid)
-        for item in golden_set
-        for cid in item["expected_chunk_ids"]
-        if cid not in chunk_ids
-    ]
+    missing = [(item["id"], cid) for item in golden_set for cid in item["expected_chunk_ids"] if cid not in chunk_ids]
     assert missing == []

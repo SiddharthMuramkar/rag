@@ -70,9 +70,7 @@ def test_asset_url_encodes_spaces_as_percent_twenty():
 
 def test_asset_url_encodes_each_segment_without_touching_the_separators():
     url = asset_url("assets/03-Foundations-of-Finance/slides/session10_assets/session10.pdf-0010-03.png")
-    assert url == (
-        "/api/rag/api/assets/03-Foundations-of-Finance/slides/session10_assets/session10.pdf-0010-03.png"
-    )
+    assert url == ("/api/rag/api/assets/03-Foundations-of-Finance/slides/session10_assets/session10.pdf-0010-03.png")
 
 
 def test_asset_url_percent_encodes_reserved_characters_inside_a_segment():

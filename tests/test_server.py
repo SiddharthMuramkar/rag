@@ -313,13 +313,25 @@ def test_success_streams_the_frames_in_contract_order(tmp_path):
     assert response.headers["cache-control"] == "no-cache, no-transform"
     frames = sse_frames(response.text)
     assert [name for name, _ in frames] == [
-        "phase", "phase", "phase", "answer", "sources", "a2ui", "phase", "a2ui", "done",
+        "phase",
+        "phase",
+        "phase",
+        "answer",
+        "sources",
+        "a2ui",
+        "phase",
+        "a2ui",
+        "done",
     ]
     assert [data["phase"] for name, data in frames if name == "phase"] == [
-        "retrieving", "reranking", "generating", "composing_ui",
+        "retrieving",
+        "reranking",
+        "generating",
+        "composing_ui",
     ]
     assert [data["surfaceId"] for name, data in frames if name == "a2ui"] == [
-        SOURCES_SURFACE_ID, WIDGETS_SURFACE_ID,
+        SOURCES_SURFACE_ID,
+        WIDGETS_SURFACE_ID,
     ]
     assert frames[-1] == ("done", {})
     assert pipeline.calls[0].question == "Why is survivor bias a problem?"
@@ -374,7 +386,15 @@ def test_refusal_still_emits_the_widgets_card_with_no_images_and_no_llm_call(tmp
     frames = sse_frames(chat(make_client(tmp_path, pipeline=pipeline, llm=llm), "What is the GDP of Peru?").text)
 
     assert [name for name, _ in frames] == [
-        "phase", "phase", "phase", "answer", "sources", "a2ui", "phase", "a2ui", "done",
+        "phase",
+        "phase",
+        "phase",
+        "answer",
+        "sources",
+        "a2ui",
+        "phase",
+        "a2ui",
+        "done",
     ]
     assert frames[3][1]["refusal"] is True
     assert frames[3][1]["used_indices"] == []
@@ -403,7 +423,11 @@ def test_refusal_before_reranking_still_emits_both_surfaces(tmp_path):
 
 
 ERROR_CASES = [
-    (IndexNotReadyError("Pinecone index 'ragbot-course' has no Chunks. Run `ragbot ingest` first."), "index_not_ready", False),
+    (
+        IndexNotReadyError("Pinecone index 'ragbot-course' has no Chunks. Run `ragbot ingest` first."),
+        "index_not_ready",
+        False,
+    ),
     (RerankError("Pinecone rerank failed (503). Retry later."), "rerank_failed", True),
     (ProviderUnavailableError("Pinecone is unavailable. Retry later."), "provider_unavailable", True),
     (MissingKeyError("Missing LITHOSAI_API_KEY. Set it in .env."), "missing_key", False),
@@ -578,7 +602,9 @@ def action_envelope(name: str = "apply_module_filter", context: dict | None = No
             "surfaceId": WIDGETS_SURFACE_ID,
             "sourceComponentId": "btn_0",
             "timestamp": "2026-12-09T10:00:00Z",
-            "context": context if context is not None else {"module": "statistics", "question": "What is survivor bias?"},
+            "context": context
+            if context is not None
+            else {"module": "statistics", "question": "What is survivor bias?"},
         },
     }
 
@@ -619,7 +645,7 @@ def test_serve_runs_uvicorn_on_loopback_port_8000_by_default(monkeypatch):
 
     cli.main(["serve"])
 
-    (args, kwargs), = calls
+    ((args, kwargs),) = calls
     assert isinstance(args[0], FastAPI)
     assert kwargs == {"host": "127.0.0.1", "port": 8000}
 
@@ -631,6 +657,6 @@ def test_serve_reload_hands_uvicorn_the_factory_import_string(monkeypatch):
 
     cli.main(["serve", "--reload", "--port", "9001"])
 
-    (args, kwargs), = calls
+    ((args, kwargs),) = calls
     assert args == ("ragbot.server:app_from_env",)
     assert kwargs == {"host": "127.0.0.1", "port": 9001, "reload": True, "factory": True}

@@ -109,14 +109,10 @@ class ProviderUnavailableError(AskError):
 PINECONE_UNAVAILABLE_MESSAGE = (
     "Pinecone is unavailable (connection failed, timed out, or server error). Nothing was answered. Retry later."
 )
-LITHOSAI_UNAVAILABLE_MESSAGE = (
-    "LithosAI could not be reached (connection failed or timed out). Nothing was answered. Check the network, then retry."
-)
+LITHOSAI_UNAVAILABLE_MESSAGE = "LithosAI could not be reached (connection failed or timed out). Nothing was answered. Check the network, then retry."
 
 
-EMPTY_INDEX_MESSAGE = (
-    "Pinecone index '{index}' has no Chunks in namespace '{namespace}'. Run `ragbot ingest` first."
-)
+EMPTY_INDEX_MESSAGE = "Pinecone index '{index}' has no Chunks in namespace '{namespace}'. Run `ragbot ingest` first."
 MISSING_INDEX_MESSAGE = (
     "Pinecone index '{index}' or its namespace '{namespace}' does not exist. Run `ragbot ingest` first."
 )
@@ -383,9 +379,7 @@ def select_for_generation(
     return [candidates[ranked.index] for ranked in result.data][:top_n]
 
 
-def build_messages(
-    question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()
-) -> list[dict[str, str]]:
+def build_messages(question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()) -> list[dict[str, str]]:
     excerpts = "\n\n".join(
         f'<excerpt n="{number}" source_kind="{chunk.source_kind}" module="{chunk.module}">\n{chunk.text}\n</excerpt>'
         for number, chunk in enumerate(chunks, start=1)
@@ -639,9 +633,7 @@ def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
     if err.status_code == 429 and code == "provider_overloaded":
         return AskError("LithosAI model is overloaded (provider_overloaded). Retry in a few minutes.")
     if err.status_code == 429:
-        return AskError(
-            f"LithosAI rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later."
-        )
+        return AskError(f"LithosAI rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later.")
     if err.status_code == 401:
         return AskError("LithosAI rejected LITHOSAI_API_KEY (401). Check the key.")
     if err.status_code == 404 and code == "model_not_found":

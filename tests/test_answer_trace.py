@@ -70,7 +70,10 @@ def test_a_refusal_from_an_empty_candidate_list_stops_after_retrieving(world):
     phases: list[str] = []
 
     ask_with_metadata(
-        "What is the capital of France?", session_filters={"module": "no-such-module"}, settings=settings(), on_phase=phases.append
+        "What is the capital of France?",
+        session_filters={"module": "no-such-module"},
+        settings=settings(),
+        on_phase=phases.append,
     )
 
     assert phases == ["retrieving"]

@@ -14,5 +14,6 @@ def lithosai_client(api_key: str | None, *, timeout: float | None = None) -> Ope
 
     ``timeout`` is in seconds. None keeps the SDK default (600 s, 2 retries).
     """
-    options = {} if timeout is None else {"timeout": timeout}
-    return instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL, **options))
+    if timeout is None:
+        return instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL))
+    return instrument_llm(OpenAI(api_key=api_key, base_url=LITHOSAI_BASE_URL, timeout=timeout))

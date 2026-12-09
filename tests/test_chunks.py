@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from ragbot.ingest import load_corpus, chunk_from_prepared_row
+from ragbot.ingest import chunk_from_prepared_row, load_corpus
 from tests.conftest import slide_record, transcript_record
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -51,8 +51,7 @@ def test_chunk_id_is_identical_across_separate_loads(make_corpus):
 def test_source_is_the_id_without_its_position_suffix():
     assert chunk_from_prepared_row(slide_record(4)).metadata["source"] == "01-Accounting-101/postclass/session4.md"
     assert (
-        chunk_from_prepared_row(transcript_record(5)).metadata["source"]
-        == "transcripts/01_foundations_of_finance/vid5"
+        chunk_from_prepared_row(transcript_record(5)).metadata["source"] == "transcripts/01_foundations_of_finance/vid5"
     )
 
 
@@ -94,7 +93,10 @@ def test_metadata_hash_follows_metadata_and_content_hash_follows_text():
 
 
 def test_metadata_hash_is_stable_for_the_same_record():
-    assert chunk_from_prepared_row(slide_record(1)).metadata["metadata_hash"] == chunk_from_prepared_row(slide_record(1)).metadata["metadata_hash"]
+    assert (
+        chunk_from_prepared_row(slide_record(1)).metadata["metadata_hash"]
+        == chunk_from_prepared_row(slide_record(1)).metadata["metadata_hash"]
+    )
 
 
 def test_duplicate_ids_across_the_corpus_are_rejected(make_corpus):

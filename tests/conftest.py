@@ -5,14 +5,84 @@ tests never touch the network.
 """
 
 import json
+import socket
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import logfire
 import pytest
 from pinecone import ApiError, Document
 
 from ragbot.observability import scrubbing_policy
+
+BLOCKED_LIVE_HOSTS = (
+    "api.lithosai.cloud",
+    ".pinecone.io",
+    ".pydantic.dev",
+)
+
+
+def _is_blocked_host(host: str | None) -> bool:
+    if not host:
+        return False
+    lowered = host.lower().strip(".")
+    return any(
+        lowered == rule.lstrip(".") or (rule.startswith(".") and lowered.endswith(rule)) for rule in BLOCKED_LIVE_HOSTS
+    )
+
+
+@pytest.fixture(autouse=True)
+def block_live_apis(request, monkeypatch):
+    """Forbid outbound calls to LithosAI, Pinecone, or Logfire in non-live tests."""
+    if request.node.get_closest_marker("live") is not None:
+        return
+
+    for env_name in ("LITHOSAI_API_KEY", "PINECONE_API_KEY", "LOGFIRE_TOKEN", "LOGFIRE_API_KEY"):
+        monkeypatch.delenv(env_name, raising=False)
+
+    real_sync = httpx.HTTPTransport.handle_request
+    real_async = httpx.AsyncHTTPTransport.handle_async_request
+    real_create_connection = socket.create_connection
+    real_getaddrinfo = socket.getaddrinfo
+
+    def guarded_sync(self, req: httpx.Request) -> httpx.Response:
+        if _is_blocked_host(req.url.host):
+            raise RuntimeError(
+                f"Blocked outbound HTTP request to {req.url.host!r} in non-live test. "
+                "Use TestModel/FunctionModel, MockTransport, or LocalCorpusRetriever."
+            )
+        return real_sync(self, req)
+
+    async def guarded_async(self, req: httpx.Request) -> httpx.Response:
+        if _is_blocked_host(req.url.host):
+            raise RuntimeError(
+                f"Blocked outbound async HTTP request to {req.url.host!r} in non-live test. "
+                "Use TestModel/FunctionModel, MockTransport, or LocalCorpusRetriever."
+            )
+        return await real_async(self, req)
+
+    def guarded_create_connection(address, *args, **kwargs):
+        host = address[0] if isinstance(address, tuple) and address else None
+        if isinstance(host, str) and _is_blocked_host(host):
+            raise RuntimeError(
+                f"Blocked outbound socket connection to {host!r} in non-live test. "
+                "Use offline fakes instead of live provider endpoints."
+            )
+        return real_create_connection(address, *args, **kwargs)
+
+    def guarded_getaddrinfo(host, *args, **kwargs):
+        if isinstance(host, str) and _is_blocked_host(host):
+            raise RuntimeError(
+                f"Blocked outbound DNS lookup for {host!r} in non-live test. "
+                "Use offline fakes instead of live provider endpoints."
+            )
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", guarded_sync)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", guarded_async)
+    monkeypatch.setattr(socket, "create_connection", guarded_create_connection)
+    monkeypatch.setattr(socket, "getaddrinfo", guarded_getaddrinfo)
 
 
 @pytest.fixture(autouse=True)
@@ -143,7 +213,9 @@ class FakeDocuments:
             space[doc["_id"]] = dict(doc)
         return {"upserted_count": len(documents)}
 
-    def fetch(self, *, namespace, ids=None, filter=None, include_fields=None, pagination_token=None, limit=None, timeout=None):
+    def fetch(
+        self, *, namespace, ids=None, filter=None, include_fields=None, pagination_token=None, limit=None, timeout=None
+    ):
         owner = self._owner
         if owner.read_errors:
             raise owner.read_errors.pop(0)

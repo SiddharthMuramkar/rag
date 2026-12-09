@@ -66,9 +66,7 @@ class Settings:
 
     def __post_init__(self) -> None:
         if self.top_n > self.candidates:
-            raise ValueError(
-                f"{TOP_N_ENV} ({self.top_n}) cannot exceed {CANDIDATES_ENV} ({self.candidates})"
-            )
+            raise ValueError(f"{TOP_N_ENV} ({self.top_n}) cannot exceed {CANDIDATES_ENV} ({self.candidates})")
         if self.candidates > MAX_RERANK_DOCUMENTS:
             raise ValueError(
                 f"{CANDIDATES_ENV} ({self.candidates}) cannot exceed {MAX_RERANK_DOCUMENTS}, "
@@ -93,9 +91,7 @@ def require_keys(settings: Settings) -> None:
     present = {PINECONE_KEY: settings.pinecone_api_key, LITHOSAI_KEY: settings.lithosai_api_key}
     missing = [name for name in REQUIRED_KEYS if not present[name]]
     if missing:
-        raise MissingKeyError(
-            f"Missing {' and '.join(missing)}. Set it in {ENV_FILE} or the environment, then re-run."
-        )
+        raise MissingKeyError(f"Missing {' and '.join(missing)}. Set it in {ENV_FILE} or the environment, then re-run.")
 
 
 def load_env_file(path: Path = ENV_FILE) -> None:

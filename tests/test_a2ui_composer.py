@@ -9,13 +9,6 @@ import httpx
 import openai
 import pytest
 
-from ragbot.a2ui_contract import (
-    ACTION_NAMES,
-    CUSTOM_CATALOG_ID,
-    PROTOCOL_VERSION,
-    SOURCES_SURFACE_ID,
-    WIDGETS_SURFACE_ID,
-)
 from ragbot.a2ui_composer import (
     build_refusal_surface,
     build_sources_surface,
@@ -24,6 +17,13 @@ from ragbot.a2ui_composer import (
     parse_widget_messages,
     validate_messages,
     widgets_surface_messages,
+)
+from ragbot.a2ui_contract import (
+    ACTION_NAMES,
+    CUSTOM_CATALOG_ID,
+    PROTOCOL_VERSION,
+    SOURCES_SURFACE_ID,
+    WIDGETS_SURFACE_ID,
 )
 from ragbot.answer import REFUSAL, Answer, ImageRef, RetrievedChunk
 from ragbot.config import LITHOSAI_BASE_URL
@@ -140,7 +140,10 @@ def widget_reply(*components, surface_id=WIDGETS_SURFACE_ID) -> str:
     return json.dumps(
         [
             {"version": PROTOCOL_VERSION, "createSurface": {"surfaceId": surface_id, "catalogId": CUSTOM_CATALOG_ID}},
-            {"version": PROTOCOL_VERSION, "updateComponents": {"surfaceId": surface_id, "components": list(components)}},
+            {
+                "version": PROTOCOL_VERSION,
+                "updateComponents": {"surfaceId": surface_id, "components": list(components)},
+            },
         ]
     )
 
@@ -154,16 +157,76 @@ def wacc_calculator(**overrides) -> dict:
         "subtitle": "Cost of capital, as the excerpts give it",
         "formulaLatex": "WACC = (1-D)\\,k_e + D\\,k_d(1-t)",
         "inputs": [
-            {"key": "riskFreeRate", "label": "Risk-free rate", "value": 4.0, "min": 0, "max": 10, "step": 0.1, "unit": "%", "description": "Treasury yield"},
-            {"key": "beta", "label": "Beta", "value": 1.2, "min": 0, "max": 3, "step": 0.05, "unit": "", "description": "Levered beta"},
-            {"key": "equityRiskPremium", "label": "Equity risk premium", "value": 5.5, "min": 0, "max": 10, "step": 0.1, "unit": "%", "description": "ERP"},
-            {"key": "preTaxCostOfDebt", "label": "Pre-tax cost of debt", "value": 6.0, "min": 0, "max": 15, "step": 0.1, "unit": "%", "description": "Yield on debt"},
-            {"key": "taxRate", "label": "Tax rate", "value": 25.0, "min": 0, "max": 50, "step": 0.5, "unit": "%", "description": "Marginal tax rate"},
-            {"key": "debtRatio", "label": "Debt ratio", "value": 30.0, "min": 0, "max": 100, "step": 1, "unit": "%", "description": "D/(D+E)"},
+            {
+                "key": "riskFreeRate",
+                "label": "Risk-free rate",
+                "value": 4.0,
+                "min": 0,
+                "max": 10,
+                "step": 0.1,
+                "unit": "%",
+                "description": "Treasury yield",
+            },
+            {
+                "key": "beta",
+                "label": "Beta",
+                "value": 1.2,
+                "min": 0,
+                "max": 3,
+                "step": 0.05,
+                "unit": "",
+                "description": "Levered beta",
+            },
+            {
+                "key": "equityRiskPremium",
+                "label": "Equity risk premium",
+                "value": 5.5,
+                "min": 0,
+                "max": 10,
+                "step": 0.1,
+                "unit": "%",
+                "description": "ERP",
+            },
+            {
+                "key": "preTaxCostOfDebt",
+                "label": "Pre-tax cost of debt",
+                "value": 6.0,
+                "min": 0,
+                "max": 15,
+                "step": 0.1,
+                "unit": "%",
+                "description": "Yield on debt",
+            },
+            {
+                "key": "taxRate",
+                "label": "Tax rate",
+                "value": 25.0,
+                "min": 0,
+                "max": 50,
+                "step": 0.5,
+                "unit": "%",
+                "description": "Marginal tax rate",
+            },
+            {
+                "key": "debtRatio",
+                "label": "Debt ratio",
+                "value": 30.0,
+                "min": 0,
+                "max": 100,
+                "step": 1,
+                "unit": "%",
+                "description": "D/(D+E)",
+            },
         ],
         "outputs": [
             {"key": "ke", "label": "Cost of equity", "formulaKey": "costOfEquity", "unit": "%", "highlight": False},
-            {"key": "kd", "label": "After-tax cost of debt", "formulaKey": "afterTaxCostOfDebt", "unit": "%", "highlight": False},
+            {
+                "key": "kd",
+                "label": "After-tax cost of debt",
+                "formulaKey": "afterTaxCostOfDebt",
+                "unit": "%",
+                "highlight": False,
+            },
             {"key": "wacc", "label": "WACC", "formulaKey": "wacc", "unit": "%", "highlight": True},
         ],
         "assumptionsNote": "Inputs as stated in the excerpts.",
@@ -179,7 +242,9 @@ def panel_items(messages) -> list[dict]:
     return panel["items"]
 
 
-def widgets(llm, *, chunks, used=(1,), question=QUESTION, text="Survivor bias is the error of studying only the survivors."):
+def widgets(
+    llm, *, chunks, used=(1,), question=QUESTION, text="Survivor bias is the error of studying only the survivors."
+):
     return widgets_surface_messages(
         llm=llm, model="test-model", question=question, answer=answer(chunks, text=text), used_indices=list(used)
     )
@@ -255,7 +320,9 @@ def test_out_of_range_and_repeated_used_numbers_are_ignored():
 
 
 def test_a_used_image_chunk_gets_a_slide_deck_with_the_bff_asset_url():
-    messages = build_sources_surface(answer([slide(), image()], images=[ImageRef(id=IMAGE_PATH, served_path=IMAGE_PATH)]), [2])
+    messages = build_sources_surface(
+        answer([slide(), image()], images=[ImageRef(id=IMAGE_PATH, served_path=IMAGE_PATH)]), [2]
+    )
 
     [deck] = [c for c in components_of(messages) if c["component"] == "SlideDeckViewer"]
     assert deck["chunkId"] == IMAGE_PATH
@@ -269,9 +336,7 @@ def test_a_used_image_chunk_gets_a_slide_deck_with_the_bff_asset_url():
 
 
 def test_an_image_listed_in_answer_images_gets_a_slide_deck_even_when_not_in_used_numbers():
-    messages = build_sources_surface(
-        answer([image()], images=[ImageRef(id=IMAGE_PATH, served_path=IMAGE_PATH)]), []
-    )
+    messages = build_sources_surface(answer([image()], images=[ImageRef(id=IMAGE_PATH, served_path=IMAGE_PATH)]), [])
 
     assert "SlideDeckViewer" in names_of(messages)
     validate_messages(messages)
@@ -387,7 +452,12 @@ def test_a_valid_wacc_calculator_from_the_model_validates_on_the_widgets_surface
     assert calc["component"] == "ValuationCalculator"
     assert calc["preset"] == "wacc"
     assert {i["key"] for i in calc["inputs"]} == {
-        "riskFreeRate", "beta", "equityRiskPremium", "preTaxCostOfDebt", "taxRate", "debtRatio",
+        "riskFreeRate",
+        "beta",
+        "equityRiskPremium",
+        "preTaxCostOfDebt",
+        "taxRate",
+        "debtRatio",
     }
 
 
@@ -452,9 +522,7 @@ def test_the_real_openai_client_over_httpx_mock_transport_is_parsed_and_validate
                 "object": "chat.completion",
                 "created": 0,
                 "model": "test-model",
-                "choices": [
-                    {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": reply}}
-                ],
+                "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": reply}}],
             },
         )
 
@@ -671,7 +739,9 @@ def quiz_card(**overrides) -> dict:
 def slide_deck_widget(asset_url_value: str) -> dict:
     """A SlideDeckViewer as the sources surface builds it, made the root with the given assetUrl."""
     answer_with_image = answer([image()], images=[ImageRef(id=IMAGE_PATH, served_path=IMAGE_PATH)])
-    [deck] = [c for c in components_of(build_sources_surface(answer_with_image, [1])) if c["component"] == "SlideDeckViewer"]
+    [deck] = [
+        c for c in components_of(build_sources_surface(answer_with_image, [1])) if c["component"] == "SlideDeckViewer"
+    ]
     return {**deck, "id": "root", "assetUrl": asset_url_value}
 
 
@@ -737,7 +807,9 @@ def test_a_valid_quiz_card_from_the_model_passes():
 @pytest.mark.parametrize(
     "overrides",
     [
-        pytest.param({"options": [{"id": "a", "label": "A", "text": "Average returns"}], "correctOptionId": "a"}, id="one-option"),
+        pytest.param(
+            {"options": [{"id": "a", "label": "A", "text": "Average returns"}], "correctOptionId": "a"}, id="one-option"
+        ),
         pytest.param({"options": [], "correctOptionId": "a"}, id="no-options"),
         pytest.param({"correctOptionId": "z"}, id="correct-id-not-an-option"),
         pytest.param({"topicLabel": "   "}, id="blank-topic-label"),
@@ -826,9 +898,7 @@ def test_inspect_chunk_has_no_follow_up_and_no_filter():
 
 
 def test_apply_module_filter_returns_the_filter_and_the_question_as_follow_up():
-    result = handle_a2ui_action(
-        envelope("apply_module_filter", {"module": "statistics", "question": QUESTION})
-    )
+    result = handle_a2ui_action(envelope("apply_module_filter", {"module": "statistics", "question": QUESTION}))
 
     assert result == {"messages": [], "follow_up_question": QUESTION, "filter": {"module": "statistics"}}
 
