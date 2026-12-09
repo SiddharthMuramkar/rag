@@ -8,7 +8,7 @@ Source of truth: [SPEC.md](./SPEC.md) §8.
 | M0 | Launchpad: SPEC, CLAUDE, CI, Vercel lock, offline guard | `oneit` | `done` | — | initial | yes |
 | M1 | Pydantic AI Core, Provider Factory & Logfire Instrumentation | `m1-pydantic-ai-core` | `done` | local (remote unavailable) | `18a42e2` | yes |
 | M2 | Retriever Protocol & Zero-Key `LocalCorpusRetriever` | `m2-local-retriever` | `done` | local (remote unavailable) | `9d0db59` | yes |
-| M3 | Canonical 13-Course Curriculum Graph, Post-Class Bank & Lesson FSM | `m3-course-curriculum-fsm` | `pending` | — | — | — |
+| M3 | Canonical 13-Course Curriculum Graph, Post-Class Bank & Lesson FSM | `m3-course-curriculum-fsm` | `done` | local (remote unavailable) | `9c7eed6` | yes |
 | M4 | Flow-State Course HTTP/SSE API, Assessment Engine & Action Bridge | `m4-course-api-sse` | `pending` | — | — | — |
 | M5 | A2UI v1.0 Catalog Expansion (14 Widgets, 8 Presets) & Contract Sync Gates | `m5-a2ui-catalog-sync` | `pending` | — | — | — |
 | M6 | Colorful Design System, Upgraded 10 Widgets & 4 New Pure-SVG Widgets | `m6-colorful-widgets` | `pending` | — | — | — |
