@@ -212,7 +212,10 @@ def test_removed_source_has_all_its_chunks_deleted(make_corpus, fake_pinecone):
     session2_tail = slide_record(2, text="Second chunk of session two.")
     session2_tail["id"] = "01-Accounting-101/postclass/session2.md#0001"
     kept = [slide_record(1), transcript_record(1)]
-    ingest(make_corpus(slides=[slide_record(1), session2_head, session2_tail], transcripts=[transcript_record(1)]), no_sleep_options())
+    ingest(
+        make_corpus(slides=[slide_record(1), session2_head, session2_tail], transcripts=[transcript_record(1)]),
+        no_sleep_options(),
+    )
 
     report = ingest(make_corpus(slides=[slide_record(1)], transcripts=[transcript_record(1)]), no_sleep_options())
 

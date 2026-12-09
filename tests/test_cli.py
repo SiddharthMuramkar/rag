@@ -98,6 +98,7 @@ def test_persistent_rate_limit_while_reading_the_index_is_a_clear_exit(make_corp
     assert "retry later" in str(info.value.code).lower()
     assert "nothing was written" in str(info.value.code).lower()
 
+
 # --- Slide images in the report -------------------------------------------------------
 
 IMAGE_DIR = "assets/01-Accounting-101/postclass/session2Atest_assets"
@@ -137,9 +138,7 @@ def test_report_prints_slide_image_counts(make_corpus, cli_images, fake_pinecone
     assert "images: 1 (from cache 0, described 1, description failed 0)" in out
 
 
-def test_failed_description_is_listed_by_id_and_the_run_exits_cleanly(
-    make_corpus, cli_images, fake_pinecone, capsys
-):
+def test_failed_description_is_listed_by_id_and_the_run_exits_cleanly(make_corpus, cli_images, fake_pinecone, capsys):
     fake_pinecone(index_exists=True)
 
     def broken(chunk_id, png):
@@ -158,9 +157,7 @@ def test_failed_description_is_listed_by_id_and_the_run_exits_cleanly(
     assert "re-run" in out
 
 
-def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
-    make_corpus, cli_images, fake_pinecone
-):
+def test_account_refusal_exits_nonzero_and_says_nothing_was_written(make_corpus, cli_images, fake_pinecone):
     clients = fake_pinecone(index_exists=True)
 
     def refused(chunk_id, png):
@@ -178,9 +175,7 @@ def test_account_refusal_exits_nonzero_and_says_nothing_was_written(
     assert all(c.upserts == [] and c.deletes == [] and c.created == [] for c in clients)
 
 
-def test_dry_run_prints_slide_image_counts_without_any_vision_call(
-    make_corpus, cli_images, monkeypatch, capsys
-):
+def test_dry_run_prints_slide_image_counts_without_any_vision_call(make_corpus, cli_images, monkeypatch, capsys):
     def boom(api_key, model):
         raise AssertionError("a dry run must not build the vision client")
 
@@ -361,6 +356,7 @@ def test_eval_exits_nonzero_when_a_question_errored_and_still_writes_the_summary
 
 def test_eval_missing_key_exits_naming_the_key_before_any_question(tmp_path, cli_env):
     cli_env.delenv("LITHOSAI_API_KEY")
+
     def must_not_be_asked(*args, **kwargs):
         raise AssertionError("asked before the key check")
 

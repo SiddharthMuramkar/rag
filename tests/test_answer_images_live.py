@@ -5,6 +5,7 @@ retrieved Chunks are fixed here, so the scratch index is not touched.
 """
 
 import os
+
 import openai
 import pytest
 from dotenv import dotenv_values

@@ -5,8 +5,6 @@ Pinecone is faked at the SDK boundary through ``fake_pinecone``. Spans come from
 
 from dataclasses import replace
 
-import pytest
-
 from ragbot.config import Settings
 from ragbot.ingest import IngestOptions, ingest
 from tests.conftest import slide_record

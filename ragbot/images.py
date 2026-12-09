@@ -194,7 +194,7 @@ def _record_vision_usage(span, usage) -> None:
     span.set_attributes({"input_tokens": usage.prompt_tokens, "output_tokens": usage.completion_tokens})
 
 
-def make_describer(api_key: str, model: str) -> ImageDescriber:
+def make_describer(api_key: str | None, model: str) -> ImageDescriber:
     """A describer that calls LithosAI's ``model`` through its OpenAI-compatible endpoint.
 
     Each request has VISION_TIMEOUT_SECONDS. A stalled request fails and the run moves on,

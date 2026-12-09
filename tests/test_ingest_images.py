@@ -45,9 +45,7 @@ def add_one_slide_image(root, data=b"PNG slide three"):
     )
 
 
-def test_slide_image_is_indexed_as_one_image_chunk_whose_text_is_the_description(
-    make_corpus, fake_pinecone, tmp_path
-):
+def test_slide_image_is_indexed_as_one_image_chunk_whose_text_is_the_description(make_corpus, fake_pinecone, tmp_path):
     clients = fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
@@ -105,10 +103,16 @@ def test_byte_identical_images_in_two_decks_are_described_once(make_corpus, fake
     assert len(calls) == 1, "identical bytes are one vision call"
     assert report.images_described == 1 and report.images_from_cache == 1
     store = clients[0].store["course"]
-    assert store[SERVED]["text"] == store[f"{other_dir}/session2Asoln.pdf-0003-01.png"]["text"] == "One shared description."
+    assert (
+        store[SERVED]["text"]
+        == store[f"{other_dir}/session2Asoln.pdf-0003-01.png"]["text"]
+        == "One shared description."
+    )
 
 
-def test_uncached_images_are_described_by_the_configured_answer_model(make_corpus, fake_pinecone, tmp_path, monkeypatch):
+def test_uncached_images_are_described_by_the_configured_answer_model(
+    make_corpus, fake_pinecone, tmp_path, monkeypatch
+):
     fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
@@ -119,7 +123,12 @@ def test_uncached_images_are_described_by_the_configured_answer_model(make_corpu
         return lambda chunk_id, png: "Built from settings."
 
     monkeypatch.setattr("ragbot.ingest.make_describer", fake_factory)
-    ingest(root, IngestOptions(settings=settings_for("custom/vision-model"), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
+    ingest(
+        root,
+        IngestOptions(
+            settings=settings_for("custom/vision-model"), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"
+        ),
+    )
 
     assert seen_models == ["custom/vision-model"]
 
@@ -132,14 +141,24 @@ def test_a_description_made_by_one_vision_model_is_not_reused_for_another(make_c
     first_calls: list[bytes] = []
     second_calls: list[bytes] = []
 
-    ingest(root, IngestOptions(
-        settings=settings_for("model-a"), sleep=NO_SLEEP, image_cache_path=cache_path,
-        describe=lambda chunk_id, png: first_calls.append(png) or "From model A.",
-    ))
-    report = ingest(root, IngestOptions(
-        settings=settings_for("model-b"), sleep=NO_SLEEP, image_cache_path=cache_path,
-        describe=lambda chunk_id, png: second_calls.append(png) or "From model B.",
-    ))
+    ingest(
+        root,
+        IngestOptions(
+            settings=settings_for("model-a"),
+            sleep=NO_SLEEP,
+            image_cache_path=cache_path,
+            describe=lambda chunk_id, png: first_calls.append(png) or "From model A.",
+        ),
+    )
+    report = ingest(
+        root,
+        IngestOptions(
+            settings=settings_for("model-b"),
+            sleep=NO_SLEEP,
+            image_cache_path=cache_path,
+            describe=lambda chunk_id, png: second_calls.append(png) or "From model B.",
+        ),
+    )
 
     assert len(first_calls) == 1
     assert len(second_calls) == 1, "a cache entry written under model-a is a miss under model-b"
@@ -155,7 +174,9 @@ def test_text_only_corpus_never_builds_a_vision_client(make_corpus, fake_pinecon
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
     root = make_corpus(slides=[slide_record(1)])
 
-    report = ingest(root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl"))
+    report = ingest(
+        root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "c.jsonl")
+    )
 
     assert report.added == 1
 
@@ -170,12 +191,19 @@ def test_cached_images_on_rerun_never_build_a_vision_client(make_corpus, fake_pi
         raise AssertionError("every image is cached, so no vision client is needed")
 
     monkeypatch.setattr("ragbot.ingest.make_describer", boom)
-    report = ingest(root, IngestOptions(settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "image-descriptions.jsonl"))
+    report = ingest(
+        root,
+        IngestOptions(
+            settings=Settings.from_env(KEYS), sleep=NO_SLEEP, image_cache_path=tmp_path / "image-descriptions.jsonl"
+        ),
+    )
 
     assert report.unchanged == 2
 
 
-def test_uncached_images_use_the_lithosai_describer_built_from_settings(make_corpus, fake_pinecone, tmp_path, monkeypatch):
+def test_uncached_images_use_the_lithosai_describer_built_from_settings(
+    make_corpus, fake_pinecone, tmp_path, monkeypatch
+):
     fake_pinecone(index_exists=True)
     root = make_corpus(slides=[slide_record(1)])
     add_one_slide_image(root)
@@ -206,9 +234,7 @@ def test_account_refusal_stops_the_run_before_any_index_write(make_corpus, fake_
     )
 
 
-def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(
-    make_corpus, monkeypatch, tmp_path
-):
+def test_dry_run_makes_no_network_call_and_counts_images_from_the_local_cache(make_corpus, monkeypatch, tmp_path):
     def boom(*args, **kwargs):
         raise AssertionError("a dry run must not construct a Pinecone or vision client")
 
@@ -414,7 +440,9 @@ def test_dry_run_rejects_the_same_duplicate_ids_as_a_real_run(make_corpus, monke
     add_one_slide_image(root)  # a second manifest row for the same image_dir
 
     with pytest.raises(ValueError, match="duplicate chunk id"):
-        ingest(root, IngestOptions(settings=Settings.from_env(KEYS), dry_run=True, image_cache_path=tmp_path / "c.jsonl"))
+        ingest(
+            root, IngestOptions(settings=Settings.from_env(KEYS), dry_run=True, image_cache_path=tmp_path / "c.jsonl")
+        )
 
 
 def test_every_description_failing_still_writes_the_full_text_index(make_corpus, fake_pinecone, tmp_path):
@@ -521,9 +549,7 @@ def test_skip_images_span_records_images_skipped(make_corpus, fake_pinecone, tmp
     assert run["attributes"]["images_skipped"] == 1
 
 
-def test_dry_run_with_skip_images_reports_skipped_images_without_a_vision_estimate(
-    make_corpus, monkeypatch, tmp_path
-):
+def test_dry_run_with_skip_images_reports_skipped_images_without_a_vision_estimate(make_corpus, monkeypatch, tmp_path):
     def boom(*args, **kwargs):
         raise AssertionError("a dry run must not construct a Pinecone or vision client")
 
@@ -543,9 +569,7 @@ def test_dry_run_with_skip_images_reports_skipped_images_without_a_vision_estima
 
     report = ingest(
         root,
-        IngestOptions(
-            settings=Settings.from_env(KEYS), dry_run=True, skip_images=True, image_cache_path=cache_path
-        ),
+        IngestOptions(settings=Settings.from_env(KEYS), dry_run=True, skip_images=True, image_cache_path=cache_path),
     )
 
     assert (report.images, report.images_from_cache, report.images_skipped, report.images_to_describe) == (3, 1, 2, 0)

@@ -20,9 +20,7 @@ from ragbot.config import LITHOSAI_MODEL, Settings
 # a word such as 'session' or 'auth'. A slide named Session2A.md would reach Logfire as
 # "[Scrubbed due to 'Session']". Only the attributes that carry Chunk IDs are exempt.
 # Everything else keeps the default redaction.
-CHUNK_ID_ATTRIBUTES = frozenset(
-    {"dense_ids", "sparse_ids", "fused_ids", "input_ids", "reranked_ids", "chunk_id"}
-)
+CHUNK_ID_ATTRIBUTES = frozenset({"dense_ids", "sparse_ids", "fused_ids", "input_ids", "reranked_ids", "chunk_id"})
 
 
 def configure_logfire(settings: Settings) -> None:
@@ -59,17 +57,13 @@ def instrument_llm(client: Any) -> Any:
     return client
 
 
-def estimate_cost_usd(
-    model: str, *, input_tokens: int, cached_input_tokens: int, output_tokens: int
-) -> float | None:
+def estimate_cost_usd(model: str, *, input_tokens: int, cached_input_tokens: int, output_tokens: int) -> float | None:
     """Estimated USD for one call, or None when the model's rates are not in the table."""
     rates = LITHOSAI_RATES_PER_MILLION_USD.get(model)
     if rates is None:
         return None
     uncached_input = input_tokens - cached_input_tokens
     spend = (
-        uncached_input * rates["input"]
-        + cached_input_tokens * rates["cached_input"]
-        + output_tokens * rates["output"]
+        uncached_input * rates["input"] + cached_input_tokens * rates["cached_input"] + output_tokens * rates["output"]
     )
     return spend / 1_000_000

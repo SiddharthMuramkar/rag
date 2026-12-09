@@ -303,4 +303,3 @@ def test_custom_components_use_literal_types_only():
         schema = catalog["components"][name]
         assert schema["additionalProperties"] is False
         assert schema["properties"]["component"] == {"const": name}
-

@@ -17,13 +17,17 @@ import httpx
 import openai
 import pytest
 from pinecone import (
+    ApiError,
     EmbedQuery,
     ForbiddenError,
     NotFoundError,
+    PineconeConnectionError,
+    PineconeTimeoutError,
     RateLimitError,
+    ServiceError,
     SparseEmbedQuery,
+    UnauthorizedError,
 )
-from pinecone import ApiError, PineconeConnectionError, PineconeTimeoutError, ServiceError, UnauthorizedError
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
@@ -36,8 +40,7 @@ SLIDE_ID = "02-Statistics-101/slides/Session2A.md#0001"
 SLIDE_TEXT = "Survivor bias: did you start with all listed companies, and what happened to the delisted ones?"
 TRANSCRIPT_ID = "transcripts/03_statistics/fEEcFFGxh7k#0008"
 TRANSCRIPT_TEXT = (
-    "If you build the sample from companies still around in 2020 and work backwards, "
-    "you create survivor bias."
+    "If you build the sample from companies still around in 2020 and work backwards, you create survivor bias."
 )
 OTHER_SLIDE_ID = "01-Accounting-101/postclass/session2Asoln.md#0000"
 OTHER_SLIDE_TEXT = "Navistar has the highest COGS relative to revenue, and Google has the lowest."
@@ -174,7 +177,9 @@ class FakeDocuments:
     def search(self, *, namespace, score_by, top_k, include_fields=None, filter=None, timeout=None):
         clause = score_by[0]
         self._world.searches.append(
-            SimpleNamespace(namespace=namespace, clause=clause, top_k=top_k, include_fields=include_fields, filter=filter)
+            SimpleNamespace(
+                namespace=namespace, clause=clause, top_k=top_k, include_fields=include_fields, filter=filter
+            )
         )
         if self._world.search_error is not None:
             raise self._world.search_error
@@ -502,6 +507,7 @@ def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
 
 # --- errors: owner-facing messages, no retries of quota errors -------------------------
 
+
 def test_missing_pinecone_key_is_named_before_any_client_is_built(world):
     with pytest.raises(MissingKeyError, match="PINECONE_API_KEY"):
         ask("q", settings=replace(settings(), pinecone_api_key=None))
@@ -597,7 +603,11 @@ def test_pinecone_forbidden_names_the_cause(world):
 
 @pytest.mark.parametrize(
     "error",
-    [PineconeConnectionError("connection reset"), PineconeTimeoutError("timed out"), ServiceError("internal error", 503)],
+    [
+        PineconeConnectionError("connection reset"),
+        PineconeTimeoutError("timed out"),
+        ServiceError("internal error", 503),
+    ],
 )
 def test_pinecone_connection_timeout_or_server_error_in_retrieval_is_an_ask_error(world, error):
     world.search_error = error
@@ -819,7 +829,9 @@ def test_the_lithosai_request_is_traced_inside_the_generation_span(world, capfir
 
     [generation] = spans_named(capfire, "generation")
     exported = capfire.exporter.exported_spans_as_dict()
-    children = [span for span in exported if span["parent"] and span["parent"]["span_id"] == generation["context"]["span_id"]]
+    children = [
+        span for span in exported if span["parent"] and span["parent"]["span_id"] == generation["context"]["span_id"]
+    ]
     assert children, "logfire.instrument_openai should add the HTTP call span under generation"
 
 

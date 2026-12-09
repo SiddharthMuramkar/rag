@@ -233,7 +233,9 @@ class FakeUsage:
 
 
 def test_usage_dto_gives_the_five_fields():
-    usage = FakeUsage(input_tokens=1200, cached_input_tokens=800, output_tokens=95, reasoning_tokens=40, cost_usd=0.00042)
+    usage = FakeUsage(
+        input_tokens=1200, cached_input_tokens=800, output_tokens=95, reasoning_tokens=40, cost_usd=0.00042
+    )
 
     assert usage_dto(usage) == {
         "input_tokens": 1200,

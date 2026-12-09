@@ -7,15 +7,25 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+
+# local sqlite state (optional RAGBOT_STATE_DB)
+*.sqlite3
 
 # editor
 .vscode/
 
-# web app (Next.js + pnpm)
+# web app (Next.js + pnpm + Playwright)
 web/node_modules/
 web/.next/
 web/out/
 web/.env*.local
+web/playwright-report/
+web/test-results/
 
 # local image-description cache (per machine; never committed)
 .ragbot-cache/

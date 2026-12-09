@@ -121,11 +121,16 @@ def test_source_kinds_are_the_filter_source_kinds(make_corpus):
 def test_a_module_facet_total_is_slide_plus_transcript_plus_image(make_corpus):
     root = make_corpus(slides=[slide_record(1), slide_record(2)], transcripts=[transcript_record(1)])
     write_png(root / "assets" / "01-Accounting-101" / "postclass" / "pages_assets" / "p.png")
-    write_jsonl(root / "prepared" / "manifest.jsonl", [manifest_row("01-Accounting-101", "assets/01-Accounting-101/postclass/pages_assets")])
+    write_jsonl(
+        root / "prepared" / "manifest.jsonl",
+        [manifest_row("01-Accounting-101", "assets/01-Accounting-101/postclass/pages_assets")],
+    )
 
     accounting = facet(load_corpus_index(root), "accounting")
 
-    assert accounting.total_chunks == accounting.slide_chunks + accounting.transcript_chunks + accounting.image_chunks == 3
+    assert (
+        accounting.total_chunks == accounting.slide_chunks + accounting.transcript_chunks + accounting.image_chunks == 3
+    )
 
 
 # --- counts: image chunks are PNGs on disk under manifest image_dirs --------------------
