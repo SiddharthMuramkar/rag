@@ -6,7 +6,7 @@ Source of truth: [SPEC.md](./SPEC.md) §8.
 | Milestone | Title | Branch | Status | PR | Merge SHA | Verified (`./scripts/verify.sh`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | M0 | Launchpad: SPEC, CLAUDE, CI, Vercel lock, offline guard | `oneit` | `done` | — | initial | yes |
-| M1 | Pydantic AI Core, Provider Factory & Logfire Instrumentation | `m1-pydantic-ai-core` | `pending` | — | — | — |
+| M1 | Pydantic AI Core, Provider Factory & Logfire Instrumentation | `m1-pydantic-ai-core` | `done` | local (remote unavailable) | `18a42e2` | yes |
 | M2 | Retriever Protocol & Zero-Key `LocalCorpusRetriever` | `m2-local-retriever` | `pending` | — | — | — |
 | M3 | Canonical 13-Course Curriculum Graph, Post-Class Bank & Lesson FSM | `m3-course-curriculum-fsm` | `pending` | — | — | — |
 | M4 | Flow-State Course HTTP/SSE API, Assessment Engine & Action Bridge | `m4-course-api-sse` | `pending` | — | — | — |
