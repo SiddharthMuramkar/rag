@@ -1,0 +1,545 @@
+"""The lesson state machine (SPEC 4.3): pure, deterministic transitions over a learner's course state.
+
+No I/O, no clock, no randomness and no LLM decide anything here: the same inputs always give the same result, and
+no input is ever changed (every model is frozen; a transition returns a new ``LearnerCourseState`` built with
+``model_copy``). A transition records ``last_lesson_id``.
+
+Statuses
+  A concept step's status records progress: ``locked`` until reached, ``active`` once opened, ``interacted`` once
+  the learner used its widget, ``completed`` once advanced past; ``needs_review`` marks a step a failed mastery test
+  sends the learner back to. The lesson's ``active_step_id`` records focus (the step on the stage): any unlocked
+  concept step, or the exam step once the exam is unlocked. Opening (``activate_step``) a step never changes its
+  status. The exam step has no stored status; ``lesson_view`` derives it.
+
+Transitions (each raises a ``LessonStateError`` instead of producing an inconsistent state)
+  - ``start_lesson``: the first step active and visited, every other step and the exam locked, status
+    ``in_progress`` (earlier attempts, scores and mastery are kept). It is idempotent: a lesson already started
+    keeps all its progress (the call only records ``last_lesson_id`` and the repairs of ``lesson_progress``), so a
+    client may call it before every turn.
+  - ``activate_step``: focus on any unlocked concept step, or on the exam once it is unlocked. The lesson must
+    have been started; a locked step is illegal.
+  - ``record_interaction``: a widget interaction on an unlocked concept step: ``interaction_count += 1``, the step
+    becomes ``interacted`` (a completed step stays completed). Focus does not move. The exam step takes none.
+  - ``advance_step`` ("Next Concept ->"): completes the active concept step, whether or not the learner used its
+    widget (``can_advance`` in ``lesson_view`` is advisory: SPEC rule 1 lets "Next" complete the active step), then
+    focuses the next step, unlocking it when locked. After the final step it unlocks the exam and focuses it
+    (``active_step_id`` becomes the exam step id), and an ``in_progress`` lesson becomes ``ready_for_exam``. While
+    the lesson ``needs_remediation`` the next step is the next step still to review (in lesson order), and
+    completing the last of them returns the lesson to ``ready_for_exam``. Advancing from the exam is illegal.
+  - ``grade_assessment``: grades a submission against a generated test (see its docstring); no state involved.
+  - ``apply_assessment_result``: records a graded attempt on an unlocked exam: ``attempts += 1``, ``last_score``,
+    and ``best_score`` = the best score of every attempt. A pass makes the lesson ``passed`` and ``mastered``,
+    completes every step and clears the remediation. A fail, any fail (SPEC 4.3 rule 4), makes it
+    ``needs_remediation``: the result's remediation steps become ``needs_review`` (every other step is completed)
+    and the remediation summary is kept. Mastery is never revoked: a failed retake of a passed lesson needs
+    remediation like any failed test, but the lesson stays ``mastered`` with its ``best_score``, and the next pass
+    makes it ``passed`` again. So "has the learner mastered this lesson" (the badge, unlocking the next lesson) is
+    ``mastered``, never ``status == "passed"``.
+  - ``remediate``: while the lesson ``needs_remediation``, focus on a step still to review (the first by default).
+
+Every transition and view reads the lesson through ``lesson_progress``, which repairs a stale or partial state
+(the client keeps the state and posts it back; a migrated one may hold only a status) so a learner is never stuck.
+
+Errors
+  All are ``LessonStateError``, a ValueError: ``UnknownStepError`` when a step id is not one of the lesson's
+  steps (the course API answers 422), ``IllegalTransitionError`` when the lesson or step does not allow the
+  transition (409), ``AssessmentMismatchError`` when an assessment, submission or result belongs to another lesson
+  or test (422). A lesson the catalog does not know is the catalog's KeyError (404), never raised here.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Mapping, Sequence
+
+from ragbot.ai.schemas import CHOICE_KINDS, AssessmentQuestion, GeneratedAssessment
+from ragbot.course.models import (
+    AssessmentAnswer,
+    AssessmentResult,
+    AssessmentSubmission,
+    LearnerCourseState,
+    LessonProgress,
+    LessonSpec,
+    LessonStatus,
+    LessonView,
+    QuestionResult,
+    StepProgress,
+    StepStatus,
+    WidgetInteractionEvent,
+)
+
+MIN_NUMERIC_TOLERANCE = 0.01  # the absolute band of a numeric answer (SPEC 4.3 rule 4), e.g. around an expected 0
+_ADVANCE_READY: frozenset[StepStatus] = frozenset({"interacted", "completed"})
+# A lesson in one of these statuses has been through every concept step: its mastery test is unlocked.
+_EXAM_UNLOCKED_STATUSES: frozenset[LessonStatus] = frozenset({"ready_for_exam", "passed", "needs_remediation"})
+_LOCKED = StepProgress(status="locked")
+
+
+class LessonStateError(ValueError):
+    """A lesson transition that cannot be applied."""
+
+
+class UnknownStepError(LessonStateError):
+    """The step id is not one of the lesson's steps. A ValueError, not a KeyError: the lesson exists, the request
+    names a step it does not have (a client error, HTTP 422), and the message reads as written."""
+
+
+class IllegalTransitionError(LessonStateError):
+    """The lesson or step is not in a state that allows the transition (HTTP 409)."""
+
+
+class AssessmentMismatchError(LessonStateError):
+    """An assessment, submission or result that belongs to another lesson or test (HTTP 422)."""
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Reading the state
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def lesson_progress(state: LearnerCourseState, lesson: LessonSpec) -> LessonProgress:
+    """The lesson's progress in ``state``, a fresh ``not_started`` one when it has none.
+
+    It is normalized against the lesson, so a stale, partial or hand-edited state never breaks a transition or
+    strands the learner: exactly one StepProgress per concept step, in lesson order (a missing step is locked, an
+    unknown key dropped), and remediation steps the lesson has. A lesson not started has its exam locked and no
+    focus. A started lesson has no dead end:
+      - a status past the concept steps (``ready_for_exam``, ``passed``, ``needs_remediation``) means its exam is
+        unlocked, and once the exam is unlocked no concept step is locked: a locked (or missing) step counts as
+        completed, or as ``needs_review`` when the lesson needs remediation and flagged it;
+      - before that, its first step is at least ``active``;
+      - the focus is a concept step that is not locked, or the unlocked exam; anything else is no focus.
+    """
+    progress = state.lessons.get(lesson.id) or LessonProgress(lesson_id=lesson.id)
+    started = progress.status != "not_started"
+    exam_unlocked = started and (progress.exam_unlocked or progress.status in _EXAM_UNLOCKED_STATUSES)
+    remediation = tuple(step_id for step_id in progress.remediation_step_ids if step_id in lesson.step_ids)
+    steps: dict[str, StepProgress] = {}
+    for index, step_id in enumerate(lesson.step_ids):
+        step = progress.steps.get(step_id, _LOCKED)
+        if started and step.status == "locked" and (exam_unlocked or index == 0):
+            flagged = progress.status == "needs_remediation" and step_id in remediation
+            status: StepStatus = ("needs_review" if flagged else "completed") if exam_unlocked else "active"
+            step = step.model_copy(update={"status": status})
+        steps[step_id] = step
+    active = progress.active_step_id
+    on_step = active is not None and active in steps and steps[active].status != "locked"
+    if not started or not (on_step or (active == lesson.assessment.step_id and exam_unlocked)):
+        active = None
+    return progress.model_copy(
+        update={
+            "steps": steps,
+            "active_step_id": active,
+            "exam_unlocked": exam_unlocked,
+            "remediation_step_ids": remediation,
+        }
+    )
+
+
+def lesson_view(state: LearnerCourseState, lesson: LessonSpec) -> LessonView:
+    """What the studio shows for the lesson (the SSE ``lesson_state`` frame, without ``state``).
+
+    ``step_statuses`` lists every concept step, then the exam step: ``locked`` until the exam is unlocked, then
+    ``completed`` once the lesson is passed, ``needs_review`` while it needs remediation, else ``active``.
+    ``can_advance`` is True when the active concept step was used (interacted) or already completed; it is
+    advisory (``advance_step`` does not require it). ``next_step_id`` is where ``advance_step`` would go (the
+    first step before the lesson starts; None from the exam).
+    """
+    progress = lesson_progress(state, lesson)
+    statuses: dict[str, StepStatus] = {step_id: progress.steps[step_id].status for step_id in lesson.step_ids}
+    statuses[lesson.assessment.step_id] = _exam_status(progress)
+    active = progress.active_step_id
+    step = lesson.step(active) if active in progress.steps else None
+    return LessonView(
+        lesson_id=lesson.id,
+        active_step_id=active,
+        lesson_status=progress.status,
+        step_statuses=statuses,
+        can_advance=step is not None and statuses[step.id] in _ADVANCE_READY,
+        exam_unlocked=progress.exam_unlocked,
+        next_step_id=_next_step_id(progress, lesson),
+        guided_experiment=step.guided_experiment if step is not None else None,
+        key_takeaway=step.key_takeaway if step is not None else None,
+    )
+
+
+def pending_review_step_ids(state: LearnerCourseState, lesson: LessonSpec) -> tuple[str, ...]:
+    """The steps a failed mastery test flagged that the learner has not completed again, in lesson order."""
+    return _pending_review(lesson_progress(state, lesson), lesson)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Transitions
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def start_lesson(state: LearnerCourseState, lesson: LessonSpec) -> LearnerCourseState:
+    """Start the lesson: its first step active and visited, every other step and the exam locked, status
+    ``in_progress``; earlier attempts, scores and mastery are kept. Idempotent: a lesson already started keeps all
+    its progress (as ``lesson_progress`` repairs it)."""
+    progress = lesson_progress(state, lesson)
+    if progress.status != "not_started":
+        return _put(state, progress)
+    first = lesson.step_ids[0]
+    steps = {
+        step_id: StepProgress(status="active", visited=True) if step_id == first else _LOCKED
+        for step_id in lesson.step_ids
+    }
+    started = {
+        "status": "in_progress",
+        "steps": steps,
+        "active_step_id": first,
+        "remediation_step_ids": (),
+        "remediation_summary": "",
+    }
+    return _put(state, progress.model_copy(update=started))
+
+
+def activate_step(state: LearnerCourseState, lesson: LessonSpec, step_id: str) -> LearnerCourseState:
+    """Focus on an unlocked concept step (marking it visited), or on the exam step once it is unlocked."""
+    exam_id = lesson.assessment.step_id
+    _check_step(lesson, step_id, exam_allowed=True)
+    progress = _started(state, lesson)
+    if step_id == exam_id:
+        if not progress.exam_unlocked:
+            raise IllegalTransitionError(f"lesson {lesson.id}: the mastery test unlocks after the final concept step")
+        return _put(state, progress.model_copy(update={"active_step_id": exam_id}))
+    current = progress.steps[step_id]
+    if current.status == "locked":
+        raise IllegalTransitionError(f"lesson {lesson.id}: step {step_id} is locked")
+    steps = {**progress.steps, step_id: current.model_copy(update={"visited": True})}
+    return _put(state, progress.model_copy(update={"steps": steps, "active_step_id": step_id}))
+
+
+def record_interaction(
+    state: LearnerCourseState,
+    lesson: LessonSpec,
+    step_id: str,
+    event: WidgetInteractionEvent | None = None,
+) -> LearnerCourseState:
+    """Count a widget interaction on an unlocked concept step: ``interaction_count += 1``; the step becomes
+    ``interacted`` unless it is completed. The event's content is for the tutor; the state machine only counts it
+    (a fallback widget may stand in for the step's target widget, so its name is not checked)."""
+    _check_step(lesson, step_id, exam_allowed=True)
+    if step_id == lesson.assessment.step_id:
+        raise IllegalTransitionError(f"lesson {lesson.id}: the mastery test has no widget interactions")
+    progress = _started(state, lesson)
+    current = progress.steps[step_id]
+    if current.status == "locked":
+        raise IllegalTransitionError(f"lesson {lesson.id}: step {step_id} is locked")
+    status: StepStatus = "completed" if current.status == "completed" else "interacted"
+    updated = current.model_copy(
+        update={"status": status, "interaction_count": current.interaction_count + 1, "visited": True}
+    )
+    return _put(state, progress.model_copy(update={"steps": {**progress.steps, step_id: updated}}))
+
+
+def advance_step(state: LearnerCourseState, lesson: LessonSpec) -> LearnerCourseState:
+    """Complete the active concept step and focus the next one (see the module docstring)."""
+    progress = _started(state, lesson)
+    active = progress.active_step_id
+    if active is None or active not in progress.steps:
+        raise IllegalTransitionError(f"lesson {lesson.id}: no concept step is active to advance from")
+    target = _next_step_id(progress, lesson)
+    steps = dict(progress.steps)
+    steps[active] = steps[active].model_copy(update={"status": "completed", "visited": True})
+    exam_id = lesson.assessment.step_id
+    if target is None or target == exam_id:
+        update: dict[str, object] = {"steps": steps, "active_step_id": exam_id, "exam_unlocked": True}
+        if progress.status in ("in_progress", "needs_remediation"):
+            update.update(status="ready_for_exam", remediation_step_ids=(), remediation_summary="")
+        return _put(state, progress.model_copy(update=update))
+    following = steps[target]
+    status: StepStatus = "active" if following.status == "locked" else following.status
+    steps[target] = following.model_copy(update={"status": status, "visited": True})
+    return _put(state, progress.model_copy(update={"steps": steps, "active_step_id": target}))
+
+
+def remediate(state: LearnerCourseState, lesson: LessonSpec, step_id: str | None = None) -> LearnerCourseState:
+    """Focus on a step a failed mastery test flagged and the learner has not completed again: ``step_id``, or the
+    first of them in lesson order. Its status stays ``needs_review`` until the learner advances past it."""
+    if step_id is not None:
+        _check_step(lesson, step_id, exam_allowed=True)
+    progress = _started(state, lesson)
+    if progress.status != "needs_remediation":
+        raise IllegalTransitionError(f"lesson {lesson.id} has nothing to remediate (status {progress.status})")
+    pending = _pending_review(progress, lesson)
+    if not pending:
+        raise IllegalTransitionError(f"lesson {lesson.id}: every flagged step has been reviewed")
+    chosen = pending[0] if step_id is None else step_id
+    if chosen not in pending:
+        raise IllegalTransitionError(f"lesson {lesson.id}: step {chosen} is not waiting for review")
+    steps = {**progress.steps, chosen: progress.steps[chosen].model_copy(update={"visited": True})}
+    return _put(state, progress.model_copy(update={"steps": steps, "active_step_id": chosen}))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Mastery test
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def grade_assessment(
+    lesson: LessonSpec, assessment: GeneratedAssessment, submission: AssessmentSubmission
+) -> AssessmentResult:
+    """Grade a submission, exactly and deterministically (SPEC 4.3 rule 4).
+
+    - mcq and case_mcq: correct when the selected option id equals ``correct_option_id``.
+    - numeric: correct when ``abs(submitted - expected) <= max(abs(expected) * tolerance_pct / 100, 0.01)``; a
+      difference within float rounding of that band counts as on it. A negative or non-finite tolerance is 0.
+    - A question without an answer (or without its answer key) is wrong; an answer to a question the test does not
+      have is ignored; a question answered twice counts its first answer.
+    - ``score = correct / total`` (0.0 for an empty test), ``passed = score >= pass_threshold`` (compared as
+      ``correct >= pass_threshold * total`` with a 1e-9 allowance for float rounding): the test's threshold when it
+      is a share in (0, 1], else the lesson blueprint's (0.75 by default).
+    - A failed test names the steps to review: the missed questions' ``remediation_step_id`` (a step of the
+      lesson), deduplicated, in lesson order, or every step when no missed question names one, with a summary.
+
+    Raises AssessmentMismatchError when the test or submission belongs to another lesson or test.
+    """
+    if assessment.lesson_id != lesson.id or submission.lesson_id != lesson.id:
+        raise AssessmentMismatchError(
+            f"lesson {lesson.id}: the test is for {assessment.lesson_id!r}, the answers for {submission.lesson_id!r}"
+        )
+    if assessment.assessment_id and submission.assessment_id != assessment.assessment_id:
+        raise AssessmentMismatchError(
+            f"the answers are for test {submission.assessment_id!r}, not {assessment.assessment_id!r}"
+        )
+    threshold = _threshold(assessment.pass_threshold, lesson.assessment.pass_threshold)
+    answers: dict[str, AssessmentAnswer] = {}
+    for answer in submission.answers:
+        answers.setdefault(answer.question_id, answer)
+    results = tuple(_grade_question(lesson, question, answers.get(question.id)) for question in assessment.questions)
+    total = len(results)
+    correct = sum(result.correct for result in results)
+    score = correct / total if total else 0.0
+    passed = total > 0 and correct >= threshold * total - 1e-9
+    remediation: tuple[str, ...] = ()
+    summary = ""
+    if not passed:
+        missed = [result for result in results if not result.correct]
+        remediation = _ordered_steps(lesson, (result.remediation_step_id for result in missed)) or lesson.step_ids
+        topics = _missed_topics(assessment.questions, missed)
+        summary = remediation_summary(
+            lesson, remediation, correct=correct, total=total, threshold=threshold, topics=topics
+        )
+    return AssessmentResult(
+        assessment_id=assessment.assessment_id or submission.assessment_id,
+        lesson_id=lesson.id,
+        score=score,
+        passed=passed,
+        correct_count=correct,
+        total_count=total,
+        pass_threshold=threshold,
+        question_results=results,
+        remediation_step_ids=remediation,
+        remediation_summary=summary,
+    )
+
+
+def apply_assessment_result(
+    state: LearnerCourseState, lesson: LessonSpec, result: AssessmentResult
+) -> LearnerCourseState:
+    """Record a graded attempt (see the module docstring). The exam must be unlocked."""
+    if result.lesson_id != lesson.id:
+        raise AssessmentMismatchError(f"lesson {lesson.id}: the result is for lesson {result.lesson_id!r}")
+    progress = _started(state, lesson)
+    if not progress.exam_unlocked:
+        raise IllegalTransitionError(f"lesson {lesson.id}: the mastery test unlocks after the final concept step")
+    update: dict[str, object] = {
+        "attempts": progress.attempts + 1,
+        "last_score": result.score,
+        "best_score": max(progress.best_score, result.score),
+    }
+    if result.passed:
+        steps = {step_id: _completed(progress.steps[step_id]) for step_id in lesson.step_ids}
+        update.update(status="passed", mastered=True, steps=steps, remediation_step_ids=(), remediation_summary="")
+    else:  # every fail, a mastered lesson's too (SPEC 4.3 rule 4); ``mastered`` and ``best_score`` stay
+        flagged = _ordered_steps(lesson, result.remediation_step_ids) or lesson.step_ids
+        steps = {
+            step_id: progress.steps[step_id].model_copy(update={"status": "needs_review"})
+            if step_id in flagged
+            else _completed(progress.steps[step_id])
+            for step_id in lesson.step_ids
+        }
+        summary = result.remediation_summary or remediation_summary(
+            lesson,
+            flagged,
+            correct=result.correct_count,
+            total=result.total_count,
+            threshold=result.pass_threshold,
+        )
+        update.update(
+            status="needs_remediation", steps=steps, remediation_step_ids=flagged, remediation_summary=summary
+        )
+    return _put(state, progress.model_copy(update=update))
+
+
+def remediation_summary(
+    lesson: LessonSpec,
+    step_ids: Iterable[str],
+    *,
+    correct: int,
+    total: int,
+    threshold: float,
+    topics: Mapping[str, Sequence[str]] | None = None,
+) -> str:
+    """The remediation plan for a failed test: the score, then one line per step to review, "Step N: <title>",
+    with the topics missed there (when known), the step's goal and the experiment to redo, then the retake."""
+    score = correct / total if total else 0.0
+    lines = [
+        f"You answered {correct} of {total} questions correctly ({score:.0%}); {threshold:.0%} is needed to pass. "
+        "Review these concepts, then retake the Mastery Test:"
+    ]
+    wanted = set(step_ids)
+    for step in lesson.steps:
+        if step.id not in wanted:
+            continue
+        missed = (topics or {}).get(step.id) or ()
+        about = f" (missed: {', '.join(missed)})" if missed else ""
+        lines.append(
+            f"Step {step.order}: {step.title}{about}. Goal: {_sentence(step.learning_objective)} "
+            f"Try it again: {_sentence(step.guided_experiment)}"
+        )
+    return "\n".join(lines)
+
+
+def _sentence(text: str) -> str:
+    text = text.strip()
+    return text if text.endswith((".", "!", "?")) else f"{text}."
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Internals
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def _put(state: LearnerCourseState, progress: LessonProgress) -> LearnerCourseState:
+    lessons = {**state.lessons, progress.lesson_id: progress}
+    return state.model_copy(update={"lessons": lessons, "last_lesson_id": progress.lesson_id})
+
+
+def _check_step(lesson: LessonSpec, step_id: str, *, exam_allowed: bool) -> None:
+    if step_id in lesson.step_ids or (exam_allowed and step_id == lesson.assessment.step_id):
+        return
+    raise UnknownStepError(f"lesson {lesson.id} has no step {step_id!r}")
+
+
+def _started(state: LearnerCourseState, lesson: LessonSpec) -> LessonProgress:
+    progress = lesson_progress(state, lesson)
+    if progress.status == "not_started":
+        raise IllegalTransitionError(f"lesson {lesson.id} has not been started")
+    return progress
+
+
+def _completed(step: StepProgress) -> StepProgress:
+    return step if step.status == "completed" else step.model_copy(update={"status": "completed"})
+
+
+def _pending_review(progress: LessonProgress, lesson: LessonSpec) -> tuple[str, ...]:
+    flagged = set(progress.remediation_step_ids)
+    flagged.update(step_id for step_id, step in progress.steps.items() if step.status == "needs_review")
+    return tuple(
+        step_id for step_id in lesson.step_ids if step_id in flagged and progress.steps[step_id].status != "completed"
+    )
+
+
+def _next_step_id(progress: LessonProgress, lesson: LessonSpec) -> str | None:
+    exam_id = lesson.assessment.step_id
+    active = progress.active_step_id
+    if progress.status == "not_started" or active is None:
+        return lesson.step_ids[0]
+    if active == exam_id:
+        return None
+    if progress.status == "needs_remediation":
+        pending = [step_id for step_id in _pending_review(progress, lesson) if step_id != active]
+        return pending[0] if pending else exam_id
+    index = lesson.step_ids.index(active)
+    return lesson.step_ids[index + 1] if index + 1 < len(lesson.step_ids) else exam_id
+
+
+def _exam_status(progress: LessonProgress) -> StepStatus:
+    if not progress.exam_unlocked:
+        return "locked"
+    if progress.status == "passed":
+        return "completed"
+    if progress.status == "needs_remediation":
+        return "needs_review"
+    return "active"
+
+
+def _ordered_steps(lesson: LessonSpec, step_ids: Iterable[str | None]) -> tuple[str, ...]:
+    """The lesson's steps among ``step_ids``, once each, in lesson order."""
+    wanted = {step_id for step_id in step_ids if step_id}
+    return tuple(step_id for step_id in lesson.step_ids if step_id in wanted)
+
+
+def _threshold(value: float, fallback: float) -> float:
+    return value if math.isfinite(value) and 0.0 < value <= 1.0 else fallback
+
+
+def _grade_question(
+    lesson: LessonSpec, question: AssessmentQuestion, answer: AssessmentAnswer | None
+) -> QuestionResult:
+    selected = answer.selected_option_id if answer is not None else None
+    value = answer.numeric_value if answer is not None else None
+    choice = question.kind in CHOICE_KINDS
+    if choice:
+        correct = selected is not None and selected == question.correct_option_id
+    else:
+        correct = value is not None and question.expected_numeric is not None
+        correct = correct and _within(value, question.expected_numeric, question.tolerance_pct)
+    step_id = question.remediation_step_id if question.remediation_step_id in lesson.step_ids else None
+    return QuestionResult(
+        question_id=question.id,
+        correct=correct,
+        selected_option_id=selected,
+        numeric_value=value,
+        correct_option_id=question.correct_option_id if choice else None,
+        expected_numeric=None if choice else question.expected_numeric,
+        explanation=question.explanation,
+        remediation_step_id=step_id,
+    )
+
+
+def _within(value: float | None, expected: float | None, tolerance_pct: float) -> bool:
+    """``abs(value - expected) <= max(abs(expected) * tolerance_pct / 100, 0.01)``, up to float rounding."""
+    if value is None or expected is None or not (math.isfinite(value) and math.isfinite(expected)):
+        return False
+    tolerance = tolerance_pct if math.isfinite(tolerance_pct) and tolerance_pct > 0 else 0.0
+    band = max(abs(expected) * tolerance / 100.0, MIN_NUMERIC_TOLERANCE)
+    difference = abs(value - expected)
+    return difference <= band or math.isclose(difference, band, rel_tol=1e-9, abs_tol=1e-12)
+
+
+def _missed_topics(questions: Sequence[AssessmentQuestion], missed: Sequence[QuestionResult]) -> dict[str, list[str]]:
+    """The topic labels of the missed questions, by the step to review, each once."""
+    labels = {question.id: question.topic_label.strip() for question in questions}
+    topics: dict[str, list[str]] = {}
+    for result in missed:
+        label = labels.get(result.question_id, "")
+        if result.remediation_step_id is None or not label:
+            continue
+        listed = topics.setdefault(result.remediation_step_id, [])
+        if label not in listed:
+            listed.append(label)
+    return topics
+
+
+__all__ = [
+    "MIN_NUMERIC_TOLERANCE",
+    "AssessmentMismatchError",
+    "IllegalTransitionError",
+    "LessonStateError",
+    "UnknownStepError",
+    "activate_step",
+    "advance_step",
+    "apply_assessment_result",
+    "grade_assessment",
+    "lesson_progress",
+    "lesson_view",
+    "pending_review_step_ids",
+    "record_interaction",
+    "remediate",
+    "remediation_summary",
+    "start_lesson",
+]

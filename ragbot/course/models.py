@@ -11,7 +11,7 @@ ID conventions (the course API and the web app rely on them):
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
@@ -198,18 +198,289 @@ class PostClassQuestionItem(_Frozen):
         return self
 
 
+# ---------------------------------------------------------------------------------------------------
+# Curriculum: tracks and courses (SPEC 4.1)
+# ---------------------------------------------------------------------------------------------------
+
+TrackId = Literal["foundations", "corporate-finance", "valuation-investing"]  # the web TrackId
+TRACK_IDS: tuple[TrackId, ...] = get_args(TrackId)
+CourseLevel = LessonLevel  # the web CourseLevel: a course uses the same four levels as its lessons
+LESSONS_PER_COURSE = 4
+
+# prepared/*.jsonl doc_type values (ARCHITECTURE §10). A lesson step retrieves teaching material only, so the
+# company annual reports (case data) and the post-class tests never crowd it out. A mastery test draws on the
+# post-class tests, their solutions and the self-contained post-class documents.
+LESSON_DOC_TYPES: tuple[str, ...] = (
+    "slides",
+    "session",
+    "overview",
+    "quiz-review",
+    "tools-webcast",
+    "in-practice-webcast",
+    "other",
+)
+ASSESSMENT_DOC_TYPES: tuple[str, ...] = ("test", "soln", "postclass")
+
+
+class CourseTrackSpec(_Frozen):
+    """One of the three tracks, with its courses in catalog order."""
+
+    id: TrackId
+    code: Text
+    label: Text
+    description: Text
+    course_slugs: tuple[str, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _known_courses(self) -> CourseTrackSpec:
+        unknown = [slug for slug in self.course_slugs if slug not in MODULE_MAP]
+        if unknown:
+            raise ValueError(f"track {self.id}: {unknown} are not course modules")
+        if len(set(self.course_slugs)) != len(self.course_slugs):
+            raise ValueError(f"track {self.id}: course slugs repeat")
+        return self
+
+
+class CourseSpec(_Frozen):
+    """One course (a MODULE_MAP module): its catalog copy and its four lessons in order."""
+
+    slug: Text
+    code: Text
+    title: Text
+    short_title: Text
+    track_id: TrackId
+    tagline: Text
+    outcome: Text
+    level: CourseLevel
+    estimated_hours: Text
+    lessons: tuple[LessonSpec, ...]
+
+    @model_validator(mode="after")
+    def _check_lessons(self) -> CourseSpec:
+        if self.slug not in MODULE_MAP:
+            raise ValueError(f"course slug {self.slug!r} is not a course module")
+        if len(self.lessons) != LESSONS_PER_COURSE:
+            raise ValueError(f"course {self.slug}: needs exactly {LESSONS_PER_COURSE} lessons, got {len(self.lessons)}")
+        orders = [lesson.order for lesson in self.lessons]
+        if orders != list(range(1, LESSONS_PER_COURSE + 1)):
+            raise ValueError(
+                f"course {self.slug}: lesson orders must be 1..{LESSONS_PER_COURSE} in order, got {orders}"
+            )
+        foreign = [lesson.id for lesson in self.lessons if lesson.course_slug != self.slug]
+        if foreign:
+            raise ValueError(f"course {self.slug}: lessons {foreign} belong to another course")
+        if len(set(self.lesson_ids)) != len(self.lessons):
+            raise ValueError(f"course {self.slug}: lesson ids repeat")
+        return self
+
+    @property
+    def lesson_ids(self) -> tuple[str, ...]:
+        return tuple(lesson.id for lesson in self.lessons)
+
+    def lesson(self, lesson_id: str) -> LessonSpec:
+        """The lesson with this id. Raises KeyError when the course has none."""
+        for lesson in self.lessons:
+            if lesson.id == lesson_id:
+                return lesson
+        raise KeyError(f"course {self.slug} has no lesson {lesson_id!r}")
+
+
+# ---------------------------------------------------------------------------------------------------
+# Learner progress (SPEC 4.3, 7.2)
+# ---------------------------------------------------------------------------------------------------
+
+StepStatus = Literal["locked", "active", "interacted", "completed", "needs_review"]
+LessonStatus = Literal["not_started", "in_progress", "ready_for_exam", "passed", "needs_remediation"]
+STEP_STATUSES: tuple[StepStatus, ...] = get_args(StepStatus)
+LESSON_STATUSES: tuple[LessonStatus, ...] = get_args(LessonStatus)
+
+LEARNER_STATE_SCHEMA_VERSION = 1
+DEFAULT_LEARNER_ID = "default"
+MAX_LEARNER_ID_LENGTH = 128
+
+LearnerId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_LEARNER_ID_LENGTH)]
+Score = Annotated[float, Field(ge=0.0, le=1.0, allow_inf_nan=False)]  # a share of questions, 0..1
+FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
+
+
+class _State(BaseModel):
+    """Learner progress. The client keeps it (localStorage) and posts it back as ``session_state``.
+
+    Frozen like every course model: a transition (``ragbot.course.state``) returns a new object built with
+    ``model_copy``, never edits one. Unlike the blueprints it IGNORES keys it does not know (they are dropped on
+    load): a state saved by another app version, older or newer, must still load, and a key the client adds for
+    its own use must never cost a learner their progress. Every field has a default except a step's status (a
+    lesson's progress that leaves out its ``lesson_id`` takes the key it is filed under in
+    ``LearnerCourseState.lessons``), so a state missing newer fields loads with them at their defaults.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+
+class StepProgress(_State):
+    """One concept step's progress: its status, how often the learner used its widget, whether they opened it."""
+
+    status: StepStatus
+    interaction_count: int = Field(default=0, ge=0)
+    visited: bool = False
+
+
+class LessonProgress(_State):
+    """One lesson's progress. ``steps`` is keyed by concept-step id; the exam step's status is derived from
+    ``exam_unlocked`` and ``status`` (``ragbot.course.state.lesson_view``). Scores are shares of questions, 0..1.
+    ``mastered`` is the mastery badge (it unlocks the next lesson): once set it stays set, while a failed retake
+    makes ``status`` ``needs_remediation`` again."""
+
+    lesson_id: Text
+    status: LessonStatus = "not_started"
+    active_step_id: str | None = None
+    steps: dict[str, StepProgress] = Field(default_factory=dict)
+    exam_unlocked: bool = False
+    attempts: int = Field(default=0, ge=0)
+    best_score: Score = 0.0
+    last_score: Score | None = None
+    mastered: bool = False
+    remediation_step_ids: tuple[str, ...] = ()
+    remediation_summary: str = ""
+
+
+class LearnerCourseState(_State):
+    """Everything one learner has done in the course, keyed by lesson id. JSON round-trippable:
+    ``LearnerCourseState.model_validate(state.model_dump(mode="json")) == state``. A lesson's progress may leave
+    out its ``lesson_id`` (a migrated entry may hold only a status): it is the key; one that names another lesson
+    is rejected."""
+
+    schema_version: int = Field(default=LEARNER_STATE_SCHEMA_VERSION, ge=1)
+    learner_id: LearnerId = DEFAULT_LEARNER_ID
+    lessons: dict[str, LessonProgress] = Field(default_factory=dict)
+    last_lesson_id: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _lesson_ids_from_keys(cls, data: object) -> object:
+        lessons = data.get("lessons") if isinstance(data, dict) else None
+        if not isinstance(data, dict) or not isinstance(lessons, dict):
+            return data
+        filled = {
+            key: {**progress, "lesson_id": key}
+            if isinstance(progress, dict) and progress.get("lesson_id") is None
+            else progress
+            for key, progress in lessons.items()
+        }
+        return {**data, "lessons": filled}
+
+    @model_validator(mode="after")
+    def _keys_match_lessons(self) -> LearnerCourseState:
+        for key, progress in self.lessons.items():
+            if progress.lesson_id != key:
+                raise ValueError(f"lessons[{key!r}] holds the progress of lesson {progress.lesson_id!r}")
+        return self
+
+
+# ---------------------------------------------------------------------------------------------------
+# Mastery test grading (SPEC 4.3 rule 4, 5.2)
+# ---------------------------------------------------------------------------------------------------
+
+
+class AssessmentAnswer(_Frozen):
+    """The learner's answer to one question: an option id for mcq/case_mcq, a number for numeric."""
+
+    question_id: Text
+    selected_option_id: str | None = None
+    numeric_value: FiniteFloat | None = None
+
+
+class AssessmentSubmission(_Frozen):
+    """A completed mastery test. Answers to unknown questions are ignored; a repeated question counts once."""
+
+    assessment_id: Text
+    lesson_id: Text
+    answers: tuple[AssessmentAnswer, ...] = ()
+
+
+class QuestionResult(_Frozen):
+    """How one question was graded, with the answer key and the step to review when it was missed."""
+
+    question_id: str
+    correct: bool
+    selected_option_id: str | None = None
+    numeric_value: float | None = None
+    correct_option_id: str | None = None
+    expected_numeric: float | None = None
+    explanation: str = ""
+    remediation_step_id: str | None = None
+
+
+class AssessmentResult(_Frozen):
+    """A graded mastery test. ``remediation_step_ids`` (lesson order) and ``remediation_summary`` are set only
+    when the test was failed."""
+
+    assessment_id: str
+    lesson_id: str
+    score: Score
+    passed: bool
+    correct_count: int = Field(ge=0)
+    total_count: int = Field(ge=0)
+    pass_threshold: float = Field(gt=0.0, le=1.0)
+    question_results: tuple[QuestionResult, ...] = ()
+    remediation_step_ids: tuple[str, ...] = ()
+    remediation_summary: str = ""
+
+
+class LessonView(_Frozen):
+    """What the studio shows for one lesson: the SSE ``lesson_state`` frame (the course API adds ``state``).
+
+    ``step_statuses`` maps every concept step id, then the exam step id, to its status, in lesson order.
+    ``guided_experiment`` and ``key_takeaway`` are the active concept step's (None while the exam is active or
+    the lesson has not started).
+    """
+
+    lesson_id: str
+    active_step_id: str | None
+    lesson_status: LessonStatus
+    step_statuses: dict[str, StepStatus]
+    can_advance: bool
+    exam_unlocked: bool
+    next_step_id: str | None
+    guided_experiment: str | None
+    key_takeaway: str | None
+
+
 __all__ = [
+    "ASSESSMENT_DOC_TYPES",
     "ASSESSMENT_QUESTION_COUNTS",
+    "DEFAULT_LEARNER_ID",
     "DEFAULT_PASS_THRESHOLD",
+    "LEARNER_STATE_SCHEMA_VERSION",
+    "LESSONS_PER_COURSE",
+    "LESSON_DOC_TYPES",
+    "LESSON_STATUSES",
+    "MAX_LEARNER_ID_LENGTH",
     "MAX_LESSON_STEPS",
     "MIN_LESSON_STEPS",
+    "STEP_STATUSES",
+    "TRACK_IDS",
+    "AssessmentAnswer",
     "AssessmentBlueprint",
+    "AssessmentResult",
+    "AssessmentSubmission",
     "ConceptStepSpec",
+    "CourseLevel",
+    "CourseSpec",
+    "CourseTrackSpec",
     "InteractionType",
+    "LearnerCourseState",
     "LessonLevel",
+    "LessonProgress",
     "LessonSpec",
+    "LessonStatus",
+    "LessonView",
     "PostClassOption",
     "PostClassQuestionItem",
+    "QuestionResult",
+    "StepProgress",
+    "StepStatus",
+    "TrackId",
     "TurnAction",
     "WidgetInteractionEvent",
     "exam_step_id_for",
