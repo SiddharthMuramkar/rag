@@ -63,8 +63,6 @@ type ChatRequestBody = {
   history: { question: string; answer: string }[];
 };
 
-const EMPTY_FILTERS: Filters = { module: null, sourceKind: null };
-
 function newId(): string {
   return (
     globalThis.crypto?.randomUUID?.() ??
@@ -149,16 +147,38 @@ function surfaceIdsOf(processor: RagProcessor): string[] {
   return Array.from(processor.getSurfaces().keys());
 }
 
-export function useRagChat(): RagChat {
+export type UseRagChatOptions = {
+  initialModule?: string | null;
+};
+
+export function useRagChat(options?: UseRagChatOptions): RagChat {
+  const initialModule = options?.initialModule ?? null;
   const [turns, setTurns] = useState<Turn[]>([]);
   const turnsRef = useRef<Turn[]>([]);
-  const [filters, setFiltersState] = useState<Filters>(EMPTY_FILTERS);
-  const filtersRef = useRef<Filters>(EMPTY_FILTERS);
+  const [filters, setFiltersState] = useState<Filters>(() => ({
+    module: initialModule,
+    sourceKind: null,
+  }));
+  const filtersRef = useRef<Filters>({
+    module: initialModule,
+    sourceKind: null,
+  });
+  const prevInitialModuleRef = useRef<string | null>(initialModule);
   const [facets, setFacets] = useState<FacetsResponse | null>(null);
   const [facetsError, setFacetsError] = useState<string | null>(null);
   const [inspect, setInspect] = useState<RagChat["inspect"]>(null);
   const controllersRef = useRef(new Map<string, AbortController>());
   const sendRef = useRef<(question: string) => void>(() => undefined);
+
+  // Sync module filter when navigating between /learn/[moduleA] and /learn/[moduleB].
+  useEffect(() => {
+    if (prevInitialModuleRef.current !== initialModule) {
+      prevInitialModuleRef.current = initialModule;
+      const nextFilters: Filters = { ...filtersRef.current, module: initialModule };
+      filtersRef.current = nextFilters;
+      setFiltersState(nextFilters);
+    }
+  }, [initialModule]);
 
   // Writes go through commit so turnsRef is always the latest state. Async
   // stream callbacks read it, so they never see a stale list.

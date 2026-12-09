@@ -3,8 +3,8 @@
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "./theme";
 
-/** Light/dark switch. It flips the html.dark class and stores the choice (try/catch inside). */
-export function ThemeToggle() {
+/** Swiss 38×38 icon switch. Flips html.dark + data-theme and stores choice safely. */
+export function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useTheme();
   const dark = theme === "dark";
 
@@ -15,12 +15,12 @@ export function ThemeToggle() {
       aria-pressed={dark}
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => setTheme(dark ? "light" : "dark")}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-foreground transition-colors hover:border-accent hover:text-accent"
+      className={`inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[8px] bg-transparent text-[var(--ink-2)] transition-colors duration-[140ms] hover:bg-[var(--wash)] hover:text-[var(--ink)] ${className ?? ""}`}
     >
       {dark ? (
-        <Moon className="h-4 w-4" aria-hidden="true" />
+        <Sun className="h-[18px] w-[18px]" strokeWidth={1.65} aria-hidden="true" />
       ) : (
-        <Sun className="h-4 w-4" aria-hidden="true" />
+        <Moon className="h-[18px] w-[18px]" strokeWidth={1.65} aria-hidden="true" />
       )}
     </button>
   );

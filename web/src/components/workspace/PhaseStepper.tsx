@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { PHASES, type Phase } from "@/lib/a2ui/schemas";
 import { cn } from "./cn";
 
@@ -11,10 +12,8 @@ const STEP_LABELS: Record<Phase, string> = {
 };
 
 /**
- * Phase stepper driven by turn.phase. Steps before the current phase are complete, the
- * current one is marked with aria-current, and later steps are upcoming. A finished turn
- * (status "done") shows every step complete. Before the first phase event, the first step
- * is current.
+ * Swiss mono phase stepper driven by turn.phase. Preserves data-phase, data-state,
+ * aria-current="step", and aria-label="Answer progress".
  */
 export function PhaseStepper({
   phase,
@@ -29,8 +28,8 @@ export function PhaseStepper({
     currentIndex < PHASES.length ? STEP_LABELS[PHASES[currentIndex]] : "Complete";
 
   return (
-    <div className="flex flex-col gap-2">
-      <ol aria-label="Answer progress" className="flex flex-wrap items-center gap-x-2 gap-y-2">
+    <div className="flex flex-col gap-1.5">
+      <ol aria-label="Answer progress" className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         {PHASES.map((step, index) => {
           const state: StepState =
             index < currentIndex ? "complete" : index === currentIndex ? "current" : "upcoming";
@@ -40,31 +39,33 @@ export function PhaseStepper({
               data-phase={step}
               data-state={state}
               aria-current={state === "current" ? "step" : undefined}
-              className="flex min-w-0 items-center gap-2"
+              className="flex min-w-0 items-center gap-1.5"
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono text-[0.65rem] tabular-nums",
-                  state === "complete" && "border-accent bg-accent text-accent-foreground",
+                  "inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border font-mono text-[10px] tabular-nums",
+                  state === "complete" &&
+                    "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]",
                   state === "current" &&
-                    "border-brass bg-highlight text-foreground motion-safe:animate-pulse",
-                  state === "upcoming" && "border-border text-muted-foreground",
+                    "border-[var(--blue)] bg-[var(--blue-wash)] font-semibold text-[var(--blue)] motion-safe:animate-pulse",
+                  state === "upcoming" &&
+                    "border-[var(--rule)] bg-[var(--paper)] text-[var(--faint)]",
                 )}
               >
-                {index + 1}
+                {state === "complete" ? <Check className="h-2.5 w-2.5" strokeWidth={2.6} /> : index + 1}
               </span>
               <span
                 className={cn(
-                  "text-sm",
-                  state === "upcoming" ? "text-muted-foreground" : "text-foreground",
-                  state === "current" && "font-medium",
+                  "font-mono text-[11.5px]",
+                  state === "upcoming" ? "text-[var(--faint)]" : "text-[var(--ink-2)]",
+                  state === "current" && "font-medium text-[var(--ink)]",
                 )}
               >
                 {STEP_LABELS[step]}
               </span>
               {index < PHASES.length - 1 ? (
-                <span aria-hidden="true" className="mx-1 hidden h-px w-6 bg-border sm:block" />
+                <span aria-hidden="true" className="hidden h-px w-3 bg-[var(--rule)] @sm:block" />
               ) : null}
             </li>
           );

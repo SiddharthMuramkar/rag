@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRagChat } from "@/lib/a2ui/useRagChat";
 import type { RagChat } from "@/lib/a2ui/useRagChat";
+import { SOURCES_SURFACE_ID, WIDGETS_SURFACE_ID } from "@/lib/a2ui/schemas";
+import { resetSplitRatioMemoryCache } from "@/components/studio/ResizableSplitPane";
 import { RagWorkspace } from "./RagWorkspace";
 import { STARTER_PROMPTS } from "./prompts";
 import { makeChat, makeTurn, SOURCES } from "./test-fixtures";
@@ -20,15 +22,24 @@ vi.mock("@/lib/a2ui/catalog", async () => {
       React.createElement(
         "div",
         { "data-testid": `surface-${surfaceId}` },
-        surfaceId === "sources-surface"
+        surfaceId === SOURCES_SURFACE_ID
           ? React.createElement("span", { title: "Chunk id" }, "chunk-42")
-          : null,
+          : React.createElement("span", null, "Mock A2UI Widget"),
       ),
   };
 });
 
 const mockedUseRagChat = vi.mocked(useRagChat);
-const SOURCED_TURN = makeTurn({ id: "turn-src", sources: SOURCES });
+const SOURCED_TURN = makeTurn({
+  id: "turn-src",
+  sources: SOURCES,
+  surfaceIds: [SOURCES_SURFACE_ID],
+});
+const WIDGET_AND_SOURCE_TURN = makeTurn({
+  id: "turn-both",
+  sources: SOURCES,
+  surfaceIds: [WIDGETS_SURFACE_ID, SOURCES_SURFACE_ID],
+});
 
 function setChat(overrides: Partial<RagChat> = {}): RagChat {
   const chat = makeChat(overrides);
@@ -36,7 +47,7 @@ function setChat(overrides: Partial<RagChat> = {}): RagChat {
   return chat;
 }
 
-/** The drawer element. Checked by id and its hidden property, since it is hidden when closed. */
+/** The sources panel element (`id="evidence-drawer"`). Checked by id and hidden property. */
 function drawerEl(): HTMLElement {
   const element = document.getElementById("evidence-drawer");
   if (!element) throw new Error("evidence drawer is not rendered");
@@ -55,12 +66,15 @@ describe("RagWorkspace", () => {
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
     document.documentElement.classList.remove("dark");
+    window.localStorage.clear();
+    resetSplitRatioMemoryCache();
     vi.clearAllMocks();
   });
 
   it("starter gallery sends the clicked prompt", () => {
     const chat = setChat({ turns: [] });
     render(<RagWorkspace />);
+    expect(document.getElementById("main-content")).toHaveAttribute("tabindex", "-1");
     const starter = STARTER_PROMPTS.find((item) => item.id === "wacc-dcf");
     if (!starter) throw new Error("missing starter prompt");
     fireEvent.click(screen.getByText(starter.prompt).closest("button") as HTMLButtonElement);
@@ -142,10 +156,23 @@ describe("RagWorkspace", () => {
     expect(chat.reset).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the evidence drawer for a turn with sources and lets the user toggle it", () => {
+  it("renders widgets-surface in the right pane and lets the user toggle to Sources", () => {
+    setChat({ turns: [WIDGET_AND_SOURCE_TURN] });
+    render(<RagWorkspace />);
+
+    expect(screen.getByTestId(`surface-${WIDGETS_SURFACE_ID}`)).toBeInTheDocument();
+    expect(drawerEl().hidden).toBe(true);
+
+    const sourcesToggle = screen.getByRole("tab", { name: "Evidence drawer" });
+    fireEvent.click(sourcesToggle);
+    expect(sourcesToggle).toHaveAttribute("aria-expanded", "true");
+    expect(drawerEl().hidden).toBe(false);
+  });
+
+  it("opens the evidence drawer for a sources-only turn and lets the user toggle it", () => {
     setChat({ turns: [SOURCED_TURN] });
     render(<RagWorkspace />);
-    const toggle = screen.getByRole("button", { name: "Evidence drawer" });
+    const toggle = screen.getByRole("tab", { name: "Evidence drawer" });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(drawerEl().hidden).toBe(false);
 
@@ -154,14 +181,13 @@ describe("RagWorkspace", () => {
     expect(drawerEl().hidden).toBe(true);
   });
 
-  it("an inspect event opens a closed drawer and scrolls to the chunk", () => {
-    setChat({ turns: [SOURCED_TURN] });
+  it("an inspect event switches the right pane to Sources and scrolls to the chunk", () => {
+    setChat({ turns: [WIDGET_AND_SOURCE_TURN] });
     const { rerender } = render(<RagWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: "Evidence drawer" }));
     expect(drawerEl().hidden).toBe(true);
 
     setChat({
-      turns: [SOURCED_TURN],
+      turns: [WIDGET_AND_SOURCE_TURN],
       inspect: { chunkId: "chunk-42", nonce: 1 },
     });
     rerender(<RagWorkspace />);
@@ -203,5 +229,17 @@ describe("RagWorkspace", () => {
     expect(usage).toHaveTextContent("1,200 in");
     expect(usage).toHaveTextContent("180 out");
     expect(usage).toHaveTextContent("$0.0012");
+  });
+
+  it("updates split ratio when preset buttons are clicked and opens syllabus drawer", () => {
+    setChat({ turns: [], filters: { module: "valuation-online", sourceKind: null } });
+    render(<RagWorkspace initialModule="valuation-online" />);
+
+    const sep = screen.getByRole("separator", { name: /Resize tutor and widget panes/i });
+    fireEvent.click(screen.getByRole("button", { name: "60/40" }));
+    expect(sep).toHaveAttribute("aria-valuenow", "60");
+
+    fireEvent.click(screen.getByRole("button", { name: "Course syllabus" }));
+    expect(screen.getByRole("complementary", { name: "Course syllabus" })).toBeInTheDocument();
   });
 });

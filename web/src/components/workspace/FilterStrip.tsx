@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useState } from "react";
 import type { FacetsResponse, SourceKind } from "@/lib/a2ui/schemas";
 import type { RagChat } from "@/lib/a2ui/useRagChat";
@@ -22,7 +23,7 @@ const SOURCE_KIND_OPTIONS: ReadonlyArray<{ value: SourceKind | null; label: stri
 ];
 
 const PILL_BASE =
-  "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-left text-sm transition-colors";
+  "inline-flex h-7 max-w-full shrink-0 items-center gap-1.5 rounded-[7px] border px-2.5 text-left text-[12.5px] font-medium transition-colors duration-[140ms]";
 
 export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
   const [query, setQuery] = useState("");
@@ -39,27 +40,33 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
   return (
     <section
       aria-label="Filters"
-      className="border-b border-border bg-surface/60"
+      className="shrink-0 border-b border-[var(--rule)] bg-[var(--paper)]"
     >
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-3 lg:px-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="module-search" className="sr-only">
-            Search modules
-          </label>
-          <input
-            id="module-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search modules"
-            autoComplete="off"
-            className="h-8 w-full min-w-0 rounded-full border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground sm:w-60"
-          />
+      <div className="flex flex-col gap-2 px-3 py-2.5 lg:px-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative min-w-0 flex-1 sm:max-w-[230px]">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+              aria-hidden="true"
+            />
+            <label htmlFor="module-search" className="sr-only">
+              Search modules
+            </label>
+            <input
+              id="module-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search modules"
+              autoComplete="off"
+              className="h-8 w-full min-w-0 rounded-[7px] border border-[var(--line)] bg-[var(--paper)] pl-8 pr-2.5 text-[13px] text-[var(--ink)] placeholder:text-[var(--faint)] transition-colors focus:border-[var(--ink)]"
+            />
+          </div>
 
           <div
             role="group"
             aria-label="Source kind"
-            className="inline-flex shrink-0 rounded-full border border-border bg-background p-0.5"
+            className="inline-flex shrink-0 rounded-[7px] border border-[var(--line)] bg-[var(--wash)] p-0.5"
           >
             {SOURCE_KIND_OPTIONS.map((option) => {
               const pressed = filters.sourceKind === option.value;
@@ -70,10 +77,10 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
                   aria-pressed={pressed}
                   onClick={() => onChange({ sourceKind: option.value })}
                   className={cn(
-                    "h-7 rounded-full px-3 text-sm transition-colors",
+                    "h-[26px] rounded-[5px] px-2.5 text-[12.5px] font-medium transition-colors duration-[140ms]",
                     pressed
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "bg-[var(--fill)] text-[var(--on-fill)]"
+                      : "text-[var(--muted)] hover:text-[var(--ink)]",
                   )}
                 >
                   {option.label}
@@ -81,15 +88,29 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
               );
             })}
           </div>
+
+          {filters.module || filters.sourceKind ? (
+            <button
+              type="button"
+              onClick={() => onChange({ module: null, sourceKind: null })}
+              className="ml-auto font-mono text-[11.5px] text-[var(--blue)] hover:underline"
+            >
+              Clear filters
+            </button>
+          ) : null}
         </div>
 
         {facetsError ? (
-          <p role="alert" className="text-sm text-negative">
+          <p role="alert" className="text-[13px] text-[var(--danger)]">
             Could not load modules: {facetsError}
           </p>
         ) : null}
 
-        <div role="group" aria-label="Modules" className="flex flex-wrap gap-1.5">
+        <div
+          role="group"
+          aria-label="Modules"
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        >
           <button
             type="button"
             aria-pressed={filters.module === null}
@@ -97,15 +118,15 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
             className={cn(
               PILL_BASE,
               filters.module === null
-                ? "border-accent bg-accent text-accent-foreground"
-                : "border-border bg-surface text-foreground hover:border-accent",
+                ? "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]"
+                : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
             )}
           >
             All modules
           </button>
 
           {facets === null && facetsError === null ? (
-            <span className="inline-flex items-center text-sm text-muted-foreground">
+            <span className="inline-flex items-center font-mono text-[12px] text-[var(--muted)]">
               Loading modules…
             </span>
           ) : null}
@@ -122,16 +143,16 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
                 className={cn(
                   PILL_BASE,
                   selected
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-surface text-foreground hover:border-accent",
+                    ? "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]"
+                    : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
                 )}
               >
-                <span className="min-w-0 break-words">{module.label}</span>
+                <span className="min-w-0 whitespace-nowrap">{module.label}</span>
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "font-mono text-xs tabular-nums",
-                    selected ? "opacity-80" : "text-muted-foreground",
+                    "font-mono text-[11px] tabular-nums",
+                    selected ? "text-[var(--on-fill-muted)]" : "text-[var(--muted)]",
                   )}
                 >
                   {module.total_chunks}
@@ -141,7 +162,7 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
           })}
 
           {facets !== null && visible.length === 0 ? (
-            <span className="inline-flex items-center text-sm text-muted-foreground">
+            <span className="inline-flex items-center text-[13px] text-[var(--muted)]">
               No modules match “{query.trim()}”.
             </span>
           ) : null}

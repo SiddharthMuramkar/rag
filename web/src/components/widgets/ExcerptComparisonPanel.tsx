@@ -34,31 +34,39 @@ export function splitHighlight(text: string, terms: readonly string[]): Highligh
 
 export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) {
   return (
-    <WidgetCard name="ExcerptComparisonPanel" className="flex flex-col gap-3">
-      <h3 className="font-serif text-lg leading-snug text-foreground">{title || "Excerpts"}</h3>
+    <WidgetCard name="ExcerptComparisonPanel" className="flex flex-col gap-3.5">
+      <h3 className="font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
+        {title || "Excerpts"}
+      </h3>
 
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No excerpts to compare.</p>
+        <p className="text-[14px] text-[var(--muted)]">No excerpts to compare.</p>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
           {items.map((item, index) => (
             <li
               key={`${item.chunkId}-${index}`}
-              className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-background p-3"
+              className="flex min-w-0 flex-col gap-2.5 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)]/60 p-3.5"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <SourceKindBadge kind={item.sourceKind} />
-                <span className="min-w-0 break-words text-sm font-medium text-foreground">{item.label}</span>
+                <span className="min-w-0 break-words text-[13.5px] font-semibold text-[var(--ink)]">
+                  {item.label}
+                </span>
               </div>
               {item.metaSummary ? (
-                <p className="text-xs text-muted-foreground">{item.metaSummary}</p>
+                <p className="font-mono text-[11px] text-[var(--muted)]">{item.metaSummary}</p>
               ) : null}
-              <p className={cn("break-words whitespace-pre-line text-sm leading-relaxed text-foreground")}>
+              <p
+                className={cn(
+                  "break-words whitespace-pre-line text-[13.5px] leading-relaxed text-[var(--ink-2)]",
+                )}
+              >
                 {splitHighlight(item.excerpt, highlightTerms).map((part, partIndex) =>
                   part.highlighted ? (
                     <mark
                       key={partIndex}
-                      className="rounded-sm bg-highlight px-0.5 text-foreground"
+                      className="rounded-[3px] bg-[var(--blue-wash)] px-1 font-medium text-[var(--ink)] ring-1 ring-[var(--blue)]/25"
                     >
                       {part.text}
                     </mark>
@@ -67,9 +75,9 @@ export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) 
                   ),
                 )}
               </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2 text-[11.5px]">
                 {item.sourceUrl ? <SafeLink href={item.sourceUrl}>Open source</SafeLink> : <span />}
-                <span className="font-mono text-muted-foreground" title="Chunk id">
+                <span className="font-mono text-[var(--muted)]" title="Chunk id">
                   {item.chunkId}
                 </span>
               </div>

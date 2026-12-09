@@ -1,5 +1,5 @@
-import { RagWorkspace } from "@/components/workspace/RagWorkspace";
+import { LandingPage } from "@/components/landing/LandingPage";
 
 export default function Page() {
-  return <RagWorkspace />;
+  return <LandingPage />;
 }

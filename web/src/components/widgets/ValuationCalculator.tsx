@@ -110,8 +110,12 @@ export function ValuationCalculator({
   }));
 
   const ask = () => {
-    const liveInputs = Object.fromEntries(inputs.map((input) => [input.key, values[input.key] ?? input.value]));
-    const liveOutputs = Object.fromEntries(outputValues.map(({ output, value }) => [output.key, value]));
+    const liveInputs = Object.fromEntries(
+      inputs.map((input) => [input.key, values[input.key] ?? input.value]),
+    );
+    const liveOutputs = Object.fromEntries(
+      outputValues.map(({ output, value }) => [output.key, value]),
+    );
     onAction?.("ask_scenario_followup", {
       preset,
       title,
@@ -122,19 +126,23 @@ export function ValuationCalculator({
 
   return (
     <WidgetCard name="ValuationCalculator" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <Chip tone="accent" className="font-medium uppercase tracking-wide">
+          <Chip tone="accent" className="font-medium uppercase tracking-[0.08em]">
             {preset.replace(/_/g, " ")}
           </Chip>
         </div>
-        <h3 className="break-words font-serif text-xl leading-snug text-foreground">{title}</h3>
-        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+        <h3 className="break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]">
+          {title}
+        </h3>
+        {subtitle ? <p className="text-[14px] text-[var(--muted)]">{subtitle}</p> : null}
       </div>
 
-      <KatexFormula latex={formulaLatex} displayMode />
+      <div className="rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2">
+        <KatexFormula latex={formulaLatex} displayMode />
+      </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         {inputs.map((input) => {
           const value = values[input.key] ?? input.value;
           const rangeId = `${idBase}-${input.key}-range`;
@@ -142,15 +150,18 @@ export function ValuationCalculator({
           return (
             <div
               key={input.key}
-              className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-background p-3"
+              className="flex min-w-0 flex-col gap-2 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)]/60 p-3"
             >
               <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor={rangeId} className="text-sm font-medium text-foreground">
+                <label
+                  htmlFor={rangeId}
+                  className="text-[13.5px] font-medium text-[var(--ink)]"
+                >
                   {input.label}
                 </label>
-                <span className="text-xs text-muted-foreground">{input.unit}</span>
+                <span className="font-mono text-[11px] text-[var(--muted)]">{input.unit}</span>
               </div>
-              <p id={descriptionId} className="text-xs leading-relaxed text-muted-foreground">
+              <p id={descriptionId} className="text-[12px] leading-relaxed text-[var(--muted)]">
                 {input.description}
               </p>
               <div className="flex items-center gap-3">
@@ -167,7 +178,7 @@ export function ValuationCalculator({
                     const next = Number(raw);
                     if (raw !== "" && Number.isFinite(next)) setValue(input.key, next);
                   }}
-                  className="h-2 min-w-0 flex-1 accent-accent"
+                  className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--ink)]"
                 />
                 <input
                   type="number"
@@ -178,7 +189,7 @@ export function ValuationCalculator({
                   value={drafts[input.key] ?? String(value)}
                   onChange={(event) => typeValue(input.key, event.target.value)}
                   onBlur={() => finishTyping(input.key)}
-                  className="w-24 rounded-md border border-border bg-surface px-2 py-1 text-right font-mono text-sm tabular-nums text-foreground"
+                  className="w-24 rounded-[6px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-right font-mono text-[13px] tabular-nums text-[var(--ink)] focus:border-[var(--ink)]"
                 />
               </div>
             </div>
@@ -186,23 +197,31 @@ export function ValuationCalculator({
         })}
       </div>
 
-      <div aria-live="polite" className="grid gap-3 sm:grid-cols-2">
+      <div aria-live="polite" className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         {outputValues.map(({ output, value }) => (
           <div
             key={output.key}
             data-testid={`output-${output.key}`}
             className={cn(
-              "flex min-w-0 flex-col gap-1 rounded-md border p-3",
-              output.highlight ? "border-accent bg-highlight/30" : "border-border bg-background",
+              "flex min-w-0 flex-col gap-1 rounded-[8px] border p-3.5",
+              output.highlight
+                ? "border-[var(--blue)]/45 bg-[var(--blue-wash)]"
+                : "border-[var(--rule)] bg-[var(--wash)]",
             )}
           >
             <span className={sectionLabelClass()}>{output.label}</span>
             {value === null ? (
-              <p className="text-sm text-negative">not defined for these inputs</p>
+              <p className="text-[13.5px] font-medium text-[var(--danger)]">
+                not defined for these inputs
+              </p>
             ) : (
-              <p className="font-mono text-2xl tabular-nums text-foreground">
+              <p className="font-mono text-[26px] font-semibold leading-tight tabular-nums text-[var(--ink)]">
                 {formatNumber(value)}
-                {output.unit ? <span className="ml-1 text-sm text-muted-foreground">{output.unit}</span> : null}
+                {output.unit ? (
+                  <span className="ml-1 text-[13px] font-normal text-[var(--muted)]">
+                    {output.unit}
+                  </span>
+                ) : null}
               </p>
             )}
           </div>
@@ -221,9 +240,9 @@ export function ValuationCalculator({
       </div>
 
       {assumptionsNote ? (
-        <div className="flex flex-col gap-1 border-t border-border pt-3">
+        <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">
           <span className={sectionLabelClass()}>Assumptions</span>
-          <p className="text-sm leading-relaxed text-muted-foreground">{assumptionsNote}</p>
+          <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{assumptionsNote}</p>
         </div>
       ) : null}
 

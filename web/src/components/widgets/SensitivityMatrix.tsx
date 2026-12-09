@@ -10,8 +10,7 @@ import {
 
 type Props = SensitivityMatrixProps & { onAction?: WidgetActionHandler };
 
-// Five intensity steps. Literal class names so Tailwind generates them. Dark text on the light
-// steps, accent-foreground on the strongest step, so every cell stays readable in both themes.
+// Five Swiss blue intensity steps. Literal class names so Tailwind generates them.
 const INTENSITY_CLASSES = [
   "bg-accent/5 text-foreground",
   "bg-accent/15 text-foreground",
@@ -66,15 +65,17 @@ export function SensitivityMatrix({
   return (
     <WidgetCard name="SensitivityMatrix" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="break-words font-serif text-xl leading-snug text-foreground">{title}</h3>
-        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+        <h3 className="break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]">
+          {title}
+        </h3>
+        {subtitle ? <p className="text-[14px] text-[var(--muted)]">{subtitle}</p> : null}
       </div>
 
       {rowValues.length === 0 || colValues.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No grid values to show.</p>
+        <p className="text-[14px] text-[var(--muted)]">No grid values to show.</p>
       ) : (
-        <div className="max-w-full overflow-x-auto rounded-md border border-border">
-          <table className="w-full min-w-max border-collapse text-sm">
+        <div className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]">
+          <table className="w-full min-w-max border-collapse text-[13.5px]">
             <caption className="sr-only">
               {`${metricLabel} by ${rowAxisLabel} and ${colAxisLabel}`}
             </caption>
@@ -82,7 +83,7 @@ export function SensitivityMatrix({
               <tr>
                 <th
                   scope="col"
-                  className="border-b border-r border-border bg-surface-muted px-3 py-2 text-left text-xs font-medium text-muted-foreground"
+                  className="border-b border-r border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-left font-mono text-[11px] font-medium text-[var(--muted)]"
                 >
                   {withUnit(rowAxisLabel, rowUnit)} ↓ · {withUnit(colAxisLabel, colUnit)} →
                 </th>
@@ -90,10 +91,10 @@ export function SensitivityMatrix({
                   <th
                     key={`col-${colIndex}`}
                     scope="col"
-                    className="border-b border-border bg-surface-muted px-3 py-2 text-center font-mono text-xs tabular-nums text-foreground"
+                    className="border-b border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-center font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink)]"
                   >
                     {formatNumber(value)}
-                    {colUnit ? <span className="ml-0.5 text-muted-foreground">{colUnit}</span> : null}
+                    {colUnit ? <span className="ml-0.5 text-[var(--muted)]">{colUnit}</span> : null}
                   </th>
                 ))}
               </tr>
@@ -103,17 +104,17 @@ export function SensitivityMatrix({
                 <tr key={`row-${rowIndex}`}>
                   <th
                     scope="row"
-                    className="border-r border-border bg-surface-muted px-3 py-2 text-right font-mono text-xs tabular-nums text-foreground"
+                    className="border-r border-t border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-right font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink)]"
                   >
                     {formatNumber(rowValue)}
-                    {rowUnit ? <span className="ml-0.5 text-muted-foreground">{rowUnit}</span> : null}
+                    {rowUnit ? <span className="ml-0.5 text-[var(--muted)]">{rowUnit}</span> : null}
                   </th>
                   {colValues.map((_, colIndex) => {
                     const value = grid[rowIndex]?.[colIndex] ?? null;
                     const isBase = rowIndex === baseRowIdx && colIndex === baseColIdx;
                     const tone =
                       value === null
-                        ? "text-muted-foreground"
+                        ? "text-[var(--muted)]"
                         : INTENSITY_CLASSES[intensityIndex(value, min, max)];
                     return (
                       <td
@@ -121,9 +122,9 @@ export function SensitivityMatrix({
                         data-base={isBase ? "true" : undefined}
                         title={isBase ? "Base case" : undefined}
                         className={cn(
-                          "border-t border-border px-3 py-2 text-center font-mono tabular-nums",
+                          "border-t border-[var(--rule)] px-3 py-2 text-center font-mono text-[13px] tabular-nums",
                           tone,
-                          isBase && "font-semibold ring-2 ring-inset ring-brass",
+                          isBase && "font-semibold ring-2 ring-inset ring-[var(--ink)]",
                         )}
                       >
                         {value === null ? "—" : formatNumber(value)}
@@ -137,16 +138,18 @@ export function SensitivityMatrix({
         </div>
       )}
 
-      <div className="flex flex-col gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-1.5 text-[12px] text-[var(--muted)]">
         <p>
           <span className={sectionLabelClass()}>Metric</span>{" "}
-          <span className="text-foreground">{withUnit(metricLabel, metricUnit)}</span>
+          <span className="font-medium text-[var(--ink)]">
+            {withUnit(metricLabel, metricUnit)}
+          </span>
         </p>
         <p>
           Rows: {withUnit(rowAxisLabel, rowUnit)} · Columns: {withUnit(colAxisLabel, colUnit)}
         </p>
         {numeric.length > 0 ? (
-          <p className="font-mono tabular-nums">
+          <p className="font-mono text-[11.5px] tabular-nums">
             Range {formatNumber(min)} to {formatNumber(max)} · outlined cell is the base case
           </p>
         ) : null}

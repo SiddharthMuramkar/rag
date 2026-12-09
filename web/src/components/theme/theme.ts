@@ -22,7 +22,13 @@ function writeStoredTheme(theme: Theme): void {
 
 export function applyTheme(theme: Theme): void {
   if (typeof document !== "undefined") {
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    const isDark = theme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    if (isDark) {
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
   }
   writeStoredTheme(theme);
   for (const listener of Array.from(listeners)) listener();
