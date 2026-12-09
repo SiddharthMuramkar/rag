@@ -11,6 +11,12 @@ __pycache__/
 # editor
 .vscode/
 
+# web app (Next.js + pnpm)
+web/node_modules/
+web/.next/
+web/out/
+web/.env*.local
+
 # local image-description cache (per machine; never committed)
 .ragbot-cache/
 

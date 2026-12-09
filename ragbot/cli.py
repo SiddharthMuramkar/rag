@@ -1,4 +1,4 @@
-"""Command-line entry point: `ragbot ingest [...]`, `ragbot ask "<question>"`, `ragbot chat`, and `ragbot eval [...]`."""
+"""Command-line entry point: `ragbot ingest [...]`, `ragbot ask "<question>"`, `ragbot chat`, `ragbot eval [...]`, and `ragbot serve [...]`."""
 
 from __future__ import annotations
 
@@ -30,6 +30,12 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Proceed even when the estimated tokens exceed the monthly embed budget.",
     )
+    ingest_cmd.add_argument(
+        "--skip-images",
+        action="store_true",
+        help="Make no vision calls. Index slide images already in the description cache; "
+        "uncached images are left out of this run and keep their stored state.",
+    )
 
     ask_cmd = commands.add_parser("ask", help="Ask one question. Prints the answer text only.")
     ask_cmd.add_argument("question", help="The question to answer from the indexed course corpus.")
@@ -55,6 +61,13 @@ def main(argv: list[str] | None = None) -> None:
     eval_cmd.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH, help="Golden question set (JSON).")
     eval_cmd.add_argument("--out", type=Path, default=DEFAULT_SUMMARY_PATH, help="Where to write the summary (JSON).")
 
+    serve_cmd = commands.add_parser(
+        "serve", help="Run the HTTP bridge the web app calls: SSE chat, corpus facets, slide images, actions."
+    )
+    serve_cmd.add_argument("--host", default="127.0.0.1", help="Address to bind. Default 127.0.0.1.")
+    serve_cmd.add_argument("--port", type=int, default=8000, help="Port to bind. Default 8000.")
+    serve_cmd.add_argument("--reload", action="store_true", help="Restart the server when source files change.")
+
     args = parser.parse_args(argv)
     load_env_file()
     settings = Settings.from_env(os.environ)
@@ -67,6 +80,8 @@ def main(argv: list[str] | None = None) -> None:
         _run_chat(settings)
     elif args.command == "eval":
         _run_eval(args, settings)
+    elif args.command == "serve":
+        _run_serve(args, settings)
 
 
 def _run_eval(args: argparse.Namespace, settings: Settings) -> None:
@@ -123,11 +138,25 @@ def _run_chat(settings: Settings) -> None:
         raise SystemExit(str(exc)) from exc
 
 
+def _run_serve(args: argparse.Namespace, settings: Settings) -> None:
+    # Imported here so the other commands do not load the web stack.
+    import uvicorn
+
+    if args.reload:
+        # The reloader's child process builds the app itself, from the factory string.
+        uvicorn.run("ragbot.server:app_from_env", factory=True, host=args.host, port=args.port, reload=True)
+    else:
+        from ragbot.server import create_app
+
+        uvicorn.run(create_app(settings), host=args.host, port=args.port)
+
+
 def _run_ingest(args: argparse.Namespace, settings: Settings) -> None:
     options = IngestOptions(
         settings=settings,
         dry_run=args.dry_run,
         confirm_quota=args.confirm_quota,
+        skip_images=args.skip_images,
         image_cache_path=IMAGE_CACHE_PATH,
     )
     try:
@@ -167,7 +196,10 @@ def format_report(report: IngestReport) -> str:
             "A real run estimates only added and updated chunks."
         )
     if report.images:
-        if report.dry_run:
+        skipped = f", skipped {report.images_skipped}" if report.images_skipped else ""
+        if report.dry_run and report.images_skipped:  # skip mode: no vision estimate for skipped images
+            lines.append(f"images: {report.images} (from cache {report.images_from_cache}{skipped})")
+        elif report.dry_run:
             lines.append(
                 f"images: {report.images} (from cache {report.images_from_cache}, "
                 f"to describe {report.images_to_describe})"
@@ -176,7 +208,7 @@ def format_report(report: IngestReport) -> str:
             lines.append(
                 f"images: {report.images} (from cache {report.images_from_cache}, "
                 f"described {report.images_described}, "
-                f"description failed {len(report.description_failed_ids)})"
+                f"description failed {len(report.description_failed_ids)}{skipped})"
             )
     if report.over_budget:
         lines.append("over budget: a real run needs --confirm-quota (the owner decides)")

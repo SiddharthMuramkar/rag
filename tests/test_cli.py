@@ -194,6 +194,44 @@ def test_dry_run_prints_slide_image_counts_without_any_vision_call(
     assert "dry run" in out
     assert "images: 2 (from cache 0, to describe 2)" in out
 
+
+def test_dry_run_with_skip_images_prints_skipped_images_and_no_vision_estimate(
+    make_corpus, cli_images, monkeypatch, capsys
+):
+    def boom(api_key, model):
+        raise AssertionError("a dry run must not build the vision client")
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0003-01.png": b"x", "session2Atest.pdf-0004-01.png": b"y"})
+
+    main(["ingest", "--corpus-root", str(root), "--dry-run", "--skip-images"])
+
+    out = capsys.readouterr().out
+    assert "dry run" in out
+    assert "images: 2 (from cache 0, skipped 2)" in out
+    assert "to describe" not in out
+
+
+def test_skip_images_run_prints_skipped_count_and_makes_no_vision_call(
+    make_corpus, cli_images, fake_pinecone, monkeypatch, capsys
+):
+    clients = fake_pinecone(index_exists=True)
+
+    def boom(api_key, model):
+        raise AssertionError("skip mode must not build the vision client")
+
+    monkeypatch.setattr("ragbot.ingest.make_describer", boom)
+    root = make_corpus(slides=[slide_record(1)])
+    add_images(root, {"session2Atest.pdf-0003-01.png": b"x"})
+
+    main(["ingest", "--corpus-root", str(root), "--skip-images"])
+
+    out = capsys.readouterr().out
+    assert "images: 1 (from cache 0, described 0, description failed 0, skipped 1)" in out
+    assert clients[0].stored_ids() == {slide_record(1)["id"]}, "the uncached image is not written"
+
+
 def test_ask_prints_only_the_answer_text(cli_env, capsys):
     from ragbot.answer import Answer
 

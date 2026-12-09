@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "web",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "backend",
+          "format": "url",
+          "env": "RAGBOT_API_URL"
+        }
+      ]
+    },
+    "backend": {
+      "root": ".",
+      "entrypoint": "app:app",
+      "functions": {
+        "app.py": {
+          "excludeFiles": "{web/**,assets/**,tests/**,docs/**,eval/**,transcripts/**,prepared/text/**,.ragbot-cache/**,.venv/**,node_modules/**,.git/**,.env,.env.*}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

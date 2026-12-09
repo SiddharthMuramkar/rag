@@ -1,0 +1,31 @@
+# Vercel uploads everything not listed here. .gitignore is not read.
+# Project-wide: this file also applies to the web service, so do not
+# exclude web/ itself. The backend's bundle drops web/ via vercel.json.
+
+# Secrets: never upload env files.
+.env
+.env.*
+web/.env*
+
+# Installed or generated output. Vercel builds these itself.
+node_modules/
+web/.next/
+web/out/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Source audio/slide assets (about 1.6 GB). Not read by the upload.
+/assets/
+
+# Not runtime inputs.
+/tests/
+/docs/
+/eval/
+/transcripts/
+/prepared/text/
+/.ragbot-cache/
+/.git/
+/.claude/
+/.vscode/

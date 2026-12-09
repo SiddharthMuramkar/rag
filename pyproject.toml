@@ -12,13 +12,20 @@ dependencies = [
     "openai",
     "logfire",
     "python-dotenv",
+    "fastapi>=0.166.0",
+    "uvicorn[standard]>=0.56.0",
+    "pydantic>=2",
+    "a2ui-agent-sdk>=0.13.0",
 ]
 
 [project.scripts]
 ragbot = "ragbot.cli:main"
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "httpx>=0.29.0",
+    "pytest",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["ragbot"]

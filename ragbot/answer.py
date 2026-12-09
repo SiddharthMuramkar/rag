@@ -1,6 +1,8 @@
 """Answer one question from indexed Chunks, text only.
 
-Seam: ``ask(question, session_filters=None) -> Answer``.
+Seam: ``ask(question, session_filters=None) -> Answer``. ``ask_with_metadata`` is the same
+pipeline returning an ``AnswerTrace`` (used excerpts, token usage, the search query, and the
+reranking phase that ``ask`` hides).
 
 Pipeline:
   1. Hybrid retrieval: a dense search and a sparse search over the Namespace with the
@@ -51,7 +53,27 @@ from ragbot.observability import estimate_cost_usd
 
 PROMPT_VERSION = "v2"
 RRF_K = 60
-RETRIEVAL_FIELDS = ["text", "source_kind", "module", "source", "image_path"]
+# Metadata keys fetched with each match, one per RetrievedChunk field below. Stored by ingest for
+# slides, transcripts and images; a key a Chunk lacks comes back as its field's default.
+RICH_RETRIEVAL_FIELDS = [
+    "source",
+    "doc_type",
+    "session",
+    "file",
+    "source_url",
+    "page_start",
+    "page_end",
+    "heading",
+    "title",
+    "video_id",
+    "channel",
+    "duration",
+    "chunk_no",
+    "chunk_count",
+    "courses",
+    "page",
+]
+RETRIEVAL_FIELDS = ["text", "source_kind", "module", "image_path", *RICH_RETRIEVAL_FIELDS]
 # Reasoning and answer share max_tokens. This is the documented default when thinking is on.
 MAX_OUTPUT_TOKENS = 65_536
 REFUSAL = "The course material does not contain the answer to this question."
@@ -134,6 +156,45 @@ class RetrievedChunk:
     source_kind: SourceKind
     module: str
     image_path: str = ""  # set on image Chunks only: the slide image's served path
+    source: str = ""  # the Source ID (GLOSSARY): the slide document or transcript video the Chunk is from
+    doc_type: str = ""
+    session: str = ""
+    file: str = ""
+    source_url: str = ""
+    page_start: int | None = None
+    page_end: int | None = None
+    heading: str = ""
+    title: str = ""
+    video_id: str = ""
+    channel: str = ""
+    duration: str = ""
+    chunk_no: int | None = None
+    chunk_count: int | None = None
+    courses: str = ""  # comma-joined as stored; the composer splits it
+    page: int | None = None
+
+
+@dataclass(frozen=True)
+class Usage:
+    """Token counts and estimated cost of one generation call. Zero (and ``cost_usd`` None) when the
+    response carried no usage. The cost is None when the model's rates are not in the table."""
+
+    input_tokens: int = 0
+    cached_input_tokens: int = 0
+    output_tokens: int = 0
+    reasoning_tokens: int = 0
+    cost_usd: float | None = None
+
+
+@dataclass(frozen=True)
+class AnswerTrace:
+    """``ask`` plus what it took: the excerpts the model declared used (1-based, in excerpt order),
+    the generation Usage, and the text that was searched for. ``used_indices`` is empty for a refusal."""
+
+    answer: Answer
+    used_indices: tuple[int, ...]
+    usage: Usage
+    search_query: str
 
 
 def ask(
@@ -146,7 +207,32 @@ def ask(
 ) -> Answer:
     """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
 
-    ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress.
+    ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress. The
+    reranking phase is not reported here; ``ask_with_metadata`` reports it.
+    """
+    on_phase = on_phase or _no_phase
+
+    def without_reranking(phase: str) -> None:
+        if phase != "reranking":
+            on_phase(phase)
+
+    return ask_with_metadata(
+        question, session_filters, settings=settings, history=history, on_phase=without_reranking
+    ).answer
+
+
+def ask_with_metadata(
+    question: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    *,
+    settings: Settings | None = None,
+    history: Sequence[Turn] = (),
+    on_phase: Callable[[str], None] | None = None,
+) -> AnswerTrace:
+    """Answer ``question`` like ``ask`` and return the AnswerTrace. Raises AskError or MissingKeyError.
+
+    ``on_phase`` is told "retrieving", then "reranking" just before the reranker runs, then
+    "generating". A refusal from an empty candidate list stops after "retrieving".
     """
     if settings is None:
         settings = Settings.from_env(os.environ)
@@ -181,8 +267,14 @@ def ask(
                 )
 
         if not candidates:
-            return Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model)
+            return AnswerTrace(
+                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model),
+                used_indices=(),
+                usage=Usage(),
+                search_query=search_query,
+            )
 
+        on_phase("reranking")
         with logfire.span(
             "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
         ) as rerank_span:
@@ -191,15 +283,17 @@ def ask(
 
         llm = lithosai_client(settings.lithosai_api_key)
         on_phase("generating")
-        text, used = generate(llm, settings, question, chunks, history)
-        images = [] if text == REFUSAL else supporting_images(chunks, used)
-        return Answer(
+        text, used, usage = generate_with_usage(llm, settings, question, chunks, history)
+        # A refusal declares no excerpts: no images and no used indices, whatever the model listed.
+        declared = () if text == REFUSAL else used
+        answer = Answer(
             text=text,
-            images=images,
+            images=supporting_images(chunks, declared),
             prompt_version=PROMPT_VERSION,
             model=settings.answer_model,
             chunks=chunks,
         )
+        return AnswerTrace(answer=answer, used_indices=declared, usage=usage, search_query=search_query)
 
 
 def _namespace_has_chunks(index: Any, namespace: str) -> bool:
@@ -316,6 +410,18 @@ def generate(
     history: Sequence[Turn] = (),
 ) -> tuple[str, tuple[int, ...]]:
     """Return the answer text and the 1-based numbers of the excerpts the model declared used."""
+    text, used, _ = generate_with_usage(llm, settings, question, chunks, history)
+    return text, used
+
+
+def generate_with_usage(
+    llm: Any,
+    settings: Settings,
+    question: str,
+    chunks: list[RetrievedChunk],
+    history: Sequence[Turn] = (),
+) -> tuple[str, tuple[int, ...], Usage]:
+    """``generate`` plus the Usage of that one model call. Usage is zero when the response had none."""
     with logfire.span(
         "generation",
         model=settings.answer_model,
@@ -334,7 +440,10 @@ def generate(
             raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
         except openai.APIStatusError as err:
             raise _lithosai_error(err, settings) from err
-        _record_usage(span, response.usage, settings.answer_model)
+        measured = _measure_usage(response.usage, settings.answer_model)
+        if measured is not None:
+            _record_usage(span, measured)
+        usage = Usage() if measured is None else measured
 
         choice = response.choices[0]
         if choice.finish_reason == "length":
@@ -346,7 +455,7 @@ def generate(
         text, used = split_declared_excerpts(choice.message.content or "", len(chunks))
         if not text:
             raise AskError("The answer model returned no answer text. Ask the question again.")
-        return text, used
+        return text, used, usage
 
 
 def split_declared_excerpts(content: str, excerpt_count: int) -> tuple[str, tuple[int, ...]]:
@@ -373,26 +482,40 @@ def supporting_images(chunks: Sequence[RetrievedChunk], used: Sequence[int]) -> 
     ]
 
 
-def _record_usage(span: Any, usage: Any, model: str) -> None:
-    """Token counts from the response, and an estimated cost when the model's rates are known."""
-    if usage is None:
-        return
-    reasoning = usage.completion_tokens_details.reasoning_tokens if usage.completion_tokens_details else 0
-    cached = usage.prompt_tokens_details.cached_tokens if usage.prompt_tokens_details else 0
-    attributes: dict[str, Any] = {
-        "input_tokens": usage.prompt_tokens,
-        "output_tokens": usage.completion_tokens,
-        "reasoning_tokens": reasoning or 0,
-        "cached_input_tokens": cached or 0,
-    }
-    cost = estimate_cost_usd(
-        model,
-        input_tokens=usage.prompt_tokens,
-        cached_input_tokens=cached or 0,
-        output_tokens=usage.completion_tokens,
+def _measure_usage(response_usage: Any, model: str) -> Usage | None:
+    """The Usage of one response: token counts, and an estimated cost when the model's rates are known.
+    None when the response carried no usage. This is the only place the numbers are read."""
+    if response_usage is None:
+        return None
+    details = response_usage.completion_tokens_details
+    prompt_details = response_usage.prompt_tokens_details
+    input_tokens = response_usage.prompt_tokens
+    cached_input_tokens = (prompt_details.cached_tokens if prompt_details else 0) or 0
+    output_tokens = response_usage.completion_tokens
+    return Usage(
+        input_tokens=input_tokens,
+        cached_input_tokens=cached_input_tokens,
+        output_tokens=output_tokens,
+        reasoning_tokens=((details.reasoning_tokens if details else 0) or 0),
+        cost_usd=estimate_cost_usd(
+            model,
+            input_tokens=input_tokens,
+            cached_input_tokens=cached_input_tokens,
+            output_tokens=output_tokens,
+        ),
     )
-    if cost is not None:
-        attributes["cost_usd"] = cost
+
+
+def _record_usage(span: Any, usage: Usage) -> None:
+    """Put a Usage on the generation span. The span and the returned Usage are the same object's fields."""
+    attributes: dict[str, Any] = {
+        "input_tokens": usage.input_tokens,
+        "output_tokens": usage.output_tokens,
+        "reasoning_tokens": usage.reasoning_tokens,
+        "cached_input_tokens": usage.cached_input_tokens,
+    }
+    if usage.cost_usd is not None:
+        attributes["cost_usd"] = usage.cost_usd
     span.set_attributes(attributes)
 
 
@@ -421,7 +544,35 @@ def _retrieved_chunk(match: Any) -> RetrievedChunk:
         source_kind=cast(SourceKind, match.get("source_kind") or ""),
         module=match.get("module") or "",
         image_path=match.get("image_path") or "",
+        source=_str_field(match, "source"),
+        doc_type=_str_field(match, "doc_type"),
+        session=_str_field(match, "session"),
+        file=_str_field(match, "file"),
+        source_url=_str_field(match, "source_url"),
+        page_start=_int_field(match, "page_start"),
+        page_end=_int_field(match, "page_end"),
+        heading=_str_field(match, "heading"),
+        title=_str_field(match, "title"),
+        video_id=_str_field(match, "video_id"),
+        channel=_str_field(match, "channel"),
+        duration=_str_field(match, "duration"),
+        chunk_no=_int_field(match, "chunk_no"),
+        chunk_count=_int_field(match, "chunk_count"),
+        courses=_str_field(match, "courses"),
+        page=_int_field(match, "page"),
     )
+
+
+def _str_field(match: Any, key: str) -> str:
+    """A metadata string, or "" when it is missing or not a string."""
+    value = match.get(key)
+    return value if isinstance(value, str) else ""
+
+
+def _int_field(match: Any, key: str) -> int | None:
+    """A metadata integer, or None when it is missing or not an integer (a bool is not one)."""
+    value = match.get(key)
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 @contextmanager
@@ -506,6 +657,7 @@ def _error_body(err: openai.APIStatusError) -> dict[str, Any]:
 
 __all__ = [
     "Answer",
+    "AnswerTrace",
     "AskError",
     "ImageRef",
     "IndexNotReadyError",
@@ -513,6 +665,8 @@ __all__ = [
     "ProviderUnavailableError",
     "REFUSAL",
     "Turn",
+    "Usage",
     "ask",
+    "ask_with_metadata",
     "rrf_fuse",
 ]

@@ -1,0 +1,207 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET, POST } from "@/app/api/rag/[...path]/route";
+
+const BACKEND = "http://backend.test:9000";
+
+function context(path: string[]) {
+  return { params: Promise.resolve({ path }) };
+}
+
+function mockFetch(
+  respond: (url: string, init: RequestInit) => Response | Promise<Response>,
+) {
+  const fetchMock = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) =>
+      respond(String(input), init ?? {}),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+beforeEach(() => {
+  vi.stubEnv("RAGBOT_API_URL", `${BACKEND}/`);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("BFF route", () => {
+  it("forwards GET to the backend with the joined path and search string", async () => {
+    const fetchMock = mockFetch(
+      () =>
+        new Response(JSON.stringify({ modules: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/api/corpus/facets?x=1&y=two", {
+        headers: {
+          cookie: "session=secret",
+          authorization: "Bearer token",
+          accept: "application/json",
+          "x-other": "dropped",
+        },
+      }),
+      context(["api", "corpus", "facets"]),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${BACKEND}/api/corpus/facets?x=1&y=two`);
+    expect(init.method).toBe("GET");
+    const sent = new Headers(init.headers);
+    expect(sent.get("accept")).toBe("application/json");
+    expect(sent.get("cookie")).toBeNull();
+    expect(sent.get("authorization")).toBeNull();
+    expect(sent.get("x-other")).toBeNull();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json");
+    await expect(response.json()).resolves.toEqual({ modules: [] });
+  });
+
+  it("relays a text/event-stream body with the streaming headers", async () => {
+    const encoder = new TextEncoder();
+    const upstreamBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode("event: phase\ndata: {}\n\n"));
+        controller.close();
+      },
+    });
+    mockFetch(
+      () =>
+        new Response(upstreamBody, {
+          status: 200,
+          headers: { "content-type": "text/event-stream; charset=utf-8" },
+        }),
+    );
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/rag/api/chat/stream", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "text/event-stream" },
+        body: JSON.stringify({ question: "What is WACC?", history: [] }),
+      }),
+      context(["api", "chat", "stream"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/event-stream");
+    expect(response.headers.get("cache-control")).toBe("no-cache, no-transform");
+    expect(response.headers.get("connection")).toBe("keep-alive");
+    expect(response.headers.get("x-accel-buffering")).toBe("no");
+    expect(await response.text()).toBe("event: phase\ndata: {}\n\n");
+  });
+
+  it("forwards the POST body as text and the content-type", async () => {
+    const fetchMock = mockFetch(
+      () =>
+        new Response('{"messages":[]}', {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    const payload = JSON.stringify({ version: "1.0", action: { name: "inspect_chunk" } });
+
+    await POST(
+      new Request("http://localhost:3000/api/rag/api/a2ui/action", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: payload,
+      }),
+      context(["api", "a2ui", "action"]),
+    );
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${BACKEND}/api/a2ui/action`);
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(payload);
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json");
+  });
+
+  it("relays image/png bytes with a one-day cache", async () => {
+    const bytes = new Uint8Array([137, 80, 78, 71]);
+    mockFetch(
+      () =>
+        new Response(bytes, {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/api/assets/03-X/a.png"),
+      context(["api", "assets", "03-X", "a.png"]),
+    );
+
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("passes upstream status and content-type through for other responses", async () => {
+    mockFetch(
+      () =>
+        new Response(JSON.stringify({ detail: "missing" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/api/assets/nope.png"),
+      context(["api", "assets", "nope.png"]),
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toBe("application/json");
+    await expect(response.json()).resolves.toEqual({ detail: "missing" });
+  });
+
+  it("returns 502 JSON with a start hint when the backend is unreachable", async () => {
+    mockFetch(() => {
+      throw new TypeError("fetch failed");
+    });
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/api/health"),
+      context(["api", "health"]),
+    );
+
+    expect(response.status).toBe(502);
+    expect(response.headers.get("content-type")).toBe("application/json");
+    expect(await response.json()).toEqual({
+      message:
+        "The RAG backend is not reachable. Start it with: uv run ragbot serve",
+    });
+  });
+
+  it("rejects dot segments instead of forwarding them", async () => {
+    const fetchMock = mockFetch(() => new Response("unused"));
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/x"),
+      context(["..", "health"]),
+    );
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the default backend URL when RAGBOT_API_URL is unset", async () => {
+    vi.stubEnv("RAGBOT_API_URL", "");
+    const fetchMock = mockFetch(() => new Response("ok", { status: 200 }));
+
+    await GET(
+      new Request("http://localhost:3000/api/rag/api/health"),
+      context(["api", "health"]),
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/api/health");
+  });
+});
