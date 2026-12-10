@@ -1,0 +1,456 @@
+"""The tutor's three Pydantic AI capabilities (SPEC 3.1), attached to ``finance_tutor_agent``.
+
+- ``GroundingGuardrailCapability``: keeps the run's message history bounded, records the excerpt mix on the model
+  request span, strips inline excerpt citations from the reply (the app shows sources itself), and asks the model
+  to retry (``ModelRetry``) when the reply cites excerpts it was not given or mislabels a refusal.
+- ``PedagogyHooksCapability``: beginner teaching instructions tailored to the lesson action of the turn, and safe
+  ``pedagogy.*`` attributes on the agent run span (never the learner's words).
+- ``AdaptiveConfusionCapability``: detects a confused learner (``detect_confusion``), tells the tutor to reassure
+  them with an everyday analogy, and guarantees the reply carries a simpler widget (``select_simplifying_widget``).
+
+The detection and selection functions are pure and deterministic, so the offline tutor, the live model and the
+tests all see the same decision. Each capability acts only inside a lesson: a free-form question has no step or
+widget to simplify, so its prompt and reply are exactly what they were without the capabilities.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, get_args
+
+from opentelemetry import trace
+from pydantic_ai import ModelRetry, RunContext
+from pydantic_ai.agent import AgentRunResult
+from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models import ModelRequestContext
+from pydantic_ai.output import OutputContext
+
+from ragbot.a2ui_contract import CalculatorPreset
+from ragbot.ai.deps import DEFAULT_LESSON_PROMPT, LessonStepContext, TutorAction, TutorDeps
+from ragbot.ai.offline_models import infer_preset
+from ragbot.ai.schemas import AdaptiveWidgetDirective, AdaptiveWidgetName, SimplificationAngle, TutorTurnOutput
+from ragbot.answer import REFUSAL, Turn
+from ragbot.filters import SOURCE_KINDS
+
+# ---------------------------------------------------------------------------------------------------
+# Grounding
+# ---------------------------------------------------------------------------------------------------
+
+MAX_HISTORY_MESSAGES = 12  # the most messages a tutor request sends: the learner's prompt and the latest exchanges
+
+# An inline excerpt citation the reply should not carry: "[1]", "[1, 3]", "[Excerpt 2]", "[Excerpts 1 and 4]". Not
+# preceded by a word character or a backslash, so an index ("x[1]") and LaTeX ("\[1\]") are left alone.
+_CITATION = re.compile(
+    r"(?<![\w\\])\[(?:excerpts?\s*#?\s*)?\d{1,3}(?:\s*(?:,|;|&|and|-|–)\s*(?:excerpts?\s*#?\s*)?\d{1,3})*\]",
+    re.IGNORECASE,
+)
+_SPACE_BEFORE_PUNCTUATION = re.compile(r"[ \t]+([.,;:!?])")
+
+
+def strip_inline_citations(text: str) -> str:
+    """``text`` without inline excerpt citations, and without the spaces they leave before punctuation or at the
+    end of a line. Text with no citation is returned unchanged."""
+    if not _CITATION.search(text):
+        return text
+    lines = []
+    for line in text.split("\n"):
+        stripped = _CITATION.sub("", line)
+        if stripped != line:
+            stripped = _SPACE_BEFORE_PUNCTUATION.sub(r"\1", re.sub(r"(?<=\S)[ \t]{2,}", " ", stripped)).rstrip()
+        lines.append(stripped)
+    return "\n".join(lines).strip()
+
+
+def grounding_problem(output: TutorTurnOutput, excerpt_count: int) -> str | None:
+    """Why a tutor reply is not grounded in its ``excerpt_count`` numbered excerpts, as a retry instruction for the
+    model, or None: a blank answer, an excerpt number out of range, or a refusal flag that does not match the
+    refusal sentence."""
+    text = output.answer_markdown.strip()
+    if not text:
+        return "answer_markdown is empty. Write the reply to the learner, or the exact refusal sentence."
+    wrong = [number for number in output.used_excerpt_numbers if not 1 <= number <= excerpt_count]
+    if wrong:
+        allowed = f"numbers from 1 to {excerpt_count}" if excerpt_count else "[] (there are no numbered excerpts)"
+        return (
+            f"used_excerpt_numbers {wrong} are not excerpt numbers. Use only {allowed}; supplementary excerpts "
+            "have no number."
+        )
+    refusal = text == REFUSAL
+    if output.is_refusal and not refusal:
+        return f'is_refusal is true, so answer_markdown must be exactly "{REFUSAL}" and nothing else.'
+    if refusal and not output.is_refusal:
+        return "answer_markdown is the refusal sentence, so is_refusal must be true."
+    if refusal and output.used_excerpt_numbers:
+        return "A refusal relies on no excerpts: set used_excerpt_numbers to []."
+    return None
+
+
+def bounded_history(messages: list[ModelMessage], limit: int = MAX_HISTORY_MESSAGES) -> list[ModelMessage]:
+    """At most ``limit`` messages: the first request (the learner's prompt) and the latest messages. The kept tail
+    starts with a model response, so no tool return or retry prompt is sent without the call it answers."""
+    if len(messages) <= limit:
+        return messages
+    tail = messages[len(messages) - (limit - 1) :]
+    while tail and not isinstance(tail[0], ModelResponse):
+        tail = tail[1:]
+    return [messages[0], *tail]
+
+
+def excerpt_mix(deps: TutorDeps) -> dict[str, int]:
+    """The grounding attributes of a tutor request: how many numbered excerpts it carries, in all and by kind."""
+    counts = {f"grounding.{kind}_excerpts": 0 for kind in SOURCE_KINDS}
+    for chunk in deps.chunks:
+        counts[f"grounding.{chunk.source_kind}_excerpts"] += 1
+    return {"grounding.excerpt_count": len(deps.chunks), **counts}
+
+
+def _set_span_attributes(attributes: dict[str, str | bool | int]) -> None:
+    span = trace.get_current_span()
+    if span.is_recording():
+        span.set_attributes(attributes)
+
+
+@dataclass
+class GroundingGuardrailCapability(AbstractCapability[TutorDeps]):
+    """Keeps every tutor reply grounded in the excerpts of its turn."""
+
+    async def process_history(self, ctx: RunContext[TutorDeps], messages: list[ModelMessage]) -> list[ModelMessage]:
+        return bounded_history(messages)
+
+    async def before_model_request(
+        self, ctx: RunContext[TutorDeps], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        _set_span_attributes(dict(excerpt_mix(ctx.deps)))
+        return request_context
+
+    async def after_output_validate(
+        self, ctx: RunContext[TutorDeps], *, output_context: OutputContext, output: Any
+    ) -> Any:
+        if ctx.partial_output or not isinstance(output, TutorTurnOutput):
+            return output
+        cleaned = strip_inline_citations(output.answer_markdown)
+        checked = (
+            output if cleaned == output.answer_markdown else output.model_copy(update={"answer_markdown": cleaned})
+        )
+        problem = grounding_problem(checked, len(ctx.deps.chunks))
+        if problem is not None:
+            raise ModelRetry(problem)
+        return checked
+
+
+# ---------------------------------------------------------------------------------------------------
+# Confusion detection and simpler widgets
+# ---------------------------------------------------------------------------------------------------
+
+ConfusionTrigger = Literal["explicit_button", "remediation", "confusion_phrase", "repeated_question", "none"]
+CONFUSION_TRIGGERS: tuple[ConfusionTrigger, ...] = get_args(ConfusionTrigger)
+
+# A message that says the learner is lost (SPEC 3.1). Matched case-insensitively, after curly apostrophes become
+# straight ones and runs of whitespace one space.
+CONFUSION_PHRASE = re.compile(
+    r"\b(?:"
+    r"don'?t (?:understand|get|follow)"
+    r"|confused"
+    r"|i'?m lost"
+    r"|too fast"
+    r"|explain (?:it )?(?:simpler|again|like i'?m)"
+    r"|break (?:it|this) down"
+    r"|makes no sense"
+    r"|eli5"
+    r"|still not clear"
+    r"|what does .+ mean"
+    r")\b",
+    re.IGNORECASE,
+)
+REPEATED_QUESTION_TURNS = 2  # earlier turns on a step without one widget interaction: the learner is stuck
+
+
+@dataclass(frozen=True)
+class ConfusionSignal:
+    """Whether the learner is confused, what showed it, and a plain reason (never the learner's own words)."""
+
+    detected: bool
+    reason: str
+    trigger: ConfusionTrigger
+
+
+NO_CONFUSION = ConfusionSignal(detected=False, reason="", trigger="none")
+
+
+def detect_confusion(
+    message: str | None,
+    action: TutorAction,
+    history: Sequence[Turn],
+    *,
+    step_interaction_count: int | None = None,
+) -> ConfusionSignal:
+    """Whether a lesson turn shows confusion, by the first trigger that fires: the learner's "I don't understand"
+    button (``still_confused``), a remediation after a missed Mastery Test question, a confused phrase in the
+    message, or a third question on a step the learner has not yet tried the widget of. ``step_interaction_count``
+    is None when the caller does not track interactions: then no question counts as repeated."""
+    if action == "still_confused":
+        return ConfusionSignal(True, "The learner asked for a simpler visual explanation.", "explicit_button")
+    if action == "remediate":
+        return ConfusionSignal(True, "The learner missed this concept on the Mastery Test.", "remediation")
+    text = " ".join((message or "").replace("’", "'").split())
+    if text and CONFUSION_PHRASE.search(text):
+        return ConfusionSignal(True, "The learner's message says the explanation is not clear yet.", "confusion_phrase")
+    if action == "user_message" and len(history) >= REPEATED_QUESTION_TURNS and step_interaction_count == 0:
+        return ConfusionSignal(
+            True, "The learner keeps asking about this step without trying its widget yet.", "repeated_question"
+        )
+    return NO_CONFUSION
+
+
+# The widgets that ask the most of a beginner: a confused learner leaves them for a formula card or a concept map.
+HEAVY_WIDGETS: frozenset[str] = frozenset({"ValuationCalculator", "SensitivityMatrix", "CapitalStructureCurveChart"})
+GROWTH_KEYWORDS: tuple[str, ...] = ("time value", "compound", "discount", "present value", "future value", "growth")
+STATISTICS_COURSE = "statistics"
+
+# The widget that shows each simplification angle: how a learner's preferred angle picks a widget.
+ANGLE_WIDGETS: dict[SimplificationAngle, AdaptiveWidgetName] = {
+    "analogy_map": "ConceptBreakdownMap",
+    "formula_parts": "FormulaBreakdownCard",
+    "visual_distribution": "DistributionChart",
+    "growth_curve": "CompoundGrowthVisualizer",
+    "concrete_numbers": "FinancialComparisonTable",
+}
+_REASONS: dict[SimplificationAngle, str] = {
+    "analogy_map": "A concept map breaks “{focus}” into a few connected everyday ideas, so you can see how each "
+    "piece leads to the next before any formula.",
+    "formula_parts": "A formula breakdown names every part of “{focus}” in plain words, one ingredient at a time.",
+    "visual_distribution": "A distribution chart draws “{focus}” as a picture of likely outcomes, so the typical "
+    "case and the extremes are easy to see.",
+    "growth_curve": "A growth chart shows “{focus}” year by year, so you can watch money compound forward or shrink "
+    "back to today's value.",
+    "concrete_numbers": "A side-by-side table puts real numbers on “{focus}”, so every figure is concrete.",
+}
+
+
+def _focus(concept_title: str) -> str:
+    return " ".join(concept_title.split()) or "this concept"
+
+
+def _directive(
+    widget: AdaptiveWidgetName, angle: SimplificationAngle, focus: str, preset: CalculatorPreset | None = None
+) -> AdaptiveWidgetDirective:
+    return AdaptiveWidgetDirective(
+        widget=widget,
+        calculator_preset=preset,
+        reason=_REASONS[angle].format(focus=focus),
+        simplification_angle=angle,
+        focus_concept=focus,
+    )
+
+
+def select_simplifying_widget(
+    current_widget: AdaptiveWidgetName,
+    course_slug: str,
+    concept_title: str,
+    *,
+    preferred_angle: str | None = None,
+    calculator_preset: CalculatorPreset | None = None,
+) -> AdaptiveWidgetDirective:
+    """The simpler widget a confused learner gets instead of ``current_widget``: always a different one, chosen by a
+    fixed policy (SPEC 3.1). A ``preferred_angle`` whose widget is not the current one wins. A calculator, matrix or
+    curve gives way to the formula card when the concept has a formula (the step's ``calculator_preset``, or one its
+    title names), else to the concept map. A statistics concept gets the distribution chart; a time-value or growth
+    concept the growth chart; anything else the concept map, and the concept map itself the formula card."""
+    focus = _focus(concept_title)
+    title = concept_title.lower()
+    preset = calculator_preset or infer_preset(concept_title)
+    for angle, widget in ANGLE_WIDGETS.items():
+        if angle == preferred_angle and widget != current_widget:
+            return _directive(widget, angle, focus, preset if angle == "formula_parts" else None)
+    if current_widget in HEAVY_WIDGETS:
+        if preset is not None:
+            return _directive("FormulaBreakdownCard", "formula_parts", focus, preset)
+        return _directive("ConceptBreakdownMap", "analogy_map", focus)
+    if course_slug == STATISTICS_COURSE and current_widget != "DistributionChart":
+        return _directive("DistributionChart", "visual_distribution", focus)
+    if any(keyword in title for keyword in GROWTH_KEYWORDS) and current_widget != "CompoundGrowthVisualizer":
+        return _directive("CompoundGrowthVisualizer", "growth_curve", focus)
+    if current_widget != "ConceptBreakdownMap":
+        return _directive("ConceptBreakdownMap", "analogy_map", focus)
+    return _directive("FormulaBreakdownCard", "formula_parts", focus, preset)
+
+
+def turn_message(prompt: object) -> str | None:
+    """The learner's own words in a tutor run's prompt, or None: a lesson turn without a message is sent as the
+    default lesson prompt, which is not something the learner said."""
+    if not isinstance(prompt, str):
+        return None
+    text = prompt.strip()
+    return None if not text or text == DEFAULT_LESSON_PROMPT else text
+
+
+def lesson_confusion(deps: TutorDeps, message: str | None) -> ConfusionSignal:
+    """``detect_confusion`` for a tutor turn. Outside a lesson there is no step to simplify: no confusion."""
+    lesson = deps.lesson_context
+    if lesson is None:
+        return NO_CONFUSION
+    return detect_confusion(message, lesson.action, deps.history, step_interaction_count=deps.step_interaction_count)
+
+
+def simplifying_widget_for(lesson: LessonStepContext) -> AdaptiveWidgetDirective:
+    """``select_simplifying_widget`` for a lesson step's own widget."""
+    return select_simplifying_widget(
+        lesson.target_widget, lesson.course_slug, lesson.step_title, calculator_preset=lesson.calculator_preset
+    )
+
+
+def adaptive_context(deps: TutorDeps, message: str | None) -> dict[str, Any] | None:
+    """The adaptive context block of a confused learner's turn (``ragbot.ai.deps.ADAPTIVE_TAG``): what showed the
+    confusion, the widget the step shows, and the simpler widget chosen for them. None when they are not confused."""
+    lesson = deps.lesson_context
+    signal = lesson_confusion(deps, message)
+    if lesson is None or not signal.detected:
+        return None
+    return {
+        "confusion_detected": True,
+        "trigger": signal.trigger,
+        "reason": signal.reason,
+        "current_widget": lesson.target_widget,
+        "adaptive_widget": simplifying_widget_for(lesson).model_dump(mode="json"),
+    }
+
+
+CONFUSION_INSTRUCTIONS = (
+    "The learner needs a simpler visual explanation. Reassure them warmly, skip dense notation first, explain the core "
+    "intuition using a simple everyday business (like a coffee shop or lemonade stand), and set confusion_detected=True "
+    "and adaptive_widget to the simpler visual widget. The adaptive_context block names the simpler widget chosen for "
+    "them; keep it unless another widget is clearly simpler for this concept, and never repeat the step's own widget."
+)
+
+
+@dataclass
+class AdaptiveConfusionCapability(AbstractCapability[TutorDeps]):
+    """Detects a confused learner and guarantees their reply swaps in a simpler widget, live and offline."""
+
+    def get_instructions(self) -> Callable[[RunContext[TutorDeps]], str | None]:
+        def confusion_instructions(ctx: RunContext[TutorDeps]) -> str | None:
+            confused = lesson_confusion(ctx.deps, turn_message(ctx.prompt)).detected
+            return CONFUSION_INSTRUCTIONS if confused else None
+
+        return confusion_instructions
+
+    async def after_output_validate(
+        self, ctx: RunContext[TutorDeps], *, output_context: OutputContext, output: Any
+    ) -> Any:
+        lesson = ctx.deps.lesson_context
+        if ctx.partial_output or lesson is None or not isinstance(output, TutorTurnOutput):
+            return output
+        confused = output.confusion_detected or output.adaptive_widget is not None
+        if not (confused or lesson_confusion(ctx.deps, turn_message(ctx.prompt)).detected):
+            return output
+        directive = output.adaptive_widget
+        if directive is None or directive.widget == lesson.target_widget:  # always a fresh, simpler visual
+            directive = simplifying_widget_for(lesson)
+        return output.model_copy(update={"confusion_detected": True, "adaptive_widget": directive})
+
+
+# ---------------------------------------------------------------------------------------------------
+# Pedagogy
+# ---------------------------------------------------------------------------------------------------
+
+FREE_FORM_ACTION = "free_form"  # the pedagogy.action of a turn outside a lesson
+
+
+def pedagogy_instructions(lesson: LessonStepContext) -> str | None:
+    """The beginner teaching instructions for a lesson turn's action, or None for an action without any (a
+    learner's message, or the "I don't understand" button, which AdaptiveConfusionCapability handles)."""
+    step = f"Step {lesson.step_order} of {lesson.step_count} ({lesson.step_title})"
+    course = lesson.course_title or lesson.course_slug
+    if lesson.action == "welcome_lesson":
+        return (
+            f"Open warmly: 'Welcome to {course} — Lesson {lesson.lesson_order}: {lesson.lesson_title}.' Give a 2-bullet "
+            f"roadmap of what the learner will master in this lesson, then teach {step} from scratch assuming zero "
+            "prior finance knowledge. Define every acronym on first use and invite them to try the interactive widget."
+        )
+    if lesson.action == "start_step":
+        return (
+            f"Introduce {step} intuitively with a real-world company or everyday example before writing any formula, "
+            "then invite the guided experiment."
+        )
+    if lesson.action == "widget_interaction":
+        return (
+            "React first to the exact numbers the learner changed (before -> after and signed delta), then explain "
+            "the economic intuition in plain language."
+        )
+    if lesson.action == "remediate":
+        return (
+            "The learner missed this concept on the Mastery Test. Re-teach slowly from a fresh angle, highlight the "
+            "common trap, and guide them back into the widget."
+        )
+    if lesson.action == "advance_step":
+        return (
+            "Celebrate progress in one sentence, recap the key takeaway, and smoothly introduce the next step (or "
+            "invite the Mastery Test if all steps are complete)."
+        )
+    return None
+
+
+def pedagogy_attributes(deps: TutorDeps, output: object) -> dict[str, str | bool | int]:
+    """The safe span attributes of a tutor run: its action, whether it found the learner confused, and the widget it
+    adapted to ("none" when it did not). Never the learner's words."""
+    action = deps.lesson_context.action if deps.lesson_context is not None else FREE_FORM_ACTION
+    confused = isinstance(output, TutorTurnOutput) and output.confusion_detected
+    directive = output.adaptive_widget if isinstance(output, TutorTurnOutput) else None
+    return {
+        "pedagogy.action": action,
+        "pedagogy.confusion_detected": confused,
+        "pedagogy.adapted_widget": directive.widget if directive is not None else "none",
+    }
+
+
+@dataclass
+class PedagogyHooksCapability(AbstractCapability[TutorDeps]):
+    """Action-tailored beginner pedagogy, and the run's pedagogy attributes on its span."""
+
+    def get_instructions(self) -> Callable[[RunContext[TutorDeps]], str | None]:
+        def action_instructions(ctx: RunContext[TutorDeps]) -> str | None:
+            lesson = ctx.deps.lesson_context
+            return pedagogy_instructions(lesson) if lesson is not None else None
+
+        return action_instructions
+
+    async def after_run(self, ctx: RunContext[TutorDeps], *, result: AgentRunResult[Any]) -> AgentRunResult[Any]:
+        _set_span_attributes(pedagogy_attributes(ctx.deps, result.output))
+        return result
+
+
+def tutor_capabilities() -> list[AbstractCapability[TutorDeps]]:
+    """The tutor's capabilities, in the order they run: grounding first, so the others see a grounded reply."""
+    return [GroundingGuardrailCapability(), PedagogyHooksCapability(), AdaptiveConfusionCapability()]
+
+
+__all__ = [
+    "ANGLE_WIDGETS",
+    "CONFUSION_INSTRUCTIONS",
+    "CONFUSION_PHRASE",
+    "CONFUSION_TRIGGERS",
+    "HEAVY_WIDGETS",
+    "MAX_HISTORY_MESSAGES",
+    "NO_CONFUSION",
+    "AdaptiveConfusionCapability",
+    "ConfusionSignal",
+    "ConfusionTrigger",
+    "GroundingGuardrailCapability",
+    "PedagogyHooksCapability",
+    "adaptive_context",
+    "bounded_history",
+    "detect_confusion",
+    "excerpt_mix",
+    "grounding_problem",
+    "lesson_confusion",
+    "pedagogy_attributes",
+    "pedagogy_instructions",
+    "select_simplifying_widget",
+    "simplifying_widget_for",
+    "strip_inline_citations",
+    "tutor_capabilities",
+    "turn_message",
+]
