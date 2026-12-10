@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="64" height="64" rx="16" />
+    </clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#151814" />
+      <stop offset="56%" stop-color="#10120f" />
+      <stop offset="100%" stop-color="#0b0d0a" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="6%" r="72%">
+      <stop offset="0%" stop-color="#8ab0ff" stop-opacity="0.26" />
+      <stop offset="44%" stop-color="#b080f6" stop-opacity="0.14" />
+      <stop offset="76%" stop-color="#e070b4" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#0b0d0a" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="coralRose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff8b5d" />
+      <stop offset="100%" stop-color="#e070b4" />
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="64" height="64" rx="16" fill="url(#bg)" />
+
+  <g clip-path="url(#clip)">
+    <rect x="0" y="0" width="64" height="64" fill="url(#glow)" />
+    <rect x="0" y="0" width="64" height="28" fill="url(#sheen)" />
+
+    <rect x="13" y="21.5" width="10" height="30.5" rx="4" fill="#8ab0ff" />
+    <rect x="27" y="12.5" width="10" height="39.5" rx="4" fill="#b080f6" />
+    <rect x="41" y="16.5" width="10" height="35.5" rx="4" fill="url(#coralRose)" />
+  </g>
+
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+</svg>
