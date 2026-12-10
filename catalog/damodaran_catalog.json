@@ -3,7 +3,7 @@
   "$id": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "catalogId": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "protocolVersion": "1.0",
-  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus ten Damodaran components.",
+  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus eleven Damodaran components.",
   "a2uiProtocolVersion": "1.0",
   "title": "Damodaran Catalog",
   "description": "Unified catalog of basic A2UI components and functions.",
@@ -1578,6 +1578,124 @@
         "sourceChunkIds"
       ],
       "additionalProperties": false
+    },
+    "LessonAssessmentCard": {
+      "type": "object",
+      "description": "Lesson mastery test: 4-5 graded questions (multiple choice or numeric) with hints. Graded on the server, so it carries no answer keys.",
+      "properties": {
+        "component": {
+          "const": "LessonAssessmentCard"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "lessonId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "passThreshold": {
+          "type": "number"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "mcq",
+                  "numeric",
+                  "case_mcq"
+                ]
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "topicLabel": {
+                "type": "string"
+              },
+              "difficulty": {
+                "type": "string",
+                "enum": [
+                  "foundational",
+                  "applied",
+                  "exam"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "expectedUnit": {
+                "type": "string"
+              },
+              "hint": {
+                "type": "string"
+              },
+              "remediationStepId": {
+                "type": "string"
+              },
+              "sourceChunkId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "prompt",
+              "topicLabel",
+              "difficulty",
+              "options",
+              "expectedUnit",
+              "hint",
+              "remediationStepId",
+              "sourceChunkId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sourceChunkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "assessmentId",
+        "lessonId",
+        "title",
+        "passThreshold",
+        "questions",
+        "sourceChunkIds"
+      ],
+      "additionalProperties": false
     }
   },
   "functions": {
@@ -2208,6 +2326,9 @@
         },
         {
           "$ref": "#/components/CorporateLifeCycleMap"
+        },
+        {
+          "$ref": "#/components/LessonAssessmentCard"
         }
       ],
       "discriminator": {

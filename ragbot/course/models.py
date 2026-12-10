@@ -42,6 +42,25 @@ _LESSON_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _OPTION_ID = re.compile(r"^[a-z]$")
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
+
+# Request limits the course API (``ragbot.server``) and the A2UI action bridge (``ragbot.a2ui_composer``) share.
+COURSE_ID_MAX_CHARS = 200  # lesson, step and assessment ids are far shorter
+ASSESSMENT_ANSWERS_MAX_ITEMS = 50  # a mastery test has at most 5 questions
+# A widget reports a handful of named inputs and outputs. The tutor's prompt carries the whole event on every model
+# request of its turn, so each map is bounded: entries, key length, and the length of a text value.
+INTERACTION_MAX_ENTRIES = 32
+INTERACTION_KEY_MAX_CHARS = 64
+INTERACTION_TEXT_MAX_CHARS = 200
+
+InteractionKey = Annotated[str, StringConstraints(min_length=1, max_length=INTERACTION_KEY_MAX_CHARS)]
+InteractionText = Annotated[str, StringConstraints(max_length=INTERACTION_TEXT_MAX_CHARS)]
+InteractionInputs = Annotated[
+    dict[InteractionKey, FiniteFloat | InteractionText | bool], Field(max_length=INTERACTION_MAX_ENTRIES)
+]
+InteractionOutputs = Annotated[
+    dict[InteractionKey, FiniteFloat | InteractionText | None], Field(max_length=INTERACTION_MAX_ENTRIES)
+]
 
 
 def step_id_for(lesson_id: str, order: int) -> str:
@@ -148,14 +167,16 @@ class LessonSpec(_Frozen):
 
 
 class WidgetInteractionEvent(_Frozen):
-    """What the learner did with a widget, reported to the tutor so it can react to the exact numbers."""
+    """What the learner did with a widget, reported to the tutor so it can react to the exact numbers. Each map
+    holds at most INTERACTION_MAX_ENTRIES entries, under keys of 1 to INTERACTION_KEY_MAX_CHARS characters: finite
+    numbers, texts of at most INTERACTION_TEXT_MAX_CHARS characters, booleans (inputs) or nulls (outputs)."""
 
     widget_name: WidgetName
     interaction_type: InteractionType
     summary: str
-    inputs: dict[str, float | str | bool]
-    outputs: dict[str, float | str | None]
-    baseline_outputs: dict[str, float | str | None] = Field(default_factory=dict)
+    inputs: InteractionInputs
+    outputs: InteractionOutputs
+    baseline_outputs: InteractionOutputs = Field(default_factory=dict)
 
 
 class PostClassOption(_Frozen):
@@ -300,7 +321,6 @@ MAX_LEARNER_ID_LENGTH = 128
 
 LearnerId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_LEARNER_ID_LENGTH)]
 Score = Annotated[float, Field(ge=0.0, le=1.0, allow_inf_nan=False)]  # a share of questions, 0..1
-FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
 
 
 class _State(BaseModel):
@@ -447,10 +467,15 @@ class LessonView(_Frozen):
 
 
 __all__ = [
+    "ASSESSMENT_ANSWERS_MAX_ITEMS",
     "ASSESSMENT_DOC_TYPES",
     "ASSESSMENT_QUESTION_COUNTS",
+    "COURSE_ID_MAX_CHARS",
     "DEFAULT_LEARNER_ID",
     "DEFAULT_PASS_THRESHOLD",
+    "INTERACTION_KEY_MAX_CHARS",
+    "INTERACTION_MAX_ENTRIES",
+    "INTERACTION_TEXT_MAX_CHARS",
     "LEARNER_STATE_SCHEMA_VERSION",
     "LESSONS_PER_COURSE",
     "LESSON_DOC_TYPES",

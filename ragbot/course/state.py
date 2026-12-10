@@ -50,7 +50,7 @@ Errors
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 
 from ragbot.ai.schemas import CHOICE_KINDS, AssessmentQuestion, GeneratedAssessment
 from ragbot.course.models import (
@@ -68,6 +68,8 @@ from ragbot.course.models import (
     WidgetInteractionEvent,
 )
 
+# A remediation line's last sentence for a step whose experiment the learner is not offered (its widget stands in).
+EXPLORE_AGAIN = "Then explore the step's widget and ask the tutor about it."
 MIN_NUMERIC_TOLERANCE = 0.01  # the absolute band of a numeric answer (SPEC 4.3 rule 4), e.g. around an expected 0
 _ADVANCE_READY: frozenset[StepStatus] = frozenset({"interacted", "completed"})
 # A lesson in one of these statuses has been through every concept step: its mastery test is unlocked.
@@ -279,7 +281,11 @@ def remediate(state: LearnerCourseState, lesson: LessonSpec, step_id: str | None
 
 
 def grade_assessment(
-    lesson: LessonSpec, assessment: GeneratedAssessment, submission: AssessmentSubmission
+    lesson: LessonSpec,
+    assessment: GeneratedAssessment,
+    submission: AssessmentSubmission,
+    *,
+    hidden_experiments: Collection[str] = (),
 ) -> AssessmentResult:
     """Grade a submission, exactly and deterministically (SPEC 4.3 rule 4).
 
@@ -292,7 +298,8 @@ def grade_assessment(
       ``correct >= pass_threshold * total`` with a 1e-9 allowance for float rounding): the test's threshold when it
       is a share in (0, 1], else the lesson blueprint's (0.75 by default).
     - A failed test names the steps to review: the missed questions' ``remediation_step_id`` (a step of the
-      lesson), deduplicated, in lesson order, or every step when no missed question names one, with a summary.
+      lesson), deduplicated, in lesson order, or every step when no missed question names one, with a summary
+      (``remediation_summary``; ``hidden_experiments`` are the steps whose experiment the learner is not offered).
 
     Raises AssessmentMismatchError when the test or submission belongs to another lesson or test.
     """
@@ -320,7 +327,13 @@ def grade_assessment(
         remediation = _ordered_steps(lesson, (result.remediation_step_id for result in missed)) or lesson.step_ids
         topics = _missed_topics(assessment.questions, missed)
         summary = remediation_summary(
-            lesson, remediation, correct=correct, total=total, threshold=threshold, topics=topics
+            lesson,
+            remediation,
+            correct=correct,
+            total=total,
+            threshold=threshold,
+            topics=topics,
+            hidden_experiments=hidden_experiments,
         )
     return AssessmentResult(
         assessment_id=assessment.assessment_id or submission.assessment_id,
@@ -382,9 +395,11 @@ def remediation_summary(
     total: int,
     threshold: float,
     topics: Mapping[str, Sequence[str]] | None = None,
+    hidden_experiments: Collection[str] = (),
 ) -> str:
     """The remediation plan for a failed test: the score, then one line per step to review, "Step N: <title>",
-    with the topics missed there (when known), the step's goal and the experiment to redo, then the retake."""
+    with the topics missed there (when known), the step's goal and the experiment to redo (for a step in
+    ``hidden_experiments``, whose experiment the learner is not offered, its widget to explore), then the retake."""
     score = correct / total if total else 0.0
     lines = [
         f"You answered {correct} of {total} questions correctly ({score:.0%}); {threshold:.0%} is needed to pass. "
@@ -396,10 +411,8 @@ def remediation_summary(
             continue
         missed = (topics or {}).get(step.id) or ()
         about = f" (missed: {', '.join(missed)})" if missed else ""
-        lines.append(
-            f"Step {step.order}: {step.title}{about}. Goal: {_sentence(step.learning_objective)} "
-            f"Try it again: {_sentence(step.guided_experiment)}"
-        )
+        redo = EXPLORE_AGAIN if step.id in hidden_experiments else f"Try it again: {_sentence(step.guided_experiment)}"
+        lines.append(f"Step {step.order}: {step.title}{about}. Goal: {_sentence(step.learning_objective)} {redo}")
     return "\n".join(lines)
 
 
@@ -526,6 +539,7 @@ def _missed_topics(questions: Sequence[AssessmentQuestion], missed: Sequence[Que
 
 
 __all__ = [
+    "EXPLORE_AGAIN",
     "MIN_NUMERIC_TOLERANCE",
     "AssessmentMismatchError",
     "IllegalTransitionError",

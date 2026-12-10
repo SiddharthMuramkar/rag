@@ -1,5 +1,6 @@
-"""The HTTP bridge the Next.js app talks to: health, corpus facets, slide PNGs, the SSE chat stream and the
-A2UI action endpoint. Started by ``ragbot serve``.
+"""The HTTP bridge the Next.js app talks to: health, corpus facets, slide PNGs, the SSE chat stream, the A2UI
+action endpoint, and the course API (catalog, lessons, the lesson-turn stream, mastery tests, progress). Started by
+``ragbot serve``.
 
 ``create_app`` takes the RAG pipeline and the LLM client for the widget composer as keyword arguments, so
 tests run the real routes against fakes. No response or log line carries a key value.
@@ -7,30 +8,44 @@ tests run the real routes against fakes. No response or log line carries a key v
 Offline mode (``RAGBOT_OFFLINE=1``) needs no key: the default pipeline answers from the corpus under
 ``corpus_root`` (``LocalCorpusRetriever``) on the offline tutor, and the widget composer runs its agent on the
 offline widget model (the default LLM factory gives no client). The local index is built in a background thread
-when the server starts, so the first chat turn does not wait for it. ``/health`` reports ``mode``.
+when the server starts, and the agents are imported before it serves, so the first chat or course turn waits for
+neither. ``/health`` reports ``mode``.
+
+An invalid request is FastAPI's 422, with the invalid values it echoes made JSON-safe (a NaN or a lone surrogate
+in a body would otherwise turn the 422 into a 500).
+
+The course routes are thin: ``ragbot.course.service.CourseOrchestrator`` holds their logic and documents their
+contract. Course turns search the chat stream's retriever when it has one (offline: one index, warmed once). Their
+requests are bounded before any work is done: a POST body over COURSE_BODY_MAX_BYTES is a 413, one of more than
+COURSE_BODY_MAX_VALUES JSON values is refused before a model is built from it, and their 422 lists at most
+COURSE_ERRORS_MAX errors and echoes only small invalid values, so no request holds the event loop for long.
 """
 
 import asyncio
+import importlib
 import json
 import logging
+import math
 import os
 import threading
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Generator, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, Self
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic_core import PydanticSerializationError
 
 from ragbot.a2ui_composer import build_sources_surface, handle_a2ui_action, widgets_surface_messages
 from ragbot.a2ui_contract import SOURCES_SURFACE_ID, WIDGETS_SURFACE_ID
 from ragbot.answer import (
     PROMPT_VERSION,
-    REFUSAL,
     Answer,
     AnswerTrace,
     AskError,
@@ -43,12 +58,24 @@ from ragbot.answer import (
 from ragbot.chat import HISTORY_TURNS
 from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
 from ragbot.corpus_index import ModuleFacet, load_corpus_index, resolve_asset_path
-from ragbot.dto import chunk_dto, image_dto, usage_dto
+from ragbot.course.models import (
+    ASSESSMENT_ANSWERS_MAX_ITEMS,
+    COURSE_ID_MAX_CHARS,
+    DEFAULT_LEARNER_ID,
+    AssessmentAnswer,
+    LearnerCourseState,
+    TurnAction,
+)
+from ragbot.course.service import CourseOrchestrator, CourseRequestError, CourseWidgetInteraction, TurnRequest
+from ragbot.dto import answer_event, sources_event
 from ragbot.filters import MODULE_MAP, SOURCE_KINDS, SourceKind
 from ragbot.filters import session_filters as build_session_filters
 from ragbot.llm import lithosai_client
 from ragbot.observability import backend_mode, configure_logfire
 from ragbot.retrieval import LocalCorpusRetriever, Retriever, build_retriever
+
+if TYPE_CHECKING:
+    from pydantic_ai.models import Model
 
 INTERNAL_ERROR_MESSAGE = "Unexpected error. Check the server log."
 # The client message for a missing key. The exception text names an absolute path to .env, which never leaves the server.
@@ -61,6 +88,22 @@ QUESTION_MAX_CHARS = 2000
 HISTORY_QUESTION_MAX_CHARS = 2000
 HISTORY_ANSWER_MAX_CHARS = 20000
 HISTORY_MAX_ITEMS = 50
+# A learner state's JSON: every lesson of the catalog failed, each with its remediation summary, is about 150,000
+# characters. The bound keeps a posted state (and what the progress store keeps of it) from growing without limit.
+STATE_MAX_JSON_CHARS = 512 * 1024
+# A course request body. One over COURSE_BODY_MAX_BYTES is a 413 before it is parsed, and one of more JSON values
+# than COURSE_BODY_MAX_VALUES a 422 before any of it is validated, so no request makes the server build models, or
+# errors (one per unknown key), by the hundred thousand. A request at every bound, with the largest learner state
+# the course produces, is about 1.3 MB of JSON and 3,700 values.
+COURSE_BODY_MAX_BYTES = 8 * 1024 * 1024
+COURSE_BODY_MAX_VALUES = 25_000
+COURSE_PATH_PREFIX = "/api/course/"
+# A course 422 lists at most this many errors, and echoes an invalid value (``input``) only when it is small.
+COURSE_ERRORS_MAX = 50
+ECHO_MAX_VALUES = 256
+ECHO_MAX_CHARS = 4096
+OMITTED_INPUT = f"(not echoed: over {ECHO_MAX_VALUES} JSON values or {ECHO_MAX_CHARS} characters of JSON)"
+SSE_HEADERS = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
 logger = logging.getLogger("ragbot.server")
 
 # (exception type, SSE error kind, retryable). Most specific first: RerankError, IndexNotReadyError and
@@ -72,6 +115,14 @@ ERROR_KINDS: tuple[tuple[type[BaseException], str, bool], ...] = (
     (MissingKeyError, "missing_key", False),
     (AskError, "ask_error", False),
 )
+# A course JSON endpoint answers those errors with an HTTP status instead (a stream reports them as an event).
+ERROR_STATUS: dict[str, int] = {
+    "index_not_ready": 503,
+    "rerank_failed": 503,
+    "provider_unavailable": 503,
+    "missing_key": 503,
+    "ask_error": 502,
+}
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -106,6 +157,113 @@ class ChatRequest(BaseModel):
     session_filters: SessionFiltersRequest | None = None
     history: Annotated[list[HistoryTurnRequest], Field(max_length=HISTORY_MAX_ITEMS)] | None = None
     client_capabilities: dict[str, Any] | None = None  # accepted for the client's sake; not used
+
+
+CourseId = Annotated[str, StringConstraints(min_length=1, max_length=COURSE_ID_MAX_CHARS)]
+
+
+def _json_text(model: BaseModel) -> str:
+    """The model as JSON. Raises ValueError for text JSON cannot encode: a lone surrogate such as "\\ud800", which
+    Python's JSON parser reads into a str, could not be written to a response or the progress store."""
+    try:
+        return model.model_dump_json()
+    except PydanticSerializationError:
+        raise ValueError(
+            "text must be valid Unicode: a lone surrogate (\\ud800 to \\udfff) cannot be encoded"
+        ) from None
+
+
+def _json_extent(value: Any, *, max_values: int, max_chars: int) -> tuple[int, int]:
+    """How many JSON values a parsed JSON value holds (objects, arrays, keys, strings, numbers, literals) and a lower
+    bound of the characters of its JSON text, counted until either passes its maximum: the walk takes at most about
+    ``max_values`` steps, however large the value. Over a maximum, the counts returned pass it too."""
+    values = chars = 0
+    stack: list[Any] = [value]
+    while stack and values <= max_values and chars <= max_chars:
+        item = stack.pop()
+        values += 1
+        if isinstance(item, dict):
+            values += len(item)  # its keys
+            chars += 2 + 3 * len(item)  # the braces, each key's quotes and colon
+            if values <= max_values:
+                for key, entry in item.items():
+                    chars += len(key) if isinstance(key, str) else 1
+                    stack.append(entry)
+        elif isinstance(item, list | tuple):
+            chars += 2
+            if values + len(item) > max_values:
+                values += len(item)
+            else:
+                stack.extend(item)
+        elif isinstance(item, str):
+            chars += len(item) + 2
+        else:  # a number, true, false or null
+            chars += 1
+    return values, chars
+
+
+def _bounded_state(state: LearnerCourseState) -> LearnerCourseState:
+    size = len(_json_text(state))
+    if size > STATE_MAX_JSON_CHARS:
+        raise ValueError(f"the learner state is {size} characters of JSON; at most {STATE_MAX_JSON_CHARS} are accepted")
+    return state
+
+
+CourseState = Annotated[LearnerCourseState, AfterValidator(_bounded_state)]
+
+
+class _CourseBody(BaseModel):
+    """A course API body: a key it does not define is a 422, so a client typo never passes silently (the nested
+    ``session_filters``, ``history`` and ``session_state`` shapes keep their own rules). So is text JSON cannot
+    encode (``_json_text``), a learner state of more than STATE_MAX_JSON_CHARS characters of JSON, and a body of
+    more than COURSE_BODY_MAX_VALUES JSON values (``_json_extent``: refused before any of it is validated)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _bounded(cls, data: Any) -> Any:
+        values, _chars = _json_extent(data, max_values=COURSE_BODY_MAX_VALUES, max_chars=COURSE_BODY_MAX_BYTES)
+        if values > COURSE_BODY_MAX_VALUES:
+            raise ValueError(f"the request holds more than {COURSE_BODY_MAX_VALUES} JSON values")
+        return data
+
+    @model_validator(mode="after")
+    def _encodable(self) -> Self:
+        _json_text(self)
+        return self
+
+
+class CourseTurnRequest(_CourseBody):
+    """SPEC 5.2.3. ``message`` is read by user_message turns, ``widget_interaction`` by widget_interaction turns."""
+
+    lesson_id: CourseId
+    step_id: CourseId
+    action: TurnAction
+    message: Annotated[str, StringConstraints(max_length=QUESTION_MAX_CHARS)] | None = None
+    widget_interaction: CourseWidgetInteraction | None = None
+    session_state: CourseState | None = None
+    history: Annotated[list[HistoryTurnRequest], Field(max_length=HISTORY_MAX_ITEMS)] | None = None
+    session_filters: SessionFiltersRequest | None = None
+
+
+class AssessmentGenerateRequest(_CourseBody):
+    lesson_id: CourseId
+    session_state: CourseState | None = None
+
+
+class AssessmentGradeRequest(_CourseBody):
+    lesson_id: CourseId
+    assessment_id: CourseId
+    answers: Annotated[list[AssessmentAnswer], Field(min_length=1, max_length=ASSESSMENT_ANSWERS_MAX_ITEMS)]
+    session_state: CourseState | None = None
+
+
+class ProgressRequest(_CourseBody):
+    """``learner_id`` defaults to the ``learner_id`` query parameter, then to the state's own."""
+
+    learner_id: str | None = None
+    state: CourseState
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -151,35 +309,12 @@ def _recent_turns(turns: list[HistoryTurnRequest] | None) -> tuple[Turn, ...]:
     return tuple(Turn(question=turn.question, answer=turn.answer) for turn in recent)
 
 
-def _answer_payload(trace: AnswerTrace) -> dict[str, Any]:
-    answer = trace.answer
-    return {
-        "text": answer.text,
-        "refusal": answer.text == REFUSAL,
-        "model": answer.model,
-        "prompt_version": answer.prompt_version,
-        "used_indices": list(trace.used_indices),
-        "usage": usage_dto(trace.usage),
-    }
-
-
-def _sources_payload(trace: AnswerTrace) -> dict[str, Any]:
-    used = set(trace.used_indices)
-    return {
-        "used_indices": list(trace.used_indices),
-        "chunks": [
-            chunk_dto(chunk, rank=rank, used=rank in used) for rank, chunk in enumerate(trace.answer.chunks, start=1)
-        ],
-        "images": [image_dto(ref) for ref in trace.answer.images],
-    }
-
-
-def _error_payload(err: Exception) -> dict[str, Any]:
+def _error_payload(err: Exception, *, stream: str = "Chat stream") -> dict[str, Any]:
     for error_type, kind, retryable in ERROR_KINDS:
         if isinstance(err, error_type):
             message = FIXED_ERROR_MESSAGES[kind] if kind in FIXED_ERROR_MESSAGES else str(err)
             return {"kind": kind, "message": message, "retryable": retryable}
-    logger.exception("Chat stream failed", exc_info=err)
+    logger.exception("%s failed", stream, exc_info=err)
     return {"kind": "internal", "message": INTERNAL_ERROR_MESSAGE, "retryable": True}
 
 
@@ -234,8 +369,8 @@ async def _answer_frames(
     trace = pipeline_task.result()  # re-raises the pipeline's error
 
     answer = trace.answer
-    yield _frame("answer", _answer_payload(trace))
-    yield _frame("sources", _sources_payload(trace))
+    yield _frame("answer", answer_event(trace))
+    yield _frame("sources", sources_event(trace))
     yield _frame(
         "a2ui",
         {"surfaceId": SOURCES_SURFACE_ID, "messages": build_sources_surface(answer, trace.used_indices)},
@@ -261,6 +396,110 @@ async def _chat_frames(
 
 
 # ---------------------------------------------------------------------------------------------------
+# Course API
+# ---------------------------------------------------------------------------------------------------
+
+
+def _turn_request(body: CourseTurnRequest) -> TurnRequest:
+    filters = body.session_filters or SessionFiltersRequest()
+    return TurnRequest(
+        lesson_id=body.lesson_id,
+        step_id=body.step_id,
+        action=body.action,
+        message=body.message,
+        widget_interaction=body.widget_interaction,
+        session_state=body.session_state,
+        history=_recent_turns(body.history),
+        module=filters.module,
+        source_kind=filters.source_kind,
+    )
+
+
+async def _event_frames(
+    events: Callable[[], Generator[tuple[str, dict[str, Any]], None, None]], stream: str
+) -> AsyncIterator[str]:
+    """The frames of a blocking event generator, then ``done``. The generator runs whole in one worker thread: a
+    span it holds open across its yields must end in the thread and context it began in. A failure becomes one
+    ``error`` event and nothing after it but ``done``. Once the stream is dropped (the client went away), the
+    generator is closed at its next frame, so the work after it (a model run) is never started."""
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
+    stop = threading.Event()
+
+    def drain() -> None:  # in the worker thread
+        generator = events()
+        try:
+            for item in generator:
+                if stop.is_set():
+                    break
+                loop.call_soon_threadsafe(queue.put_nowait, item)
+        finally:
+            generator.close()  # ends its span here, in its own thread
+
+    task = asyncio.create_task(asyncio.to_thread(drain))
+    # Runs after the last item is queued: the worker queues its items before the task completes.
+    task.add_done_callback(lambda _task: queue.put_nowait(None))
+    try:
+        while (item := await queue.get()) is not None:
+            yield _frame(*item)
+        task.result()  # re-raises the generator's error
+    except Exception as err:
+        yield _frame("error", _error_payload(err, stream=stream))
+    finally:
+        stop.set()  # a cancelled or closed stream stops the generator too
+    yield _frame("done", {})
+
+
+def _json_safe(value: Any) -> Any:
+    """A JSON value as JSON can carry it: a non-finite number ("NaN", "Infinity", 1e999, which Python's JSON parser
+    reads as floats) becomes its text, and text with a lone surrogate gets it escaped ("\\ud800")."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    if isinstance(value, str):
+        return value.encode("utf-8", "backslashreplace").decode("utf-8")
+    if isinstance(value, dict):
+        return {_json_safe(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_json_safe(item) for item in value]
+    return value
+
+
+def _bounded_errors(errors: Sequence[Any]) -> list[Any]:
+    """A course request's first COURSE_ERRORS_MAX validation errors, each echoing its invalid value (``input``) only
+    when that is at most ECHO_MAX_VALUES JSON values and ECHO_MAX_CHARS characters of JSON (else OMITTED_INPUT): a
+    refused learner state, or a body of thousands of unknown keys, is neither walked whole nor sent back."""
+    bounded: list[Any] = []
+    for error in errors[:COURSE_ERRORS_MAX]:
+        if isinstance(error, dict) and "input" in error:
+            values, chars = _json_extent(error["input"], max_values=ECHO_MAX_VALUES, max_chars=ECHO_MAX_CHARS)
+            if values > ECHO_MAX_VALUES or chars > ECHO_MAX_CHARS:
+                error = {**error, "input": OMITTED_INPUT}
+        bounded.append(error)
+    return bounded
+
+
+async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
+    """FastAPI's 422 for an invalid request, unchanged, except that an invalid value it echoes (``input``) is made
+    ``_json_safe``: FastAPI's own handler cannot render NaN or a lone surrogate, so the client got a 500. A course
+    route's 422 is bounded too (``_bounded_errors``); the other routes' is FastAPI's, byte for byte."""
+    errors = exc.errors() if isinstance(exc, RequestValidationError) else []
+    if request.url.path.startswith(COURSE_PATH_PREFIX):
+        errors = _bounded_errors(errors)
+    return JSONResponse(status_code=422, content={"detail": _json_safe(jsonable_encoder(errors))})
+
+
+def _course_call[T](call: Callable[..., T], *args: Any) -> T:
+    """``call(*args)``, its refusals and provider failures as HTTP errors with a string ``detail``."""
+    try:
+        return call(*args)
+    except CourseRequestError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.detail) from err
+    except (AskError, MissingKeyError) as err:
+        payload = _error_payload(err)
+        raise HTTPException(status_code=ERROR_STATUS[payload["kind"]], detail=payload["message"]) from err
+
+
+# ---------------------------------------------------------------------------------------------------
 # App
 # ---------------------------------------------------------------------------------------------------
 
@@ -278,8 +517,8 @@ def _facet_payload(facet: ModuleFacet) -> dict[str, Any]:
 
 
 def _warm_index(retriever: Retriever) -> None:
-    """Build the local corpus index ahead of the first chat turn. Never raises: on a failure the error is logged
-    and the first turn builds the index itself (and reports what fails)."""
+    """Build the local corpus index ahead of the first chat or course turn. Never raises: on a failure the error is
+    logged and the first turn builds the index itself (and reports what fails)."""
     if not isinstance(retriever, LocalCorpusRetriever):
         return
     try:
@@ -288,12 +527,25 @@ def _warm_index(retriever: Retriever) -> None:
         logger.exception("Warming the local corpus index failed; the first chat turn will build it")
 
 
+def _import_agents() -> None:
+    """Import the agents a turn runs (``ragbot.ai.agents`` loads Pydantic AI, about 0.7 s). Never raises: on a
+    failure the error is logged and the first turn reports it."""
+    try:
+        importlib.import_module("ragbot.ai.agents")
+    except Exception:
+        logger.exception("Importing the agents failed; the first turn will report the error")
+
+
 def _warming_lifespan(retriever: Retriever) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
-    """A lifespan that starts ``_warm_index`` in a daemon thread at startup, so startup never waits for it."""
+    """A lifespan that starts ``_warm_index`` in a daemon thread at startup, so startup never waits for the index,
+    and imports the agents before the app serves its first request. Pydantic AI's package imports form a cycle:
+    imported in a background thread while a request imports it too, one of the two can get a partially initialized
+    module and fail."""
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         threading.Thread(target=_warm_index, args=(retriever,), name="ragbot-index-warmup", daemon=True).start()
+        await asyncio.to_thread(_import_agents)
         yield
 
     return lifespan
@@ -305,11 +557,18 @@ def create_app(
     *,
     pipeline: Callable[..., AnswerTrace] | None = None,
     llm_factory: Callable[[Settings], Any] | None = None,
+    course_retriever: Retriever | None = None,
+    course_models: "Mapping[str, Model] | None" = None,
 ) -> FastAPI:
     """The FastAPI app. ``settings=None`` reads ``os.environ``. ``pipeline`` defaults to ``ask_with_metadata``,
     which offline answers from the corpus under ``corpus_root``; ``llm_factory`` defaults to a LithosAI client
     built from the settings, or offline to no client (the widget composer's agent). An explicit ``pipeline`` or
-    ``llm_factory`` is used as given. Logfire is not configured here: ``ragbot serve`` does that before it starts."""
+    ``llm_factory`` is used as given. Logfire is not configured here: ``ragbot serve`` does that before it starts.
+
+    The course routes search ``course_retriever``, by default the offline pipeline's retriever, else their own
+    (``build_retriever``: Pinecone live; offline beside an explicit pipeline, a local index loaded on first use).
+    ``course_models`` maps an agent role ("tutor", "widget", "assessment") to the model the course runs it on
+    instead of ``build_model``."""
     resolved = settings if settings is not None else Settings.from_env(os.environ)
     # Offline, the default pipeline searches the corpus under corpus_root; the startup lifespan warms its index.
     retriever = build_retriever(resolved, corpus_root) if resolved.offline and not pipeline else None
@@ -319,7 +578,12 @@ def create_app(
         pipeline=pipeline or default_pipeline,
         make_llm=llm_factory or (_no_llm_client if resolved.offline else _lithosai_client_for),
     )
+    course = CourseOrchestrator(
+        resolved, corpus_root, retriever=course_retriever or retriever, model_overrides=course_models
+    )
     app = FastAPI(title="ragbot", lifespan=None if retriever is None else _warming_lifespan(retriever))
+    app.add_exception_handler(RequestValidationError, _validation_error)
+    app.state.course = course  # the course routes' orchestrator (tests read its assessment cache)
 
     @app.get("/health")
     def health() -> dict[str, Any]:
@@ -361,7 +625,7 @@ def create_app(
                 _recent_turns(body.history),
             ),
             media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+            headers=SSE_HEADERS,
         )
 
     @app.post("/api/a2ui/action")
@@ -370,6 +634,40 @@ def create_app(
             return handle_a2ui_action(envelope)
         except ValueError as err:
             raise HTTPException(status_code=422, detail=str(err)) from err
+
+    @app.get("/api/course/catalog")
+    def course_catalog() -> dict[str, Any]:
+        return course.catalog_payload()
+
+    @app.get("/api/course/lessons/{lesson_id}")
+    def course_lesson(lesson_id: str) -> dict[str, Any]:
+        return _course_call(course.lesson_payload, lesson_id)
+
+    @app.post("/api/course/turn/stream", max_body_size=COURSE_BODY_MAX_BYTES)
+    async def course_turn_stream(body: CourseTurnRequest) -> StreamingResponse:
+        prepared = _course_call(course.prepare_turn, _turn_request(body))  # refused before the stream starts
+        return StreamingResponse(
+            _event_frames(partial(course.turn_events, prepared), "Course turn stream"),
+            media_type="text/event-stream",
+            headers=SSE_HEADERS,
+        )
+
+    @app.post("/api/course/assessment/generate", max_body_size=COURSE_BODY_MAX_BYTES)
+    def course_assessment_generate(body: AssessmentGenerateRequest) -> dict[str, Any]:
+        return _course_call(course.generate_assessment, body.lesson_id, body.session_state)
+
+    @app.post("/api/course/assessment/grade", max_body_size=COURSE_BODY_MAX_BYTES)
+    def course_assessment_grade(body: AssessmentGradeRequest) -> dict[str, Any]:
+        return _course_call(course.grade, body.lesson_id, body.assessment_id, body.answers, body.session_state)
+
+    @app.get("/api/course/progress")
+    def course_progress(learner_id: str = DEFAULT_LEARNER_ID) -> dict[str, Any]:
+        return _course_call(course.load_progress, learner_id)
+
+    @app.post("/api/course/progress", max_body_size=COURSE_BODY_MAX_BYTES)
+    def course_progress_save(body: ProgressRequest, learner_id: str | None = None) -> dict[str, Any]:
+        chosen = body.learner_id if body.learner_id is not None else learner_id
+        return _course_call(course.save_progress, chosen, body.state)
 
     return app
 
@@ -383,4 +681,12 @@ def app_from_env() -> FastAPI:
     return create_app(settings)
 
 
-__all__ = ["ChatRequest", "app_from_env", "create_app"]
+__all__ = [
+    "AssessmentGenerateRequest",
+    "AssessmentGradeRequest",
+    "ChatRequest",
+    "CourseTurnRequest",
+    "ProgressRequest",
+    "app_from_env",
+    "create_app",
+]

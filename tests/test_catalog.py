@@ -25,6 +25,7 @@ CUSTOM_NAMES = (
     "ConceptQuizCard",
     "FormulaBreakdownCard",
     "CorporateLifeCycleMap",
+    "LessonAssessmentCard",
 )
 
 
@@ -214,6 +215,44 @@ def _custom_components() -> list[dict]:
                     "detail": "Cash flows are negative.",
                     "keyMetric": "Reinvestment rate",
                 }
+            ],
+            "sourceChunkIds": ["slide-1"],
+        },
+        {
+            "id": "assessment",
+            "component": "LessonAssessmentCard",
+            "assessmentId": "val-online-01-dcf-wacc-0123456789ab",
+            "lessonId": "val-online-01-dcf-wacc",
+            "title": "DCF Architecture & WACC Mastery Test",
+            "passThreshold": 0.75,
+            "questions": [
+                {
+                    "id": "q1",
+                    "kind": "mcq",
+                    "prompt": "Which cash flow is discounted at the cost of capital?",
+                    "topicLabel": "DCF consistency",
+                    "difficulty": "foundational",
+                    "options": [
+                        {"id": "a", "label": "A", "text": "Free cash flow to the firm"},
+                        {"id": "b", "label": "B", "text": "Free cash flow to equity"},
+                    ],
+                    "expectedUnit": "",
+                    "hint": "Match the cash flow to the claimholders the rate pays.",
+                    "remediationStepId": "val-online-01-dcf-wacc--s1",
+                    "sourceChunkId": "slide-1",
+                },
+                {
+                    "id": "q2",
+                    "kind": "numeric",
+                    "prompt": "Equity 60% at 10%, debt 40% at 5% after tax. What is the WACC?",
+                    "topicLabel": "Market-value WACC",
+                    "difficulty": "applied",
+                    "options": [],
+                    "expectedUnit": "%",
+                    "hint": "Weight each cost by its share of market value.",
+                    "remediationStepId": "val-online-01-dcf-wacc--s4",
+                    "sourceChunkId": "slide-1",
+                },
             ],
             "sourceChunkIds": ["slide-1"],
         },

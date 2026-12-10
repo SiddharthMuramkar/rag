@@ -1,0 +1,1308 @@
+"""The course API's logic (SPEC 5.2): catalog and lesson payloads, the lesson-turn stream, mastery tests and
+learner progress. ``ragbot.server`` keeps the HTTP layer only (request bodies, status codes, SSE framing) and calls
+one ``CourseOrchestrator``.
+
+``CourseOrchestrator(settings, corpus_root, *, retriever=None, model_overrides=None)``: ``retriever`` defaults to
+``build_retriever(settings, corpus_root)`` (the local BM25 index offline, Pinecone live); the server passes the one
+its chat stream uses, so the startup warm-up covers both. ``model_overrides`` maps an agent role ("tutor",
+"widget", "assessment") to the Pydantic AI model to run instead of ``build_model(settings, role=...)`` (tests).
+
+Decisions (the contract the web app builds on)
+- Request bodies refuse unknown top-level keys (HTTP 422), so a client typo never passes silently; a course action's
+  ``course_action`` payload is posted without its ``type`` key. The nested ``session_filters`` and ``history`` items
+  are the chat stream's shapes, and ``session_state`` ignores keys it does not know (``LearnerCourseState``).
+- The server keeps no learner progress between requests: a turn, a test request and a grade take the client's
+  ``session_state`` (a fresh state when absent) and return the state after it. Only ``POST /api/course/progress``
+  stores it, and only when ``RAGBOT_STATE_DB`` is set.
+- HTTP status of a refused request (``CourseRequestError``): 404 for an unknown lesson or an unknown or expired
+  assessment_id; 422 for an invalid request (a step the lesson does not have, the exam step as a turn's step, a
+  user_message without a message, a widget_interaction without its event or naming another lesson or step, a
+  session_filters.module that is not the lesson's course, a test graded for another lesson, a bad learner id);
+  409 for a transition the lesson state does not allow, and for a test graded already with other answers; 503
+  when the progress store cannot be used. Body shape errors are FastAPI's 422, among them a widget interaction
+  outside the bounds of ``WidgetInteractionEvent``, text that is not valid Unicode, a learner state over the
+  server's size bound, and a body of more JSON values than the server's bound; a body over its byte bound is a 413
+  (``ragbot.server``: COURSE_BODY_MAX_VALUES, COURSE_BODY_MAX_BYTES).
+- A turn is validated and its transition applied before the first frame, so a refused turn is an HTTP error, never
+  an SSE ``error`` event. The transitions: start_step starts the lesson (idempotent) and focuses the step;
+  user_message changes nothing (the step must be unlocked); widget_interaction records the interaction;
+  advance_step needs the step to be the active one (a stale double click is a 409), completes it and moves on;
+  remediate focuses a step the failed test flagged.
+- The step a turn teaches is the request's step, except for advance_step: it teaches the step it moves to (as a
+  start_step, or as a remediate while that step waits for review). Once no step is left (the final concept step,
+  or the last step a failed test flagged) it recaps the step it completed, retrieving for the lesson's assessment
+  topics, and its ``next_action_hint`` invites the Mastery Test whatever the model wrote.
+- Turn retrieval: the taught step's retrieval_query (plus the learner's message or the interaction summary) over
+  teaching material (LESSON_DOC_TYPES) in the lesson's course, of the step's preferred source kind, searched again
+  without it when that yields fewer than MIN_STEP_CHUNKS; a request ``source_kind`` replaces the preference and is
+  kept. When the step's widget shows evidence of one kind (a slide image for a SlideDeckViewer, a transcript for a
+  LectureVideoCard) and no excerpt is of that kind, one more search for the step's retrieval query adds the best
+  such excerpt (not when the request names a source kind). No excerpt at all is the refusal, with no model run: the
+  REFUSAL answer and no sources, but a widgets surface for the step all the same.
+- Every turn streams the same frames, in order: phase retrieving, reranking, generating; lesson_state; answer;
+  sources; a2ui sources-surface; phase composing_ui; a2ui widgets-surface (then the server's done). lesson_state
+  is sent once the answer is ready, so a turn that fails (``event: error``) never moves the learner on.
+- The widgets surface shows the taught step's widget, as ``offline_models.plan_widget`` plans it from the step and
+  the excerpts: the step's target, with its preset. Two cases show a documented stand-in instead: a target the JSON
+  catalog lacks (``resolve_widget``: WIDGET_FALLBACKS, PRESET_FALLBACKS, until M5 adds it), and an evidence widget
+  none of the excerpts can feed (the excerpt panel; without any excerpt, the formula card). The only such case on
+  the committed corpus is a SlideDeckViewer: it shows a slide PNG, and the corpus holds no slide images (no image
+  description cache), so its slide steps show the excerpt panel with the slide's text. A quiz always has its
+  evidence: when no excerpt holds a whole sentence to blank, it asks about the step's key takeaway. The surface is
+  the widget agent's when it passes STRICT validation and shows the planned widget, else the deterministic
+  ``build_widget_surface``'s, in both modes. A stand-in is always the builder's: the agent is asked for the step's
+  target, so its surface could never be the stand-in, and no model runs for it. On a widget_interaction turn the
+  calculator shows the values the learner shared (``seed_calculator``), not its preset's defaults.
+- The step's guided experiment is offered only with the step's own widget, until the learner has done it, and not
+  once the exam is next (``_offered_experiment``): for a stand-in, on the widget_interaction turn that reports it
+  and the turns after it while the step is "interacted" (SPEC 7.1: the banner shows until then), and on the turn
+  that reaches the Mastery Test, the tutor is not given it, the hint does not offer it and the widgets surface does
+  not show it. The lesson_state frame's ``guided_experiment`` is the experiment the turn offers while the step it
+  teaches is the active one, else None (a turn about another step does not offer the active step's). The turn that
+  reaches the Mastery Test ends its answer with MASTERY_TEST_INVITATION (unless the tutor's text names the Mastery
+  Test already).
+- Mastery tests: generating one with a ``session_state`` whose exam is still locked is a 409; without one it is a
+  stateless preview. The writer gets two excerpts per concept step and the keyed post-class items (``is_keyed``: a
+  self-contained prompt, two or more options, a known answer) of the blueprint's sessions. Each test gets an
+  assessment_id of its own, the lesson id and a random hex id (nothing in it derives from the test's content, which
+  holds the answer key), and is kept, answer keys included, in a bounded in-memory LRU (256 tests) for grading. The
+  response never carries an answer key: ``assessment`` drops correct_option_id, expected_numeric and explanation
+  (tolerance_pct stays: it tells the learner how exact a numeric answer must be), and the LessonAssessmentCard has
+  no prop for one. ``postclass_sourced_count`` counts the questions that cite a post-class item's chunk. A mastery
+  test is open book: it reuses keyed post-class items word for word, and the free-form chat (``/api/chat/stream``)
+  searches every document type, the post-class solutions among them, so the UI must not present it as closed book.
+- Grading reveals the keys (``AssessmentResult``) and records the attempt on the posted state, which must have its
+  exam unlocked (409 otherwise). Without a ``session_state`` the attempt is recorded on a fresh state walked
+  through every concept step. A submission has at least one answer (an empty one is FastAPI's 422). A test is
+  graded once: the same request again (a retry: the same answers and state) gets the same response, and any other
+  submission for that assessment_id is a 409, since its keys are known by then: a retake needs a new test. A
+  refused grade (404, 409, 422) does not use the test up. A failed test's remediation summary asks the learner to
+  redo a step's experiment only when its turns offer it (``hidden_experiments``): for a stand-in it points to the
+  step's widget instead.
+- Progress: GET answers ``persisted`` true with the stored state when a store is configured, else false with a
+  fresh state; POST saves the state under ``learner_id`` (the body's, else the query parameter's, else the state's
+  own) when a store is configured, else echoes it. The state returned always carries that learner id.
+- Provider failures (a missing key, Pinecone or LithosAI down) are the chat stream's ``AskError`` and
+  ``MissingKeyError``: an ``error`` event inside a turn stream, an HTTP 503 (502 for other ask errors) from the
+  JSON endpoints.
+
+Importing this module loads no Pydantic AI: the agents, the model factory and the offline models are imported where
+they run, as ``ragbot.server`` and the composer do.
+"""
+
+from __future__ import annotations
+
+import copy
+import dataclasses
+import hashlib
+import json
+import logging
+import re
+import sqlite3
+import threading
+import uuid
+from collections import OrderedDict
+from collections.abc import Generator, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from os import PathLike
+from pathlib import Path
+from typing import TYPE_CHECKING, Annotated, Any
+
+import logfire
+from pydantic import StringConstraints
+
+from ragbot.a2ui_composer import build_sources_surface, validate_messages
+from ragbot.a2ui_contract import (
+    CUSTOM_CATALOG_ID,
+    PROTOCOL_VERSION,
+    SOURCES_SURFACE_ID,
+    WIDGET_NAMES,
+    WIDGETS_SURFACE_ID,
+)
+from ragbot.ai.deps import AssessmentDeps, TutorDeps, WidgetDeps, lesson_step_context, widget_target
+from ragbot.ai.schemas import GeneratedAssessment, ModelRole
+from ragbot.answer import (
+    EMPTY_LOCAL_CORPUS_MESSAGE,
+    LITHOSAI_UNAVAILABLE_MESSAGE,
+    PROMPT_VERSION,
+    REFUSAL,
+    Answer,
+    AnswerTrace,
+    AskError,
+    IndexNotReadyError,
+    ProviderUnavailableError,
+    RetrievedChunk,
+    Turn,
+    Usage,
+    _agent_usage,
+    _error_dict,
+    _status_error,
+    supporting_images,
+)
+from ragbot.config import DEFAULT_CANDIDATES, DEFAULT_TOP_N, REPO_ROOT, Settings
+from ragbot.corpus_index import ModuleFacet, load_corpus_index
+from ragbot.course import catalog, postclass_loader
+from ragbot.course.models import (
+    CALCULATOR_WIDGET,
+    LESSON_DOC_TYPES,
+    AssessmentAnswer,
+    AssessmentSubmission,
+    ConceptStepSpec,
+    CourseSpec,
+    CourseTrackSpec,
+    LearnerCourseState,
+    LessonSpec,
+    PostClassQuestionItem,
+    TurnAction,
+    WidgetInteractionEvent,
+)
+from ragbot.course.state import (
+    IllegalTransitionError,
+    LessonStateError,
+    activate_step,
+    advance_step,
+    apply_assessment_result,
+    grade_assessment,
+    lesson_progress,
+    lesson_view,
+    record_interaction,
+    remediate,
+    start_lesson,
+)
+from ragbot.course.storage import SQLiteStateStore, learner_key, open_state_store
+from ragbot.dto import answer_event, chunk_dto, sources_event
+from ragbot.filters import MODULE_MAP, SourceKind
+from ragbot.observability import (
+    COURSE_ASSESSMENT_GENERATE_SPAN,
+    COURSE_ASSESSMENT_GRADE_SPAN,
+    COURSE_TURN_SPAN,
+    assessment_generate_attributes,
+    assessment_grade_attributes,
+    backend_mode,
+    course_turn_attributes,
+)
+from ragbot.retrieval import LocalCorpusRetriever, RetrievalResult, Retriever, build_retriever, scoped
+
+if TYPE_CHECKING:
+    from pydantic_ai.models import Model
+
+    from ragbot.ai.agents import TutorTurn
+    from ragbot.ai.offline_models import WidgetRequest
+
+ASSESSMENT_CACHE_SIZE = 256  # generated mastery tests kept for grading, least recently used out first
+MIN_STEP_CHUNKS = 3  # fewer excerpts of the step's preferred source kind: search every kind
+ASSESSMENT_EXCERPTS_PER_STEP = 2  # teaching excerpts per concept step a mastery test is written from
+INTERACTION_SUMMARY_MAX_CHARS = 2000  # as long as a chat question
+LESSON_REFUSAL_HINT = "Try the experiment in the widget, or ask about this step in other words."
+LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT = "Ask about this step in other words."
+MASTERY_TEST_HINT = "You've covered every concept in this lesson. Take the Mastery Test when you're ready."
+MASTERY_TEST_INVITATION = f"**Up next:** {MASTERY_TEST_HINT}"  # ends the answer once the exam is next
+ANSWER_KEY_FIELDS = frozenset({"correct_option_id", "expected_numeric", "explanation"})
+ASSESSMENT_WIDGET = catalog.EXAM_WIDGET
+MIN_KEYED_OPTIONS = 2
+# A post-class prompt that leans on another question of its test ("the bond described above", "the gamble described
+# in the previous question", "the investment described in problem 2") cannot stand alone in a mastery test.
+CROSS_REFERENCE = re.compile(
+    r"\b(?:described above|(?:previous|prior|preceding) (?:question|problem)|(?:in|from) problem \d+)\b", re.I
+)
+
+logger = logging.getLogger("ragbot.course")
+
+Event = tuple[str, dict[str, Any]]
+
+
+class CourseRequestError(Exception):
+    """A course request refused before any work is done. ``status_code`` is its HTTP status (module docstring);
+    ``detail`` is the message for the client."""
+
+    def __init__(self, status_code: int, detail: str) -> None:
+        super().__init__(detail)
+        self.status_code = status_code
+        self.detail = detail
+
+
+class CourseWidgetInteraction(WidgetInteractionEvent):
+    """A turn's widget interaction: a WidgetInteractionEvent (SPEC 4.3) that may also name the lesson and step it
+    was reported from; when it names them they must be the turn's own (HTTP 422)."""
+
+    summary: Annotated[str, StringConstraints(max_length=INTERACTION_SUMMARY_MAX_CHARS)]
+    lesson_id: str | None = None
+    step_id: str | None = None
+
+    def event(self) -> WidgetInteractionEvent:
+        """The plain WidgetInteractionEvent, for the state machine and the tutor."""
+        return WidgetInteractionEvent.model_validate(self.model_dump(exclude={"lesson_id", "step_id"}))
+
+
+@dataclass(frozen=True)
+class TurnRequest:
+    """One lesson turn as the HTTP layer parsed it (``ragbot.server.CourseTurnRequest``). ``history`` is already
+    cut to the turns the tutor sees; ``module`` and ``source_kind`` are the request's session filters."""
+
+    lesson_id: str
+    step_id: str
+    action: TurnAction
+    message: str | None = None
+    widget_interaction: CourseWidgetInteraction | None = None
+    session_state: LearnerCourseState | None = None
+    history: tuple[Turn, ...] = ()
+    module: str | None = None
+    source_kind: SourceKind | None = None
+
+
+@dataclass(frozen=True)
+class PreparedTurn:
+    """A validated turn with its transition applied: everything the stream needs, nothing streamed yet.
+
+    ``step`` is the request's step; ``focus`` the step the turn teaches, with ``tutor_action`` as the tutor sees
+    it; ``exam_ready`` says advance_step completed the final step (the answer invites the Mastery Test)."""
+
+    lesson: LessonSpec
+    step: ConceptStepSpec
+    action: TurnAction
+    message: str
+    interaction: WidgetInteractionEvent | None
+    history: tuple[Turn, ...]
+    source_kind: SourceKind | None
+    state: LearnerCourseState
+    focus: ConceptStepSpec
+    tutor_action: TurnAction
+    exam_ready: bool
+
+
+@dataclass(frozen=True)
+class WidgetPlan:
+    """The widget a turn shows for its step (``offline_models.plan_widget``): the catalog widget, its calculator
+    preset, and whether it stands in for the step's target (the catalog lacks the target, or the excerpts lack the
+    evidence it shows, such as a slide image)."""
+
+    widget: str
+    preset: str | None
+    stand_in: bool
+
+
+@dataclass(frozen=True)
+class LessonRetriever:
+    """The tutor's own lookups in a lesson turn: held to the turn's filters (``retrieval.scoped``) and to teaching
+    material (LESSON_DOC_TYPES), so a supplementary excerpt is never an annual report or a post-class test."""
+
+    retriever: Retriever
+    scope: Mapping[str, str | Sequence[str]]
+
+    def search(
+        self,
+        query: str,
+        *,
+        session_filters: Mapping[str, str | Sequence[str]] | None = None,
+        doc_types: Sequence[str] | None = None,
+        candidates: int = DEFAULT_CANDIDATES,
+        top_n: int = DEFAULT_TOP_N,
+    ) -> RetrievalResult:
+        requested = LESSON_DOC_TYPES if doc_types is None else (doc_types,) if isinstance(doc_types, str) else doc_types
+        allowed = tuple(kind for kind in requested if kind in LESSON_DOC_TYPES)  # () allows nothing
+        return scoped(self.retriever, self.scope).search(
+            query, session_filters=session_filters, doc_types=allowed, candidates=candidates, top_n=top_n
+        )
+
+
+class AssessmentCache:
+    """Generated mastery tests, answer keys included, by assessment_id: thread-safe and bounded; the least recently
+    used test goes first. Each test remembers the submission it was graded with (a digest): a test is graded once."""
+
+    def __init__(self, maxsize: int = ASSESSMENT_CACHE_SIZE) -> None:
+        self._maxsize = maxsize
+        self._tests: OrderedDict[str, GeneratedAssessment] = OrderedDict()
+        self._graded: dict[str, str] = {}
+        self._lock = threading.Lock()
+
+    def put(self, assessment: GeneratedAssessment) -> None:
+        with self._lock:
+            self._tests[assessment.assessment_id] = assessment
+            self._tests.move_to_end(assessment.assessment_id)
+            while len(self._tests) > self._maxsize:
+                evicted, _ = self._tests.popitem(last=False)
+                self._graded.pop(evicted, None)
+
+    def get(self, assessment_id: str) -> GeneratedAssessment | None:
+        with self._lock:
+            assessment = self._tests.get(assessment_id)
+            if assessment is not None:
+                self._tests.move_to_end(assessment_id)
+            return assessment
+
+    def graded_with(self, assessment_id: str) -> str | None:
+        """The digest of the submission the test was graded with, or None while it is ungraded (or unknown)."""
+        with self._lock:
+            return self._graded.get(assessment_id)
+
+    def mark_graded(self, assessment_id: str, submission: str) -> str | None:
+        """Record that the test was graded with ``submission`` (a digest), unless it was graded already. Returns the
+        digest it is graded with (another submission's when that came first), or None when it is no longer cached."""
+        with self._lock:
+            if assessment_id not in self._tests:
+                return None
+            return self._graded.setdefault(assessment_id, submission)
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._tests)
+
+
+@dataclass(frozen=True)
+class _Reply:
+    """The tutor's reply to a turn, or the refusal when nothing was retrieved."""
+
+    text: str
+    used: tuple[int, ...]
+    usage: Usage
+    model: str
+    key_takeaway: str
+    next_action_hint: str
+    ready_to_advance: bool
+
+
+class CourseOrchestrator:
+    """Everything behind the six ``/api/course/*`` routes (module docstring). Thread-safe: the catalog payload and
+    the corpus counts are built once under a lock, and the assessment cache locks itself."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        corpus_root: str | PathLike[str] = REPO_ROOT,
+        *,
+        retriever: Retriever | None = None,
+        model_overrides: Mapping[str, Model] | None = None,
+    ) -> None:
+        self.settings = settings
+        self.corpus_root = Path(corpus_root)
+        self.retriever: Retriever = retriever if retriever is not None else build_retriever(settings, corpus_root)
+        self.model_overrides: dict[str, Model] = dict(model_overrides or {})
+        self.assessments = AssessmentCache()
+        self._lock = threading.RLock()
+        self._counts: dict[str, int] | None = None
+        self._kinds: dict[str, frozenset[str]] | None = None
+        self._catalog: dict[str, Any] | None = None
+
+    # -----------------------------------------------------------------------------------------------------------
+    # Catalog and lessons
+    # -----------------------------------------------------------------------------------------------------------
+
+    def corpus_counts(self) -> dict[str, int]:
+        """Chunks per course (every MODULE_MAP slug), from the committed corpus, never Pinecone: the local index's
+        counts when this orchestrator searches it, else the counts of ``prepared/`` (``corpus_index``)."""
+        with self._lock:
+            if self._counts is None:
+                if isinstance(self.retriever, LocalCorpusRetriever):
+                    counts = self.retriever.module_counts()
+                else:
+                    counts = {facet.slug: facet.total_chunks for facet in load_corpus_index(self.corpus_root).modules}
+                self._counts = {slug: int(counts.get(slug, 0)) for slug in MODULE_MAP}
+            return dict(self._counts)
+
+    def source_kinds(self, course_slug: str) -> frozenset[str]:
+        """The source kinds (slide, transcript, image) the course's committed corpus holds (``corpus_index``): the
+        evidence an evidence widget can show when a turn retrieves it."""
+        with self._lock:
+            if self._kinds is None:
+                self._kinds = {facet.slug: _facet_kinds(facet) for facet in load_corpus_index(self.corpus_root).modules}
+            return self._kinds.get(course_slug, frozenset())
+
+    def hidden_experiments(self, lesson: LessonSpec) -> frozenset[str]:
+        """The concept steps whose guided experiment no turn offers, whatever it retrieves: their widget stands in for
+        a target the catalog lacks (``resolve_widget``), or is an evidence widget whose kind of evidence the course's
+        corpus does not hold (``source_kinds``: a SlideDeckViewer without slide images)."""
+        from ragbot.ai.offline_models import EVIDENCE_KINDS, resolve_widget
+
+        kinds = self.source_kinds(lesson.course_slug)
+        hidden = set()
+        for step in lesson.steps:
+            widget, _preset, stand_in = resolve_widget(_widget_request(step, "", "", (), None))
+            kind = EVIDENCE_KINDS.get(widget)
+            if stand_in or (kind is not None and kind not in kinds):
+                hidden.add(step.id)
+        return frozenset(hidden)
+
+    def catalog_payload(self) -> dict[str, Any]:
+        """``GET /api/course/catalog``: tracks, courses with their lessons' previews, totals, corpus counts and the
+        run mode. Built once and cached: the caller must not change it."""
+        with self._lock:
+            if self._catalog is None:
+                self._catalog = {
+                    "tracks": [_track_entry(track) for track in catalog.TRACKS],
+                    "courses": [self._course_entry(course) for course in catalog.COURSES],
+                    "total_lessons": catalog.total_lessons(),
+                    "total_steps": catalog.total_steps(),
+                    "corpus_counts_by_module": self.corpus_counts(),
+                    "mode": backend_mode(self.settings),
+                }
+            return self._catalog
+
+    def lesson_payload(self, lesson_id: str) -> dict[str, Any]:
+        """``GET /api/course/lessons/{lesson_id}``: the full lesson blueprint, its course and track, the course's
+        corpus chunk count, its post-class question availability and its neighbours in catalog order."""
+        lesson = _lesson(lesson_id)
+        course = catalog.course_for_lesson(lesson.id)
+        items = self._session_items(lesson)
+        keyed = [item for item in items if is_keyed(item)]
+        return {
+            "lesson": lesson.model_dump(mode="json"),
+            "course": _course_summary(course),
+            "track": _track_entry(catalog.track_for_course(course.slug)),
+            "corpus_chunk_count": self.corpus_counts()[course.slug],
+            "postclass": {
+                "available": bool(keyed),
+                "item_count": len(items),
+                "keyed_item_count": len(keyed),
+                "sessions": list(lesson.assessment.postclass_sessions),
+            },
+            "previous_lesson_id": catalog.previous_lesson_id(lesson.id),
+            "next_lesson_id": catalog.next_lesson_id(lesson.id),
+        }
+
+    def _course_entry(self, course: CourseSpec) -> dict[str, Any]:
+        lessons = [_lesson_entry(lesson, has_postclass=bool(self._keyed_items(lesson))) for lesson in course.lessons]
+        return {**_course_fields(course), "lessons": lessons}
+
+    def _session_items(self, lesson: LessonSpec) -> tuple[PostClassQuestionItem, ...]:
+        """The post-class items of the sessions the lesson's blueprint names (none when it names none)."""
+        sessions = lesson.assessment.postclass_sessions
+        if not sessions:
+            return ()
+        return postclass_loader.items_for_course(lesson.course_slug, sessions, self.corpus_root)
+
+    def _keyed_items(self, lesson: LessonSpec) -> tuple[PostClassQuestionItem, ...]:
+        return tuple(item for item in self._session_items(lesson) if is_keyed(item))
+
+    # -----------------------------------------------------------------------------------------------------------
+    # Lesson turns
+    # -----------------------------------------------------------------------------------------------------------
+
+    def prepare_turn(self, request: TurnRequest) -> PreparedTurn:
+        """Validate a turn and apply its transition (module docstring). Raises CourseRequestError (404, 409, 422)."""
+        lesson = _lesson(request.lesson_id)
+        step = _concept_step(lesson, request.step_id)
+        if request.module is not None and request.module != lesson.course_slug:
+            raise CourseRequestError(
+                422,
+                f"session_filters.module must be the lesson's course {lesson.course_slug!r}, not {request.module!r}",
+            )
+        message = (request.message or "").strip() if request.action == "user_message" else ""
+        if request.action == "user_message" and not message:
+            raise CourseRequestError(422, "a user_message turn needs a non-blank message")
+        interaction = _interaction(request, lesson, step) if request.action == "widget_interaction" else None
+        state = request.session_state if request.session_state is not None else LearnerCourseState()
+        with _transition_errors():
+            updated = _transition(state, lesson, step, request.action, interaction)
+        focus, tutor_action, exam_ready = _taught_step(updated, lesson, step, request.action)
+        return PreparedTurn(
+            lesson=lesson,
+            step=step,
+            action=request.action,
+            message=message,
+            interaction=interaction,
+            history=request.history,
+            source_kind=request.source_kind,
+            state=updated,
+            focus=focus,
+            tutor_action=tutor_action,
+            exam_ready=exam_ready,
+        )
+
+    def turn_events(self, turn: PreparedTurn) -> Generator[Event, None, None]:
+        """The frames of one prepared turn, in stream order, as (event, data) pairs; blocking (retrieval and model
+        runs), so the server iterates it in a worker thread. Raises the errors the chat stream reports."""
+        lesson = turn.lesson
+        attributes: dict[str, Any] = course_turn_attributes(
+            course_slug=lesson.course_slug,
+            lesson_id=lesson.id,
+            step_id=turn.step.id,
+            action=turn.action,
+            mode=backend_mode(self.settings),
+            has_widget_interaction=turn.interaction is not None,
+        )
+        with logfire.span(COURSE_TURN_SPAN, **attributes) as span:
+            yield "phase", {"phase": "retrieving"}
+            query = _turn_query(turn)
+            if turn.exam_ready:  # no concept left to explain: retrieve for what the Mastery Test covers
+                chunks, filters = self._step_search(query, lesson.course_slug, None, turn.source_kind)
+            else:
+                preferred = turn.focus.preferred_source_kind
+                chunks, filters = self._step_search(query, lesson.course_slug, preferred, turn.source_kind)
+            chunks = self._widget_evidence(turn.focus, lesson.course_slug, chunks, turn.source_kind)
+            yield "phase", {"phase": "reranking"}  # the retriever's order is final (live: it reranked already)
+            yield "phase", {"phase": "generating"}
+            plan = _widget_plan(turn.focus, chunks)
+            # Hidden, the experiment is offered nowhere: not by the tutor, the hint, the lesson_state frame or the
+            # widgets surface.
+            experiment = _offered_experiment(turn, plan)
+            reply = self._reply(turn, chunks, filters, experiment)
+            answer = Answer(
+                text=reply.text,
+                images=supporting_images(chunks, reply.used),
+                prompt_version=PROMPT_VERSION,
+                model=reply.model,
+                chunks=list(chunks),
+            )
+            trace = AnswerTrace(answer=answer, used_indices=reply.used, usage=reply.usage, search_query=query)
+            yield (
+                "lesson_state",
+                lesson_state_payload(turn.state, lesson, focus_step_id=turn.focus.id, experiment=experiment),
+            )
+            yield (
+                "answer",
+                {
+                    **answer_event(trace),
+                    "key_takeaway": reply.key_takeaway,
+                    # The state knows what comes next: after the final concept step it is the Mastery Test.
+                    "next_action_hint": MASTERY_TEST_HINT if turn.exam_ready else reply.next_action_hint,
+                    "ready_to_advance": reply.ready_to_advance,
+                },
+            )
+            yield "sources", sources_event(trace)
+            yield "a2ui", {"surfaceId": SOURCES_SURFACE_ID, "messages": build_sources_surface(answer, reply.used)}
+            yield "phase", {"phase": "composing_ui"}
+            refusal = reply.text == REFUSAL
+            question = _widget_question(turn)
+            messages, widget, built = self._step_widget(
+                turn.focus, question, answer.text, chunks, plan, experiment, refusal=refusal
+            )
+            messages = seed_calculator(messages, turn.interaction)
+            span.set_attributes({"widget": widget, "widget.fallback": built, "refusal": refusal})
+            yield "a2ui", {"surfaceId": WIDGETS_SURFACE_ID, "messages": messages}
+
+    def _step_search(
+        self, query: str, course_slug: str, preferred: SourceKind | None, requested: SourceKind | None
+    ) -> tuple[list[RetrievedChunk], dict[str, str]]:
+        """Teaching excerpts for ``query`` in the course: of the requested source kind (kept), else of the step's
+        preferred one, searched again without it when that yields fewer than MIN_STEP_CHUNKS. Returns the chunks
+        and the filters that found them."""
+        kind = requested or preferred
+        filters = {"module": course_slug, **({"source_kind": kind} if kind else {})}
+        chunks = self._search(query, filters)
+        if requested is None and kind is not None and len(chunks) < MIN_STEP_CHUNKS:
+            filters = {"module": course_slug}
+            chunks = self._search(query, filters)
+        if not chunks and isinstance(self.retriever, LocalCorpusRetriever) and not self.retriever.chunk_count():
+            raise IndexNotReadyError(EMPTY_LOCAL_CORPUS_MESSAGE)  # as the chat stream: no corpus is not a refusal
+        return chunks, filters
+
+    def _search(self, query: str, filters: Mapping[str, str], top_n: int | None = None) -> list[RetrievedChunk]:
+        result = self.retriever.search(
+            query,
+            session_filters=filters,
+            doc_types=LESSON_DOC_TYPES,
+            candidates=self.settings.candidates,
+            top_n=self.settings.top_n if top_n is None else top_n,
+        )
+        return list(result.chunks)
+
+    def _widget_evidence(
+        self,
+        step: ConceptStepSpec,
+        course_slug: str,
+        chunks: list[RetrievedChunk],
+        requested: SourceKind | None,
+    ) -> list[RetrievedChunk]:
+        """The turn's excerpts, plus the best one of the kind the step's widget shows when none of them is (a slide
+        image for a SlideDeckViewer, a transcript for a LectureVideoCard): one more search, for the step's
+        retrieval query. A requested source kind is kept, so then nothing is added."""
+        from ragbot.ai.offline_models import EVIDENCE_KINDS, resolve_widget, shows_evidence
+
+        widget = resolve_widget(_widget_request(step, "", "", (), None))[0]
+        kind = EVIDENCE_KINDS.get(widget)
+        if kind is None or requested is not None or any(shows_evidence(widget, chunk) for chunk in chunks):
+            return chunks
+        known = {chunk.id for chunk in chunks}
+        found = self._search(step.retrieval_query, {"module": course_slug, "source_kind": kind}, top_n=1)
+        return [*chunks, *[chunk for chunk in found if shows_evidence(widget, chunk) and chunk.id not in known][:1]]
+
+    def _reply(
+        self,
+        turn: PreparedTurn,
+        chunks: Sequence[RetrievedChunk],
+        filters: Mapping[str, str],
+        experiment: str | None,
+    ) -> _Reply:
+        """The tutor's reply on the retrieved excerpts, or the refusal when there are none. The tutor is told the
+        step's experiment only when the turn offers it (``experiment``). Once the exam is next, the reply invites
+        the Mastery Test (MASTERY_TEST_INVITATION) unless the tutor's own text already names it."""
+        if not chunks:
+            return _Reply(
+                text=REFUSAL,
+                used=(),
+                usage=Usage(),
+                model=self._model_name("tutor"),
+                key_takeaway="",
+                next_action_hint=LESSON_REFUSAL_HINT if experiment else LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT,
+                ready_to_advance=False,
+            )
+        context = lesson_step_context(turn.lesson, turn.focus.id, turn.tutor_action)
+        deps = TutorDeps(
+            settings=self.settings,
+            retriever=LessonRetriever(self.retriever, dict(filters)),
+            chunks=tuple(chunks),
+            lesson_context=dataclasses.replace(context, guided_experiment=experiment or ""),
+            widget_interaction=turn.interaction,
+            history=turn.history,
+        )
+        tutor = self._run_tutor(deps, _tutor_message(turn))
+        output = tutor.output
+        used = () if output.is_refusal else tuple(output.used_excerpt_numbers)
+        text = output.answer_markdown
+        if turn.exam_ready and not output.is_refusal and "Mastery Test" not in text:
+            text = f"{text.rstrip()}\n\n{MASTERY_TEST_INVITATION}"
+        return _Reply(
+            text=text,
+            used=used,
+            usage=_agent_usage(tutor.usage, tutor.model_name),
+            model=tutor.model_name,
+            key_takeaway=output.key_takeaway,
+            next_action_hint=output.next_action_hint,
+            ready_to_advance=output.ready_to_advance,
+        )
+
+    def _run_tutor(self, deps: TutorDeps, message: str) -> TutorTurn:
+        from ragbot.ai.agents import run_tutor_turn  # loads Pydantic AI (module docstring)
+
+        with _agent_errors(self.settings, "answer"):
+            return run_tutor_turn(deps, message, model=self.model_overrides.get("tutor"))
+
+    def _step_widget(
+        self,
+        step: ConceptStepSpec,
+        question: str,
+        answer_text: str,
+        chunks: Sequence[RetrievedChunk],
+        plan: WidgetPlan,
+        experiment: str | None,
+        *,
+        refusal: bool,
+    ) -> tuple[list[dict[str, Any]], str, bool]:
+        """The widgets surface for ``step``, the widget it shows, and whether the deterministic builder made it:
+        the widget agent's surface when it is STRICT-valid and shows the planned widget (``_widget_plan``), else
+        the builder's, which shows that widget too. A refusal runs no model, and neither does a stand-in (the agent
+        is asked for the step's target, which a stand-in is not): the builder makes their surface. The surface
+        shows ``experiment`` above the widget when the turn offers it."""
+        from ragbot.ai.agents import run_widget_composition
+        from ragbot.ai.offline_models import build_widget_surface
+
+        deps = WidgetDeps(
+            settings=self.settings,
+            question=question,
+            answer_text=answer_text,
+            excerpts=tuple(chunks),
+            target_widget=widget_target(step.target_widget, step.calculator_preset),
+            guided_experiment=experiment,
+        )
+        if not refusal and not plan.stand_in:
+            try:
+                messages = run_widget_composition(deps, model=self.model_overrides.get("widget")).messages
+                validate_messages(messages)
+                check_step_widget(messages, plan.widget, plan.preset)
+                return messages, plan.widget, False
+            except Exception as err:  # any failure, or a surface without the step's widget: the builder's
+                logger.info("Step %s: the widget agent's surface is not used (%s)", step.id, _reason(err))
+        messages, names = build_widget_surface(_widget_request(step, question, answer_text, chunks, experiment))
+        return messages, names[0], True
+
+    # -----------------------------------------------------------------------------------------------------------
+    # Mastery tests
+    # -----------------------------------------------------------------------------------------------------------
+
+    def generate_assessment(self, lesson_id: str, session_state: LearnerCourseState | None = None) -> dict[str, Any]:
+        """``POST /api/course/assessment/generate``: a new mastery test for the lesson (module docstring)."""
+        lesson = _lesson(lesson_id)
+        if session_state is not None and not lesson_progress(session_state, lesson).exam_unlocked:
+            raise CourseRequestError(409, f"lesson {lesson.id}: the mastery test unlocks after the final concept step")
+        mode = backend_mode(self.settings)
+        opened: dict[str, Any] = {"course.slug": lesson.course_slug, "lesson.id": lesson.id, "backend.mode": mode}
+        with logfire.span(COURSE_ASSESSMENT_GENERATE_SPAN, **opened) as span:
+            items = self._keyed_items(lesson)
+            deps = AssessmentDeps(
+                settings=self.settings,
+                lesson=lesson,
+                excerpts=tuple(self._assessment_excerpts(lesson)),
+                postclass_items=items,
+            )
+            generated = self._run_assessment(deps)
+            # A random id: the runner's content id hashes the test, answer key included, so it could be inverted.
+            assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
+            self.assessments.put(assessment)
+            postclass_ids = {item.source_chunk_id for item in items}
+            span.set_attributes(
+                assessment_generate_attributes(
+                    course_slug=lesson.course_slug,
+                    lesson_id=lesson.id,
+                    question_count=len(assessment.questions),
+                    postclass_sourced_count=sum(q.source_chunk_id in postclass_ids for q in assessment.questions),
+                    mode=mode,
+                )
+            )
+        by_id = {chunk.id: chunk for chunk in deps.excerpts}
+        cited = list(dict.fromkeys(q.source_chunk_id for q in assessment.questions if q.source_chunk_id in by_id))
+        return {
+            "assessment": public_assessment(assessment),
+            "surface_messages": assessment_surface(assessment, cited),
+            "source_chunks": [
+                chunk_dto(by_id[chunk_id], rank=rank, used=True) for rank, chunk_id in enumerate(cited, start=1)
+            ],
+        }
+
+    def _assessment_excerpts(self, lesson: LessonSpec) -> list[RetrievedChunk]:
+        """The best ASSESSMENT_EXCERPTS_PER_STEP teaching excerpts of each concept step, each chunk once."""
+        chosen: dict[str, RetrievedChunk] = {}
+        for step in lesson.steps:
+            found, _ = self._step_search(step.retrieval_query, lesson.course_slug, step.preferred_source_kind, None)
+            for chunk in [chunk for chunk in found if chunk.id not in chosen][:ASSESSMENT_EXCERPTS_PER_STEP]:
+                chosen[chunk.id] = chunk
+        return list(chosen.values())
+
+    def _run_assessment(self, deps: AssessmentDeps) -> GeneratedAssessment:
+        from ragbot.ai.agents import run_assessment_generation  # loads Pydantic AI (module docstring)
+
+        with _agent_errors(self.settings, "mastery test"):
+            return run_assessment_generation(deps, model=self.model_overrides.get("assessment"))
+
+    def grade(
+        self,
+        lesson_id: str,
+        assessment_id: str,
+        answers: Sequence[AssessmentAnswer],
+        session_state: LearnerCourseState | None = None,
+    ) -> dict[str, Any]:
+        """``POST /api/course/assessment/grade``: grade the answers against the cached test and record the attempt
+        (module docstring)."""
+        lesson = _lesson(lesson_id)
+        assessment = self.assessments.get(assessment_id)
+        if assessment is None:
+            raise CourseRequestError(404, _unknown_assessment(assessment_id))
+        if assessment.lesson_id != lesson.id:
+            raise CourseRequestError(
+                422, f"assessment {assessment_id!r} is the test of lesson {assessment.lesson_id!r}, not {lesson.id!r}"
+            )
+        digest = submission_digest(answers, session_state)
+        if self.assessments.graded_with(assessment_id) not in (None, digest):
+            raise CourseRequestError(409, _already_graded(assessment_id))
+        submission = AssessmentSubmission(assessment_id=assessment_id, lesson_id=lesson.id, answers=tuple(answers))
+        state = session_state if session_state is not None else exam_ready_state(lesson)
+        opened: dict[str, Any] = {"course.slug": lesson.course_slug, "lesson.id": lesson.id}
+        with logfire.span(COURSE_ASSESSMENT_GRADE_SPAN, **opened) as span:
+            with _transition_errors():
+                result = grade_assessment(
+                    lesson, assessment, submission, hidden_experiments=self.hidden_experiments(lesson)
+                )
+                updated = apply_assessment_result(state, lesson, result)
+            recorded = self.assessments.mark_graded(assessment_id, digest)  # a concurrent grade may have come first
+            if recorded is None:
+                raise CourseRequestError(404, _unknown_assessment(assessment_id))
+            if recorded != digest:
+                raise CourseRequestError(409, _already_graded(assessment_id))
+            span.set_attributes(
+                assessment_grade_attributes(
+                    course_slug=lesson.course_slug,
+                    lesson_id=lesson.id,
+                    score=result.score,
+                    passed=result.passed,
+                    remediation_step_count=len(result.remediation_step_ids),
+                )
+            )
+        return {
+            "result": result.model_dump(mode="json"),
+            "updated_state": updated.model_dump(mode="json"),
+            "next_lesson_id": catalog.next_lesson_id(lesson.id) if result.passed else None,
+        }
+
+    # -----------------------------------------------------------------------------------------------------------
+    # Progress
+    # -----------------------------------------------------------------------------------------------------------
+
+    def load_progress(self, learner_id: str) -> dict[str, Any]:
+        """``GET /api/course/progress``: the stored state (``persisted`` true), or a fresh one without a store."""
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return {"persisted": False, "state": LearnerCourseState(learner_id=key).model_dump(mode="json")}
+        with _store_errors():
+            state = store.load(key)
+        return {"persisted": True, "state": state.model_dump(mode="json")}
+
+    def save_progress(self, learner_id: str | None, state: LearnerCourseState) -> dict[str, Any]:
+        """``POST /api/course/progress``: store the state under the learner id (default: the state's) when a store
+        is configured; else echo it. The state returned carries that learner id."""
+        key = _learner(learner_id if learner_id is not None else state.learner_id)
+        store = self._store()
+        if store is None:
+            owned = state if state.learner_id == key else state.model_copy(update={"learner_id": key})
+            return {"persisted": False, "state": owned.model_dump(mode="json")}
+        with _store_errors():
+            stored = store.save(key, state)
+        return {"persisted": True, "state": stored.model_dump(mode="json")}
+
+    def _store(self) -> SQLiteStateStore | None:
+        try:
+            return open_state_store(self.settings)
+        except ValueError as err:  # RAGBOT_STATE_DB=:memory: is a server misconfiguration, not a client error
+            raise CourseRequestError(503, f"The progress store cannot be used: {err}") from err
+
+    # -----------------------------------------------------------------------------------------------------------
+    # Models
+    # -----------------------------------------------------------------------------------------------------------
+
+    def _model_name(self, role: ModelRole) -> str:
+        """The name of the model a role runs on, without building a live one (a refusal runs no model)."""
+        override = self.model_overrides.get(role)
+        if override is not None:
+            return override.model_name
+        if self.settings.offline:
+            from ragbot.ai.offline_models import offline_model  # loads Pydantic AI (module docstring)
+
+            return offline_model(role).model_name
+        return self.settings.answer_model
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Payloads
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def lesson_state_payload(
+    state: LearnerCourseState, lesson: LessonSpec, *, focus_step_id: str, experiment: str | None
+) -> dict[str, Any]:
+    """The ``lesson_state`` frame: the lesson's view (``state.lesson_view``) and the whole learner state. The view's
+    ``guided_experiment`` is the experiment the turn offers (``experiment``, for the step it teaches,
+    ``focus_step_id``) while that step is the active one, else None: a turn about another step does not offer the
+    active step's experiment (its widgets surface shows the other step's widget)."""
+    view = lesson_view(state, lesson)
+    offered = experiment if view.active_step_id == focus_step_id else None
+    if view.guided_experiment != offered:
+        view = view.model_copy(update={"guided_experiment": offered})
+    return {**view.model_dump(mode="json"), "state": state.model_dump(mode="json")}
+
+
+def public_assessment(assessment: GeneratedAssessment) -> dict[str, Any]:
+    """The test as the learner sees it: every question without correct_option_id, expected_numeric and
+    explanation."""
+    return assessment.model_dump(mode="json", exclude={"questions": {"__all__": set(ANSWER_KEY_FIELDS)}})
+
+
+def assessment_surface(assessment: GeneratedAssessment, source_chunk_ids: Sequence[str]) -> list[dict[str, Any]]:
+    """The widgets-surface messages of a LessonAssessmentCard for the test, checked with STRICT validation. Its
+    props carry no answer key."""
+    card = {
+        "id": "root",
+        "component": ASSESSMENT_WIDGET,
+        "assessmentId": assessment.assessment_id,
+        "lessonId": assessment.lesson_id,
+        "title": assessment.title,
+        "passThreshold": assessment.pass_threshold,
+        "questions": [
+            {
+                "id": question.id,
+                "kind": question.kind,
+                "prompt": question.prompt,
+                "topicLabel": question.topic_label,
+                "difficulty": question.difficulty,
+                "options": [
+                    {"id": option.id, "label": option.label, "text": option.text} for option in question.options
+                ],
+                "expectedUnit": question.expected_unit,
+                "hint": question.hint,
+                "remediationStepId": question.remediation_step_id,
+                "sourceChunkId": question.source_chunk_id,
+            }
+            for question in assessment.questions
+        ],
+        "sourceChunkIds": list(source_chunk_ids),
+    }
+    messages = [
+        {
+            "version": PROTOCOL_VERSION,
+            "createSurface": {"surfaceId": WIDGETS_SURFACE_ID, "catalogId": CUSTOM_CATALOG_ID},
+        },
+        {"version": PROTOCOL_VERSION, "updateComponents": {"surfaceId": WIDGETS_SURFACE_ID, "components": [card]}},
+    ]
+    validate_messages(messages)
+    return messages
+
+
+def first_widget(messages: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+    """The first catalog widget (a WIDGET_NAMES component) of a surface's components, or None."""
+    for message in messages:
+        update = message.get("updateComponents")
+        components = update.get("components") if isinstance(update, Mapping) else None
+        for component in components if isinstance(components, list) else ():
+            if isinstance(component, Mapping) and component.get("component") in WIDGET_NAMES:
+                return component
+    return None
+
+
+def check_step_widget(messages: Sequence[Mapping[str, Any]], widget: str, preset: str | None) -> None:
+    """Raise ValueError unless the surface's first widget is ``widget`` (with ``preset`` for a calculator)."""
+    component = first_widget(messages)
+    shown = component.get("component") if component is not None else None
+    if shown != widget:
+        raise ValueError(f"the surface shows {shown or 'no widget'}, not the step's {widget}")
+    if widget == CALCULATOR_WIDGET and component is not None and component.get("preset") != preset:
+        raise ValueError(f"the calculator preset is {component.get('preset')!r}, not the step's {preset!r}")
+
+
+def seed_calculator(messages: list[dict[str, Any]], event: WidgetInteractionEvent | None) -> list[dict[str, Any]]:
+    """The surface with its calculator at the values the learner shared (``event``), so the turn that answers a
+    widget interaction shows the calculator as the learner left it rather than at its preset's defaults. Only for a
+    calculator's own event: a ValuationCalculator event whose input keys are all the shown calculator's; each finite
+    number is kept within its input's range. Any other surface or event is returned as it is."""
+    widget = first_widget(messages)
+    if event is None or event.widget_name != CALCULATOR_WIDGET or widget is None:
+        return messages
+    keys = [item.get("key") for item in widget.get("inputs") or () if isinstance(item, Mapping)]
+    if widget.get("component") != CALCULATOR_WIDGET or not event.inputs or not set(event.inputs) <= set(keys):
+        return messages
+    seeded = copy.deepcopy(messages)
+    shown = first_widget(seeded)
+    assert isinstance(shown, dict)
+    for item in shown.get("inputs") or ():
+        key = item.get("key") if isinstance(item, dict) else None
+        value = event.inputs.get(key) if isinstance(key, str) else None
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            continue
+        low, high = item.get("min"), item.get("max")
+        if isinstance(low, int | float):
+            value = max(value, low)
+        if isinstance(high, int | float):
+            value = min(value, high)
+        item["value"] = value
+    return seeded
+
+
+def submission_digest(answers: Sequence[AssessmentAnswer], session_state: LearnerCourseState | None) -> str:
+    """A digest of a grade request's submission: the answers that count (a question's first answer, as grading
+    reads them; their order otherwise does not matter) and the state the attempt is recorded on. Two submissions
+    with one digest grade alike, so the same request sent again has the same digest."""
+    counted: dict[str, AssessmentAnswer] = {}
+    for answer in answers:
+        counted.setdefault(answer.question_id, answer)
+    payload = {
+        "answers": [counted[question_id].model_dump(mode="json") for question_id in sorted(counted)],
+        "state": None if session_state is None else session_state.model_dump(mode="json"),
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def is_keyed(item: PostClassQuestionItem) -> bool:
+    """Whether a post-class item can be a graded question: a self-contained prompt (no CROSS_REFERENCE to another
+    question), two or more options and a known answer."""
+    option_ids = {option.id for option in item.options}
+    keyed = len(option_ids) >= MIN_KEYED_OPTIONS and item.correct_option_id in option_ids
+    return keyed and bool(item.prompt.strip()) and CROSS_REFERENCE.search(item.prompt) is None
+
+
+def exam_ready_state(lesson: LessonSpec) -> LearnerCourseState:
+    """A fresh state walked through every concept step of the lesson: its exam unlocked (``ready_for_exam``)."""
+    state = start_lesson(LearnerCourseState(), lesson)
+    for _ in lesson.steps:
+        state = advance_step(state, lesson)
+    return state
+
+
+def _track_entry(track: CourseTrackSpec) -> dict[str, Any]:
+    return {
+        "id": track.id,
+        "code": track.code,
+        "label": track.label,
+        "description": track.description,
+        "course_slugs": list(track.course_slugs),
+    }
+
+
+def _course_fields(course: CourseSpec) -> dict[str, Any]:
+    return {
+        "slug": course.slug,
+        "code": course.code,
+        "title": course.title,
+        "short_title": course.short_title,
+        "track_id": course.track_id,
+        "tagline": course.tagline,
+        "outcome": course.outcome,
+        "level": course.level,
+        "estimated_hours": course.estimated_hours,
+    }
+
+
+def _facet_kinds(facet: ModuleFacet) -> frozenset[str]:
+    counts = {"slide": facet.slide_chunks, "transcript": facet.transcript_chunks, "image": facet.image_chunks}
+    return frozenset(kind for kind, count in counts.items() if count)
+
+
+def _course_summary(course: CourseSpec) -> dict[str, Any]:
+    return {**_course_fields(course), "lesson_ids": list(course.lesson_ids)}
+
+
+def _lesson_entry(lesson: LessonSpec, *, has_postclass: bool) -> dict[str, Any]:
+    return {
+        "id": lesson.id,
+        "order": lesson.order,
+        "title": lesson.title,
+        "summary": lesson.summary,
+        "estimated_minutes": lesson.estimated_minutes,
+        "level": lesson.level,
+        "prerequisites": list(lesson.prerequisites),
+        "has_postclass_tests": has_postclass,
+        "steps": [
+            {
+                "id": step.id,
+                "order": step.order,
+                "title": step.title,
+                "learning_objective": step.learning_objective,
+                "target_widget": step.target_widget,
+                "calculator_preset": step.calculator_preset,
+            }
+            for step in lesson.steps
+        ],
+        "assessment": {
+            "step_id": lesson.assessment.step_id,
+            "title": lesson.assessment.title,
+            "question_count": lesson.assessment.question_count,
+            "pass_threshold": lesson.assessment.pass_threshold,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Turn internals
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def _lesson(lesson_id: str) -> LessonSpec:
+    lesson = catalog.find_lesson(lesson_id)
+    if lesson is None:
+        raise CourseRequestError(404, f"Unknown lesson {lesson_id!r}; a lesson id looks like 'val-online-01-dcf-wacc'")
+    return lesson
+
+
+def _concept_step(lesson: LessonSpec, step_id: str) -> ConceptStepSpec:
+    if step_id == lesson.assessment.step_id:
+        raise CourseRequestError(
+            422, f"{step_id!r} is the mastery test of lesson {lesson.id}; a turn is about one of its concept steps"
+        )
+    if step_id not in lesson.step_ids:
+        raise CourseRequestError(
+            422, f"lesson {lesson.id} has no step {step_id!r}; its steps are {', '.join(lesson.step_ids)}"
+        )
+    return lesson.step(step_id)
+
+
+def _interaction(request: TurnRequest, lesson: LessonSpec, step: ConceptStepSpec) -> WidgetInteractionEvent:
+    reported = request.widget_interaction
+    if reported is None:
+        raise CourseRequestError(422, "a widget_interaction turn needs its widget_interaction event")
+    if reported.lesson_id is not None and reported.lesson_id != lesson.id:
+        raise CourseRequestError(
+            422, f"widget_interaction.lesson_id {reported.lesson_id!r} is not the turn's lesson {lesson.id!r}"
+        )
+    if reported.step_id is not None and reported.step_id != step.id:
+        raise CourseRequestError(
+            422, f"widget_interaction.step_id {reported.step_id!r} is not the turn's step {step.id!r}"
+        )
+    return reported.event()
+
+
+def _transition(
+    state: LearnerCourseState,
+    lesson: LessonSpec,
+    step: ConceptStepSpec,
+    action: TurnAction,
+    interaction: WidgetInteractionEvent | None,
+) -> LearnerCourseState:
+    """The state after the turn's action (module docstring). Raises LessonStateError."""
+    if action == "start_step":
+        started = start_lesson(state, lesson)
+        if lesson_progress(started, lesson).active_step_id == step.id:
+            return started
+        return activate_step(started, lesson, step.id)
+    if action == "user_message":
+        if lesson_progress(state, lesson).steps[step.id].status == "locked":
+            raise IllegalTransitionError(f"lesson {lesson.id}: step {step.id} is locked")
+        return state
+    if action == "widget_interaction":
+        return record_interaction(state, lesson, step.id, interaction)
+    if action == "advance_step":
+        active = lesson_progress(state, lesson).active_step_id
+        if active != step.id:
+            raise IllegalTransitionError(
+                f"lesson {lesson.id}: step {step.id} is not the active step ({active or 'none'}), so it cannot advance"
+            )
+        return advance_step(state, lesson)
+    return remediate(state, lesson, step.id)
+
+
+def _taught_step(
+    state: LearnerCourseState, lesson: LessonSpec, step: ConceptStepSpec, action: TurnAction
+) -> tuple[ConceptStepSpec, TurnAction, bool]:
+    """The step the turn teaches, the action the tutor sees, and whether advance_step reached the Mastery Test."""
+    if action != "advance_step":
+        return step, action, False
+    progress = lesson_progress(state, lesson)
+    active = progress.active_step_id
+    if active is None or active not in lesson.step_ids:
+        return step, "advance_step", True
+    following: TurnAction = "remediate" if progress.steps[active].status == "needs_review" else "start_step"
+    return lesson.step(active), following, False
+
+
+def _offered_experiment(turn: PreparedTurn, plan: WidgetPlan) -> str | None:
+    """The taught step's guided experiment when the turn offers it (module docstring): not for a stand-in, which
+    cannot run it; not once the learner has done it, on the widget_interaction turn that reports it and while the
+    step is "interacted" (a step to review offers it again); and not on the turn that reaches the Mastery Test."""
+    if plan.stand_in or turn.exam_ready or turn.interaction is not None:
+        return None
+    if lesson_progress(turn.state, turn.lesson).steps[turn.focus.id].status == "interacted":
+        return None
+    return turn.focus.guided_experiment
+
+
+def _turn_query(turn: PreparedTurn) -> str:
+    """The search text: the taught step's retrieval query (the lesson's assessment topics once the exam is next),
+    plus the learner's message or interaction summary."""
+    lesson = turn.lesson
+    if turn.exam_ready:
+        base = " ".join(lesson.assessment.topics) or f"{lesson.title} {lesson.summary}"
+    else:
+        base = turn.focus.retrieval_query
+    extra = turn.message or (turn.interaction.summary.strip() if turn.interaction is not None else "")
+    return f"{base} {extra}" if extra else base
+
+
+def _tutor_message(turn: PreparedTurn) -> str:
+    """The learner's words for the tutor: the message, the interaction summary, or none (the step is taught)."""
+    if turn.interaction is not None:
+        return turn.interaction.summary
+    return turn.message
+
+
+def _widget_question(turn: PreparedTurn) -> str:
+    return _tutor_message(turn).strip() or f"{turn.focus.title}: {turn.focus.learning_objective}"
+
+
+def _widget_request(
+    step: ConceptStepSpec,
+    question: str,
+    answer: str,
+    chunks: Sequence[RetrievedChunk],
+    experiment: str | None,
+) -> WidgetRequest:
+    """The offline builder's request for the step's widget, with the step's key takeaway (a quiz's last resort)."""
+    from ragbot.ai.offline_models import WidgetRequest  # loads Pydantic AI (module docstring)
+
+    return WidgetRequest(
+        question=question,
+        answer=answer,
+        excerpts=tuple(chunks),
+        target_widget=step.target_widget,
+        target_preset=step.calculator_preset,
+        guided_experiment=experiment,
+        key_takeaway=step.key_takeaway,
+    )
+
+
+def _widget_plan(step: ConceptStepSpec, chunks: Sequence[RetrievedChunk]) -> WidgetPlan:
+    """The widget the turn shows for ``step`` on these excerpts. It needs neither the question nor the answer:
+    a course step always names its target."""
+    from ragbot.ai.offline_models import plan_widget
+
+    return WidgetPlan(*plan_widget(_widget_request(step, "", "", chunks, None)))
+
+
+def _reason(err: BaseException) -> str:
+    """A short reason for the log: a ValueError's own text, else the error's type (no client text in the log)."""
+    if isinstance(err, ValueError):
+        return " ".join(str(err).split())[:160] or type(err).__name__
+    return type(err).__name__
+
+
+def _unknown_assessment(assessment_id: str) -> str:
+    return f"Unknown or expired assessment_id {assessment_id!r}. Generate a new mastery test."
+
+
+def _already_graded(assessment_id: str) -> str:
+    return (
+        f"assessment {assessment_id!r} was already graded with other answers. Generate a new mastery test to try again."
+    )
+
+
+def _learner(learner_id: str) -> str:
+    try:
+        return learner_key(learner_id)
+    except ValueError as err:
+        raise CourseRequestError(422, str(err)) from err
+
+
+@contextmanager
+def _transition_errors() -> Iterator[None]:
+    """LessonStateError as the HTTP status it stands for: 409 for an illegal transition, else 422."""
+    try:
+        yield
+    except IllegalTransitionError as err:
+        raise CourseRequestError(409, str(err)) from err
+    except LessonStateError as err:  # UnknownStepError, AssessmentMismatchError
+        raise CourseRequestError(422, str(err)) from err
+
+
+@contextmanager
+def _store_errors() -> Iterator[None]:
+    """A database the store cannot use is a 503; the reason stays in the server log (it may name a path)."""
+    try:
+        yield
+    except sqlite3.Error as err:
+        logger.exception("The course progress store failed")
+        raise CourseRequestError(
+            503, "The progress store (RAGBOT_STATE_DB) cannot be read or written. Check the server log."
+        ) from err
+
+
+@contextmanager
+def _agent_errors(settings: Settings, what: str) -> Iterator[None]:
+    """Pydantic AI failures as the chat stream reports them (``answer.generate_with_agent``): AskError, and
+    ProviderUnavailableError when LithosAI cannot be reached."""
+    from pydantic_ai.exceptions import (
+        AgentRunError,
+        ModelAPIError,
+        ModelConnectionError,
+        ModelHTTPError,
+        ModelRequestTimeout,
+    )
+
+    try:
+        yield
+    except (ModelConnectionError, ModelRequestTimeout) as err:
+        raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
+    except ModelHTTPError as err:
+        raise _status_error(err.status_code, _error_dict(err.body), err.message, settings) from err
+    except ModelAPIError as err:
+        raise AskError(f"LithosAI request failed: {err.message}") from err
+    except AgentRunError as err:
+        raise AskError(f"The {what} model did not return a valid result ({err.message}). Try again.") from err
+
+
+__all__ = [
+    "ASSESSMENT_CACHE_SIZE",
+    "ASSESSMENT_EXCERPTS_PER_STEP",
+    "MIN_STEP_CHUNKS",
+    "AssessmentCache",
+    "CourseOrchestrator",
+    "CourseRequestError",
+    "CourseWidgetInteraction",
+    "LessonRetriever",
+    "PreparedTurn",
+    "TurnRequest",
+    "WidgetPlan",
+    "assessment_surface",
+    "check_step_widget",
+    "exam_ready_state",
+    "first_widget",
+    "is_keyed",
+    "lesson_state_payload",
+    "public_assessment",
+    "seed_calculator",
+    "submission_digest",
+]
