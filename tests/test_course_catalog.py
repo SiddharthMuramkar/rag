@@ -111,6 +111,9 @@ INTERACTIVE_WIDGETS = {
     "ConceptQuizCard",
     "FormulaBreakdownCard",
     "FinancialComparisonTable",
+    "ConceptBreakdownMap",  # clickable cards (SPEC 8.1)
+    "DistributionChart",  # mean, spread and skew sliders (SPEC 8.2)
+    "CompoundGrowthVisualizer",  # amount, rate and years sliders (SPEC 8.3)
 }
 NAMED_PRESETS = set(CALCULATOR_PRESET_NAMES) - {"custom"}
 

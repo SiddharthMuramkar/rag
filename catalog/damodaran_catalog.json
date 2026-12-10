@@ -3,7 +3,7 @@
   "$id": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "catalogId": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "protocolVersion": "1.0",
-  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus fourteen Damodaran components.",
+  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus seventeen Damodaran components.",
   "a2uiProtocolVersion": "1.0",
   "title": "Damodaran Catalog",
   "description": "Unified catalog of basic A2UI components and functions.",
@@ -886,7 +886,7 @@
     },
     "SlideDeckViewer": {
       "type": "object",
-      "description": "One slide image with its page, module and Image description.",
+      "description": "One slide image with its page, module and Image description. slides, when present, is the deck the viewer pages through with a counter and a thumbnail strip: this slide first, then the slides after it in the same document (at most 4), each with its BFF assetUrl, page and vision caption.",
       "properties": {
         "component": {
           "const": "SlideDeckViewer"
@@ -920,6 +920,37 @@
         },
         "sourceUrl": {
           "type": "string"
+        },
+        "slides": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "imagePath": {
+                "type": "string"
+              },
+              "assetUrl": {
+                "type": "string"
+              },
+              "page": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "imagePath",
+              "assetUrl",
+              "page",
+              "caption"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -1933,6 +1964,221 @@
         "sourceChunkIds"
       ],
       "additionalProperties": false
+    },
+    "ConceptBreakdownMap": {
+      "type": "object",
+      "description": "The primary confusion-breaker: one intimidating finance concept as 3 to 5 linked cards and an everyday analogy. Each node has a unique id, a short label, a role (input: what goes in; driver: what changes the result; output: the concept itself or its result; pitfall: the common mistake) and a jargon-free plainExplanation, plus an optional formulaSnippet. edges (2 to 6) link nodes: from and to each name a node id, and relationship says in a few words how one feeds the other. plainEnglishAnalogy is one everyday sentence (for example, WACC as the average interest rate on a coffee shop funded by the owner's savings and a bank loan). tryThisPrompt invites one click. sourceChunkId is the excerpt the map is drawn from.",
+      "properties": {
+        "component": {
+          "const": "ConceptBreakdownMap"
+        },
+        "title": {
+          "type": "string"
+        },
+        "centralConcept": {
+          "type": "string"
+        },
+        "plainEnglishAnalogy": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "input",
+                  "driver",
+                  "output",
+                  "pitfall"
+                ]
+              },
+              "plainExplanation": {
+                "type": "string"
+              },
+              "formulaSnippet": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "role",
+              "plainExplanation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "relationship": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "relationship"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tryThisPrompt": {
+          "type": "string"
+        },
+        "sourceChunkId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "centralConcept",
+        "plainEnglishAnalogy",
+        "nodes",
+        "edges",
+        "sourceChunkId"
+      ],
+      "additionalProperties": false
+    },
+    "DistributionChart": {
+      "type": "object",
+      "description": "A probability density curve for returns, risk and uncertainty, with live Mean, Spread and Skewness / Fat Tails sliders, a shaded band one standard deviation either side of the mean, a tail-risk zone and mean and median markers. preset picks the starting shape (normal, fat_tails, skewed_right, skewed_left). mean and stdDev are in unit (\"%\" for returns: 8 means 8%); stdDev is above 0. skewness runs from -2 to 2 (0 when absent). highlightLabel names the tail outcome to watch (for example, \"A crash year\"). assumptionsNote says where the figures come from, and that they are illustrative when they are. sourceChunkId is the excerpt the distribution illustrates.",
+      "properties": {
+        "component": {
+          "const": "DistributionChart"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "fat_tails",
+            "skewed_right",
+            "skewed_left"
+          ]
+        },
+        "mean": {
+          "type": "number"
+        },
+        "stdDev": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "skewness": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "unit": {
+          "type": "string"
+        },
+        "highlightLabel": {
+          "type": "string"
+        },
+        "assumptionsNote": {
+          "type": "string"
+        },
+        "sourceChunkId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "preset",
+        "mean",
+        "stdDev",
+        "sourceChunkId"
+      ],
+      "additionalProperties": false
+    },
+    "CompoundGrowthVisualizer": {
+      "type": "object",
+      "description": "Compounding and discounting made visible: a year-by-year chart that splits the original principal from the growth compounding adds (mode future_value) or the erosion discounting takes away (present_value), or races two rates (compare_rates, against compareRatePct), with live Starting Amount, Annual Rate and Years sliders and Ending Value, Growth Multiple and Doubling Time (about 72 / rate) badges. principal is above 0, in currency (\"$\" when absent); annualRatePct and compareRatePct are percents from 0 to 40 (8 means 8%); years runs from 1 to 40. assumptionsNote says where the figures come from. sourceChunkId is the excerpt the example illustrates.",
+      "properties": {
+        "component": {
+          "const": "CompoundGrowthVisualizer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "future_value",
+            "present_value",
+            "compare_rates"
+          ]
+        },
+        "principal": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "annualRatePct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "years": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "compareRatePct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "currency": {
+          "type": "string"
+        },
+        "assumptionsNote": {
+          "type": "string"
+        },
+        "sourceChunkId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "mode",
+        "principal",
+        "annualRatePct",
+        "years",
+        "sourceChunkId"
+      ],
+      "additionalProperties": false
     }
   },
   "functions": {
@@ -2575,6 +2821,15 @@
         },
         {
           "$ref": "#/components/LessonAssessmentCard"
+        },
+        {
+          "$ref": "#/components/ConceptBreakdownMap"
+        },
+        {
+          "$ref": "#/components/DistributionChart"
+        },
+        {
+          "$ref": "#/components/CompoundGrowthVisualizer"
         }
       ],
       "discriminator": {

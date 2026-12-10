@@ -344,7 +344,7 @@ function sampleMessages(): Payload {
 }
 
 describe("damodaranCatalog", () => {
-  it("keeps the basic components and adds all 14 custom widgets", () => {
+  it("keeps the basic components and adds all 17 custom widgets", () => {
     expect(damodaranCatalog.id).toBe(CUSTOM_CATALOG_ID);
     expect(damodaranCatalog.components.has("Text")).toBe(true);
     expect(damodaranCatalog.components.has("Button")).toBe(true);
@@ -356,7 +356,7 @@ describe("damodaranCatalog", () => {
 });
 
 describe("createRagProcessor", () => {
-  it("accepts a v1.0 message set with Card, Text and all 14 custom widgets under STRICT", () => {
+  it("accepts a v1.0 message set with Card, Text and all 17 custom widgets under STRICT", () => {
     const processor = createRagProcessor(() => undefined);
     expect(() => processor.processMessages(sampleMessages())).not.toThrow();
     expect(processor.getSurfaces().has(SURFACE_ID)).toBe(true);

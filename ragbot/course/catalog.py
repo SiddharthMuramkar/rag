@@ -24,10 +24,8 @@ Writing a step:
     steps leave it unset so slide images ("image") stay eligible, and LectureVideoCard steps never prefer slides.
   - ``widget`` is a WidgetName, never LessonAssessmentCard (that is the mastery test); a ValuationCalculator step
     names its ``preset`` (the experiment uses that preset's control labels, ragbot.ai.offline_models.PRESETS).
-  - A step marked ``# V2-M6: <Widget>`` is taught with <Widget>, one of the three widgets milestone V2-M6 adds to the
-    catalog; until then it shows the existing widget it names (ConceptBreakdownMap: FormulaBreakdownCard,
-    DistributionChart: FinancialComparisonTable, CompoundGrowthVisualizer: CashFlowTimelineChart), and its
-    experiment already describes <Widget>.
+  - The beginner-first visuals of SPEC 8 (ConceptBreakdownMap, DistributionChart, CompoundGrowthVisualizer) teach
+    the steps the SPEC table gives them, like any other widget.
   - ``experiment`` is a concrete, hands-on prompt that works on what its widget shows: a SlideDeckViewer shows one
     slide, the one the experiment opens, which the step's own query retrieves. ``takeaway`` is one finance-accurate
     sentence.
@@ -285,7 +283,7 @@ _ACCOUNTING = _course(
                         "what it owes and how much money it made."
                     ),
                     query="accountant historian check record report transactions three questions own owe make",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of the accountant as a historian keeping a diary of the business: click the input "
                         "node (past transactions), follow the arrow labelled consistent rules to the output node "
@@ -395,7 +393,7 @@ _ACCOUNTING = _course(
                         "revenue recognition performance obligations software contract deferred revenues real estate "
                         "developer"
                     ),
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a gym membership paid a year in advance: click the input node (cash collected up "
                         "front), follow the arrow labelled service delivered to the output node (revenue recognized "
@@ -611,7 +609,7 @@ _ACCOUNTING = _course(
                     query=(
                         "net income operations non-cash charges depreciation working capital stock based compensation"
                     ),
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a shop that sells on credit and is paid next month: click the input node (net "
                         "income), follow the arrows labelled add back depreciation and subtract working capital "
@@ -720,7 +718,7 @@ _ACCOUNTING = _course(
                         "conservative fail."
                     ),
                     query="R&D capital expense benefits many years uncertain conservative expensed",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a student's years of tuition, paid now to earn income for decades: click the input "
                         "node (R&D spending), follow the arrow labelled benefits over many years to the output node "
@@ -957,7 +955,7 @@ _STATISTICS = _course(
                         "sampling the rule."
                     ),
                     query="population sample sampling statistics estimate population parameters random sample",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of tasting one spoonful to judge a whole pot of soup: click the input node (a random "
                         "sample), follow the arrow labelled extrapolate to the output node (conclusions about the "
@@ -1040,7 +1038,7 @@ _STATISTICS = _course(
                         "return on US stocks."
                     ),
                     query="mean median central tendency skewed outliers stocks median return",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to 11.64%, the average annual US stock return from 1928 to 2020, then drag "
                         "Skewness / Fat Tails to the left and watch the median marker move above the mean, as the "
@@ -1080,7 +1078,7 @@ _STATISTICS = _course(
                         "deviation of US stocks."
                     ),
                     query="average annual returns stocks T.Bills T.Bonds 1928 2020 standard deviation",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to $100 and Years to 10, then compare an Annual Rate (%) of 11.64, the "
                         "arithmetic average for stocks, with 9.7, roughly the compounded rate, and watch Ending Value "
@@ -1144,7 +1142,7 @@ _STATISTICS = _course(
                         "deviation of the mean."
                     ),
                     query="normal distribution symmetric standard deviation probabilities kurtosis three",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to 11.64% and Spread (σ) to 19.49%, the US stock numbers from 1928 to 2020, keep "
                         "Skewness / Fat Tails at zero, and read the ±1σ band from about -7.9% to 31.1%, where roughly "
@@ -1164,7 +1162,7 @@ _STATISTICS = _course(
                         "data."
                     ),
                     query="bounded data lower bound upper bound asymmetry positive skew stock prices",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Drag Skewness / Fat Tails to the right, as for a stock price that cannot fall below zero but "
                         "has no upper limit, and watch a long right tail form with the mean marker pulled above the "
@@ -1250,7 +1248,7 @@ _STATISTICS = _course(
                     query=(
                         "co-movement move together market portfolio diversified investor risk covariance correlation"
                     ),
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of an umbrella stand and an ice-cream stand whose sales move in opposite directions: "
                         "click the input node (returns on two investments), follow the arrow labelled co-movement to "
@@ -1354,7 +1352,7 @@ _STATISTICS = _course(
                         "50:50 coin toss."
                     ),
                     query="conditional probability cumulative probability up days down days S&P 500",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of the odds of rain, which change once you see dark clouds: click the input node (the "
                         "S&P 500 rose on 55.69% of days from 2016 to 2020), follow the arrow labelled independent days "
@@ -1393,7 +1391,7 @@ _STATISTICS = _course(
                         "investment's risk."
                     ),
                     query="scenario analysis best case worst case plausible scenarios probabilities expected value",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to £15.70, easyJet's expected value across its Brexit scenarios, then widen "
                         "Spread (σ) and drag Skewness / Fat Tails to the left, and watch the tail-risk zone stretch "
@@ -1437,7 +1435,7 @@ _STATISTICS = _course(
                         "estimate with a distribution."
                     ),
                     query="point estimates distributions simulation expected value valuation uncertain",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a weather forecast that gives a 70% chance of rain instead of a flat yes or no: "
                         "click the input node (point estimates for revenue growth and margins), follow the arrow "
@@ -1460,7 +1458,7 @@ _STATISTICS = _course(
                     query=(
                         "log normal triangular distribution upside surprises right skewed asymmetric fat thin tailed"
                     ),
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to 1.5%, the revenue growth Damodaran projected for Apple in 2016, then drag "
                         "Skewness / Fat Tails to the right, as in the lognormal distribution he chose because upside "
@@ -1564,7 +1562,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "each."
                     ),
                     query="financial balance sheet assets in place growth assets debt equity",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of an orchard, where the trees already bearing fruit are assets in place and the "
                         "saplings you plan to plant are growth assets: click the input node (new investments), follow "
@@ -1655,7 +1653,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "risk-averse investors take risk only when they expect to be rewarded for it."
                     ),
                     query="risk danger hazard positive negative good bad outcomes Knight uncertainty",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a merchant betting money on a trading ship's safe return: click the input node (an "
                         "uncertain voyage), follow the arrow labelled good and bad outcomes to the output node (a "
@@ -1676,7 +1674,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "one."
                     ),
                     query="firm specific risk market risk diversification marginal investor diversified",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to 2.50% and Spread (σ) to 15%, Stock 2's average monthly return and standard "
                         "deviation, then set Mean to 2.00% and Spread (σ) to 9.81% for a 50/50 portfolio with Stock 1, "
@@ -1759,7 +1757,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "three."
                     ),
                     query="dollar tomorrow worth less dollar today present consumption inflation uncertainty",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to $100 and Annual Rate (%) to 8, the return on your next best "
                         "opportunity, then stretch Years from 1 to 10 and watch Ending Value grow from $108 to $215.89 "
@@ -1862,7 +1860,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "and reinvestment."
                     ),
                     query="contractual claim promised cash flow fixed rate coupon bond face value maturity",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of lending a friend $1,000 in return for $30 a year and your $1,000 back in ten years: "
                         "click the input node (the promised coupons and face value), follow the arrow labelled market "
@@ -1988,7 +1986,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "real one."
                     ),
                     query="earnings dividends grow growth assets excess returns value real growth rate",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to $100 of earnings and Years to 10, then compare an Annual Rate (%) of "
                         "10, a nominal growth rate, with 7.84, the real growth rate after 2% inflation, and watch "
@@ -2009,7 +2007,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "variance rises."
                     ),
                     query="call option put option strike price payoff limited losses unlimited profits variance",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to $45 for a stock trading below a $50 strike price, then widen Spread (σ) and watch "
                         "more of the curve reach past the strike, where a call pays off, and deeper into the left "
@@ -2094,7 +2092,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                         "Fisher equation, and measure how inflation erodes the purchasing power of money over time."
                     ),
                     query="Fisher equation nominal interest rate real interest rate expected inflation",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to $100 and Years to 20, then compare an Annual Rate (%) of 8, a nominal "
                         "return, with 5.88, the real return after 2% inflation, and watch Ending Value fall from about "
@@ -2187,7 +2185,7 @@ _CORPORATE_FINANCE = _course(
                         "business, and why publicly traded firms narrow it to maximizing the stock price."
                     ),
                     query="objective corporate finance maximize value business end game stock price",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of the objective as a ship's compass that every decision steers by: click the "
                         "investment, financing and dividend nodes and follow their arrows to the output node, value of "
@@ -2270,7 +2268,7 @@ _CORPORATE_FINANCE = _course(
                         "risk-free rate has to be in the same currency as the cash flows being discounted."
                     ),
                     query="riskfree rate no default risk no reinvestment risk government bond currency",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Treat the risk-free rate like a promise from a friend who never breaks one: click the default "
                         "risk and reinvestment risk nodes, follow their arrows to the risk-free rate, then click the "
@@ -2392,7 +2390,7 @@ _CORPORATE_FINANCE = _course(
                         "and explain why young or volatile companies have the noisiest beta estimates."
                     ),
                     query="standard error beta huge range true beta young company noisy LinkedIn",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to 1.25 and Spread (σ) to 0.10 to draw Disney's beta estimate and read the ±1σ band "
                         "from 1.15 to 1.35, then set Mean to 1.6 and Spread (σ) to 0.75, LinkedIn's numbers, and watch "
@@ -2682,7 +2680,7 @@ _CORPORATE_FINANCE = _course(
                         "costs, expected bankruptcy costs, conflicts with lenders and lost flexibility."
                     ),
                     query="tax benefit debt interest tax deductible expected bankruptcy costs distress trade off",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of debt as a medicine that helps only in the right dose: click the tax benefit and "
                         "discipline nodes and follow their arrows into firm value, then click the pitfall node, "
@@ -2784,7 +2782,7 @@ _CORPORATE_FINANCE = _course(
                         "lowers default risk and increases the amount a firm can borrow."
                     ),
                     query="design debt match debt up to assets cash flows reduce default risk",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Picture a mortgage paid from a salary in the same currency: click the asset cash flow node "
                         "and the debt payment node, follow the arrow labelled matching to the output node, higher debt "
@@ -2993,7 +2991,7 @@ _VALUATION = _course(
                         "valuation, which uses option pricing models."
                     ),
                     query="approaches valuation intrinsic relative contingent claim option pricing models",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of valuing a house three ways, from the rent it brings in, from what the neighbors sold "
                         "for, or as an option to rebuild: click the intrinsic, relative and contingent claim nodes, "
@@ -3281,7 +3279,7 @@ _VALUATION = _course(
                         "to entry."
                     ),
                     query="high growth period how long years before stable growth compounding revenues",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to 100, Annual Rate (%) to 20 and Years to 10 and read a Total Growth "
                         "Multiple of about 6.2, then cut Years to 5 and compare, using the Doubling Time (~72 / r) "
@@ -3420,7 +3418,7 @@ _VALUATION = _course(
                         "for the probability of distress and what the business would fetch in a distress sale."
                     ),
                     query="probability failure distress truncation going concern survival",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Raise Skewness / Fat Tails to fatten the tail-risk zone that stands for failure, watch the "
                         "mean marker pull away from the median, then widen Spread (σ) and see how more uncertainty "
@@ -3463,7 +3461,7 @@ _VALUATION = _course(
                         "different numbers."
                     ),
                     query="pricing process value process mood momentum pricing game intrinsic value",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of pricing a house off what the neighbors just sold for: click the value node and "
                         "follow its arrows from cash flows, growth and risk, click the price node and trace mood and "
@@ -3621,7 +3619,7 @@ _VALUATION = _course(
                         "read the resulting distribution of value instead of one number."
                     ),
                     query="uncertainty distribution simulation range outcomes point estimates",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to your base-case value and widen Spread (σ) to reflect how unsure you are about "
                         "growth and margins, then raise Skewness / Fat Tails and watch the mean and median markers "
@@ -3663,7 +3661,7 @@ _VALUATION = _course(
                         "static NPV, and why waiting has a cost that eats into that option value."
                     ),
                     query="real options delay expand abandon exclusive rights put call capital budgeting",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a concert ticket you can use tonight or resell later: click the delay, expand and "
                         "abandon nodes and follow each arrow to the value it adds, then click the pitfall node to see "
@@ -3783,7 +3781,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "practice."
                     ),
                     query="investment philosophy coherent way thinking markets work mistakes strategy",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a cook's philosophy of food versus a single recipe: click the beliefs node, a view "
                         "of human behavior and of market efficiency, follow its arrow to a strategy such as buying low "
@@ -3842,7 +3840,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "how survivor bias makes the record of active funds look better than it really is."
                     ),
                     query="mutual funds underperform index active money managers fail beat market after costs",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to -1.8, the average active fund's yearly shortfall against its index, and widen "
                         "Spread (σ) until the ±1σ band reaches funds that beat the index, then note how much of the "
@@ -3886,7 +3884,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "admit mistakes."
                     ),
                     query="investor irrationality anchors power story overconfidence herd behavior",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of diners crowding into a restaurant only because it is already full: click the herd "
                         "behavior node and follow its arrow to the bubble it feeds, then click the pitfall node, the "
@@ -4007,7 +4005,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "and how screens for low risk, growth and quality of growth help avoid value traps."
                     ),
                     query="margin of safety buffer value trap looks cheap remains cheap becomes cheaper",
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of buying a used car only at a price well below its worth: click the margin of safety "
                         "node and follow its arrow from price to value, then click the value trap pitfall node and "
@@ -4027,7 +4025,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "to 40% over five years."
                     ),
                     query="contrarian investing losers overreaction stocks down most past years",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to a positive edge for the loser portfolio, widen Spread (σ) to reflect how volatile "
                         "these beaten-down, low-priced stocks are, then raise Skewness / Fat Tails and watch the mean "
@@ -4090,7 +4088,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "January."
                     ),
                     query="small cap effect smaller companies higher returns market capitalization",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to 10,000, Years to 20 and Annual Rate (%) to 10, then raise Annual Rate "
                         "(%) to 13 to add a hypothetical three-point small-cap premium and compare the Ending Value, "
@@ -4274,7 +4272,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "taxes."
                     ),
                     query="market timing payoff cost getting wrong missing best days buy and hold",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to 10,000, Annual Rate (%) to 10 and Years to 30 for an investor who "
                         "stays in the market, then cut Annual Rate (%) to 5, as if missing the best days had halved "
@@ -4296,7 +4294,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "individual investors investment clubs net return index fund money managers continuity "
                         "performance"
                     ),
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Set Mean to -1.4, the yearly gap between the average individual investor's 16.4% and an index "
                         "fund's 17.8% from 1991 to 1996, widen Spread (σ) and see that some investors land above zero, "
@@ -4491,7 +4489,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                         "story valuation inputs big market revenues competitive advantages margins reinvestment risk "
                         "failure"
                     ),
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of valuation as a bridge with the story on one bank and the numbers on the other: click "
                         "the input node, a big market and strong competitive advantages, follow its arrows through "
@@ -4512,7 +4510,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                         "directly."
                     ),
                     query="start-ups failure rate survive years venture capital target rates skewed payoff",
-                    widget="FinancialComparisonTable",  # V2-M6: DistributionChart
+                    widget="DistributionChart",
                     experiment=(
                         "Raise Skewness / Fat Tails until the mean marker sits well to the right of the median, the "
                         "way a venture portfolio's few big winners lift its average, then widen Spread (σ) and watch "
@@ -4531,7 +4529,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                         "cash, and why its growth rate has to fall as it gets larger."
                     ),
                     query="high growth firms revenue growth larger negative margins reinvestment sales to capital",
-                    widget="CashFlowTimelineChart",  # V2-M6: CompoundGrowthVisualizer
+                    widget="CompoundGrowthVisualizer",
                     experiment=(
                         "Set Starting Amount to 100 (revenues in $ millions), Annual Rate (%) to 40 and Years to 10, "
                         "and read an Ending Value near 2,890 ($2.9 billion) and a Total Growth Multiple near 29x, then "
@@ -4823,7 +4821,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                         "unifying theory life cycle accounting ratios corporate finance valuation investment "
                         "philosophies"
                     ),
-                    widget="FormulaBreakdownCard",  # V2-M6: ConceptBreakdownMap
+                    widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of the life cycle like a doctor's check-up, where the same tests mean different things "
                         "at 5, 45 and 85: click the stage input node, follow its arrows to the corporate finance, "

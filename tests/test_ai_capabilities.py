@@ -60,7 +60,7 @@ from ragbot.ai.deps import (
     render_tutor_context,
 )
 from ragbot.ai.offline_models import adaptive_directive, infer_preset, parse_tutor_prompt
-from ragbot.ai.schemas import PLANNED_WIDGET_NAMES, SIMPLIFICATION_ANGLES, AdaptiveWidgetDirective, TutorTurnOutput
+from ragbot.ai.schemas import SIMPLIFICATION_ANGLES, AdaptiveWidgetDirective, TutorTurnOutput
 from ragbot.answer import REFUSAL, Turn
 from ragbot.course.models import TurnAction
 from ragbot.observability import (
@@ -316,7 +316,7 @@ def test_a_preferred_angle_whose_widget_is_the_current_one_falls_back_to_the_pol
     )
 
 
-@pytest.mark.parametrize("widget", [*WIDGET_NAMES, *PLANNED_WIDGET_NAMES])
+@pytest.mark.parametrize("widget", WIDGET_NAMES)
 def test_the_simpler_widget_is_never_the_current_one(widget):
     for course in ("statistics", "valuation-online", "accounting"):
         for title in ("The cost of capital", "Compounding", "Standard deviation", "The income statement"):

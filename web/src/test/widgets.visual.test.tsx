@@ -1,4 +1,4 @@
-// M6 visual and interaction tests for all 14 widgets (SPEC 6): semantic color tokens, the patient-learner
+// M6 visual and interaction tests for all 17 widgets (SPEC 6): semantic color tokens, the patient-learner
 // anatomy, pure-SVG geometry, slider and click interactions, report_widget_interaction payloads (inside a
 // lesson), keyboard and ARIA, and the safe-link and KaTeX invariants.
 import { readFileSync } from "node:fs";
@@ -454,6 +454,9 @@ const INTERACTIVE: readonly WidgetName[] = [
   "CapitalStructureCurveChart",
   "FinancialStatementBridge",
   "LessonAssessmentCard",
+  "ConceptBreakdownMap",
+  "DistributionChart",
+  "CompoundGrowthVisualizer",
 ];
 
 function inLesson(ui: ReactElement, extra: Partial<LessonWidgetContextValue> = {}) {
@@ -606,7 +609,7 @@ describe("no chart library", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The patient-learner anatomy (SPEC 6.2) on all 14 widgets
+// The patient-learner anatomy (SPEC 6.2) on all 17 widgets
 // ---------------------------------------------------------------------------
 
 describe("every widget", () => {

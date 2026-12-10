@@ -1432,7 +1432,7 @@ def _adaptive_plan(
     turn: PreparedTurn, directive: AdaptiveWidgetDirective, chunks: Sequence[RetrievedChunk], step_widget: str
 ) -> tuple[AdaptiveWidgetDirective, WidgetPlan]:
     """The simpler widget a confused learner is shown instead of ``step_widget``, the widget the step shows: the
-    directive's, unless it plans as the step's widget or as a stand-in (a widget the catalog lacks yet); then that of
+    directive's, unless it plans as the step's widget or as a stand-in (an evidence widget the excerpts cannot feed); then that of
     the first of ADAPTIVE_FALLBACK_ANGLES that plans as itself and as another widget, with that angle's directive
     (``select_simplifying_widget``). So the directive returned always names the widget its plan shows."""
     from ragbot.ai.capabilities import select_simplifying_widget  # loads Pydantic AI (module docstring)

@@ -133,7 +133,7 @@ describe("WidgetInteractionEventSchema bounds", () => {
     outputs: { wacc: 8.2, creditRating: "A" },
   };
 
-  it("accepts an event of any of the 14 widgets, defaulting its baseline", () => {
+  it("accepts an event of any of the 17 widgets, defaulting its baseline", () => {
     const parsed = WidgetInteractionEventSchema.parse(event);
     expect(parsed.baseline_outputs).toEqual({});
   });

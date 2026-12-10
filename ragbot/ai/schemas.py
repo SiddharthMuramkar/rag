@@ -38,11 +38,8 @@ SimplificationAngle = Literal[
 ]
 SIMPLIFICATION_ANGLES: tuple[SimplificationAngle, ...] = get_args(SimplificationAngle)
 
-# The three beginner widgets V2-M6 adds to the A2UI catalog (SPEC 8). An adaptive directive may name them before the
-# catalog registers them; whoever renders the directive then shows the closest widget the catalog has.
-PlannedWidgetName = Literal["ConceptBreakdownMap", "DistributionChart", "CompoundGrowthVisualizer"]
-PLANNED_WIDGET_NAMES: tuple[PlannedWidgetName, ...] = get_args(PlannedWidgetName)
-AdaptiveWidgetName = WidgetName | PlannedWidgetName
+# The widget an adaptive directive swaps in: any catalog widget, the beginner-first visuals of SPEC 8 included.
+AdaptiveWidgetName = WidgetName
 
 
 class AdaptiveWidgetDirective(BaseModel):
@@ -188,7 +185,6 @@ __all__ = [
     "MIN_ASSESSMENT_QUESTIONS",
     "MIN_CHOICE_OPTIONS",
     "MODEL_ROLES",
-    "PLANNED_WIDGET_NAMES",
     "QUESTION_KINDS",
     "SIMPLIFICATION_ANGLES",
     "AdaptiveWidgetDirective",
@@ -199,7 +195,6 @@ __all__ = [
     "GeneratedAssessment",
     "GroundingVerdict",
     "ModelRole",
-    "PlannedWidgetName",
     "QuestionKind",
     "SimplificationAngle",
     "TutorTurnOutput",

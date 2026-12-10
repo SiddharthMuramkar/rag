@@ -531,3 +531,48 @@ def test_pinecone_search_attaches_pngs_to_slide_chunks(world, tmp_path):
     ]
     assert [chunk.image_path for chunk in bare.chunks] == ["", ""]
     assert linked.reranked_ids == bare.reranked_ids == (SLIDE_ID, TRANSCRIPT_ID)
+
+
+# --- the deck a SlideDeckViewer pages through (v2 SPEC 8.4) ----------------------------------------------------
+
+
+def test_a_deck_is_the_chunks_slide_then_the_slides_after_it(corpus):
+    index = SlideImageIndex.build(corpus)
+
+    assert [a.served_path for a in index.deck_for(slide_chunk(page=2))] == served(png(2), png(3), png(3, 2), png(4))
+    assert [a.served_path for a in index.deck_for(slide_chunk(page=2), size=2)] == served(png(2), png(3))
+    assert [a.served_path for a in index.deck_for(slide_chunk(page=7))] == served(png(7))  # the last slide
+    assert index.deck_for(slide_chunk(page=2), size=0) == ()
+    assert index.deck_for(slide_chunk(1, 2, source="unknown/doc.md")) == ()
+
+
+def test_the_composer_gives_a_slide_card_its_deck_as_bff_urls(corpus, monkeypatch):
+    from ragbot import a2ui_composer
+    from ragbot.a2ui_contract import BFF_ASSET_PREFIX, WIDGETS_SURFACE_ID
+    from ragbot.corpus_index import asset_url
+
+    monkeypatch.setattr(a2ui_composer, "slide_image_index", lambda: SlideImageIndex.build(corpus))
+    image = slide_chunk(page=4, image_path=served(png(4))[0], kind="image")
+
+    card = a2ui_composer._slide_deck(1, image)
+
+    assert [slide["imagePath"] for slide in card["slides"]] == served(png(4), png(5), png(7))
+    assert all(slide["assetUrl"] == asset_url(slide["imagePath"]) for slide in card["slides"])
+    assert all(slide["assetUrl"].startswith(BFF_ASSET_PREFIX) for slide in card["slides"])
+    assert [slide["page"] for slide in card["slides"]] == [4, 5, 7]
+    messages = a2ui_composer._surface_messages(WIDGETS_SURFACE_ID, [{**card, "id": "root"}])
+    a2ui_composer.validate_messages(messages)  # the catalog accepts the deck
+    a2ui_composer._check_slide_urls(messages)
+    messages[1]["updateComponents"]["components"][0]["slides"][1]["assetUrl"] = "https://elsewhere.test/x.png"
+    with pytest.raises(ValueError, match="not a BFF asset URL"):
+        a2ui_composer._check_slide_urls(messages)
+
+
+def test_a_slide_card_without_a_deck_on_disk_has_no_slides(tmp_path, monkeypatch):
+    from ragbot import a2ui_composer
+
+    monkeypatch.setattr(a2ui_composer, "slide_image_index", lambda: SlideImageIndex(tmp_path))  # no assets/
+
+    assert "slides" not in a2ui_composer._slide_deck(
+        1, slide_chunk(page=4, image_path="assets/x/page-4.png", kind="image")
+    )

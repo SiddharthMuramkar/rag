@@ -209,6 +209,15 @@ export const SourceCitationCardSchema = z.object({
 });
 export type SourceCitationCardProps = z.infer<typeof SourceCitationCardSchema>;
 
+/** One slide of a SlideDeckViewer's deck: a PNG the BFF serves, its page and its vision caption. */
+export const SlideFrameSchema = z.object({
+  imagePath: z.string(),
+  assetUrl: z.string(),
+  page: z.number().nullable(),
+  caption: z.string(),
+});
+export type SlideFrame = z.infer<typeof SlideFrameSchema>;
+
 export const SlideDeckViewerSchema = z.object({
   chunkId: z.string(),
   imagePath: z.string(),
@@ -219,6 +228,7 @@ export const SlideDeckViewerSchema = z.object({
   sourceId: z.string(),
   imageDescription: z.string(),
   sourceUrl: z.string(),
+  slides: z.array(SlideFrameSchema).max(4).optional(),
 });
 export type SlideDeckViewerProps = z.infer<typeof SlideDeckViewerSchema>;
 
