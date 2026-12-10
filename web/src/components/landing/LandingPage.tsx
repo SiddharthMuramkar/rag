@@ -120,7 +120,7 @@ export function LandingPage() {
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <VisionPill href="#curriculum">
-                    13 Damodaran Courses · {totalUnits} Units
+                    7 Damodaran Courses · {totalUnits} Units
                   </VisionPill>
                   <span className="inline-flex h-[24px] items-center rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-2.5 font-mono text-[11px] leading-none tracking-[0.02em] text-[var(--muted)]">
                     RAG Tutor + A2UI v1.0
@@ -154,7 +154,7 @@ export function LandingPage() {
                       Start learning
                     </StudioPillLink>
                     <StudioPillLink href="#curriculum" variant="secondary">
-                      Browse 13 courses
+                      Browse 7 courses
                     </StudioPillLink>
                   </div>
 
@@ -163,7 +163,7 @@ export function LandingPage() {
                     style={staggerStyle(3)}
                   >
                     <p className="font-medium text-[var(--ink)]">
-                      13 systematic courses · {totalUnits} guided units
+                      7 systematic courses · {totalUnits} guided units
                     </p>
                     <p className="text-[var(--muted)]">
                       Grounded RAG answers + {WIDGET_NAMES.length} live A2UI widgets. Local progress
@@ -306,7 +306,7 @@ export function LandingPage() {
 
                 <div className="mt-8 rex-cta-group">
                   <StudioPillLink href="#curriculum" variant="secondary">
-                    Explore 13 courses
+                    Explore 7 courses
                   </StudioPillLink>
                   <StudioPillLink href="/learn" variant="primary" mirror showBars>
                     Enter Lesson Studio
@@ -393,48 +393,48 @@ export function LandingPage() {
                   <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
                     <li>
                       <Link
-                        href="/learn/corporate-finance-online"
+                        href="/learn/corporate-finance"
                         className="transition-colors hover:text-[var(--ink)]"
                       >
-                        Corp Finance Online
+                        Corporate Finance
                       </Link>
                     </li>
                     <li>
                       <Link
-                        href="/learn/corporate-life-cycle"
+                        href="/learn/corporate-finance?lesson=cf-04-cost-of-debt-and-wacc"
                         className="transition-colors hover:text-[var(--ink)]"
                       >
-                        Corporate Life Cycle
+                        Cost of Capital &amp; WACC
                       </Link>
                     </li>
                     <li>
                       <Link
-                        href="/learn/corporate-finance-mba-2025"
+                        href="/learn/corporate-finance?lesson=cf-05-investment-returns-npv-irr"
                         className="transition-colors hover:text-[var(--ink)]"
                       >
-                        MBA Spring 2025
+                        NPV &amp; IRR
                       </Link>
                     </li>
                     <li>
                       <Link
-                        href="/learn/corporate-finance-exec-2016"
+                        href="/learn/corporate-finance?lesson=cf-08-dividend-policy-returning-cash"
                         className="transition-colors hover:text-[var(--ink)]"
                       >
-                        Executive Seminar
+                        Dividend Policy
                       </Link>
                     </li>
                   </ul>
                 </div>
 
                 <div>
-                  <h3 className="text-[14px] font-semibold text-[var(--ink)]">Valuation</h3>
+                  <h3 className="text-[14px] font-semibold text-[var(--ink)]">Valuation &amp; Investing</h3>
                   <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
                     <li>
                       <Link
-                        href="/learn/valuation-online"
+                        href="/learn/valuation"
                         className="transition-colors hover:text-[var(--ink)]"
                       >
-                        Valuation Online
+                        Valuation
                       </Link>
                     </li>
                     <li>
@@ -447,18 +447,18 @@ export function LandingPage() {
                     </li>
                     <li>
                       <Link
-                        href="/learn/valuation-mba-2025"
+                        href="/learn/corporate-life-cycle"
                         className="transition-colors hover:text-[var(--ink)]"
                       >
-                        Valuation MBA 2025
+                        The Corporate Life Cycle
                       </Link>
                     </li>
                     <li>
                       <Link
-                        href="/learn/standalone-videos"
+                        href="/learn/valuation?lesson=val-08-real-options-synergy-acquisitions"
                         className="transition-colors hover:text-[var(--ink)]"
                       >
-                        Standalone Cases
+                        Real Options &amp; Acquisitions
                       </Link>
                     </li>
                   </ul>

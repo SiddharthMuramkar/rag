@@ -39,12 +39,12 @@ const NAV_LINKS = [
 
 const STUDIO_QUICK_LINKS = [
   {
-    href: "/learn/valuation-online",
-    label: "Valuation Online",
+    href: "/learn/valuation",
+    label: "Valuation",
     meta: "Intrinsic DCF & multiples",
   },
   {
-    href: "/learn/corporate-finance-online",
+    href: "/learn/corporate-finance",
     label: "Corporate Finance",
     meta: "Hurdle rates & capital structure",
   },

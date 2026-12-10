@@ -14,21 +14,16 @@ import {
   useCourseProgress,
 } from "./useCourseProgress";
 
-const EXPECTED_CANONICAL_SLUGS = [
-  "accounting",
-  "statistics",
-  "foundations-of-finance",
-  "corporate-finance-online",
-  "valuation-online",
-  "investment-philosophies",
-  "corporate-life-cycle",
-  "corporate-finance-mba-2025",
-  "corporate-finance-ug-2016",
-  "valuation-mba-2025",
-  "valuation-ug-2025",
-  "corporate-finance-exec-2016",
-  "standalone-videos",
-];
+// The seven unified courses of v2 SPEC 5, Course 1 to Course 7.
+const EXPECTED_COURSES = [
+  ["accounting", "ACC-101"],
+  ["statistics", "STAT-102"],
+  ["foundations-of-finance", "FIN-103"],
+  ["corporate-finance", "CF-201"],
+  ["valuation", "VAL-301"],
+  ["investment-philosophies", "INV-401"],
+  ["corporate-life-cycle", "CLC-501"],
+] as const;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -37,10 +32,30 @@ afterEach(() => {
 });
 
 describe("curriculum catalog", () => {
-  it("covers all 13 canonical backend MODULE_MAP slugs with no extras or duplicates", () => {
-    const slugs = getAllCourseSlugs();
-    expect(slugs).toHaveLength(13);
-    expect(new Set(slugs)).toEqual(new Set(EXPECTED_CANONICAL_SLUGS));
+  it("lists the 7 courses in order, each after the first requiring the one before it", () => {
+    expect(getAllCourseSlugs()).toEqual(EXPECTED_COURSES.map(([slug]) => slug));
+    expect(COURSE_MODULES.map((course) => [course.slug, course.code])).toEqual(EXPECTED_COURSES);
+    expect(COURSE_MODULES.map((course) => course.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(COURSE_MODULES.map((course) => course.prerequisiteSlug)).toEqual([
+      null,
+      ...EXPECTED_COURSES.slice(0, -1).map(([slug]) => slug),
+    ]);
+    expect(COURSE_MODULES.flatMap((course) => course.units)).toHaveLength(45);
+    expect(COURSE_TRACKS.map((track) => track.code)).toEqual(["TRK-01", "TRK-02", "TRK-03"]);
+  });
+
+  it("gives every lesson 5 to 8 siblings, 3 or 4 steps and its post-class sessions", () => {
+    for (const course of COURSE_MODULES) {
+      expect(course.units.length).toBeGreaterThanOrEqual(5);
+      expect(course.units.length).toBeLessThanOrEqual(8);
+      for (const unit of course.units) {
+        expect(unit.steps.length).toBeGreaterThanOrEqual(3);
+        expect(unit.steps.length).toBeLessThanOrEqual(4);
+        expect(unit.examStepId).toBe(`${unit.id}--exam`);
+        // The Corporate Life Cycle has no post-class bank: its capstone tests come from the lesson content.
+        expect(unit.postclassSessions.length > 0).toBe(course.slug !== "corporate-life-cycle");
+      }
+    }
   });
 
   it("assigns every course to one of the 3 tracks and populates sequential units", () => {
@@ -79,31 +94,31 @@ describe("curriculum catalog", () => {
 describe("useCourseProgress", () => {
   it("toggles unit completion, persists to localStorage, and computes course progress", () => {
     const { result } = renderHook(() => useCourseProgress());
-    expect(result.current.isCompleted("accounting-01-balance-sheet-views")).toBe(false);
+    expect(result.current.isCompleted("acc-01-financial-statements-overview")).toBe(false);
 
     act(() => {
-      result.current.toggleUnit("accounting-01-balance-sheet-views");
-      result.current.recordVisit("accounting", "accounting-01-balance-sheet-views");
+      result.current.toggleUnit("acc-01-financial-statements-overview");
+      result.current.recordVisit("accounting", "acc-01-financial-statements-overview");
     });
 
-    expect(result.current.isCompleted("accounting-01-balance-sheet-views")).toBe(true);
+    expect(result.current.isCompleted("acc-01-financial-statements-overview")).toBe(true);
     expect(result.current.courseProgress("accounting")).toEqual({
       completed: 1,
-      total: 4,
-      percent: 25,
+      total: 6,
+      percent: 17,
     });
     expect(result.current.lastVisited).toEqual({
       moduleSlug: "accounting",
-      unitId: "accounting-01-balance-sheet-views",
+      unitId: "acc-01-financial-statements-overview",
     });
 
     const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    expect(raw).toContain("accounting-01-balance-sheet-views");
+    expect(raw).toContain("acc-01-financial-statements-overview");
 
     act(() => {
-      result.current.toggleUnit("accounting-01-balance-sheet-views");
+      result.current.toggleUnit("acc-01-financial-statements-overview");
     });
-    expect(result.current.isCompleted("accounting-01-balance-sheet-views")).toBe(false);
+    expect(result.current.isCompleted("acc-01-financial-statements-overview")).toBe(false);
   });
 
   it("degrades gracefully when localStorage throws", () => {
@@ -117,9 +132,9 @@ describe("useCourseProgress", () => {
     const { result } = renderHook(() => useCourseProgress());
     expect(() => {
       act(() => {
-        result.current.markCompleted("val-online-01-wacc-dcf");
+        result.current.markCompleted("val-01-intrinsic-value-narrative-numbers");
       });
     }).not.toThrow();
-    expect(result.current.isCompleted("val-online-01-wacc-dcf")).toBe(true);
+    expect(result.current.isCompleted("val-01-intrinsic-value-narrative-numbers")).toBe(true);
   });
 });

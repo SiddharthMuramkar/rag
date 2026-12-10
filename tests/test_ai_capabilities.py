@@ -585,7 +585,7 @@ def test_a_missing_or_malformed_adaptive_block_means_no_directive(block):
 @pytest.mark.parametrize(
     ("action", "phrase"),
     [
-        ("welcome_lesson", "Welcome to Valuation (Online) — Lesson 1: DCF architecture and WACC."),
+        ("welcome_lesson", "Welcome to Valuation — Lesson 1: DCF architecture and WACC."),
         ("start_step", "Introduce Step 2 of 4 (The cost of capital) intuitively"),
         ("widget_interaction", "React first to the exact numbers the learner changed"),
         ("remediate", "Re-teach slowly from a fresh angle"),
@@ -621,7 +621,8 @@ def test_a_free_form_question_gets_no_pedagogy_or_confusion_instructions(no_netw
 def test_the_step_context_names_the_course_lesson_and_roadmap():
     context = lesson_step_context(LESSON, WACC_STEP, "welcome_lesson")
 
-    assert context.course_title == course_title_for("valuation-online") == "Valuation (Online)"
+    assert context.course_title == course_title_for("valuation") == "Valuation"
+    assert course_title_for("valuation-online") == "Valuation (Online)"  # a corpus module: its module label
     assert context.lesson_order == 1
     assert context.step_titles == tuple(step.title for step in LESSON.steps)
     assert course_title_for("not-a-course") == "not-a-course"
@@ -631,7 +632,7 @@ def test_the_offline_welcome_names_the_lesson_and_its_roadmap(no_network):
     output = run_tutor_turn(lesson_deps(step_id=TERM_STEP, action="welcome_lesson"), "").output
 
     lines = output.answer_markdown.splitlines()
-    assert lines[0] == "## Welcome to Valuation (Online) — Lesson 1: DCF architecture and WACC"
+    assert lines[0] == "## Welcome to Valuation — Lesson 1: DCF architecture and WACC"
     roadmap = [line for line in lines if line.startswith("- **")]
     assert len(roadmap) == 2
     assert "4 short concept steps" in roadmap[0]

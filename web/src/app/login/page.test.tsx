@@ -4,22 +4,22 @@ import { LoginCardActions } from "@/components/auth/LoginCardActions";
 
 describe("LoginCardActions", () => {
   it("renders native anchors to /sign-in and /sign-up with sanitized returnTo", () => {
-    render(<LoginCardActions returnTo="/learn/valuation-online?lesson=val-online-01-dcf-wacc" />);
+    render(<LoginCardActions returnTo="/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers" />);
 
     const signIn = screen.getByRole("link", { name: "Continue with Email" });
     expect(signIn.tagName).toBe("A");
     expect(signIn).toHaveAttribute(
       "href",
-      "/sign-in?returnTo=%2Flearn%2Fvaluation-online%3Flesson%3Dval-online-01-dcf-wacc",
+      "/sign-in?returnTo=%2Flearn%2Fvaluation%3Flesson%3Dval-01-intrinsic-value-narrative-numbers",
     );
 
     const signUp = screen.getByRole("link", { name: "New to Diversified? Create an account" });
     expect(signUp).toHaveAttribute(
       "href",
-      "/sign-up?returnTo=%2Flearn%2Fvaluation-online%3Flesson%3Dval-online-01-dcf-wacc",
+      "/sign-up?returnTo=%2Flearn%2Fvaluation%3Flesson%3Dval-01-intrinsic-value-narrative-numbers",
     );
     expect(
-      screen.getByText(/you’ll return to \/learn\/valuation-online\?lesson=val-online-01-dcf-wacc/i),
+      screen.getByText(/you’ll return to \/learn\/valuation\?lesson=val-01-intrinsic-value-narrative-numbers/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });

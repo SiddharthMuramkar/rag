@@ -11,8 +11,8 @@ Source of truth: [SPEC.md](./SPEC.md) §10.
 | V2-M1 | Pydantic AI 2.80 Capabilities, Adaptive Confusion Engine & Token Streaming | `v2-m1-pydantic-ai-capabilities` | 1 agent, 0 worktrees | `done` | #31 | `973b861` | yes |
 | V2-M2 | Unified Multi-Modal RAG (7 Course Scopes + 2,772 Slide PNG Linker + Vision Cache) | `v2-m2-multimodal-unified-rag` | 1 agent, 0 worktrees | `done` | #32 | `5f5a556` | yes |
 | V2-M3 | WorkOS HMAC Identity Bridge, Dual `ProgressStore` (SQLite/Postgres) & 1→7 Unlock FSM | `v2-m3-user-progress-store` | 1 agent, 0 worktrees | `done` | #33 | `650c78d` | yes |
-| V2-M4 | Adaptive Course API, Auto-Welcome (`welcome_lesson`), Confusion Widget Swap & `answer_delta` SSE | `v2-m4-adaptive-course-api` | 1 agent, 0 worktrees | `done` | — | — | yes |
-| V2-M5 | Canonical 7-Course, 45-Lesson Beginner Curriculum (Backend + Web Sync + Retrieval Proof) | `v2-m5-seven-course-curriculum` | Lead + 2 worktrees | `pending` | — | — | no |
+| V2-M4 | Adaptive Course API, Auto-Welcome (`welcome_lesson`), Confusion Widget Swap & `answer_delta` SSE | `v2-m4-adaptive-course-api` | 1 agent, 0 worktrees | `done` | #34 | `2d46815` | yes |
+| V2-M5 | Canonical 7-Course, 45-Lesson Beginner Curriculum (Backend + Web Sync + Retrieval Proof) | `v2-m5-seven-course-curriculum` | Lead + 2 worktrees | `done` | — | — | yes |
 | V2-M6 | A2UI v1.0 17-Widget Expansion (3 New Pure-SVG Widgets) & Real PNG `SlideDeckViewer` | `v2-m6-a2ui-17-widgets` | Lead + 3 worktrees | `pending` | — | — | no |
 | V2-M7 | Course-First Beginner Studio UI (7-Class Journey Map, Auto-Welcome, Confusion Breakout) | `v2-m7-course-first-studio-ui` | Lead + 2 worktrees | `pending` | — | — | no |
 | V2-M8 | Full Playwright Offline E2E Journey Audit, Live Dry Verification & README | `v2-m8-e2e-journey-audit` | 1 agent, 0 worktrees | `pending` | — | — | no |

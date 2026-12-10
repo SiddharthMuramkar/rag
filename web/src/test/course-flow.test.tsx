@@ -21,15 +21,17 @@ import {
 } from "@/lib/curriculum/useCourseProgress";
 import fixtures from "./fixtures/course-api-responses.json";
 
-const LESSON = "val-online-01-dcf-wacc";
-const NEXT_LESSON = "val-online-02-cash-flows";
+// Course 3, Lesson 5 (the lesson web/src/test/fixtures/course-api-responses.json was captured for): a
+// CashFlowTimelineChart opens it, as the mocked widget below.
+const LESSON = "fin-05-equity-and-option-basics";
+const NEXT_LESSON = "fin-06-inflation-rates-currencies";
 const STEPS = [1, 2, 3, 4].map((n) => `${LESSON}--s${n}`);
 const EXAM = `${LESSON}--exam`;
 const STEP_TITLES = [
-  "The DCF Blueprint: Matching Cash Flows to Discount Rates",
-  "Risk-Free Rate and Equity Risk Premium",
-  "Bottom-Up Betas",
-  "Cost of Debt and WACC at Market Value Weights",
+  "Dividend Discount Intuition",
+  "Earnings Growth & Intrinsic Value",
+  "Calls, Puts & Asymmetric Upside",
+  "Equity as an Option",
 ];
 const EXPERIMENT = "Push the discount rate to 14% and watch the terminal value shrink.";
 const TAKEAWAY = "Value is the present value of expected cash flows.";
@@ -378,7 +380,7 @@ function seedProgress(lesson: Partial<LessonProgress>, completed: string[] = [])
   const state = {
     version: 2,
     completedUnitIds: completed,
-    lastVisited: { moduleSlug: "valuation-online", unitId: LESSON },
+    lastVisited: { moduleSlug: "foundations-of-finance", unitId: LESSON },
     lessonStates: { [LESSON]: { ...newLesson(), ...lesson } },
   };
   window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(state));
@@ -402,7 +404,7 @@ function answerTest(q1: string) {
 }
 
 function renderLesson() {
-  return render(<RagWorkspace initialModule="valuation-online" initialLessonId={LESSON} />);
+  return render(<RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />);
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────
@@ -440,7 +442,7 @@ describe("Lesson Flow studio", () => {
     await settled();
 
     // Step 1: tutor explanation, the widget on stage, the experiment banner and the objective.
-    expect(screen.getByText("Tutor explains The DCF Blueprint: Matching Cash Flows to Discount Rates.")).toBeInTheDocument();
+    expect(screen.getByText(`Tutor explains ${STEP_TITLES[0]}.`)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
     expect(screen.getByTestId("experiment-banner")).toHaveTextContent(EXPERIMENT);
     expect(screen.getByTestId("lesson-objective")).toHaveTextContent(
@@ -452,7 +454,7 @@ describe("Lesson Flow studio", () => {
       lesson_id: LESSON,
       step_id: STEPS[0],
       action: "start_step",
-      session_filters: { module: "valuation-online" },
+      session_filters: { module: "foundations-of-finance" },
     });
 
     // Steps 2 to 4 through "Next Concept".
@@ -521,7 +523,7 @@ describe("Lesson Flow studio", () => {
     // The thread shows the learner's experiment as a chip, then the tutor's reply to it.
     const chip = await screen.findByRole("heading", { name: String(interaction.summary) });
     expect(chip.closest("article")).toHaveAttribute("data-turn-tone", "interaction");
-    expect(await screen.findByText(/You moved the discount rate in The DCF Blueprint/)).toBeInTheDocument();
+    expect(await screen.findByText(/You moved the discount rate in Dividend Discount Intuition/)).toBeInTheDocument();
     await settled();
 
     // The step was explored: the experiment banner is gone and the rail marks it.
@@ -590,9 +592,9 @@ describe("Lesson Flow studio", () => {
     expect(syllabus.getByText("Review lesson")).toBeInTheDocument();
 
     // The next lesson opens from the banner.
-    fireEvent.click(within(passed).getByRole("button", { name: /Next lesson: Cash Flows & Reinvestment/ }));
+    fireEvent.click(within(passed).getByRole("button", { name: /Next lesson: Inflation, Interest Rates & Global Currencies/ }));
     await waitFor(() => expect(turnBodies(server).at(-1)).toMatchObject({ lesson_id: NEXT_LESSON, action: "start_step" }));
-    expect(stepPill(0)).toHaveAccessibleName(/^Step 1: From EBIT to Free Cash Flow to the Firm/);
+    expect(stepPill(0)).toHaveAccessibleName(/^Step 1: Nominal vs\. Real Cash Flows/);
   });
 
   it("exports the progress as JSON and imports a file back, refusing one that is not progress", async () => {
@@ -648,7 +650,7 @@ describe("Lesson Flow studio", () => {
     fireEvent.click(screen.getByRole("button", { name: "Course syllabus" }));
     expect(
       within(screen.getByRole("complementary", { name: "Course syllabus" })).getByRole("button", {
-        name: "Mark Accounting vs. Financial Balance Sheet incomplete",
+        name: "Mark The Balance Sheet: Assets, Debt & Equity incomplete",
       }),
     ).toHaveAttribute("aria-pressed", "true");
   });
@@ -690,7 +692,7 @@ describe("Lesson Flow studio", () => {
 
   it("opens Open Q&A for a ?prompt= link", () => {
     installServer();
-    render(<RagWorkspace initialModule="valuation-online" initialPrompt="Explain WACC" />);
+    render(<RagWorkspace initialModule="foundations-of-finance" initialPrompt="Explain WACC" />);
     expect(screen.getByRole("tab", { name: "Open Q&A", selected: true })).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveValue("Explain WACC");
   });

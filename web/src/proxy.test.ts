@@ -46,7 +46,7 @@ describe("Next.js 16 AuthKit proxy", () => {
   it("bypasses auth completely when RAGBOT_OFFLINE=1", async () => {
     vi.stubEnv("RAGBOT_OFFLINE", "1");
 
-    const response = await proxy(new NextRequest("http://localhost:3000/learn/valuation-online"));
+    const response = await proxy(new NextRequest("http://localhost:3000/learn/valuation"));
 
     expect(response.status).toBe(200);
     expect(authkitMock).not.toHaveBeenCalled();
@@ -64,7 +64,7 @@ describe("Next.js 16 AuthKit proxy", () => {
       message: "Authentication is not configured.",
     });
 
-    const learnRes = await proxy(new NextRequest("http://localhost:3000/learn/valuation-online"));
+    const learnRes = await proxy(new NextRequest("http://localhost:3000/learn/valuation"));
     expect(learnRes.status).toBe(307);
     expect(learnRes.headers.get("location")).toBe(
       "http://localhost:3000/login?error=auth_unconfigured",
@@ -96,19 +96,19 @@ describe("Next.js 16 AuthKit proxy", () => {
     authkitMock.mockResolvedValue({ session: { user: null }, headers });
 
     const response = await proxy(
-      new NextRequest("http://localhost:3000/learn/valuation-online?lesson=val-online-01-dcf-wacc"),
+      new NextRequest("http://localhost:3000/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers"),
     );
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation-online%3Flesson%3Dval-online-01-dcf-wacc",
+      "http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation%3Flesson%3Dval-01-intrinsic-value-narrative-numbers",
     );
     expect(handleAuthkitProxyMock).toHaveBeenCalledWith(
       expect.any(NextRequest),
       headers,
       {
         redirect:
-          "http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation-online%3Flesson%3Dval-online-01-dcf-wacc",
+          "http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation%3Flesson%3Dval-01-intrinsic-value-narrative-numbers",
       },
     );
   });
@@ -125,7 +125,7 @@ describe("Next.js 16 AuthKit proxy", () => {
       session: { user: { id: "user_123", email: "sid@example.com" } },
       headers,
     });
-    const learnRes = await proxy(new NextRequest("http://localhost:3000/learn/valuation-online"));
+    const learnRes = await proxy(new NextRequest("http://localhost:3000/learn/valuation"));
     expect(learnRes.status).toBe(200);
 
     authkitMock.mockResolvedValueOnce({

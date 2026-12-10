@@ -32,7 +32,7 @@ describe("LandingPage", () => {
     expect(headline.className).toContain("clamp(3.25rem,15cqi,7.5rem)");
     expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
     expect(
-      screen.getByText(`13 systematic courses · ${getTotalUnitCount()} guided units`),
+      screen.getByText(`7 systematic courses · ${getTotalUnitCount()} guided units`),
     ).toBeInTheDocument();
 
     // WACC calculator tab is default, live-recomputes when slider moves, and resets cleanly
@@ -68,27 +68,35 @@ describe("LandingPage", () => {
 
     const trackTabs = within(screen.getByRole("tablist", { name: "Curriculum tracks" }));
 
-    // Foundations default
-    expect(screen.getByRole("heading", { name: "Accounting 101" })).toBeInTheDocument();
+    // The active track's course cards (the footer names the courses too).
+    const panel = (track: string) => within(screen.getByRole("tabpanel", { name: `${track} courses` }));
 
-    // Switch to Corporate Finance
+    // Foundations default: Courses 1 to 3
+    expect(panel("Foundations").getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Accounting",
+      "Statistics",
+      "Foundations of Finance",
+    ]);
+
+    // Switch to Corporate Finance: Course 4
     fireEvent.click(trackTabs.getByRole("tab", { name: /Corporate Finance/i }));
-    expect(screen.getByRole("heading", { name: "Corporate Finance (Online)" })).toBeInTheDocument();
+    expect(panel("Corporate Finance").getByRole("heading", { name: "Corporate Finance" })).toBeInTheDocument();
 
-    // Switch to Valuation & Investing
+    // Switch to Valuation & Investing: Courses 5 to 7
     fireEvent.click(trackTabs.getByRole("tab", { name: /Valuation & Investing/i }));
-    expect(screen.getByRole("heading", { name: "Valuation (Online)" })).toBeInTheDocument();
+    expect(panel("Valuation & Investing").getByRole("heading", { name: "Valuation" })).toBeInTheDocument();
+    expect(panel("Valuation & Investing").getByRole("heading", { name: "The Corporate Life Cycle" })).toBeInTheDocument();
 
     const links = screen
       .getAllByRole("link", { name: /Start course|Continue course/i })
       .map((el) => el.getAttribute("href"));
-    expect(links).toContain("/learn/valuation-online?lesson=val-online-01-dcf-wacc");
+    expect(links).toContain("/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers");
 
     // Every lesson links straight into Lesson Flow.
-    const lessons = within(screen.getByRole("list", { name: "Valuation (Online) lessons" }));
-    expect(lessons.getAllByRole("link")).toHaveLength(4);
-    expect(lessons.getByRole("link", { name: /Cash Flows/i }).getAttribute("href")).toBe(
-      "/learn/valuation-online?lesson=val-online-02-cash-flows",
+    const lessons = within(screen.getByRole("list", { name: "Valuation lessons" }));
+    expect(lessons.getAllByRole("link")).toHaveLength(8);
+    expect(lessons.getByRole("link", { name: /Free Cash Flows/i }).getAttribute("href")).toBe(
+      "/learn/valuation?lesson=val-03-free-cash-flows-reinvestment",
     );
   });
 

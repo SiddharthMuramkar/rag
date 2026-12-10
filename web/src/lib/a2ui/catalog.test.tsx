@@ -237,8 +237,8 @@ const WIDGET_SAMPLES: Record<WidgetName, Record<string, unknown>> = {
     sourceChunkIds: ["slide-7"],
   },
   LessonAssessmentCard: {
-    assessmentId: "val-online-01-dcf-wacc-0123456789ab",
-    lessonId: "val-online-01-dcf-wacc",
+    assessmentId: "val-01-intrinsic-value-narrative-numbers-0123456789ab",
+    lessonId: "val-01-intrinsic-value-narrative-numbers",
     title: "DCF Mastery Test",
     passThreshold: 0.75,
     questions: [
@@ -254,7 +254,7 @@ const WIDGET_SAMPLES: Record<WidgetName, Record<string, unknown>> = {
         ],
         expectedUnit: "",
         hint: "Match the cash flow to the claimholders.",
-        remediationStepId: "val-online-01-dcf-wacc--s1",
+        remediationStepId: "val-01-intrinsic-value-narrative-numbers--s1",
         sourceChunkId: "slide-7",
       },
     ],

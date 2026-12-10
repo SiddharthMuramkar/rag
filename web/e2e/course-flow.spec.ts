@@ -3,23 +3,23 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 
 // Offline end-to-end lesson flow (SPEC M8). The backend runs with RAGBOT_OFFLINE=1: its tutor, widget and
 // assessment models are deterministic, so the mastery test for this lesson is the same on every run and on a
-// retake. Its answer key, from the course catalog's key takeaways and the post-class bank:
-//   q1 "expected", q2 "historical", q3 "businesses", q4 7.2 (WACC in %), q5 the "less than 20%" option.
+// retake. Its answer key, from the course catalog's key takeaways (q1-q4, one per concept step) and the post-class
+// bank (q5, session 10: $100 in stocks for 20 years at 8% with 2% inflation, in real terms):
+//   q1 "slightly", q2 "investments", q3 "potentially", q4 "stockholders", q5 "$314".
 
-const LESSON = "val-online-01-dcf-wacc";
-const LESSON_URL = `/learn/valuation-online?lesson=${LESSON}`;
+// Course 3 (Foundations of Finance), Lesson 5: a CashFlowTimelineChart opens it and a ConceptQuizCard closes it.
+const LESSON = "fin-05-equity-and-option-basics";
+const LESSON_URL = `/learn/foundations-of-finance?lesson=${LESSON}`;
 const STEP_TITLES = [
-  "The DCF Blueprint: Matching Cash Flows to Discount Rates",
-  "Risk-Free Rate and Equity Risk Premium",
-  "Bottom-Up Betas",
-  "Cost of Debt and WACC at Market Value Weights",
+  "Dividend Discount Intuition",
+  "Earnings Growth & Intrinsic Value",
+  "Calls, Puts & Asymmetric Upside",
+  "Equity as an Option",
 ];
-const ERP_RIGHT = "The ERP will go down, if the earnings/ cash flows went up by less than 20% during the year";
-
-/** One answer per question, in order: an option's text, or a number for the numeric question. */
-type Answers = [string, string, string, number, string];
-const WRONG: Answers = ["historical", "expected", "expected", 1, "The ERP will not change"];
-const RIGHT: Answers = ["expected", "historical", "businesses", 7.2, ERP_RIGHT];
+/** One answer per question, in order: an option's text (all five are multiple choice). */
+type Answers = [string, string, string, string, string];
+const WRONG: Answers = ["investments", "dividend", "stable-growth", "intrinsic", "$321"];
+const RIGHT: Answers = ["slightly", "investments", "potentially", "stockholders", "$314"];
 
 function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -45,12 +45,7 @@ async function answerTest(page: Page, answers: Answers) {
   const questions = form.locator("fieldset");
   await expect(questions).toHaveCount(answers.length);
   for (const [index, answer] of answers.entries()) {
-    const question = questions.nth(index);
-    if (typeof answer === "number") {
-      await question.getByRole("spinbutton").fill(String(answer));
-    } else {
-      await question.getByRole("radio", { name: new RegExp(`\\. ${escape(answer)}$`) }).check();
-    }
+    await questions.nth(index).getByRole("radio", { name: new RegExp(`\\. ${escape(answer)}$`) }).check();
   }
   await form.getByRole("button", { name: "Submit Lesson Test" }).click();
 }
@@ -70,13 +65,13 @@ test.describe("Lesson Flow, from the landing page to mastery", () => {
     await context.close();
   });
 
-  test("1. the landing page opens a Valuation lesson on its Lesson Flow rail", async () => {
+  test("1. the landing page opens a Foundations of Finance lesson on its Lesson Flow rail", async () => {
     await page.goto("/");
-    await page.getByRole("tablist", { name: "Curriculum tracks" }).getByRole("tab", { name: /Valuation & Investing/ }).click();
-    const lessons = page.getByRole("list", { name: "Valuation (Online) lessons" });
-    await lessons.getByRole("link", { name: /DCF Architecture & WACC/ }).click();
+    await page.getByRole("tablist", { name: "Curriculum tracks" }).getByRole("tab", { name: /Foundations/ }).click();
+    const lessons = page.getByRole("list", { name: "Foundations of Finance lessons" });
+    await lessons.getByRole("link", { name: /Equity Valuation & Option Thinking Basics/ }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/learn/valuation-online\\?lesson=${LESSON}$`));
+    await expect(page).toHaveURL(new RegExp(`/learn/foundations-of-finance\\?lesson=${LESSON}$`));
     await expect(rail(page)).toBeVisible();
     for (const [index, title] of STEP_TITLES.entries()) {
       await expect(rail(page).getByRole("button", { name: `Step ${index + 1}: ${title} (locked)` })).toBeVisible();
@@ -90,13 +85,13 @@ test.describe("Lesson Flow, from the landing page to mastery", () => {
     await expect(thread(page).getByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeVisible();
     await settled(page);
 
-    await expect(thread(page)).toContainText("Discounted cash flow");
+    await expect(thread(page)).toContainText("dividend discount model");
     await expect(thread(page).getByRole("button", { name: /\d+\/\d+ sources →/ })).toBeVisible();
     await expect(page.getByTestId("key-takeaway")).toBeVisible();
 
     await expect(page.locator('[data-chart="cash-flow-timeline"]')).toBeVisible();
     await expect(page.getByTestId("experiment-banner")).toBeVisible();
-    await expect(page.getByTestId("lesson-objective")).toContainText("present value of expected cash flows");
+    await expect(page.getByTestId("lesson-objective")).toContainText("present value of its expected dividends");
   });
 
   test("3. a slider move updates the outputs live, and Share with Tutor gets a reply about it", async () => {
@@ -132,7 +127,9 @@ test.describe("Lesson Flow, from the landing page to mastery", () => {
         "completed",
       );
     }
-    await expect(page.getByRole("region", { name: "Rendered A2UI widgets" }).getByRole("slider").first()).toBeVisible();
+    // The last concept is a ConceptQuizCard, whose explanation is a click away.
+    const widgets = page.getByRole("region", { name: "Rendered A2UI widgets" });
+    await expect(widgets.getByRole("button", { name: "Show explanation" })).toBeVisible();
 
     await rail(page).getByRole("button", { name: "Start Mastery Test" }).click();
     await expect(page.getByRole("form", { name: /Mastery Test$/ })).toBeVisible();
@@ -184,7 +181,7 @@ test("6. progress exports and imports as JSON, and Open Q&A still streams ground
     progress: {
       version: 2,
       completedUnitIds: [LESSON],
-      lastVisited: { moduleSlug: "valuation-online", unitId: LESSON },
+      lastVisited: { moduleSlug: "foundations-of-finance", unitId: LESSON },
       lessonStates: {
         [LESSON]: {
           lesson_id: LESSON,

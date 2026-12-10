@@ -90,7 +90,7 @@ from ragbot.course.service import (
 )
 from ragbot.course.storage import learner_key
 from ragbot.dto import answer_event, sources_event
-from ragbot.filters import MODULE_MAP, SOURCE_KINDS, SourceKind
+from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SOURCE_KINDS, SourceKind
 from ragbot.filters import session_filters as build_session_filters
 from ragbot.llm import lithosai_client
 from ragbot.observability import backend_mode, configure_logfire
@@ -153,8 +153,11 @@ ERROR_STATUS: dict[str, int] = {
 
 
 def _canonical_module(value: str) -> str:
-    if value not in MODULE_MAP:
-        raise ValueError(f"module must be a canonical module slug, one of: {', '.join(MODULE_MAP)}")
+    """A canonical module slug, or one of the seven unified courses (COURSE_CORPUS_MODULES: a lesson turn filters by
+    its course, and "corporate-finance" and "valuation" are courses only)."""
+    if value not in MODULE_MAP and value not in COURSE_CORPUS_MODULES:
+        known = ", ".join(dict.fromkeys((*COURSE_CORPUS_MODULES, *MODULE_MAP)))
+        raise ValueError(f"module must be a course or canonical module slug, one of: {known}")
     return value
 
 

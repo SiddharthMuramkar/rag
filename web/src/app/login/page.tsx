@@ -81,7 +81,7 @@ export default function LoginPage({
           </h1>
 
           <p className="mt-2.5 text-[14.5px] leading-[1.55] text-[var(--ink-2)]">
-            Enter your email address and confirm the one-time code to unlock all 13 interactive
+            Enter your email address and confirm the one-time code to unlock all 7 interactive
             finance courses and the grounded RAG tutor.
           </p>
 

@@ -14,7 +14,7 @@ from ragbot.config import Settings
 from ragbot.course.models import LearnerCourseState, LessonProgress, StepProgress
 from ragbot.course.storage import TABLE, SQLiteStateStore, learner_key, open_state_store
 
-LESSON_ID = "val-online-01-dcf-wacc"
+LESSON_ID = "val-01-intrinsic-value-narrative-numbers"
 
 
 def _progressed(learner_id: str = "default", score: float = 0.5) -> LearnerCourseState:
@@ -182,7 +182,7 @@ def test_a_lesson_saved_without_its_lesson_id_keeps_every_lesson(tmp_path: Path)
     # learner's other lessons are lost.
     store = SQLiteStateStore(tmp_path / "state.db")
     store.load()
-    other = "accounting-01-balance-sheet-views"
+    other = "acc-01-financial-statements-overview"
     lessons = {
         other: {"lesson_id": other, "status": "passed", "mastered": True, "best_score": 1.0},
         LESSON_ID: {"status": "passed", "mastered": True},
