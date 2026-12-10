@@ -390,6 +390,7 @@ def test_shared_enums_agree(ts_name, python_values):
         ("ASSESSMENT_ANSWERS_MAX_ITEMS", course_models.ASSESSMENT_ANSWERS_MAX_ITEMS),
         ("TURN_MESSAGE_MAX_CHARS", QUESTION_MAX_CHARS),
         ("INTERACTION_SUMMARY_MAX_CHARS", INTERACTION_SUMMARY_MAX_CHARS),
+        ("REPORT_SUMMARY_MAX_CHARS", a2ui_composer.SUMMARY_MAX_CHARS),
     ],
 )
 def test_request_bounds_agree(ts_name, python_value):

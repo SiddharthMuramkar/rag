@@ -3,7 +3,9 @@ import type { SourceCitationCardProps } from "@/lib/a2ui/schemas";
 import {
   buttonClass,
   Chip,
+  finColor,
   SafeLink,
+  SOURCE_KIND_ACCENT,
   SourceKindBadge,
   WidgetCard,
   type WidgetActionHandler,
@@ -38,6 +40,7 @@ export function SourceCitationCard({
   return (
     <WidgetCard
       name="SourceCitationCard"
+      accent={SOURCE_KIND_ACCENT[sourceKind]}
       className="flex flex-col gap-3 hover:border-[var(--ink)]"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -93,7 +96,10 @@ export function SourceCitationCard({
       </dl>
 
       {excerptPreview ? (
-        <p className="line-clamp-4 break-words rounded-[6px] border border-[var(--rule)] bg-[var(--wash)]/70 px-3 py-2 text-[13.5px] leading-relaxed text-[var(--ink-2)]">
+        <p
+          className="line-clamp-4 break-words rounded-r-[6px] border border-l-[3px] border-[var(--rule)] bg-[var(--wash)]/70 px-3 py-2 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+          style={{ borderLeftColor: finColor(SOURCE_KIND_ACCENT[sourceKind]) }}
+        >
           {excerptPreview}
         </p>
       ) : null}

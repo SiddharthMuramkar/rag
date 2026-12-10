@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { BFF_ASSET_PREFIX, type SlideDeckViewerProps } from "@/lib/a2ui/schemas";
 import {
+  ACCENT_CLASS,
   Chip,
+  cn,
   SafeLink,
   WidgetCard,
   safeHref,
@@ -27,14 +29,14 @@ export function SlideDeckViewer({
   const pageLabel = page === null ? "—" : String(page);
 
   return (
-    <WidgetCard name="SlideDeckViewer" className="flex flex-col gap-3 p-3.5">
+    <WidgetCard name="SlideDeckViewer" accent="equity" className="flex flex-col gap-3 p-3.5 pt-4">
       {failed ? (
         <div
           data-testid="slide-placeholder"
           className="flex min-h-40 flex-col gap-3 rounded-[8px] border border-dashed border-[var(--line)] bg-[var(--wash)] p-4"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <Chip tone="accent" className="font-medium uppercase tracking-[0.06em]">
+            <Chip className={cn("font-medium uppercase tracking-[0.06em]", ACCENT_CLASS.equity.pill)}>
               Slide image unavailable
             </Chip>
           </div>

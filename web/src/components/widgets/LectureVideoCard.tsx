@@ -1,6 +1,6 @@
 import { Video } from "lucide-react";
 import type { LectureVideoCardProps } from "@/lib/a2ui/schemas";
-import { Chip, SafeLink, WidgetCard, type WidgetActionHandler } from "./shared";
+import { ACCENT_CLASS, Chip, cn, SafeLink, WidgetCard, type WidgetActionHandler } from "./shared";
 
 type Props = LectureVideoCardProps & { onAction?: WidgetActionHandler };
 
@@ -26,10 +26,11 @@ export function LectureVideoCard({
   return (
     <WidgetCard
       name="LectureVideoCard"
+      accent="growth"
       className="flex flex-col gap-3 hover:border-[var(--ink)]"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="accent" className="font-medium uppercase tracking-[0.06em]">
+        <Chip className={cn("font-medium uppercase tracking-[0.06em]", ACCENT_CLASS.growth.pill)}>
           <Video aria-hidden className="size-3" />
           Lecture
         </Chip>
@@ -49,7 +50,10 @@ export function LectureVideoCard({
 
       {part ? (
         <p
-          className="w-fit rounded-[5px] border border-[var(--rule)] bg-[var(--wash)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--ink)]"
+          className={cn(
+            "w-fit rounded-[5px] border px-2 py-0.5 font-mono text-[11px] tabular-nums",
+            ACCENT_CLASS.growth.pill,
+          )}
           data-testid="lecture-part"
         >
           {part}
