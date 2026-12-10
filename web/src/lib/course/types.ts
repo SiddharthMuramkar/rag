@@ -4,6 +4,7 @@
 import type {
   AssessmentResult,
   CourseAnswerEvent,
+  CourseJourneySummary,
   ErrorEvent,
   LearnerCourseState,
   LessonStateEvent,
@@ -66,5 +67,6 @@ export type ExamSession = {
 /** What the session reads and writes of the learner's saved progress. */
 export type LearnerStateStore = {
   get(): LearnerCourseState;
-  set(state: LearnerCourseState): void;
+  /** Saves a state the course API returned, and the journey that came with it (a lesson_state frame's). */
+  set(state: LearnerCourseState, journey?: CourseJourneySummary): void;
 };

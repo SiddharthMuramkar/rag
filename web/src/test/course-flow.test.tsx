@@ -11,6 +11,7 @@ import {
   WIDGETS_SURFACE_ID,
   type AssessmentAnswer,
   type AssessmentResult,
+  type CourseJourneySummary,
   type LearnerCourseState,
   type LessonProgress,
 } from "@/lib/a2ui/schemas";
@@ -74,6 +75,17 @@ function withLesson(state: LearnerCourseState, lesson: LessonProgress): LearnerC
 
 function emptyState(): LearnerCourseState {
   return { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
+}
+
+/** The journey the server works out from a state: the captured one, with the state's Unlock All and mastery count. */
+function journeyOf(state: LearnerCourseState): CourseJourneySummary {
+  const mastered = Object.values(state.lessons).filter((lesson) => lesson.mastered).length;
+  return {
+    ...(fixtures.journey_get.journey as CourseJourneySummary),
+    learner_id: state.learner_id,
+    unlock_all_mode: state.unlock_all_mode,
+    mastered_lessons: mastered,
+  };
 }
 
 /** The lesson after a turn action, like LessonFSM: start, explore, advance (the last unlocks the exam), review. */
@@ -227,8 +239,24 @@ function installServer(options: { persisted?: boolean; serverState?: LearnerCour
     server.requests.push({ url, method, body });
     const path = url.split("?")[0]?.replace("/api/rag/api", "") ?? "";
 
+    if (path === "/course/journey") {
+      return jsonResponse({
+        journey: journeyOf(serverState),
+        state: serverState,
+        persisted: server.persisted,
+        storage_backend: server.persisted ? "sqlite" : "none",
+      });
+    }
     if (path === "/course/progress") {
-      return jsonResponse({ persisted: server.persisted, state: method === "POST" ? body?.state : serverState });
+      const state = method === "POST" ? (body?.state as LearnerCourseState) : serverState;
+      return jsonResponse({ persisted: server.persisted, state, journey: journeyOf(state) });
+    }
+    if (path === "/course/preferences") {
+      const state = {
+        ...((body?.session_state as LearnerCourseState | undefined) ?? serverState),
+        unlock_all_mode: body?.unlock_all_mode === true,
+      };
+      return jsonResponse({ state, journey: journeyOf(state), persisted: server.persisted });
     }
     if (path === `/course/lessons/${LESSON}`) return jsonResponse(fixtures.lesson_detail);
     if (path.startsWith("/course/lessons/")) return jsonResponse({ detail: "Unknown lesson" }, 404);
@@ -666,9 +694,13 @@ describe("Lesson Flow studio", () => {
     const server = installServer({ persisted: true, serverState });
     renderLesson();
     await waitFor(() => expect(rail().getByRole("button", { name: "Mastery Test (mastered)" })).toBeInTheDocument());
-    expect(server.calls("/course/progress")[0]).toMatchObject({ method: "GET" });
-    expect(server.calls("/course/progress")[0]?.url).toContain("learner_id=default");
-    await waitFor(() => expect(server.calls("/course/progress").some((call) => call.method === "POST")), { timeout: 3000 });
+    // The stored copy comes with the learner's journey (the BFF names the learner, so the URL carries no id).
+    expect(server.calls("/course/journey")).toHaveLength(1);
+    expect(server.calls("/course/journey")[0]).toMatchObject({ method: "GET", url: "/api/rag/api/course/journey" });
+    await waitFor(
+      () => expect(server.calls("/course/progress").some((call) => call.method === "POST")).toBe(true),
+      { timeout: 3000 },
+    );
   });
 
   it("switches to Open Q&A, which still streams free questions through /api/chat/stream", async () => {

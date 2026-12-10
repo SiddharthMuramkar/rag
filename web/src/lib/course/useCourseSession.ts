@@ -261,8 +261,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
             case "lesson_state": {
               const parsed = LessonStateEventSchema.safeParse(event.data);
               if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
-              const { state, ...lessonView } = parsed.data;
-              storeRef.current.set(state);
+              const { state, journey, ...lessonView } = parsed.data;
+              storeRef.current.set(state, journey);
               viewRef.current = lessonView;
               setView(lessonView);
               const current = lessonRef.current;
