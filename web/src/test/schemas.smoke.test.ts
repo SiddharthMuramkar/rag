@@ -57,8 +57,8 @@ describe("a2ui schemas smoke", () => {
     ]);
   });
 
-  it("registers exactly ten widget schemas", () => {
-    expect(Object.keys(ALL_WIDGET_SCHEMAS)).toHaveLength(10);
+  it("registers exactly fourteen widget schemas", () => {
+    expect(Object.keys(ALL_WIDGET_SCHEMAS)).toHaveLength(14);
   });
 
   it("parses a valid ValuationCalculator props object", () => {

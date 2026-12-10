@@ -1,4 +1,5 @@
-// Pure finance formulas behind the ValuationCalculator widget (contract section 8).
+// Pure finance formulas behind the ValuationCalculator widget (contract section 8), and the
+// numbers behind the three chart widgets.
 //
 // Conventions:
 // - Inputs keyed exactly as contract section 8 (percent inputs are whole numbers, e.g. 4 = 4%).
@@ -6,7 +7,7 @@
 // - Any non-finite result (NaN, Infinity) is returned as null: "not computable for these inputs".
 // - No network, no React, no A2UI. Safe to call on every keystroke.
 
-import type { CalculatorPreset } from "@/lib/a2ui/schemas";
+import type { BridgeStepKind, CalculatorPreset } from "@/lib/a2ui/schemas";
 
 export type CalculatorInputs = Record<string, number>;
 export type FormulaResults = Record<string, number | null>;
@@ -168,6 +169,56 @@ export function evaluateDebtTradeoff(i: CalculatorInputs): FormulaResults {
 }
 
 // ---------------------------------------------------------------------------
+// Time value of money: one cash flow moved in time, a level annuity, a growing perpetuity
+// ---------------------------------------------------------------------------
+
+export function evaluateTvmPvFv(i: CalculatorInputs): FormulaResults {
+  const rate = i.discountRate / 100;
+  const growth = i.growthRate / 100;
+  const compound = Math.pow(1 + rate, i.years);
+  return {
+    presentValue: finiteOrNull(i.cashFlow / compound),
+    futureValue: finiteOrNull(i.cashFlow * compound),
+    annuityPv: finiteOrNull(i.cashFlow * annuityFactor(rate, i.years)),
+    // A growing perpetuity needs r > g. Otherwise its value is undefined.
+    perpetuityPv: rate > growth ? finiteOrNull(i.cashFlow / (rate - growth)) : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Bond price: P = C * annuityFactor(y, n) + F / (1 + y)^n, C = coupon rate * F
+// ---------------------------------------------------------------------------
+
+export function evaluateBondValuation(i: CalculatorInputs): FormulaResults {
+  const coupon = (i.faceValue * i.couponRate) / 100;
+  const rate = i.yieldToMaturity / 100;
+  const price =
+    coupon * annuityFactor(rate, i.yearsToMaturity) +
+    i.faceValue / Math.pow(1 + rate, i.yearsToMaturity);
+  return {
+    annualCoupon: finiteOrNull(coupon),
+    bondPrice: finiteOrNull(price),
+    // The current yield needs a positive price.
+    currentYield: price > 0 ? finiteOrNull((coupon / price) * 100) : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// FCFF and fundamental growth: FCFF = EBIT(1 - t) - reinvestment, g = reinvestment rate * ROC
+// ---------------------------------------------------------------------------
+
+export function evaluateFcffReinvestment(i: CalculatorInputs): FormulaResults {
+  const nopat = i.ebit * (1 - i.taxRate / 100);
+  const reinvestment = (nopat * i.reinvestmentRate) / 100;
+  return {
+    nopat: finiteOrNull(nopat),
+    reinvestment: finiteOrNull(reinvestment),
+    fcff: finiteOrNull(nopat - reinvestment),
+    expectedGrowth: finiteOrNull((i.reinvestmentRate / 100) * i.returnOnCapital),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Custom grammar: sum:a,b | product:a,b | ratio:a,b (a/b) | difference:a,b (a-b)
 // Keys name input keys. Anything else (bad op, missing key, wrong arity, non-finite,
 // division by zero) returns null.
@@ -234,6 +285,12 @@ export function evaluatePreset(
       return evaluateNpvIrr(inputs);
     case "debt_tradeoff":
       return evaluateDebtTradeoff(inputs);
+    case "tvm_pv_fv":
+      return evaluateTvmPvFv(inputs);
+    case "bond_valuation":
+      return evaluateBondValuation(inputs);
+    case "fcff_reinvestment":
+      return evaluateFcffReinvestment(inputs);
     case "custom":
       return {};
   }
@@ -248,4 +305,280 @@ export function evaluateOutput(
   if (preset === "custom") return evaluateCustomFormula(formulaKey, inputs);
   const results = evaluatePreset(preset, inputs);
   return hasOwn(results, formulaKey) ? (results[formulaKey] ?? null) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Chart helpers: the numbers behind CashFlowTimelineChart, CapitalStructureCurveChart and
+// FinancialStatementBridge. Rates are whole percents, like the calculator inputs.
+// ---------------------------------------------------------------------------
+
+export type TimelinePeriodInput = {
+  year: number;
+  label: string;
+  cashFlow: number;
+  isTerminal?: boolean;
+};
+
+export type TimelineBar = {
+  year: number;
+  label: string;
+  isTerminal: boolean;
+  /** The cash flow of that year; for the terminal period, the terminal value (null when r <= g). */
+  nominal: number | null;
+  presentValue: number | null;
+};
+
+export type CashFlowTimeline = {
+  bars: TimelineBar[];
+  /** Present value of the operating cash flows: every period but the terminal one. */
+  pvOfCashFlows: number | null;
+  /** Present value of the terminal value: 0 without a terminal period, null when it is not computable. */
+  pvOfTerminalValue: number | null;
+  /** pvOfCashFlows + pvOfTerminalValue: what the cash flows are worth today. */
+  totalPresentValue: number | null;
+  /** totalPresentValue minus the initial outflow spent at year 0. */
+  netPresentValue: number | null;
+  /** The terminal value's share of totalPresentValue, in percent (null without a positive total). */
+  terminalShare: number | null;
+};
+
+/**
+ * Discount each period's cash flow at `discountRate`. Only the last period may be the terminal one: its
+ * cashFlow is the final-year cash flow, grown at `terminalGrowth` into a Gordon terminal value
+ * CF * (1 + g) / (r - g), which needs r > g. The initial outflow is spent at year 0.
+ */
+export function computeCashFlowTimeline(input: {
+  discountRate: number;
+  terminalGrowth: number;
+  initialOutflow: number;
+  periods: ReadonlyArray<TimelinePeriodInput>;
+}): CashFlowTimeline {
+  const rate = input.discountRate / 100;
+  const growth = input.terminalGrowth / 100;
+  const last = input.periods.length - 1;
+  const bars: TimelineBar[] = [];
+  let pvOfCashFlows: number | null = 0;
+  let pvOfTerminalValue: number | null = 0;
+  for (const [index, period] of input.periods.entries()) {
+    const isTerminal = period.isTerminal === true && index === last;
+    let nominal: number | null = finiteOrNull(period.cashFlow);
+    if (isTerminal) {
+      nominal =
+        rate > growth
+          ? finiteOrNull((period.cashFlow * (1 + growth)) / (rate - growth))
+          : null;
+    }
+    const presentValue =
+      nominal === null || !(rate > -1)
+        ? null
+        : finiteOrNull(nominal / Math.pow(1 + rate, period.year));
+    if (isTerminal) {
+      pvOfTerminalValue = presentValue;
+    } else if (pvOfCashFlows !== null) {
+      pvOfCashFlows = presentValue === null ? null : pvOfCashFlows + presentValue;
+    }
+    bars.push({ year: period.year, label: period.label, isTerminal, nominal, presentValue });
+  }
+  const total =
+    pvOfCashFlows === null || pvOfTerminalValue === null
+      ? null
+      : finiteOrNull(pvOfCashFlows + pvOfTerminalValue);
+  return {
+    bars,
+    pvOfCashFlows,
+    pvOfTerminalValue,
+    totalPresentValue: total,
+    netPresentValue:
+      total === null ? null : finiteOrNull(total - Math.abs(input.initialOutflow)),
+    terminalShare:
+      total !== null && total > 0 && pvOfTerminalValue !== null
+        ? (pvOfTerminalValue / total) * 100
+        : null,
+  };
+}
+
+export type CurvePoint = {
+  debtRatio: number;
+  wacc: number;
+  costOfEquity: number;
+  afterTaxCostOfDebt: number;
+  firmValue: number;
+  creditRating: string;
+};
+
+export type CapitalStructureCurve = {
+  /** The points in increasing debt-ratio order. */
+  points: CurvePoint[];
+  /** The point with the lowest WACC; on a tie, the lower debt ratio. */
+  optimal: CurvePoint | null;
+  /** The curve read at the current debt ratio. */
+  current: CurvePoint | null;
+  /** The curve read at the selected debt ratio (the current one when none is selected). */
+  selected: CurvePoint | null;
+  /** selected minus current: WACC in percentage points, firm value in its unit. */
+  waccChange: number | null;
+  firmValueChange: number | null;
+  ratingChanged: boolean;
+  debtDomain: [number, number];
+  /** Spans the WACC, the cost of equity and the after-tax cost of debt. */
+  rateDomain: [number, number];
+  /** From 0 to the highest firm value. */
+  valueDomain: [number, number];
+};
+
+/**
+ * The curve at `debtRatio`: rates and value interpolated linearly between the two points around it, and the
+ * rating of the lower one (a rating holds until the next listed ratio). Outside the points, the nearest end.
+ */
+export function readCurveAt(
+  points: ReadonlyArray<CurvePoint>,
+  debtRatio: number,
+): CurvePoint | null {
+  if (points.length === 0 || !Number.isFinite(debtRatio)) return null;
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (debtRatio <= first.debtRatio) return { ...first };
+  if (debtRatio >= last.debtRatio) return { ...last };
+  let lower = first;
+  let upper = last;
+  for (let index = 0; index < points.length - 1; index++) {
+    if (points[index].debtRatio <= debtRatio && debtRatio < points[index + 1].debtRatio) {
+      lower = points[index];
+      upper = points[index + 1];
+      break;
+    }
+  }
+  const share = (debtRatio - lower.debtRatio) / (upper.debtRatio - lower.debtRatio);
+  const between = (from: number, to: number) => from + (to - from) * share;
+  return {
+    debtRatio,
+    wacc: between(lower.wacc, upper.wacc),
+    costOfEquity: between(lower.costOfEquity, upper.costOfEquity),
+    afterTaxCostOfDebt: between(lower.afterTaxCostOfDebt, upper.afterTaxCostOfDebt),
+    firmValue: between(lower.firmValue, upper.firmValue),
+    creditRating: lower.creditRating,
+  };
+}
+
+export function computeCapitalStructureCurve(input: {
+  points: ReadonlyArray<CurvePoint>;
+  currentDebtRatio: number;
+  selectedDebtRatio?: number;
+}): CapitalStructureCurve {
+  const points = [...input.points].sort((a, b) => a.debtRatio - b.debtRatio);
+  let optimal: CurvePoint | null = null;
+  for (const point of points) {
+    if (optimal === null || point.wacc < optimal.wacc) optimal = point;
+  }
+  const current = readCurveAt(points, input.currentDebtRatio);
+  const selected = readCurveAt(points, input.selectedDebtRatio ?? input.currentDebtRatio);
+  const rates = points.flatMap((point) => [
+    point.wacc,
+    point.costOfEquity,
+    point.afterTaxCostOfDebt,
+  ]);
+  return {
+    points,
+    optimal,
+    current,
+    selected,
+    waccChange: current && selected ? selected.wacc - current.wacc : null,
+    firmValueChange: current && selected ? selected.firmValue - current.firmValue : null,
+    ratingChanged:
+      current !== null && selected !== null && current.creditRating !== selected.creditRating,
+    debtDomain: points.length
+      ? [points[0].debtRatio, points[points.length - 1].debtRatio]
+      : [0, 100],
+    rateDomain: rates.length ? [Math.min(...rates), Math.max(...rates)] : [0, 0],
+    valueDomain: [0, Math.max(0, ...points.map((point) => point.firmValue))],
+  };
+}
+
+export type BridgeStepInput = {
+  id: string;
+  label: string;
+  amount: number;
+  kind: BridgeStepKind;
+};
+
+export type BridgeBar = {
+  id: string;
+  label: string;
+  kind: BridgeStepKind;
+  /** The signed move of an add or subtract step; the level of the other kinds. */
+  value: number;
+  /** Where the bar starts and ends on the value axis (a level bar starts at 0). */
+  from: number;
+  to: number;
+  /** The running total after this step. */
+  runningTotal: number;
+  /** A subtotal or total equals the running total (within the tolerance); the other kinds always do. */
+  consistent: boolean;
+};
+
+export type StatementBridge = {
+  bars: BridgeBar[];
+  /** The total step's amount (null without one). */
+  total: number | null;
+  /** Every subtotal and the total equal the running total, and every amount is finite. */
+  consistent: boolean;
+  /** The value axis: spans 0 and every bar. */
+  domain: [number, number];
+};
+
+// A subtotal or total may differ from the running total by rounding: at most 1 unit or 1% of the larger
+// (BRIDGE_TOLERANCE_ABS and BRIDGE_TOLERANCE_REL in ragbot/a2ui_composer.py).
+export const BRIDGE_TOLERANCE_ABS = 1;
+export const BRIDGE_TOLERANCE_REL = 0.01;
+
+/**
+ * Walk a bridge: a start step sets the running total, add and subtract steps move it by the size of their
+ * amount (a sign is ignored), subtotal and total steps restate it.
+ */
+export function computeStatementBridge(
+  steps: ReadonlyArray<BridgeStepInput>,
+): StatementBridge {
+  const bars: BridgeBar[] = [];
+  let running = 0;
+  let total: number | null = null;
+  let consistent = true;
+  let low = 0;
+  let high = 0;
+  for (const step of steps) {
+    const finite = Number.isFinite(step.amount);
+    const amount = finite ? step.amount : 0;
+    let value = amount;
+    let from = 0;
+    let to = amount;
+    let ok = finite;
+    if (step.kind === "start") {
+      running = amount;
+    } else if (step.kind === "add" || step.kind === "subtract") {
+      value = step.kind === "add" ? Math.abs(amount) : -Math.abs(amount);
+      from = running;
+      running += value;
+      to = running;
+    } else {
+      const tolerance = Math.max(
+        BRIDGE_TOLERANCE_ABS,
+        BRIDGE_TOLERANCE_REL * Math.max(Math.abs(amount), Math.abs(running)),
+      );
+      ok = ok && Math.abs(amount - running) <= tolerance;
+      if (step.kind === "total") total = amount;
+    }
+    consistent = consistent && ok;
+    low = Math.min(low, from, to);
+    high = Math.max(high, from, to);
+    bars.push({
+      id: step.id,
+      label: step.label,
+      kind: step.kind,
+      value,
+      from,
+      to,
+      runningTotal: running,
+      consistent: ok,
+    });
+  }
+  return { bars, total, consistent, domain: [low, high] };
 }

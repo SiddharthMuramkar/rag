@@ -37,9 +37,8 @@ COURSE_ACTION_NAMES = ACTION_NAMES[4:]
 
 BFF_ASSET_PREFIX = "/api/rag/api/assets/"
 
-# The 14 custom widgets of the finance course, in the order of WIDGET_NAMES in schemas.ts. The JSON
-# catalog holds the first 10 today; CashFlowTimelineChart, CapitalStructureCurveChart,
-# FinancialStatementBridge and LessonAssessmentCard join it with the catalog expansion.
+# The 14 custom widgets of the finance course: the catalog's custom components, in the order of the JSON
+# catalog and of WIDGET_NAMES in schemas.ts (tests/test_contract_sync.py keeps the three in step).
 WidgetName = Literal[
     "SourceCitationCard",
     "SlideDeckViewer",
@@ -58,9 +57,9 @@ WidgetName = Literal[
 ]
 WIDGET_NAMES: tuple[WidgetName, ...] = get_args(WidgetName)
 
-# ValuationCalculator presets: the 8 named presets, then the free-form "custom". The JSON catalog
-# holds the first 5 named presets today; tvm_pv_fv, bond_valuation and fcff_reinvestment join it
-# with the catalog expansion.
+# ValuationCalculator presets: the 8 named presets, then the free-form "custom", in the order of the
+# catalog's preset enum and of CALCULATOR_PRESET_NAMES in schemas.ts. The named presets' input and formula
+# keys are ragbot.a2ui_composer.PRESET_INPUTS and PRESET_FORMULAS (CALCULATOR_PRESETS in schemas.ts).
 CalculatorPreset = Literal[
     "wacc",
     "capm_beta",

@@ -1,0 +1,390 @@
+{
+  "cases": [
+    {
+      "preset": "wacc",
+      "inputs": {
+        "riskFreeRate": 4.0,
+        "beta": 1.2,
+        "equityRiskPremium": 5.0,
+        "preTaxCostOfDebt": 6.0,
+        "taxRate": 25,
+        "debtRatio": 30
+      },
+      "results": {
+        "costOfEquity": 10.0,
+        "afterTaxCostOfDebt": 4.5,
+        "wacc": 8.35
+      }
+    },
+    {
+      "preset": "wacc",
+      "inputs": {
+        "riskFreeRate": 4.0,
+        "beta": 1.2,
+        "equityRiskPremium": 5.0,
+        "preTaxCostOfDebt": 6.0,
+        "taxRate": 25,
+        "debtRatio": 0
+      },
+      "results": {
+        "costOfEquity": 10.0,
+        "afterTaxCostOfDebt": 4.5,
+        "wacc": 10.0
+      }
+    },
+    {
+      "preset": "wacc",
+      "inputs": {
+        "riskFreeRate": 4.0,
+        "beta": 1.2,
+        "equityRiskPremium": 5.0,
+        "preTaxCostOfDebt": 6.0,
+        "taxRate": 0,
+        "debtRatio": 60
+      },
+      "results": {
+        "costOfEquity": 10.0,
+        "afterTaxCostOfDebt": 6.0,
+        "wacc": 7.6
+      }
+    },
+    {
+      "preset": "capm_beta",
+      "inputs": {
+        "riskFreeRate": 4.0,
+        "unleveredBeta": 0.9,
+        "debtToEquity": 40,
+        "taxRate": 25,
+        "equityRiskPremium": 5.0
+      },
+      "results": {
+        "leveredBeta": 1.1700000000000002,
+        "capmCostOfEquity": 9.850000000000001
+      }
+    },
+    {
+      "preset": "capm_beta",
+      "inputs": {
+        "riskFreeRate": 4.0,
+        "unleveredBeta": 0.9,
+        "debtToEquity": 0,
+        "taxRate": 25,
+        "equityRiskPremium": 5.0
+      },
+      "results": {
+        "leveredBeta": 0.9,
+        "capmCostOfEquity": 8.5
+      }
+    },
+    {
+      "preset": "capm_beta",
+      "inputs": {
+        "riskFreeRate": 4.0,
+        "unleveredBeta": 0.9,
+        "debtToEquity": 150,
+        "taxRate": 25,
+        "equityRiskPremium": 5.0
+      },
+      "results": {
+        "leveredBeta": 1.9125,
+        "capmCostOfEquity": 13.5625
+      }
+    },
+    {
+      "preset": "dcf_tv",
+      "inputs": {
+        "finalYearFcf": 100,
+        "terminalGrowth": 2.5,
+        "wacc": 8.0,
+        "yearsToTerminal": 5
+      },
+      "results": {
+        "terminalValue": 1863.6363636363633,
+        "pvTerminalValue": 1268.359594471994
+      }
+    },
+    {
+      "preset": "dcf_tv",
+      "inputs": {
+        "finalYearFcf": 100,
+        "terminalGrowth": 9,
+        "wacc": 8,
+        "yearsToTerminal": 5
+      },
+      "results": {
+        "terminalValue": null,
+        "pvTerminalValue": null
+      }
+    },
+    {
+      "preset": "dcf_tv",
+      "inputs": {
+        "finalYearFcf": 100,
+        "terminalGrowth": 0,
+        "wacc": 8.0,
+        "yearsToTerminal": 5
+      },
+      "results": {
+        "terminalValue": 1250.0,
+        "pvTerminalValue": 850.7289962921911
+      }
+    },
+    {
+      "preset": "npv_irr",
+      "inputs": {
+        "initialInvestment": 1000,
+        "annualCashFlow": 300,
+        "projectLife": 5,
+        "discountRate": 10
+      },
+      "results": {
+        "npv": 137.2360308225352,
+        "irr": 15.238237116630653
+      }
+    },
+    {
+      "preset": "npv_irr",
+      "inputs": {
+        "initialInvestment": 1000,
+        "annualCashFlow": 300,
+        "projectLife": 5,
+        "discountRate": 0
+      },
+      "results": {
+        "npv": 500,
+        "irr": 15.238237116630653
+      }
+    },
+    {
+      "preset": "npv_irr",
+      "inputs": {
+        "initialInvestment": 1000,
+        "annualCashFlow": 0,
+        "projectLife": 5,
+        "discountRate": 10
+      },
+      "results": {
+        "npv": -1000.0,
+        "irr": null
+      }
+    },
+    {
+      "preset": "debt_tradeoff",
+      "inputs": {
+        "unleveredFirmValue": 1000,
+        "debtAmount": 400,
+        "taxRate": 25,
+        "costOfDebt": 6
+      },
+      "results": {
+        "annualTaxShield": 6.0,
+        "leveredFirmValue": 1100.0,
+        "debtToValue": 36.36363636363637
+      }
+    },
+    {
+      "preset": "debt_tradeoff",
+      "inputs": {
+        "unleveredFirmValue": 1000,
+        "debtAmount": 0,
+        "taxRate": 25,
+        "costOfDebt": 6
+      },
+      "results": {
+        "annualTaxShield": 0.0,
+        "leveredFirmValue": 1000.0,
+        "debtToValue": 0.0
+      }
+    },
+    {
+      "preset": "debt_tradeoff",
+      "inputs": {
+        "unleveredFirmValue": 1000,
+        "debtAmount": 400,
+        "taxRate": 0,
+        "costOfDebt": 6
+      },
+      "results": {
+        "annualTaxShield": 0.0,
+        "leveredFirmValue": 1000.0,
+        "debtToValue": 40.0
+      }
+    },
+    {
+      "preset": "tvm_pv_fv",
+      "inputs": {
+        "cashFlow": 100,
+        "discountRate": 8,
+        "years": 10,
+        "growthRate": 2
+      },
+      "results": {
+        "presentValue": 46.31934880846842,
+        "futureValue": 215.89249972727882,
+        "annuityPv": 671.0081398941447,
+        "perpetuityPv": 1666.6666666666667
+      }
+    },
+    {
+      "preset": "tvm_pv_fv",
+      "inputs": {
+        "cashFlow": 100,
+        "discountRate": 0,
+        "years": 10,
+        "growthRate": 2
+      },
+      "results": {
+        "presentValue": 100.0,
+        "futureValue": 100.0,
+        "annuityPv": 1000,
+        "perpetuityPv": null
+      }
+    },
+    {
+      "preset": "tvm_pv_fv",
+      "inputs": {
+        "cashFlow": 100,
+        "discountRate": 8,
+        "years": 10,
+        "growthRate": 9
+      },
+      "results": {
+        "presentValue": 46.31934880846842,
+        "futureValue": 215.89249972727882,
+        "annuityPv": 671.0081398941447,
+        "perpetuityPv": null
+      }
+    },
+    {
+      "preset": "tvm_pv_fv",
+      "inputs": {
+        "cashFlow": 100,
+        "discountRate": 8,
+        "years": 30,
+        "growthRate": 2
+      },
+      "results": {
+        "presentValue": 9.937733254980117,
+        "futureValue": 1006.265688907345,
+        "annuityPv": 1125.7783343127485,
+        "perpetuityPv": 1666.6666666666667
+      }
+    },
+    {
+      "preset": "bond_valuation",
+      "inputs": {
+        "faceValue": 1000,
+        "couponRate": 5,
+        "yieldToMaturity": 6,
+        "yearsToMaturity": 10
+      },
+      "results": {
+        "annualCoupon": 50.0,
+        "bondPrice": 926.399129485853,
+        "currentYield": 5.397241686501773
+      }
+    },
+    {
+      "preset": "bond_valuation",
+      "inputs": {
+        "faceValue": 1000,
+        "couponRate": 0,
+        "yieldToMaturity": 6,
+        "yearsToMaturity": 10
+      },
+      "results": {
+        "annualCoupon": 0.0,
+        "bondPrice": 558.3947769151179,
+        "currentYield": 0.0
+      }
+    },
+    {
+      "preset": "bond_valuation",
+      "inputs": {
+        "faceValue": 1000,
+        "couponRate": 6,
+        "yieldToMaturity": 6,
+        "yearsToMaturity": 10
+      },
+      "results": {
+        "annualCoupon": 60.0,
+        "bondPrice": 1000.0,
+        "currentYield": 6.0
+      }
+    },
+    {
+      "preset": "bond_valuation",
+      "inputs": {
+        "faceValue": 1000,
+        "couponRate": 5,
+        "yieldToMaturity": 12,
+        "yearsToMaturity": 10
+      },
+      "results": {
+        "annualCoupon": 50.0,
+        "bondPrice": 604.4843880112393,
+        "currentYield": 8.271512216303979
+      }
+    },
+    {
+      "preset": "fcff_reinvestment",
+      "inputs": {
+        "ebit": 200,
+        "taxRate": 25,
+        "reinvestmentRate": 40,
+        "returnOnCapital": 12
+      },
+      "results": {
+        "nopat": 150.0,
+        "reinvestment": 60.0,
+        "fcff": 90.0,
+        "expectedGrowth": 4.800000000000001
+      }
+    },
+    {
+      "preset": "fcff_reinvestment",
+      "inputs": {
+        "ebit": 200,
+        "taxRate": 25,
+        "reinvestmentRate": 100,
+        "returnOnCapital": 12
+      },
+      "results": {
+        "nopat": 150.0,
+        "reinvestment": 150.0,
+        "fcff": 0.0,
+        "expectedGrowth": 12.0
+      }
+    },
+    {
+      "preset": "fcff_reinvestment",
+      "inputs": {
+        "ebit": 200,
+        "taxRate": 0,
+        "reinvestmentRate": 40,
+        "returnOnCapital": 12
+      },
+      "results": {
+        "nopat": 200.0,
+        "reinvestment": 80.0,
+        "fcff": 120.0,
+        "expectedGrowth": 4.800000000000001
+      }
+    },
+    {
+      "preset": "fcff_reinvestment",
+      "inputs": {
+        "ebit": 0,
+        "taxRate": 25,
+        "reinvestmentRate": 40,
+        "returnOnCapital": 12
+      },
+      "results": {
+        "nopat": 0.0,
+        "reinvestment": 0.0,
+        "fcff": 0.0,
+        "expectedGrowth": 4.800000000000001
+      }
+    }
+  ]
+}

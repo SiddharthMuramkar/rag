@@ -11,8 +11,9 @@ prompt, same output: no randomness, no clock.
   when they do not cover the question; in a lesson, the step's goal, intuition, guided experiment and key
   takeaway, and every changed widget input and output with baseline -> new and the signed delta.
 - widget: a STRICT-valid widgets surface for each catalog widget and calculator preset, chosen from the
-  prompt's target or inferred from the question. ``WIDGET_BUILDERS`` is keyed by widget name; a target the
-  catalog does not hold yet gets the closest catalog widget (``WIDGET_FALLBACKS``, ``PRESET_FALLBACKS``).
+  prompt's target or inferred from the question. ``WIDGET_BUILDERS`` is keyed by widget name; a target no builder
+  makes (the LessonAssessmentCard, issued only by the course's test endpoint) gets the closest widget
+  (``WIDGET_FALLBACKS``). The chart widgets use illustrative set-ups chosen by the step's words.
 - assessment: 4-5 questions mixing post-class items with lesson-derived ones; numeric answers are computed
   exactly from the calculator preset formulas (``PRESETS``, which mirror web/src/lib/finance/calculators.ts).
 - judge: grounded when the answer is the refusal sentence, or when at least ``JUDGE_MIN_TERM_OVERLAP`` of
@@ -1915,6 +1916,8 @@ WidgetBuilder = Callable[[WidgetRequest, str | None], Component | None]
 # Keyword rules for a request without a target, in order; the first match wins.
 _WIDGET_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ConceptQuizCard", ("quiz", "test me", "check my understanding", "practice question")),
+    ("CapitalStructureCurveChart", ("optimal debt ratio", "optimal capital structure", "optimal mix", "wacc curve")),
+    ("CashFlowTimelineChart", ("time line", "timeline")),
     ("CorporateLifeCycleMap", ("life cycle", "lifecycle", "corporate life")),
     ("SensitivityMatrix", ("sensitivity", "what if", "scenario")),
     ("FinancialStatementBridge", ("income statement", "cash flow statement", "statement", "bridge", "ebit", "nopat")),
@@ -1947,18 +1950,11 @@ def topic_terms(text: str) -> set[str]:
     return content_terms(_REQUEST_PHRASE.sub(" ", text.lower()))
 
 
-# Targets the catalog does not define yet, and the closest catalog widget (and preset) to use instead.
+# Targets no widget builder makes, and the closest widget (and preset) to use instead. A LessonAssessmentCard comes
+# only from the course's test endpoint, which keeps its answer key and grades it; a widget surface quizzes with a
+# ConceptQuizCard instead.
 WIDGET_FALLBACKS: dict[str, tuple[str, str | None]] = {
-    "CashFlowTimelineChart": ("ValuationCalculator", "npv_irr"),
-    "CapitalStructureCurveChart": ("FinancialComparisonTable", "wacc"),
-    "FinancialStatementBridge": ("FinancialComparisonTable", "fcff_reinvestment"),
     "LessonAssessmentCard": ("ConceptQuizCard", None),
-}
-# Presets the catalog's ValuationCalculator does not accept yet: their formula card shows the same math.
-PRESET_FALLBACKS: dict[str, str] = {
-    "tvm_pv_fv": "FormulaBreakdownCard",
-    "bond_valuation": "FormulaBreakdownCard",
-    "fcff_reinvestment": "FormulaBreakdownCard",
 }
 
 
@@ -1974,9 +1970,9 @@ def infer_widget(text: str) -> tuple[WidgetName, bool]:
 
 
 def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
-    """The catalog widget (and preset) to build: the requested target when the catalog can show it, its
-    closest catalog stand-in when not, else one inferred from the question and answer. The flag says the
-    widget stands in for one the catalog cannot show yet."""
+    """The catalog widget (and preset) to build: the requested target when a builder can show it, its closest
+    stand-in when not (WIDGET_FALLBACKS), else one inferred from the question and answer. The flag says the
+    widget stands in for the requested one."""
     preset: str | None = request.target_preset if request.target_preset in CALCULATOR_PRESET_NAMES else None
     widget: str
     stand_in = False
@@ -1993,8 +1989,8 @@ def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
         stand_in = True
     if widget == "ValuationCalculator":
         preset = preset or infer_preset(request.topic_text) or "wacc"
-        if preset not in catalog_presets():
-            widget = PRESET_FALLBACKS.get(preset, "FormulaBreakdownCard")
+        if preset not in catalog_presets():  # a preset the catalog's calculator rejects: its formula card shows it
+            widget = "FormulaBreakdownCard"
             stand_in = True
     return widget, preset, stand_in
 
@@ -2229,6 +2225,586 @@ def _comparison_table(request: WidgetRequest, preset: str | None) -> Component |
         "footnote": "Illustrative: unlevered beta 0.9, risk-free rate 4%, equity risk premium 5%, tax rate 25%; "
         "the pre-tax cost of debt rises as the rating falls. Not taken from the excerpts.",
         "sourceChunkIds": _cited_ids(request, "wacc"),
+    }
+
+
+# --- chart widgets: illustrative data, chosen by the step's words -------------------------------------------
+# Each chart has a few teaching set-ups. The first whose keywords appear in the step's experiment, key takeaway or
+# question is used; the last has no keywords and is the default. Its numbers are illustrative, and the widget says so.
+
+ILLUSTRATIVE = "Illustrative figures, not taken from the excerpts."
+
+
+def _chart_text(request: WidgetRequest) -> str:
+    """The words that choose a chart's set-up: the step's experiment and key takeaway, then the question. The
+    answer is left out: it quotes excerpts that name every kind of cash flow."""
+    return " ".join(part for part in (request.guided_experiment, request.key_takeaway, request.question) if part)
+
+
+def _picks[T](modes: Sequence[tuple[tuple[str, ...], T]], text: str) -> T:
+    """The first mode with a keyword in ``text``; the last mode (no keywords) when none matches."""
+    lowered = text.lower()
+    for keywords, mode in modes:
+        if any(keyword_in(lowered, keyword) for keyword in keywords):
+            return mode
+    return modes[-1][1]
+
+
+@dataclass(frozen=True)
+class TimelineSetup:
+    title: str
+    subtitle: str
+    unit: str
+    discount_rate: float
+    terminal_growth: float
+    initial_outflow: float
+    cash_flows: tuple[float, ...]  # years 1..n
+    terminal: bool  # the last year's cash flow also seeds a Gordon terminal value
+    prompt: str
+
+
+TIMELINE_SETUPS: tuple[tuple[tuple[str, ...], TimelineSetup], ...] = (
+    (
+        ("bond", "coupon", "treasury", "maturity"),
+        TimelineSetup(
+            "A bond as a time line of promised cash flows",
+            "A 10-year bond with a 3% coupon: $30 a year, plus the $1,000 face value at maturity.",
+            "$",
+            2.0,
+            0.0,
+            0.0,
+            (30.0,) * 9 + (1030.0,),
+            False,
+            "Slide the discount rate from 2% to 4% and watch the bond's total present value fall below its face value.",
+        ),
+    ),
+    (
+        ("each of the next", "time line", "timeline", "annuity", "time value"),
+        TimelineSetup(
+            "Cash flows on a time line",
+            "$100 at the end of each of the next four years, discounted back to today.",
+            "$",
+            4.0,
+            0.0,
+            0.0,
+            (100.0, 100.0, 100.0, 100.0),
+            False,
+            "Slide the discount rate from 4% to 12% and watch the year-4 present value shrink far more than year 1's.",
+        ),
+    ),
+    (
+        ("young", "negative", "start-up", "startup", "without profits", "losses"),
+        TimelineSetup(
+            "A young firm: losses first, value later",
+            "Early cash flows are negative; most of the value sits in the later years and the terminal value.",
+            "$M",
+            10.0,
+            2.5,
+            0.0,
+            (-120.0, -60.0, 20.0, 110.0, 200.0),
+            True,
+            "Raise the discount rate and watch the later cash flows and the terminal value lose far more value than "
+            "the early losses.",
+        ),
+    ),
+    (
+        ("decline", "declining", "shrinking", "distress", "failure"),
+        TimelineSetup(
+            "A shrinking business",
+            "Cash flows fall every year, and the terminal value assumes little or no growth.",
+            "$M",
+            9.0,
+            2.0,
+            0.0,
+            (150.0, 140.0, 130.0, 120.0, 110.0),
+            True,
+            "Slide terminal growth toward 0% and raise the discount rate to see how a shrinking business loses value.",
+        ),
+    ),
+    (
+        ("project", "incremental", "theme park"),
+        TimelineSetup(
+            "A project's cash flows, net of its initial investment",
+            "An initial outlay of $1,000, five years of cash flows, then a terminal value.",
+            "$",
+            8.0,
+            1.0,
+            1000.0,
+            (150.0, 200.0, 250.0, 280.0, 300.0),
+            True,
+            "Slide the discount rate from 8% to 12% and watch the later cash flows and the terminal value shrink most.",
+        ),
+    ),
+    (
+        (),
+        TimelineSetup(
+            "Discounted cash flows of a firm",
+            "Five years of free cash flow to the firm, then a terminal value growing forever.",
+            "$M",
+            8.0,
+            1.0,
+            0.0,
+            (100.0, 106.0, 112.0, 118.0, 124.0),
+            True,
+            "Slide the discount rate from 8% to 12% and watch the distant years and the terminal value lose far more "
+            "present value than year 1.",
+        ),
+    ),
+)
+
+
+def _cash_flow_timeline(request: WidgetRequest, preset: str | None) -> Component | None:
+    setup = _picks(TIMELINE_SETUPS, _chart_text(request))
+    periods: list[dict[str, Any]] = [
+        {"year": year, "label": f"Year {year}", "cashFlow": cash} for year, cash in enumerate(setup.cash_flows, start=1)
+    ]
+    if setup.terminal:
+        periods.append(
+            {
+                "year": len(setup.cash_flows),
+                "label": "Terminal value",
+                "cashFlow": setup.cash_flows[-1],
+                "isTerminal": True,
+            }
+        )
+    return {
+        "component": "CashFlowTimelineChart",
+        "title": setup.title,
+        "subtitle": f"{setup.subtitle} {ILLUSTRATIVE}",
+        "unit": setup.unit,
+        "discountRate": setup.discount_rate,
+        "terminalGrowth": setup.terminal_growth,
+        "initialOutflow": setup.initial_outflow,
+        "periods": periods,
+        "experimentPrompt": setup.prompt,
+        "sourceChunkIds": _cited_ids(request, preset or "dcf_tv"),
+    }
+
+
+# The cost-of-capital approach: unlevered beta 0.9, risk-free rate 4%, equity risk premium 5%, tax rate 25%, and a
+# synthetic rating (with its pre-tax cost of debt) that falls as the debt ratio rises. Firm value is next year's
+# free cash flow to the firm over (WACC - growth), so it peaks where the WACC bottoms out (30% here).
+CAPITAL_STRUCTURE_CURVE: tuple[tuple[float, str, float], ...] = (
+    (0, "AAA", 4.6),
+    (10, "AAA", 4.6),
+    (20, "AA", 5.0),
+    (30, "A", 5.5),
+    (40, "BBB", 6.5),
+    (50, "BB", 8.0),
+    (60, "B", 9.5),
+    (70, "CCC", 12.0),
+    (80, "CC", 14.0),
+    (90, "D", 16.0),
+)
+CURVE_UNLEVERED_BETA, CURVE_RISK_FREE, CURVE_ERP, CURVE_TAX = 0.9, 4.0, 5.0, 25.0
+CURVE_NEXT_FCFF, CURVE_GROWTH = 100.0, 3.0  # $M, %
+CURVE_CURRENT_DEBT_RATIO = 10.0
+
+
+def capital_structure_points() -> list[dict[str, Any]]:
+    """The curve's points: each debt ratio's WACC, cost of equity, after-tax cost of debt, firm value and rating."""
+    points: list[dict[str, Any]] = []
+    for debt_ratio, rating, pre_tax in CAPITAL_STRUCTURE_CURVE:
+        weight = debt_ratio / 100
+        levered_beta = CURVE_UNLEVERED_BETA * (1 + (1 - CURVE_TAX / 100) * weight / (1 - weight))
+        cost_of_equity = CURVE_RISK_FREE + levered_beta * CURVE_ERP
+        after_tax = pre_tax * (1 - CURVE_TAX / 100)
+        wacc = (1 - weight) * cost_of_equity + weight * after_tax
+        points.append(
+            {
+                "debtRatio": debt_ratio,
+                "wacc": round(wacc, 2),
+                "costOfEquity": round(cost_of_equity, 2),
+                "afterTaxCostOfDebt": round(after_tax, 2),
+                "firmValue": round(CURVE_NEXT_FCFF / ((wacc - CURVE_GROWTH) / 100), 1),
+                "creditRating": rating,
+            }
+        )
+    return points
+
+
+def _capital_structure_curve(request: WidgetRequest, preset: str | None) -> Component | None:
+    points = capital_structure_points()
+    return {
+        "component": "CapitalStructureCurveChart",
+        "title": "The optimal debt ratio: where the cost of capital bottoms out",
+        "subtitle": "More debt swaps expensive equity for cheaper after-tax debt until default risk raises both. "
+        f"Unlevered beta {CURVE_UNLEVERED_BETA}, risk-free rate {num(CURVE_RISK_FREE)}%, equity risk premium "
+        f"{num(CURVE_ERP)}%, tax rate {num(CURVE_TAX)}%. {ILLUSTRATIVE}",
+        "firmName": "Illustrative firm",
+        "currentDebtRatio": CURVE_CURRENT_DEBT_RATIO,
+        "unleveredValue": points[0]["firmValue"],
+        "points": points,
+        "experimentPrompt": "Drag the debt ratio from 0% to 90%, stop where the WACC curve bottoms out, and check "
+        "that firm value peaks at the same debt ratio.",
+        "sourceChunkIds": _cited_ids(request, preset or "wacc"),
+    }
+
+
+@dataclass(frozen=True)
+class BridgeSetup:
+    mode_label: str
+    title: str
+    unit: str
+    steps: tuple[tuple[str, str, float, str, str], ...]  # id, label, amount, kind, explanation
+    prompt: str
+
+
+BRIDGE_SETUPS: tuple[tuple[tuple[str, ...], BridgeSetup], ...] = (
+    (
+        ("r&d", "research and development", "research asset", "capitalizing", "capitalize"),
+        BridgeSetup(
+            "Capitalizing R&D",
+            "Operating income with R&D treated as an investment",
+            "$M",
+            (
+                (
+                    "reported",
+                    "Reported operating income",
+                    1000,
+                    "start",
+                    "Operating income as reported, after expensing all of this year's R&D.",
+                ),
+                (
+                    "rd_addback",
+                    "R&D add-back",
+                    300,
+                    "add",
+                    "This year's R&D builds a research asset, so it is added back instead of expensed.",
+                ),
+                (
+                    "rd_amortization",
+                    "Amortization of past R&D",
+                    170,
+                    "subtract",
+                    "The research asset built by past R&D wears out; its amortization replaces the R&D expense.",
+                ),
+                (
+                    "adjusted",
+                    "Adjusted operating income",
+                    1130,
+                    "total",
+                    "Higher than reported whenever this year's R&D exceeds the amortization of past R&D.",
+                ),
+            ),
+            "Click the R&D add-back and the amortization bars to see why capitalizing R&D raises operating income.",
+        ),
+    ),
+    (
+        ("invested capital", "book equity", "book value of equity", "lease debt"),
+        BridgeSetup(
+            "Balance sheet to invested capital",
+            "From the balance sheet to invested capital",
+            "$M",
+            (
+                (
+                    "book_equity",
+                    "Book value of equity",
+                    600,
+                    "start",
+                    "What shareholders have put in and left in the firm, at book value.",
+                ),
+                (
+                    "book_debt",
+                    "Book value of debt",
+                    300,
+                    "add",
+                    "Interest-bearing borrowing that funds the operating assets.",
+                ),
+                (
+                    "lease_debt",
+                    "Lease debt",
+                    100,
+                    "add",
+                    "Lease commitments are contractual, like debt, so they count as capital.",
+                ),
+                (
+                    "cash",
+                    "Cash and marketable securities",
+                    150,
+                    "subtract",
+                    "Cash is not invested in operations, so it comes out before measuring the return on capital.",
+                ),
+                (
+                    "invested_capital",
+                    "Invested capital",
+                    850,
+                    "total",
+                    "The capital invested in the operating assets: book equity plus debt, minus cash.",
+                ),
+            ),
+            "Click the equity, debt, lease debt and cash bars and see why cash comes out of invested capital.",
+        ),
+    ),
+    (
+        ("enterprise value", "ev/ebitda", "ev to ebitda", "market value of equity"),
+        BridgeSetup(
+            "Equity value to enterprise value",
+            "From the market value of equity to enterprise value",
+            "$M",
+            (
+                ("equity", "Market value of equity", 4000, "start", "Share price times shares outstanding."),
+                (
+                    "debt",
+                    "Debt",
+                    1500,
+                    "add",
+                    "Enterprise value counts every claim on the operating assets, so debt is added.",
+                ),
+                ("cash", "Cash", 500, "subtract", "Cash is not an operating asset, so it is netted out."),
+                (
+                    "enterprise_value",
+                    "Enterprise value",
+                    5000,
+                    "total",
+                    "The market's value of the operating assets: the numerator of EV/EBITDA.",
+                ),
+            ),
+            "Click the debt bar and then the cash bar to see why enterprise value adds debt and nets out cash.",
+        ),
+    ),
+    (
+        ("value per share", "operating assets", "cross-holding", "minority interest", "employee option"),
+        BridgeSetup(
+            "Operating assets to value of equity",
+            "From the value of operating assets to the value of equity",
+            "$M",
+            (
+                (
+                    "operating_assets",
+                    "Value of operating assets",
+                    5000,
+                    "start",
+                    "The present value of the expected free cash flows to the firm.",
+                ),
+                ("cash", "Cash", 400, "add", "Cash is not in the operating cash flows, so it is added on top."),
+                ("cross_holdings", "Cross-holdings", 200, "add", "Stakes in other companies, valued separately."),
+                ("debt", "Debt", 1500, "subtract", "Lenders are paid before shareholders."),
+                (
+                    "minority",
+                    "Minority interests",
+                    150,
+                    "subtract",
+                    "The share of consolidated subsidiaries that other investors own.",
+                ),
+                ("options", "Employee options", 100, "subtract", "Options outstanding claim part of the equity."),
+                (
+                    "equity",
+                    "Value of equity",
+                    3850,
+                    "total",
+                    "What is left for shareholders; divided by the shares outstanding, it is the value per share.",
+                ),
+            ),
+            "Click each bar from the operating assets to the value of equity and say whether it adds or subtracts.",
+        ),
+    ),
+    (
+        ("fcfe", "free cash flow to equity", "potential dividend", "net debt issued", "net borrowing"),
+        BridgeSetup(
+            "Net income to free cash flow to equity",
+            "From net income to free cash flow to equity (FCFE)",
+            "$M",
+            (
+                ("net_income", "Net income", 1000, "start", "Earnings that belong to the equity investors."),
+                ("depreciation", "Depreciation and amortization", 200, "add", "A non-cash charge, added back."),
+                ("capex", "Capital expenditures", 350, "subtract", "Cash invested in long-lived assets."),
+                (
+                    "working_capital",
+                    "Change in non-cash working capital",
+                    50,
+                    "subtract",
+                    "Cash tied up in inventory and receivables, net of payables.",
+                ),
+                (
+                    "net_debt",
+                    "Net debt issued",
+                    100,
+                    "add",
+                    "New borrowing minus repayments: cash that reaches the equity investors.",
+                ),
+                (
+                    "fcfe",
+                    "Free cash flow to equity (FCFE)",
+                    900,
+                    "total",
+                    "What the firm could return to shareholders as dividends or buybacks.",
+                ),
+            ),
+            "Click each bar from net income to FCFE and find the one that takes away the most cash.",
+        ),
+    ),
+    (
+        ("cash flow from operations", "operating cash flow", "accounts payable", "inventory", "add-back"),
+        BridgeSetup(
+            "Net income to cash flow from operations",
+            "From net income to cash flow from operations",
+            "$M",
+            (
+                ("net_income", "Net income", 500, "start", "Accrual earnings from the income statement."),
+                ("depreciation", "Depreciation", 120, "add", "A non-cash expense, added back."),
+                ("inventory", "Increase in inventory", 80, "subtract", "Cash spent on inventory not yet sold."),
+                (
+                    "receivables",
+                    "Increase in accounts receivable",
+                    40,
+                    "subtract",
+                    "Sales booked but not yet collected in cash.",
+                ),
+                ("payables", "Increase in accounts payable", 60, "add", "Bills not yet paid keep cash in the firm."),
+                ("cfo", "Cash flow from operations", 560, "total", "The cash the operations actually generated."),
+            ),
+            "Click the depreciation add-back, then the inventory and payables bars, to see which tie up cash and "
+            "which free it.",
+        ),
+    ),
+    (
+        ("net income", "revenues", "gross profit", "income statement", "accrual"),
+        BridgeSetup(
+            "Revenues to net income",
+            "From revenues down to net income",
+            "$M",
+            (
+                ("revenues", "Revenues", 1000, "start", "Sales for the year."),
+                ("cogs", "Cost of goods sold", 600, "subtract", "The direct cost of what was sold."),
+                ("gross_profit", "Gross profit", 400, "subtotal", "Revenues minus the cost of goods sold."),
+                (
+                    "sga",
+                    "Selling, general and administrative expenses",
+                    150,
+                    "subtract",
+                    "Operating costs not tied to the units sold.",
+                ),
+                (
+                    "depreciation",
+                    "Depreciation",
+                    50,
+                    "subtract",
+                    "The accounting charge for wear on long-lived assets.",
+                ),
+                (
+                    "operating_income",
+                    "Operating income",
+                    200,
+                    "subtotal",
+                    "What the operations earn before financing costs and taxes.",
+                ),
+                ("interest", "Interest expense", 40, "subtract", "A financing expense: the cost of the firm's debt."),
+                ("taxes", "Taxes", 40, "subtract", "Taxes at 25% of the income left after interest."),
+                ("net_income", "Net income", 120, "total", "Earnings for the equity investors after every expense."),
+            ),
+            "Click each bar from revenues down to net income and sort every deduction into an operating or a "
+            "financing expense.",
+        ),
+    ),
+    (
+        ("free cash flow to the firm", "fcff", "nopat", "ebit"),
+        BridgeSetup(
+            "Revenue to free cash flow to the firm",
+            "From revenue to free cash flow to the firm (FCFF)",
+            "$M",
+            (
+                ("revenue", "Revenue", 1000, "start", "Sales for the year."),
+                ("cogs", "Cost of goods sold", 600, "subtract", "The direct cost of what was sold."),
+                ("opex", "Operating expenses", 200, "subtract", "Selling, general and administrative costs."),
+                ("ebit", "Operating income (EBIT)", 200, "subtotal", "Revenue minus operating costs."),
+                ("taxes", "Taxes on operating income (25%)", 50, "subtract", "EBIT times the marginal tax rate."),
+                ("nopat", "After-tax operating income (NOPAT)", 150, "subtotal", "EBIT times (1 - tax rate)."),
+                ("depreciation", "Depreciation and amortization", 40, "add", "A non-cash charge, added back."),
+                ("capex", "Capital expenditures", 70, "subtract", "Investment in long-lived assets."),
+                ("working_capital", "Change in working capital", 10, "subtract", "Cash tied up in operations."),
+                (
+                    "fcff",
+                    "Free cash flow to the firm (FCFF)",
+                    110,
+                    "total",
+                    "NOPAT + D&A - CapEx - change in working capital: the cash available to all investors.",
+                ),
+            ),
+            "Click the capital expenditures, depreciation and working capital bars, then compare the reinvestment "
+            "they add up to with NOPAT.",
+        ),
+    ),
+    (
+        ("incremental", "project", "after-tax operating income", "accounting earnings"),
+        BridgeSetup(
+            "Earnings to project cash flow",
+            "From after-tax operating income to the project's cash flow",
+            "$M",
+            (
+                (
+                    "after_tax_income",
+                    "After-tax operating income",
+                    150,
+                    "start",
+                    "The project's operating income after taxes.",
+                ),
+                ("depreciation", "Depreciation", 60, "add", "A non-cash expense, added back."),
+                ("capex", "Capital expenditures", 120, "subtract", "Cash invested in the project's assets."),
+                (
+                    "working_capital",
+                    "Change in working capital",
+                    30,
+                    "subtract",
+                    "Cash tied up in the project's inventory and receivables.",
+                ),
+                (
+                    "cash_flow",
+                    "Project cash flow",
+                    60,
+                    "total",
+                    "The incremental cash the project generates: what its NPV discounts.",
+                ),
+            ),
+            "Click each bar from after-tax operating income to the project cash flow and see how a profitable "
+            "project can still consume cash.",
+        ),
+    ),
+    (
+        (),
+        BridgeSetup(
+            "Revenue to free cash flow to the firm",
+            "From revenue to free cash flow to the firm (FCFF)",
+            "$M",
+            (
+                ("revenue", "Revenue", 1000, "start", "Sales for the year."),
+                ("cogs", "Cost of goods sold", 600, "subtract", "The direct cost of what was sold."),
+                ("opex", "Operating expenses", 200, "subtract", "Selling, general and administrative costs."),
+                ("ebit", "Operating income (EBIT)", 200, "subtotal", "Revenue minus operating costs."),
+                ("taxes", "Taxes on operating income (25%)", 50, "subtract", "EBIT times the marginal tax rate."),
+                ("nopat", "After-tax operating income (NOPAT)", 150, "subtotal", "EBIT times (1 - tax rate)."),
+                ("depreciation", "Depreciation and amortization", 40, "add", "A non-cash charge, added back."),
+                ("capex", "Capital expenditures", 70, "subtract", "Investment in long-lived assets."),
+                ("working_capital", "Change in working capital", 10, "subtract", "Cash tied up in operations."),
+                (
+                    "fcff",
+                    "Free cash flow to the firm (FCFF)",
+                    110,
+                    "total",
+                    "NOPAT + D&A - CapEx - change in working capital: the cash available to all investors.",
+                ),
+            ),
+            "Click the capital expenditures, depreciation and working capital bars, then compare the reinvestment "
+            "they add up to with NOPAT.",
+        ),
+    ),
+)
+
+
+def _statement_bridge(request: WidgetRequest, preset: str | None) -> Component | None:
+    setup = _picks(BRIDGE_SETUPS, _chart_text(request))
+    return {
+        "component": "FinancialStatementBridge",
+        "title": setup.title,
+        "subtitle": ILLUSTRATIVE,
+        "unit": setup.unit,
+        "modeLabel": setup.mode_label,
+        "steps": [
+            {"id": step_id, "label": label, "amount": amount, "kind": kind, "explanation": explanation}
+            for step_id, label, amount, kind, explanation in setup.steps
+        ],
+        "experimentPrompt": setup.prompt,
+        "sourceChunkIds": _cited_ids(request, preset or "fcff_reinvestment"),
     }
 
 
@@ -2506,6 +3082,9 @@ WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
     "ConceptQuizCard": _concept_quiz,
     "FormulaBreakdownCard": _formula_card,
     "CorporateLifeCycleMap": _lifecycle_map,
+    "CashFlowTimelineChart": _cash_flow_timeline,
+    "CapitalStructureCurveChart": _capital_structure_curve,
+    "FinancialStatementBridge": _statement_bridge,
 }
 
 
@@ -2926,7 +3505,6 @@ __all__ = [
     "EXPLORE_HINT",
     "JUDGE_MIN_TERM_OVERLAP",
     "PRESETS",
-    "PRESET_FALLBACKS",
     "TUTOR_MIN_COVERAGE",
     "WIDGET_BUILDERS",
     "WIDGET_FALLBACKS",

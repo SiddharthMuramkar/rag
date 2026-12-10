@@ -44,6 +44,7 @@ from ragbot.a2ui_composer import (
     PRESET_FORMULAS,
     PRESET_INPUTS,
     _check_assessment_cards,
+    _check_course_widgets,
     compose_widgets_surface,
     validate_messages,
     widgets_surface_messages,
@@ -156,10 +157,9 @@ from ragbot.retrieval.base import RetrievalResult, scoped
 
 OFFLINE = Settings(offline=True)
 LIVE = Settings(lithosai_api_key="li-test")
-CATALOG_WIDGETS = WIDGET_NAMES[:10]  # the widgets the JSON catalog defines today
-CATALOG_PRESETS = ("wacc", "capm_beta", "dcf_tv", "npv_irr", "debt_tradeoff")
-M5_WIDGETS = WIDGET_NAMES[10:]
-M5_PRESETS = ("tvm_pv_fv", "bond_valuation", "fcff_reinvestment")
+# Every catalog widget a widgets surface can carry: a LessonAssessmentCard comes only from the course test endpoint.
+CATALOG_WIDGETS = tuple(name for name in WIDGET_NAMES if name != "LessonAssessmentCard")
+CATALOG_PRESETS = CALCULATOR_PRESET_NAMES[:-1]  # the eight named presets; "custom" is last
 
 # --- course material ---------------------------------------------------------------------
 
@@ -1307,7 +1307,7 @@ def shown_results(preset: str, overrides: dict | None = None) -> dict:
     return {key: round(value, 2) for key, value in PRESETS[preset].results(overrides).items() if value is not None}
 
 
-def test_offline_tutor_reads_a_stand_in_calculator_by_its_inputs():
+def test_offline_tutor_reads_a_calculator_by_its_inputs():
     event = WidgetInteractionEvent(
         widget_name="ValuationCalculator",
         interaction_type="slider_change",
@@ -1317,7 +1317,7 @@ def test_offline_tutor_reads_a_stand_in_calculator_by_its_inputs():
         baseline_outputs=shown_results("npv_irr"),
     )
 
-    text = lesson_turn_with(event)  # step 1 has no preset: its widget stands in for a CashFlowTimelineChart
+    text = lesson_turn_with(event)  # step 1 names no preset: the calculator is known by its inputs
 
     assert "- Discount rate (hurdle rate): 10% → 12% (+2 pts)" in text
     assert "moving Discount rate (hurdle rate) from 10% to 12% lowered Net present value (NPV) by $55.81" in text
@@ -1595,59 +1595,115 @@ def test_offline_preset_widgets_are_valid_for_every_preset(widget, preset):
     validate_messages(output.messages)
 
 
-@pytest.mark.parametrize("preset", M5_PRESETS)
-def test_presets_the_catalog_lacks_fall_back_to_their_formula_card(preset):
-    output = run_widget_composition(widget_deps(target=widget_target("ValuationCalculator", preset)))
+def test_a_preset_the_catalog_rejects_falls_back_to_its_formula_card(monkeypatch):
+    # A guard: the catalog holds every named preset (tests/test_contract_sync.py), but a calculator it would reject
+    # still shows the preset's math, on the formula card.
+    monkeypatch.setattr(offline_models, "catalog_presets", lambda: frozenset({"wacc", "custom"}))
 
-    card = widget_component(output.messages)
+    output = run_widget_composition(widget_deps(target=widget_target("ValuationCalculator", "bond_valuation")))
+
     assert output.widget_names == ["FormulaBreakdownCard"]
-    assert card["latex"] == PRESETS[preset].formula_latex
+    assert widget_component(output.messages)["latex"] == PRESETS["bond_valuation"].formula_latex
 
 
-@pytest.mark.parametrize(
-    ("target", "expected"),
-    [
-        ("CashFlowTimelineChart", "ValuationCalculator"),
-        ("CapitalStructureCurveChart", "FinancialComparisonTable"),
-        ("FinancialStatementBridge", "FinancialComparisonTable"),
-        ("LessonAssessmentCard", "ConceptQuizCard"),
-    ],
-)
-def test_widgets_the_catalog_lacks_fall_back_to_the_closest_catalog_widget(target, expected):
-    output = run_widget_composition(widget_deps(target=target))
+def test_an_assessment_card_target_gets_a_quiz_card_without_the_experiment():
+    # Only the course test endpoint issues a LessonAssessmentCard: it keeps the answer key that grades it.
+    experiment = "Answer every question, then submit the test."
 
-    assert target in M5_WIDGETS
-    assert output.widget_names == [expected]
+    output = run_widget_composition(widget_deps(target="LessonAssessmentCard", experiment=experiment))
 
-
-@pytest.mark.parametrize(
-    "target",
-    ["CashFlowTimelineChart", "CapitalStructureCurveChart", widget_target("ValuationCalculator", "bond_valuation")],
-)
-def test_a_stand_in_widget_drops_the_experiment_it_cannot_run(target):
-    experiment = "Raise the discount rate from 8% to 10% and watch the present value bars shrink."
-
-    output = run_widget_composition(widget_deps(target=target, experiment=experiment))
-
+    assert output.widget_names == ["ConceptQuizCard"]
     assert [item["id"] for item in components(output.messages)] == ["root"]
     assert experiment not in json.dumps(output.messages)
 
 
-def test_the_cash_flow_stand_in_explains_npv_instead_of_the_missing_bars():
-    output = run_widget_composition(widget_deps(target="CashFlowTimelineChart", experiment="Watch the bars shrink."))
+@pytest.mark.parametrize(
+    ("experiment", "title", "terminal"),
+    [
+        ("Price a 10-year bond with a 3% coupon.", "A bond as a time line of promised cash flows", False),
+        ("Discount $100 at the end of each of the next four years.", "Cash flows on a time line", False),
+        ("Value a young firm with negative early cash flows.", "A young firm: losses first, value later", True),
+        ("Value a declining business.", "A shrinking business", True),
+        (
+            "Value the project net of its initial investment.",
+            "A project's cash flows, net of its initial investment",
+            True,
+        ),
+        ("Raise the discount rate and watch the bars shrink.", "Discounted cash flows of a firm", True),
+    ],
+)
+def test_offline_cash_flow_timeline_picks_its_set_up_from_the_step(experiment, title, terminal):
+    output = run_widget_composition(widget_deps(target="CashFlowTimelineChart", experiment=experiment))
 
-    calculator = widget_component(output.messages)
-    assert calculator["preset"] == "npv_irr"
-    assert calculator["subtitle"] == PRESETS["npv_irr"].intuition
+    chart = widget_component(output.messages)
+    assert chart["title"] == title
+    periods = chart["periods"]
+    assert [period["year"] for period in periods if not period.get("isTerminal")] == list(
+        range(1, len(periods) + 1 - terminal)
+    )
+    assert periods[-1].get("isTerminal", False) is terminal
+    if terminal:  # the terminal value grows the last year's cash flow at a growth rate below the discount rate
+        assert periods[-1]["cashFlow"] == periods[-2]["cashFlow"]
+        assert chart["terminalGrowth"] < chart["discountRate"]
+    assert "Illustrative" in chart["subtitle"] and chart["experimentPrompt"]
 
 
-def test_statement_bridge_stand_in_walks_revenue_to_fcff():
-    table = widget_component(run_widget_composition(widget_deps(target="FinancialStatementBridge")).messages)
+def test_offline_capital_structure_curve_bottoms_out_where_firm_value_peaks():
+    curve = widget_component(run_widget_composition(widget_deps(target="CapitalStructureCurveChart")).messages)
 
-    amounts = {row["line"]: row["amount"] for row in table["rows"]}
-    assert amounts["Operating income (EBIT)"] == 1000 - 600 - 200
-    assert amounts["After-tax operating income (NOPAT)"] == 200 * (1 - 0.25)
-    assert amounts["Free cash flow to the firm (FCFF)"] == 150 + 40 - 70 - 10
+    points = curve["points"]
+    assert [point["debtRatio"] for point in points] == list(range(0, 100, 10))
+    lowest = min(points, key=lambda point: point["wacc"])
+    assert lowest == max(points, key=lambda point: point["firmValue"])
+    assert (lowest["debtRatio"], lowest["wacc"], lowest["creditRating"]) == (30, 8.2, "A")
+    assert curve["unleveredValue"] == points[0]["firmValue"]
+    assert points[0]["costOfEquity"] == 4 + 0.9 * 5  # unlevered: rf + beta_u x ERP
+    # Hamada at 50%: beta_L = 0.9 x (1 + 0.75 x 1) = 1.575, so the cost of equity is 4 + 1.575 x 5 = 11.875%
+    assert points[5]["costOfEquity"] == round(4 + 1.575 * 5, 2)
+    assert points[5]["afterTaxCostOfDebt"] == 8.0 * 0.75
+
+
+@pytest.mark.parametrize(
+    ("experiment", "mode"),
+    [
+        ("Capitalize R&D and amortize it.", "Capitalizing R&D"),
+        ("Build invested capital from book equity.", "Balance sheet to invested capital"),
+        ("Compute EV/EBITDA for the firm.", "Equity value to enterprise value"),
+        ("Get from the operating assets to value per share.", "Operating assets to value of equity"),
+        ("Compute FCFE from net income.", "Net income to free cash flow to equity"),
+        ("Add back depreciation to get cash flow from operations.", "Net income to cash flow from operations"),
+        ("Walk the income statement from revenues.", "Revenues to net income"),
+        ("Reconcile EBIT with FCFF.", "Revenue to free cash flow to the firm"),
+        ("Estimate the incremental cash flows of a project.", "Earnings to project cash flow"),
+        (None, "Revenue to free cash flow to the firm"),
+    ],
+)
+def test_offline_statement_bridge_adds_up_for_every_set_up(experiment, mode):
+    output = run_widget_composition(
+        widget_deps(question="Walk me through it", target="FinancialStatementBridge", experiment=experiment)
+    )
+
+    bridge = widget_component(output.messages)
+    assert bridge["modeLabel"] == mode
+    running = 0.0
+    for step in bridge["steps"]:  # every subtotal and the total restate the running total exactly
+        if step["kind"] == "start":
+            running = step["amount"]
+        elif step["kind"] in ("add", "subtract"):
+            assert step["amount"] > 0
+            running += step["amount"] if step["kind"] == "add" else -step["amount"]
+        else:
+            assert step["amount"] == pytest.approx(running), step["id"]
+    assert [step["kind"] for step in bridge["steps"]].count("total") == 1
+
+
+def test_the_default_statement_bridge_walks_revenue_to_fcff():
+    bridge = widget_component(run_widget_composition(widget_deps(target="FinancialStatementBridge")).messages)
+
+    amounts = {step["id"]: step["amount"] for step in bridge["steps"]}
+    assert amounts["ebit"] == 1000 - 600 - 200
+    assert amounts["nopat"] == 200 * (1 - 0.25)
+    assert amounts["fcff"] == 150 + 40 - 70 - 10
 
 
 @pytest.mark.parametrize(
@@ -1912,6 +1968,142 @@ def test_assessment_card_check_accepts_a_gradable_card():
 def test_assessment_card_check_rejects_cards_that_cannot_be_graded(overrides, reason):
     with pytest.raises(ValueError, match=reason):
         _check_assessment_cards(assessment_card(**overrides))
+
+
+def chart(component: str, **props) -> list[dict]:
+    card = {"id": "root", "component": component, **props}
+    return [{"version": "1.0", "updateComponents": {"surfaceId": WIDGETS_SURFACE_ID, "components": [card]}}]
+
+
+def timeline(**overrides) -> list[dict]:
+    props = {
+        "discountRate": 8,
+        "terminalGrowth": 2,
+        "initialOutflow": 0,
+        "periods": [
+            {"year": 1, "label": "Year 1", "cashFlow": 100},
+            {"year": 2, "label": "Year 2", "cashFlow": 110},
+            {"year": 2, "label": "Terminal value", "cashFlow": 110, "isTerminal": True},
+        ],
+    }
+    return chart("CashFlowTimelineChart", **{**props, **overrides})
+
+
+def curve(**overrides) -> list[dict]:
+    point = {"wacc": 8.5, "costOfEquity": 8.5, "afterTaxCostOfDebt": 3.5, "firmValue": 1800, "creditRating": "AAA"}
+    props = {
+        "currentDebtRatio": 10,
+        "unleveredValue": 1800,
+        "points": [{**point, "debtRatio": 0}, {**point, "debtRatio": 30, "wacc": 8.2}],
+    }
+    return chart("CapitalStructureCurveChart", **{**props, **overrides})
+
+
+def bridge(*steps: tuple[str, float, str]) -> list[dict]:
+    rows = [{"id": step_id, "label": step_id, "amount": amount, "kind": kind} for step_id, amount, kind in steps]
+    return chart("FinancialStatementBridge", steps=rows)
+
+
+GOOD_BRIDGE = (
+    ("revenue", 1000, "start"),
+    ("costs", 800, "subtract"),
+    ("ebit", 200, "subtotal"),
+    ("fcff", 200, "total"),
+)
+
+
+@pytest.mark.parametrize(
+    "messages",
+    [
+        timeline(),
+        timeline(periods=[{"year": 1, "label": "Y1", "cashFlow": -50}, {"year": 2, "label": "Y2", "cashFlow": 80}]),
+        timeline(
+            terminalGrowth=9,
+            periods=[{"year": 1, "label": "Y1", "cashFlow": 1}, {"year": 2, "label": "Y2", "cashFlow": 2}],
+        ),
+        curve(),
+        bridge(*GOOD_BRIDGE),
+        bridge(("ni", 500, "start"), ("capex", -70, "subtract"), ("fcfe", 430.4, "total")),  # a sign is ignored
+    ],
+    ids=["timeline", "no terminal", "no terminal, g above r", "curve", "bridge", "rounded bridge"],
+)
+def test_chart_check_accepts_drawable_charts(messages):
+    _check_course_widgets(messages)
+
+
+@pytest.mark.parametrize(
+    ("messages", "reason"),
+    [
+        (timeline(periods=[{"year": 1, "label": "Y1", "cashFlow": 1}]), "at least 2 periods"),
+        (
+            timeline(periods=[{"year": 0, "label": "Y0", "cashFlow": 1}, {"year": 1, "label": "Y1", "cashFlow": 1}]),
+            "year of 1",
+        ),
+        (
+            timeline(periods=[{"year": 2, "label": "Y2", "cashFlow": 1}, {"year": 1, "label": "Y1", "cashFlow": 1}]),
+            "increasing year order",
+        ),
+        (
+            timeline(
+                periods=[
+                    {"year": 1, "label": "TV", "cashFlow": 1, "isTerminal": True},
+                    {"year": 2, "label": "Y2", "cashFlow": 1},
+                ]
+            ),
+            "only the last",
+        ),
+        (timeline(terminalGrowth=8), "must exceed terminalGrowth"),
+        (timeline(discountRate=-100), "above -100"),
+        (timeline(initialOutflow=float("inf")), "finite"),
+        (curve(points=[{"debtRatio": 0}]), "at least 2 points"),
+        (curve(currentDebtRatio=101), "currentDebtRatio"),
+        (curve(points=[curve()[0]["updateComponents"]["components"][0]["points"][1]] * 2), "increasing debtRatio"),
+        (
+            curve(
+                points=[
+                    {**point, "debtRatio": ratio}
+                    for point, ratio in zip(
+                        curve()[0]["updateComponents"]["components"][0]["points"], (0, 100), strict=True
+                    )
+                ]
+            ),
+            r"\[0, 100\)",
+        ),
+        (
+            curve(points=[{**curve()[0]["updateComponents"]["components"][0]["points"][0], "creditRating": " "}] * 2),
+            "blank creditRating",
+        ),
+        (bridge(("costs", 800, "subtract"), ("fcff", -800, "total")), "one start step first"),
+        (bridge(("revenue", 1000, "start"), ("a", 1000, "total"), ("b", 1000, "total")), "one start step first"),
+        (bridge(("revenue", 1000, "start"), ("revenue", 1000, "total")), "unique"),
+        (
+            bridge(
+                ("revenue", 1000, "start"),
+                ("costs", 800, "subtract"),
+                ("ebit", 250, "subtotal"),
+                ("fcff", 200, "total"),
+            ),
+            "'ebit'",
+        ),
+        (bridge(("revenue", 1000, "start"), ("fcff", float("nan"), "total")), "no finite amount"),
+        (chart("LessonAssessmentCard"), "only from the course test endpoint"),
+    ],
+)
+def test_chart_check_rejects_charts_that_cannot_be_drawn_or_do_not_add_up(messages, reason):
+    with pytest.raises(ValueError, match=reason):
+        _check_course_widgets(messages)
+
+
+def test_the_widget_validator_retries_a_bridge_that_does_not_add_up():
+    good = run_widget_composition(widget_deps(target="FinancialStatementBridge")).messages
+    broken = json.loads(json.dumps(good))
+    widget_component(broken)["steps"][3]["amount"] += 50  # the EBIT subtotal
+    model, requests = scripted_model({"messages": broken}, {"messages": good})
+
+    output = run_widget_composition(widget_deps(target="FinancialStatementBridge"), model=model)
+
+    assert output.messages == good
+    assert "does not equal the running total" in requests[1]
 
 
 # --- assessment ------------------------------------------------------------------------------------------

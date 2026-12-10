@@ -78,7 +78,14 @@ from ragbot.course.service import (
     exam_ready_state,
     is_keyed,
 )
-from ragbot.course.state import EXPLORE_AGAIN, advance_step, apply_assessment_result, lesson_progress, start_lesson
+from ragbot.course.state import (
+    EXPLORE_AGAIN,
+    advance_step,
+    apply_assessment_result,
+    lesson_progress,
+    record_interaction,
+    start_lesson,
+)
 from ragbot.filters import MODULE_MAP
 from ragbot.observability import scrubbing_policy
 from ragbot.retrieval import LocalCorpusRetriever, RetrievalResult
@@ -286,7 +293,8 @@ def shown_widget(messages: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def expected_widget(step: ConceptStepSpec) -> tuple[str, str | None, bool]:
-    """The widget the step shows: its target, or the stand-in documented while the catalog lacks it."""
+    """The widget the step shows when the excerpts can feed it: its target (``resolve_widget``). An evidence widget
+    without its evidence shows ``plan_widget``'s stand-in instead (the slide-step tests)."""
     request = WidgetRequest(
         question=step.title,
         answer="",
@@ -298,14 +306,15 @@ def expected_widget(step: ConceptStepSpec) -> tuple[str, str | None, bool]:
     return resolve_widget(request)
 
 
-def offered_experiment(step: ConceptStepSpec, *, exam_ready: bool = False) -> str | None:
+def offered_experiment(step: ConceptStepSpec, *, exam_ready: bool = False, done: bool = False) -> str | None:
     """The experiment a turn teaching ``step`` offers: the step's own, unless its widget is a stand-in (which cannot
-    run it) or the turn reaches the Mastery Test."""
-    return None if expected_widget(step)[2] or exam_ready else step.guided_experiment
+    run it), the learner has done it (``done``: the widget_interaction turn that reports it, then while the step is
+    "interacted") or the turn reaches the Mastery Test."""
+    return None if expected_widget(step)[2] or exam_ready or done else step.guided_experiment
 
 
 def assert_shows_step_widget(
-    messages: list[dict[str, Any]], step: ConceptStepSpec, *, exam_ready: bool = False
+    messages: list[dict[str, Any]], step: ConceptStepSpec, *, exam_ready: bool = False, done: bool = False
 ) -> None:
     validate_messages(messages)
     assert messages[0]["createSurface"] == {"surfaceId": WIDGETS_SURFACE_ID, "catalogId": CUSTOM_CATALOG_ID}
@@ -315,7 +324,7 @@ def assert_shows_step_widget(
     if widget == "ValuationCalculator":
         assert shown["preset"] == preset
     texts = [item.get("text", "") for item in components(messages) if item["component"] == "Text"]
-    offered = offered_experiment(step, exam_ready=exam_ready) is not None
+    offered = offered_experiment(step, exam_ready=exam_ready, done=done) is not None
     assert any(step.guided_experiment in text for text in texts) is offered
 
 
@@ -575,7 +584,8 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
     assert first.view["active_step_id"] == S1 and first.view["lesson_status"] == "in_progress"
     assert (first.view["can_advance"], first.view["exam_unlocked"], first.view["next_step_id"]) == (False, False, S2)
     step = LESSON.step(S1)
-    experiment = offered_experiment(step)  # None while the catalog lacks S1's timeline chart (its stand-in)
+    experiment = offered_experiment(step)
+    assert experiment == step.guided_experiment  # S1's own widget, the timeline chart, runs its experiment
     assert (first.view["guided_experiment"], first.view["key_takeaway"]) == (experiment, step.key_takeaway)
     answer = first.answer
     assert answer["refusal"] is False and answer["text"].startswith("### Step 1 of 4")
@@ -604,7 +614,8 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
     # The tutor reacts to the exact numbers of the experiment: what moved, from what, to what, by how much.
     assert "**What your experiment shows:** Raised the discount rate from 8% to 10%." in reacted.answer["text"]
     assert "- Net present value (NPV): $20.1 → $12.5 (-$7.6)" in reacted.answer["text"]
-    assert_shows_step_widget(reacted.widgets_surface, step)
+    assert_shows_step_widget(reacted.widgets_surface, step, done=True)
+    assert_offers_experiment(reacted, step, False)  # the learner has just done it
 
     state = reacted.state
     for done, following in ((S1, S2), (S2, S3), (S3, S4)):
@@ -645,7 +656,7 @@ def test_a_user_message_is_answered_in_the_step_without_moving_the_learner(clien
 
 
 def test_a_turn_about_another_step_offers_that_steps_experiment_and_not_the_active_ones(client):
-    state = turn(client, S1, "start_step", ready_state()).state  # S1 is active again: a stand-in, it offers none
+    state = turn(client, S1, "start_step", ready_state()).state  # S1 is the active step again
 
     asked = turn(client, S3, "user_message", state, message="How do the two cash flows compare?")
 
@@ -1042,23 +1053,22 @@ def test_the_slide_image_search_runs_only_when_it_can_add_missing_evidence(filte
 
 
 @pytest.mark.parametrize(
-    ("step", "hint"),
-    [(LESSON.step(S4), LESSON_REFUSAL_HINT), (LESSON.step(S1), None)],
-    ids=["own widget", "stand-in"],
+    ("step", "done", "hint"),
+    [(LESSON.step(S4), False, LESSON_REFUSAL_HINT), (LESSON.step(S1), True, LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT)],
+    ids=["experiment to do", "experiment done"],
 )
-def test_a_refusal_hints_at_the_experiment_only_when_the_step_offers_one(step, hint):
+def test_a_refusal_hints_at_the_experiment_only_when_the_step_offers_one(step, done, hint):
     client = stub_client(StubRetriever())
     state = state_on(step.id)
+    if done:  # the learner has run the step's experiment: the step is "interacted"
+        learner = LearnerCourseState.model_validate(state)
+        state = record_interaction(learner, LESSON, step.id).model_dump(mode="json")
 
     streamed = StreamedTurn(sse_frames(client.post(TURN, json=turn_body(step.id, "start_step", state)).text))
 
-    offered = offered_experiment(step) is not None
     assert streamed.answer["refusal"] is True
-    assert streamed.answer["next_action_hint"] == (
-        LESSON_REFUSAL_HINT if offered else LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT
-    )
-    assert hint is None or streamed.answer["next_action_hint"] == hint
-    assert_shows_step_widget(streamed.widgets_surface, step)
+    assert streamed.answer["next_action_hint"] == hint
+    assert_shows_step_widget(streamed.widgets_surface, step, done=done)
 
 
 def test_a_turn_without_excerpts_refuses_and_still_shows_the_step(capfire):
@@ -1237,12 +1247,12 @@ def test_a_course_turn_span_carries_the_turn_attributes(client, capfire, action,
 @pytest.mark.parametrize(
     ("lesson_id", "step_id", "widget"),
     [
-        pytest.param(LESSON_ID, S1, "ValuationCalculator", id="for a target the catalog lacks"),
+        pytest.param(LESSON_ID, S1, "CashFlowTimelineChart", id="a chart widget"),
         pytest.param(
             "val-online-02-cash-flows",
             "val-online-02-cash-flows--s3",
-            "FormulaBreakdownCard",
-            id="for a preset it lacks",
+            "ValuationCalculator",
+            id="a calculator preset",
         ),
         pytest.param("cf-online-01-objective", SLIDE_STEP.id, "ExcerptComparisonPanel", id="for a missing slide image"),
         pytest.param(LESSON_ID, S4, "ValuationCalculator", id="own widget"),

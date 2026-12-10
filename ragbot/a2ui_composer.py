@@ -90,6 +90,9 @@ PRESET_INPUTS: dict[str, frozenset[str]] = {
     "dcf_tv": frozenset({"finalYearFcf", "terminalGrowth", "wacc", "yearsToTerminal"}),
     "npv_irr": frozenset({"initialInvestment", "annualCashFlow", "projectLife", "discountRate"}),
     "debt_tradeoff": frozenset({"unleveredFirmValue", "debtAmount", "taxRate", "costOfDebt"}),
+    "tvm_pv_fv": frozenset({"cashFlow", "discountRate", "years", "growthRate"}),
+    "bond_valuation": frozenset({"faceValue", "couponRate", "yieldToMaturity", "yearsToMaturity"}),
+    "fcff_reinvestment": frozenset({"ebit", "taxRate", "reinvestmentRate", "returnOnCapital"}),
 }
 PRESET_FORMULAS: dict[str, frozenset[str]] = {
     "wacc": frozenset({"costOfEquity", "afterTaxCostOfDebt", "wacc"}),
@@ -97,7 +100,16 @@ PRESET_FORMULAS: dict[str, frozenset[str]] = {
     "dcf_tv": frozenset({"terminalValue", "pvTerminalValue"}),
     "npv_irr": frozenset({"npv", "irr"}),
     "debt_tradeoff": frozenset({"annualTaxShield", "leveredFirmValue", "debtToValue"}),
+    "tvm_pv_fv": frozenset({"presentValue", "futureValue", "annuityPv", "perpetuityPv"}),
+    "bond_valuation": frozenset({"annualCoupon", "bondPrice", "currentYield"}),
+    "fcff_reinvestment": frozenset({"nopat", "reinvestment", "fcff", "expectedGrowth"}),
 }
+# FinancialStatementBridge step kinds: one start, moves (add, subtract), restated running totals, one final total.
+BRIDGE_STEP_KINDS = ("start", "add", "subtract", "subtotal", "total")
+CHART_MIN_POINTS = 2  # a curve, a time line or a bridge needs at least two entries
+# A bridge's subtotal or total may differ from its running total by rounding: at most 1 unit or 1% of the larger.
+BRIDGE_TOLERANCE_ABS = 1.0
+BRIDGE_TOLERANCE_REL = 0.01
 
 OUTPUT_RULES = f"""You design the widgets surface for one answer from a finance course.
 
@@ -122,7 +134,17 @@ ValuationCalculator presets. Use exactly these input keys and formulaKey names, 
 - dcf_tv: inputs finalYearFcf, terminalGrowth (%), wacc (%), yearsToTerminal (integer). formulaKeys: terminalValue, pvTerminalValue.
 - npv_irr: inputs initialInvestment, annualCashFlow, projectLife (years, integer), discountRate (%). formulaKeys: npv, irr (%).
 - debt_tradeoff: inputs unleveredFirmValue, debtAmount, taxRate (%), costOfDebt (%). formulaKeys: annualTaxShield, leveredFirmValue, debtToValue (%).
-Every input needs key, label, value (the number the excerpts give), min, max, step, unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits."""
+- tvm_pv_fv: inputs cashFlow, discountRate (%), years (integer, at least 1), growthRate (%). formulaKeys: presentValue, futureValue, annuityPv, perpetuityPv (computed only when discountRate exceeds growthRate).
+- bond_valuation: inputs faceValue, couponRate (%), yieldToMaturity (%), yearsToMaturity (integer, at least 1). formulaKeys: annualCoupon, bondPrice, currentYield (%).
+- fcff_reinvestment: inputs ebit, taxRate (%), reinvestmentRate (% of after-tax operating income), returnOnCapital (%). formulaKeys: nopat, reinvestment, fcff, expectedGrowth (%).
+Every input needs key, label, value (the number the excerpts give), min, max, step, unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits.
+
+Chart widgets. Use one only when the excerpts give its numbers:
+- CashFlowTimelineChart: periods in increasing year order (year 1 or later). Only the last period may set isTerminal; its cashFlow is the final-year cash flow the terminal value grows from, and then discountRate must exceed terminalGrowth. initialOutflow is the cash spent at year 0 (0 when there is none).
+- CapitalStructureCurveChart: at least 2 points in increasing debtRatio order, each debtRatio at least 0 and below 100; currentDebtRatio from 0 to 100.
+- FinancialStatementBridge: the first step is the only start step and the last the only total step. An add or subtract amount is the positive size of the move. Every subtotal and the total equal the running total.
+- experimentPrompt: one short sentence telling the learner what to drag or click on the widget.
+Never use LessonAssessmentCard: mastery tests come only from the course's test endpoint, which grades them."""
 
 _STOPWORDS = frozenset(
     {
@@ -653,6 +675,110 @@ def _check_assessment_cards(messages: list[dict]) -> None:
             raise ValueError("LessonAssessmentCard passThreshold must be a number in (0, 1]")
 
 
+def _finite_number(value: Any) -> float | None:
+    """A JSON number (never a bool) as a finite float, else None."""
+    return float(value) if _is_finite(value) else None
+
+
+def _entries(component: Mapping[str, Any], key: str, widget: str) -> list[Mapping[str, Any]]:
+    """The component's list of objects under ``key``, with at least CHART_MIN_POINTS entries."""
+    items = component.get(key)
+    if not isinstance(items, list) or len(items) < CHART_MIN_POINTS or not all(isinstance(i, dict) for i in items):
+        raise ValueError(f"{widget} needs at least {CHART_MIN_POINTS} {key}")
+    return items
+
+
+def _check_cash_flow_timeline(component: Mapping[str, Any]) -> None:
+    periods = _entries(component, "periods", "CashFlowTimelineChart")
+    years: list[float] = []
+    for index, period in enumerate(periods):
+        year = _finite_number(period.get("year"))
+        if year is None or year < 1 or _finite_number(period.get("cashFlow")) is None:
+            raise ValueError("a CashFlowTimelineChart period needs a year of 1 or later and a finite cashFlow")
+        if period.get("isTerminal") is True and index != len(periods) - 1:
+            raise ValueError("only the last CashFlowTimelineChart period may be the terminal one")
+        years.append(year)
+    operating = years[:-1] if periods[-1].get("isTerminal") is True else years
+    if any(later <= earlier for earlier, later in zip(operating, operating[1:], strict=False)) or years[-1] < max(
+        operating, default=years[-1]
+    ):
+        raise ValueError("CashFlowTimelineChart periods are not in increasing year order")
+    rate, growth = _finite_number(component.get("discountRate")), _finite_number(component.get("terminalGrowth"))
+    if rate is None or rate <= -100 or growth is None or _finite_number(component.get("initialOutflow")) is None:
+        raise ValueError(
+            "CashFlowTimelineChart needs a finite discountRate above -100, terminalGrowth and initialOutflow"
+        )
+    if periods[-1].get("isTerminal") is True and not rate > growth:
+        raise ValueError("CashFlowTimelineChart discountRate must exceed terminalGrowth for a terminal value")
+
+
+def _check_capital_structure_curve(component: Mapping[str, Any]) -> None:
+    points = _entries(component, "points", "CapitalStructureCurveChart")
+    ratios: list[float] = []
+    for point in points:
+        ratio = _finite_number(point.get("debtRatio"))
+        values = [_finite_number(point.get(key)) for key in ("wacc", "costOfEquity", "afterTaxCostOfDebt", "firmValue")]
+        if ratio is None or not 0 <= ratio < 100 or any(value is None for value in values):
+            raise ValueError(
+                "a CapitalStructureCurveChart point needs a debtRatio in [0, 100) and finite rates and value"
+            )
+        rating = point.get("creditRating")
+        if not isinstance(rating, str) or not rating.strip():
+            raise ValueError("a CapitalStructureCurveChart point has a blank creditRating")
+        ratios.append(ratio)
+    if any(later <= earlier for earlier, later in zip(ratios, ratios[1:], strict=False)):
+        raise ValueError("CapitalStructureCurveChart points are not in increasing debtRatio order")
+    current = _finite_number(component.get("currentDebtRatio"))
+    if current is None or not 0 <= current <= 100 or _finite_number(component.get("unleveredValue")) is None:
+        raise ValueError("CapitalStructureCurveChart needs a currentDebtRatio in [0, 100] and a finite unleveredValue")
+
+
+def _check_statement_bridge(component: Mapping[str, Any]) -> None:
+    steps = _entries(component, "steps", "FinancialStatementBridge")
+    kinds = [step.get("kind") for step in steps]
+    if kinds[0] != "start" or kinds[-1] != "total" or kinds.count("start") != 1 or kinds.count("total") != 1:
+        raise ValueError("a FinancialStatementBridge has one start step first and one total step last")
+    ids = [step.get("id") for step in steps]
+    if not all(isinstance(step_id, str) and step_id.strip() for step_id in ids) or len(set(ids)) != len(ids):
+        raise ValueError("FinancialStatementBridge step ids must be unique and non-blank")
+    running = 0.0
+    for step in steps:
+        amount = _finite_number(step.get("amount"))
+        if amount is None:
+            raise ValueError("a FinancialStatementBridge step has no finite amount")
+        kind = step.get("kind")
+        if kind == "start":
+            running = amount
+        elif kind == "add":
+            running += abs(amount)
+        elif kind == "subtract":
+            running -= abs(amount)
+        elif abs(amount - running) > max(BRIDGE_TOLERANCE_ABS, BRIDGE_TOLERANCE_REL * max(abs(amount), abs(running))):
+            raise ValueError(f"FinancialStatementBridge {kind} {step.get('id')!r} does not equal the running total")
+
+
+_CHART_CHECKS = {
+    "CashFlowTimelineChart": _check_cash_flow_timeline,
+    "CapitalStructureCurveChart": _check_capital_structure_curve,
+    "FinancialStatementBridge": _check_statement_bridge,
+}
+
+
+def _check_course_widgets(messages: list[dict]) -> None:
+    """The chart widgets' data must be drawable and add up (CashFlowTimelineChart periods in year order with a
+    computable terminal value, CapitalStructureCurveChart points in debt-ratio order, a FinancialStatementBridge
+    whose subtotals and total equal its running total), and a composed surface never carries a
+    LessonAssessmentCard: only the course's test endpoint issues one, because only it can grade it. Otherwise the
+    surface is not used."""
+    for component in _widget_components(messages):
+        name = component.get("component")
+        if name == "LessonAssessmentCard":
+            raise ValueError("LessonAssessmentCard comes only from the course test endpoint; use ConceptQuizCard")
+        check = _CHART_CHECKS.get(name) if isinstance(name, str) else None
+        if check is not None:
+            check(component)
+
+
 def _check_slide_urls(messages: list[dict]) -> None:
     """A SlideDeckViewer's assetUrl, when present, must be a BFF asset URL: it starts with the BFF asset
     prefix, so the image is served by this app and never from another origin."""
@@ -675,6 +801,7 @@ def _model_widget_messages(
     _check_grounding(widgets, frozenset(chunk.id for chunk in excerpts))
     _check_quiz_cards(widgets)
     _check_assessment_cards(widgets)
+    _check_course_widgets(widgets)
     _check_slide_urls(widgets)
     return widgets
 
