@@ -69,6 +69,9 @@ describe("ResizableSplitPane", () => {
     });
 
     fireEvent.pointerDown(sep, { pointerId: 1, clientX: 650 });
+    expect(sep).toHaveAttribute("aria-valuenow", "48");
+
+    fireEvent.pointerMove(sep, { pointerId: 1, clientX: 650 });
     expect(sep).toHaveAttribute("aria-valuenow", "65");
 
     // Drag beyond max clamps to 75

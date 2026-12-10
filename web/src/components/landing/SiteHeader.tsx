@@ -20,7 +20,8 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
 
 const SCROLL_THRESHOLD = 8;
-const DESKTOP_BREAKPOINT = 768;
+const DESKTOP_MEDIA_QUERY = "(min-width: 48rem)";
+const NON_INTERACTIVE_TAGS = new Set(["SCRIPT", "STYLE", "LINK", "META", "TEMPLATE"]);
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -85,18 +86,33 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreFocusOnCloseRef = useRef(false);
 
   const closeMenu = useCallback(() => {
+    restoreFocusOnCloseRef.current = false;
     setMenuOpen(false);
   }, []);
 
   const dismissMenuAndRestoreFocus = useCallback(() => {
+    restoreFocusOnCloseRef.current = true;
     setMenuOpen(false);
-    menuButtonRef.current?.focus();
   }, []);
 
   const toggleMenu = useCallback(() => {
-    setMenuOpen((open) => !open);
+    setMenuOpen((open) => {
+      if (open) {
+        restoreFocusOnCloseRef.current = false;
+        return false;
+      }
+      if (
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+      ) {
+        return false;
+      }
+      return true;
+    });
   }, []);
 
   const handleSheetCtaClick = useCallback(
@@ -120,11 +136,41 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
-  // Focus dialog on open, trap Tab focus, and dismiss on Escape or desktop resize.
+  // Make background inert, focus dialog on open, trap Tab focus, and dismiss on Escape or md breakpoint.
   useEffect(() => {
     if (!menuOpen) return;
 
     const dialog = dialogRef.current;
+    const menuButton = menuButtonRef.current;
+    const inertRecords: Array<{
+      el: HTMLElement;
+      hadInert: boolean;
+      prevAriaHidden: string | null;
+    }> = [];
+
+    let current: HTMLElement | null = dialog;
+    while (current && current !== document.body) {
+      const parent = current.parentElement;
+      if (!parent) break;
+      for (const child of Array.from(parent.children)) {
+        if (
+          child === current ||
+          !(child instanceof HTMLElement) ||
+          NON_INTERACTIVE_TAGS.has(child.tagName)
+        ) {
+          continue;
+        }
+        inertRecords.push({
+          el: child,
+          hadInert: child.hasAttribute("inert"),
+          prevAriaHidden: child.getAttribute("aria-hidden"),
+        });
+        child.setAttribute("inert", "");
+        child.setAttribute("aria-hidden", "true");
+      }
+      current = parent;
+    }
+
     if (dialog) {
       const focusables = getFocusableElements(dialog);
       (focusables[0] ?? dialog).focus();
@@ -133,8 +179,8 @@ export function SiteHeader() {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
+        restoreFocusOnCloseRef.current = true;
         setMenuOpen(false);
-        menuButtonRef.current?.focus();
         return;
       }
 
@@ -160,17 +206,41 @@ export function SiteHeader() {
       }
     }
 
-    function handleResize() {
-      if (window.innerWidth >= DESKTOP_BREAKPOINT) {
+    let mediaQueryList: MediaQueryList | null = null;
+    function handleMediaChange(event: MediaQueryListEvent) {
+      if (event.matches) {
+        restoreFocusOnCloseRef.current = false;
         setMenuOpen(false);
       }
     }
+    if (typeof window.matchMedia === "function") {
+      mediaQueryList = window.matchMedia(DESKTOP_MEDIA_QUERY);
+      mediaQueryList.addEventListener?.("change", handleMediaChange);
+    }
 
     window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("resize", handleResize, { passive: true });
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", handleResize);
+      mediaQueryList?.removeEventListener?.("change", handleMediaChange);
+
+      // Restore background inertness BEFORE focusing the opener button so focus succeeds.
+      for (const { el, hadInert, prevAriaHidden } of inertRecords) {
+        if (!hadInert) {
+          el.removeAttribute("inert");
+        }
+        if (prevAriaHidden === null) {
+          el.removeAttribute("aria-hidden");
+        } else {
+          el.setAttribute("aria-hidden", prevAriaHidden);
+        }
+      }
+
+      if (restoreFocusOnCloseRef.current) {
+        restoreFocusOnCloseRef.current = false;
+        if (menuButton?.isConnected) {
+          menuButton.focus();
+        }
+      }
     };
   }, [menuOpen]);
 
@@ -262,7 +332,7 @@ export function SiteHeader() {
           aria-modal="true"
           aria-label="Mobile navigation"
           tabIndex={-1}
-          className="fixed inset-x-0 top-[54px] bottom-0 z-50 flex flex-col justify-between gap-8 overflow-y-auto border-t border-[var(--rule)] bg-[var(--paper)] px-[calc(var(--pane-gap)+var(--pane-inset))] py-8 md:hidden"
+          className="fixed inset-0 z-50 flex flex-col justify-between gap-8 overflow-y-auto bg-[var(--paper)] px-[calc(var(--pane-gap)+var(--pane-inset))] py-6 md:hidden"
         >
           <div className="flex flex-col gap-6">
             <div

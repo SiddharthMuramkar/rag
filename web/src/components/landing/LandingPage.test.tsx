@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getTotalUnitCount } from "@/lib/curriculum/curriculum";
 import { LandingPage } from "./LandingPage";
@@ -255,10 +255,20 @@ describe("LandingPage", () => {
       primitives.getByText(/No indexed course material covers live stock price predictions\./i),
     ).toBeInTheDocument();
 
-    // A2UI widget composer
+    // A2UI widget composer: illustrative JSON sample is valid JSON without false schema badges
     fireEvent.click(widgetsBtn);
     expectSingleOpen(widgetsBtn);
     expect(primitives.getByText("Live Widget Output")).toBeInTheDocument();
+    expect(primitives.getByText("Illustrative inputs")).toBeInTheDocument();
+    expect(primitives.getByText("JSON sample")).toBeInTheDocument();
+    expect(primitives.queryByText("Zod validated")).not.toBeInTheDocument();
+    expect(primitives.queryByText("schema ok")).not.toBeInTheDocument();
+    const jsonCodeEl = primitives.getByText(/"ValuationCalculator"/).closest("code");
+    expect(jsonCodeEl).not.toBeNull();
+    expect(JSON.parse(jsonCodeEl!.textContent ?? "")).toMatchObject({
+      type: "ValuationCalculator",
+      model: "wacc",
+    });
 
     // End-to-end chain
     fireEvent.click(chainBtn);
@@ -332,14 +342,24 @@ describe("LandingPage", () => {
     );
     const widgetTabs = within(architecture.getByRole("tablist", { name: "A2UI widget families" }));
 
-    // Default Calculators tab
+    // Default Calculators tab + accurate debt tax shield formula across presets
     expect(widgetTabs.getByRole("tab", { name: "Calculators" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(
+    const presetGroup = within(
       architecture.getByRole("group", { name: "Beta and leverage profile presets" }),
-    ).toBeInTheDocument();
+    );
+    expect(architecture.getByText("Tax shield −0.27%")).toBeInTheDocument();
+
+    fireEvent.click(presetGroup.getByRole("button", { name: "Mature 0.85β" }));
+    expect(architecture.getByText("Tax shield −0.39%")).toBeInTheDocument();
+
+    fireEvent.click(presetGroup.getByRole("button", { name: "Growth 1.35β" }));
+    expect(architecture.getByText("Tax shield −0.16%")).toBeInTheDocument();
+
+    fireEvent.click(presetGroup.getByRole("button", { name: "Market 1.00β" }));
+    expect(architecture.getByText("Tax shield −0.27%")).toBeInTheDocument();
 
     // Switch to Matrices and select a non-base sensitivity cell
     fireEvent.click(widgetTabs.getByRole("tab", { name: "Matrices" }));
@@ -378,7 +398,7 @@ describe("LandingPage", () => {
     expect(gVarBtn).toHaveAttribute("aria-pressed", "true");
     expect(architecture.getByText("g · Stable Perpetual Growth Rate")).toBeInTheDocument();
 
-    // Switch to Quizzes and grade an option
+    // Switch to Quizzes, grade an option, and restore focus to option 0 on Reset
     fireEvent.click(widgetTabs.getByRole("tab", { name: "Quizzes" }));
     expect(widgetTabs.getByRole("tab", { name: "Quizzes" })).toHaveAttribute(
       "aria-selected",
@@ -392,6 +412,12 @@ describe("LandingPage", () => {
     expect(
       architecture.getByText(/Correct — operating leases are contractual debt commitments/i),
     ).toBeInTheDocument();
+
+    const quizResetBtn = architecture.getByRole("button", { name: "Reset" });
+    quizResetBtn.focus();
+    fireEvent.click(quizResetBtn);
+    expect(correctQuizBtn).toHaveAttribute("aria-pressed", "false");
+    expect(correctQuizBtn).toHaveFocus();
 
     // Switch back to Calculators
     fireEvent.click(widgetTabs.getByRole("tab", { name: "Calculators" }));
@@ -418,43 +444,195 @@ describe("LandingPage", () => {
     );
   });
 
-  it("opens SiteHeader mobile navigation drawer and closes it cleanly on Escape", () => {
+  it("shows 3-decimal WACC precision near WACC <= g boundary, keeps all aria-controls panels mounted, and handles pointer drag + quiz reset focus", () => {
     mockFacetsFetch();
 
-    render(<LandingPage />);
+    const { container } = render(<LandingPage />);
 
-    const openMenuBtn = screen.getByRole("button", { name: "Open navigation menu" });
-    expect(openMenuBtn).toHaveAttribute("aria-expanded", "false");
-    expect(openMenuBtn).toHaveAttribute("aria-controls", "mobile-nav-sheet");
-    expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).not.toBeInTheDocument();
+    const heroRegion = screen.getByRole("region", {
+      name: "Interactive Diversified Studio preview",
+    });
+    const heroPreview = within(heroRegion);
 
-    // Open mobile drawer
-    fireEvent.click(openMenuBtn);
+    // All 3 HeroStudioPreview aria-controls panel IDs remain mounted in the DOM
+    const heroTabs = within(
+      heroPreview.getByRole("tablist", { name: "Preview lessons" }),
+    ).getAllByRole("tab");
+    expect(heroTabs).toHaveLength(3);
+    for (const tabEl of heroTabs) {
+      const panelId = tabEl.getAttribute("aria-controls");
+      expect(panelId).toBeTruthy();
+      const panel = document.getElementById(panelId!);
+      expect(panel).not.toBeNull();
+      expect(panel).toHaveAttribute("role", "tabpanel");
+      expect(panel!.hidden).toBe(tabEl.getAttribute("aria-selected") !== "true");
+    }
 
-    const dialog = screen.getByRole("dialog", { name: "Mobile navigation" });
-    expect(dialog).toBeInTheDocument();
-    expect(dialog).toHaveAttribute("id", "mobile-nav-sheet");
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(document.body.style.overflow).toBe("hidden");
-    expect(screen.getByRole("button", { name: "Close navigation menu" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(within(dialog).getByRole("link", { name: "Start learning" })).toHaveAttribute(
-      "href",
-      "/learn",
-    );
+    // All 4 ArchitecturePairRow aria-controls panel IDs remain mounted in the DOM
+    const architectureRegion = screen.getByRole("region", {
+      name: "Interactive widgets and grounded corpus architecture",
+    });
+    const widgetTabEls = within(
+      within(architectureRegion).getByRole("tablist", { name: "A2UI widget families" }),
+    ).getAllByRole("tab");
+    expect(widgetTabEls).toHaveLength(4);
+    for (const tabEl of widgetTabEls) {
+      const panelId = tabEl.getAttribute("aria-controls");
+      expect(panelId).toBeTruthy();
+      const panel = document.getElementById(panelId!);
+      expect(panel).not.toBeNull();
+      expect(panel).toHaveAttribute("role", "tabpanel");
+      expect(panel!.hidden).toBe(tabEl.getAttribute("aria-selected") !== "true");
+    }
 
-    // Close via Escape
-    fireEvent.keyDown(window, { key: "Escape" });
+    // Precision near WACC <= g boundary: Ke=5.0, Kd=2.2, D/V=70%, Tax=35% => WACC=2.501% (+0.001%)
+    fireEvent.change(heroPreview.getByLabelText("Cost of Equity"), { target: { value: "5" } });
+    fireEvent.change(heroPreview.getByLabelText("Pre-tax Cost of Debt"), {
+      target: { value: "2.2" },
+    });
+    fireEvent.change(heroPreview.getByLabelText("Debt Weight"), { target: { value: "70" } });
+    fireEvent.change(heroPreview.getByLabelText("Marginal Tax Rate"), { target: { value: "35" } });
 
-    expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).not.toBeInTheDocument();
-    expect(document.getElementById("mobile-nav-sheet")).toBeNull();
-    expect(document.body.style.overflow).toBe("");
+    expect(heroPreview.getByTestId("preview-wacc-value")).toHaveTextContent("2.501%");
+    expect(heroPreview.getByText(/WACC − g = \+0\.001%/)).toBeInTheDocument();
+    expect(heroPreview.getByText("$12,000,000M")).toBeInTheDocument();
 
-    const closedMenuBtn = screen.getByRole("button", { name: "Open navigation menu" });
-    expect(closedMenuBtn).toHaveAttribute("aria-expanded", "false");
-    expect(closedMenuBtn).toHaveFocus();
+    // Crossing below g at Tax=36% => WACC=2.486% (-0.014%) shows WACC <= g
+    fireEvent.change(heroPreview.getByLabelText("Marginal Tax Rate"), { target: { value: "36" } });
+    expect(heroPreview.getByTestId("preview-wacc-value")).toHaveTextContent("2.486%");
+    expect(heroPreview.getByText(/WACC − g = -0\.014%/)).toBeInTheDocument();
+    expect(heroPreview.getByText("WACC ≤ g")).toBeInTheDocument();
+
+    // Pointer drag updates only on pointerMove (not pointerDown) and double-click resets to 48
+    const activePanel = container.querySelector<HTMLElement>("#preview-panel-wacc")!;
+    vi.spyOn(activePanel, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 500,
+      width: 1000,
+      height: 500,
+      toJSON: () => ({}),
+    });
+    const splitHandle = heroPreview.getByRole("separator", { name: "Resize preview panes" });
+    const releaseSpy = vi.fn();
+    splitHandle.setPointerCapture = vi.fn();
+    splitHandle.releasePointerCapture = releaseSpy;
+
+    fireEvent.pointerDown(splitHandle, { pointerId: 1, clientX: 600, detail: 1 });
+    expect(splitHandle).toHaveAttribute("aria-valuenow", "48");
+
+    fireEvent.pointerMove(splitHandle, { pointerId: 1, clientX: 600 });
+    expect(splitHandle).toHaveAttribute("aria-valuenow", "60");
+
+    fireEvent.pointerUp(splitHandle, { pointerId: 1 });
+    expect(releaseSpy).toHaveBeenCalledWith(1);
+
+    fireEvent.doubleClick(splitHandle);
+    expect(splitHandle).toHaveAttribute("aria-valuenow", "48");
+
+    // Hero quiz Try again restores focus to the first quiz option
+    fireEvent.click(heroPreview.getByRole("tab", { name: /Post-Class Quiz/i }));
+    const firstOptionBtn = heroPreview.getByRole("button", {
+      name: /Book value of equity and book value of debt/i,
+    });
+    const secondOptionBtn = heroPreview.getByRole("button", {
+      name: /Market value of equity/i,
+    });
+    fireEvent.click(secondOptionBtn);
+    const tryAgainBtn = heroPreview.getByRole("button", { name: "Try again" });
+    tryAgainBtn.focus();
+    fireEvent.click(tryAgainBtn);
+    expect(firstOptionBtn).toHaveFocus();
+  });
+
+  it("opens SiteHeader modal sheet with inert background, restores focus on Dismiss/Escape, and closes on md matchMedia change", () => {
+    mockFacetsFetch();
+
+    let mediaChangeListener: ((event: MediaQueryListEvent) => void) | null = null;
+    const mockMql = {
+      matches: false,
+      media: "(min-width: 48rem)",
+      onchange: null,
+      addEventListener: vi.fn((type: string, cb: (event: MediaQueryListEvent) => void) => {
+        if (type === "change") mediaChangeListener = cb;
+      }),
+      removeEventListener: vi.fn((type: string, cb: (event: MediaQueryListEvent) => void) => {
+        if (type === "change" && mediaChangeListener === cb) mediaChangeListener = null;
+      }),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    };
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue(mockMql);
+
+    try {
+      const { container } = render(<LandingPage />);
+
+      const header = container.querySelector("header")!;
+      const main = screen.getByRole("main");
+      const openMenuBtn = screen.getByRole("button", { name: "Open navigation menu" });
+      expect(openMenuBtn).toHaveAttribute("aria-expanded", "false");
+      expect(openMenuBtn).toHaveAttribute("aria-controls", "mobile-nav-sheet");
+      expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).not.toBeInTheDocument();
+
+      // Open mobile drawer
+      fireEvent.click(openMenuBtn);
+
+      const dialog = screen.getByRole("dialog", { name: "Mobile navigation" });
+      expect(dialog).toBeInTheDocument();
+      expect(dialog).toHaveAttribute("id", "mobile-nav-sheet");
+      expect(dialog).toHaveAttribute("aria-modal", "true");
+      expect(document.body.style.overflow).toBe("hidden");
+      expect(header).toHaveAttribute("inert");
+      expect(header).toHaveAttribute("aria-hidden", "true");
+      expect(main).toHaveAttribute("inert");
+      expect(main).toHaveAttribute("aria-hidden", "true");
+      expect(window.matchMedia).toHaveBeenCalledWith("(min-width: 48rem)");
+      expect(within(dialog).getByRole("link", { name: "Start learning" })).toHaveAttribute(
+        "href",
+        "/learn",
+      );
+
+      // Close via Escape removes inert and restores focus to opener
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).not.toBeInTheDocument();
+      expect(document.getElementById("mobile-nav-sheet")).toBeNull();
+      expect(document.body.style.overflow).toBe("");
+      expect(header).not.toHaveAttribute("inert");
+      expect(header).not.toHaveAttribute("aria-hidden");
+      expect(main).not.toHaveAttribute("inert");
+      expect(main).not.toHaveAttribute("aria-hidden");
+
+      const closedMenuBtn = screen.getByRole("button", { name: "Open navigation menu" });
+      expect(closedMenuBtn).toHaveAttribute("aria-expanded", "false");
+      expect(closedMenuBtn).toHaveFocus();
+
+      // Re-open and close via in-sheet Dismiss menu button
+      fireEvent.click(closedMenuBtn);
+      const reopenedDialog = screen.getByRole("dialog", { name: "Mobile navigation" });
+      fireEvent.click(within(reopenedDialog).getByRole("button", { name: "Dismiss menu" }));
+      expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).not.toBeInTheDocument();
+      expect(header).not.toHaveAttribute("inert");
+      expect(closedMenuBtn).toHaveFocus();
+
+      // Re-open and dismiss via Tailwind md matchMedia change event
+      fireEvent.click(closedMenuBtn);
+      expect(screen.getByRole("dialog", { name: "Mobile navigation" })).toBeInTheDocument();
+      expect(mediaChangeListener).not.toBeNull();
+      act(() => {
+        mediaChangeListener!({ matches: true } as MediaQueryListEvent);
+      });
+      expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).not.toBeInTheDocument();
+      expect(header).not.toHaveAttribute("inert");
+      expect(main).not.toHaveAttribute("inert");
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });
 

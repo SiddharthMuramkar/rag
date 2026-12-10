@@ -28,7 +28,20 @@ export async function generateMetadata({
   };
 }
 
-export default async function LearnModulePage({
+export default function LearnModulePage({
+  params,
+}: {
+  params: Promise<{ module: string }>;
+}) {
+  return (
+    <Suspense fallback={<StudioLoadingSkeleton />}>
+      <LearnModuleContent params={params} />
+    </Suspense>
+  );
+}
+
+/** Reads the dynamic slug inside Suspense so client navigations keep an instant shell. */
+async function LearnModuleContent({
   params,
 }: {
   params: Promise<{ module: string }>;
@@ -66,9 +79,5 @@ export default async function LearnModulePage({
     );
   }
 
-  return (
-    <Suspense fallback={<StudioLoadingSkeleton />}>
-      <LearnStudioClient fixedModule={course.slug} />
-    </Suspense>
-  );
+  return <LearnStudioClient fixedModule={course.slug} />;
 }

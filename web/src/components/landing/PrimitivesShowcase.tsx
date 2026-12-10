@@ -71,13 +71,13 @@ const PRIMITIVES: readonly PrimitiveSpec[] = [
     id: "grounding",
     index: "03",
     title: "Strict grounding",
-    chip: "100% cited",
+    chip: "cited spans",
     accent: "#3dd68c",
     chipBg: "rgba(61, 214, 140, 0.11)",
     chipBorder: "rgba(61, 214, 140, 0.30)",
     description:
-      "Anchors every claim to indexed slide numbers and lecture timestamps. Off-syllabus prompts trigger an honest refusal instead of fabricated formulas or price calls.",
-    telemetry: "Span-verified · 0 hallucinated claims",
+      "Designed to anchor tutor answers to indexed slide numbers and lecture timestamps, declining off-syllabus prompts when evidence is missing.",
+    telemetry: "Citation-first · off-syllabus refusal",
     linkedNode: "tutor",
   },
   {
@@ -671,13 +671,13 @@ export function PrimitivesShowcase() {
           <div className="flex flex-wrap items-center gap-3">
             <VisionPill>Grounded Finance Pipeline</VisionPill>
             <span className="font-mono text-[12px] tracking-[0.01em] text-[#a4adb8]">
-              4 stages · zero hallucinations
+              4 stages · illustrative trace
             </span>
           </div>
 
           <div className="rex-lead-in mt-5 font-display text-[clamp(1.45rem,2.35vw,2.05rem)] font-normal leading-[1.24] tracking-[-0.025em]">
             <h2 className="rex-lead-head">
-              Every tutor answer traces back to a real Damodaran lecture.
+              See how tutor answers trace back to Damodaran lectures.
             </h2>
             <p>
               Watch each question flow through hybrid retrieval, neural
@@ -1410,7 +1410,7 @@ export function PrimitivesShowcase() {
                           </span>
                           <span className="inline-flex items-center gap-1 rounded-full border border-[#3dd68c]/35 bg-[#3dd68c]/12 px-2.5 py-0.5 font-mono text-[11px] text-[#3dd68c]">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                            100% cited · 2 slides verified
+                            Illustrative trace · 2 slides cited
                           </span>
                         </div>
 
@@ -1532,7 +1532,7 @@ export function PrimitivesShowcase() {
                           </div>
                           <span className="inline-flex items-center gap-1 rounded-full border border-[#3dd68c]/35 bg-[#0f1f19] px-2.5 py-0.5 font-mono text-[11px] text-[#3dd68c]">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                            0 hallucinated claims
+                            Refused · no ungrounded guess
                           </span>
                         </div>
 
@@ -1589,20 +1589,20 @@ export function PrimitivesShowcase() {
 
                     <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-[#ff8b5d]">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      Zod validated
+                      Illustrative inputs
                     </span>
                   </div>
 
-                  {/* Split Mini-View: Typed Payload Left + Live Calculator Right */}
+                  {/* Split Mini-View: Illustrative JSON Sample Left + Live Calculator Right */}
                   <div className="grid flex-1 grid-cols-1 gap-3.5 @[520px]:grid-cols-2">
-                    {/* Left: Typed A2UI Schema Payload */}
+                    {/* Left: Illustrative JSON Payload */}
                     <div className="flex min-w-0 flex-col justify-between rounded-[10px] border border-white/[0.10] bg-[#13161b] p-3.5">
                       <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
                         <span className="font-mono text-[11px] text-[#a4adb8]">
                           a2ui/v1.0 · widgets-surface
                         </span>
                         <span className="rounded-[4px] bg-[#3dd68c]/14 px-1.5 py-0.5 font-mono text-[10.5px] text-[#3dd68c]">
-                          schema ok
+                          JSON sample
                         </span>
                       </div>
 
@@ -1610,47 +1610,47 @@ export function PrimitivesShowcase() {
                         <code>
                           {"{\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">type</span>
+                          <span className="text-[#8ab0ff]">&quot;type&quot;</span>
                           {": "}
                           <span className="text-[#c989fe]">
                             &quot;ValuationCalculator&quot;
                           </span>
                           {",\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">model</span>
+                          <span className="text-[#8ab0ff]">&quot;model&quot;</span>
                           {": "}
                           <span className="text-[#c989fe]">&quot;wacc&quot;</span>
                           {",\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">debtWeight</span>
+                          <span className="text-[#8ab0ff]">&quot;debtWeight&quot;</span>
                           {": "}
                           <span className="text-[#ff8b5d]">
                             {activeWidgetPreset.debtWeight.toFixed(2)}
                           </span>
                           {",\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">costOfEquity</span>
+                          <span className="text-[#8ab0ff]">&quot;costOfEquity&quot;</span>
                           {": "}
                           <span className="text-[#ff8b5d]">
                             {activeWidgetPreset.costOfEquity.toFixed(1)}
                           </span>
                           {",\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">costOfDebt</span>
+                          <span className="text-[#8ab0ff]">&quot;costOfDebt&quot;</span>
                           {": "}
                           <span className="text-[#ff8b5d]">
                             {activeWidgetPreset.costOfDebt.toFixed(1)}
                           </span>
                           {",\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">taxRate</span>
+                          <span className="text-[#8ab0ff]">&quot;taxRate&quot;</span>
                           {": "}
                           <span className="text-[#ff8b5d]">
                             {activeWidgetPreset.taxRate.toFixed(2)}
                           </span>
                           {",\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">fcff</span>
+                          <span className="text-[#8ab0ff]">&quot;fcff&quot;</span>
                           {": "}
                           <span className="text-[#ff8b5d]">
                             {activeWidgetPreset.fcff}

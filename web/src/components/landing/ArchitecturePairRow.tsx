@@ -46,8 +46,9 @@ function computeWaccModel(preset: CalcPreset) {
   const afterTaxKd = preset.preTaxKd * (1 - CALC_TAX);
   const equityWeight = 1 - preset.debtWeight;
   const wacc = equityWeight * ke + preset.debtWeight * afterTaxKd;
+  const taxShield = preset.debtWeight * preset.preTaxKd * CALC_TAX;
   const impliedEv = Math.round(CALC_FCFF1 / ((wacc - CALC_TERMINAL_G) / 100));
-  return { ke, afterTaxKd, equityWeight, wacc, impliedEv };
+  return { ke, afterTaxKd, equityWeight, wacc, taxShield, impliedEv };
 }
 
 const MATRIX_WACCS = [7.5, 8.5, 9.5] as const;
@@ -111,6 +112,7 @@ const QUIZ_OPTIONS: readonly { id: QuizChoiceId; label: string; correct: boolean
 export function ArchitecturePairRow() {
   const baseId = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const firstQuizOptionRef = useRef<HTMLButtonElement>(null);
 
   const [activeTab, setActiveTab] = useState<WidgetTabId>("calculators");
   const [calcPresetId, setCalcPresetId] = useState<CalcPresetId>("market");
@@ -208,14 +210,22 @@ export function ArchitecturePairRow() {
             </div>
           </div>
 
-          {/* Interactive Mini-Widget Preview Card */}
-          <div
-            role="tabpanel"
-            id={`${baseId}-panel-${activeTab}`}
-            aria-labelledby={`${baseId}-tab-${activeTab}`}
-            className="@container flex min-h-[228px] min-w-0 flex-col justify-between rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3.5 shadow-[0_1px_2px_rgba(24,29,22,0.04)] @[340px]:p-5"
-          >
-            {activeTab === "calculators" ? (
+          {/* Interactive Mini-Widget Preview Cards (keep all 4 aria-controls panels mounted) */}
+          {WIDGET_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <div
+                key={tab.id}
+                role="tabpanel"
+                id={`${baseId}-panel-${tab.id}`}
+                aria-labelledby={`${baseId}-tab-${tab.id}`}
+                hidden={!isActive}
+                className={cn(
+                  "@container min-h-[228px] min-w-0 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3.5 shadow-[0_1px_2px_rgba(24,29,22,0.04)] @[340px]:p-5",
+                  isActive ? "flex flex-col justify-between" : "hidden",
+                )}
+              >
+                {isActive && tab.id === "calculators" ? (
               <div className="flex flex-1 flex-col justify-between gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div
@@ -284,7 +294,7 @@ export function ArchitecturePairRow() {
                       {CALC_ERP.toFixed(1)}%
                     </span>
                     <span>
-                      Shield −{(calcResult.ke - calcResult.wacc).toFixed(2)}%
+                      Tax shield −{calcResult.taxShield.toFixed(2)}%
                     </span>
                   </div>
                   <div className="space-y-1.5">
@@ -317,7 +327,7 @@ export function ArchitecturePairRow() {
               </div>
             ) : null}
 
-            {activeTab === "matrices" ? (
+            {isActive && tab.id === "matrices" ? (
               <div className="flex flex-1 flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[11px] uppercase tracking-[0.04em] text-[var(--muted)]">
@@ -425,7 +435,7 @@ export function ArchitecturePairRow() {
               </div>
             ) : null}
 
-            {activeTab === "formulas" ? (
+            {isActive && tab.id === "formulas" ? (
               <div className="flex flex-1 flex-col justify-between gap-3.5">
                 {/* Crisp Display Equation */}
                 <div className="flex flex-col items-center justify-center rounded-[9px] border border-[var(--rule)] bg-[var(--wash)] px-4 py-3.5 text-center">
@@ -512,7 +522,7 @@ export function ArchitecturePairRow() {
               </div>
             ) : null}
 
-            {activeTab === "quizzes" ? (
+            {isActive && tab.id === "quizzes" ? (
               <div className="flex flex-1 flex-col justify-between gap-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
@@ -527,7 +537,10 @@ export function ArchitecturePairRow() {
                   {quizChoice !== null ? (
                     <button
                       type="button"
-                      onClick={() => setQuizChoice(null)}
+                      onClick={() => {
+                        setQuizChoice(null);
+                        firstQuizOptionRef.current?.focus();
+                      }}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-2.5 py-1 font-mono text-[11px] text-[var(--ink-2)] transition-colors hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]"
                     >
                       <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -537,7 +550,7 @@ export function ArchitecturePairRow() {
                 </div>
 
                 <div className="space-y-2">
-                  {QUIZ_OPTIONS.map((option) => {
+                  {QUIZ_OPTIONS.map((option, optionIndex) => {
                     const isPicked = quizChoice === option.id;
                     const isCorrectPick = isPicked && option.correct;
                     const isWrongPick = isPicked && !option.correct;
@@ -545,6 +558,7 @@ export function ArchitecturePairRow() {
                     return (
                       <button
                         key={option.id}
+                        ref={optionIndex === 0 ? firstQuizOptionRef : undefined}
                         type="button"
                         aria-pressed={isPicked}
                         onClick={() => setQuizChoice(option.id)}
@@ -593,7 +607,9 @@ export function ArchitecturePairRow() {
                 </div>
               </div>
             ) : null}
-          </div>
+              </div>
+            );
+          })}
         </div>
 
         {/* Direct Child 2: Editorial Lead-In Copy */}

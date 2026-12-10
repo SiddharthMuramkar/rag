@@ -193,9 +193,11 @@ export function HeroStudioPreview() {
   const [activeTab, setActiveTab] = useState<DemoTabId>("wacc");
   const [splitRatio, setSplitRatio] = useState(48);
   const [dragging, setDragging] = useState(false);
+  const draggingRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const dockItemRefs = useRef<Array<HTMLElement | null>>([]);
+  const firstQuizOptionRef = useRef<HTMLButtonElement>(null);
   const [dockFocusIndex, setDockFocusIndex] = useState(0);
   const uid = useId().replace(/:/g, "");
   const lifecycleGradId = `lifecycle-arc-grad-${uid}`;
@@ -225,7 +227,12 @@ export function HeroStudioPreview() {
   const wacc = (equityWeight / 100) * ke + (debtWeight / 100) * afterTaxKd;
   const terminalGrowth = 2.5;
   const baseFcff = 120; // $M
-  const impliedEv = wacc > terminalGrowth ? (baseFcff * 100) / (wacc - terminalGrowth) : null;
+  const spread = wacc - terminalGrowth;
+  const nearBoundary = Math.abs(spread) < 0.05;
+  const waccDisplay = wacc.toFixed(nearBoundary ? 3 : 2);
+  const displaySpread = Math.abs(spread) < 1e-12 ? 0 : spread;
+  const spreadDisplay = `${displaySpread >= 0 ? "+" : ""}${displaySpread.toFixed(nearBoundary ? 3 : 2)}%`;
+  const impliedEv = spread > 0 ? (baseFcff * 100) / spread : null;
 
   function updateRatioFromPointer(clientX: number) {
     const el = containerRef.current;
@@ -359,6 +366,18 @@ export function HeroStudioPreview() {
           </div>
         </div>
 
+        {/* Keep inactive aria-controls panel IDs mounted as hidden tabpanel landmarks */}
+        {DEMO_TABS.filter((item) => item.id !== tab.id).map((item) => (
+          <div
+            key={item.id}
+            id={`preview-panel-${item.id}`}
+            role="tabpanel"
+            aria-labelledby={`preview-tab-${item.id}`}
+            hidden
+            className="hidden"
+          />
+        ))}
+
         {/* Framed 2-Pane Split Preview */}
         <div
           ref={containerRef}
@@ -462,7 +481,11 @@ export function HeroStudioPreview() {
             aria-valuemin={32}
             aria-valuemax={68}
             tabIndex={0}
-            onDoubleClick={() => setSplitRatio(48)}
+            onDoubleClick={() => {
+              draggingRef.current = false;
+              setDragging(false);
+              setSplitRatio(48);
+            }}
             onKeyDown={(event) => {
               if (event.key === "ArrowLeft") {
                 event.preventDefault();
@@ -482,16 +505,28 @@ export function HeroStudioPreview() {
               }
             }}
             onPointerDown={(event) => {
+              // Ignore the second press of a double-click, and do not move the
+              // handle until the pointer actually drags. Updating on press shifts
+              // the handle out from under the second click, so reset never fires.
+              if (event.detail > 1) return;
               event.currentTarget.setPointerCapture?.(event.pointerId);
+              draggingRef.current = true;
               setDragging(true);
-              updateRatioFromPointer(event.clientX);
             }}
             onPointerMove={(event) => {
-              if (!dragging) return;
+              if (!draggingRef.current) return;
               updateRatioFromPointer(event.clientX);
             }}
-            onPointerUp={() => setDragging(false)}
-            onPointerCancel={() => setDragging(false)}
+            onPointerUp={(event) => {
+              if (!draggingRef.current) return;
+              draggingRef.current = false;
+              event.currentTarget.releasePointerCapture?.(event.pointerId);
+              setDragging(false);
+            }}
+            onPointerCancel={() => {
+              draggingRef.current = false;
+              setDragging(false);
+            }}
             className="group relative hidden w-3 shrink-0 cursor-col-resize select-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ab0ff] lg:flex"
             title="Drag to resize panes · Double-click to reset"
           >
@@ -570,7 +605,7 @@ export function HeroStudioPreview() {
                         data-testid="preview-wacc-value"
                         className="mt-1 font-display text-[clamp(20px,6.8cqi,30px)] font-semibold leading-none tracking-[-0.03em] text-[#e6edf3] tabular-nums"
                       >
-                        {wacc.toFixed(2)}%
+                        {waccDisplay}%
                       </p>
                     </div>
                     <div className="min-w-0 rounded-[9px] border border-[#8ab0ff]/20 bg-[#161b22]/90 p-3 @[380px]:p-3.5">
@@ -698,8 +733,8 @@ export function HeroStudioPreview() {
                   </div>
 
                   <p className="font-mono text-[11px] text-[#a6b0bc]">
-                    Assumes next-year FCFF = $120M, perpetual growth g = 2.5%. After-tax Kd ={" "}
-                    {afterTaxKd.toFixed(2)}%.
+                    Assumes next-year FCFF = $120M, perpetual growth g = 2.5% (WACC − g ={" "}
+                    {spreadDisplay}). After-tax Kd = {afterTaxKd.toFixed(2)}%.
                   </p>
                 </div>
               ) : null}
@@ -900,7 +935,10 @@ export function HeroStudioPreview() {
                     {selectedOption ? (
                       <button
                         type="button"
-                        onClick={() => setSelectedOption(null)}
+                        onClick={() => {
+                          setSelectedOption(null);
+                          firstQuizOptionRef.current?.focus();
+                        }}
                         className="min-h-[36px] shrink-0 rounded-full border border-white/[0.14] bg-white/[0.06] px-3 py-1 font-mono text-[11px] text-[#e6edf3] transition-colors duration-[140ms] hover:border-white/[0.28] hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ab0ff] sm:min-h-0"
                       >
                         Try again
@@ -909,12 +947,13 @@ export function HeroStudioPreview() {
                   </div>
 
                   <div className="flex flex-col gap-2.5">
-                    {QUIZ_OPTIONS.map((opt) => {
+                    {QUIZ_OPTIONS.map((opt, optIdx) => {
                       const picked = selectedOption === opt.id;
                       const graded = selectedOption !== null;
                       return (
                         <button
                           key={opt.id}
+                          ref={optIdx === 0 ? firstQuizOptionRef : undefined}
                           type="button"
                           aria-disabled={graded}
                           onClick={() => {

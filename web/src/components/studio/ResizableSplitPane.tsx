@@ -157,6 +157,7 @@ export function ResizableSplitPane({
   const [internalMaximize, setInternalMaximize] = useState<PaneMaximize>("split");
   const [internalMobilePane, setInternalMobilePane] = useState<MobilePane>("left");
   const [dragging, setDragging] = useState(false);
+  const draggingRef = useRef(false);
 
   const ratio = clampRatio(controlledRatio ?? storedRatio, minRatio, maxRatio);
   const maximize = controlledMaximize ?? internalMaximize;
@@ -204,19 +205,23 @@ export function ResizableSplitPane({
   );
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    // Ignore the second press of a double-click. Ratio updates start on move so
+    // a double-click can land on the same handle and reset to 50/50.
+    if (event.detail > 1) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
+    draggingRef.current = true;
     setDragging(true);
-    updateFromClientX(event.clientX);
   }
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (!dragging) return;
+    if (!draggingRef.current) return;
     updateFromClientX(event.clientX);
   }
 
   function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
-    if (!dragging) return;
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
     setDragging(false);
   }
@@ -396,8 +401,15 @@ export function ResizableSplitPane({
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            onPointerCancel={() => setDragging(false)}
-            onDoubleClick={() => setRatio(50)}
+            onPointerCancel={() => {
+              draggingRef.current = false;
+              setDragging(false);
+            }}
+            onDoubleClick={() => {
+              draggingRef.current = false;
+              setDragging(false);
+              setRatio(50);
+            }}
             onKeyDown={handleKeyDown}
             className="group relative hidden w-[10px] shrink-0 cursor-col-resize select-none items-center justify-center focus-visible:outline-none lg:flex"
           >
