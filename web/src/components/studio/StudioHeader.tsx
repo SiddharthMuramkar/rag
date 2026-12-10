@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  Map as MapIcon,
   PanelLeft,
   RotateCcw,
   SlidersHorizontal,
@@ -85,6 +86,16 @@ export function StudioHeader({
         </Link>
 
         <span className="hidden h-4 w-px bg-[var(--rule)] sm:inline-block" aria-hidden="true" />
+
+        {/* The way back to the 7-class journey map (v2 SPEC 9.1): the studio is one lesson of that path. */}
+        <Link
+          href="/learn"
+          aria-label="Your course journey"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-0 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3"
+        >
+          <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Journey</span>
+        </Link>
 
         <button
           type="button"
