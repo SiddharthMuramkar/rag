@@ -118,6 +118,18 @@ export const FOCUS_DIMENSIONS = [
 ] as const;
 export type FocusDimension = (typeof FOCUS_DIMENSIONS)[number];
 
+/** What a ConceptBreakdownMap card is: an input, a driver, the output, or a pitfall to avoid. */
+export const CONCEPT_NODE_ROLES = ["input", "driver", "output", "pitfall"] as const;
+export type ConceptNodeRole = (typeof CONCEPT_NODE_ROLES)[number];
+
+/** The shape a DistributionChart starts from. */
+export const DISTRIBUTION_PRESETS = ["normal", "fat_tails", "skewed_right", "skewed_left"] as const;
+export type DistributionPreset = (typeof DISTRIBUTION_PRESETS)[number];
+
+/** What a CompoundGrowthVisualizer shows: growth to a future value, discounting to a present value, or two rates. */
+export const GROWTH_MODES = ["future_value", "present_value", "compare_rates"] as const;
+export type GrowthMode = (typeof GROWTH_MODES)[number];
+
 export const WIDGET_NAMES = [
   "SourceCitationCard",
   "SlideDeckViewer",
@@ -133,6 +145,9 @@ export const WIDGET_NAMES = [
   "CapitalStructureCurveChart",
   "FinancialStatementBridge",
   "LessonAssessmentCard",
+  "ConceptBreakdownMap",
+  "DistributionChart",
+  "CompoundGrowthVisualizer",
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
 
@@ -164,6 +179,9 @@ export const FocusDimensionSchema = z.enum(FOCUS_DIMENSIONS);
 export const WidgetNameSchema = z.enum(WIDGET_NAMES);
 export const QuestionKindSchema = z.enum(QUESTION_KINDS);
 export const BridgeStepKindSchema = z.enum(BRIDGE_STEP_KINDS);
+export const ConceptNodeRoleSchema = z.enum(CONCEPT_NODE_ROLES);
+export const DistributionPresetSchema = z.enum(DISTRIBUTION_PRESETS);
+export const GrowthModeSchema = z.enum(GROWTH_MODES);
 
 // ---------------------------------------------------------------------------
 // Widget props (literal values only; names match catalog/damodaran_catalog.json)
@@ -191,6 +209,15 @@ export const SourceCitationCardSchema = z.object({
 });
 export type SourceCitationCardProps = z.infer<typeof SourceCitationCardSchema>;
 
+/** One slide of a SlideDeckViewer's deck: a PNG the BFF serves, its page and its vision caption. */
+export const SlideFrameSchema = z.object({
+  imagePath: z.string(),
+  assetUrl: z.string(),
+  page: z.number().nullable(),
+  caption: z.string(),
+});
+export type SlideFrame = z.infer<typeof SlideFrameSchema>;
+
 export const SlideDeckViewerSchema = z.object({
   chunkId: z.string(),
   imagePath: z.string(),
@@ -201,6 +228,7 @@ export const SlideDeckViewerSchema = z.object({
   sourceId: z.string(),
   imageDescription: z.string(),
   sourceUrl: z.string(),
+  slides: z.array(SlideFrameSchema).max(4).optional(),
 });
 export type SlideDeckViewerProps = z.infer<typeof SlideDeckViewerSchema>;
 
@@ -478,7 +506,73 @@ export type LessonAssessmentCardProps = z.infer<
   typeof LessonAssessmentCardSchema
 >;
 
-/** All 14 custom catalog components, keyed by catalog component name. */
+// Family E: beginner-first visuals (SPEC §8, widgets #15-#17)
+
+/** One card of a ConceptBreakdownMap. */
+export const ConceptMapNodeSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  role: ConceptNodeRoleSchema,
+  plainExplanation: z.string(),
+  formulaSnippet: z.string().optional(),
+});
+export type ConceptMapNode = z.infer<typeof ConceptMapNodeSchema>;
+
+/** One arrow of a ConceptBreakdownMap: `from` and `to` name cards by id. */
+export const ConceptMapEdgeSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  relationship: z.string(),
+});
+export type ConceptMapEdge = z.infer<typeof ConceptMapEdgeSchema>;
+
+/** A concept as 3 to 5 linked cards with a plain-English analogy (the primary confusion-breaker). */
+export const ConceptBreakdownMapSchema = z.object({
+  title: z.string(),
+  centralConcept: z.string(),
+  plainEnglishAnalogy: z.string(),
+  nodes: z.array(ConceptMapNodeSchema).min(3).max(5),
+  edges: z.array(ConceptMapEdgeSchema).min(2).max(6),
+  tryThisPrompt: z.string().optional(),
+  sourceChunkId: z.string(),
+});
+export type ConceptBreakdownMapProps = z.infer<
+  typeof ConceptBreakdownMapSchema
+>;
+
+/** A density curve with live mean, spread and skew/fat-tail sliders (skewness from -2 to 2). */
+export const DistributionChartSchema = z.object({
+  title: z.string(),
+  subtitle: z.string().optional(),
+  preset: DistributionPresetSchema,
+  mean: z.number(),
+  stdDev: z.number().positive(),
+  skewness: z.number().min(-2).max(2).optional(),
+  unit: z.string().optional(),
+  highlightLabel: z.string().optional(),
+  assumptionsNote: z.string().optional(),
+  sourceChunkId: z.string(),
+});
+export type DistributionChartProps = z.infer<typeof DistributionChartSchema>;
+
+/** Compounding to a future value or discounting to a present value (rates in percent, 8 means 8%). */
+export const CompoundGrowthVisualizerSchema = z.object({
+  title: z.string(),
+  subtitle: z.string().optional(),
+  mode: GrowthModeSchema,
+  principal: z.number().positive(),
+  annualRatePct: z.number().min(0).max(40),
+  years: z.number().min(1).max(40),
+  compareRatePct: z.number().min(0).max(40).optional(),
+  currency: z.string().optional(),
+  assumptionsNote: z.string().optional(),
+  sourceChunkId: z.string(),
+});
+export type CompoundGrowthVisualizerProps = z.infer<
+  typeof CompoundGrowthVisualizerSchema
+>;
+
+/** All 17 custom catalog components, keyed by catalog component name. */
 export const ALL_WIDGET_SCHEMAS: Record<WidgetName, z.AnyZodObject> = {
   SourceCitationCard: SourceCitationCardSchema,
   SlideDeckViewer: SlideDeckViewerSchema,
@@ -494,6 +588,9 @@ export const ALL_WIDGET_SCHEMAS: Record<WidgetName, z.AnyZodObject> = {
   CapitalStructureCurveChart: CapitalStructureCurveChartSchema,
   FinancialStatementBridge: FinancialStatementBridgeSchema,
   LessonAssessmentCard: LessonAssessmentCardSchema,
+  ConceptBreakdownMap: ConceptBreakdownMapSchema,
+  DistributionChart: DistributionChartSchema,
+  CompoundGrowthVisualizer: CompoundGrowthVisualizerSchema,
 };
 
 // ---------------------------------------------------------------------------

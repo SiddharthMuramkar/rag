@@ -68,6 +68,7 @@ from ragbot.course.models import (
 )
 from ragbot.dto import split_courses
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SOURCE_KINDS
+from ragbot.retrieval.slide_linker import slide_image_index
 
 if TYPE_CHECKING:
     from ragbot.config import Settings
@@ -144,6 +145,12 @@ Chart widgets. Use one only when the excerpts give its numbers:
 - CapitalStructureCurveChart: at least 2 points in increasing debtRatio order, each debtRatio at least 0 and below 100; currentDebtRatio from 0 to 100.
 - FinancialStatementBridge: the first step is the only start step and the last the only total step. An add or subtract amount is the positive size of the move. Every subtotal and the total equal the running total.
 - experimentPrompt: one short sentence telling the learner what to drag or click on the widget.
+
+Beginner visuals (for a learner new to the idea):
+- ConceptBreakdownMap: 3 to 5 nodes with unique, non-blank ids and labels, each with a role (input, driver, output or pitfall) and a one-sentence plainExplanation; 2 to 6 edges, each linking two different node ids with a short relationship. plainEnglishAnalogy is an everyday comparison a beginner already knows.
+- DistributionChart: preset normal, fat_tails, skewed_right or skewed_left; a finite mean, a stdDev above 0, and a skewness from -2 to 2 when given (above 0 for skewed_right, below 0 for skewed_left).
+- CompoundGrowthVisualizer: mode future_value, present_value or compare_rates; principal above 0, annualRatePct from 0 to 40, years from 1 to 40. compare_rates also needs a compareRatePct from 0 to 40 that differs from annualRatePct.
+- SlideDeckViewer: copy its props from one image excerpt and leave slides out; the server knows which slides are on disk.
 Never use LessonAssessmentCard: mastery tests come only from the course's test endpoint, which grades them."""
 
 _STOPWORDS = frozenset(
@@ -261,9 +268,26 @@ def _module_fields(chunk: RetrievedChunk) -> tuple[str, str]:
 # ---------------------------------------------------------------------------------------------------
 
 
+def _slide_frames(chunk: RetrievedChunk) -> list[dict[str, Any]]:
+    """The deck a SlideDeckViewer pages through (``SlideImageIndex.deck_for``, v2 SPEC 8.4): the chunk's slide and
+    the slides after it in its document, as BFF asset URLs. Empty without slide PNGs on disk."""
+    index = slide_image_index()
+    if not index.assets:
+        return []
+    return [
+        {
+            "imagePath": slide.served_path,
+            "assetUrl": asset_url(slide.served_path),
+            "page": slide.page,
+            "caption": slide.description,
+        }
+        for slide in index.deck_for(chunk)
+    ]
+
+
 def _slide_deck(number: int, chunk: RetrievedChunk) -> dict[str, Any]:
     module, label = _module_fields(chunk)
-    return {
+    card: dict[str, Any] = {
         "id": f"card_{number}",
         "component": "SlideDeckViewer",
         "chunkId": chunk.id,
@@ -276,6 +300,10 @@ def _slide_deck(number: int, chunk: RetrievedChunk) -> dict[str, Any]:
         "imageDescription": chunk.text,
         "sourceUrl": chunk.source_url,
     }
+    deck = _slide_frames(chunk)
+    if len(deck) > 1:  # one slide needs no deck: the card's own image is it
+        card["slides"] = deck
+    return card
 
 
 def _lecture_card(number: int, chunk: RetrievedChunk) -> dict[str, Any]:
@@ -757,17 +785,60 @@ def _check_statement_bridge(component: Mapping[str, Any]) -> None:
             raise ValueError(f"FinancialStatementBridge {kind} {step.get('id')!r} does not equal the running total")
 
 
+def _check_concept_breakdown_map(component: Mapping[str, Any]) -> None:
+    nodes = component.get("nodes")
+    edges = component.get("edges")
+    if not isinstance(nodes, list) or not isinstance(edges, list):
+        raise ValueError("ConceptBreakdownMap needs nodes and edges")
+    ids = [node.get("id") if isinstance(node, dict) else None for node in nodes]
+    if not all(isinstance(node_id, str) and node_id.strip() for node_id in ids) or len(set(ids)) != len(ids):
+        raise ValueError("ConceptBreakdownMap node ids must be unique and non-blank")
+    if not all(isinstance(node, dict) and str(node.get("label", "")).strip() for node in nodes):
+        raise ValueError("a ConceptBreakdownMap node has a blank label")
+    for edge in edges:
+        start, end = (edge.get("from"), edge.get("to")) if isinstance(edge, dict) else (None, None)
+        if start not in ids or end not in ids or start == end:
+            raise ValueError("a ConceptBreakdownMap edge must link two different node ids")
+
+
+def _check_distribution_chart(component: Mapping[str, Any]) -> None:
+    mean, spread = _finite_number(component.get("mean")), _finite_number(component.get("stdDev"))
+    skew = component.get("skewness", 0)
+    if mean is None or spread is None or spread <= 0 or (skewness := _finite_number(skew)) is None:
+        raise ValueError("DistributionChart needs a finite mean, a stdDev above 0 and a finite skewness")
+    if not -2 <= skewness <= 2:
+        raise ValueError("DistributionChart skewness must be between -2 and 2")
+
+
+def _check_compound_growth(component: Mapping[str, Any]) -> None:
+    principal, rate = _finite_number(component.get("principal")), _finite_number(component.get("annualRatePct"))
+    years = _finite_number(component.get("years"))
+    if principal is None or principal <= 0 or rate is None or not 0 <= rate <= 40 or years is None:
+        raise ValueError("CompoundGrowthVisualizer needs a principal above 0 and an annualRatePct from 0 to 40")
+    if not 1 <= years <= 40:
+        raise ValueError("CompoundGrowthVisualizer years must be from 1 to 40")
+    if component.get("mode") == "compare_rates":
+        other = _finite_number(component.get("compareRatePct"))
+        if other is None or not 0 <= other <= 40 or other == rate:
+            raise ValueError("a compare_rates CompoundGrowthVisualizer needs a different compareRatePct from 0 to 40")
+
+
 _CHART_CHECKS = {
     "CashFlowTimelineChart": _check_cash_flow_timeline,
     "CapitalStructureCurveChart": _check_capital_structure_curve,
     "FinancialStatementBridge": _check_statement_bridge,
+    "ConceptBreakdownMap": _check_concept_breakdown_map,
+    "DistributionChart": _check_distribution_chart,
+    "CompoundGrowthVisualizer": _check_compound_growth,
 }
 
 
 def _check_course_widgets(messages: list[dict]) -> None:
     """The chart widgets' data must be drawable and add up (CashFlowTimelineChart periods in year order with a
     computable terminal value, CapitalStructureCurveChart points in debt-ratio order, a FinancialStatementBridge
-    whose subtotals and total equal its running total), and a composed surface never carries a
+    whose subtotals and total equal its running total, a ConceptBreakdownMap whose arrows link its own cards, a
+    DistributionChart with a positive spread, a CompoundGrowthVisualizer in range, with a second rate to compare
+    against in compare_rates mode), and a composed surface never carries a
     LessonAssessmentCard: only the course's test endpoint issues one, because only it can grade it. Otherwise the
     surface is not used."""
     for component in _widget_components(messages):
@@ -780,13 +851,16 @@ def _check_course_widgets(messages: list[dict]) -> None:
 
 
 def _check_slide_urls(messages: list[dict]) -> None:
-    """A SlideDeckViewer's assetUrl, when present, must be a BFF asset URL: it starts with the BFF asset
-    prefix, so the image is served by this app and never from another origin."""
+    """A SlideDeckViewer's assetUrl, when present, and each of its deck's slides' assetUrl must be a BFF asset URL:
+    it starts with the BFF asset prefix, so the image is served by this app and never from another origin."""
     for component in _widget_components(messages):
-        if component.get("component") == "SlideDeckViewer" and "assetUrl" in component:
-            url = component["assetUrl"]
-            if not isinstance(url, str) or not url.startswith(BFF_ASSET_PREFIX):
-                raise ValueError("SlideDeckViewer assetUrl is not a BFF asset URL")
+        if component.get("component") != "SlideDeckViewer":
+            continue
+        slides = component.get("slides", [])
+        urls = [component["assetUrl"]] if "assetUrl" in component else []
+        urls += [slide.get("assetUrl") if isinstance(slide, dict) else None for slide in (slides or [])]
+        if not all(isinstance(url, str) and url.startswith(BFF_ASSET_PREFIX) for url in urls):
+            raise ValueError("SlideDeckViewer assetUrl is not a BFF asset URL")
 
 
 def _model_widget_messages(

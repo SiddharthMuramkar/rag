@@ -2005,6 +2005,26 @@ def bridge(*steps: tuple[str, float, str]) -> list[dict]:
     return chart("FinancialStatementBridge", steps=rows)
 
 
+def concept_map(*edges: tuple[str, str], **overrides) -> list[dict]:
+    nodes = [
+        {"id": node_id, "label": node_id.title(), "role": role, "plainExplanation": f"What {node_id} is."}
+        for node_id, role in (("equity", "input"), ("weights", "driver"), ("wacc", "output"))
+    ]
+    links = [{"from": start, "to": end, "relationship": "feeds"} for start, end in edges or (("equity", "wacc"),)]
+    return chart("ConceptBreakdownMap", **{"nodes": nodes, "edges": links, **overrides})
+
+
+def distribution(**overrides) -> list[dict]:
+    return chart("DistributionChart", **{"preset": "normal", "mean": 8, "stdDev": 20, **overrides})
+
+
+def growth(**overrides) -> list[dict]:
+    return chart(
+        "CompoundGrowthVisualizer",
+        **{"mode": "future_value", "principal": 100, "annualRatePct": 8, "years": 20, **overrides},
+    )
+
+
 GOOD_BRIDGE = (
     ("revenue", 1000, "start"),
     ("costs", 800, "subtract"),
@@ -2025,8 +2045,27 @@ GOOD_BRIDGE = (
         curve(),
         bridge(*GOOD_BRIDGE),
         bridge(("ni", 500, "start"), ("capex", -70, "subtract"), ("fcfe", 430.4, "total")),  # a sign is ignored
+        concept_map(("equity", "weights"), ("weights", "wacc")),
+        distribution(skewness=-2),
+        distribution(),  # no skewness: a symmetric curve
+        growth(),
+        growth(mode="compare_rates", compareRatePct=5),
+        growth(annualRatePct=0, years=1),
     ],
-    ids=["timeline", "no terminal", "no terminal, g above r", "curve", "bridge", "rounded bridge"],
+    ids=[
+        "timeline",
+        "no terminal",
+        "no terminal, g above r",
+        "curve",
+        "bridge",
+        "rounded bridge",
+        "concept map",
+        "skewed distribution",
+        "symmetric distribution",
+        "growth",
+        "two rates",
+        "zero rate, one year",
+    ],
 )
 def test_chart_check_accepts_drawable_charts(messages):
     _check_course_widgets(messages)
@@ -2087,6 +2126,36 @@ def test_chart_check_accepts_drawable_charts(messages):
             "'ebit'",
         ),
         (bridge(("revenue", 1000, "start"), ("fcff", float("nan"), "total")), "no finite amount"),
+        (concept_map(("equity", "ghost")), "must link two different node ids"),
+        (concept_map(("wacc", "wacc")), "must link two different node ids"),
+        (
+            concept_map(
+                nodes=[
+                    {"id": "a", "label": "A", "role": "input", "plainExplanation": "x"},
+                    {"id": "a", "label": "B", "role": "output", "plainExplanation": "y"},
+                    {"id": "c", "label": "C", "role": "pitfall", "plainExplanation": "z"},
+                ]
+            ),
+            "unique and non-blank",
+        ),
+        (
+            concept_map(
+                nodes=[
+                    {"id": "equity", "label": " ", "role": "input", "plainExplanation": "x"},
+                    {"id": "wacc", "label": "WACC", "role": "output", "plainExplanation": "y"},
+                    {"id": "book", "label": "Book", "role": "pitfall", "plainExplanation": "z"},
+                ]
+            ),
+            "blank label",
+        ),
+        (distribution(stdDev=0), "stdDev above 0"),
+        (distribution(mean=float("nan")), "finite mean"),
+        (distribution(skewness=2.5), "between -2 and 2"),
+        (growth(principal=0), "principal above 0"),
+        (growth(annualRatePct=41), "annualRatePct from 0 to 40"),
+        (growth(years=0.5), "years must be from 1 to 40"),
+        (growth(mode="compare_rates"), "different compareRatePct"),
+        (growth(mode="compare_rates", compareRatePct=8), "different compareRatePct"),
         (chart("LessonAssessmentCard"), "only from the course test endpoint"),
     ],
 )

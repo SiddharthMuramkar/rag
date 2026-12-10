@@ -12,7 +12,8 @@ Only a PNG the asset route serves is linked (``corpus_index.resolve_asset_path``
 A slide chunk links to the PNGs of its document (``chunk.source``, the manifest ``doc_id``) on its pages
 (``page_start..page_end``, or ``page``); a chunk none of whose pages has a PNG links to its document's first slides.
 ``attach_slide_images`` gives each slide chunk without an ``image_path`` its first linked PNG's served path, the path
-``/api/assets/{path}`` serves.
+``/api/assets/{path}`` serves. ``SlideImageIndex.deck_for`` is the deck a SlideDeckViewer pages through (v2 SPEC 8.4):
+that first PNG and the slides after it in the same document.
 """
 
 from __future__ import annotations
@@ -110,6 +111,16 @@ class SlideImageIndex:
             if asset not in found:
                 found.append(asset)
         return tuple(found[:max_slides])
+
+    def deck_for(self, chunk: RetrievedChunk, *, size: int = MAX_SLIDES) -> tuple[SlideAsset, ...]:
+        """The slides a SlideDeckViewer pages through for ``chunk``: its first linked PNG (``resolve_for_chunk``),
+        then the slides after it in its document, in page order, up to ``size``. Empty when no PNG links to it."""
+        first = self.resolve_for_chunk(chunk, max_slides=1)
+        if not first or size < 1:
+            return ()
+        lead = first[0]
+        later = [asset for asset in self.by_doc.get(lead.doc_id, ()) if _page_order(asset) > _page_order(lead)]
+        return (lead, *later[: size - 1])
 
     def _own_image(self, chunk: RetrievedChunk) -> SlideAsset | None:
         if not chunk.image_path:

@@ -38,8 +38,9 @@ COURSE_ACTION_NAMES = ACTION_NAMES[4:]
 
 BFF_ASSET_PREFIX = "/api/rag/api/assets/"
 
-# The 14 custom widgets of the finance course: the catalog's custom components, in the order of the JSON
-# catalog and of WIDGET_NAMES in schemas.ts (tests/test_contract_sync.py keeps the three in step).
+# The 17 custom widgets of the finance course: the catalog's custom components, in the order of the JSON
+# catalog and of WIDGET_NAMES in schemas.ts (tests/test_contract_sync.py keeps the three in step). The last three
+# are the beginner-first visuals of SPEC 8.
 WidgetName = Literal[
     "SourceCitationCard",
     "SlideDeckViewer",
@@ -55,8 +56,20 @@ WidgetName = Literal[
     "CapitalStructureCurveChart",
     "FinancialStatementBridge",
     "LessonAssessmentCard",
+    "ConceptBreakdownMap",
+    "DistributionChart",
+    "CompoundGrowthVisualizer",
 ]
 WIDGET_NAMES: tuple[WidgetName, ...] = get_args(WidgetName)
+
+# The enums of the three beginner-first widgets' props, as the catalog and schemas.ts spell them: a
+# ConceptBreakdownMap card's role, a DistributionChart's starting shape and a CompoundGrowthVisualizer's mode.
+ConceptNodeRole = Literal["input", "driver", "output", "pitfall"]
+CONCEPT_NODE_ROLES: tuple[ConceptNodeRole, ...] = get_args(ConceptNodeRole)
+DistributionPreset = Literal["normal", "fat_tails", "skewed_right", "skewed_left"]
+DISTRIBUTION_PRESETS: tuple[DistributionPreset, ...] = get_args(DistributionPreset)
+GrowthMode = Literal["future_value", "present_value", "compare_rates"]
+GROWTH_MODES: tuple[GrowthMode, ...] = get_args(GrowthMode)
 
 # ValuationCalculator presets: the 8 named presets, then the free-form "custom", in the order of the
 # catalog's preset enum and of CALCULATOR_PRESET_NAMES in schemas.ts. The named presets' input and formula

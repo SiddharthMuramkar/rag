@@ -3,9 +3,8 @@
 - The courses, lessons and concept steps are exactly the SPEC's table: slugs, codes, orders 1..7 (each course after
   the first requiring the one before it), tracks, unified corpus modules, lesson ids and titles, step titles, widgets
   and calculator presets, and post-class sessions.
-- A step whose SPEC widget is one of the three widgets milestone V2-M6 adds (``V2_M6_STAND_INS``) shows the existing
-  widget standing in for it until that widget is in the catalog, and its catalog entry says so with a
-  ``# V2-M6: <Widget>`` comment; once the widget exists the step shows it and the comment is gone.
+- Every step shows its SPEC widget, the three beginner-first visuals of SPEC 8 included (ConceptBreakdownMap,
+  DistributionChart, CompoundGrowthVisualizer); no step is left on the stand-in V2-M5 gave it.
 - Every step's retrieval query returns at least two grounded chunks: teaching material of the step's own course
   corpus, under its unified course scope (``course_session_filters``), as LocalCorpusRetriever ranks it.
 - Every post-class session key of Courses 1-6 holds at least one real keyed multiple-choice question; the Corporate
@@ -15,9 +14,6 @@
 
 from __future__ import annotations
 
-import ast
-import io
-import tokenize
 from typing import NamedTuple
 
 import pytest
@@ -36,12 +32,8 @@ from tests.test_contract_sync import python_curriculum, ts_curriculum
 MIN_GROUNDED_CHUNKS = 2  # v2 SPEC 5.2: every step's query retrieves at least two grounded chunks
 CATALOG_PY = REPO_ROOT / "ragbot" / "course" / "catalog.py"
 
-# The three widgets V2-M6 adds, and the existing widget each step shows until then (v2 SPEC 10, V2-M5).
-V2_M6_STAND_INS = {
-    "ConceptBreakdownMap": "FormulaBreakdownCard",
-    "DistributionChart": "FinancialComparisonTable",
-    "CompoundGrowthVisualizer": "CashFlowTimelineChart",
-}
+# The beginner-first visuals of SPEC 8 and how many SPEC steps teach with each.
+BEGINNER_VISUALS = {"ConceptBreakdownMap": 23, "DistributionChart": 14, "CompoundGrowthVisualizer": 8}
 
 
 class SpecLesson(NamedTuple):
@@ -642,10 +634,8 @@ SPEC_STEPS = [
 
 
 def shown_widget(spec_widget: str) -> tuple[str, str | None]:
-    """The widget and preset a step shows for its SPEC widget: the stand-in while V2-M6's widget is not built."""
+    """The widget and preset a SPEC widget cell names (``ValuationCalculator:wacc`` is the calculator's preset)."""
     widget, _, preset = spec_widget.partition(":")
-    if widget not in WIDGET_NAMES:
-        widget = V2_M6_STAND_INS[widget]
     return widget, preset or None
 
 
@@ -695,41 +685,13 @@ def test_every_step_has_the_spec_title_widget_and_preset() -> None:
         assert (step.target_widget, step.calculator_preset) == shown_widget(spec_widget), step.id
 
 
-def _step_comments() -> list[tuple[str, str | None]]:
-    """Each ``_step(...)`` call of catalog.py in source order: its title and its ``# V2-M6:`` widget, if any."""
-    calls: list[tuple[str, str | None]] = []
-    depth = 0
-    seen = ["", ""]  # the last two significant tokens: a call is `_step (`, the builder's definition `def _step (`
-    for token in tokenize.generate_tokens(io.StringIO(CATALOG_PY.read_text(encoding="utf-8")).readline):
-        if depth == 0:
-            if token.type == tokenize.OP and token.string == "(" and seen == [seen[0], "_step"] and seen[0] != "def":
-                calls.append(("", None))
-                depth = 1
-        elif token.type == tokenize.OP and token.string in "([{":
-            depth += 1
-        elif token.type == tokenize.OP and token.string in ")]}":
-            depth -= 1
-        elif token.type == tokenize.STRING and depth == 1 and not calls[-1][0]:
-            calls[-1] = (ast.literal_eval(token.string), None)
-        elif token.type == tokenize.COMMENT and "V2-M6:" in token.string:
-            calls[-1] = (calls[-1][0], token.string.split("V2-M6:", 1)[1].strip())
-        if token.type not in (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT):
-            seen = [seen[1], token.string]
-    return calls
-
-
-def test_steps_awaiting_a_v2_m6_widget_say_so_in_the_catalog_source() -> None:
-    calls = _step_comments()
-    assert [title for title, _ in calls] == [title for *_, title, _ in SPEC_STEPS]
-    for (_title, marked), (*_, spec_widget) in zip(calls, SPEC_STEPS, strict=True):
-        widget = spec_widget.partition(":")[0]
-        assert marked == (None if widget in WIDGET_NAMES else widget), (_title, marked)
-    planned = [widget for *_, widget in SPEC_STEPS if widget in V2_M6_STAND_INS]
-    assert {widget: planned.count(widget) for widget in V2_M6_STAND_INS} == {
-        "ConceptBreakdownMap": 23,
-        "DistributionChart": 14,
-        "CompoundGrowthVisualizer": 8,
-    }
+def test_every_spec_widget_is_a_catalog_widget_and_no_stand_in_is_left() -> None:
+    spec_widgets = [shown_widget(spec_widget)[0] for *_, spec_widget in SPEC_STEPS]
+    assert set(spec_widgets) <= set(WIDGET_NAMES)
+    assert {widget: spec_widgets.count(widget) for widget in BEGINNER_VISUALS} == BEGINNER_VISUALS
+    shown = [step.target_widget for lesson in catalog.LESSONS.values() for step in lesson.steps]
+    assert {widget: shown.count(widget) for widget in BEGINNER_VISUALS} == BEGINNER_VISUALS
+    assert "V2-M6" not in CATALOG_PY.read_text(encoding="utf-8")  # the stand-in markers are gone
 
 
 # --- grounded retrieval and the post-class bank -----------------------------------------------------------------

@@ -14,9 +14,9 @@ prompt, same output: no randomness, no clock.
   block) gets reassurance, an everyday analogy and the simpler widget chosen for them.
 - widget: a STRICT-valid widgets surface for each catalog widget and calculator preset, chosen from the
   prompt's target or inferred from the question. ``WIDGET_BUILDERS`` is keyed by widget name; a target no builder
-  makes (the LessonAssessmentCard, issued only by the course's test endpoint, and the three beginner widgets an
-  adaptive directive may name before V2-M6 adds them) gets the closest widget (``WIDGET_FALLBACKS``). The chart
-  widgets use illustrative set-ups chosen by the step's words.
+  makes (the LessonAssessmentCard, issued only by the course's test endpoint) gets the closest widget
+  (``WIDGET_FALLBACKS``). The chart widgets and the three beginner-first visuals (a concept map, a distribution and
+  compound growth) use illustrative set-ups chosen by the step's words.
 - assessment: 4-5 questions mixing post-class items with lesson-derived ones; numeric answers are computed
   exactly from the calculator preset formulas (``PRESETS``, which mirror web/src/lib/finance/calculators.ts).
 - judge: grounded when the answer is the refusal sentence, or when at least ``JUDGE_MIN_TERM_OVERLAP`` of
@@ -82,7 +82,6 @@ from ragbot.ai.deps import (
 from ragbot.ai.schemas import (
     MAX_ASSESSMENT_QUESTIONS,
     MIN_ASSESSMENT_QUESTIONS,
-    PLANNED_WIDGET_NAMES,
     AdaptiveWidgetDirective,
     AssessmentOption,
     AssessmentQuestion,
@@ -2046,15 +2045,9 @@ def topic_terms(text: str) -> set[str]:
 
 # Targets no widget builder makes, and the closest widget (and preset) to use instead. A LessonAssessmentCard comes
 # only from the course's test endpoint, which keeps its answer key and grades it; a widget surface quizzes with a
-# ConceptQuizCard instead. The three beginner widgets V2-M6 adds to the catalog (PLANNED_WIDGET_NAMES) may be named
-# by a confused learner's adaptive directive before then: each is drawn by the catalog widget closest to it, a
-# concept map by the formula card's named parts, a distribution by a comparison table of outcomes, compound growth
-# by a cash-flow timeline.
+# ConceptQuizCard instead.
 WIDGET_FALLBACKS: dict[str, tuple[str, str | None]] = {
     "LessonAssessmentCard": ("ConceptQuizCard", None),
-    "ConceptBreakdownMap": ("FormulaBreakdownCard", None),
-    "DistributionChart": ("FinancialComparisonTable", None),
-    "CompoundGrowthVisualizer": ("CashFlowTimelineChart", None),
 }
 
 
@@ -2070,13 +2063,13 @@ def infer_widget(text: str) -> tuple[WidgetName, bool]:
 
 
 def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
-    """The catalog widget (and preset) to build: the requested target (a catalog widget, or a planned one:
-    PLANNED_WIDGET_NAMES) when a builder can show it, its closest stand-in when not (WIDGET_FALLBACKS), else one
-    inferred from the question and answer. The flag says the widget stands in for the requested one."""
+    """The catalog widget (and preset) to build: the requested target when a builder can show it, its closest
+    stand-in when not (WIDGET_FALLBACKS), else one inferred from the question and answer. The flag says the widget
+    stands in for the requested one."""
     preset: str | None = request.target_preset if request.target_preset in CALCULATOR_PRESET_NAMES else None
     widget: str
     stand_in = False
-    if request.target_widget in WIDGET_NAMES or request.target_widget in PLANNED_WIDGET_NAMES:
+    if request.target_widget in WIDGET_NAMES:
         widget = str(request.target_widget)
     else:  # the question decides first; the answer and the experiment only when it names nothing
         widget, matched = infer_widget(request.question)
@@ -3171,6 +3164,466 @@ def _slide_viewer(request: WidgetRequest, preset: str | None) -> Component | Non
     return None if not images else _slide_deck(images[0].number, images[0].chunk)
 
 
+# --- the beginner-first visuals (SPEC 8): a concept map, a distribution and compound growth -----------------------
+
+
+def _source_id(request: WidgetRequest, preset: str | None) -> str | None:
+    """The excerpt a single-source widget cites: the most relevant one, else the first; None without excerpts."""
+    cited = _cited_ids(request, preset)
+    if cited:
+        return cited[0]
+    return request.excerpts[0].id if request.excerpts else None
+
+
+def _concept_name(request: WidgetRequest) -> str:
+    """The concept a map breaks down: the step title that opens the course's question (``title: objective``), else
+    the question itself when it is short, else "this concept"."""
+    head = request.question.split(":", 1)[0].strip() if ":" in request.question else request.question.strip()
+    return head if 0 < len(head) <= 80 else "this concept"
+
+
+@dataclass(frozen=True)
+class ConceptMapSetup:
+    analogy: str
+    nodes: tuple[tuple[str, str, str, str, str | None], ...]  # id, label, role, plain explanation, formula snippet
+    edges: tuple[tuple[str, str, str], ...]  # from id, to id, relationship
+    prompt: str
+
+
+CONCEPT_MAPS: tuple[tuple[tuple[str, ...], ConceptMapSetup], ...] = (
+    (
+        ("cost of capital", "wacc", "hurdle rate", "cost of debt", "cost of equity"),
+        ConceptMapSetup(
+            analogy="Think of the cost of capital like the average interest rate on a coffee shop funded partly by "
+            "your own savings and partly by a bank loan.",
+            nodes=(
+                (
+                    "equity",
+                    "Cost of equity",
+                    "input",
+                    "What your own money must earn to be worth the risk.",
+                    "Rf + Beta x ERP",
+                ),
+                (
+                    "debt",
+                    "After-tax cost of debt",
+                    "input",
+                    "The bank's rate, less the taxes the interest saves.",
+                    "Kd x (1 - t)",
+                ),
+                ("weights", "Market-value weights", "driver", "How much of the business each source funds.", None),
+                ("wacc", "Cost of capital", "output", "The blended rate every new project has to beat.", None),
+                ("book", "Book-value weights", "pitfall", "Accounting values misstate today's funding mix.", None),
+            ),
+            edges=(
+                ("equity", "wacc", "weighted by equity's share"),
+                ("debt", "wacc", "weighted by debt's share"),
+                ("weights", "wacc", "set the blend"),
+                ("book", "weights", "distort"),
+            ),
+            prompt="Click the pitfall card and see which link it bends.",
+        ),
+    ),
+    (
+        ("risk", "beta", "diversif", "risk premium", "capm", "volatility"),
+        ConceptMapSetup(
+            analogy="Think of risk like the weather on a road trip: you can pack for the rain you expect, but you "
+            "still ask to be paid for the storms nobody can rule out.",
+            nodes=(
+                ("riskfree", "Risk-free rate", "input", "What you earn with no chance of losing money.", None),
+                ("beta", "Market risk (beta)", "driver", "How much the investment swings with the whole market.", None),
+                (
+                    "premium",
+                    "Equity risk premium",
+                    "input",
+                    "The extra return investors demand for owning stocks.",
+                    None,
+                ),
+                (
+                    "expected",
+                    "Expected return",
+                    "output",
+                    "What the investment must earn to be worth its risk.",
+                    "Rf + Beta x ERP",
+                ),
+                (
+                    "specific",
+                    "Firm-specific risk",
+                    "pitfall",
+                    "Risk you can diversify away earns no extra return.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("riskfree", "expected", "is the floor of"),
+                ("beta", "expected", "scales the premium in"),
+                ("premium", "beta", "is multiplied by"),
+                ("specific", "beta", "is not part of"),
+            ),
+            prompt="Click the pitfall card: which kind of risk does the market not pay you for?",
+        ),
+    ),
+    (
+        ("time value", "present value", "future value", "compound", "discount", "interest rate", "annuit"),
+        ConceptMapSetup(
+            analogy="Think of a dollar like a seed: planted today it grows, so a dollar you get later is worth less "
+            "than one you hold now.",
+            nodes=(
+                ("cash", "A dollar today", "input", "Money you can spend or invest right now.", None),
+                ("rate", "The interest rate", "driver", "How fast money grows each year.", None),
+                ("time", "Time", "driver", "How many years the money grows, or waits.", None),
+                (
+                    "value",
+                    "Value later or today",
+                    "output",
+                    "What the dollar is worth at another date.",
+                    "FV = PV x (1 + r)^n",
+                ),
+                (
+                    "mix",
+                    "Adding dollars across years",
+                    "pitfall",
+                    "Dollars from different years are not the same money until you discount them.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("cash", "value", "grows into"),
+                ("rate", "value", "compounds"),
+                ("time", "value", "stretches"),
+                ("mix", "value", "distorts"),
+            ),
+            prompt="Click the rate card, then the time card: which one bends the value more?",
+        ),
+    ),
+    (
+        ("balance sheet", "income statement", "cash flow statement", "accounting", "accrual", "revenue", "earnings"),
+        ConceptMapSetup(
+            analogy="Think of accounting as a diary of the business: it records what already happened, under "
+            "consistent rules, so anyone can read it.",
+            nodes=(
+                ("transactions", "Past transactions", "input", "Sales made, bills paid and assets bought.", None),
+                ("rules", "Accounting rules", "driver", "The consistent way every transaction is recorded.", None),
+                (
+                    "statements",
+                    "Financial statements",
+                    "output",
+                    "What the business owns, what it owes and what it earned.",
+                    None,
+                ),
+                ("cash", "Profit is not cash", "pitfall", "Earnings count sales before the cash comes in.", None),
+            ),
+            edges=(
+                ("transactions", "rules", "are recorded by"),
+                ("rules", "statements", "produce"),
+                ("cash", "statements", "hides in"),
+            ),
+            prompt="Click the pitfall card and follow its arrow to the statements.",
+        ),
+    ),
+    (
+        ("valuation", "intrinsic", "dcf", "terminal value", "narrative", "growth rate", "multiple"),
+        ConceptMapSetup(
+            analogy="Think of valuing a business like pricing a fruit tree: what it is worth depends on how much fruit "
+            "it will bear, for how long, and how sure you are of the harvest.",
+            nodes=(
+                ("cashflows", "Expected cash flows", "input", "The cash the business will generate.", None),
+                ("growth", "Growth", "driver", "How fast those cash flows rise, and for how long.", None),
+                ("risk", "Risk", "driver", "The discount rate: how uncertain the cash flows are.", None),
+                (
+                    "value",
+                    "Intrinsic value",
+                    "output",
+                    "Today's worth of all the future cash flows.",
+                    "Sum of CF / (1 + r)^t",
+                ),
+                (
+                    "story",
+                    "A story with no numbers",
+                    "pitfall",
+                    "A narrative that never becomes cash flows cannot be valued.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("cashflows", "value", "add up to"),
+                ("growth", "cashflows", "lifts"),
+                ("risk", "value", "discounts"),
+                ("story", "growth", "inflates"),
+            ),
+            prompt="Click the growth card, then the risk card: which one lowers the value?",
+        ),
+    ),
+    (
+        ("investment philosophy", "market efficiency", "momentum", "value investing", "arbitrage", "trading", "index"),
+        ConceptMapSetup(
+            analogy="Think of an investment philosophy like a recipe you stick to: your beliefs about markets are the "
+            "ingredients, your strategy is the method and costs are the heat you lose along the way.",
+            nodes=(
+                ("beliefs", "Beliefs about markets", "input", "Where you think prices go wrong.", None),
+                ("strategy", "Your strategy", "driver", "The trades that act on those beliefs.", None),
+                ("returns", "Returns after costs", "output", "What you keep after trading costs and taxes.", None),
+                ("costs", "Ignoring costs", "pitfall", "Trading costs and taxes quietly eat the edge.", None),
+            ),
+            edges=(
+                ("beliefs", "strategy", "shape"),
+                ("strategy", "returns", "earns"),
+                ("costs", "returns", "drain"),
+            ),
+            prompt="Click the pitfall card: what eats the edge before you keep it?",
+        ),
+    ),
+    (
+        ("life cycle", "start-up", "startup", "young", "mature", "decline", "aging"),
+        ConceptMapSetup(
+            analogy="Think of a business like a person: what makes sense at twenty, borrowing to grow, can be a "
+            "mistake at seventy.",
+            nodes=(
+                ("stage", "Stage in the life cycle", "input", "Start-up, growth, maturity or decline.", None),
+                ("reinvest", "Growth and reinvestment", "driver", "How much the business must invest to grow.", None),
+                (
+                    "choices",
+                    "Financing and payout choices",
+                    "output",
+                    "How much to borrow and how much cash to return.",
+                    None,
+                ),
+                (
+                    "age",
+                    "Acting the wrong age",
+                    "pitfall",
+                    "A mature firm chasing start-up growth destroys value.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("stage", "reinvest", "sets"),
+                ("reinvest", "choices", "drives"),
+                ("age", "choices", "distorts"),
+            ),
+            prompt="Click the pitfall card and see which choice it distorts.",
+        ),
+    ),
+    (
+        (),
+        ConceptMapSetup(
+            analogy="Think of it like a recipe: the inputs are the ingredients, the drivers are how you cook them, and "
+            "the result is the dish.",
+            nodes=(
+                ("inputs", "What goes in", "input", "The numbers and facts the idea starts from.", None),
+                ("drivers", "What moves it", "driver", "The assumptions that change the result the most.", None),
+                ("result", "The result", "output", "The answer the idea gives you.", None),
+                (
+                    "shortcut",
+                    "Skipping a step",
+                    "pitfall",
+                    "Jumping from the inputs to the answer hides what really drives it.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("inputs", "drivers", "feed"),
+                ("drivers", "result", "shape"),
+                ("shortcut", "result", "distorts"),
+            ),
+            prompt="Click each card and follow its arrows to the result.",
+        ),
+    ),
+)
+
+
+def _concept_breakdown_map(request: WidgetRequest, preset: str | None) -> Component | None:
+    source = _source_id(request, preset)
+    if source is None:
+        return None
+    setup = _picks(CONCEPT_MAPS, _chart_text(request))
+    concept = _concept_name(request)
+    nodes: list[dict[str, Any]] = []
+    for node_id, label, role, explanation, formula in setup.nodes:
+        node: dict[str, Any] = {"id": node_id, "label": label, "role": role, "plainExplanation": explanation}
+        if formula:
+            node["formulaSnippet"] = formula
+        nodes.append(node)
+    return {
+        "component": "ConceptBreakdownMap",
+        "title": f"Breaking down {concept}",
+        "centralConcept": concept,
+        "plainEnglishAnalogy": setup.analogy,
+        "nodes": nodes,
+        "edges": [{"from": start, "to": end, "relationship": label} for start, end, label in setup.edges],
+        "tryThisPrompt": setup.prompt,
+        "sourceChunkId": source,
+    }
+
+
+@dataclass(frozen=True)
+class DistributionSetup:
+    title: str
+    subtitle: str
+    preset: str
+    mean: float
+    std_dev: float
+    skewness: float
+    unit: str
+    highlight: str
+
+
+DISTRIBUTION_SETUPS: tuple[tuple[tuple[str, ...], DistributionSetup], ...] = (
+    (
+        ("fat tail", "crash", "black swan", "kurtosis", "extreme"),
+        DistributionSetup(
+            "Annual stock returns, with fat tails",
+            "Crashes happen far more often than a bell curve predicts.",
+            "fat_tails",
+            8.0,
+            18.0,
+            -0.3,
+            "%",
+            "A market crash",
+        ),
+    ),
+    (
+        ("default", "distress", "bankrupt", "survival", "truncat"),
+        DistributionSetup(
+            "Returns on a risky bond",
+            "Most years pay the coupon; a few end in default.",
+            "skewed_left",
+            6.0,
+            12.0,
+            -1.2,
+            "%",
+            "Default or distress",
+        ),
+    ),
+    (
+        ("skew", "lottery", "venture", "start-up", "startup", "option", "young", "ipo", "upside"),
+        DistributionSetup(
+            "Payoffs on young growth companies",
+            "Most lose money; a few win very big.",
+            "skewed_right",
+            10.0,
+            40.0,
+            1.2,
+            "%",
+            "The rare big winner",
+        ),
+    ),
+    (
+        ("active fund", "benchmark", "mutual fund", "index fund", "indexing"),
+        DistributionSetup(
+            "Active funds against their benchmark",
+            "Yearly return above or below the index.",
+            "normal",
+            -1.0,
+            4.0,
+            0.0,
+            "%",
+            "Beating the index",
+        ),
+    ),
+    (
+        (),
+        DistributionSetup(
+            "Annual stock returns",
+            "A bell curve around the average year.",
+            "normal",
+            8.0,
+            20.0,
+            0.0,
+            "%",
+            "A losing year",
+        ),
+    ),
+)
+
+
+def _distribution_chart(request: WidgetRequest, preset: str | None) -> Component | None:
+    source = _source_id(request, preset)
+    if source is None:
+        return None
+    setup = _picks(DISTRIBUTION_SETUPS, _chart_text(request))
+    return {
+        "component": "DistributionChart",
+        "title": setup.title,
+        "subtitle": setup.subtitle,
+        "preset": setup.preset,
+        "mean": setup.mean,
+        "stdDev": setup.std_dev,
+        "skewness": setup.skewness,
+        "unit": setup.unit,
+        "highlightLabel": setup.highlight,
+        "assumptionsNote": ILLUSTRATIVE,
+        "sourceChunkId": source,
+    }
+
+
+@dataclass(frozen=True)
+class GrowthSetup:
+    title: str
+    subtitle: str
+    mode: str
+    principal: float
+    rate: float
+    years: int
+    compare_rate: float | None
+
+
+GROWTH_SETUPS: tuple[tuple[tuple[str, ...], GrowthSetup], ...] = (
+    (
+        ("present value", "discount", "dollar today", "worth today", "tomorrow"),
+        GrowthSetup(
+            "What $1,000 in ten years is worth today",
+            "Discounting at 8% a year.",
+            "present_value",
+            1000.0,
+            8.0,
+            10,
+            None,
+        ),
+    ),
+    (
+        ("market timing", "inflation", "real", "fisher", "geometric", "arithmetic", "compare", "index"),
+        GrowthSetup(
+            "$100 at 8% against $100 at 5%",
+            "Twenty years of compounding at two rates.",
+            "compare_rates",
+            100.0,
+            8.0,
+            20,
+            5.0,
+        ),
+    ),
+    (
+        (),
+        GrowthSetup(
+            "$100 compounding at 8% a year", "Twenty years of growth on growth.", "future_value", 100.0, 8.0, 20, None
+        ),
+    ),
+)
+
+
+def _compound_growth(request: WidgetRequest, preset: str | None) -> Component | None:
+    source = _source_id(request, preset)
+    if source is None:
+        return None
+    setup = _picks(GROWTH_SETUPS, _chart_text(request))
+    component: Component = {
+        "component": "CompoundGrowthVisualizer",
+        "title": setup.title,
+        "subtitle": setup.subtitle,
+        "mode": setup.mode,
+        "principal": setup.principal,
+        "annualRatePct": setup.rate,
+        "years": setup.years,
+        "currency": "$",
+        "assumptionsNote": ILLUSTRATIVE,
+        "sourceChunkId": source,
+    }
+    if setup.compare_rate is not None:
+        component["compareRatePct"] = setup.compare_rate
+    return component
+
+
 WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
     "SourceCitationCard": _source_citation,
     "SlideDeckViewer": _slide_viewer,
@@ -3185,6 +3638,9 @@ WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
     "CashFlowTimelineChart": _cash_flow_timeline,
     "CapitalStructureCurveChart": _capital_structure_curve,
     "FinancialStatementBridge": _statement_bridge,
+    "ConceptBreakdownMap": _concept_breakdown_map,
+    "DistributionChart": _distribution_chart,
+    "CompoundGrowthVisualizer": _compound_growth,
 }
 
 

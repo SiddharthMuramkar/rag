@@ -1,5 +1,5 @@
 """The shared A2UI catalog (catalog/damodaran_catalog.json): it loads, and v1.0 messages built from its
-fourteen Damodaran components pass STRICT validation. Offline: the SDK validates in-process, no API is called.
+seventeen Damodaran components pass STRICT validation. Offline: the SDK validates in-process, no API is called.
 """
 
 import json
@@ -29,6 +29,9 @@ CUSTOM_NAMES = (
     "CapitalStructureCurveChart",
     "FinancialStatementBridge",
     "LessonAssessmentCard",
+    "ConceptBreakdownMap",
+    "DistributionChart",
+    "CompoundGrowthVisualizer",
 )
 
 
@@ -80,6 +83,20 @@ def _custom_components() -> list[dict]:
             "sourceId": "03-Foundations-of-Finance/slides/session10.pdf",
             "imageDescription": "A table of ratings and spreads.",
             "sourceUrl": "https://example.com/session10.pdf",
+            "slides": [
+                {
+                    "imagePath": "assets/03-X/slides/a.png",
+                    "assetUrl": "/api/rag/api/assets/03-X/slides/a.png",
+                    "page": 10,
+                    "caption": "A table of ratings and spreads.",
+                },
+                {
+                    "imagePath": "assets/03-X/slides/b.png",
+                    "assetUrl": "/api/rag/api/assets/03-X/slides/b.png",
+                    "page": None,
+                    "caption": "",
+                },
+            ],
         },
         {
             "id": "lecture",
@@ -320,6 +337,59 @@ def _custom_components() -> list[dict]:
                 },
             ],
             "sourceChunkIds": ["slide-1"],
+        },
+        {
+            "id": "concept_map",
+            "component": "ConceptBreakdownMap",
+            "title": "What drives the cost of capital",
+            "centralConcept": "WACC",
+            "plainEnglishAnalogy": "A blended interest rate, like mixing two loans into one.",
+            "nodes": [
+                {
+                    "id": "equity",
+                    "label": "Cost of equity",
+                    "role": "input",
+                    "plainExplanation": "What shareholders expect to earn.",
+                    "formulaSnippet": "r_f + \\beta \\times ERP",
+                },
+                {"id": "debt", "label": "Cost of debt", "role": "driver", "plainExplanation": "What lenders charge."},
+                {"id": "wacc", "label": "WACC", "role": "output", "plainExplanation": "The blended hurdle rate."},
+                {"id": "book", "label": "Book weights", "role": "pitfall", "plainExplanation": "Use market values."},
+            ],
+            "edges": [
+                {"from": "equity", "to": "wacc", "relationship": "weighted by its market value"},
+                {"from": "debt", "to": "wacc", "relationship": "weighted after tax"},
+            ],
+            "tryThisPrompt": "Which input would you raise to make the WACC climb?",
+            "sourceChunkId": "slide-1",
+        },
+        {
+            "id": "distribution",
+            "component": "DistributionChart",
+            "title": "Annual stock returns",
+            "subtitle": "Fat tails: big moves happen more often than a bell curve says",
+            "preset": "fat_tails",
+            "mean": 10,
+            "stdDev": 20,
+            "skewness": 0.5,
+            "unit": "%",
+            "highlightLabel": "A -30% year",
+            "assumptionsNote": "Illustrative figures.",
+            "sourceChunkId": "slide-1",
+        },
+        {
+            "id": "growth",
+            "component": "CompoundGrowthVisualizer",
+            "title": "How $100 grows",
+            "subtitle": "Compounding at 8% a year",
+            "mode": "compare_rates",
+            "principal": 100,
+            "annualRatePct": 8,
+            "years": 20,
+            "compareRatePct": 5,
+            "currency": "$",
+            "assumptionsNote": "Illustrative figures.",
+            "sourceChunkId": "slide-1",
         },
     ]
 

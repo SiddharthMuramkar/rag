@@ -15,5 +15,8 @@ export { CashFlowTimelineChart } from "./CashFlowTimelineChart";
 export { CapitalStructureCurveChart } from "./CapitalStructureCurveChart";
 export { FinancialStatementBridge } from "./FinancialStatementBridge";
 export { LessonAssessmentCard } from "./LessonAssessmentCard";
+export { ConceptBreakdownMap } from "./ConceptBreakdownMap";
+export { DistributionChart } from "./DistributionChart";
+export { CompoundGrowthVisualizer } from "./CompoundGrowthVisualizer";
 export { MarkdownAnswer } from "./MarkdownAnswer";
 export type { WidgetActionHandler } from "./shared";

@@ -16,7 +16,7 @@ from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo
 
-from ragbot.a2ui_contract import PROTOCOL_VERSION, WIDGET_NAMES, WIDGETS_SURFACE_ID
+from ragbot.a2ui_contract import PROTOCOL_VERSION, WIDGETS_SURFACE_ID
 from ragbot.ai.capabilities import ANGLE_WIDGETS
 from ragbot.ai.offline_models import tutor_function
 from ragbot.answer import REFUSAL
@@ -255,7 +255,7 @@ def test_the_tutors_own_simpler_widget_is_the_one_shown(capfire):
     assert span["attributes"]["adaptive.trigger"] == "model"
 
 
-def test_a_simpler_widget_the_catalog_cannot_draw_yet_gives_way_to_one_it_can():
+def test_a_model_directive_for_a_concept_map_swaps_in_the_concept_map():
     directive = {
         "widget": "ConceptBreakdownMap",
         "calculator_preset": None,
@@ -270,10 +270,9 @@ def test_a_simpler_widget_the_catalog_cannot_draw_yet_gives_way_to_one_it_can():
 
     adaptive = streamed.adaptive
     assert adaptive is not None and adaptive["previous_widget"] == "FormulaBreakdownCard"
-    # V2-M6 adds the concept map to the catalog; until then a widget the catalog draws stands for it, with its own
-    # reason: the comparison table (the formula card is the step's own widget).
-    expected = "ConceptBreakdownMap" if "ConceptBreakdownMap" in WIDGET_NAMES else "FinancialComparisonTable"
-    assert adaptive["widget"] == shown_widget(streamed.widgets_surface)["component"] == expected
+    # The concept map is a catalog widget (SPEC 8.1): the model's own directive is drawn, reason and all.
+    assert adaptive["widget"] == shown_widget(streamed.widgets_surface)["component"] == "ConceptBreakdownMap"
+    assert adaptive["reason"] == directive["reason"]
     assert adaptive["widget"] == ANGLE_WIDGETS[adaptive["simplification_angle"]]
 
 

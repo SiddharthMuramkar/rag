@@ -306,15 +306,16 @@ def preset_enum() -> list[str]:
 # --- names, presets, actions, ids ------------------------------------------------------------------------------
 
 
-def test_the_14_widget_names_agree_in_order_across_catalog_python_and_web():
-    assert len(WIDGET_NAMES) == 14
+def test_the_17_widget_names_agree_in_order_across_catalog_python_and_web():
+    assert len(WIDGET_NAMES) == 17
+    assert WIDGET_NAMES[-3:] == ("ConceptBreakdownMap", "DistributionChart", "CompoundGrowthVisualizer")  # SPEC 8
     assert custom_components() == list(WIDGET_NAMES)
     assert ts_list("WIDGET_NAMES") == list(WIDGET_NAMES)
     one_of = [ref["$ref"].removeprefix("#/components/") for ref in catalog()["$defs"]["anyComponent"]["oneOf"]]
     assert [name for name in one_of if name in WIDGET_NAMES] == list(WIDGET_NAMES)
     registered = ts_definition("ALL_WIDGET_SCHEMAS")
     assert re.findall(r"(\w+): \w+Schema", registered) == list(WIDGET_NAMES)
-    assert "fourteen Damodaran components" in catalog()["$comment"]
+    assert "seventeen Damodaran components" in catalog()["$comment"]
 
 
 def test_the_9_preset_names_agree_in_order_across_catalog_python_and_web():
@@ -381,6 +382,9 @@ def test_protocol_catalog_and_surface_ids_agree():
         ("TURN_ACTIONS", get_args(course_models.TurnAction)),
         ("SIMPLIFICATION_ANGLES", get_args(SimplificationAngle)),
         ("BACKEND_MODES", get_args(BackendMode)),
+        ("CONCEPT_NODE_ROLES", a2ui_contract.CONCEPT_NODE_ROLES),
+        ("DISTRIBUTION_PRESETS", a2ui_contract.DISTRIBUTION_PRESETS),
+        ("GROWTH_MODES", a2ui_contract.GROWTH_MODES),
     ],
 )
 def test_shared_enums_agree(ts_name, python_values):

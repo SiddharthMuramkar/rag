@@ -107,7 +107,7 @@ export const COURSE_MODULES: readonly CourseModule[] = [
       "Turn accrual earnings into cash flows, restate R&D and leases, and judge a company with a few well-chosen ratios.",
     level: "Introductory",
     estimatedHours: "3 hrs",
-    defaultWidgets: ["Formula Card", "Statement Bridge", "Financial Table"],
+    defaultWidgets: ["Statement Bridge", "Concept Map", "Financial Table"],
     units: [
       {
         id: "acc-01-financial-statements-overview",
@@ -120,9 +120,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Accountants are historians: they record what a business owns, what it owes and what it earned in three linked financial statements. This lesson shows how those statements fit together, why accrual income is not the same as cash, and how to read a real company's income statement.",
         prompt:
           "Teach me Financial Statements: The Language of Business from Accounting: Why Accounting Exists, The Three Core Statements, Cash vs. Accrual Thinking and Reading a Real Filing.",
-        expectedWidgets: ["Formula Card", "Statement Bridge", "Financial Table", "Slide Viewer"],
+        expectedWidgets: ["Concept Map", "Statement Bridge", "Financial Table", "Slide Viewer"],
         steps: [
-          { id: "acc-01-financial-statements-overview--s1", order: 1, title: "Why Accounting Exists", widget: "FormulaBreakdownCard" },
+          { id: "acc-01-financial-statements-overview--s1", order: 1, title: "Why Accounting Exists", widget: "ConceptBreakdownMap" },
           { id: "acc-01-financial-statements-overview--s2", order: 2, title: "The Three Core Statements", widget: "FinancialStatementBridge" },
           { id: "acc-01-financial-statements-overview--s3", order: 3, title: "Cash vs. Accrual Thinking", widget: "FinancialComparisonTable" },
           { id: "acc-01-financial-statements-overview--s4", order: 4, title: "Reading a Real Filing", widget: "SlideDeckViewer" },
@@ -141,9 +141,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "The income statement starts with revenues and nets out costs layer by layer until it reaches net income. This lesson covers when revenue is recognized, how expenses are sorted into operating, financing and capital items, what each margin reveals, and how one-time items can distort earnings.",
         prompt:
           "Teach me The Income Statement: Revenue to Net Income from Accounting: Revenue Recognition, Operating vs. Financing Expenses, Gross, Operating & Net Margins and One-Time Items & Earnings Quality.",
-        expectedWidgets: ["Formula Card", "Statement Bridge", "Concept Quiz"],
+        expectedWidgets: ["Concept Map", "Statement Bridge", "Formula Card", "Concept Quiz"],
         steps: [
-          { id: "acc-02-income-statement--s1", order: 1, title: "Revenue Recognition", widget: "FormulaBreakdownCard" },
+          { id: "acc-02-income-statement--s1", order: 1, title: "Revenue Recognition", widget: "ConceptBreakdownMap" },
           { id: "acc-02-income-statement--s2", order: 2, title: "Operating vs. Financing Expenses", widget: "FinancialStatementBridge" },
           { id: "acc-02-income-statement--s3", order: 3, title: "Gross, Operating & Net Margins", widget: "FormulaBreakdownCard" },
           { id: "acc-02-income-statement--s4", order: 4, title: "One-Time Items & Earnings Quality", widget: "ConceptQuizCard" },
@@ -183,9 +183,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Accounting profit depends on judgment calls, while cash in and cash out does not. This lesson turns net income into cash flow from operations, sorts cash flows into operating, investing and financing groups, shows how working capital and capital expenditures drain cash, and builds free cash flow.",
         prompt:
           "Teach me The Statement of Cash Flows: Following the Cash from Accounting: Why Profit Is Not Cash, Operating, Investing & Financing Flows, Working Capital & CapEx Cash Impact and Free Cash Flow Bridge.",
-        expectedWidgets: ["Formula Card", "Statement Bridge", "Cash Flow Timeline", "Valuation Calculator"],
+        expectedWidgets: ["Concept Map", "Statement Bridge", "Cash Flow Timeline", "Valuation Calculator"],
         steps: [
-          { id: "acc-04-cash-flow-statement--s1", order: 1, title: "Why Profit Is Not Cash", widget: "FormulaBreakdownCard" },
+          { id: "acc-04-cash-flow-statement--s1", order: 1, title: "Why Profit Is Not Cash", widget: "ConceptBreakdownMap" },
           { id: "acc-04-cash-flow-statement--s2", order: 2, title: "Operating, Investing & Financing Flows", widget: "FinancialStatementBridge" },
           { id: "acc-04-cash-flow-statement--s3", order: 3, title: "Working Capital & CapEx Cash Impact", widget: "CashFlowTimelineChart" },
           { id: "acc-04-cash-flow-statement--s4", order: 4, title: "Free Cash Flow Bridge", widget: "ValuationCalculator" },
@@ -204,9 +204,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Accounting rules treat R&D as an operating expense and, until 2019, kept most leases off the balance sheet. This lesson capitalizes R&D, converts lease commitments into debt, and restates operating income, book equity and invested capital so that returns reflect what a business really invests.",
         prompt:
           "Teach me Fixing Accounting: R&D, Operating Leases & Adjustments from Accounting: Why R&D Is Really CapEx, Capitalizing R&D Effect on EBIT & Equity, Operating Leases as Debt and Adjusted Book Capital & Earnings.",
-        expectedWidgets: ["Formula Card", "Statement Bridge", "Financial Table"],
+        expectedWidgets: ["Concept Map", "Statement Bridge", "Financial Table", "Formula Card"],
         steps: [
-          { id: "acc-05-accounting-inconsistencies--s1", order: 1, title: "Why R&D Is Really CapEx", widget: "FormulaBreakdownCard" },
+          { id: "acc-05-accounting-inconsistencies--s1", order: 1, title: "Why R&D Is Really CapEx", widget: "ConceptBreakdownMap" },
           { id: "acc-05-accounting-inconsistencies--s2", order: 2, title: "Capitalizing R&D Effect on EBIT & Equity", widget: "FinancialStatementBridge" },
           { id: "acc-05-accounting-inconsistencies--s3", order: 3, title: "Operating Leases as Debt", widget: "FinancialComparisonTable" },
           { id: "acc-05-accounting-inconsistencies--s4", order: 4, title: "Adjusted Book Capital & Earnings", widget: "FormulaBreakdownCard" },
@@ -252,7 +252,7 @@ export const COURSE_MODULES: readonly CourseModule[] = [
       "Read averages, spreads, distributions and regressions critically, and turn point estimates into ranges of outcomes.",
     level: "Introductory",
     estimatedHours: "3 hrs",
-    defaultWidgets: ["Formula Card", "Financial Table", "Slide Viewer"],
+    defaultWidgets: ["Distribution Chart", "Concept Map", "Formula Card"],
     units: [
       {
         id: "stat-01-data-and-sampling",
@@ -265,9 +265,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Statistics turns raw, noisy data into information you can act on, but almost every data set in finance is a sample rather than the whole population. This lesson shows how samples are drawn, how bias creeps in through survivorship and selection, and how time-series data differ from cross-sectional data.",
         prompt:
           "Teach me Data, Samples & Bias in Financial Markets from Statistics: Population vs. Sample, Survivorship & Selection Bias and Cross-Sectional vs. Time-Series Data.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Slide Viewer"],
+        expectedWidgets: ["Concept Map", "Financial Table", "Slide Viewer"],
         steps: [
-          { id: "stat-01-data-and-sampling--s1", order: 1, title: "Population vs. Sample", widget: "FormulaBreakdownCard" },
+          { id: "stat-01-data-and-sampling--s1", order: 1, title: "Population vs. Sample", widget: "ConceptBreakdownMap" },
           { id: "stat-01-data-and-sampling--s2", order: 2, title: "Survivorship & Selection Bias", widget: "FinancialComparisonTable" },
           { id: "stat-01-data-and-sampling--s3", order: 3, title: "Cross-Sectional vs. Time-Series Data", widget: "SlideDeckViewer" },
         ],
@@ -285,11 +285,11 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "A single number can summarize a whole data set, but only if you pick the right one. This lesson compares the mean and median when data are skewed, measures spread with the variance and standard deviation, shows why average returns overstate compounded growth, and deals with outliers.",
         prompt:
           "Teach me Averages, Spread & What Typical Really Means from Statistics: Mean vs. Median in Skewed Markets, Variance & Standard Deviation, Arithmetic vs. Geometric Returns and Outliers & Robust Summary Stats.",
-        expectedWidgets: ["Financial Table", "Formula Card", "Cash Flow Timeline", "Concept Quiz"],
+        expectedWidgets: ["Distribution Chart", "Formula Card", "Growth Visualizer", "Concept Quiz"],
         steps: [
-          { id: "stat-02-descriptive-statistics--s1", order: 1, title: "Mean vs. Median in Skewed Markets", widget: "FinancialComparisonTable" },
+          { id: "stat-02-descriptive-statistics--s1", order: 1, title: "Mean vs. Median in Skewed Markets", widget: "DistributionChart" },
           { id: "stat-02-descriptive-statistics--s2", order: 2, title: "Variance & Standard Deviation", widget: "FormulaBreakdownCard" },
-          { id: "stat-02-descriptive-statistics--s3", order: 3, title: "Arithmetic vs. Geometric Returns", widget: "CashFlowTimelineChart" },
+          { id: "stat-02-descriptive-statistics--s3", order: 3, title: "Arithmetic vs. Geometric Returns", widget: "CompoundGrowthVisualizer" },
           { id: "stat-02-descriptive-statistics--s4", order: 4, title: "Outliers & Robust Summary Stats", widget: "ConceptQuizCard" },
         ],
         examStepId: "stat-02-descriptive-statistics--exam",
@@ -299,17 +299,17 @@ export const COURSE_MODULES: readonly CourseModule[] = [
         id: "stat-03-distributions-and-tails",
         order: 3,
         title: "Distributions, Skewness & Fat Tails",
-        kind: "concept",
+        kind: "calculator",
         level: "Introductory",
         duration: "30 min",
         summary:
           "A distribution shows every value a variable can take and how likely each one is. This lesson covers the normal bell curve and its rules of thumb, how bounded data create skewness, why stock returns have fatter tails than the normal allows, and how to read a histogram of real returns.",
         prompt:
           "Teach me Distributions, Skewness & Fat Tails from Statistics: The Normal Bell Curve, Skewness & Asymmetric Payoffs, Fat Tails & Market Crashes and Reading Financial Histograms.",
-        expectedWidgets: ["Financial Table", "Slide Viewer"],
+        expectedWidgets: ["Distribution Chart", "Financial Table", "Slide Viewer"],
         steps: [
-          { id: "stat-03-distributions-and-tails--s1", order: 1, title: "The Normal Bell Curve", widget: "FinancialComparisonTable" },
-          { id: "stat-03-distributions-and-tails--s2", order: 2, title: "Skewness & Asymmetric Payoffs", widget: "FinancialComparisonTable" },
+          { id: "stat-03-distributions-and-tails--s1", order: 1, title: "The Normal Bell Curve", widget: "DistributionChart" },
+          { id: "stat-03-distributions-and-tails--s2", order: 2, title: "Skewness & Asymmetric Payoffs", widget: "DistributionChart" },
           { id: "stat-03-distributions-and-tails--s3", order: 3, title: "Fat Tails & Market Crashes", widget: "FinancialComparisonTable" },
           { id: "stat-03-distributions-and-tails--s4", order: 4, title: "Reading Financial Histograms", widget: "SlideDeckViewer" },
         ],
@@ -327,9 +327,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Finance keeps asking how two variables move together, such as a stock and the market or earnings yields and interest rates. This lesson measures co-movement with covariance and correlation, fits a best-fit line by ordinary least squares, and flags the traps that make regressions look better than they are.",
         prompt:
           "Teach me Covariance, Correlation & Linear Regression from Statistics: Co-Movement & Diversification, Correlation Coefficient & R-Squared, Ordinary Least Squares Slope & Intercept and Regression Pitfalls & Spurious Fits.",
-        expectedWidgets: ["Formula Card", "Sensitivity Matrix", "Concept Quiz"],
+        expectedWidgets: ["Concept Map", "Formula Card", "Sensitivity Matrix", "Concept Quiz"],
         steps: [
-          { id: "stat-04-correlation-and-regression--s1", order: 1, title: "Co-Movement & Diversification", widget: "FormulaBreakdownCard" },
+          { id: "stat-04-correlation-and-regression--s1", order: 1, title: "Co-Movement & Diversification", widget: "ConceptBreakdownMap" },
           { id: "stat-04-correlation-and-regression--s2", order: 2, title: "Correlation Coefficient & R-Squared", widget: "FormulaBreakdownCard" },
           { id: "stat-04-correlation-and-regression--s3", order: 3, title: "Ordinary Least Squares Slope & Intercept", widget: "SensitivityMatrix" },
           { id: "stat-04-correlation-and-regression--s4", order: 4, title: "Regression Pitfalls & Spurious Fits", widget: "ConceptQuizCard" },
@@ -341,18 +341,18 @@ export const COURSE_MODULES: readonly CourseModule[] = [
         id: "stat-05-probability-expected-value",
         order: 5,
         title: "Probability, Expected Value & Decision Trees",
-        kind: "concept",
+        kind: "calculator",
         level: "Core",
         duration: "25 min",
         summary:
           "Probabilities measure how likely an outcome is when you cannot predict it with certainty. This lesson combines probabilities across independent and dependent events, weighs outcomes into an expected value, and uses scenarios and decision trees to value choices whose payoffs depend on what happens.",
         prompt:
           "Teach me Probability, Expected Value & Decision Trees from Statistics: Discrete & Conditional Probabilities, Expected Value vs. Realized Outcomes and Risk-Adjusted Payoff Scenarios.",
-        expectedWidgets: ["Formula Card", "Financial Table"],
+        expectedWidgets: ["Concept Map", "Formula Card", "Distribution Chart"],
         steps: [
-          { id: "stat-05-probability-expected-value--s1", order: 1, title: "Discrete & Conditional Probabilities", widget: "FormulaBreakdownCard" },
+          { id: "stat-05-probability-expected-value--s1", order: 1, title: "Discrete & Conditional Probabilities", widget: "ConceptBreakdownMap" },
           { id: "stat-05-probability-expected-value--s2", order: 2, title: "Expected Value vs. Realized Outcomes", widget: "FormulaBreakdownCard" },
-          { id: "stat-05-probability-expected-value--s3", order: 3, title: "Risk-Adjusted Payoff Scenarios", widget: "FinancialComparisonTable" },
+          { id: "stat-05-probability-expected-value--s3", order: 3, title: "Risk-Adjusted Payoff Scenarios", widget: "DistributionChart" },
         ],
         examStepId: "stat-05-probability-expected-value--exam",
         postclassSessions: ["5B"],
@@ -368,10 +368,10 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Most valuations rest on single best guesses, yet every input is uncertain. This lesson replaces point estimates with probability distributions, picks distributions for the few inputs that matter most, reads the distribution of simulated values, and warns against mistaking a precise-looking number for certainty.",
         prompt:
           "Teach me Monte Carlo Simulation & Living With Uncertainty from Statistics: Point Estimates vs. Ranges, Picking Input Distributions, Interpreting Simulation Output and Avoiding False Precision.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Sensitivity Matrix", "Lecture Video"],
+        expectedWidgets: ["Concept Map", "Distribution Chart", "Sensitivity Matrix", "Lecture Video"],
         steps: [
-          { id: "stat-06-simulation-and-uncertainty--s1", order: 1, title: "Point Estimates vs. Ranges", widget: "FormulaBreakdownCard" },
-          { id: "stat-06-simulation-and-uncertainty--s2", order: 2, title: "Picking Input Distributions", widget: "FinancialComparisonTable" },
+          { id: "stat-06-simulation-and-uncertainty--s1", order: 1, title: "Point Estimates vs. Ranges", widget: "ConceptBreakdownMap" },
+          { id: "stat-06-simulation-and-uncertainty--s2", order: 2, title: "Picking Input Distributions", widget: "DistributionChart" },
           { id: "stat-06-simulation-and-uncertainty--s3", order: 3, title: "Interpreting Simulation Output", widget: "SensitivityMatrix" },
           { id: "stat-06-simulation-and-uncertainty--s4", order: 4, title: "Avoiding False Precision", widget: "LectureVideoCard" },
         ],
@@ -395,7 +395,7 @@ export const COURSE_MODULES: readonly CourseModule[] = [
       "Discount any cash flow at a rate that reflects time, risk and inflation, and value bonds, stocks, options and foreign cash flows consistently.",
     level: "Introductory",
     estimatedHours: "3 hrs",
-    defaultWidgets: ["Cash Flow Timeline", "Formula Card", "Financial Table"],
+    defaultWidgets: ["Concept Map", "Valuation Calculator", "Growth Visualizer"],
     units: [
       {
         id: "fin-01-first-steps-business-structure",
@@ -408,9 +408,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Finance sees every business as the investments it has already made and the ones it is expected to make, funded in only two ways, with debt or with equity. This lesson builds that financial balance sheet, follows earnings down to the cash flow left for the owners, and compares the claim of a sole owner with that of a public stockholder.",
         prompt:
           "Teach me First Steps in Finance & Business Decisions from Foundations of Finance: The Financial Balance Sheet View, Investment, Financing & Dividend Decisions and Sole Proprietorship vs. Corporation.",
-        expectedWidgets: ["Formula Card", "Statement Bridge", "Financial Table"],
+        expectedWidgets: ["Concept Map", "Statement Bridge", "Financial Table"],
         steps: [
-          { id: "fin-01-first-steps-business-structure--s1", order: 1, title: "The Financial Balance Sheet View", widget: "FormulaBreakdownCard" },
+          { id: "fin-01-first-steps-business-structure--s1", order: 1, title: "The Financial Balance Sheet View", widget: "ConceptBreakdownMap" },
           { id: "fin-01-first-steps-business-structure--s2", order: 2, title: "Investment, Financing & Dividend Decisions", widget: "FinancialStatementBridge" },
           { id: "fin-01-first-steps-business-structure--s3", order: 3, title: "Sole Proprietorship vs. Corporation", widget: "FinancialComparisonTable" },
         ],
@@ -428,10 +428,10 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Risk in finance is two-sided, the chance of good outcomes as well as bad ones, and because investors are risk averse they demand a premium for bearing it. This lesson shows why diversification removes firm-specific risk but not market risk, how the CAPM turns market risk into an expected return, and how lenders price the risk of default.",
         prompt:
           "Teach me What Is Risk? Diversification & Risk Models from Foundations of Finance: Risk as Danger + Opportunity, Firm-Specific vs. Market Risk, CAPM & Expected Return Intuition and Measuring Default Risk.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Valuation Calculator", "Slide Viewer"],
+        expectedWidgets: ["Concept Map", "Distribution Chart", "Valuation Calculator", "Slide Viewer"],
         steps: [
-          { id: "fin-02-understanding-measuring-risk--s1", order: 1, title: "Risk as Danger + Opportunity", widget: "FormulaBreakdownCard" },
-          { id: "fin-02-understanding-measuring-risk--s2", order: 2, title: "Firm-Specific vs. Market Risk", widget: "FinancialComparisonTable" },
+          { id: "fin-02-understanding-measuring-risk--s1", order: 1, title: "Risk as Danger + Opportunity", widget: "ConceptBreakdownMap" },
+          { id: "fin-02-understanding-measuring-risk--s2", order: 2, title: "Firm-Specific vs. Market Risk", widget: "DistributionChart" },
           { id: "fin-02-understanding-measuring-risk--s3", order: 3, title: "CAPM & Expected Return Intuition", widget: "ValuationCalculator" },
           { id: "fin-02-understanding-measuring-risk--s4", order: 4, title: "Measuring Default Risk", widget: "SlideDeckViewer" },
         ],
@@ -449,9 +449,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "A dollar today is worth more than a dollar tomorrow, and the discount rate measures by how much. This lesson compounds and discounts single cash flows, values annuities and perpetuities, and converts stated interest rates into the effective annual rates you actually pay or earn.",
         prompt:
           "Teach me Time Value of Money: Compounding & Discounting from Foundations of Finance: Why a Dollar Today Beats a Dollar Tomorrow, Present Value & Future Value, Annuities & Perpetuities and Compounding Frequency & Effective Rates.",
-        expectedWidgets: ["Cash Flow Timeline", "Valuation Calculator", "Formula Card"],
+        expectedWidgets: ["Growth Visualizer", "Valuation Calculator", "Cash Flow Timeline", "Formula Card"],
         steps: [
-          { id: "fin-03-time-value-of-money--s1", order: 1, title: "Why a Dollar Today Beats a Dollar Tomorrow", widget: "CashFlowTimelineChart" },
+          { id: "fin-03-time-value-of-money--s1", order: 1, title: "Why a Dollar Today Beats a Dollar Tomorrow", widget: "CompoundGrowthVisualizer" },
           { id: "fin-03-time-value-of-money--s2", order: 2, title: "Present Value & Future Value", widget: "ValuationCalculator" },
           { id: "fin-03-time-value-of-money--s3", order: 3, title: "Annuities & Perpetuities", widget: "CashFlowTimelineChart" },
           { id: "fin-03-time-value-of-money--s4", order: 4, title: "Compounding Frequency & Effective Rates", widget: "FormulaBreakdownCard" },
@@ -470,9 +470,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "A bond is a contractual claim, a promise of fixed coupons and a face value at maturity, so its price is the present value of those promised cash flows. This lesson prices coupon bonds, solves for the yield to maturity, shows why longer and lower-coupon bonds swing more when rates move, and adds a default spread for credit risk.",
         prompt:
           "Teach me Valuing Bonds, Yields & Interest Rate Risk from Foundations of Finance: Anatomy of a Bond, Pricing Coupon Bonds, Yield to Maturity & Price-Yield Sensitivity and Credit Spreads & Duration.",
-        expectedWidgets: ["Formula Card", "Valuation Calculator", "Sensitivity Matrix", "Cash Flow Timeline"],
+        expectedWidgets: ["Concept Map", "Valuation Calculator", "Sensitivity Matrix", "Cash Flow Timeline"],
         steps: [
-          { id: "fin-04-valuing-bonds-and-yields--s1", order: 1, title: "Anatomy of a Bond", widget: "FormulaBreakdownCard" },
+          { id: "fin-04-valuing-bonds-and-yields--s1", order: 1, title: "Anatomy of a Bond", widget: "ConceptBreakdownMap" },
           { id: "fin-04-valuing-bonds-and-yields--s2", order: 2, title: "Pricing Coupon Bonds", widget: "ValuationCalculator" },
           { id: "fin-04-valuing-bonds-and-yields--s3", order: 3, title: "Yield to Maturity & Price-Yield Sensitivity", widget: "SensitivityMatrix" },
           { id: "fin-04-valuing-bonds-and-yields--s4", order: 4, title: "Credit Spreads & Duration", widget: "CashFlowTimelineChart" },
@@ -491,11 +491,11 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Equity is a residual claim, so a stock is worth the present value of the cash flows expected to be left for its owners, discounted at the cost of equity. This lesson values a stable-growth stock with the dividend discount model, ties growth to intrinsic value, and shows how options, with their limited downside, explain why equity itself behaves like a call option.",
         prompt:
           "Teach me Equity Valuation & Option Thinking Basics from Foundations of Finance: Dividend Discount Intuition, Earnings Growth & Intrinsic Value, Calls, Puts & Asymmetric Upside and Equity as an Option.",
-        expectedWidgets: ["Cash Flow Timeline", "Financial Table", "Concept Quiz"],
+        expectedWidgets: ["Cash Flow Timeline", "Growth Visualizer", "Distribution Chart", "Concept Quiz"],
         steps: [
           { id: "fin-05-equity-and-option-basics--s1", order: 1, title: "Dividend Discount Intuition", widget: "CashFlowTimelineChart" },
-          { id: "fin-05-equity-and-option-basics--s2", order: 2, title: "Earnings Growth & Intrinsic Value", widget: "CashFlowTimelineChart" },
-          { id: "fin-05-equity-and-option-basics--s3", order: 3, title: "Calls, Puts & Asymmetric Upside", widget: "FinancialComparisonTable" },
+          { id: "fin-05-equity-and-option-basics--s2", order: 2, title: "Earnings Growth & Intrinsic Value", widget: "CompoundGrowthVisualizer" },
+          { id: "fin-05-equity-and-option-basics--s3", order: 3, title: "Calls, Puts & Asymmetric Upside", widget: "DistributionChart" },
           { id: "fin-05-equity-and-option-basics--s4", order: 4, title: "Equity as an Option", widget: "ConceptQuizCard" },
         ],
         examStepId: "fin-05-equity-and-option-basics--exam",
@@ -512,10 +512,10 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "We earn nominal returns but get to keep real ones, so inflation sits inside every interest rate and every exchange rate. This lesson converts nominal returns and cash flows into real ones, splits an interest rate into a real rate and expected inflation, and keeps cash flows and discount rates in the same currency.",
         prompt:
           "Teach me Inflation, Interest Rates & Global Currencies from Foundations of Finance: Nominal vs. Real Cash Flows, Fisher Equation & Purchasing Power and Exchange Rates & Currency Consistency.",
-        expectedWidgets: ["Formula Card", "Cash Flow Timeline", "Financial Table"],
+        expectedWidgets: ["Formula Card", "Growth Visualizer", "Financial Table"],
         steps: [
           { id: "fin-06-inflation-rates-currencies--s1", order: 1, title: "Nominal vs. Real Cash Flows", widget: "FormulaBreakdownCard" },
-          { id: "fin-06-inflation-rates-currencies--s2", order: 2, title: "Fisher Equation & Purchasing Power", widget: "CashFlowTimelineChart" },
+          { id: "fin-06-inflation-rates-currencies--s2", order: 2, title: "Fisher Equation & Purchasing Power", widget: "CompoundGrowthVisualizer" },
           { id: "fin-06-inflation-rates-currencies--s3", order: 3, title: "Exchange Rates & Currency Consistency", widget: "FinancialComparisonTable" },
         ],
         examStepId: "fin-06-inflation-rates-currencies--exam",
@@ -538,7 +538,7 @@ export const COURSE_MODULES: readonly CourseModule[] = [
       "Estimate a hurdle rate, judge projects with NPV and IRR, find the debt mix that minimizes the cost of capital, and decide how much cash a business should return to its owners.",
     level: "Core",
     estimatedHours: "4 hrs",
-    defaultWidgets: ["Formula Card", "Financial Table", "Valuation Calculator"],
+    defaultWidgets: ["Financial Table", "Valuation Calculator", "Concept Map"],
     units: [
       {
         id: "cf-01-objective-function-governance",
@@ -551,9 +551,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Corporate finance starts with one question: what should a business be trying to do? Learn why it picks maximizing the value of the business as its single objective, why public companies narrow that to the stock price, and how managers, lenders, markets and society can each break the link.",
         prompt:
           "Teach me The Objective Function & Corporate Governance from Corporate Finance: Why Maximize Firm Value, Managers vs. Stockholders Agency Costs and Bondholders, Markets & Social Costs.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Slide Viewer"],
+        expectedWidgets: ["Concept Map", "Financial Table", "Slide Viewer"],
         steps: [
-          { id: "cf-01-objective-function-governance--s1", order: 1, title: "Why Maximize Firm Value", widget: "FormulaBreakdownCard" },
+          { id: "cf-01-objective-function-governance--s1", order: 1, title: "Why Maximize Firm Value", widget: "ConceptBreakdownMap" },
           { id: "cf-01-objective-function-governance--s2", order: 2, title: "Managers vs. Stockholders Agency Costs", widget: "FinancialComparisonTable" },
           { id: "cf-01-objective-function-governance--s3", order: 3, title: "Bondholders, Markets & Social Costs", widget: "SlideDeckViewer" },
         ],
@@ -571,9 +571,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Every hurdle rate starts with a risk-free rate and a price for taking on risk. Learn what makes a rate truly risk-free, how to estimate the equity risk premium from history or from today's stock prices, how to add country risk, and how the pieces combine into a cost of equity.",
         prompt:
           "Teach me Risk-Free Rates & Equity Risk Premiums from Corporate Finance: What Makes an Asset Truly Risk-Free, Historical vs. Implied Equity Risk Premium, Country Risk Premiums and Building Expected Equity Return.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Valuation Calculator"],
+        expectedWidgets: ["Concept Map", "Financial Table", "Formula Card", "Valuation Calculator"],
         steps: [
-          { id: "cf-02-risk-free-rates-erp--s1", order: 1, title: "What Makes an Asset Truly Risk-Free", widget: "FormulaBreakdownCard" },
+          { id: "cf-02-risk-free-rates-erp--s1", order: 1, title: "What Makes an Asset Truly Risk-Free", widget: "ConceptBreakdownMap" },
           { id: "cf-02-risk-free-rates-erp--s2", order: 2, title: "Historical vs. Implied Equity Risk Premium", widget: "FinancialComparisonTable" },
           { id: "cf-02-risk-free-rates-erp--s3", order: 3, title: "Country Risk Premiums", widget: "FormulaBreakdownCard" },
           { id: "cf-02-risk-free-rates-erp--s4", order: 4, title: "Building Expected Equity Return", widget: "ValuationCalculator" },
@@ -592,10 +592,10 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Beta measures how much risk an investment adds to a diversified portfolio. Read what a regression of a stock's returns against the market tells you, see why that beta is so noisy, and build a better bottom-up beta from the businesses a company is in and how much it borrows.",
         prompt:
           "Teach me Regression Betas vs. Bottom-Up Betas from Corporate Finance: Reading a Market Regression Beta, Why Regression Betas Are Noisy, Unlevering & Relevering Bottom-Up Betas and Operating Leverage & Beta Drivers.",
-        expectedWidgets: ["Slide Viewer", "Financial Table", "Formula Card", "Valuation Calculator"],
+        expectedWidgets: ["Slide Viewer", "Distribution Chart", "Formula Card", "Valuation Calculator"],
         steps: [
           { id: "cf-03-regression-bottom-up-betas--s1", order: 1, title: "Reading a Market Regression Beta", widget: "SlideDeckViewer" },
-          { id: "cf-03-regression-bottom-up-betas--s2", order: 2, title: "Why Regression Betas Are Noisy", widget: "FinancialComparisonTable" },
+          { id: "cf-03-regression-bottom-up-betas--s2", order: 2, title: "Why Regression Betas Are Noisy", widget: "DistributionChart" },
           { id: "cf-03-regression-bottom-up-betas--s3", order: 3, title: "Unlevering & Relevering Bottom-Up Betas", widget: "FormulaBreakdownCard" },
           { id: "cf-03-regression-bottom-up-betas--s4", order: 4, title: "Operating Leverage & Beta Drivers", widget: "ValuationCalculator" },
         ],
@@ -655,9 +655,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Debt saves taxes and keeps managers disciplined, but it also raises the risk of bankruptcy and creates conflicts with lenders. Weigh that trade-off, use the cost of capital approach to find the debt ratio that minimizes the cost of capital and maximizes firm value, and check it against peers.",
         prompt:
           "Teach me The Financing Trade-Off & Optimal Capital Structure from Corporate Finance: Debt Tax Shield vs. Bankruptcy Distress, Cost of Capital Curve Across Debt Ratios, Minimizing WACC to Maximize Firm Value and Industry & Peer Comparisons.",
-        expectedWidgets: ["Formula Card", "Capital Structure Curve", "Valuation Calculator", "Financial Table"],
+        expectedWidgets: ["Concept Map", "Capital Structure Curve", "Valuation Calculator", "Financial Table"],
         steps: [
-          { id: "cf-06-financing-tradeoff-optimal-mix--s1", order: 1, title: "Debt Tax Shield vs. Bankruptcy Distress", widget: "FormulaBreakdownCard" },
+          { id: "cf-06-financing-tradeoff-optimal-mix--s1", order: 1, title: "Debt Tax Shield vs. Bankruptcy Distress", widget: "ConceptBreakdownMap" },
           { id: "cf-06-financing-tradeoff-optimal-mix--s2", order: 2, title: "Cost of Capital Curve Across Debt Ratios", widget: "CapitalStructureCurveChart" },
           { id: "cf-06-financing-tradeoff-optimal-mix--s3", order: 3, title: "Minimizing WACC to Maximize Firm Value", widget: "ValuationCalculator" },
           { id: "cf-06-financing-tradeoff-optimal-mix--s4", order: 4, title: "Industry & Peer Comparisons", widget: "FinancialComparisonTable" },
@@ -676,9 +676,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Knowing how much to borrow is only half the job; you also have to choose what kind of debt and how fast to change. Match debt to the assets it funds in maturity, currency and fixed or floating rates, and decide whether to move to the optimal mix gradually or all at once.",
         prompt:
           "Teach me Designing the Right Debt & Moving to Optimal from Corporate Finance: Matching Debt Cash Flows to Asset Cash Flows, Maturity, Currency & Fixed vs. Floating and Gradual vs. Immediate Leverage Shifts.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Capital Structure Curve"],
+        expectedWidgets: ["Concept Map", "Financial Table", "Capital Structure Curve"],
         steps: [
-          { id: "cf-07-designing-debt-moving-optimal--s1", order: 1, title: "Matching Debt Cash Flows to Asset Cash Flows", widget: "FormulaBreakdownCard" },
+          { id: "cf-07-designing-debt-moving-optimal--s1", order: 1, title: "Matching Debt Cash Flows to Asset Cash Flows", widget: "ConceptBreakdownMap" },
           { id: "cf-07-designing-debt-moving-optimal--s2", order: 2, title: "Maturity, Currency & Fixed vs. Floating", widget: "FinancialComparisonTable" },
           { id: "cf-07-designing-debt-moving-optimal--s3", order: 3, title: "Gradual vs. Immediate Leverage Shifts", widget: "CapitalStructureCurveChart" },
         ],
@@ -723,7 +723,7 @@ export const COURSE_MODULES: readonly CourseModule[] = [
       "Build a discounted cash flow valuation from story to value per share, adjust it for cash, options and distress, and price a company against its peers with multiples.",
     level: "Core",
     estimatedHours: "4 hrs",
-    defaultWidgets: ["Formula Card", "Financial Table", "Statement Bridge"],
+    defaultWidgets: ["Statement Bridge", "Formula Card", "Financial Table"],
     units: [
       {
         id: "val-01-intrinsic-value-narrative-numbers",
@@ -736,9 +736,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Valuation is not a search for one true number; it turns a story about a business into cash flows, growth and risk. Meet the three approaches to valuation, learn to convert a story into the drivers of value, and test whether that story is possible, plausible and probable.",
         prompt:
           "Teach me Intrinsic Value, Myths & Narrative to Numbers from Valuation: Three Approaches to Valuation, Turning a Business Story Into Drivers and Possible, Plausible & Probable Checks.",
-        expectedWidgets: ["Formula Card", "Statement Bridge", "Slide Viewer"],
+        expectedWidgets: ["Concept Map", "Statement Bridge", "Slide Viewer"],
         steps: [
-          { id: "val-01-intrinsic-value-narrative-numbers--s1", order: 1, title: "Three Approaches to Valuation", widget: "FormulaBreakdownCard" },
+          { id: "val-01-intrinsic-value-narrative-numbers--s1", order: 1, title: "Three Approaches to Valuation", widget: "ConceptBreakdownMap" },
           { id: "val-01-intrinsic-value-narrative-numbers--s2", order: 2, title: "Turning a Business Story Into Drivers", widget: "FinancialStatementBridge" },
           { id: "val-01-intrinsic-value-narrative-numbers--s3", order: 3, title: "Possible, Plausible & Probable Checks", widget: "SlideDeckViewer" },
         ],
@@ -797,10 +797,10 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Growth is not free; it comes from how much a business reinvests and how well. Tie expected growth to the reinvestment rate and the return on capital, see how growth compounds over the forecast period, and close the valuation with a terminal value whose growth can never outrun the economy.",
         prompt:
           "Teach me Fundamental Growth & Terminal Value Discipline from Valuation: Growth = Reinvestment Rate x ROIC, Compounding Growth Over the Forecast Window, Terminal Value & The Stable-Growth Cap and DCF Sensitivity to WACC & Terminal Growth.",
-        expectedWidgets: ["Formula Card", "Cash Flow Timeline", "Valuation Calculator", "Sensitivity Matrix"],
+        expectedWidgets: ["Formula Card", "Growth Visualizer", "Valuation Calculator", "Sensitivity Matrix"],
         steps: [
           { id: "val-04-fundamental-growth-terminal-value--s1", order: 1, title: "Growth = Reinvestment Rate x ROIC", widget: "FormulaBreakdownCard" },
-          { id: "val-04-fundamental-growth-terminal-value--s2", order: 2, title: "Compounding Growth Over the Forecast Window", widget: "CashFlowTimelineChart" },
+          { id: "val-04-fundamental-growth-terminal-value--s2", order: 2, title: "Compounding Growth Over the Forecast Window", widget: "CompoundGrowthVisualizer" },
           { id: "val-04-fundamental-growth-terminal-value--s3", order: 3, title: "Terminal Value & The Stable-Growth Cap", widget: "ValuationCalculator" },
           { id: "val-04-fundamental-growth-terminal-value--s4", order: 4, title: "DCF Sensitivity to WACC & Terminal Growth", widget: "SensitivityMatrix" },
         ],
@@ -811,19 +811,19 @@ export const COURSE_MODULES: readonly CourseModule[] = [
         id: "val-05-loose-ends-cash-options-distress",
         order: 5,
         title: "Loose Ends: Cash, Debt, Employee Options & Distress",
-        kind: "case",
+        kind: "calculator",
         level: "Advanced",
         duration: "30 min",
         summary:
           "The present value of operating cash flows is not yet the value of a share. Bridge from operating assets to equity by adding cash and cross holdings and subtracting debt, account for employee options, and adjust for the chance that a distressed company does not survive.",
         prompt:
           "Teach me Loose Ends: Cash, Debt, Employee Options & Distress from Valuation: Enterprise Value to Equity Value Bridge, Cash, Cross-Holdings & Debt Market Value, Employee Stock Options Dilution and Distress Truncation & Survival Probability.",
-        expectedWidgets: ["Statement Bridge", "Formula Card", "Financial Table"],
+        expectedWidgets: ["Statement Bridge", "Formula Card", "Financial Table", "Distribution Chart"],
         steps: [
           { id: "val-05-loose-ends-cash-options-distress--s1", order: 1, title: "Enterprise Value to Equity Value Bridge", widget: "FinancialStatementBridge" },
           { id: "val-05-loose-ends-cash-options-distress--s2", order: 2, title: "Cash, Cross-Holdings & Debt Market Value", widget: "FormulaBreakdownCard" },
           { id: "val-05-loose-ends-cash-options-distress--s3", order: 3, title: "Employee Stock Options Dilution", widget: "FinancialComparisonTable" },
-          { id: "val-05-loose-ends-cash-options-distress--s4", order: 4, title: "Distress Truncation & Survival Probability", widget: "FinancialComparisonTable" },
+          { id: "val-05-loose-ends-cash-options-distress--s4", order: 4, title: "Distress Truncation & Survival Probability", widget: "DistributionChart" },
         ],
         examStepId: "val-05-loose-ends-cash-options-distress--exam",
         postclassSessions: ["13", "14", "15"],
@@ -839,9 +839,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Most assets are priced, not valued: buyers look at what similar assets sell for. See how pricing differs from intrinsic valuation, define and check multiples consistently, trace each multiple back to its fundamentals, and control for differences in growth and risk across comparable firms.",
         prompt:
           "Teach me Relative Valuation & Multiples (PE, EV/EBITDA, PBV) from Valuation: Pricing vs. Intrinsic Valuation, Consistency & Companion Variables, Deconstructing PE & EV/EBITDA and Controlling for Growth & Risk.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Sensitivity Matrix"],
+        expectedWidgets: ["Concept Map", "Financial Table", "Formula Card", "Sensitivity Matrix"],
         steps: [
-          { id: "val-06-relative-valuation-multiples--s1", order: 1, title: "Pricing vs. Intrinsic Valuation", widget: "FormulaBreakdownCard" },
+          { id: "val-06-relative-valuation-multiples--s1", order: 1, title: "Pricing vs. Intrinsic Valuation", widget: "ConceptBreakdownMap" },
           { id: "val-06-relative-valuation-multiples--s2", order: 2, title: "Consistency & Companion Variables", widget: "FinancialComparisonTable" },
           { id: "val-06-relative-valuation-multiples--s3", order: 3, title: "Deconstructing PE & EV/EBITDA", widget: "FormulaBreakdownCard" },
           { id: "val-06-relative-valuation-multiples--s4", order: 4, title: "Controlling for Growth & Risk", widget: "SensitivityMatrix" },
@@ -860,12 +860,12 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Some companies break the standard valuation model: young companies with losses and little history, cyclical and commodity companies whose earnings swing, and private businesses whose owners are not diversified. Learn the adjustments each needs, and how to show uncertainty as a range of values.",
         prompt:
           "Teach me Valuing Young, Cyclical, Commodity & Private Firms from Valuation: Valuing Money-Losing Start-Ups, Normalizing Cyclical & Commodity Earnings, Private Business Illiquidity Discounts and Scenario & Probability Weighting.",
-        expectedWidgets: ["Life Cycle Map", "Cash Flow Timeline", "Financial Table"],
+        expectedWidgets: ["Life Cycle Map", "Cash Flow Timeline", "Financial Table", "Distribution Chart"],
         steps: [
           { id: "val-07-young-cyclical-private-firms--s1", order: 1, title: "Valuing Money-Losing Start-Ups", widget: "CorporateLifeCycleMap" },
           { id: "val-07-young-cyclical-private-firms--s2", order: 2, title: "Normalizing Cyclical & Commodity Earnings", widget: "CashFlowTimelineChart" },
           { id: "val-07-young-cyclical-private-firms--s3", order: 3, title: "Private Business Illiquidity Discounts", widget: "FinancialComparisonTable" },
-          { id: "val-07-young-cyclical-private-firms--s4", order: 4, title: "Scenario & Probability Weighting", widget: "FinancialComparisonTable" },
+          { id: "val-07-young-cyclical-private-firms--s4", order: 4, title: "Scenario & Probability Weighting", widget: "DistributionChart" },
         ],
         examStepId: "val-07-young-cyclical-private-firms--exam",
         postclassSessions: ["20", "21", "22"],
@@ -881,9 +881,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Some value comes from flexibility, and acquisitions promise synergy. Learn when the options to delay, expand or abandon add value, how to value synergy without counting it twice, why acquirers so often overpay, and which levers actually enhance value.",
         prompt:
           "Teach me Real Options, Acquisition Synergy & Value Enhancement from Valuation: Option to Delay, Expand & Abandon, Valuing Synergy Without Double Counting, Why Acquirers Overpay and Levers of Value Enhancement.",
-        expectedWidgets: ["Formula Card", "Statement Bridge", "Lecture Video", "Valuation Calculator"],
+        expectedWidgets: ["Concept Map", "Statement Bridge", "Lecture Video", "Valuation Calculator"],
         steps: [
-          { id: "val-08-real-options-synergy-acquisitions--s1", order: 1, title: "Option to Delay, Expand & Abandon", widget: "FormulaBreakdownCard" },
+          { id: "val-08-real-options-synergy-acquisitions--s1", order: 1, title: "Option to Delay, Expand & Abandon", widget: "ConceptBreakdownMap" },
           { id: "val-08-real-options-synergy-acquisitions--s2", order: 2, title: "Valuing Synergy Without Double Counting", widget: "FinancialStatementBridge" },
           { id: "val-08-real-options-synergy-acquisitions--s3", order: 3, title: "Why Acquirers Overpay", widget: "LectureVideoCard" },
           { id: "val-08-real-options-synergy-acquisitions--s4", order: 4, title: "Levers of Value Enhancement", widget: "ValuationCalculator" },
@@ -908,25 +908,25 @@ export const COURSE_MODULES: readonly CourseModule[] = [
       "Explain the market mistake each major investment philosophy bets on, weigh the evidence and trading costs behind it, and choose a philosophy that fits your time horizon and temperament.",
     level: "Core",
     estimatedHours: "3 hrs",
-    defaultWidgets: ["Financial Table", "Formula Card", "Cash Flow Timeline"],
+    defaultWidgets: ["Financial Table", "Concept Map", "Distribution Chart"],
     units: [
       {
         id: "inv-01-risk-trading-costs-efficiency",
         order: 1,
         title: "Risk, Trading Costs & Market Efficiency",
-        kind: "concept",
+        kind: "calculator",
         level: "Introductory",
         duration: "30 min",
         summary:
           "An investment philosophy is a set of beliefs about how markets work and where investors go wrong. Learn what separates a philosophy from a strategy, how trading costs and taxes eat into returns, what it means for a market to be efficient, and why most active funds still trail the index.",
         prompt:
           "Teach me Risk, Trading Costs & Market Efficiency from Investment Philosophies: What Is an Investment Philosophy, Bid-Ask Spreads, Price Impact & Taxes, Weak, Semi-Strong & Strong Efficiency and Why Most Active Funds Trail Benchmarks.",
-        expectedWidgets: ["Formula Card", "Financial Table"],
+        expectedWidgets: ["Concept Map", "Formula Card", "Financial Table", "Distribution Chart"],
         steps: [
-          { id: "inv-01-risk-trading-costs-efficiency--s1", order: 1, title: "What Is an Investment Philosophy", widget: "FormulaBreakdownCard" },
+          { id: "inv-01-risk-trading-costs-efficiency--s1", order: 1, title: "What Is an Investment Philosophy", widget: "ConceptBreakdownMap" },
           { id: "inv-01-risk-trading-costs-efficiency--s2", order: 2, title: "Bid-Ask Spreads, Price Impact & Taxes", widget: "FormulaBreakdownCard" },
           { id: "inv-01-risk-trading-costs-efficiency--s3", order: 3, title: "Weak, Semi-Strong & Strong Efficiency", widget: "FinancialComparisonTable" },
-          { id: "inv-01-risk-trading-costs-efficiency--s4", order: 4, title: "Why Most Active Funds Trail Benchmarks", widget: "FinancialComparisonTable" },
+          { id: "inv-01-risk-trading-costs-efficiency--s4", order: 4, title: "Why Most Active Funds Trail Benchmarks", widget: "DistributionChart" },
         ],
         examStepId: "inv-01-risk-trading-costs-efficiency--exam",
         postclassSessions: ["1", "2N", "3N", "4N", "5", "6"],
@@ -942,9 +942,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Price patterns are bets on investor behavior. See how anchoring, stories, overconfidence and herding lead investors astray, what the evidence says about short-term reversals and medium-term momentum, how trading volume changes the picture, and why trading costs eat into momentum profits.",
         prompt:
           "Teach me Technical Analysis, Momentum & Behavioral Biases from Investment Philosophies: Investor Psychology & Crowd Behavior, Short-Term Reversals vs. Intermediate Momentum, Price Patterns & Volume Evidence and Trading Cost Drag on Momentum.",
-        expectedWidgets: ["Formula Card", "Cash Flow Timeline", "Slide Viewer", "Concept Quiz"],
+        expectedWidgets: ["Concept Map", "Cash Flow Timeline", "Slide Viewer", "Concept Quiz"],
         steps: [
-          { id: "inv-02-momentum-technical-analysis--s1", order: 1, title: "Investor Psychology & Crowd Behavior", widget: "FormulaBreakdownCard" },
+          { id: "inv-02-momentum-technical-analysis--s1", order: 1, title: "Investor Psychology & Crowd Behavior", widget: "ConceptBreakdownMap" },
           { id: "inv-02-momentum-technical-analysis--s2", order: 2, title: "Short-Term Reversals vs. Intermediate Momentum", widget: "CashFlowTimelineChart" },
           { id: "inv-02-momentum-technical-analysis--s3", order: 3, title: "Price Patterns & Volume Evidence", widget: "SlideDeckViewer" },
           { id: "inv-02-momentum-technical-analysis--s4", order: 4, title: "Trading Cost Drag on Momentum", widget: "ConceptQuizCard" },
@@ -956,18 +956,18 @@ export const COURSE_MODULES: readonly CourseModule[] = [
         id: "inv-03-value-investing-contrarian-activist",
         order: 3,
         title: "Value Investing: Screeners, Contrarians & Activists",
-        kind: "case",
+        kind: "calculator",
         level: "Core",
         duration: "30 min",
         summary:
           "Value investors hunt for bargains in different ways. Screen for low PE, low price to book and high dividends, guard against value traps with a margin of safety, weigh the evidence on buying the biggest losers, and see how activist investors try to create value by changing how companies are run.",
         prompt:
           "Teach me Value Investing: Screeners, Contrarians & Activists from Investment Philosophies: Passive Low-Multiple Screening, Margin of Safety & Value Traps, Contrarian Bets on Distressed Winners and Activist Value Creation.",
-        expectedWidgets: ["Financial Table", "Formula Card", "Lecture Video"],
+        expectedWidgets: ["Financial Table", "Concept Map", "Distribution Chart", "Lecture Video"],
         steps: [
           { id: "inv-03-value-investing-contrarian-activist--s1", order: 1, title: "Passive Low-Multiple Screening", widget: "FinancialComparisonTable" },
-          { id: "inv-03-value-investing-contrarian-activist--s2", order: 2, title: "Margin of Safety & Value Traps", widget: "FormulaBreakdownCard" },
-          { id: "inv-03-value-investing-contrarian-activist--s3", order: 3, title: "Contrarian Bets on Distressed Winners", widget: "FinancialComparisonTable" },
+          { id: "inv-03-value-investing-contrarian-activist--s2", order: 2, title: "Margin of Safety & Value Traps", widget: "ConceptBreakdownMap" },
+          { id: "inv-03-value-investing-contrarian-activist--s3", order: 3, title: "Contrarian Bets on Distressed Winners", widget: "DistributionChart" },
           { id: "inv-03-value-investing-contrarian-activist--s4", order: 4, title: "Activist Value Creation", widget: "LectureVideoCard" },
         ],
         examStepId: "inv-03-value-investing-contrarian-activist--exam",
@@ -984,9 +984,9 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Growth investors bet that markets misprice growth. Weigh the payoff to small-cap stocks, the first-day jump and long-run returns of initial public offerings, the discipline of buying growth at a reasonable price, and the trap of paying too much for growth.",
         prompt:
           "Teach me Growth Investing, Small Caps, IPOs & GARP from Investment Philosophies: Small-Cap & Young-Growth Payoffs, IPO Pop vs. Long-Run Returns, GARP & PEG Ratio Discipline and Growth Trap Sensitivity.",
-        expectedWidgets: ["Cash Flow Timeline", "Financial Table", "Formula Card", "Sensitivity Matrix"],
+        expectedWidgets: ["Growth Visualizer", "Financial Table", "Formula Card", "Sensitivity Matrix"],
         steps: [
-          { id: "inv-04-growth-investing-ipos-garp--s1", order: 1, title: "Small-Cap & Young-Growth Payoffs", widget: "CashFlowTimelineChart" },
+          { id: "inv-04-growth-investing-ipos-garp--s1", order: 1, title: "Small-Cap & Young-Growth Payoffs", widget: "CompoundGrowthVisualizer" },
           { id: "inv-04-growth-investing-ipos-garp--s2", order: 2, title: "IPO Pop vs. Long-Run Returns", widget: "FinancialComparisonTable" },
           { id: "inv-04-growth-investing-ipos-garp--s3", order: 3, title: "GARP & PEG Ratio Discipline", widget: "FormulaBreakdownCard" },
           { id: "inv-04-growth-investing-ipos-garp--s4", order: 4, title: "Growth Trap Sensitivity", widget: "SensitivityMatrix" },
@@ -1025,10 +1025,10 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "The last lesson asks whether to trade at all. See why market timing rarely beats staying invested, why low-cost index funds beat most active investors after costs, and how to choose a philosophy that fits your time horizon, temperament and beliefs about how markets fail.",
         prompt:
           "Teach me Market Timing, Passive Indexing & Picking Your Style from Investment Philosophies: Why Market Timing Rarely Beats Buy-and-Hold, Low-Cost Indexing Power, Matching Philosophy to Your Personality and Building Your Personal Playbook.",
-        expectedWidgets: ["Cash Flow Timeline", "Financial Table", "Concept Quiz"],
+        expectedWidgets: ["Growth Visualizer", "Distribution Chart", "Financial Table", "Concept Quiz"],
         steps: [
-          { id: "inv-06-market-timing-indexing-alternatives--s1", order: 1, title: "Why Market Timing Rarely Beats Buy-and-Hold", widget: "CashFlowTimelineChart" },
-          { id: "inv-06-market-timing-indexing-alternatives--s2", order: 2, title: "Low-Cost Indexing Power", widget: "FinancialComparisonTable" },
+          { id: "inv-06-market-timing-indexing-alternatives--s1", order: 1, title: "Why Market Timing Rarely Beats Buy-and-Hold", widget: "CompoundGrowthVisualizer" },
+          { id: "inv-06-market-timing-indexing-alternatives--s2", order: 2, title: "Low-Cost Indexing Power", widget: "DistributionChart" },
           { id: "inv-06-market-timing-indexing-alternatives--s3", order: 3, title: "Matching Philosophy to Your Personality", widget: "FinancialComparisonTable" },
           { id: "inv-06-market-timing-indexing-alternatives--s4", order: 4, title: "Building Your Personal Playbook", widget: "ConceptQuizCard" },
         ],
@@ -1052,7 +1052,7 @@ export const COURSE_MODULES: readonly CourseModule[] = [
       "Place any company in its life-cycle stage and judge whether its investing, financing, cash return, valuation and story fit that stage, drawing on all six earlier classes.",
     level: "Advanced",
     estimatedHours: "2 hrs",
-    defaultWidgets: ["Life Cycle Map", "Cash Flow Timeline", "Financial Table"],
+    defaultWidgets: ["Life Cycle Map", "Cash Flow Timeline", "Concept Map"],
     units: [
       {
         id: "clc-01-six-stage-life-cycle-framework",
@@ -1085,11 +1085,11 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Start-ups and young companies have little history, lose money and burn cash, so their value rests on a story about what they could become. See how that story becomes valuation inputs, why so many young businesses fail and how venture capitalists price them, and what fast revenue growth costs in reinvestment.",
         prompt:
           "Teach me Start-Ups & Young Growth Companies from The Corporate Life Cycle: Story Over Spreadsheets, Survival Risk & Venture Financing, High Growth With Negative Cash Flow and Reading Early-Stage Slides.",
-        expectedWidgets: ["Formula Card", "Financial Table", "Cash Flow Timeline", "Slide Viewer"],
+        expectedWidgets: ["Concept Map", "Distribution Chart", "Growth Visualizer", "Slide Viewer"],
         steps: [
-          { id: "clc-02-startups-young-growth-firms--s1", order: 1, title: "Story Over Spreadsheets", widget: "FormulaBreakdownCard" },
-          { id: "clc-02-startups-young-growth-firms--s2", order: 2, title: "Survival Risk & Venture Financing", widget: "FinancialComparisonTable" },
-          { id: "clc-02-startups-young-growth-firms--s3", order: 3, title: "High Growth With Negative Cash Flow", widget: "CashFlowTimelineChart" },
+          { id: "clc-02-startups-young-growth-firms--s1", order: 1, title: "Story Over Spreadsheets", widget: "ConceptBreakdownMap" },
+          { id: "clc-02-startups-young-growth-firms--s2", order: 2, title: "Survival Risk & Venture Financing", widget: "DistributionChart" },
+          { id: "clc-02-startups-young-growth-firms--s3", order: 3, title: "High Growth With Negative Cash Flow", widget: "CompoundGrowthVisualizer" },
           { id: "clc-02-startups-young-growth-firms--s4", order: 4, title: "Reading Early-Stage Slides", widget: "SlideDeckViewer" },
         ],
         examStepId: "clc-02-startups-young-growth-firms--exam",
@@ -1147,11 +1147,11 @@ export const COURSE_MODULES: readonly CourseModule[] = [
           "Decline is a stage to manage, not a failure to deny: learn to spot its signs, see how shrinking through divestitures can still create value, and allow for the real chance of failure. Then pull all seven classes together and check whether a company is acting its age.",
         prompt:
           "Teach me Decline, Aging Gracefully & Complete Finance Capstone from The Corporate Life Cycle: Recognizing Structural Decline, Shrinking Gracefully & Divesting, Integrating All 7 Classes Into One Decision and Capstone Synthesis Check.",
-        expectedWidgets: ["Life Cycle Map", "Cash Flow Timeline", "Formula Card", "Concept Quiz"],
+        expectedWidgets: ["Life Cycle Map", "Cash Flow Timeline", "Concept Map", "Concept Quiz"],
         steps: [
           { id: "clc-05-decline-aging-gracefully-capstone--s1", order: 1, title: "Recognizing Structural Decline", widget: "CorporateLifeCycleMap" },
           { id: "clc-05-decline-aging-gracefully-capstone--s2", order: 2, title: "Shrinking Gracefully & Divesting", widget: "CashFlowTimelineChart" },
-          { id: "clc-05-decline-aging-gracefully-capstone--s3", order: 3, title: "Integrating All 7 Classes Into One Decision", widget: "FormulaBreakdownCard" },
+          { id: "clc-05-decline-aging-gracefully-capstone--s3", order: 3, title: "Integrating All 7 Classes Into One Decision", widget: "ConceptBreakdownMap" },
           { id: "clc-05-decline-aging-gracefully-capstone--s4", order: 4, title: "Capstone Synthesis Check", widget: "ConceptQuizCard" },
         ],
         examStepId: "clc-05-decline-aging-gracefully-capstone--exam",
