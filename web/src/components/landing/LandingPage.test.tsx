@@ -236,7 +236,9 @@ describe("LandingPage", () => {
     // Neural reranking
     fireEvent.click(rerankBtn);
     expectSingleOpen(rerankBtn);
-    expect(primitives.getByText(/Cross-encoder pass · threshold/i)).toBeInTheDocument();
+    expect(
+      primitives.getByText(/Cross-encoder top-N pass · illustrative cutoff/i),
+    ).toBeInTheDocument();
 
     // Strict grounding + off-syllabus honest refusal
     fireEvent.click(groundingBtn);
@@ -317,7 +319,9 @@ describe("LandingPage", () => {
       "false",
     );
     expect(primitives.getByText("04b · Studio UI")).toBeInTheDocument();
-    expect(primitives.getByText("groundedFacts + damodaran_catalog")).toBeInTheDocument();
+    expect(
+      primitives.getByText("tutorAnswer + trace.used_indices + damodaran_catalog"),
+    ).toBeInTheDocument();
     expect(primitives.getByText("A2UISurfaceUpdate (widgets-surface)")).toBeInTheDocument();
 
     // Click an SVG pipeline node directly
@@ -533,8 +537,11 @@ describe("LandingPage", () => {
     fireEvent.doubleClick(splitHandle);
     expect(splitHandle).toHaveAttribute("aria-valuenow", "48");
 
-    // Hero quiz Try again restores focus to the first quiz option
+    // Hero quiz keeps live status region mounted pre-selection and Try again restores focus to option 0
     fireEvent.click(heroPreview.getByRole("tab", { name: /Post-Class Quiz/i }));
+    const quizStatus = heroPreview.getByRole("status");
+    expect(quizStatus).toHaveAttribute("aria-live", "polite");
+    expect(quizStatus).toHaveTextContent(/Click an option above/i);
     const firstOptionBtn = heroPreview.getByRole("button", {
       name: /Book value of equity and book value of debt/i,
     });
@@ -542,10 +549,12 @@ describe("LandingPage", () => {
       name: /Market value of equity/i,
     });
     fireEvent.click(secondOptionBtn);
+    expect(quizStatus).toHaveTextContent(/Correct\./i);
     const tryAgainBtn = heroPreview.getByRole("button", { name: "Try again" });
     tryAgainBtn.focus();
     fireEvent.click(tryAgainBtn);
     expect(firstOptionBtn).toHaveFocus();
+    expect(quizStatus).toHaveTextContent(/Click an option above/i);
   });
 
   it("opens SiteHeader modal sheet with inert background, restores focus on Dismiss/Escape, and closes on md matchMedia change", () => {
@@ -597,6 +606,15 @@ describe("LandingPage", () => {
         "/learn",
       );
 
+      // Focus starts on first focusable and wraps cleanly at both Tab / Shift+Tab boundaries
+      const dismissBtn = within(dialog).getByRole("button", { name: "Dismiss menu" });
+      const lastSheetLink = within(dialog).getByRole("link", { name: "Start learning" });
+      expect(dismissBtn).toHaveFocus();
+      fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+      expect(lastSheetLink).toHaveFocus();
+      fireEvent.keyDown(window, { key: "Tab" });
+      expect(dismissBtn).toHaveFocus();
+
       // Close via Escape removes inert and restores focus to opener
       fireEvent.keyDown(window, { key: "Escape" });
 
@@ -620,7 +638,7 @@ describe("LandingPage", () => {
       expect(header).not.toHaveAttribute("inert");
       expect(closedMenuBtn).toHaveFocus();
 
-      // Re-open and dismiss via Tailwind md matchMedia change event
+      // Re-open and dismiss via Tailwind md matchMedia change event -> hands focus to desktop nav
       fireEvent.click(closedMenuBtn);
       expect(screen.getByRole("dialog", { name: "Mobile navigation" })).toBeInTheDocument();
       expect(mediaChangeListener).not.toBeNull();
@@ -630,6 +648,9 @@ describe("LandingPage", () => {
       expect(screen.queryByRole("dialog", { name: "Mobile navigation" })).not.toBeInTheDocument();
       expect(header).not.toHaveAttribute("inert");
       expect(main).not.toHaveAttribute("inert");
+      const desktopNav = screen.getByRole("navigation", { name: "Primary" });
+      const firstDesktopLink = within(desktopNav).getAllByRole("link")[0];
+      expect(firstDesktopLink).toHaveFocus();
     } finally {
       window.matchMedia = originalMatchMedia;
     }

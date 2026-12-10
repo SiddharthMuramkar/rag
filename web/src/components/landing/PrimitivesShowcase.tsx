@@ -63,8 +63,8 @@ const PRIMITIVES: readonly PrimitiveSpec[] = [
     chipBg: "rgba(176, 128, 246, 0.11)",
     chipBorder: "rgba(176, 128, 246, 0.30)",
     description:
-      "Scores each query and slide excerpt jointly with a cross-encoder, promoting the sharpest lecture passage and filtering weak near-misses below threshold.",
-    telemetry: "Top-3 kept · τ ≥ 0.80 · 64ms",
+      "Scores each query and slide excerpt jointly with a cross-encoder, promoting the sharpest top-N lecture passages while filtering weak near-misses.",
+    telemetry: "Top-N selection · illustrative τ ≥ 0.80 · 64ms",
     linkedNode: "rerank",
   },
   {
@@ -102,7 +102,7 @@ const PRIMITIVES: readonly PrimitiveSpec[] = [
     chipBg: "rgba(224, 112, 180, 0.11)",
     chipBorder: "rgba(224, 112, 180, 0.30)",
     description:
-      "Inspect the full six-node execution graph from student prompt through dual retrieval, cross-encoder reranking, citation synthesis, and parallel A2UI composition.",
+      "Inspect the full six-node execution graph from student prompt through dual retrieval, cross-encoder reranking, citation synthesis, and A2UI widget composition.",
     telemetry: "6 nodes · ~1.4s p50 end-to-end",
     linkedNode: "query",
   },
@@ -192,9 +192,9 @@ const HYBRID_QUERIES: readonly HybridQueryPreset[] = [
           "A company's exposure (λ) to country risk depends on where it generates revenues and operates — not merely where its headquarters is incorporated.",
       },
       {
-        id: "val302-s03-p09",
+        id: "val301-s03-p09",
         rank: 3,
-        courseCode: "VAL-302",
+        courseCode: "VAL-301",
         slideLabel: "Session 03 · Slide 09",
         denseScore: "0.86",
         bm25Score: "10.7",
@@ -298,7 +298,7 @@ const RERANK_CANDIDATES: readonly RerankCandidate[] = [
     afterRank: 4,
     score: 0.62,
     kept: false,
-    reason: "Below τ = 0.80 gate · filtered before synthesis",
+    reason: "Below illustrative τ = 0.80 demo cutoff · outside top-N",
   },
 ];
 
@@ -475,7 +475,7 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
   {
     id: "rerank",
     label: "Neural Rerank",
-    shortMeta: "top-3 · 64ms",
+    shortMeta: "top-N · 64ms",
     x: 328,
     y: 96,
     w: 132,
@@ -483,11 +483,11 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     accent: "#b080f6",
     stageTag: "03 · Precision Gate",
     latency: "~64ms p50",
-    role: "Runs a cross-encoder over the merged RRF pool, promoting exact lecture answers and dropping noisy chunks below τ = 0.80.",
+    role: "Runs a cross-encoder over the merged RRF pool to select the sharpest top-N lecture passages (shown with an illustrative τ = 0.80 demo cutoff).",
     inputContract: "mergedCandidates: ScoredChunk[]",
-    outputContract: "verifiedContext: Chunk[≤4] (τ ≥ 0.80)",
+    outputContract: "verifiedContext: Chunk[≤4] (top-N)",
     samplePayload:
-      '{ "kept": ["val301-s04-p18 (0.98)", "cf201-s05-p24 (0.95)"], "dropped": 9, "gate": 0.80 }',
+      '{ "kept": ["val301-s04-p18 (0.98)", "cf201-s05-p24 (0.95)"], "dropped": 9, "demoCutoff": 0.80 }',
   },
   {
     id: "tutor",
@@ -518,7 +518,7 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     stageTag: "04b · Studio UI",
     latency: "~110ms p50",
     role: "Emits Zod-validated A2UI v1.0 JSON payloads over SSE to mount interactive calculators, matrices, quizzes, and slide decks.",
-    inputContract: "groundedFacts + damodaran_catalog",
+    inputContract: "tutorAnswer + trace.used_indices + damodaran_catalog",
     outputContract: "A2UISurfaceUpdate (widgets-surface)",
     samplePayload:
       '{ "surface": "widgets-surface", "type": "ValuationCalculator", "model": "wacc", "debtWeight": 0.25 }',
@@ -570,10 +570,10 @@ const CHAIN_EDGES: readonly ChainEdgeSpec[] = [
     color: "#3dd68c",
   },
   {
-    id: "rerank-a2ui",
-    from: "rerank",
+    id: "tutor-a2ui",
+    from: "tutor",
     to: "a2ui",
-    d: "M 460 122 C 478 122, 474 190, 492 190",
+    d: "M 562 80 C 562 114, 562 130, 562 164",
     color: "#ff8b5d",
   },
 ];
@@ -1026,7 +1026,7 @@ export function PrimitivesShowcase() {
                         fontSize="9.2"
                         fontFamily="var(--font-data), ui-monospace, monospace"
                       >
-                        RRF k=60 · Cross-Encoder τ ≥ 0.80 · A2UI v1.0 · Click any node to inspect telemetry
+                        RRF k=60 · Cross-Encoder Top-N (demo τ = 0.80) · A2UI v1.0 · Click any node to inspect telemetry
                       </text>
                     </svg>
                   </div>
@@ -1149,7 +1149,7 @@ export function PrimitivesShowcase() {
                       })}
                     </div>
                     <span className="font-mono text-[11.5px] text-[#a4adb8]">
-                      RRF k=60 · {activeHybridQuery.latency}
+                      Illustrative samples · RRF k=60 · {activeHybridQuery.latency}
                     </span>
                   </div>
 
@@ -1214,7 +1214,7 @@ export function PrimitivesShowcase() {
                         className="h-3.5 w-3.5 text-[#b080f6]"
                         aria-hidden="true"
                       />
-                      <span>Cross-encoder pass · threshold τ = 0.80</span>
+                      <span>Cross-encoder top-N pass · illustrative cutoff τ = 0.80</span>
                     </div>
 
                     <button
@@ -1275,7 +1275,7 @@ export function PrimitivesShowcase() {
                             {item.title}
                           </p>
 
-                          {/* Horizontal #b080f6 relevance bar with 0.80 threshold tick */}
+                          {/* Horizontal #b080f6 relevance bar with illustrative 0.80 demo cutoff tick */}
                           <div className="relative mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
                             <div
                               className="h-full rounded-full bg-[#b080f6] transition-[width] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
@@ -1543,14 +1543,15 @@ export function PrimitivesShowcase() {
 
                         <p className="mt-2 text-[13px] leading-[1.55] text-[#c8d1dc]">
                           The top candidate scored 0.14 on cross-encoder
-                          grounding — well below the 0.80 threshold — so
-                          Diversified declined to speculate and kept your study
-                          thread anchored to intrinsic valuation principles.
+                          grounding — well below the illustrative 0.80 demo
+                          cutoff — so Diversified declined to speculate and kept
+                          your study thread anchored to intrinsic valuation
+                          principles.
                         </p>
 
                         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/[0.08] pt-3 font-mono text-[11px] text-[#a4adb8]">
                           <span>Peak score: 0.14</span>
-                          <span>Gate: τ ≥ 0.80</span>
+                          <span>Demo cutoff: τ ≥ 0.80</span>
                           <span>Chunks cited: 0</span>
                         </div>
                       </div>

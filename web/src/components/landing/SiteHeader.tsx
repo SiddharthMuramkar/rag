@@ -85,23 +85,24 @@ export function SiteHeader() {
   );
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const desktopNavFirstLinkRef = useRef<HTMLAnchorElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const restoreFocusOnCloseRef = useRef(false);
+  const closeReasonRef = useRef<"none" | "dismiss" | "desktop">("none");
 
   const closeMenu = useCallback(() => {
-    restoreFocusOnCloseRef.current = false;
+    closeReasonRef.current = "none";
     setMenuOpen(false);
   }, []);
 
   const dismissMenuAndRestoreFocus = useCallback(() => {
-    restoreFocusOnCloseRef.current = true;
+    closeReasonRef.current = "dismiss";
     setMenuOpen(false);
   }, []);
 
   const toggleMenu = useCallback(() => {
     setMenuOpen((open) => {
       if (open) {
-        restoreFocusOnCloseRef.current = false;
+        closeReasonRef.current = "none";
         return false;
       }
       if (
@@ -142,6 +143,7 @@ export function SiteHeader() {
 
     const dialog = dialogRef.current;
     const menuButton = menuButtonRef.current;
+    const desktopFirstLink = desktopNavFirstLinkRef.current;
     const inertRecords: Array<{
       el: HTMLElement;
       hadInert: boolean;
@@ -179,7 +181,7 @@ export function SiteHeader() {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        restoreFocusOnCloseRef.current = true;
+        closeReasonRef.current = "dismiss";
         setMenuOpen(false);
         return;
       }
@@ -209,7 +211,7 @@ export function SiteHeader() {
     let mediaQueryList: MediaQueryList | null = null;
     function handleMediaChange(event: MediaQueryListEvent) {
       if (event.matches) {
-        restoreFocusOnCloseRef.current = false;
+        closeReasonRef.current = "desktop";
         setMenuOpen(false);
       }
     }
@@ -235,10 +237,15 @@ export function SiteHeader() {
         }
       }
 
-      if (restoreFocusOnCloseRef.current) {
-        restoreFocusOnCloseRef.current = false;
+      const closeReason = closeReasonRef.current;
+      closeReasonRef.current = "none";
+      if (closeReason === "dismiss") {
         if (menuButton?.isConnected) {
           menuButton.focus();
+        }
+      } else if (closeReason === "desktop") {
+        if (desktopFirstLink?.isConnected) {
+          desktopFirstLink.focus();
         }
       }
     };
@@ -265,9 +272,10 @@ export function SiteHeader() {
               aria-label="Primary"
               className="hidden items-center gap-5 md:flex lg:gap-8"
             >
-              {NAV_LINKS.map((item) => (
+              {NAV_LINKS.map((item, index) => (
                 <Link
                   key={item.href}
+                  ref={index === 0 ? desktopNavFirstLinkRef : undefined}
                   href={item.href}
                   className="whitespace-nowrap rounded-full px-1 py-1 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]"
                 >

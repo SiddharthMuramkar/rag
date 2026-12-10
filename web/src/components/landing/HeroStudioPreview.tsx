@@ -1003,34 +1003,40 @@ export function HeroStudioPreview() {
                     })}
                   </div>
 
-                  {selectedOption ? (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className={cn(
-                        "rounded-[9px] border border-l-2 px-3.5 py-3 text-[13px] leading-relaxed text-[#d6dee7]",
-                        selectedOption === "b"
-                          ? "border-white/[0.08] border-l-[#3dd68c] bg-[#3dd68c]/10"
-                          : "border-white/[0.08] border-l-[#ff6369] bg-[#ff6369]/10",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "font-semibold",
-                          selectedOption === "b" ? "text-[#3dd68c]" : "text-[#ff858a]",
-                        )}
-                      >
-                        {selectedOption === "b" ? "Correct. " : "Not quite. "}
-                      </span>
-                      Cost of capital represents the current cost of raising funds today, so debt
-                      and equity weights must reflect current market values rather than historical
-                      book accounting numbers.
-                    </div>
-                  ) : (
-                    <p className="font-mono text-[11.5px] text-[#a6b0bc]">
-                      Click an option above to see instant grading and course explanation.
-                    </p>
-                  )}
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={cn(
+                      selectedOption
+                        ? "rounded-[9px] border border-l-2 px-3.5 py-3 text-[13px] leading-relaxed text-[#d6dee7]"
+                        : undefined,
+                      selectedOption === "b" &&
+                        "border-white/[0.08] border-l-[#3dd68c] bg-[#3dd68c]/10",
+                      selectedOption &&
+                        selectedOption !== "b" &&
+                        "border-white/[0.08] border-l-[#ff6369] bg-[#ff6369]/10",
+                    )}
+                  >
+                    {selectedOption ? (
+                      <>
+                        <span
+                          className={cn(
+                            "font-semibold",
+                            selectedOption === "b" ? "text-[#3dd68c]" : "text-[#ff858a]",
+                          )}
+                        >
+                          {selectedOption === "b" ? "Correct. " : "Not quite. "}
+                        </span>
+                        Cost of capital represents the current cost of raising funds today, so debt
+                        and equity weights must reflect current market values rather than historical
+                        book accounting numbers.
+                      </>
+                    ) : (
+                      <p className="font-mono text-[11.5px] text-[#a6b0bc]">
+                        Click an option above to see instant grading and course explanation.
+                      </p>
+                    )}
+                  </div>
                 </div>
               ) : null}
 

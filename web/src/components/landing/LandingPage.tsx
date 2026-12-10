@@ -48,7 +48,7 @@ const CAPABILITY_PILLS = [
 const TOOLKIT_ITEMS = [
   {
     title: "Valuation Calculators",
-    body: `${CALCULATOR_PRESET_NAMES.length} live engines (WACC, CAPM Beta, DCF Terminal Value, NPV/IRR, Debt Trade-Off, Custom) with scenario follow-ups.`,
+    body: `${CALCULATOR_PRESET_NAMES.length} live engines (WACC, CAPM Beta, DCF Terminal Value, NPV/IRR, Debt Trade-Off, TVM PV/FV, Bond Valuation, FCFF Reinvestment, Custom) with scenario follow-ups.`,
     icon: Calculator,
     accent: "#8ab0ff",
   },

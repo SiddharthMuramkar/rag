@@ -4,8 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // FastAPI backend in offline mode (deterministic models, the committed corpus, no provider keys). Nothing here
 // reaches LithosAI, Pinecone or Logfire. Build first (`pnpm --dir web build`), then `pnpm --dir web test:e2e`.
 
-const BACKEND_PORT = 8000;
-const WEB_PORT = 3000;
+const BACKEND_PORT = Number(process.env.PLAYWRIGHT_BACKEND_PORT ?? 8000);
+const WEB_PORT = Number(process.env.PLAYWRIGHT_WEB_PORT ?? 3000);
 const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
 const WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
 

@@ -753,7 +753,7 @@ export function ArchitecturePairRow() {
             <p>
               Professor Damodaran&apos;s raw syllabus archive feeds a hybrid citation index,
               driving live <VisionPill href="/learn/valuation-online">A2UI v1.0</VisionPill> models
-              beside every tutor turn — zero guesswork, zero static PDF walls.
+              whenever a tutor answer calls for one — grounded citations, no static PDF walls.
             </p>
             <p className="rex-lead-coda text-[14.5px]">
               <a
