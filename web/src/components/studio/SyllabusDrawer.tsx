@@ -1,8 +1,11 @@
 "use client";
 
-import { Check, Play, X } from "lucide-react";
+import { Award, Check, Play, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/components/workspace/cn";
+import type { LessonProgress } from "@/lib/a2ui/schemas";
+import type { ImportResult } from "@/lib/curriculum/useCourseProgress";
+import { ProgressExportControls } from "./ProgressExportControls";
 import {
   getTracksWithCourses,
   type CourseModule,
@@ -28,7 +31,18 @@ type Props = {
   onSelectUnit: (courseSlug: string, unit: LessonUnit) => void;
   onSelectCourse: (slug: string) => void;
   onClose: () => void;
+  /** The saved course state of a lesson, for its mastery badge and resume label. */
+  lessonState?: (lessonId: string) => LessonProgress | null;
+  exportProgressJson?: () => string;
+  importProgressJson?: (raw: string) => ImportResult;
 };
+
+/** What a lesson card's call to action says, from its saved state. */
+export function lessonActionLabel(state: LessonProgress | null): string {
+  if (!state || state.status === "not_started") return "Start lesson";
+  if (state.mastered) return "Review lesson";
+  return "Resume lesson";
+}
 
 /**
  * Collapsible left-edge Course Syllabus drawer.
@@ -46,6 +60,9 @@ export function SyllabusDrawer({
   onSelectUnit,
   onSelectCourse,
   onClose,
+  lessonState,
+  exportProgressJson,
+  importProgressJson,
 }: Props) {
   const activeSlug = activeCourse?.slug ?? null;
   const [viewChoice, setViewChoice] = useState<{
@@ -109,7 +126,7 @@ export function SyllabusDrawer({
               Overall Progress
             </span>
             <span className="tabular-nums text-[var(--ink)]">
-              {overallProgress.completed} / {overallProgress.total} units ({overallProgress.percent}
+              {overallProgress.completed} / {overallProgress.total} lessons ({overallProgress.percent}
               %)
             </span>
           </div>
@@ -119,6 +136,14 @@ export function SyllabusDrawer({
               style={{ width: `${overallProgress.percent}%` }}
             />
           </div>
+
+          {exportProgressJson && importProgressJson ? (
+            <ProgressExportControls
+              className="mt-2.5"
+              exportProgressJson={exportProgressJson}
+              importProgressJson={importProgressJson}
+            />
+          ) : null}
 
           {activeCourse ? (
             <div className="mt-3 grid grid-cols-2 gap-1 rounded-[7px] bg-[var(--track)] p-0.5">
@@ -174,6 +199,7 @@ export function SyllabusDrawer({
                 {activeCourse.units.map((unit) => {
                   const done = isCompleted(unit.id);
                   const active = activeUnitId === unit.id;
+                  const saved = lessonState?.(unit.id) ?? null;
                   return (
                     <li
                       key={unit.id}
@@ -221,9 +247,24 @@ export function SyllabusDrawer({
                           <span className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">
                             {unit.summary}
                           </span>
-                          <span className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--blue)]">
-                            <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
-                            <span>Start lesson</span>
+                          <span className="mt-2 flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--blue)]">
+                              <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                              <span>{lessonActionLabel(saved)}</span>
+                            </span>
+                            {saved?.mastered ? (
+                              <span
+                                data-mastered="true"
+                                className="inline-flex items-center gap-1 rounded-full border border-fin-cash-border bg-fin-cash-bg px-1.5 py-px font-mono text-[10.5px] font-semibold text-fin-cash-ink"
+                              >
+                                <Award className="h-3 w-3" aria-hidden="true" />
+                                Mastered {Math.round(saved.best_score * 100)}%
+                              </span>
+                            ) : saved && saved.attempts > 0 ? (
+                              <span className="rounded-full border border-fin-debt-border bg-fin-debt-bg px-1.5 py-px font-mono text-[10.5px] font-semibold text-fin-debt-ink">
+                                Best {Math.round(saved.best_score * 100)}%
+                              </span>
+                            ) : null}
                           </span>
                         </button>
                       </div>

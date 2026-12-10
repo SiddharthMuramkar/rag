@@ -68,8 +68,15 @@ describe("LandingPage", () => {
     expect(screen.getByRole("heading", { name: "Valuation (Online)" })).toBeInTheDocument();
 
     const links = screen
-      .getAllByRole("link", { name: /Launch lesson|Continue course/i })
+      .getAllByRole("link", { name: /Start course|Continue course/i })
       .map((el) => el.getAttribute("href"));
-    expect(links).toContain("/learn/valuation-online");
+    expect(links).toContain("/learn/valuation-online?lesson=val-online-01-dcf-wacc");
+
+    // Every lesson links straight into Lesson Flow.
+    const lessons = within(screen.getByRole("list", { name: "Valuation (Online) lessons" }));
+    expect(lessons.getAllByRole("link")).toHaveLength(4);
+    expect(lessons.getByRole("link", { name: /Cash Flows/i }).getAttribute("href")).toBe(
+      "/learn/valuation-online?lesson=val-online-02-cash-flows",
+    );
   });
 });
