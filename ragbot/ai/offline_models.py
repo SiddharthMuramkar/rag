@@ -94,6 +94,8 @@ POSTCLASS_QUOTA = 2  # at most this many post-class questions per assessment
 MAX_CITED_EXCERPTS = 2
 NUMERIC_TOLERANCE_PCT = 1.0
 REFUSAL_HINT = "Ask about a concept from the course, or choose a course module to narrow the search."
+# A lesson turn's hint before the learner has used the widget, when the step's experiment is not offered.
+EXPLORE_HINT = "Explore the widget, or ask a question about this step."
 
 # ---------------------------------------------------------------------------------------------------
 # Text: terms, sentences, number formatting
@@ -1617,13 +1619,13 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
         lines += [f"**Why it matters:** {PRESETS[preset].intuition}", ""]
     if prompt.interaction is not None:
         lines += [*interaction_lines(prompt.interaction, preset if isinstance(preset, str) else None), ""]
-    else:
+    elif experiment:  # empty when the step's widget cannot run it (the course service hides it)
         lines += [f"**Try this experiment:** {experiment}", ""]
     lines += [f"**Key takeaway:** {takeaway}"]
 
     ready = prompt.interaction is not None or action == "advance_step"
     if not ready:
-        hint = f"Try the experiment: {experiment}"
+        hint = f"Try the experiment: {experiment}" if experiment else EXPLORE_HINT
     elif order < count:
         hint = f"When you're ready, continue to step {order + 1} of {count}."
     else:
@@ -1879,12 +1881,17 @@ def catalog_presets() -> frozenset[str]:
 
 @dataclass(frozen=True)
 class WidgetRequest:
+    """What a widget is built from. ``key_takeaway`` is the lesson step's key idea when the caller has one (the
+    course service's builder): a quiz whose excerpts hold no whole sentence to blank asks about it instead. The
+    widget prompt carries none, so ``parse_widget_prompt`` leaves it None."""
+
     question: str
     answer: str
     excerpts: tuple[RetrievedChunk, ...]
     target_widget: str | None
     target_preset: str | None
     guided_experiment: str | None
+    key_takeaway: str | None = None
 
     @property
     def topic_text(self) -> str:
@@ -1989,6 +1996,37 @@ def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
         if preset not in catalog_presets():
             widget = PRESET_FALLBACKS.get(preset, "FormulaBreakdownCard")
             stand_in = True
+    return widget, preset, stand_in
+
+
+# The excerpts an evidence widget shows: a slide image, a lecture transcript, or any excerpt (None). An evidence
+# widget none of the excerpts can feed cannot be built, so the excerpt panel stands in for it (``plan_widget``).
+EVIDENCE_KINDS: dict[str, SourceKind | None] = {
+    "SlideDeckViewer": "image",
+    "LectureVideoCard": "transcript",
+    "SourceCitationCard": None,
+    "ExcerptComparisonPanel": None,
+    "ConceptQuizCard": None,
+}
+
+
+def shows_evidence(widget: str, chunk: RetrievedChunk) -> bool:
+    """Whether ``widget`` can show ``chunk``: an image chunk with its PNG for a slide viewer, a transcript for a
+    lecture card, any chunk for the other widgets."""
+    kind = EVIDENCE_KINDS.get(widget)
+    if kind == "image":
+        return chunk.source_kind == "image" and bool(chunk.image_path)
+    return kind is None or chunk.source_kind == kind
+
+
+def plan_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
+    """The widget ``build_widget_surface`` shows for the request, its preset, and whether it stands in for the
+    target: ``resolve_widget``'s choice, unless that is an evidence widget (EVIDENCE_KINDS) none of the excerpts
+    can feed. Then the excerpt panel stands in for it, or the formula card when there is no excerpt at all. A
+    stand-in never shows the step's guided experiment: the experiment is written for the target."""
+    widget, preset, stand_in = resolve_widget(request)
+    if widget in EVIDENCE_KINDS and not any(shows_evidence(widget, chunk) for chunk in request.excerpts):
+        return ("ExcerptComparisonPanel" if request.excerpts else "FormulaBreakdownCard"), preset, True
     return widget, preset, stand_in
 
 
@@ -2298,15 +2336,18 @@ def _plain(word: str) -> bool:
     return len(word) <= MAX_CLOZE_LETTERS and _PLAIN_WORD.fullmatch(word) is not None
 
 
-def cloze(sentence: str, avoid: set[str]) -> tuple[str, str] | None:
+def cloze(sentence: str, avoid: set[str], within: set[str] | None = None) -> tuple[str, str] | None:
     """The sentence with one key word blanked, and that word: the longest content word (the earliest on a tie),
     preferring one the learner's question does not already give away. The word must be the sentence's only
-    word with its term, so no other form of it ("liability", "Liabilities") shows the answer."""
+    word with its term, so no other form of it ("liability", "Liabilities") shows the answer. With ``within``,
+    only a word whose term is one of those can be the blank (the terms of the excerpt the question cites)."""
     tokens = Counter(term for word in _WORD.findall(sentence.lower()) for term in terms(word))
     words = [
         word
         for word in _CLOZE_WORD.findall(sentence)
-        if word.lower() not in STOPWORDS and all(tokens[term] == 1 for term in terms(word))
+        if word.lower() not in STOPWORDS
+        and all(tokens[term] == 1 for term in terms(word))
+        and (within is None or terms(word) <= within)
     ]
     plain = [word for word in words if _plain(word)]
     fresh = [word for word in plain if not terms(word) & avoid]
@@ -2359,9 +2400,34 @@ def _sentence_cloze(ranked: Sequence[Ranked], avoid: set[str]) -> tuple[Ranked, 
     return None
 
 
+def _takeaway_cloze(request: WidgetRequest, avoid: set[str]) -> tuple[Ranked, str, str, list[str]] | None:
+    """A fill-in-the-blank on the lesson step's key takeaway (``request.key_takeaway``), for excerpts with no whole
+    sentence to blank (unpunctuated lecture transcripts): its excerpt (the one sharing the most takeaway terms that
+    contains a word to blank, so the excerpt grounds the answer; else the one sharing the most), the blanked
+    takeaway, the answer and the wrong answers (words from the excerpts)."""
+    takeaway = " ".join((request.key_takeaway or "").split())
+    ranked = rank_excerpts(request.excerpts, terms(takeaway))
+    if not takeaway or not ranked:
+        return None
+    anchor, made = ranked[0], None
+    for item in ranked:
+        made = cloze(takeaway, avoid, within=terms(teaching_text(item.chunk)))
+        if made is not None:
+            anchor = item
+            break
+    made = made or cloze(takeaway, avoid)
+    if made is None:
+        return None
+    blanked, answer = made
+    others = [item.chunk.text for item in ranked if item is not anchor] + [anchor.chunk.text]
+    wrong = _cloze_distractors(answer, takeaway, others)
+    return (anchor, blanked, answer, wrong) if wrong else None
+
+
 def _concept_quiz(request: WidgetRequest, preset: str | None) -> Component | None:
     """A numeric question computed from a calculator preset, else a fill-in-the-blank on the most relevant
-    sentence of the excerpts (its distractors are words from the other excerpts)."""
+    sentence of the excerpts (its distractors are words from the other excerpts), else, when the excerpts have
+    no whole sentence to blank, one on the lesson step's key takeaway (``_takeaway_cloze``)."""
     ranked = rank_excerpts(request.excerpts, _query(request, preset))
     if not ranked:
         return None
@@ -2369,14 +2435,22 @@ def _concept_quiz(request: WidgetRequest, preset: str | None) -> Component | Non
     if preset in PRESETS:
         question, topic, difficulty, options, correct_id, explanation = _numeric_quiz(PRESETS[preset])
     else:
-        made = _sentence_cloze(ranked, terms(request.question))
-        if made is None:
-            return None
-        anchor, blanked, answer, wrong = made
+        avoid = terms(request.question)
+        made = _sentence_cloze(ranked, avoid)
+        if made is not None:
+            anchor, blanked, answer, wrong = made
+            question = f"Complete the sentence from the course material: “{blanked}”"
+            explanation = f"The course material says: “{anchor.quote}”"
+        else:
+            made = _takeaway_cloze(request, avoid)
+            if made is None:
+                return None
+            anchor, blanked, answer, wrong = made
+            question = f"Complete the key idea of this step: “{blanked}”"
+            explanation = f"The key idea: “{' '.join((request.key_takeaway or '').split())}”"
         options, correct_id = _choices(answer, wrong, anchor.quote)
-        question = f"Complete the sentence from the course material: “{blanked}”"
         topic = clean_text(anchor.chunk.heading) or anchor.chunk.title or "Course concept"
-        difficulty, explanation = "foundational", f"The course material says: “{anchor.quote}”"
+        difficulty = "foundational"
     return {
         "component": "ConceptQuizCard",
         "question": question,
@@ -2416,8 +2490,8 @@ def _lecture_video(request: WidgetRequest, preset: str | None) -> Component | No
 
 
 def _slide_viewer(request: WidgetRequest, preset: str | None) -> Component | None:
-    images = [item for item in rank_excerpts(request.excerpts, _query(request, preset)) if item.chunk.image_path]
-    images = [item for item in images if item.chunk.source_kind == "image"]
+    ranked = rank_excerpts(request.excerpts, _query(request, preset))
+    images = [item for item in ranked if shows_evidence("SlideDeckViewer", item.chunk)]
     return None if not images else _slide_deck(images[0].number, images[0].chunk)
 
 
@@ -2436,9 +2510,10 @@ WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
 
 
 def build_widget_surface(request: WidgetRequest) -> tuple[list[dict[str, Any]], list[str]]:
-    """The widgets-surface messages and the widget used. A widget that needs evidence the prompt lacks (a
-    video, a slide image, any excerpt) gives way to the excerpt panel, then to a formula card."""
-    widget, preset, stand_in = resolve_widget(request)
+    """The widgets-surface messages and the widget used (``plan_widget``). A widget that needs evidence the prompt
+    lacks (a video, a slide image, any excerpt) gives way to the excerpt panel, then to a formula card; so does a
+    quiz with nothing to blank."""
+    widget, preset, stand_in = plan_widget(request)
     # The step's experiment is written for its target widget: a stand-in cannot run it, so it is not shown.
     experiment = None if stand_in else request.guided_experiment
     component = WIDGET_BUILDERS[widget](replace(request, guided_experiment=experiment), preset)
@@ -2531,8 +2606,23 @@ def _related_postclass(
     return [(item, step) for _, _, item, step in sorted(scored, key=lambda entry: (entry[0], entry[1]))]
 
 
+def _gives_away(text: str, answer: str) -> bool:
+    """Whether ``text`` states ``answer``: every content term of the answer is in it."""
+    answer_terms = terms(answer)
+    return bool(answer_terms) and answer_terms <= terms(text)
+
+
+def _step_hint(lead: str, step: Mapping[str, Any], answer: str) -> str:
+    """A hint that sends the learner back to a step: ``lead`` ("Revisit step 2, “Title”"), then the step's learning
+    objective, unless the objective states ``answer`` (a blanked word, or the very option to pick): a hint points to
+    the idea, never to the answer. The test response carries the hint (LessonAssessmentCard shows it)."""
+    objective = " ".join(str(step.get("learning_objective", "")).split())
+    return f"{lead}: {objective}" if objective and not _gives_away(objective, answer) else f"{lead}."
+
+
 def _postclass_question(item: Mapping[str, Any], step: Mapping[str, Any]) -> AssessmentQuestion:
     options = [option for option in item.get("options", []) if isinstance(option, dict)]
+    correct = next((option for option in options if option.get("id") == item["correct_option_id"]), {})
     solution = " ".join(str(item.get("solution_text", "")).split())
     session, number = item.get("session", ""), item.get("number", "")
     explanation = (
@@ -2551,7 +2641,9 @@ def _postclass_question(item: Mapping[str, Any], step: Mapping[str, Any]) -> Ass
             for option in options
         ],
         correct_option_id=str(item["correct_option_id"]),
-        hint=f"Think back to step {step.get('order')}, “{step.get('title')}”: {step.get('learning_objective')}",
+        hint=_step_hint(
+            f"Think back to step {step.get('order')}, “{step.get('title')}”", step, str(correct.get("text", ""))
+        ),
         explanation=explanation,
         remediation_step_id=str(step.get("id", "")),
         source_chunk_id=str(item.get("source_chunk_id", "")),
@@ -2649,7 +2741,7 @@ def _key_idea_question(
         difficulty="foundational",
         options=_assessment_option_list(options),
         correct_option_id=correct_id,
-        hint=f"Revisit step {step.get('order')}: {step.get('learning_objective')}",
+        hint=_step_hint(f"Revisit step {step.get('order')}, “{title}”", step, answer),
         explanation=f"The key takeaway of step {step.get('order')}, “{title}”: {takeaway}",
         remediation_step_id=str(step.get("id", "")),
         source_chunk_id=source,
@@ -2681,7 +2773,11 @@ def _matching_question(
         difficulty=difficulty,
         options=_assessment_option_list(options),
         correct_option_id=correct_id,
-        hint=f"Revisit step {step.get('order')}: {step.get('learning_objective')}",
+        hint=_step_hint(
+            f"Each option comes from one step of this lesson. Revisit step {step.get('order')}, “{step.get('title')}”",
+            step,
+            correct,
+        ),
         explanation=f"{correct} This is the point of step {step.get('order')}, “{step.get('title')}”.",
         remediation_step_id=str(step.get("id", "")),
         source_chunk_id=source,
@@ -2826,6 +2922,8 @@ def offline_model(role: ModelRole) -> FunctionModel:
 
 
 __all__ = [
+    "EVIDENCE_KINDS",
+    "EXPLORE_HINT",
     "JUDGE_MIN_TERM_OVERLAP",
     "PRESETS",
     "PRESET_FALLBACKS",
@@ -2833,11 +2931,15 @@ __all__ = [
     "WIDGET_BUILDERS",
     "WIDGET_FALLBACKS",
     "OfflineModelRegistry",
+    "WidgetRequest",
     "build_assessment",
     "build_widget_surface",
     "default_registry",
     "judge_verdict",
     "offline_model",
     "parse_excerpts",
+    "plan_widget",
+    "resolve_widget",
+    "shows_evidence",
     "tutor_turn",
 ]

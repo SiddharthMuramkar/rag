@@ -15,13 +15,28 @@ export const CUSTOM_CATALOG_ID =
   "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json" as const;
 export const SOURCES_SURFACE_ID = "sources-surface" as const;
 export const WIDGETS_SURFACE_ID = "widgets-surface" as const;
+// SPEC §5.3: the four free-form chat actions, then the five course-flow actions.
 export const ACTION_NAMES = [
   "ask_scenario_followup",
   "explain_quiz_item",
   "inspect_chunk",
   "apply_module_filter",
+  "report_widget_interaction",
+  "advance_lesson_step",
+  "start_lesson_assessment",
+  "submit_lesson_assessment",
+  "remediate_concept",
 ] as const;
 export type ActionName = (typeof ACTION_NAMES)[number];
+/** The course-flow actions; only their responses carry `course_action`. */
+export const COURSE_ACTION_NAMES = [
+  "report_widget_interaction",
+  "advance_lesson_step",
+  "start_lesson_assessment",
+  "submit_lesson_assessment",
+  "remediate_concept",
+] as const satisfies readonly ActionName[];
+export type CourseActionName = (typeof COURSE_ACTION_NAMES)[number];
 export const BFF_ASSET_PREFIX = "/api/rag/api/assets/" as const;
 
 export const PHASES = [
@@ -95,6 +110,17 @@ export const WIDGET_NAMES = [
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
 
+/** How a learner used a widget (WidgetInteractionEvent.interaction_type, ragbot/course/models.py). */
+export const INTERACTION_TYPES = [
+  "slider_change",
+  "scenario_select",
+  "stage_select",
+  "bridge_stage_click",
+  "quiz_answer",
+  "experiment_complete",
+] as const;
+export type InteractionType = (typeof INTERACTION_TYPES)[number];
+
 // ---------------------------------------------------------------------------
 // Enum schemas
 // ---------------------------------------------------------------------------
@@ -102,6 +128,8 @@ export type WidgetName = (typeof WIDGET_NAMES)[number];
 export const SourceKindSchema = z.enum(SOURCE_KINDS);
 export const PhaseSchema = z.enum(PHASES);
 export const ActionNameSchema = z.enum(ACTION_NAMES);
+export const CourseActionNameSchema = z.enum(COURSE_ACTION_NAMES);
+export const InteractionTypeSchema = z.enum(INTERACTION_TYPES);
 export const ErrorKindSchema = z.enum(ERROR_KINDS);
 export const CalculatorPresetSchema = z.enum(CALCULATOR_PRESET_NAMES);
 export const DifficultySchema = z.enum(DIFFICULTIES);
@@ -504,6 +532,70 @@ export const HealthResponseSchema = z.object({
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 
+/**
+ * A widget interaction as the course API takes it (WidgetInteractionEvent in ragbot/course/models.py).
+ * `widget_name` is one of the 14 Python widget names. WIDGET_NAMES holds only the 10 the catalog renders
+ * today, so this stays a string until the catalog expansion brings WIDGET_NAMES to 14.
+ */
+export const WidgetInteractionEventSchema = z.object({
+  widget_name: z.string(),
+  interaction_type: InteractionTypeSchema,
+  summary: z.string(),
+  inputs: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])),
+  outputs: z.record(z.string(), z.union([z.number(), z.string()]).nullable()),
+  baseline_outputs: z
+    .record(z.string(), z.union([z.number(), z.string()]).nullable())
+    .default({}),
+});
+export type WidgetInteractionEvent = z.infer<
+  typeof WidgetInteractionEventSchema
+>;
+
+/** One answer of a submitted mastery test (AssessmentAnswer): an option id or a number. */
+export const AssessmentAnswerSchema = z.object({
+  question_id: z.string(),
+  selected_option_id: z.string().nullable(),
+  numeric_value: z.number().nullable(),
+});
+export type AssessmentAnswer = z.infer<typeof AssessmentAnswerSchema>;
+
+/**
+ * `course_action` of a course-flow action's response: the course API request the action stands for,
+ * in the snake_case keys of the HTTP bodies. report_widget_interaction, advance_lesson_step and
+ * remediate_concept are course turns (POST /api/course/turn/stream with action widget_interaction,
+ * advance_step and remediate); start_lesson_assessment and submit_lesson_assessment are
+ * POST /api/course/assessment/generate and POST /api/course/assessment/grade.
+ */
+export const CourseActionSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("report_widget_interaction"),
+    lesson_id: z.string(),
+    step_id: z.string(),
+    widget_interaction: WidgetInteractionEventSchema,
+  }),
+  z.object({
+    type: z.literal("advance_lesson_step"),
+    lesson_id: z.string(),
+    step_id: z.string(),
+  }),
+  z.object({
+    type: z.literal("start_lesson_assessment"),
+    lesson_id: z.string(),
+  }),
+  z.object({
+    type: z.literal("submit_lesson_assessment"),
+    lesson_id: z.string(),
+    assessment_id: z.string(),
+    answers: z.array(AssessmentAnswerSchema),
+  }),
+  z.object({
+    type: z.literal("remediate_concept"),
+    lesson_id: z.string(),
+    step_id: z.string(),
+  }),
+]);
+export type CourseAction = z.infer<typeof CourseActionSchema>;
+
 export const ActionResponseSchema = z.object({
   messages: z.array(z.unknown()),
   follow_up_question: z.string().nullable(),
@@ -513,6 +605,8 @@ export const ActionResponseSchema = z.object({
       source_kind: SourceKindSchema.optional(),
     })
     .nullable(),
+  /** Only in responses to the course-flow actions (COURSE_ACTION_NAMES). */
+  course_action: CourseActionSchema.nullable().optional(),
 });
 export type ActionResponse = z.infer<typeof ActionResponseSchema>;
 
