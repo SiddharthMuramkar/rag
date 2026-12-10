@@ -37,16 +37,22 @@ export function Composer({ onSend, scopeSummary, initialDraft, busy = false }: P
         event.preventDefault();
         submit();
       }}
-      className="shrink-0 border-t border-[var(--rule)] bg-[var(--paper)] px-3.5 py-3"
+      className="shrink-0 border-t border-[var(--rule)] bg-[var(--pane)] px-3.5 py-3"
     >
-      <div className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
-        <span className="truncate">{scopeSummary ?? "Scope: All 13 courses"}</span>
-        <span className="hidden shrink-0 @sm:inline">
+      <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
+        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--fill-soft)] px-2.5 py-0.5 text-[11px] text-[var(--muted)]">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--rex-vision-blue,#8ab0ff)]"
+          />
+          <span className="truncate">{scopeSummary ?? "Scope: All 13 courses"}</span>
+        </span>
+        <span className="hidden shrink-0 @md:inline">
           {busy ? "Streaming…" : "Enter to send · Shift+Enter newline"}
         </span>
       </div>
 
-      <div className="flex items-end gap-2">
+      <div className="mt-2 flex items-end gap-2 rounded-[14px] border border-[var(--faint)] bg-[var(--paper)] p-1.5 pl-3 shadow-[0_1px_2px_rgba(24,29,22,0.04)] transition-[border-color,box-shadow] duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none focus-within:border-[var(--ink)] focus-within:ring-2 focus-within:ring-[var(--ink)] focus-within:shadow-[0_0_0_5px_color-mix(in_srgb,var(--ink)_12%,transparent)]">
         <label htmlFor="question-input" className="sr-only">
           Ask the course
         </label>
@@ -59,12 +65,12 @@ export function Composer({ onSend, scopeSummary, initialDraft, busy = false }: P
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Ask about valuation, corporate finance, slides, or request a calculator…"
-          className="min-h-[46px] max-h-36 min-w-0 flex-1 resize-y rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[14px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--faint)] transition-colors duration-[140ms] focus:border-[var(--ink)]"
+          className="min-h-[42px] max-h-36 min-w-0 flex-1 resize-y bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--faint)] focus:outline-none focus-visible:outline-none sm:text-[14px]"
         />
         <button
           type="submit"
           disabled={trimmed.length === 0}
-          className="inline-flex h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-[var(--fill)] px-3.5 text-[13.5px] font-semibold text-[var(--on-fill)] transition-colors duration-[140ms] hover:bg-[var(--fill-hover)] active:bg-[var(--fill-active)] disabled:cursor-not-allowed disabled:opacity-35"
+          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--fill)] px-4 text-[13.5px] font-medium text-[var(--on-fill)] transition-[background-color,color,scale,transform] duration-200 ease-[var(--ease-spring)] hover:bg-[var(--fill-hover)] active:scale-[0.97] active:bg-[var(--fill-active)] disabled:cursor-not-allowed disabled:bg-[var(--track)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--track)] disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100"
         >
           <span>Send</span>
           <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
