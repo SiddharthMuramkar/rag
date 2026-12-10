@@ -1,6 +1,6 @@
 "use client";
 
-// Damodaran A2UI catalog: the v1.0 basic catalog plus the 14 custom widgets,
+// Damodaran A2UI catalog: the v1.0 basic catalog plus the 17 custom widgets,
 // a processor factory with STRICT validation, and RagSurface (the renderer).
 //
 // Widget props are literal values. Each widget schema is a plain Zod object,
@@ -38,8 +38,11 @@ import {
 import {
   CapitalStructureCurveChart,
   CashFlowTimelineChart,
+  CompoundGrowthVisualizer,
+  ConceptBreakdownMap,
   ConceptQuizCard,
   CorporateLifeCycleMap,
+  DistributionChart,
   ExcerptComparisonPanel,
   FinancialComparisonTable,
   FinancialStatementBridge,
@@ -89,6 +92,10 @@ const WIDGET_COMPONENTS: Record<WidgetName, ComponentType<WidgetProps>> = {
   FinancialStatementBridge:
     FinancialStatementBridge as ComponentType<WidgetProps>,
   LessonAssessmentCard: LessonAssessmentCard as ComponentType<WidgetProps>,
+  ConceptBreakdownMap: ConceptBreakdownMap as ComponentType<WidgetProps>,
+  DistributionChart: DistributionChart as ComponentType<WidgetProps>,
+  CompoundGrowthVisualizer:
+    CompoundGrowthVisualizer as ComponentType<WidgetProps>,
 };
 
 /**
@@ -190,7 +197,7 @@ function widgetImplementation(name: WidgetName): ReactCatalogComponent {
 const customComponents: ReactCatalogComponent[] =
   WIDGET_NAMES.map(widgetImplementation);
 
-/** Basic catalog plus the 14 custom widgets, under the custom catalog id. */
+/** Basic catalog plus the 17 custom widgets, under the custom catalog id. */
 export const damodaranCatalog = basicCatalog.copyWith({
   catalogId: CUSTOM_CATALOG_ID,
   components: [...basicCatalog.components.values(), ...customComponents],

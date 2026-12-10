@@ -260,6 +260,50 @@ const WIDGET_SAMPLES: Record<WidgetName, Record<string, unknown>> = {
     ],
     sourceChunkIds: ["slide-7"],
   },
+  ConceptBreakdownMap: {
+    title: "What drives the cost of capital",
+    centralConcept: "Cost of capital (WACC)",
+    plainEnglishAnalogy:
+      "Think of WACC like the average interest rate on a coffee shop funded by both your savings and a bank loan.",
+    nodes: [
+      { id: "equity", label: "Cost of equity", role: "input", plainExplanation: "What your own savings must earn to be worth the risk.", formulaSnippet: "Rf + β × ERP" },
+      { id: "debt", label: "After-tax cost of debt", role: "input", plainExplanation: "The bank's rate, less the tax the interest saves.", formulaSnippet: "Kd × (1 − t)" },
+      { id: "weights", label: "Market-value weights", role: "driver", plainExplanation: "How much of the shop each source funds." },
+      { id: "wacc", label: "WACC", role: "output", plainExplanation: "The blended rate every project must beat." },
+      { id: "book", label: "Book-value weights", role: "pitfall", plainExplanation: "Accounting values misstate today's mix." },
+    ],
+    edges: [
+      { from: "equity", to: "wacc", relationship: "weighted by E/(D+E)" },
+      { from: "debt", to: "wacc", relationship: "weighted by D/(D+E)" },
+      { from: "weights", to: "wacc", relationship: "sets the blend" },
+      { from: "book", to: "weights", relationship: "distorts" },
+    ],
+    tryThisPrompt: "Click the pitfall card and see which arrow it bends.",
+    sourceChunkId: "slide-7",
+  },
+  DistributionChart: {
+    title: "Annual stock returns",
+    subtitle: "A 10% mean with a 20% standard deviation",
+    preset: "fat_tails",
+    mean: 10,
+    stdDev: 20,
+    skewness: 0.5,
+    unit: "%",
+    highlightLabel: "A crash year",
+    assumptionsNote: "Illustrative figures, not taken from the excerpts.",
+    sourceChunkId: "slide-7",
+  },
+  CompoundGrowthVisualizer: {
+    title: "$100 compounding at 8%",
+    subtitle: "Twenty years of growth",
+    mode: "future_value",
+    principal: 100,
+    annualRatePct: 8,
+    years: 20,
+    currency: "$",
+    assumptionsNote: "Illustrative figures, not taken from the excerpts.",
+    sourceChunkId: "slide-7",
+  },
 };
 
 const WIDGET_NAMES = Object.keys(WIDGET_SAMPLES) as WidgetName[];
