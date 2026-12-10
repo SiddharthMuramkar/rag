@@ -4,7 +4,9 @@ import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./rex-fusion.css";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
+import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
 
 // Inter Tight for display headings & wordmark (variable: supports 550/600/650),
 // Inter for UI & body copy, JetBrains Mono for tabular finance metrics & work-order metadata.
@@ -47,6 +49,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const authEnabled = isAuthEnforced() && isWorkosAuthConfigured();
+
   return (
     // suppressHydrationWarning: the pre-paint script may apply dark class & data-theme before hydration.
     <html
@@ -61,7 +65,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
-        {children}
+        <AuthProvider enabled={authEnabled}>{children}</AuthProvider>
       </body>
     </html>
   );

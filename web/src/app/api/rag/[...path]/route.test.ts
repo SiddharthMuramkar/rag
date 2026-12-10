@@ -1,5 +1,14 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { withAuthMock } = vi.hoisted(() => ({
+  withAuthMock: vi.fn(),
+}));
+
+vi.mock("@workos-inc/authkit-nextjs", () => ({
+  withAuth: withAuthMock,
+}));
+
 import { GET, POST } from "@/app/api/rag/[...path]/route";
 
 const BACKEND = "http://backend.test:9000";
@@ -21,6 +30,8 @@ function mockFetch(
 
 beforeEach(() => {
   vi.stubEnv("RAGBOT_API_URL", `${BACKEND}/`);
+  vi.stubEnv("RAGBOT_OFFLINE", "1");
+  withAuthMock.mockReset();
 });
 
 afterEach(() => {
@@ -203,5 +214,83 @@ describe("BFF route", () => {
     );
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/api/health");
+  });
+});
+
+describe("BFF route auth enforcement", () => {
+  const VALID_PASSWORD = "c".repeat(32);
+
+  it("returns 503 when non-offline WorkOS auth env vars are missing", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "");
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "");
+    const fetchMock = mockFetch(() => new Response("unused"));
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/api/health"),
+      context(["api", "health"]),
+    );
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      message: "Authentication is not configured.",
+    });
+    expect(withAuthMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 when non-offline request has no WorkOS user", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    withAuthMock.mockResolvedValue({ user: null });
+    const fetchMock = mockFetch(() => new Response("unused"));
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/rag/api/chat/stream", {
+        method: "POST",
+        body: JSON.stringify({ question: "WACC?" }),
+      }),
+      context(["api", "chat", "stream"]),
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({
+      message: "Authentication required.",
+    });
+    expect(withAuthMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards authenticated requests to FastAPI while stripping auth headers", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    withAuthMock.mockResolvedValue({ user: { id: "user_1", email: "sid@example.com" } });
+    const fetchMock = mockFetch(
+      () =>
+        new Response(JSON.stringify({ status: "ok" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/health", {
+        headers: { cookie: "wos-session=sealed", authorization: "Bearer secret" },
+      }),
+      context(["health"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(withAuthMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = new Headers(init.headers);
+    expect(sent.get("cookie")).toBeNull();
+    expect(sent.get("authorization")).toBeNull();
   });
 });

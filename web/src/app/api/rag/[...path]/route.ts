@@ -12,6 +12,9 @@
 // No route segment config here: cacheComponents forbids `runtime` and `dynamic`.
 // The handler reads request.url, so it is dynamic and runs on the Node runtime.
 
+import { withAuth } from "@workos-inc/authkit-nextjs";
+import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
+
 const DEFAULT_BACKEND_URL = "http://127.0.0.1:8000";
 const FORWARDED_REQUEST_HEADERS = [
   "content-type",
@@ -76,6 +79,16 @@ function relay(upstream: Response): Response {
 }
 
 async function proxy(request: Request, context: ProxyContext): Promise<Response> {
+  if (isAuthEnforced()) {
+    if (!isWorkosAuthConfigured()) {
+      return jsonResponse(503, { message: "Authentication is not configured." });
+    }
+    const { user } = await withAuth();
+    if (!user) {
+      return jsonResponse(401, { message: "Authentication required." });
+    }
+  }
+
   const { path } = await context.params;
   const target = targetUrl(path, new URL(request.url).search);
   if (target === null) {
