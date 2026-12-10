@@ -686,6 +686,8 @@ export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export const INTERACTION_MAX_ENTRIES = 32;
 export const INTERACTION_KEY_MAX_CHARS = 64;
 export const INTERACTION_TEXT_MAX_CHARS = 200;
+/** A report_widget_interaction action's summary (SUMMARY_MAX_CHARS in ragbot/a2ui_composer.py). */
+export const REPORT_SUMMARY_MAX_CHARS = 500;
 
 const InteractionKeySchema = z.string().min(1).max(INTERACTION_KEY_MAX_CHARS);
 const InteractionTextSchema = z.string().max(INTERACTION_TEXT_MAX_CHARS);

@@ -1,16 +1,28 @@
 import { useId, useState } from "react";
 import { RotateCcw, Sparkles } from "lucide-react";
-import type { CalculatorInput, ValuationCalculatorProps } from "@/lib/a2ui/schemas";
+import type { CalculatorInput, CalculatorOutput, ValuationCalculatorProps } from "@/lib/a2ui/schemas";
 import { evaluateOutput } from "@/lib/finance/calculators";
 import { formatNumber } from "@/lib/finance/format";
 import {
+  useWidgetInteraction,
+  WidgetInteractionBar,
+  type InteractionReport,
+} from "@/components/studio/WidgetInteractionBar";
+import { relativeChange } from "./charts";
+import { PRESET_GUIDES } from "./guides";
+import {
+  ACCENT_CLASS,
   buttonClass,
   Chip,
   cn,
+  DeltaBadge,
+  finColor,
   KatexFormula,
   sectionLabelClass,
   SourceChunkChips,
   WidgetCard,
+  WidgetHeading,
+  type FinAccent,
   type WidgetActionHandler,
 } from "./shared";
 
@@ -37,6 +49,27 @@ function courseValues(inputs: readonly CalculatorInput[]): Record<string, number
 
 function freshState(inputs: readonly CalculatorInput[], basis: string): ValueState {
   return { basis, values: courseValues(inputs), drafts: {} };
+}
+
+/** Outputs where a fall is good news: costs and the WACC. */
+export function lowerIsBetter(output: Pick<CalculatorOutput, "key" | "formulaKey">): boolean {
+  return /wacc|cost/i.test(`${output.key} ${output.formulaKey}`);
+}
+
+/**
+ * The change of an output against the course value: percentage points for a percent output, a relative
+ * change in percent otherwise (absolute when the course value is zero). Null without both values.
+ */
+export function outputDelta(
+  unit: string,
+  value: number | null,
+  base: number | null,
+): { delta: number; unit: string } | null {
+  if (value === null || base === null) return null;
+  if (unit.trim() === "%") return { delta: value - base, unit: " pts" };
+  const relative = relativeChange(value, base);
+  if (relative !== null) return { delta: relative, unit: "%" };
+  return { delta: value - base, unit: unit ? ` ${unit}` : "" };
 }
 
 /** Parses a number box's text. Null unless it is a finite number (empty, "-", "1e" are not). */
@@ -104,10 +137,33 @@ export function ValuationCalculator({
     setState(freshState(inputs, basis));
   };
 
+  const guide = PRESET_GUIDES[preset];
+  const accent: FinAccent = guide.accent;
+  const baseValues = courseValues(inputs);
   const outputValues = outputs.map((output) => ({
     output,
     value: evaluateOutput(preset, output.formulaKey, values),
+    base: evaluateOutput(preset, output.formulaKey, baseValues),
   }));
+  const changedInputs = inputs.filter(
+    (input) => (values[input.key] ?? input.value) !== input.value,
+  );
+  const report: InteractionReport | null =
+    changedInputs.length > 0
+      ? {
+          widget: "ValuationCalculator",
+          interactionType: "slider_change",
+          summary: calculatorSummary(changedInputs, values, outputValues),
+          inputs: Object.fromEntries(
+            inputs.map((input) => [input.key, values[input.key] ?? input.value]),
+          ),
+          outputs: Object.fromEntries(outputValues.map(({ output, value }) => [output.key, value])),
+          baselineOutputs: Object.fromEntries(
+            outputValues.map(({ output, base }) => [output.key, base]),
+          ),
+        }
+      : null;
+  const interaction = useWidgetInteraction(report, onAction);
 
   const ask = () => {
     const liveInputs = Object.fromEntries(
@@ -125,20 +181,29 @@ export function ValuationCalculator({
   };
 
   return (
-    <WidgetCard name="ValuationCalculator" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip tone="accent" className="font-medium uppercase tracking-[0.08em]">
-            {preset.replace(/_/g, " ")}
-          </Chip>
-        </div>
-        <h3 className="break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]">
-          {title}
-        </h3>
-        {subtitle ? <p className="text-[14px] text-[var(--muted)]">{subtitle}</p> : null}
-      </div>
-
-      <div className="rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2">
+    <WidgetCard
+      name="ValuationCalculator"
+      accent={accent}
+      categoryLabel={guide.categoryLabel}
+      howToRead={guide.howToRead}
+      experimentPrompt={guide.experimentPrompt}
+      heading={
+        <WidgetHeading
+          title={title}
+          subtitle={subtitle}
+          aside={
+            <Chip className="font-medium uppercase tracking-[0.08em]" title="Calculator preset">
+              {preset.replace(/_/g, " ")}
+            </Chip>
+          }
+        />
+      }
+      className="flex flex-col gap-4"
+    >
+      <div
+        className={cn("rounded-[8px] border border-l-[3px] px-3.5 py-2", ACCENT_CLASS[accent].soft)}
+        style={{ borderLeftColor: finColor(accent) }}
+      >
         <KatexFormula latex={formulaLatex} displayMode />
       </div>
 
@@ -178,7 +243,8 @@ export function ValuationCalculator({
                     const next = Number(raw);
                     if (raw !== "" && Number.isFinite(next)) setValue(input.key, next);
                   }}
-                  className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--ink)]"
+                  className="h-1.5 min-w-0 flex-1 cursor-pointer"
+                  style={{ accentColor: finColor(accent) }}
                 />
                 <input
                   type="number"
@@ -198,35 +264,52 @@ export function ValuationCalculator({
       </div>
 
       <div aria-live="polite" className="grid grid-cols-1 gap-3 @md:grid-cols-2">
-        {outputValues.map(({ output, value }) => (
-          <div
-            key={output.key}
-            data-testid={`output-${output.key}`}
-            className={cn(
-              "flex min-w-0 flex-col gap-1 rounded-[8px] border p-3.5",
-              output.highlight
-                ? "border-[var(--blue)]/45 bg-[var(--blue-wash)]"
-                : "border-[var(--rule)] bg-[var(--wash)]",
-            )}
-          >
-            <span className={sectionLabelClass()}>{output.label}</span>
-            {value === null ? (
-              <p className="text-[13.5px] font-medium text-[var(--danger)]">
-                not defined for these inputs
-              </p>
-            ) : (
-              <p className="font-mono text-[26px] font-semibold leading-tight tabular-nums text-[var(--ink)]">
-                {formatNumber(value)}
-                {output.unit ? (
-                  <span className="ml-1 text-[13px] font-normal text-[var(--muted)]">
-                    {output.unit}
-                  </span>
-                ) : null}
-              </p>
-            )}
-          </div>
-        ))}
+        {outputValues.map(({ output, value, base }) => {
+          const kpiAccent: FinAccent = output.highlight ? accent : "cash";
+          const change = outputDelta(output.unit, value, base);
+          return (
+            <div
+              key={output.key}
+              data-testid={`output-${output.key}`}
+              data-accent={kpiAccent}
+              className="flex min-w-0 flex-col gap-1 rounded-[8px] border p-3.5"
+              style={{
+                borderColor: finColor(kpiAccent, "border"),
+                background: `linear-gradient(135deg, ${finColor(kpiAccent, "bg")}, var(--paper))`,
+              }}
+            >
+              <span className={sectionLabelClass()}>{output.label}</span>
+              {value === null ? (
+                <p className="text-[13.5px] font-medium text-[var(--danger)]">
+                  not defined for these inputs
+                </p>
+              ) : (
+                <p
+                  className="font-mono text-[26px] font-semibold leading-tight tabular-nums"
+                  style={{ color: finColor(kpiAccent, "ink") }}
+                >
+                  {formatNumber(value)}
+                  {output.unit ? (
+                    <span className="ml-1 text-[13px] font-normal text-[var(--muted)]">
+                      {output.unit}
+                    </span>
+                  ) : null}
+                </p>
+              )}
+              {change ? (
+                <DeltaBadge
+                  delta={change.delta}
+                  unit={change.unit}
+                  label="vs. course values"
+                  lowerIsBetter={lowerIsBetter(output)}
+                />
+              ) : null}
+            </div>
+          );
+        })}
       </div>
+
+      <WidgetInteractionBar interaction={interaction} accent={accent} />
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className={buttonClass("secondary")} onClick={reset}>
@@ -249,4 +332,28 @@ export function ValuationCalculator({
       <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
+}
+
+function calculatorSummary(
+  changed: readonly CalculatorInput[],
+  values: Record<string, number>,
+  outputValues: readonly { output: CalculatorOutput; value: number | null; base: number | null }[],
+): string {
+  const moves = changed
+    .slice(0, 3)
+    .map((input) => `${input.label} to ${formatNumber(values[input.key] ?? input.value)}${input.unit}`);
+  const more = changed.length > 3 ? ` and ${changed.length - 3} more` : "";
+  const lead = outputValues.find(({ output }) => output.highlight) ?? outputValues[0];
+  if (!lead) return `You set ${moves.join(", ")}${more}.`;
+  const { output, value, base } = lead;
+  const unit = output.unit.trim() === "%" ? "%" : output.unit ? ` ${output.unit}` : "";
+  let result: string;
+  if (value === null) {
+    result = `${output.label} is not defined for these inputs`;
+  } else if (base === null || Math.abs(value - base) < 1e-9) {
+    result = `${output.label} stays at ${formatNumber(value)}${unit}`;
+  } else {
+    result = `${output.label} ${value < base ? "fell" : "rose"} to ${formatNumber(value)}${unit} (from ${formatNumber(base)}${unit})`;
+  }
+  return `You set ${moves.join(", ")}${more} → ${result}.`;
 }

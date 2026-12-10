@@ -190,7 +190,7 @@ function widgetImplementation(name: WidgetName): ReactCatalogComponent {
 const customComponents: ReactCatalogComponent[] =
   WIDGET_NAMES.map(widgetImplementation);
 
-/** Basic catalog plus the 10 custom widgets, under the custom catalog id. */
+/** Basic catalog plus the 14 custom widgets, under the custom catalog id. */
 export const damodaranCatalog = basicCatalog.copyWith({
   catalogId: CUSTOM_CATALOG_ID,
   components: [...basicCatalog.components.values(), ...customComponents],

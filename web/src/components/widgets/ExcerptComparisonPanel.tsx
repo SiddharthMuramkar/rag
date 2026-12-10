@@ -1,5 +1,16 @@
 import type { ExcerptComparisonPanelProps } from "@/lib/a2ui/schemas";
-import { SafeLink, SourceKindBadge, WidgetCard, type WidgetActionHandler, cn } from "./shared";
+import { WIDGET_GUIDES } from "./guides";
+import {
+  finColor,
+  SafeLink,
+  SOURCE_KIND_ACCENT,
+  SourceKindBadge,
+  WidgetCard,
+  type WidgetActionHandler,
+  cn,
+} from "./shared";
+
+const GUIDE = WIDGET_GUIDES.ExcerptComparisonPanel;
 
 type Props = ExcerptComparisonPanelProps & { onAction?: WidgetActionHandler };
 
@@ -34,10 +45,17 @@ export function splitHighlight(text: string, terms: readonly string[]): Highligh
 
 export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) {
   return (
-    <WidgetCard name="ExcerptComparisonPanel" className="flex flex-col gap-3.5">
-      <h3 className="font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-        {title || "Excerpts"}
-      </h3>
+    <WidgetCard
+      name="ExcerptComparisonPanel"
+      accent={GUIDE.accent}
+      howToRead={items.length > 1 && highlightTerms.some((term) => term.trim()) ? GUIDE.howToRead : undefined}
+      heading={
+        <h3 className="font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
+          {title || "Excerpts"}
+        </h3>
+      }
+      className="flex flex-col gap-3.5"
+    >
 
       {items.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No excerpts to compare.</p>
@@ -46,7 +64,9 @@ export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) 
           {items.map((item, index) => (
             <li
               key={`${item.chunkId}-${index}`}
-              className="flex min-w-0 flex-col gap-2.5 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)]/60 p-3.5"
+              data-excerpt-kind={item.sourceKind}
+              className="flex min-w-0 flex-col gap-2.5 rounded-[8px] border border-t-[3px] border-[var(--rule)] bg-[var(--wash)]/60 p-3.5"
+              style={{ borderTopColor: finColor(SOURCE_KIND_ACCENT[item.sourceKind]) }}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <SourceKindBadge kind={item.sourceKind} />
@@ -66,7 +86,7 @@ export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) 
                   part.highlighted ? (
                     <mark
                       key={partIndex}
-                      className="rounded-[3px] bg-[var(--blue-wash)] px-1 font-medium text-[var(--ink)] ring-1 ring-[var(--blue)]/25"
+                      className="rounded-[3px] bg-fin-debt-bg px-1 font-medium text-[var(--ink)] ring-1 ring-fin-debt-border"
                     >
                       {part.text}
                     </mark>
