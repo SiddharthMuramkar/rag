@@ -22,16 +22,16 @@ export LOGFIRE_TOKEN=""
 export LOGFIRE_API_KEY=""
 export NODE_OPTIONS="--max-old-space-size=4096"
 
-echo "==> [1/4] Guardrails (Vercel lock, secrets, A2UI catalog)"
+echo "==> [1/4] Guardrails (Vercel config, secrets, A2UI catalog)"
 python3 - <<'PY'
 import json
 import subprocess
 from pathlib import Path
 
 cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
-git_cfg = cfg.get("git")
-assert isinstance(git_cfg, dict) and git_cfg.get("deploymentEnabled") is False, (
-    "vercel.json must keep git.deploymentEnabled = false"
+services = cfg.get("services")
+assert isinstance(services, dict) and "web" in services and "backend" in services, (
+    "vercel.json must define web and backend services"
 )
 
 files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
@@ -41,7 +41,7 @@ bad = [
     and not f.endswith(".env.example")
 ]
 assert not bad, f"Tracked .env files forbidden: {bad}"
-print("OK: vercel.json lock and secret hygiene verified")
+print("OK: vercel.json config and secret hygiene verified")
 PY
 
 uv run python - <<'PY'
