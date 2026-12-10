@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
+import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
 import {
@@ -244,6 +245,8 @@ export function StudioHeader({
             New Session
           </span>
         </button>
+
+        <AuthNavControl variant="studio" />
 
         <ThemeToggle className="h-9 w-9 sm:h-8 sm:w-8" />
       </div>

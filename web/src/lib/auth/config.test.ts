@@ -1,0 +1,85 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_POST_LOGIN_PATH,
+  isAuthEnforced,
+  isOfflineAuthBypassEnabled,
+  isWorkosAuthConfigured,
+  resolvePreviewOrigin,
+  resolvePreviewRedirectUri,
+  sanitizeReturnTo,
+} from "./config";
+
+const VALID_PASSWORD = "a".repeat(32);
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("auth config", () => {
+  it("toggles offline bypass strictly on RAGBOT_OFFLINE=1", () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "1");
+    expect(isOfflineAuthBypassEnabled()).toBe(true);
+    expect(isAuthEnforced()).toBe(false);
+
+    vi.stubEnv("RAGBOT_OFFLINE", "0");
+    expect(isOfflineAuthBypassEnabled()).toBe(false);
+    expect(isAuthEnforced()).toBe(true);
+
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    expect(isOfflineAuthBypassEnabled()).toBe(false);
+    expect(isAuthEnforced()).toBe(true);
+  });
+
+  it("validates keyless WorkOS PKCE configuration without requiring WORKOS_API_KEY", () => {
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    vi.stubEnv("WORKOS_API_KEY", "");
+    expect(isWorkosAuthConfigured()).toBe(true);
+
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "too-short");
+    expect(isWorkosAuthConfigured()).toBe(false);
+
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "javascript:alert(1)");
+    expect(isWorkosAuthConfigured()).toBe(false);
+
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "https://shipped-it.dev/auth/callback");
+    vi.stubEnv("WORKOS_CLIENT_ID", "   ");
+    expect(isWorkosAuthConfigured()).toBe(false);
+  });
+
+  it("sanitizes returnTo paths and rejects open redirects or auth loops", () => {
+    expect(sanitizeReturnTo("/learn/valuation-online?lesson=val-online-01-dcf-wacc#top")).toBe(
+      "/learn/valuation-online?lesson=val-online-01-dcf-wacc#top",
+    );
+    expect(sanitizeReturnTo(null)).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("https://evil.example/steal")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("//evil.example/steal")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/\\evil.example/steal")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/learn\r\nSet-Cookie: a=b")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/login?returnTo=/learn")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/sign-in")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/sign-up")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/auth/callback?code=123")).toBe(DEFAULT_POST_LOGIN_PATH);
+  });
+
+  it("resolves dynamic callback origins strictly for ragbot Vercel Preview hosts", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(resolvePreviewOrigin("ragbot-git-workos-acme-ef4b.vercel.app")).toBeNull();
+    expect(resolvePreviewRedirectUri("ragbot-git-workos-acme-ef4b.vercel.app")).toBeUndefined();
+
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(resolvePreviewOrigin("ragbot-git-workos-acme-ef4b.vercel.app")).toBe(
+      "https://ragbot-git-workos-acme-ef4b.vercel.app",
+    );
+    expect(resolvePreviewRedirectUri("ragbot-git-workos-acme-ef4b.vercel.app")).toBe(
+      "https://ragbot-git-workos-acme-ef4b.vercel.app/auth/callback",
+    );
+    expect(resolvePreviewOrigin("evil.example")).toBeNull();
+    expect(resolvePreviewOrigin("ragbot.evil.example")).toBeNull();
+    expect(resolvePreviewRedirectUri(null)).toBeUndefined();
+  });
+});

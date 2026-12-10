@@ -15,6 +15,10 @@ const NO_KEYS = {
   PINECONE_API_KEY: "",
   LOGFIRE_TOKEN: "",
   LOGFIRE_API_KEY: "",
+  WORKOS_CLIENT_ID: "",
+  WORKOS_COOKIE_PASSWORD: "",
+  WORKOS_API_KEY: "",
+  NEXT_PUBLIC_WORKOS_REDIRECT_URI: "",
 };
 
 export default defineConfig({
@@ -48,7 +52,7 @@ export default defineConfig({
     {
       // The Next.js production server; its BFF (/api/rag/*) relays to the backend above.
       command: `pnpm start --port ${WEB_PORT}`,
-      env: { ...NO_KEYS, RAGBOT_API_URL: BACKEND_URL },
+      env: { ...NO_KEYS, RAGBOT_OFFLINE: "1", RAGBOT_API_URL: BACKEND_URL },
       url: WEB_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
