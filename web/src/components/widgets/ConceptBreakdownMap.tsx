@@ -882,7 +882,6 @@ export function ConceptBreakdownMap({
             {cards.map((card) => {
               const { id, role, label } = card.node;
               const isSelected = selected === card;
-              const dimmed = selected !== null && !isSelected && !neighbors.has(id);
               return (
                 <button
                   key={id}
@@ -900,10 +899,8 @@ export function ConceptBreakdownMap({
                   aria-label={`${label} (${ROLE_LABEL[role].toLowerCase()})`}
                   onClick={() => toggle(id)}
                   onKeyDown={(event) => onCardKeyDown(event, id)}
-                  className={cn(
-                    "pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-[3px] text-left transition-[opacity,background-color] duration-[140ms] hover:bg-[var(--ink)]/[0.04]",
-                    dimmed && "opacity-60",
-                  )}
+                  // An unrelated card fades its SVG shape only: faded text would fall below 4.5:1.
+                  className="pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-[3px] text-left transition-colors duration-[140ms] hover:bg-[var(--ink)]/[0.04]"
                   style={{
                     left: percent(card.x, WIDTH),
                     top: percent(card.y, HEIGHT),

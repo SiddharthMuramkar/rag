@@ -244,7 +244,7 @@ export function FinancialStatementBridge({
       )}
 
       {bridge.consistent ? null : (
-        <p role="note" className="text-[12.5px] text-[var(--danger)]">
+        <p role="note" className="text-[12.5px] text-fin-risk-ink">
           These figures do not add up: a subtotal or the total differs from the running total.
         </p>
       )}

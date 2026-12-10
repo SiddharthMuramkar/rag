@@ -257,7 +257,7 @@ export function CashFlowTimelineChart({
       <div aria-live="polite" className="grid grid-cols-1 gap-3 @md:grid-cols-3">
         <Kpi label="Value today" accent="cash" testId="timeline-total">
           {total === null ? (
-            <span className="text-[13.5px] font-medium text-[var(--danger)]">not defined</span>
+            <span className="text-[13.5px] font-medium text-fin-risk-ink">not defined</span>
           ) : (
             <>
               {formatNumber(total)}

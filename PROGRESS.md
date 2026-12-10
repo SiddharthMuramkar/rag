@@ -15,8 +15,8 @@ Source of truth: [SPEC.md](./SPEC.md) §10.
 | V2-M5 | Canonical 7-Course, 45-Lesson Beginner Curriculum (Backend + Web Sync + Retrieval Proof) | `v2-m5-seven-course-curriculum` | Lead + 2 worktrees | `done` | #35 | `0a55aba` | yes |
 | V2-M6 | A2UI v1.0 17-Widget Expansion (3 New Pure-SVG Widgets) & Real PNG `SlideDeckViewer` | `v2-m6-a2ui-17-widgets` | Lead + 3 worktrees | `done` | #36 | `e67bdfc` | yes |
 | V2-M7 | Course-First Beginner Studio UI (7-Class Journey Map, Auto-Welcome, Confusion Breakout) | `v2-m7-course-first-studio-ui` | Lead + 2 worktrees | `done` | #37 | `ef6d6d6` | yes |
-| V2-M8 | Full Playwright Offline E2E Journey Audit, Live Dry Verification & README | `v2-m8-e2e-journey-audit` | 1 agent, 0 worktrees | `done` | — | — | yes |
-| V2-M9 | Final Hardening (`>= 82%` Coverage, 17-Widget Contrast/A11y Audit & Release Sign-Off) | `v2-m9-final-hardening` | 1 agent, 0 worktrees | `pending` | — | — | no |
+| V2-M8 | Full Playwright Offline E2E Journey Audit, Live Dry Verification & README | `v2-m8-e2e-journey-audit` | 1 agent, 0 worktrees | `done` | #38 | `3efee35` | yes |
+| V2-M9 | Final Hardening (`>= 82%` Coverage, 17-Widget Contrast/A11y Audit & Release Sign-Off) | `v2-m9-final-hardening` | 1 agent, 0 worktrees | `done` | #39 | — | yes |
 
 ## Update Rule
 

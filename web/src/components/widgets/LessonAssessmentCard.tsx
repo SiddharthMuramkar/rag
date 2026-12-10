@@ -266,7 +266,7 @@ export function LessonAssessmentCard({
                   <button
                     type="button"
                     aria-expanded={hintOpen}
-                    aria-controls={hintId}
+                    aria-controls={hintOpen ? hintId : undefined}
                     onClick={() => setHints((current) => ({ ...current, [question.id]: !hintOpen }))}
                     className={buttonClass("secondary", "h-7 w-fit py-0.5 text-[12px]")}
                   >
