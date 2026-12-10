@@ -1017,6 +1017,7 @@ export const LearnerCourseStateSchema = z.object({
   learner_id: z.string().default("default"),
   lessons: z.record(z.string(), LessonProgressSchema).default({}),
   last_lesson_id: z.string().nullable().default(null),
+  unlock_all_mode: z.boolean().default(false),
 });
 export type LearnerCourseState = z.infer<typeof LearnerCourseStateSchema>;
 

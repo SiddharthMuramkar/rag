@@ -32,7 +32,7 @@ function lesson(overrides: Partial<LessonProgress> = {}): LessonProgress {
 }
 
 function learner(lessons: Record<string, LessonProgress>): LearnerCourseState {
-  return { schema_version: 1, learner_id: "default", lessons, last_lesson_id: null };
+  return { schema_version: 1, learner_id: "default", lessons, last_lesson_id: null, unlock_all_mode: false };
 }
 
 const EMPTY: ProgressState = { version: 2, completedUnitIds: [], lastVisited: null, lessonStates: {} };

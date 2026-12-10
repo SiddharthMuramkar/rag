@@ -36,6 +36,15 @@ Transitions (each raises a ``LessonStateError`` instead of producing an inconsis
     makes it ``passed`` again. So "has the learner mastered this lesson" (the badge, unlocking the next lesson) is
     ``mastered``, never ``status == "passed"``.
   - ``remediate``: while the lesson ``needs_remediation``, focus on a step still to review (the first by default).
+  - ``set_unlock_all_mode`` (v2 SPEC 6.3): Unlock All on or off. Progress is kept either way.
+
+The journey (v2 SPEC 6.3)
+  ``is_lesson_unlocked`` decides whether a learner may start a lesson, in this order: Unlock All opens every lesson;
+  a lesson already started or mastered stays open; the first lesson of the first course is always open; any other
+  lesson opens once every lesson it requires (``lesson_requirements``) is mastered: the lesson before it in its
+  course (Lesson 1 -> N), every lesson of the course before its own for a course's first lesson (Course 1 -> N),
+  and its own ``prerequisites``. ``course_journey`` reports the lock state of every course and lesson, the counts,
+  and the lesson to take next.
 
 Every transition and view reads the lesson through ``lesson_progress``, which repairs a stale or partial state
 (the client keeps the state and posts it back; a migrated one may hold only a status) so a learner is never stuck.
@@ -54,13 +63,18 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 
 from ragbot.ai.schemas import CHOICE_KINDS, AssessmentQuestion, GeneratedAssessment
 from ragbot.course.models import (
+    DEFAULT_PASS_THRESHOLD,
     AssessmentAnswer,
     AssessmentResult,
     AssessmentSubmission,
+    CourseJourneySummary,
+    CourseSpec,
+    CourseUnlockStatus,
     LearnerCourseState,
     LessonProgress,
     LessonSpec,
     LessonStatus,
+    LessonUnlockStatus,
     LessonView,
     QuestionResult,
     StepProgress,
@@ -416,6 +430,124 @@ def remediation_summary(
     return "\n".join(lines)
 
 
+# -----------------------------------------------------------------------------------------------------------------
+# The course journey (v2 SPEC 6.3): Course 1 -> N and Lesson 1 -> N, or every lesson with Unlock All
+# -----------------------------------------------------------------------------------------------------------------
+
+
+def set_unlock_all_mode(state: LearnerCourseState, enabled: bool) -> LearnerCourseState:
+    """The state with Unlock All on (every lesson open) or off (the sequential order). Progress is kept."""
+    return state if state.unlock_all_mode is enabled else state.model_copy(update={"unlock_all_mode": enabled})
+
+
+def lesson_requirements(lesson: LessonSpec, courses: Sequence[CourseSpec]) -> tuple[str, ...]:
+    """The ids of the lessons to master before ``lesson``, in order, without repeats: the lesson before it in its
+    course, or for a course's first lesson every lesson of the course before it in ``courses``; then the lesson's
+    own ``prerequisites``. A lesson in none of ``courses`` requires its prerequisites only."""
+    implicit: tuple[str, ...] = ()
+    for index, course in enumerate(courses):
+        ordered = [item.id for item in _ordered_lessons(course)]
+        if lesson.id in ordered:
+            position = ordered.index(lesson.id)
+            if position > 0:
+                implicit = (ordered[position - 1],)
+            elif index > 0:
+                implicit = tuple(item.id for item in _ordered_lessons(courses[index - 1]))
+            break
+    return tuple(dict.fromkeys((*implicit, *lesson.prerequisites)))
+
+
+def is_lesson_unlocked(
+    state: LearnerCourseState, lesson: LessonSpec, courses: Sequence[CourseSpec]
+) -> tuple[bool, str | None]:
+    """Whether the learner may start ``lesson`` and, when not, why (module docstring): ``(True, None)`` or
+    ``(False, "Pass '<title>' (>= 75%) or enable Unlock All to start this lesson.")``, naming the first required
+    lesson still to master and its pass mark."""
+    if state.unlock_all_mode:
+        return True, None
+    progress = state.lessons.get(lesson.id)
+    if progress is not None and (progress.status != "not_started" or progress.mastered):
+        return True, None
+    first = next((_ordered_lessons(course)[0] for course in courses if course.lessons), None)
+    if first is not None and first.id == lesson.id:
+        return True, None
+    missing = [required for required in lesson_requirements(lesson, courses) if not _mastered(state, required)]
+    if not missing:
+        return True, None
+    blocker = next((item for course in courses for item in course.lessons if item.id == missing[0]), None)
+    title = blocker.title if blocker is not None else missing[0]
+    threshold = blocker.assessment.pass_threshold if blocker is not None else DEFAULT_PASS_THRESHOLD
+    return False, f"Pass '{title}' (>= {threshold:.0%}) or enable Unlock All to start this lesson."
+
+
+def course_journey(state: LearnerCourseState, courses: Sequence[CourseSpec]) -> CourseJourneySummary:
+    """Every course of ``courses`` in order with the lock state of each lesson, the counts, and the recommended
+    lesson: the last lesson the learner opened while it is open and not mastered, else the first open lesson not
+    mastered yet (None once every lesson is mastered)."""
+    summaries: list[CourseUnlockStatus] = []
+    for index, course in enumerate(courses):
+        lessons = tuple(_lesson_status(state, lesson, course, courses) for lesson in _ordered_lessons(course))
+        mastered = sum(item.mastered for item in lessons)
+        unlocked = any(item.unlocked for item in lessons)
+        previous = courses[index - 1] if index > 0 else None  # the first course always has a lesson open
+        summaries.append(
+            CourseUnlockStatus(
+                slug=course.slug,
+                code=course.code,
+                title=course.title,
+                order=index + 1,
+                unlocked=unlocked,
+                completed=bool(lessons) and mastered == len(lessons),
+                mastered_lessons=mastered,
+                total_lessons=len(lessons),
+                next_lesson_id=next((item.lesson_id for item in lessons if item.unlocked and not item.mastered), None),
+                lock_reason=None
+                if unlocked or previous is None
+                else f"Complete '{previous.title}' or enable Unlock All to start this course.",
+                lessons=lessons,
+            )
+        )
+    open_lessons = [item for summary in summaries for item in summary.lessons if item.unlocked and not item.mastered]
+    resumed = next((item.lesson_id for item in open_lessons if item.lesson_id == state.last_lesson_id), None)
+    completed = sum(summary.completed for summary in summaries)
+    return CourseJourneySummary(
+        learner_id=state.learner_id,
+        unlock_all_mode=state.unlock_all_mode,
+        mastered_lessons=sum(summary.mastered_lessons for summary in summaries),
+        total_lessons=sum(summary.total_lessons for summary in summaries),
+        completed_courses=completed,
+        total_courses=len(summaries),
+        recommended_lesson_id=resumed or (open_lessons[0].lesson_id if open_lessons else None),
+        all_courses_completed=bool(summaries) and completed == len(summaries),
+        courses=tuple(summaries),
+    )
+
+
+def _lesson_status(
+    state: LearnerCourseState, lesson: LessonSpec, course: CourseSpec, courses: Sequence[CourseSpec]
+) -> LessonUnlockStatus:
+    unlocked, reason = is_lesson_unlocked(state, lesson, courses)
+    progress = state.lessons.get(lesson.id)
+    return LessonUnlockStatus(
+        lesson_id=lesson.id,
+        course_slug=course.slug,
+        order=lesson.order,
+        unlocked=unlocked,
+        mastered=progress is not None and progress.mastered,
+        status=progress.status if progress is not None else "not_started",
+        lock_reason=reason,
+    )
+
+
+def _ordered_lessons(course: CourseSpec) -> tuple[LessonSpec, ...]:
+    return tuple(sorted(course.lessons, key=lambda lesson: lesson.order))
+
+
+def _mastered(state: LearnerCourseState, lesson_id: str) -> bool:
+    progress = state.lessons.get(lesson_id)
+    return progress is not None and progress.mastered
+
+
 def _sentence(text: str) -> str:
     text = text.strip()
     return text if text.endswith((".", "!", "?")) else f"{text}."
@@ -548,12 +680,16 @@ __all__ = [
     "activate_step",
     "advance_step",
     "apply_assessment_result",
+    "course_journey",
     "grade_assessment",
+    "is_lesson_unlocked",
+    "lesson_requirements",
     "lesson_progress",
     "lesson_view",
     "pending_review_step_ids",
     "record_interaction",
     "remediate",
     "remediation_summary",
+    "set_unlock_all_mode",
     "start_lesson",
 ]

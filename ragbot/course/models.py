@@ -374,6 +374,7 @@ class LearnerCourseState(_State):
     learner_id: LearnerId = DEFAULT_LEARNER_ID
     lessons: dict[str, LessonProgress] = Field(default_factory=dict)
     last_lesson_id: str | None = None
+    unlock_all_mode: bool = False  # v2 SPEC 6.3: every lesson open instead of the sequential Course 1 -> N order
 
     @model_validator(mode="before")
     @classmethod
@@ -395,6 +396,53 @@ class LearnerCourseState(_State):
             if progress.lesson_id != key:
                 raise ValueError(f"lessons[{key!r}] holds the progress of lesson {progress.lesson_id!r}")
         return self
+
+
+# ---------------------------------------------------------------------------------------------------
+# The course journey (v2 SPEC 6.3): what is unlocked, mastered and next (``ragbot.course.state.course_journey``)
+# ---------------------------------------------------------------------------------------------------
+
+
+class LessonUnlockStatus(_Frozen):
+    """One lesson of the journey: whether the learner may start it, and why not when locked."""
+
+    lesson_id: Text
+    course_slug: Text
+    order: int = Field(ge=1)
+    unlocked: bool
+    mastered: bool
+    status: LessonStatus
+    lock_reason: str | None = None
+
+
+class CourseUnlockStatus(_Frozen):
+    """One course of the journey, in course order: open when any of its lessons is, complete when all are mastered."""
+
+    slug: Text
+    code: Text
+    title: Text
+    order: int = Field(ge=1)
+    unlocked: bool
+    completed: bool
+    mastered_lessons: int = Field(ge=0)
+    total_lessons: int = Field(ge=0)
+    next_lesson_id: str | None
+    lock_reason: str | None = None
+    lessons: tuple[LessonUnlockStatus, ...]
+
+
+class CourseJourneySummary(_Frozen):
+    """The learner's whole journey: every course and lesson in order, the counts, and the lesson to take next."""
+
+    learner_id: Text
+    unlock_all_mode: bool
+    mastered_lessons: int = Field(ge=0)
+    total_lessons: int = Field(ge=0)
+    completed_courses: int = Field(ge=0)
+    total_courses: int = Field(ge=0)
+    recommended_lesson_id: str | None
+    all_courses_completed: bool
+    courses: tuple[CourseUnlockStatus, ...]
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -490,15 +538,18 @@ __all__ = [
     "AssessmentResult",
     "AssessmentSubmission",
     "ConceptStepSpec",
+    "CourseJourneySummary",
     "CourseLevel",
     "CourseSpec",
     "CourseTrackSpec",
+    "CourseUnlockStatus",
     "InteractionType",
     "LearnerCourseState",
     "LessonLevel",
     "LessonProgress",
     "LessonSpec",
     "LessonStatus",
+    "LessonUnlockStatus",
     "LessonView",
     "PostClassOption",
     "PostClassQuestionItem",
