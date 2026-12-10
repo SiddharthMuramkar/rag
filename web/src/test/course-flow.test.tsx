@@ -1,13 +1,17 @@
-// Lesson Flow integration tests (SPEC M7): the real studio, hooks, A2UI surfaces and widgets against a fake course
-// backend behind fetch. The fake keeps a small lesson state machine shaped like ragbot/course/fsm.py, so every
-// request the studio makes is answered the way the course API would.
+// Lesson Flow integration tests (SPEC M7; v2 SPEC 9.2): the real studio, hooks, A2UI surfaces and widgets against
+// a fake course backend behind fetch. The fake keeps a small lesson state machine shaped like ragbot/course/fsm.py
+// and the journey's locks, so every request the studio makes is answered the way the course API would: a lesson
+// turn streams its answer in pieces, the welcome of a locked lesson is refused, a confused learner gets a simpler
+// widget.
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Activity, StrictMode } from "react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetSplitRatioMemoryCache } from "@/components/studio/ResizableSplitPane";
 import { RagWorkspace } from "@/components/workspace/RagWorkspace";
 import {
   CUSTOM_CATALOG_ID,
+  LessonTurnRequestSchema,
   WIDGETS_SURFACE_ID,
   type AssessmentAnswer,
   type AssessmentResult,
@@ -15,10 +19,12 @@ import {
   type LearnerCourseState,
   type LessonProgress,
 } from "@/lib/a2ui/schemas";
+import { findLesson } from "@/lib/curriculum/curriculum";
 import {
   LEGACY_PROGRESS_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
   resetProgressMemoryCache,
+  useCourseProgress,
 } from "@/lib/curriculum/useCourseProgress";
 import fixtures from "./fixtures/course-api-responses.json";
 
@@ -37,24 +43,75 @@ const STEP_TITLES = [
 const EXPERIMENT = "Push the discount rate to 14% and watch the terminal value shrink.";
 const TAKEAWAY = "Value is the present value of expected cash flows.";
 const ASSESSMENT_ID = fixtures.assessment_generate.assessment.assessment_id;
+/** Why the journey keeps a lesson locked, as the server words it. */
+const LOCK_REASON = "Pass 'Bonds, Yields & Credit Spreads' (>= 75%) or enable Unlock All to start this lesson.";
+const NEXT_LOCK_REASON = "Pass 'Equity & Option Basics' (>= 75%) or enable Unlock All to start this lesson.";
+/** The simpler widget the tutor swaps in for a confused learner, and the concept its own button asks about. */
+const SIMPLER_TITLE = "The dividend formula, one part at a time";
+const SIMPLER_BUTTON = "Still stuck? Show one part at a time";
+const WIDGET_FOCUS = "Why a higher growth rate lowers the divisor";
 
 // ── The fake course backend ────────────────────────────────────────────────
 
 type Request = { url: string; method: string; body: Record<string, unknown> | null };
+
+type ServerOptions = {
+  /** The server keeps progress (and `serverState` is the learner's). */
+  persisted?: boolean;
+  serverState?: LearnerCourseState;
+  /** Lessons the journey keeps locked until Unlock All is on. */
+  locked?: string[];
+  /** GET /course/journey fails: the studio cannot learn which lessons are locked. */
+  journeyDown?: boolean;
+  /** GET /course/journey waits for `releaseJourney()`. */
+  holdJourney?: boolean;
+  /** POST /course/preferences fails. */
+  preferencesDown?: boolean;
+};
 
 type FakeServer = {
   requests: Request[];
   /** Every request to one path (the part after /api/rag/api), in order. */
   calls(path: string): Request[];
   persisted: boolean;
+  /** Answers the journey that `holdJourney` kept waiting. */
+  releaseJourney(): void;
+  /**
+   * Makes every lesson turn asked for from now on stop mid-answer (half of its text streamed, nothing else yet)
+   * until the returned function is called.
+   */
+  holdTurns(): () => void;
 };
 
-function newLesson(): LessonProgress {
+/** A promise to wait on, and the function that ends the wait. */
+function latch(): { wait: Promise<void>; open(): void } {
+  let open: () => void = () => undefined;
+  const wait = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { wait, open };
+}
+
+function stepsOf(lessonId: string): string[] {
+  return findLesson(lessonId)?.unit.steps.map((step) => step.id) ?? [];
+}
+
+function examOf(lessonId: string): string {
+  return findLesson(lessonId)?.unit.examStepId ?? `${lessonId}--exam`;
+}
+
+function stepTitle(lessonId: string, stepId: string): string {
+  return findLesson(lessonId)?.unit.steps.find((step) => step.id === stepId)?.title ?? stepId;
+}
+
+function newLesson(lessonId: string = LESSON): LessonProgress {
   return {
-    lesson_id: LESSON,
+    lesson_id: lessonId,
     status: "not_started",
     active_step_id: null,
-    steps: Object.fromEntries(STEPS.map((id) => [id, { status: "locked", interaction_count: 0, visited: false }])),
+    steps: Object.fromEntries(
+      stepsOf(lessonId).map((id) => [id, { status: "locked", interaction_count: 0, visited: false }]),
+    ),
     exam_unlocked: false,
     attempts: 0,
     best_score: 0,
@@ -65,34 +122,82 @@ function newLesson(): LessonProgress {
   };
 }
 
-function lessonOf(state: LearnerCourseState): LessonProgress {
-  return structuredClone(state.lessons[LESSON] ?? newLesson());
+function lessonOf(state: LearnerCourseState, lessonId: string = LESSON): LessonProgress {
+  return structuredClone(state.lessons[lessonId] ?? newLesson(lessonId));
 }
 
 function withLesson(state: LearnerCourseState, lesson: LessonProgress): LearnerCourseState {
-  return { ...state, lessons: { ...state.lessons, [LESSON]: lesson }, last_lesson_id: LESSON };
+  return { ...state, lessons: { ...state.lessons, [lesson.lesson_id]: lesson }, last_lesson_id: lesson.lesson_id };
 }
 
 function emptyState(): LearnerCourseState {
   return { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
 }
 
-/** The journey the server works out from a state: the captured one, with the state's Unlock All and mastery count. */
-function journeyOf(state: LearnerCourseState): CourseJourneySummary {
+/**
+ * Why a lesson is locked for a state, or null when it is open, like the journey's unlock policy: Unlock All opens
+ * everything, the next lesson opens once this one is mastered, and `locked` lessons wait for Unlock All.
+ */
+function lockReasonFor(state: LearnerCourseState, lessonId: string, locked: ReadonlySet<string>): string | null {
+  if (state.unlock_all_mode) return null;
+  if (lessonId === NEXT_LESSON) return state.lessons[LESSON]?.mastered ? null : NEXT_LOCK_REASON;
+  return locked.has(lessonId) ? LOCK_REASON : null;
+}
+
+/**
+ * The journey the server works out from a state: the captured one, with the state's Unlock All and mastery count,
+ * and the course of the lesson under test (the captured journey lists Courses 1 and 2 only).
+ */
+function journeyOf(state: LearnerCourseState, locked: ReadonlySet<string>): CourseJourneySummary {
+  const captured = fixtures.journey_get.journey as CourseJourneySummary;
   const mastered = Object.values(state.lessons).filter((lesson) => lesson.mastered).length;
+  const lessons = [LESSON, NEXT_LESSON].map((lessonId, index) => {
+    const reason = lockReasonFor(state, lessonId, locked);
+    const saved = state.lessons[lessonId];
+    return {
+      lesson_id: lessonId,
+      course_slug: "foundations-of-finance",
+      order: 5 + index,
+      unlocked: reason === null,
+      mastered: saved?.mastered ?? false,
+      status: saved?.status ?? ("not_started" as const),
+      lock_reason: reason,
+    };
+  });
   return {
-    ...(fixtures.journey_get.journey as CourseJourneySummary),
+    ...captured,
     learner_id: state.learner_id,
     unlock_all_mode: state.unlock_all_mode,
     mastered_lessons: mastered,
+    courses: [
+      ...captured.courses,
+      {
+        slug: "foundations-of-finance",
+        code: "FIN-103",
+        title: "Foundations of Finance",
+        order: 3,
+        unlocked: true,
+        completed: false,
+        mastered_lessons: lessons.filter((lesson) => lesson.mastered).length,
+        total_lessons: lessons.length,
+        next_lesson_id: lessons.find((lesson) => !lesson.mastered)?.lesson_id ?? null,
+        lock_reason: null,
+        lessons,
+      },
+    ],
   };
 }
 
-/** The lesson after a turn action, like LessonFSM: start, explore, advance (the last unlocks the exam), review. */
+/**
+ * The lesson after a turn action, like LessonFSM: the welcome starts it (once), then start, explore, advance (the
+ * last unlocks the exam), review. "I don't understand" changes nothing.
+ */
 function applyTurn(lesson: LessonProgress, action: string, stepId: string): LessonProgress {
+  const steps = stepsOf(lesson.lesson_id);
   const step = lesson.steps[stepId];
   if (!step) return lesson;
   switch (action) {
+    case "welcome_lesson":
     case "start_step":
       if (lesson.status === "not_started") lesson.status = "in_progress";
       if (step.status === "locked") step.status = "active";
@@ -105,14 +210,14 @@ function applyTurn(lesson: LessonProgress, action: string, stepId: string): Less
       break;
     case "advance_step": {
       step.status = "completed";
-      const next = STEPS[STEPS.indexOf(stepId) + 1];
+      const next = steps[steps.indexOf(stepId) + 1];
       const nextStep = next ? lesson.steps[next] : undefined;
       if (next && nextStep) {
         if (nextStep.status === "locked") nextStep.status = "active";
         nextStep.visited = true;
         lesson.active_step_id = next;
       } else {
-        lesson.active_step_id = EXAM;
+        lesson.active_step_id = examOf(lesson.lesson_id);
         lesson.exam_unlocked = true;
         lesson.status = "ready_for_exam";
       }
@@ -128,25 +233,28 @@ function applyTurn(lesson: LessonProgress, action: string, stepId: string): Less
   return lesson;
 }
 
-function lessonStateFrame(state: LearnerCourseState) {
-  const lesson = lessonOf(state);
+function lessonStateFrame(state: LearnerCourseState, lessonId: string, locked: ReadonlySet<string>) {
+  const lesson = lessonOf(state, lessonId);
+  const steps = stepsOf(lessonId);
+  const exam = examOf(lessonId);
   const active = lesson.active_step_id;
   const activeStatus = active ? lesson.steps[active]?.status : undefined;
-  const index = active ? STEPS.indexOf(active) : -1;
+  const index = active ? steps.indexOf(active) : -1;
   return {
-    lesson_id: LESSON,
+    lesson_id: lessonId,
     active_step_id: active,
     lesson_status: lesson.status,
     step_statuses: {
-      ...Object.fromEntries(STEPS.map((id) => [id, lesson.steps[id]?.status ?? "locked"])),
-      [EXAM]: lesson.exam_unlocked ? "active" : "locked",
+      ...Object.fromEntries(steps.map((id) => [id, lesson.steps[id]?.status ?? "locked"])),
+      [exam]: lesson.exam_unlocked ? "active" : "locked",
     },
     can_advance: index >= 0,
     exam_unlocked: lesson.exam_unlocked,
-    next_step_id: index >= 0 ? (STEPS[index + 1] ?? EXAM) : null,
+    next_step_id: index >= 0 ? (steps[index + 1] ?? exam) : null,
     guided_experiment: activeStatus === "active" ? EXPERIMENT : null,
     key_takeaway: TAKEAWAY,
     state,
+    journey: journeyOf(state, locked),
   };
 }
 
@@ -182,14 +290,71 @@ function widgetMessages(stepId: string) {
   ];
 }
 
-function sseResponse(frames: Array<[string, unknown]>): Response {
+/**
+ * The widget a confused learner gets in the step's place: a FormulaBreakdownCard, and a button that asks for a
+ * simpler one still (the request_simpler_widget action).
+ */
+function simplerWidgetMessages(lessonId: string, stepId: string) {
+  return [
+    { version: "1.0", createSurface: { surfaceId: WIDGETS_SURFACE_ID, catalogId: CUSTOM_CATALOG_ID } },
+    {
+      version: "1.0",
+      updateComponents: {
+        surfaceId: WIDGETS_SURFACE_ID,
+        components: [
+          { id: "root", component: "Column", children: ["formula", "simpler"] },
+          {
+            id: "formula",
+            component: "FormulaBreakdownCard",
+            title: SIMPLER_TITLE,
+            latex: "P_0 = \\frac{D_1}{r - g}",
+            plainSummary: "Next year's dividend, divided by what the return asks for beyond growth.",
+            variables: [
+              { symbol: "D_1", name: "Next dividend", meaning: "The cash paid next year", unit: "$", exampleValue: 4.08 },
+            ],
+            workedExample: "",
+            sourceChunkIds: ["chunk-dcf-1"],
+          },
+          {
+            id: "simpler",
+            component: "Button",
+            child: "simpler_label",
+            variant: "primary",
+            action: { event: { name: "request_simpler_widget", context: { lessonId, stepId } } },
+          },
+          { id: "simpler_label", component: "Text", text: SIMPLER_BUTTON },
+        ],
+      },
+    },
+  ];
+}
+
+/** The pieces a tutor's answer streams in (answer_delta): word by word, as the offline tutor sends it. */
+function wordChunks(text: string): string[] {
+  return text.match(/\S+\s*/g) ?? [];
+}
+
+/**
+ * An SSE response of `frames`. With `hold`, the frames from `holdAt` on wait for it, so a test can look at the
+ * studio mid-stream.
+ */
+function sseResponse(frames: Array<[string, unknown]>, hold?: { at: number; wait: Promise<void> }): Response {
   const encoder = new TextEncoder();
+  const encode = ([event, data]: [string, unknown]) =>
+    encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const body = new ReadableStream<Uint8Array>({
-    start(controller) {
-      for (const [event, data] of frames) {
-        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+    async start(controller) {
+      try {
+        const first = hold ? frames.slice(0, hold.at) : frames;
+        for (const frame of first) controller.enqueue(encode(frame));
+        if (hold) {
+          await hold.wait;
+          for (const frame of frames.slice(hold.at)) controller.enqueue(encode(frame));
+        }
+        controller.close();
+      } catch {
+        // The studio stopped reading (it cancelled the request): nothing more to send.
       }
-      controller.close();
     },
   });
   return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
@@ -224,13 +389,27 @@ const CHAT_ANSWER = {
   usage: { input_tokens: 1, cached_input_tokens: 0, output_tokens: 1, reasoning_tokens: 0, cost_usd: null },
 };
 
-function installServer(options: { persisted?: boolean; serverState?: LearnerCourseState } = {}): FakeServer {
+const TURN_PATH = /^\/course\/lessons\/([^/]+)\/turn$/;
+
+function installServer(options: ServerOptions = {}): FakeServer {
+  const journeyLatch = options.holdJourney ? latch() : null;
+  let turnHold: Promise<void> | null = null;
   const server: FakeServer = {
     requests: [],
     calls: (path) => server.requests.filter((request) => request.url.split("?")[0] === `/api/rag/api${path}`),
     persisted: options.persisted ?? false,
+    releaseJourney: () => journeyLatch?.open(),
+    holdTurns: () => {
+      const held = latch();
+      turnHold = held.wait;
+      return () => {
+        turnHold = null;
+        held.open();
+      };
+    },
   };
   const serverState = options.serverState ?? emptyState();
+  const locked: ReadonlySet<string> = new Set(options.locked ?? []);
 
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
@@ -240,8 +419,10 @@ function installServer(options: { persisted?: boolean; serverState?: LearnerCour
     const path = url.split("?")[0]?.replace("/api/rag/api", "") ?? "";
 
     if (path === "/course/journey") {
+      if (journeyLatch) await journeyLatch.wait;
+      if (options.journeyDown) return jsonResponse({ detail: "The course journey is unavailable." }, 503);
       return jsonResponse({
-        journey: journeyOf(serverState),
+        journey: journeyOf(serverState, locked),
         state: serverState,
         persisted: server.persisted,
         storage_backend: server.persisted ? "sqlite" : "none",
@@ -249,34 +430,60 @@ function installServer(options: { persisted?: boolean; serverState?: LearnerCour
     }
     if (path === "/course/progress") {
       const state = method === "POST" ? (body?.state as LearnerCourseState) : serverState;
-      return jsonResponse({ persisted: server.persisted, state, journey: journeyOf(state) });
+      return jsonResponse({ persisted: server.persisted, state, journey: journeyOf(state, locked) });
     }
     if (path === "/course/preferences") {
+      if (options.preferencesDown) return jsonResponse({ detail: "Preferences are unavailable." }, 503);
       const state = {
         ...((body?.session_state as LearnerCourseState | undefined) ?? serverState),
         unlock_all_mode: body?.unlock_all_mode === true,
       };
-      return jsonResponse({ state, journey: journeyOf(state), persisted: server.persisted });
+      return jsonResponse({ state, journey: journeyOf(state, locked), persisted: server.persisted });
     }
-    if (path === `/course/lessons/${LESSON}`) return jsonResponse(fixtures.lesson_detail);
-    if (path.startsWith("/course/lessons/")) return jsonResponse({ detail: "Unknown lesson" }, 404);
-    if (path === "/corpus/facets") return jsonResponse({ modules: [], source_kinds: ["slide", "transcript", "image"] });
 
-    if (path === "/course/turn/stream") {
-      const action = String(body?.action);
-      const stepId = String(body?.step_id);
-      const state = (body?.session_state as LearnerCourseState | undefined) ?? emptyState();
-      const next = withLesson(state, applyTurn(lessonOf(state), action, stepId));
-      const title = STEP_TITLES[STEPS.indexOf(stepId)] ?? stepId;
-      const text =
-        action === "widget_interaction"
+    // POST /api/course/lessons/{id}/turn: the lesson is in the path, and the body allows nothing it does not know
+    // (LessonTurnRequest forbids extra fields, so a stray lesson_id is a 422).
+    const turn = TURN_PATH.exec(path);
+    if (turn && method === "POST") {
+      const lessonId = decodeURIComponent(turn[1] ?? "");
+      const parsed = LessonTurnRequestSchema.safeParse(body);
+      if (!parsed.success || stepsOf(lessonId).length === 0) {
+        return jsonResponse({ detail: "The turn request is not valid." }, 422);
+      }
+      const request = parsed.data;
+      const state = (request.session_state as LearnerCourseState | null | undefined) ?? emptyState();
+      const before = lessonOf(state, lessonId);
+      if (request.action === "welcome_lesson") {
+        // The one action checked against the journey's locks, with the state the request carries.
+        const reason = lockReasonFor(state, lessonId, locked);
+        if (reason) return jsonResponse({ detail: `lesson ${lessonId} is locked. ${reason}` }, 409);
+      } else if (!request.step_id) {
+        return jsonResponse({ detail: "step_id is required for this action." }, 422);
+      }
+      const stepId = request.step_id ?? before.active_step_id ?? stepsOf(lessonId)[0] ?? "";
+      const next = withLesson(state, applyTurn(before, request.action, stepId));
+      const view = lessonStateFrame(next, lessonId, locked);
+      const title = stepTitle(lessonId, stepId);
+      // A confused learner: the button's own action, or a question the tutor reads confusion in.
+      const adapting =
+        request.action === "still_confused" ||
+        (request.action === "user_message" && /confus|don't understand/i.test(request.message ?? ""));
+      const focus = request.focus_concept || title;
+      const text = adapting
+        ? `A simpler look at ${focus}: one ingredient at a time.`
+        : request.action === "widget_interaction"
           ? `You moved the discount rate in ${title}: distant cash flows lose the most value.`
-          : action === "user_message"
-            ? `Patient answer to "${String(body?.message)}".`
+          : request.action === "user_message"
+            ? `Patient answer to "${String(request.message)}".`
             : `Tutor explains ${title}.`;
-      return sseResponse([
+      const pieces = wordChunks(text);
+      const widgetStep = view.active_step_id && view.active_step_id !== examOf(lessonId) ? view.active_step_id : stepId;
+      const frames: Array<[string, unknown]> = [
         ["phase", { phase: "retrieving" }],
-        ["lesson_state", lessonStateFrame(next)],
+        ["phase", { phase: "generating" }],
+        ...pieces.map((delta): [string, unknown] => ["answer_delta", { delta }]),
+        // An adaptive turn suggests no experiment: the simpler widget is the whole point.
+        ["lesson_state", adapting ? { ...view, guided_experiment: null } : view],
         [
           "answer",
           {
@@ -284,13 +491,29 @@ function installServer(options: { persisted?: boolean; serverState?: LearnerCour
             text,
             key_takeaway: TAKEAWAY,
             next_action_hint: "Try the widget, then share what you found.",
+            confusion_detected: adapting,
           },
         ],
         ["phase", { phase: "composing_ui" }],
-        ["a2ui", { surfaceId: WIDGETS_SURFACE_ID, messages: widgetMessages(lessonStateFrame(next).active_step_id ?? stepId) }],
+        ...(adapting
+          ? ([["adaptive_widget", { ...fixtures.adaptive_widget, focus_concept: focus }]] as Array<[string, unknown]>)
+          : []),
+        [
+          "a2ui",
+          {
+            surfaceId: WIDGETS_SURFACE_ID,
+            messages: adapting ? simplerWidgetMessages(lessonId, stepId) : widgetMessages(widgetStep),
+          },
+        ],
         ["done", {}],
-      ]);
+      ];
+      // Held: the two phases and the first half of the text, then nothing until the test lets go.
+      return sseResponse(frames, turnHold ? { at: 2 + Math.ceil(pieces.length / 2), wait: turnHold } : undefined);
     }
+
+    if (path === `/course/lessons/${LESSON}`) return jsonResponse(fixtures.lesson_detail);
+    if (path.startsWith("/course/lessons/")) return jsonResponse({ detail: "Unknown lesson" }, 404);
+    if (path === "/corpus/facets") return jsonResponse({ modules: [], source_kinds: ["slide", "transcript", "image"] });
 
     if (path === "/a2ui/action") {
       const action = (body?.action ?? {}) as { name: string; context: Record<string, unknown> };
@@ -322,6 +545,14 @@ function installServer(options: { persisted?: boolean; serverState?: LearnerCour
                 selected_option_id: answer.selectedOptionId ?? null,
                 numeric_value: answer.numericValue ?? null,
               })),
+            };
+          case "request_simpler_widget":
+            // v2 SPEC 7.3: it comes back as the turn action it is, with the concept to simplify.
+            return {
+              type: "still_confused",
+              lesson_id: lessonId,
+              step_id: String(context.stepId),
+              focus_concept: WIDGET_FOCUS,
             };
           case "remediate_concept":
           case "advance_lesson_step":
@@ -363,6 +594,7 @@ function installServer(options: { persisted?: boolean; serverState?: LearnerCour
         const weak = lesson.steps[STEPS[0] ?? ""];
         if (weak) weak.status = "needs_review";
       }
+      // As the course API: the graded state, and no journey (the journey follows with the next save).
       return jsonResponse({
         result,
         updated_state: withLesson(state, lesson),
@@ -392,6 +624,11 @@ function stepPill(index: number): HTMLElement {
   return rail().getByRole("button", { name: new RegExp(`^Step ${index + 1}: `) });
 }
 
+/** The right-hand pane's stage, where a turn's widget is. */
+function stage() {
+  return within(screen.getByRole("tabpanel", { name: "Interactive widgets" }));
+}
+
 /** Waits until no turn is streaming: the rail's call to action is enabled again. */
 async function settled() {
   await waitFor(() => {
@@ -400,8 +637,23 @@ async function settled() {
   });
 }
 
-function turnBodies(server: FakeServer) {
-  return server.calls("/course/turn/stream").map((request) => request.body ?? {});
+/** Lets everything already on its way (answered requests, their renders, a late request) happen. */
+async function idle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  });
+}
+
+/**
+ * Every lesson turn the studio asked for (POST /course/lessons/{id}/turn), in order: its body, with `lesson_id`
+ * taken from the path that carries it. The body itself must not name the lesson: the fake refuses one that does.
+ */
+function turnBodies(server: FakeServer): Array<Record<string, unknown>> {
+  return server.requests.flatMap((request) => {
+    const match = TURN_PATH.exec((request.url.split("?")[0] ?? "").replace("/api/rag/api", ""));
+    if (!match || request.method !== "POST") return [];
+    return [{ ...(request.body ?? {}), lesson_id: decodeURIComponent(match[1] ?? "") }];
+  });
 }
 
 function seedProgress(lesson: Partial<LessonProgress>, completed: string[] = []) {
@@ -435,6 +687,29 @@ function renderLesson() {
   return render(<RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />);
 }
 
+/** The studio as React's development mode runs it: every effect set up, torn down and set up again at mount. */
+function renderLessonStrict() {
+  return render(
+    <StrictMode>
+      <RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />
+    </StrictMode>,
+  );
+}
+
+/** The lesson open on its first concept, welcomed by the tutor, with nothing streaming. */
+async function openLesson(server: FakeServer) {
+  renderLesson();
+  await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` });
+  await settled();
+  expect(turnBodies(server)).toHaveLength(1);
+}
+
+function setUp() {
+  window.localStorage.clear();
+  resetProgressMemoryCache();
+  resetSplitRatioMemoryCache();
+}
+
 // ── Tests ──────────────────────────────────────────────────────────────────
 
 describe("Lesson Flow studio", () => {
@@ -442,9 +717,7 @@ describe("Lesson Flow studio", () => {
 
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn() as unknown as typeof originalScrollIntoView;
-    window.localStorage.clear();
-    resetProgressMemoryCache();
-    resetSplitRatioMemoryCache();
+    setUp();
   });
 
   afterEach(() => {
@@ -454,36 +727,50 @@ describe("Lesson Flow studio", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens the lesson on its rail and flows through every concept into the mastery test", async () => {
-    const server = installServer();
+  it("opens the lesson on its rail, welcomes it by itself and flows through every concept into the mastery test", async () => {
+    const server = installServer({ holdJourney: true });
     renderLesson();
 
     // The rail lists the four concepts, then the locked Mastery Test.
     expect(screen.getByRole("tab", { name: "Lesson Flow", selected: true })).toBeInTheDocument();
     STEP_TITLES.forEach((title, index) => expect(stepPill(index)).toHaveAccessibleName(`Step ${index + 1}: ${title} (locked)`));
     expect(rail().getByRole("button", { name: "Mastery Test (locked)" })).toBeDisabled();
-    expect(screen.getByRole("region", { name: "Lesson overview" })).toHaveTextContent(STEP_TITLES[0] ?? "");
+    const overview = screen.getByRole("region", { name: "Lesson overview" });
+    expect(overview).toHaveTextContent(STEP_TITLES[0] ?? "");
     await waitFor(() => expect(screen.getByTestId("lesson-coverage")).toBeInTheDocument());
 
-    fireEvent.click(rail().getByRole("button", { name: "Start Lesson" }));
+    // Until the server's journey says the lesson is open, nothing starts it: not the studio, not a click.
+    await idle();
+    expect(turnBodies(server)).toHaveLength(0);
+    expect(within(overview).getByRole("button", { name: "Opening your lesson…" })).toBeDisabled();
+    expect(rail().getByRole("button", { name: "Start Lesson" })).toBeDisabled();
+
+    // The journey answers: the tutor welcomes the learner to the first concept, with no click.
+    server.releaseJourney();
     expect(await screen.findByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
     await settled();
+    expect(screen.queryByRole("region", { name: "Lesson overview" })).toBeNull();
 
     // Step 1: tutor explanation, the widget on stage, the experiment banner and the objective.
     expect(screen.getByText(`Tutor explains ${STEP_TITLES[0]}.`)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
+    // (An A2UI surface draws its widget an effect after the turn's last frame, hence findBy for what is in it.)
+    expect(await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
     expect(screen.getByTestId("experiment-banner")).toHaveTextContent(EXPERIMENT);
     expect(screen.getByTestId("lesson-objective")).toHaveTextContent(
       fixtures.lesson_detail.lesson.steps[0]?.learning_objective ?? "",
     );
     expect(screen.getByTestId("key-takeaway")).toHaveTextContent(TAKEAWAY);
     expect(stepPill(0)).toHaveAttribute("aria-current", "step");
+    // The welcome goes to the lesson's own route and names no step: the server teaches the lesson's active one.
     expect(turnBodies(server)[0]).toMatchObject({
       lesson_id: LESSON,
-      step_id: STEPS[0],
-      action: "start_step",
+      action: "welcome_lesson",
       session_filters: { module: "foundations-of-finance" },
     });
+    expect(turnBodies(server)[0]).not.toHaveProperty("step_id");
+    expect(server.requests.find((request) => request.url.endsWith("/turn"))?.url).toBe(
+      `/api/rag/api/course/lessons/${LESSON}/turn`,
+    );
 
     // Steps 2 to 4 through "Next Concept".
     for (const index of [1, 2, 3]) {
@@ -494,10 +781,10 @@ describe("Lesson Flow studio", () => {
       await settled();
       expect(stepPill(index - 1)).toHaveAttribute("data-step-status", "completed");
       expect(stepPill(index)).toHaveAttribute("aria-current", "step");
-      expect(screen.getByRole("heading", { name: `Timeline for ${STEPS[index]}` })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: `Timeline for ${STEPS[index]}` })).toBeInTheDocument();
     }
     expect(turnBodies(server).map((body) => [body.action, body.step_id])).toEqual([
-      ["start_step", STEPS[0]],
+      ["welcome_lesson", undefined],
       ["advance_step", STEPS[0]],
       ["advance_step", STEPS[1]],
       ["advance_step", STEPS[2]],
@@ -520,16 +807,13 @@ describe("Lesson Flow studio", () => {
 
   it("sends a widget experiment to the tutor and shows the learner's chip in the thread", async () => {
     const server = installServer();
-    renderLesson();
-    fireEvent.click(rail().getByRole("button", { name: "Start Lesson" }));
-    await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` });
-    await settled();
+    await openLesson(server);
 
     // Outside a share nothing reaches the tutor; moving the slider offers "Share with Tutor".
     fireEvent.change(screen.getByRole("slider", { name: "Discount rate" }), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Share with Tutor" }));
 
-    await waitFor(() => expect(server.calls("/course/turn/stream")).toHaveLength(2));
+    await waitFor(() => expect(turnBodies(server)).toHaveLength(2));
     const envelope = server.calls("/a2ui/action")[0]?.body as { action: { name: string; context: Record<string, unknown> } };
     expect(envelope.action.name).toBe("report_widget_interaction");
     expect(envelope.action.context).toMatchObject({
@@ -595,7 +879,7 @@ describe("Lesson Flow studio", () => {
     await settled();
     expect(turnBodies(server).at(-1)).toMatchObject({ action: "remediate", step_id: STEPS[0] });
     expect(screen.queryByRole("form", { name: fixtures.assessment_generate.assessment.title })).toBeNull();
-    expect(screen.getByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
 
     // While reviewing, the retake is one click away on the rail; it generates a fresh test.
     fireEvent.click(rail().getByRole("button", { name: "Retake Mastery Test" }));
@@ -619,10 +903,14 @@ describe("Lesson Flow studio", () => {
     expect(syllabus.getByText("Mastered 100%")).toBeInTheDocument();
     expect(syllabus.getByText("Review lesson")).toBeInTheDocument();
 
-    // The next lesson opens from the banner.
+    // The next lesson opens from the banner and welcomes itself. The journey the studio holds is from before the
+    // pass and still lists it as locked, so the server is asked again instead of the lock being shown.
     fireEvent.click(within(passed).getByRole("button", { name: /Next lesson: Inflation, Interest Rates & Global Currencies/ }));
-    await waitFor(() => expect(turnBodies(server).at(-1)).toMatchObject({ lesson_id: NEXT_LESSON, action: "start_step" }));
+    await waitFor(() => expect(turnBodies(server).at(-1)).toMatchObject({ lesson_id: NEXT_LESSON, action: "welcome_lesson" }));
     expect(stepPill(0)).toHaveAccessibleName(/^Step 1: Nominal vs\. Real Cash Flows/);
+    await settled();
+    expect(screen.queryByTestId("lesson-locked")).toBeNull();
+    expect(turnBodies(server).filter((body) => body.lesson_id === NEXT_LESSON)).toHaveLength(1);
   });
 
   it("exports the progress as JSON and imports a file back, refusing one that is not progress", async () => {
@@ -701,6 +989,10 @@ describe("Lesson Flow studio", () => {
       () => expect(server.calls("/course/progress").some((call) => call.method === "POST")).toBe(true),
       { timeout: 3000 },
     );
+    // This browser held no progress, yet the lesson the server knows as mastered was not welcomed again: the
+    // studio waited for the server before starting anything.
+    expect(turnBodies(server)).toHaveLength(0);
+    expect(screen.getByRole("region", { name: "Lesson overview" })).toHaveTextContent("Mastered 80%");
   });
 
   it("switches to Open Q&A, which still streams free questions through /api/chat/stream", async () => {
@@ -715,11 +1007,17 @@ describe("Lesson Flow studio", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Ask a question" }));
     expect(await screen.findByText("Open Q&A answer about the cost of capital.")).toBeInTheDocument();
     expect(server.calls("/chat/stream")).toHaveLength(1);
-    expect(server.calls("/course/turn/stream")).toHaveLength(0);
+    // Open Q&A shows no lesson, so none was welcomed, and "I don't understand" is a lesson's button.
+    await idle();
+    expect(turnBodies(server)).toHaveLength(0);
+    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
 
-    // And back to the lesson, where it left off.
+    // And back to the lesson: it was never started, so now that Lesson Flow shows it the tutor welcomes it.
     fireEvent.click(screen.getByRole("tab", { name: "Lesson Flow" }));
-    expect(rail().getByRole("button", { name: "Start Lesson" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
+    await settled();
+    expect(turnBodies(server).map((body) => body.action)).toEqual(["welcome_lesson"]);
+    expect(server.calls("/chat/stream")).toHaveLength(1);
   });
 
   it("opens Open Q&A for a ?prompt= link", () => {
@@ -727,5 +1025,448 @@ describe("Lesson Flow studio", () => {
     render(<RagWorkspace initialModule="foundations-of-finance" initialPrompt="Explain WACC" />);
     expect(screen.getByRole("tab", { name: "Open Q&A", selected: true })).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveValue("Explain WACC");
+  });
+});
+
+describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as typeof originalScrollIntoView;
+    setUp();
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+    window.localStorage.clear();
+    resetProgressMemoryCache();
+    vi.restoreAllMocks();
+  });
+
+  /** One welcome was asked for, it was answered, and the thread holds it once. */
+  async function expectOneWelcome(server: FakeServer) {
+    expect(await screen.findByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
+    await settled();
+    await idle();
+    expect(turnBodies(server)).toHaveLength(1);
+    expect(turnBodies(server)[0]).toMatchObject({ lesson_id: LESSON, action: "welcome_lesson" });
+    expect(screen.getAllByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toHaveLength(1);
+    expect(screen.getAllByText(`Tutor explains ${STEP_TITLES[0]}.`)).toHaveLength(1);
+    expect(await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
+    expect(stepPill(0)).toHaveAttribute("aria-current", "step");
+  }
+
+  it("welcomes a lesson not started exactly once under StrictMode's mount, cleanup, mount", async () => {
+    const server = installServer();
+    renderLessonStrict();
+    await expectOneWelcome(server);
+    // The double effect asked for the lesson's blueprint twice at most, and the first ask was cancelled unsent.
+    expect(server.calls(`/course/lessons/${LESSON}`)).toHaveLength(1);
+  });
+
+  it("welcomes exactly once under StrictMode when the journey was known before the studio mounted", async () => {
+    const server = installServer();
+    // The learner comes from the journey map: the journey is ready the moment the studio mounts.
+    const journeyPage = renderHook(() => useCourseProgress({ serverSync: true }));
+    await waitFor(() => expect(journeyPage.result.current.journeyStatus).toBe("ready"));
+    journeyPage.unmount();
+
+    renderLessonStrict();
+    await expectOneWelcome(server);
+  });
+
+  it("welcomes the lesson when the journey cannot be had: the server decides", async () => {
+    const server = installServer({ journeyDown: true });
+    renderLesson();
+    await expectOneWelcome(server);
+    expect(screen.queryByTestId("lesson-locked")).toBeNull();
+  });
+
+  it("takes the welcome up again when the page is hidden mid-welcome and shown again", async () => {
+    // Next keeps a page it navigates away from (cacheComponents): hidden in an <Activity>, effects torn down, state
+    // kept. The welcome that was streaming is cancelled; back on the page the lesson is still not started.
+    const server = installServer();
+    const release = server.holdTurns();
+    const page = (hidden: boolean) => (
+      <Activity mode={hidden ? "hidden" : "visible"}>
+        <RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />
+      </Activity>
+    );
+    const view = render(page(false));
+    await screen.findByTestId("streaming-answer");
+    expect(turnBodies(server)).toHaveLength(1);
+
+    view.rerender(page(true));
+    release();
+    await idle();
+    // Hidden, the studio asks for nothing.
+    expect(turnBodies(server)).toHaveLength(1);
+
+    view.rerender(page(false));
+    expect(await screen.findByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
+    await settled();
+    await idle();
+    // Nothing was left half-written: one welcome in the thread, answered, by the one request made on return.
+    expect(turnBodies(server).map((body) => body.action)).toEqual(["welcome_lesson", "welcome_lesson"]);
+    expect(screen.getAllByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toHaveLength(1);
+    expect(screen.getAllByText(`Tutor explains ${STEP_TITLES[0]}.`)).toHaveLength(1);
+    expect(screen.queryByTestId("streaming-answer")).toBeNull();
+    expect(await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
+  });
+
+  it("does not welcome a lesson already started: its overview offers to resume it", async () => {
+    const server = installServer();
+    seedProgress({
+      status: "in_progress",
+      active_step_id: STEPS[1] ?? null,
+      steps: {
+        ...newLesson().steps,
+        [STEPS[0] ?? ""]: { status: "completed", interaction_count: 1, visited: true },
+        [STEPS[1] ?? ""]: { status: "active", interaction_count: 0, visited: true },
+      },
+    });
+    renderLesson();
+    // The journey of this browser's progress has been asked for and answered.
+    await waitFor(() => expect(server.calls("/course/progress").some((call) => call.method === "POST")).toBe(true));
+    await idle();
+    expect(turnBodies(server)).toHaveLength(0);
+    const overview = screen.getByRole("region", { name: "Lesson overview" });
+    expect(within(overview).getByRole("button", { name: "Resume Lesson" })).toBeEnabled();
+
+    // Resuming is the learner's click, and opens the concept they were on.
+    fireEvent.click(within(overview).getByRole("button", { name: "Resume Lesson" }));
+    expect(await screen.findByRole("heading", { name: `Step 2 of 4: ${STEP_TITLES[1]}` })).toBeInTheDocument();
+    await settled();
+    expect(turnBodies(server).map((body) => [body.action, body.step_id])).toEqual([["start_step", STEPS[1]]]);
+  });
+
+  it("does not welcome a mastered lesson: its overview shows the score", async () => {
+    const server = installServer();
+    seedProgress({ status: "passed", mastered: true, best_score: 1, attempts: 1, exam_unlocked: true }, [LESSON]);
+    renderLesson();
+    await waitFor(() => expect(server.calls("/course/progress").some((call) => call.method === "POST")).toBe(true));
+    await idle();
+    expect(turnBodies(server)).toHaveLength(0);
+    expect(screen.getByRole("region", { name: "Lesson overview" })).toHaveTextContent("Mastered 100%");
+    expect(screen.queryByTestId("lesson-locked")).toBeNull();
+  });
+
+  it("shows why a locked lesson is locked and sends no turn, then welcomes it once Unlock All is on", async () => {
+    const server = installServer({ locked: [LESSON] });
+    renderLesson();
+
+    const panel = await screen.findByTestId("lesson-locked");
+    expect(panel).toHaveAccessibleName("Lesson locked");
+    expect(within(panel).getByTestId("lesson-lock-reason")).toHaveTextContent(LOCK_REASON);
+    expect(within(panel).getByRole("link", { name: "Back to your course journey" })).toHaveAttribute("href", "/learn");
+    expect(screen.queryByRole("region", { name: "Lesson overview" })).toBeNull();
+
+    // Nothing around the panel starts the lesson either: no call to action, no step, no question.
+    expect(document.querySelector("[data-cta]")).toBeNull();
+    expect(stepPill(0)).toBeDisabled();
+    expect(screen.queryByTestId("still-confused-btn")).toBeNull();
+    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Teach me anyway" } });
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    fireEvent.submit(screen.getByRole("form", { name: "Ask a question" }));
+    expect(screen.getByRole("textbox")).toHaveAccessibleDescription("This lesson is locked");
+    await idle();
+    expect(turnBodies(server)).toHaveLength(0);
+
+    // Unlock All from the panel: the preference is saved, the journey opens the lesson, the tutor welcomes it.
+    fireEvent.click(within(panel).getByTestId("locked-lesson-unlock-all"));
+    expect(await screen.findByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
+    await settled();
+    expect(server.calls("/course/preferences")).toHaveLength(1);
+    expect(server.calls("/course/preferences")[0]?.body).toMatchObject({ unlock_all_mode: true });
+    expect(screen.queryByTestId("lesson-locked")).toBeNull();
+    await idle();
+    expect(turnBodies(server)).toHaveLength(1);
+    expect(turnBodies(server)[0]).toMatchObject({ lesson_id: LESSON, action: "welcome_lesson" });
+    expect((turnBodies(server)[0]?.session_state as LearnerCourseState).unlock_all_mode).toBe(true);
+    expect(savedProgress()).toMatchObject({ unlockAllMode: true });
+  });
+
+  it("keeps a locked lesson locked, and says so, when Unlock All cannot be saved", async () => {
+    const server = installServer({ locked: [LESSON], preferencesDown: true });
+    renderLesson();
+    const panel = await screen.findByTestId("lesson-locked");
+    fireEvent.click(within(panel).getByTestId("locked-lesson-unlock-all"));
+    expect(await within(panel).findByRole("alert")).toHaveTextContent("Unlock All could not be saved");
+    expect(within(panel).getByTestId("locked-lesson-unlock-all")).toBeEnabled();
+    await idle();
+    expect(turnBodies(server)).toHaveLength(0);
+    expect(screen.getByTestId("lesson-locked")).toBeInTheDocument();
+  });
+
+  it("shows the server's refusal of the welcome as the same locked panel when the journey is unavailable", async () => {
+    const server = installServer({ journeyDown: true, locked: [LESSON] });
+    renderLesson();
+
+    // The journey could not say the lesson is locked, so the welcome was sent, and the server refused it (409).
+    const panel = await screen.findByTestId("lesson-locked");
+    expect(within(panel).getByTestId("lesson-lock-reason")).toHaveTextContent(LOCK_REASON);
+    expect(within(panel).getByTestId("lesson-lock-reason")).not.toHaveTextContent(LESSON);
+    await idle();
+    // Refused once, and not asked again; the refused turn is no failed turn in the thread.
+    expect(turnBodies(server)).toHaveLength(1);
+    expect(turnBodies(server)[0]).toMatchObject({ lesson_id: LESSON, action: "welcome_lesson" });
+    expect(screen.queryByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.querySelector("[data-cta]")).toBeNull();
+
+    // The panel's Unlock All still opens the lesson.
+    fireEvent.click(within(panel).getByTestId("locked-lesson-unlock-all"));
+    expect(await screen.findByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
+    await settled();
+    expect(screen.queryByTestId("lesson-locked")).toBeNull();
+    expect(turnBodies(server)).toHaveLength(2);
+    expect((turnBodies(server)[1]?.session_state as LearnerCourseState).unlock_all_mode).toBe(true);
+  });
+});
+
+describe("Streaming tutor answers (v2 SPEC 7.2)", () => {
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as typeof originalScrollIntoView;
+    setUp();
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+    window.localStorage.clear();
+    resetProgressMemoryCache();
+    vi.restoreAllMocks();
+  });
+
+  it("shows the tutor's text as it streams, then the final answer in its place", async () => {
+    const server = installServer();
+    const release = server.holdTurns();
+    renderLesson();
+
+    // Mid-stream: the first half of the answer is on screen, with the typing cursor, before any answer frame.
+    const live = await screen.findByTestId("streaming-answer");
+    await waitFor(() => expect(live).toHaveTextContent("Tutor explains Dividend"));
+    expect(live).not.toHaveTextContent("Intuition");
+    expect(live).toHaveAccessibleName("Answer");
+    expect(live).toHaveAttribute("aria-busy", "true");
+    // Not a live region: a screen reader is not read every piece as it lands.
+    expect(live).not.toHaveAttribute("aria-live");
+    expect(live.closest("[aria-live]")).toBeNull();
+    const cursor = within(live).getByTestId("streaming-cursor");
+    expect(cursor).toHaveAttribute("aria-hidden", "true");
+    expect(cursor).toHaveClass("animate-caret");
+    expect(screen.queryByTestId("key-takeaway")).toBeNull();
+
+    // The answer frame lands: the same element now holds the final text, once, and the cursor is gone.
+    release();
+    await settled();
+    expect(screen.queryByTestId("streaming-answer")).toBeNull();
+    expect(screen.queryByTestId("streaming-cursor")).toBeNull();
+    expect(live.isConnected).toBe(true);
+    expect(live).toHaveTextContent(`Tutor explains ${STEP_TITLES[0]}.`);
+    expect(live).not.toHaveAttribute("aria-busy");
+    expect(screen.getAllByText(`Tutor explains ${STEP_TITLES[0]}.`)).toHaveLength(1);
+    expect(screen.getAllByRole("region", { name: "Answer" })).toHaveLength(1);
+    expect(screen.getByTestId("key-takeaway")).toHaveTextContent(TAKEAWAY);
+    expect(turnBodies(server)).toHaveLength(1);
+  });
+
+  it("streams every later turn the same way and keeps the turns above it as they were", async () => {
+    const server = installServer();
+    await openLesson(server);
+
+    const release = server.holdTurns();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Why discount at all?" } });
+    fireEvent.submit(screen.getByRole("form", { name: "Ask a question" }));
+    const live = await screen.findByTestId("streaming-answer");
+    await waitFor(() => expect(live).toHaveTextContent("Patient answer to"));
+    expect(live).not.toHaveTextContent("all?");
+    expect(screen.getAllByTestId("streaming-answer")).toHaveLength(1);
+    expect(screen.getByText(`Tutor explains ${STEP_TITLES[0]}.`)).toBeInTheDocument();
+
+    release();
+    expect(await screen.findByText('Patient answer to "Why discount at all?".')).toBeInTheDocument();
+    await settled();
+    expect(screen.queryByTestId("streaming-answer")).toBeNull();
+    expect(turnBodies(server)[1]).toMatchObject({ action: "user_message", step_id: STEPS[0], message: "Why discount at all?" });
+  });
+});
+
+describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as typeof originalScrollIntoView;
+    setUp();
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+    window.localStorage.clear();
+    resetProgressMemoryCache();
+    vi.restoreAllMocks();
+  });
+
+  it("swaps in a simpler widget in one click under the tutor's message, with the Adapted Visual Breakdown pill", async () => {
+    const server = installServer();
+    await openLesson(server);
+
+    const button = screen.getByTestId("still-confused-btn");
+    expect(button).toHaveAccessibleName("I don't understand — show a simpler visual");
+    expect(button).toBeEnabled();
+    // Directly beneath the tutor's message: after its text, before the takeaway and the follow-up chips.
+    const answer = screen.getByRole("region", { name: "Answer" });
+    expect(answer.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.compareDocumentPosition(screen.getByTestId("key-takeaway")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("adaptive-widget-badge")).toBeNull();
+
+    const release = server.holdTurns();
+    fireEvent.click(button);
+
+    // While the tutor composes the simpler visual: both buttons are off, and the stage keeps the widget the
+    // learner was looking at instead of emptying.
+    await screen.findByTestId("streaming-answer");
+    expect(screen.getAllByTestId("still-confused-btn")).toHaveLength(1);
+    expect(screen.getByTestId("still-confused-btn")).toBeDisabled();
+    expect(screen.getByTestId("composer-still-confused-btn")).toBeDisabled();
+    expect(stage().getByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
+    expect(stage().getByTestId("simpler-visual-pending")).toBeInTheDocument();
+    expect(screen.queryByTestId("adaptive-widget-badge")).toBeNull();
+
+    release();
+    const badge = await screen.findByTestId("adaptive-widget-badge");
+    await settled();
+
+    // One still_confused turn, on the active step, and the lesson did not move.
+    expect(turnBodies(server)).toHaveLength(2);
+    expect(turnBodies(server)[1]).toMatchObject({ lesson_id: LESSON, action: "still_confused", step_id: STEPS[0] });
+    expect(turnBodies(server)[1]).not.toHaveProperty("focus_concept");
+    expect(turnBodies(server)[1]).not.toHaveProperty("message");
+    expect(stepPill(0)).toHaveAttribute("aria-current", "step");
+    expect(screen.getByRole("heading", { name: `I don't understand: ${STEP_TITLES[0]}` })).toBeInTheDocument();
+    expect(screen.getByText(`A simpler look at ${STEP_TITLES[0]}: one ingredient at a time.`)).toBeInTheDocument();
+
+    // The pill and its reason sit in the widget pane, with the simpler widget that took the timeline's place.
+    expect(badge).toHaveTextContent("Adapted Visual Breakdown");
+    expect(badge).toHaveTextContent(fixtures.adaptive_widget.reason);
+    expect(screen.getAllByTestId("adaptive-widget-badge")).toHaveLength(1);
+    expect(stage().getByTestId("adaptive-widget-badge")).toBe(badge);
+    expect(await stage().findByRole("heading", { name: SIMPLER_TITLE })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeNull();
+    expect(screen.queryByTestId("simpler-visual-pending")).toBeNull();
+
+    // The button moved under the latest message, and is on again.
+    expect(screen.getAllByTestId("still-confused-btn")).toHaveLength(1);
+    expect(screen.getByTestId("still-confused-btn")).toBeEnabled();
+    expect(screen.getByTestId("composer-still-confused-btn")).toBeEnabled();
+
+    // The pill belongs to the turn the pane shows: back on the first turn, the timeline has none.
+    fireEvent.click(within(screen.getByRole("group", { name: "Select turn for widget stage" })).getByRole("button", { name: "T1" }));
+    expect(await stage().findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
+    expect(screen.queryByTestId("adaptive-widget-badge")).toBeNull();
+    expect(screen.queryByRole("heading", { name: SIMPLER_TITLE })).toBeNull();
+  });
+
+  it("asks the same from the composer's button", async () => {
+    const server = installServer();
+    await openLesson(server);
+
+    const button = screen.getByTestId("composer-still-confused-btn");
+    expect(button).toHaveAccessibleName("I don't understand — show a simpler visual");
+    expect(within(screen.getByRole("form", { name: "Ask a question" })).getByTestId("composer-still-confused-btn")).toBe(button);
+    fireEvent.click(button);
+
+    const badge = await screen.findByTestId("adaptive-widget-badge");
+    await settled();
+    expect(badge).toHaveTextContent(fixtures.adaptive_widget.reason);
+    expect(turnBodies(server)).toHaveLength(2);
+    expect(turnBodies(server)[1]).toMatchObject({ lesson_id: LESSON, action: "still_confused", step_id: STEPS[0] });
+    expect(await stage().findByRole("heading", { name: SIMPLER_TITLE })).toBeInTheDocument();
+    // The draft is the learner's own: the button sends no typed question and leaves the box alone.
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
+  it("carries a widget's own request for a simpler visual to the tutor with its focus concept", async () => {
+    const server = installServer();
+    await openLesson(server);
+    fireEvent.click(screen.getByTestId("still-confused-btn"));
+    await stage().findByRole("heading", { name: SIMPLER_TITLE });
+    await settled();
+
+    // The simpler widget's own button: request_simpler_widget goes to the action bridge, and comes back as a
+    // still_confused turn on its step, with the concept to simplify.
+    const label = await stage().findByText(SIMPLER_BUTTON);
+    const widgetButton = label.closest("button");
+    if (!widgetButton) throw new Error("the widget's button was not rendered");
+    fireEvent.click(widgetButton);
+
+    await waitFor(() => expect(turnBodies(server)).toHaveLength(3));
+    const action = server.calls("/a2ui/action").at(-1)?.body as { action: { name: string; context: Record<string, unknown> } };
+    expect(action.action.name).toBe("request_simpler_widget");
+    expect(action.action.context).toMatchObject({ lessonId: LESSON, stepId: STEPS[0] });
+    expect(turnBodies(server)[2]).toMatchObject({
+      lesson_id: LESSON,
+      action: "still_confused",
+      step_id: STEPS[0],
+      focus_concept: WIDGET_FOCUS,
+    });
+    expect(await screen.findByRole("heading", { name: `I don't understand: ${WIDGET_FOCUS}` })).toBeInTheDocument();
+    expect(await screen.findByText(`A simpler look at ${WIDGET_FOCUS}: one ingredient at a time.`)).toBeInTheDocument();
+    await settled();
+    expect(screen.getAllByTestId("adaptive-widget-badge")).toHaveLength(1);
+  });
+
+  it("shows the pill on an ordinary turn the tutor adapted, too", async () => {
+    const server = installServer();
+    await openLesson(server);
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "I'm confused by the growth rate" } });
+    fireEvent.submit(screen.getByRole("form", { name: "Ask a question" }));
+    const badge = await screen.findByTestId("adaptive-widget-badge");
+    await settled();
+    expect(badge).toHaveTextContent("Adapted Visual Breakdown");
+    expect(turnBodies(server)[1]).toMatchObject({ action: "user_message", step_id: STEPS[0] });
+    expect(await stage().findByRole("heading", { name: SIMPLER_TITLE })).toBeInTheDocument();
+  });
+
+  it("disables both buttons while any turn streams", async () => {
+    const server = installServer();
+    await openLesson(server);
+
+    const release = server.holdTurns();
+    fireEvent.click(rail().getByRole("button", { name: "Next Concept" }));
+    await screen.findByTestId("streaming-answer");
+    expect(screen.getAllByTestId("still-confused-btn")).toHaveLength(1);
+    expect(screen.getByTestId("still-confused-btn")).toBeDisabled();
+    expect(screen.getByTestId("composer-still-confused-btn")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("still-confused-btn"));
+    fireEvent.click(screen.getByTestId("composer-still-confused-btn"));
+
+    release();
+    await screen.findByRole("heading", { name: `Timeline for ${STEPS[1]}` });
+    await settled();
+    expect(screen.getByTestId("still-confused-btn")).toBeEnabled();
+    expect(screen.getByTestId("composer-still-confused-btn")).toBeEnabled();
+    expect(turnBodies(server).map((body) => body.action)).toEqual(["welcome_lesson", "advance_step"]);
+  });
+
+  it("is not offered during the Mastery Test", async () => {
+    installServer();
+    seedProgress({
+      status: "ready_for_exam",
+      active_step_id: EXAM,
+      exam_unlocked: true,
+      steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed", interaction_count: 1, visited: true }])),
+    });
+    renderLesson();
+    // A lesson in progress offers it from the composer, before any turn of this visit.
+    expect(screen.getByTestId("composer-still-confused-btn")).toBeInTheDocument();
+
+    fireEvent.click(rail().getByRole("button", { name: "Start Mastery Test" }));
+    await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title });
+    expect(screen.queryByTestId("still-confused-btn")).toBeNull();
+    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
   });
 });

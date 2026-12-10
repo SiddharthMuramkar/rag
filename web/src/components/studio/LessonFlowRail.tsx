@@ -45,8 +45,11 @@ export function railCta(
     /** The learner has taken the test before (a pass or a review). */
     attempted: boolean;
     examOpen: boolean;
+    /** The journey keeps the lesson locked: there is nothing to start from the rail. */
+    locked?: boolean;
   },
 ): RailCta {
+  if (options.locked) return null;
   if (!options.started) return { kind: "start", label: "Start Lesson →" };
   if (options.examOpen) return null;
   // Once the test is unlocked it is one click away, also while reviewing a concept after a miss.
@@ -70,6 +73,11 @@ type Props = {
   objective: string | null;
   examOpen: boolean;
   busy: boolean;
+  /**
+   * The journey keeps the lesson locked (v2 SPEC 6.3): every pill is off and the call to action is gone, since
+   * the studio explains the lock and offers the ways out beside the rail.
+   */
+  locked?: boolean;
   onSelectStep: (stepId: string) => void;
   onCta: (cta: NonNullable<RailCta>) => void;
   onOpenExam: () => void;
@@ -87,6 +95,7 @@ export function LessonFlowRail({
   objective,
   examOpen,
   busy,
+  locked = false,
   onSelectStep,
   onCta,
   onOpenExam,
@@ -96,7 +105,7 @@ export function LessonFlowRail({
   const examUnlocked = view?.exam_unlocked ?? saved?.exam_unlocked ?? false;
   const mastered = saved?.mastered ?? false;
   const attempted = (saved?.attempts ?? 0) > 0;
-  const cta = railCta(unit, { started, activeStepId, examUnlocked, attempted, examOpen });
+  const cta = railCta(unit, { started, activeStepId, examUnlocked, attempted, examOpen, locked });
   const activeIndex = unit.steps.findIndex((step) => step.id === activeStepId);
 
   return (
@@ -117,7 +126,7 @@ export function LessonFlowRail({
                   data-step-status={status}
                   aria-current={current ? "step" : undefined}
                   aria-label={`Step ${index + 1}: ${step.title} (${current ? "current" : STATUS_LABEL[status]})`}
-                  disabled={!reachable || busy}
+                  disabled={!reachable || busy || locked}
                   onClick={() => onSelectStep(step.id)}
                   className={cn(
                     "inline-flex h-8 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium transition-colors duration-[140ms] disabled:cursor-not-allowed",
@@ -149,7 +158,7 @@ export function LessonFlowRail({
               data-step-status={mastered ? "completed" : examUnlocked ? "active" : "locked"}
               aria-current={examOpen ? "step" : undefined}
               aria-label={`Mastery Test (${mastered ? "mastered" : examUnlocked ? "unlocked" : "locked"})`}
-              disabled={!examUnlocked || busy}
+              disabled={!examUnlocked || busy || locked}
               onClick={onOpenExam}
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition-colors duration-[140ms] disabled:cursor-not-allowed",
