@@ -15,7 +15,8 @@ export const CUSTOM_CATALOG_ID =
   "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json" as const;
 export const SOURCES_SURFACE_ID = "sources-surface" as const;
 export const WIDGETS_SURFACE_ID = "widgets-surface" as const;
-// SPEC §5.3: the four free-form chat actions, then the five course-flow actions.
+// SPEC §5.3: the four free-form chat actions, then the six course-flow actions (v2 SPEC §7.3 added
+// request_simpler_widget, the "I don't understand" action).
 export const ACTION_NAMES = [
   "ask_scenario_followup",
   "explain_quiz_item",
@@ -26,6 +27,7 @@ export const ACTION_NAMES = [
   "start_lesson_assessment",
   "submit_lesson_assessment",
   "remediate_concept",
+  "request_simpler_widget",
 ] as const;
 export type ActionName = (typeof ACTION_NAMES)[number];
 /** The course-flow actions; only their responses carry `course_action`. */
@@ -35,6 +37,7 @@ export const COURSE_ACTION_NAMES = [
   "start_lesson_assessment",
   "submit_lesson_assessment",
   "remediate_concept",
+  "request_simpler_widget",
 ] as const satisfies readonly ActionName[];
 export type CourseActionName = (typeof COURSE_ACTION_NAMES)[number];
 export const BFF_ASSET_PREFIX = "/api/rag/api/assets/" as const;
@@ -737,7 +740,8 @@ export type AssessmentAnswer = z.infer<typeof AssessmentAnswerSchema>;
  * `course_action` of a course-flow action's response: the course API request the action stands for,
  * in the snake_case keys of the HTTP bodies. report_widget_interaction, advance_lesson_step and
  * remediate_concept are course turns (POST /api/course/turn/stream with action widget_interaction,
- * advance_step and remediate); start_lesson_assessment and submit_lesson_assessment are
+ * advance_step and remediate); request_simpler_widget comes back as type still_confused, the turn action
+ * it is, with the concept to show simpler; start_lesson_assessment and submit_lesson_assessment are
  * POST /api/course/assessment/generate and POST /api/course/assessment/grade.
  */
 export const CourseActionSchema = z.discriminatedUnion("type", [
@@ -766,6 +770,12 @@ export const CourseActionSchema = z.discriminatedUnion("type", [
     type: z.literal("remediate_concept"),
     lesson_id: z.string(),
     step_id: z.string(),
+  }),
+  z.object({
+    type: z.literal("still_confused"),
+    lesson_id: z.string(),
+    step_id: z.string(),
+    focus_concept: z.string(),
   }),
 ]);
 export type CourseAction = z.infer<typeof CourseActionSchema>;
@@ -836,15 +846,34 @@ export const LESSON_STATUSES = [
 ] as const;
 export type LessonStatus = (typeof LESSON_STATUSES)[number];
 
-/** What a learner's turn asks of the tutor (TurnAction). */
+/**
+ * What a learner's turn asks of the tutor (TurnAction): the v1 actions, plus the warm lesson welcome and the
+ * "I don't understand" button (v2 SPEC §7.1).
+ */
 export const TURN_ACTIONS = [
+  "welcome_lesson",
   "start_step",
   "user_message",
   "widget_interaction",
+  "still_confused",
   "advance_step",
   "remediate",
 ] as const;
 export type TurnAction = (typeof TURN_ACTIONS)[number];
+
+/** How a confused learner's simpler widget simplifies the concept (SimplificationAngle). */
+export const SIMPLIFICATION_ANGLES = [
+  "analogy_map",
+  "formula_parts",
+  "visual_distribution",
+  "growth_curve",
+  "concrete_numbers",
+] as const;
+export type SimplificationAngle = (typeof SIMPLIFICATION_ANGLES)[number];
+
+/** Where the server keeps learner progress: GET /api/course/progress and /journey name it. */
+export const STORAGE_BACKENDS = ["sqlite", "postgres", "none"] as const;
+export type StorageBackend = (typeof STORAGE_BACKENDS)[number];
 
 export const BACKEND_MODES = ["offline", "live"] as const;
 export type BackendMode = (typeof BACKEND_MODES)[number];
@@ -854,12 +883,15 @@ export const COURSE_ID_MAX_CHARS = 200;
 export const ASSESSMENT_ANSWERS_MAX_ITEMS = 50;
 export const TURN_MESSAGE_MAX_CHARS = 2000;
 export const INTERACTION_SUMMARY_MAX_CHARS = 2000;
+export const FOCUS_CONCEPT_MAX_CHARS = 200;
 
 export const TrackIdSchema = z.enum(TRACK_IDS);
 export const LessonLevelSchema = z.enum(LESSON_LEVELS);
 export const StepStatusSchema = z.enum(STEP_STATUSES);
 export const LessonStatusSchema = z.enum(LESSON_STATUSES);
 export const TurnActionSchema = z.enum(TURN_ACTIONS);
+export const SimplificationAngleSchema = z.enum(SIMPLIFICATION_ANGLES);
+export const StorageBackendSchema = z.enum(STORAGE_BACKENDS);
 export const BackendModeSchema = z.enum(BACKEND_MODES);
 const CourseIdSchema = z.string().min(1).max(COURSE_ID_MAX_CHARS);
 
@@ -1021,6 +1053,48 @@ export const LearnerCourseStateSchema = z.object({
 });
 export type LearnerCourseState = z.infer<typeof LearnerCourseStateSchema>;
 
+// The learner's journey through every course, in order (v2 SPEC §6.3: course_journey): Course 1 -> 7 and
+// Lesson 1 -> N open one after another, unless Unlock All is on.
+
+export const LessonUnlockStatusSchema = z.object({
+  lesson_id: z.string(),
+  course_slug: z.string(),
+  order: z.number().int(),
+  unlocked: z.boolean(),
+  mastered: z.boolean(),
+  status: LessonStatusSchema,
+  lock_reason: z.string().nullable(),
+});
+export type LessonUnlockStatus = z.infer<typeof LessonUnlockStatusSchema>;
+
+export const CourseUnlockStatusSchema = z.object({
+  slug: z.string(),
+  code: z.string(),
+  title: z.string(),
+  order: z.number().int(),
+  unlocked: z.boolean(),
+  completed: z.boolean(),
+  mastered_lessons: z.number().int().nonnegative(),
+  total_lessons: z.number().int().nonnegative(),
+  next_lesson_id: z.string().nullable(),
+  lock_reason: z.string().nullable(),
+  lessons: z.array(LessonUnlockStatusSchema),
+});
+export type CourseUnlockStatus = z.infer<typeof CourseUnlockStatusSchema>;
+
+export const CourseJourneySummarySchema = z.object({
+  learner_id: z.string(),
+  unlock_all_mode: z.boolean(),
+  mastered_lessons: z.number().int().nonnegative(),
+  total_lessons: z.number().int().nonnegative(),
+  completed_courses: z.number().int().nonnegative(),
+  total_courses: z.number().int().nonnegative(),
+  recommended_lesson_id: z.string().nullable(),
+  all_courses_completed: z.boolean(),
+  courses: z.array(CourseUnlockStatusSchema),
+});
+export type CourseJourneySummary = z.infer<typeof CourseJourneySummarySchema>;
+
 // POST /api/course/turn/stream: the request, then its lesson_state and answer frames
 
 export const CourseWidgetInteractionSchema = WidgetInteractionEventSchema.extend({
@@ -1032,28 +1106,41 @@ export type CourseWidgetInteraction = z.infer<
   typeof CourseWidgetInteractionSchema
 >;
 
-export const CourseTurnRequestSchema = z
-  .object({
-    lesson_id: CourseIdSchema,
-    step_id: CourseIdSchema,
-    action: TurnActionSchema,
-    message: z.string().max(TURN_MESSAGE_MAX_CHARS).nullable().optional(),
-    widget_interaction: CourseWidgetInteractionSchema.nullable().optional(),
-    session_state: LearnerCourseStateSchema.nullable().optional(),
-    history: z
-      .array(z.object({ question: z.string(), answer: z.string() }))
-      .nullable()
-      .optional(),
-    session_filters: z
-      .object({
-        module: z.string().nullable().optional(),
-        source_kind: SourceKindSchema.nullable().optional(),
-      })
-      .nullable()
-      .optional(),
-  })
-  .strict();
+const TurnBodySchema = z.object({
+  action: TurnActionSchema,
+  message: z.string().max(TURN_MESSAGE_MAX_CHARS).nullable().optional(),
+  widget_interaction: CourseWidgetInteractionSchema.nullable().optional(),
+  /** The concept a still_confused turn asks to see simpler (request_simpler_widget's focus_concept). */
+  focus_concept: z.string().max(FOCUS_CONCEPT_MAX_CHARS).nullable().optional(),
+  session_state: LearnerCourseStateSchema.nullable().optional(),
+  history: z
+    .array(z.object({ question: z.string(), answer: z.string() }))
+    .nullable()
+    .optional(),
+  session_filters: z
+    .object({
+      module: z.string().nullable().optional(),
+      source_kind: SourceKindSchema.nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+});
+
+export const CourseTurnRequestSchema = TurnBodySchema.extend({
+  lesson_id: CourseIdSchema,
+  step_id: CourseIdSchema,
+}).strict();
 export type CourseTurnRequest = z.infer<typeof CourseTurnRequestSchema>;
+
+/**
+ * POST /api/course/lessons/{lesson_id}/turn (v2 SPEC §7.1): a turn with its lesson in the path. A welcome_lesson
+ * may leave out step_id (it teaches the lesson's active step). The server starts from the learner's stored state
+ * when session_state is left out, and saves the state the turn reaches when it keeps progress.
+ */
+export const LessonTurnRequestSchema = TurnBodySchema.extend({
+  step_id: CourseIdSchema.nullable().optional(),
+}).strict();
+export type LessonTurnRequest = z.infer<typeof LessonTurnRequestSchema>;
 
 /** What the studio shows for one lesson (LessonView). */
 export const LessonViewSchema = z.object({
@@ -1069,19 +1156,44 @@ export const LessonViewSchema = z.object({
 });
 export type LessonView = z.infer<typeof LessonViewSchema>;
 
-/** The `lesson_state` SSE frame: the view plus the whole learner state to keep. */
+/** The `lesson_state` SSE frame: the view plus the whole learner state to keep, and the learner's journey. */
 export const LessonStateEventSchema = LessonViewSchema.extend({
   state: LearnerCourseStateSchema,
+  journey: CourseJourneySummarySchema.optional(),
 });
 export type LessonStateEvent = z.infer<typeof LessonStateEventSchema>;
 
-/** The `answer` SSE frame of a course turn: the chat answer plus the tutor's lesson fields. */
+/**
+ * The `answer` SSE frame of a course turn: the chat answer plus the tutor's lesson fields, and whether the turn
+ * adapts to a confused learner (its widgets surface then shows a simpler widget: the `adaptive_widget` frame).
+ */
 export const CourseAnswerEventSchema = AnswerEventSchema.extend({
   key_takeaway: z.string(),
   next_action_hint: z.string(),
   ready_to_advance: z.boolean(),
+  confusion_detected: z.boolean().default(false),
 });
 export type CourseAnswerEvent = z.infer<typeof CourseAnswerEventSchema>;
+
+/** An `answer_delta` SSE frame (v2 SPEC §7.2): the next piece of the answer's text, before the `answer` frame. */
+export const AnswerDeltaEventSchema = z.object({
+  delta: z.string(),
+});
+export type AnswerDeltaEvent = z.infer<typeof AnswerDeltaEventSchema>;
+
+/**
+ * The `adaptive_widget` SSE frame (v2 SPEC §7.2), sent before the widgets surface of a turn that adapts to a
+ * confused learner: the step's widget (`previous_widget`), the simpler one shown instead (`widget`), and why.
+ */
+export const AdaptiveWidgetEventSchema = z.object({
+  triggered: z.boolean(),
+  reason: z.string(),
+  simplification_angle: SimplificationAngleSchema,
+  previous_widget: WidgetNameSchema,
+  widget: WidgetNameSchema,
+  focus_concept: z.string(),
+});
+export type AdaptiveWidgetEvent = z.infer<typeof AdaptiveWidgetEventSchema>;
 
 // POST /api/course/assessment/generate and /grade
 
@@ -1180,13 +1292,40 @@ export type AssessmentGradeResponse = z.infer<
   typeof AssessmentGradeResponseSchema
 >;
 
-// GET and POST /api/course/progress
+// GET and POST /api/course/progress, GET /api/course/journey, POST /api/course/preferences
 
+/** GET answers `storage_backend` too; POST does not. */
 export const ProgressResponseSchema = z.object({
   persisted: z.boolean(),
   state: LearnerCourseStateSchema,
+  journey: CourseJourneySummarySchema.optional(),
+  storage_backend: StorageBackendSchema.optional(),
 });
 export type ProgressResponse = z.infer<typeof ProgressResponseSchema>;
+
+export const JourneyResponseSchema = z.object({
+  journey: CourseJourneySummarySchema,
+  state: LearnerCourseStateSchema,
+  persisted: z.boolean(),
+  storage_backend: StorageBackendSchema,
+});
+export type JourneyResponse = z.infer<typeof JourneyResponseSchema>;
+
+/** Unlock All on or off: for session_state when given, else for the learner's stored state. */
+export const PreferencesRequestSchema = z
+  .object({
+    unlock_all_mode: z.boolean(),
+    session_state: LearnerCourseStateSchema.nullable().optional(),
+  })
+  .strict();
+export type PreferencesRequest = z.infer<typeof PreferencesRequestSchema>;
+
+export const PreferencesResponseSchema = z.object({
+  state: LearnerCourseStateSchema,
+  journey: CourseJourneySummarySchema,
+  persisted: z.boolean(),
+});
+export type PreferencesResponse = z.infer<typeof PreferencesResponseSchema>;
 
 export const ProgressSaveRequestSchema = z
   .object({

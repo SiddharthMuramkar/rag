@@ -14,8 +14,9 @@ prompt, same output: no randomness, no clock.
   block) gets reassurance, an everyday analogy and the simpler widget chosen for them.
 - widget: a STRICT-valid widgets surface for each catalog widget and calculator preset, chosen from the
   prompt's target or inferred from the question. ``WIDGET_BUILDERS`` is keyed by widget name; a target no builder
-  makes (the LessonAssessmentCard, issued only by the course's test endpoint) gets the closest widget
-  (``WIDGET_FALLBACKS``). The chart widgets use illustrative set-ups chosen by the step's words.
+  makes (the LessonAssessmentCard, issued only by the course's test endpoint, and the three beginner widgets an
+  adaptive directive may name before V2-M6 adds them) gets the closest widget (``WIDGET_FALLBACKS``). The chart
+  widgets use illustrative set-ups chosen by the step's words.
 - assessment: 4-5 questions mixing post-class items with lesson-derived ones; numeric answers are computed
   exactly from the calculator preset formulas (``PRESETS``, which mirror web/src/lib/finance/calculators.ts).
 - judge: grounded when the answer is the refusal sentence, or when at least ``JUDGE_MIN_TERM_OVERLAP`` of
@@ -81,6 +82,7 @@ from ragbot.ai.deps import (
 from ragbot.ai.schemas import (
     MAX_ASSESSMENT_QUESTIONS,
     MIN_ASSESSMENT_QUESTIONS,
+    PLANNED_WIDGET_NAMES,
     AdaptiveWidgetDirective,
     AssessmentOption,
     AssessmentQuestion,
@@ -2044,9 +2046,15 @@ def topic_terms(text: str) -> set[str]:
 
 # Targets no widget builder makes, and the closest widget (and preset) to use instead. A LessonAssessmentCard comes
 # only from the course's test endpoint, which keeps its answer key and grades it; a widget surface quizzes with a
-# ConceptQuizCard instead.
+# ConceptQuizCard instead. The three beginner widgets V2-M6 adds to the catalog (PLANNED_WIDGET_NAMES) may be named
+# by a confused learner's adaptive directive before then: each is drawn by the catalog widget closest to it, a
+# concept map by the formula card's named parts, a distribution by a comparison table of outcomes, compound growth
+# by a cash-flow timeline.
 WIDGET_FALLBACKS: dict[str, tuple[str, str | None]] = {
     "LessonAssessmentCard": ("ConceptQuizCard", None),
+    "ConceptBreakdownMap": ("FormulaBreakdownCard", None),
+    "DistributionChart": ("FinancialComparisonTable", None),
+    "CompoundGrowthVisualizer": ("CashFlowTimelineChart", None),
 }
 
 
@@ -2062,13 +2070,13 @@ def infer_widget(text: str) -> tuple[WidgetName, bool]:
 
 
 def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
-    """The catalog widget (and preset) to build: the requested target when a builder can show it, its closest
-    stand-in when not (WIDGET_FALLBACKS), else one inferred from the question and answer. The flag says the
-    widget stands in for the requested one."""
+    """The catalog widget (and preset) to build: the requested target (a catalog widget, or a planned one:
+    PLANNED_WIDGET_NAMES) when a builder can show it, its closest stand-in when not (WIDGET_FALLBACKS), else one
+    inferred from the question and answer. The flag says the widget stands in for the requested one."""
     preset: str | None = request.target_preset if request.target_preset in CALCULATOR_PRESET_NAMES else None
     widget: str
     stand_in = False
-    if request.target_widget in WIDGET_NAMES:
+    if request.target_widget in WIDGET_NAMES or request.target_widget in PLANNED_WIDGET_NAMES:
         widget = str(request.target_widget)
     else:  # the question decides first; the answer and the experiment only when it names nothing
         widget, matched = infer_widget(request.question)

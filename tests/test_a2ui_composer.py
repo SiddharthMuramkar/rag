@@ -940,6 +940,7 @@ def test_every_action_name_has_a_handler():
             "answers": [{"questionId": "q1", "selectedOptionId": "a"}],
         },
         "remediate_concept": {"lessonId": lesson_id, "stepId": step_id},
+        "request_simpler_widget": {"lessonId": lesson_id, "stepId": step_id},
     }
     chat_actions = {"ask_scenario_followup", "explain_quiz_item", "inspect_chunk", "apply_module_filter"}
     assert set(contexts) == set(ACTION_NAMES)

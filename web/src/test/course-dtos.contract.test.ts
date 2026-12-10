@@ -2,19 +2,26 @@ import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import fixture from "./fixtures/course-api-responses.json";
 import {
+  AdaptiveWidgetEventSchema,
+  AnswerDeltaEventSchema,
   AssessmentGenerateResponseSchema,
   AssessmentGradeRequestSchema,
   AssessmentGradeResponseSchema,
   CourseAnswerEventSchema,
   CourseCatalogResponseSchema,
   CourseTurnRequestSchema,
+  FOCUS_CONCEPT_MAX_CHARS,
   INTERACTION_KEY_MAX_CHARS,
   INTERACTION_MAX_ENTRIES,
   INTERACTION_TEXT_MAX_CHARS,
+  JourneyResponseSchema,
   LearnerCourseStateSchema,
   LessonAssessmentCardSchema,
   LessonDetailResponseSchema,
   LessonStateEventSchema,
+  LessonTurnRequestSchema,
+  PreferencesRequestSchema,
+  PreferencesResponseSchema,
   ProgressResponseSchema,
   ProgressSaveRequestSchema,
   WidgetInteractionEventSchema,
@@ -28,12 +35,16 @@ const responses = fixture as Record<string, unknown>;
 const SCHEMAS: Record<string, z.ZodTypeAny> = {
   catalog: CourseCatalogResponseSchema,
   lesson_detail: LessonDetailResponseSchema,
+  answer_delta: AnswerDeltaEventSchema,
   lesson_state: LessonStateEventSchema,
   answer: CourseAnswerEventSchema,
+  adaptive_widget: AdaptiveWidgetEventSchema,
   assessment_generate: AssessmentGenerateResponseSchema,
   assessment_grade: AssessmentGradeResponseSchema,
   progress_get: ProgressResponseSchema,
   progress_post: ProgressResponseSchema,
+  journey_get: JourneyResponseSchema,
+  preferences_post: PreferencesResponseSchema,
 };
 
 describe("course API responses captured from the offline server", () => {
@@ -86,6 +97,18 @@ describe("course request schemas", () => {
     expect(CourseTurnRequestSchema.safeParse({ ...turn, stepId: "x" }).success).toBe(false);
     expect(CourseTurnRequestSchema.safeParse({ ...turn, action: "jump" }).success).toBe(false);
     expect(ProgressSaveRequestSchema.safeParse({ state, extra: 1 }).success).toBe(false);
+    expect(PreferencesRequestSchema.safeParse({ unlock_all_mode: true }).success).toBe(true);
+    expect(PreferencesRequestSchema.safeParse({ unlock_all_mode: "yes" }).success).toBe(false);
+    expect(PreferencesRequestSchema.safeParse({ unlock_all_mode: true, extra: 1 }).success).toBe(false);
+  });
+
+  it("take a lesson turn with its lesson in the path, and a welcome without a step", () => {
+    expect(LessonTurnRequestSchema.safeParse({ action: "welcome_lesson" }).success).toBe(true);
+    const confused = { step_id: "l--s1", action: "still_confused", focus_concept: "WACC" };
+    expect(LessonTurnRequestSchema.safeParse(confused).success).toBe(true);
+    expect(LessonTurnRequestSchema.safeParse({ ...confused, lesson_id: "l" }).success).toBe(false);
+    const long = { ...confused, focus_concept: "x".repeat(FOCUS_CONCEPT_MAX_CHARS + 1) };
+    expect(LessonTurnRequestSchema.safeParse(long).success).toBe(false);
   });
 
   it("bound a graded submission to 1-50 finite answers", () => {

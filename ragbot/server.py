@@ -15,16 +15,18 @@ An invalid request is FastAPI's 422, with the invalid values it echoes made JSON
 in a body would otherwise turn the 422 into a 500).
 
 The course routes are thin: ``ragbot.course.service.CourseOrchestrator`` holds their logic and documents their
-contract. Course turns search the chat stream's retriever when it has one (offline: one index, warmed once). Their
-requests are bounded before any work is done: a POST body over COURSE_BODY_MAX_BYTES is a 413, one of more than
+contract, the v2 routes included (``/api/course/journey``, ``/api/course/preferences`` and the lesson turn
+``/api/course/lessons/{lesson_id}/turn``, which streams as ``/api/course/turn/stream`` and saves progress). Course
+turns search the chat stream's retriever when it has one (offline: one index, warmed once). Their requests are
+bounded before any work is done: a POST body over COURSE_BODY_MAX_BYTES is a 413, one of more than
 COURSE_BODY_MAX_VALUES JSON values is refused before a model is built from it, and their 422 lists at most
 COURSE_ERRORS_MAX errors and echoes only small invalid values, so no request holds the event loop for long.
 
-Learner identity (v2 SPEC 6.1): the progress routes act for ``resolve_request_learner_id``. The Next.js BFF sends
-``X-Learner-Id`` (the WorkOS user id, or "offline-learner" offline) and, when RAGBOT_BFF_HMAC_SECRET is set, its
-HMAC-SHA256 hex in ``X-Learner-Sig``. Live with that secret, only a signed id counts: a missing or forged
-signature is a 401. Otherwise the header is used when it is a valid learner id, else the request's own
-``learner_id``, else "default".
+Learner identity (v2 SPEC 6.1): the progress, journey, preferences and lesson-turn routes act for
+``resolve_request_learner_id``. The Next.js BFF sends ``X-Learner-Id`` (the WorkOS user id, or "offline-learner"
+offline) and, when RAGBOT_BFF_HMAC_SECRET is set, its HMAC-SHA256 hex in ``X-Learner-Sig``. Live with that secret,
+only a signed id counts: a missing or forged signature is a 401. Otherwise the header is used when it is a valid
+learner id, else the request's own ``learner_id``, else "default".
 """
 
 import asyncio
@@ -50,7 +52,12 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from pydantic_core import PydanticSerializationError
 
-from ragbot.a2ui_composer import build_sources_surface, handle_a2ui_action, widgets_surface_messages
+from ragbot.a2ui_composer import (
+    FOCUS_CONCEPT_MAX_CHARS,
+    build_sources_surface,
+    handle_a2ui_action,
+    widgets_surface_messages,
+)
 from ragbot.a2ui_contract import SOURCES_SURFACE_ID, WIDGETS_SURFACE_ID
 from ragbot.answer import (
     PROMPT_VERSION,
@@ -74,7 +81,13 @@ from ragbot.course.models import (
     LearnerCourseState,
     TurnAction,
 )
-from ragbot.course.service import CourseOrchestrator, CourseRequestError, CourseWidgetInteraction, TurnRequest
+from ragbot.course.service import (
+    CourseOrchestrator,
+    CourseRequestError,
+    CourseWidgetInteraction,
+    PreparedTurn,
+    TurnRequest,
+)
 from ragbot.course.storage import learner_key
 from ragbot.dto import answer_event, sources_event
 from ragbot.filters import MODULE_MAP, SOURCE_KINDS, SourceKind
@@ -244,13 +257,30 @@ class _CourseBody(BaseModel):
 
 
 class CourseTurnRequest(_CourseBody):
-    """SPEC 5.2.3. ``message`` is read by user_message turns, ``widget_interaction`` by widget_interaction turns."""
+    """SPEC 5.2.3. ``message`` is read by user_message turns, ``widget_interaction`` by widget_interaction turns,
+    ``focus_concept`` (the concept a request_simpler_widget action asks to see simpler) by still_confused turns. A
+    welcome_lesson teaches the lesson's active step whatever ``step_id`` names (it must still be a concept step)."""
 
     lesson_id: CourseId
     step_id: CourseId
     action: TurnAction
     message: Annotated[str, StringConstraints(max_length=QUESTION_MAX_CHARS)] | None = None
     widget_interaction: CourseWidgetInteraction | None = None
+    focus_concept: Annotated[str, StringConstraints(max_length=FOCUS_CONCEPT_MAX_CHARS)] | None = None
+    session_state: CourseState | None = None
+    history: Annotated[list[HistoryTurnRequest], Field(max_length=HISTORY_MAX_ITEMS)] | None = None
+    session_filters: SessionFiltersRequest | None = None
+
+
+class LessonTurnRequest(_CourseBody):
+    """v2 SPEC 7.1: a turn of ``POST /api/course/lessons/{lesson_id}/turn``, as CourseTurnRequest with the lesson in
+    the path. ``step_id`` may be left out of a welcome_lesson only (it teaches the lesson's active step)."""
+
+    step_id: CourseId | None = None
+    action: TurnAction
+    message: Annotated[str, StringConstraints(max_length=QUESTION_MAX_CHARS)] | None = None
+    widget_interaction: CourseWidgetInteraction | None = None
+    focus_concept: Annotated[str, StringConstraints(max_length=FOCUS_CONCEPT_MAX_CHARS)] | None = None
     session_state: CourseState | None = None
     history: Annotated[list[HistoryTurnRequest], Field(max_length=HISTORY_MAX_ITEMS)] | None = None
     session_filters: SessionFiltersRequest | None = None
@@ -273,6 +303,13 @@ class ProgressRequest(_CourseBody):
 
     learner_id: str | None = None
     state: CourseState
+
+
+class PreferencesRequest(_CourseBody):
+    """v2 SPEC 7.1: Unlock All on or off, for ``session_state`` when given (else the learner's stored state)."""
+
+    unlock_all_mode: bool
+    session_state: CourseState | None = None
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -440,18 +477,30 @@ async def _chat_frames(
 # ---------------------------------------------------------------------------------------------------
 
 
-def _turn_request(body: CourseTurnRequest) -> TurnRequest:
+def _turn_request(
+    body: CourseTurnRequest | LessonTurnRequest, lesson_id: str, learner_id: str | None = None
+) -> TurnRequest:
     filters = body.session_filters or SessionFiltersRequest()
     return TurnRequest(
-        lesson_id=body.lesson_id,
+        lesson_id=lesson_id,
         step_id=body.step_id,
         action=body.action,
         message=body.message,
         widget_interaction=body.widget_interaction,
+        focus_concept=body.focus_concept,
         session_state=body.session_state,
         history=_recent_turns(body.history),
         module=filters.module,
         source_kind=filters.source_kind,
+        learner_id=learner_id,
+    )
+
+
+def _turn_stream(course: CourseOrchestrator, prepared: PreparedTurn) -> StreamingResponse:
+    return StreamingResponse(
+        _event_frames(partial(course.turn_events, prepared), "Course turn stream"),
+        media_type="text/event-stream",
+        headers=SSE_HEADERS,
     )
 
 
@@ -685,12 +734,16 @@ def create_app(
 
     @app.post("/api/course/turn/stream", max_body_size=COURSE_BODY_MAX_BYTES)
     async def course_turn_stream(body: CourseTurnRequest) -> StreamingResponse:
-        prepared = _course_call(course.prepare_turn, _turn_request(body))  # refused before the stream starts
-        return StreamingResponse(
-            _event_frames(partial(course.turn_events, prepared), "Course turn stream"),
-            media_type="text/event-stream",
-            headers=SSE_HEADERS,
-        )
+        prepared = _course_call(course.prepare_turn, _turn_request(body, body.lesson_id))  # refused before streaming
+        return _turn_stream(course, prepared)
+
+    # A sync route: preparing the turn may read the progress store, so it runs in the thread pool.
+    @app.post("/api/course/lessons/{lesson_id}/turn", max_body_size=COURSE_BODY_MAX_BYTES)
+    def course_lesson_turn(request: Request, lesson_id: str, body: LessonTurnRequest) -> StreamingResponse:
+        fallback = body.session_state.learner_id if body.session_state is not None else None
+        learner = resolve_request_learner_id(request, resolved, fallback)
+        prepared = _course_call(course.prepare_turn, _turn_request(body, lesson_id, learner))
+        return _turn_stream(course, prepared)
 
     @app.post("/api/course/assessment/generate", max_body_size=COURSE_BODY_MAX_BYTES)
     def course_assessment_generate(body: AssessmentGenerateRequest) -> dict[str, Any]:
@@ -710,6 +763,16 @@ def create_app(
         fallback = chosen if chosen is not None else body.state.learner_id
         return _course_call(course.save_progress, resolve_request_learner_id(request, resolved, fallback), body.state)
 
+    @app.get("/api/course/journey")
+    def course_journey(request: Request, learner_id: str | None = None) -> dict[str, Any]:
+        return _course_call(course.journey, resolve_request_learner_id(request, resolved, learner_id))
+
+    @app.post("/api/course/preferences", max_body_size=COURSE_BODY_MAX_BYTES)
+    def course_preferences(request: Request, body: PreferencesRequest, learner_id: str | None = None) -> dict[str, Any]:
+        own = body.session_state.learner_id if body.session_state is not None else None
+        learner = resolve_request_learner_id(request, resolved, learner_id if learner_id is not None else own)
+        return _course_call(course.set_preferences, learner, body.unlock_all_mode, body.session_state)
+
     return app
 
 
@@ -727,6 +790,8 @@ __all__ = [
     "AssessmentGradeRequest",
     "ChatRequest",
     "CourseTurnRequest",
+    "LessonTurnRequest",
+    "PreferencesRequest",
     "ProgressRequest",
     "app_from_env",
     "create_app",

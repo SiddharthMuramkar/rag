@@ -123,8 +123,8 @@ def test_tutor_agent_carries_the_three_capabilities_in_order():
     assert ours == [GroundingGuardrailCapability, PedagogyHooksCapability, AdaptiveConfusionCapability]
 
 
-def test_tutor_actions_extend_the_course_turn_actions():
-    assert set(TurnAction.__args__) < set(TUTOR_ACTIONS)
+def test_the_tutor_actions_are_the_course_turn_actions():
+    assert TurnAction.__args__ == TUTOR_ACTIONS  # the course API accepts every one (V2-M4), in the same order
     assert {"welcome_lesson", "still_confused"} <= set(TUTOR_ACTIONS)
 
 
