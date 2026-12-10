@@ -13,8 +13,8 @@ Source of truth: [SPEC.md](./SPEC.md) §10.
 | V2-M3 | WorkOS HMAC Identity Bridge, Dual `ProgressStore` (SQLite/Postgres) & 1→7 Unlock FSM | `v2-m3-user-progress-store` | 1 agent, 0 worktrees | `done` | #33 | `650c78d` | yes |
 | V2-M4 | Adaptive Course API, Auto-Welcome (`welcome_lesson`), Confusion Widget Swap & `answer_delta` SSE | `v2-m4-adaptive-course-api` | 1 agent, 0 worktrees | `done` | #34 | `2d46815` | yes |
 | V2-M5 | Canonical 7-Course, 45-Lesson Beginner Curriculum (Backend + Web Sync + Retrieval Proof) | `v2-m5-seven-course-curriculum` | Lead + 2 worktrees | `done` | #35 | `0a55aba` | yes |
-| V2-M6 | A2UI v1.0 17-Widget Expansion (3 New Pure-SVG Widgets) & Real PNG `SlideDeckViewer` | `v2-m6-a2ui-17-widgets` | Lead + 3 worktrees | `done` | — | — | yes |
-| V2-M7 | Course-First Beginner Studio UI (7-Class Journey Map, Auto-Welcome, Confusion Breakout) | `v2-m7-course-first-studio-ui` | Lead + 2 worktrees | `pending` | — | — | no |
+| V2-M6 | A2UI v1.0 17-Widget Expansion (3 New Pure-SVG Widgets) & Real PNG `SlideDeckViewer` | `v2-m6-a2ui-17-widgets` | Lead + 3 worktrees | `done` | #36 | `e67bdfc` | yes |
+| V2-M7 | Course-First Beginner Studio UI (7-Class Journey Map, Auto-Welcome, Confusion Breakout) | `v2-m7-course-first-studio-ui` | Lead + 2 worktrees | `done` | — | — | yes |
 | V2-M8 | Full Playwright Offline E2E Journey Audit, Live Dry Verification & README | `v2-m8-e2e-journey-audit` | 1 agent, 0 worktrees | `pending` | — | — | no |
 | V2-M9 | Final Hardening (`>= 82%` Coverage, 17-Widget Contrast/A11y Audit & Release Sign-Off) | `v2-m9-final-hardening` | 1 agent, 0 worktrees | `pending` | — | — | no |
 

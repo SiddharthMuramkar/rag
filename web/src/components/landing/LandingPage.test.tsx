@@ -1,6 +1,9 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getTotalUnitCount } from "@/lib/curriculum/curriculum";
+import { installCourseBackend, journeyOf } from "@/test/journeyFixture";
+import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
+import { resetProgressMemoryCache } from "@/lib/curriculum/useCourseProgress";
+import { courseEntryHref, lessonHref } from "./CurriculumBoard";
 import { LandingPage } from "./LandingPage";
 
 function mockFacetsFetch() {
@@ -9,11 +12,18 @@ function mockFacetsFetch() {
   );
 }
 
+/** The curriculum section: the 7-class journey board. */
+function board() {
+  return within(screen.getByRole("region", { name: /One path, in order\./ }));
+}
+
 afterEach(() => {
   document.body.style.overflow = "";
   document.documentElement.classList.remove("dark");
   document.documentElement.removeAttribute("data-theme");
   window.localStorage.clear();
+  // The board syncs with the course server: forget the journey and the sync between tests.
+  resetProgressMemoryCache();
   vi.restoreAllMocks();
 });
 
@@ -31,9 +41,16 @@ describe("LandingPage", () => {
     // Sized from the column (cqi), capped so "Master finance," stays on one line.
     expect(headline.className).toContain("clamp(3.25rem,15cqi,7.5rem)");
     expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+    // The course-first frame: 7 classes, 45 lessons, one path, in order (the counts are the curriculum's).
+    expect(getTotalUnitCount()).toBe(45);
     expect(
-      screen.getByText(`7 systematic courses · ${getTotalUnitCount()} guided units`),
+      screen.getByText(`7 classes · ${getTotalUnitCount()} lessons · one path, in order`),
     ).toBeInTheDocument();
+    const hero = within(screen.getByRole("region", { name: "Diversified overview" }));
+    expect(
+      hero.getByText(/One guided path through 7 Damodaran classes, from Accounting to The Corporate Life Cycle/),
+    ).toBeInTheDocument();
+    expect(hero.getByRole("link", { name: "See the 7-class path" })).toHaveAttribute("href", "#curriculum");
 
     // WACC calculator tab is default, live-recomputes when slider moves, and resets cleanly
     const heroPreview = within(
@@ -61,43 +78,132 @@ describe("LandingPage", () => {
     expect(screen.getByText(/Correct\./)).toBeInTheDocument();
   });
 
-  it("switches CurriculumBoard tabs across all 3 tracks and links into /learn/[slug]", () => {
+  it("frames the curriculum as one 7-class path, and with no backend links every lesson and claims no lock", async () => {
     mockFacetsFetch();
 
     render(<LandingPage />);
 
-    const trackTabs = within(screen.getByRole("tablist", { name: "Curriculum tracks" }));
-
-    // The active track's course cards (the footer names the courses too).
-    const panel = (track: string) => within(screen.getByRole("tabpanel", { name: `${track} courses` }));
-
-    // Foundations default: Courses 1 to 3
-    expect(panel("Foundations").getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+    // Two lines of one heading (jsdom reads them without the line break's space).
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: new RegExp(`^7 classes, ${getTotalUnitCount()} lessons\\.\\s*One path, in order\\.$`),
+      }),
+    ).toBeInTheDocument();
+    // The track tabs are gone: one list, in the order the classes are taken.
+    expect(screen.queryByRole("tablist", { name: "Curriculum tracks" })).not.toBeInTheDocument();
+    const list = board().getByRole("list", { name: "Courses in order" });
+    expect(within(list).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
       "Accounting",
       "Statistics",
       "Foundations of Finance",
+      "Corporate Finance",
+      "Valuation",
+      "Investment Philosophies",
+      "The Corporate Life Cycle",
     ]);
+    const cards = within(list).getAllByTestId(/^journey-course-/);
+    expect(cards).toHaveLength(7);
+    for (const [index, course] of COURSE_MODULES.entries()) {
+      expect(cards[index]).toHaveAttribute("data-testid", `journey-course-${course.slug}`);
+      expect(within(cards[index]).getByText(`0${index + 1}`)).toBeInTheDocument();
+      expect(within(cards[index]).getByText(course.code)).toBeInTheDocument();
+      expect(within(cards[index]).getByRole("progressbar", { name: `${course.title} progress` })).toHaveAttribute(
+        "aria-valuetext",
+        `0 of ${course.units.length} lessons mastered`,
+      );
+    }
+    expect(board().getByRole("link", { name: "Open the journey map" })).toHaveAttribute("href", "/learn");
 
-    // Switch to Corporate Finance: Course 4
-    fireEvent.click(trackTabs.getByRole("tab", { name: /Corporate Finance/i }));
-    expect(panel("Corporate Finance").getByRole("heading", { name: "Corporate Finance" })).toBeInTheDocument();
-
-    // Switch to Valuation & Investing: Courses 5 to 7
-    fireEvent.click(trackTabs.getByRole("tab", { name: /Valuation & Investing/i }));
-    expect(panel("Valuation & Investing").getByRole("heading", { name: "Valuation" })).toBeInTheDocument();
-    expect(panel("Valuation & Investing").getByRole("heading", { name: "The Corporate Life Cycle" })).toBeInTheDocument();
-
-    const links = screen
-      .getAllByRole("link", { name: /Start course|Continue course/i })
-      .map((el) => el.getAttribute("href"));
-    expect(links).toContain("/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers");
+    // The course server did not answer (503): the static list, where nothing is said to be locked.
+    await waitFor(() => expect(list).toHaveAttribute("aria-busy", "false"));
+    expect(list).toHaveAttribute("data-journey", "static");
+    expect(list).not.toHaveTextContent("Locked");
+    for (const card of cards) {
+      expect(card).not.toHaveAttribute("data-locked");
+    }
+    expect(screen.queryByTestId("unlock-all-toggle")).not.toBeInTheDocument();
 
     // Every lesson links straight into Lesson Flow.
+    expect(within(list).getAllByTestId(/^journey-lesson-/)).toHaveLength(getTotalUnitCount());
     const lessons = within(screen.getByRole("list", { name: "Valuation lessons" }));
     expect(lessons.getAllByRole("link")).toHaveLength(8);
     expect(lessons.getByRole("link", { name: /Free Cash Flows/i }).getAttribute("href")).toBe(
       "/learn/valuation?lesson=val-03-free-cash-flows-reinvestment",
     );
+  });
+
+  it("shows the learner's journey on the board: what is open, what is locked and why", async () => {
+    installCourseBackend({ journey: () => journeyOf({ mastered: [COURSE_MODULES[0].units[0].id] }) });
+
+    render(<LandingPage />);
+
+    const list = board().getByRole("list", { name: "Courses in order" });
+    await waitFor(() => expect(list).toHaveAttribute("data-journey", "ready"));
+    const [first, second, third] = COURSE_MODULES[0].units;
+
+    const accounting = within(list).getByTestId("journey-course-accounting");
+    expect(accounting).toHaveAttribute("data-locked", "false");
+    expect(accounting).toHaveTextContent(`1 of ${COURSE_MODULES[0].units.length} lessons mastered`);
+    expect(within(accounting).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    expect(within(list).getByTestId(`journey-lesson-${first.id}`)).toHaveAttribute("data-mastered", "true");
+    expect(
+      within(within(list).getByTestId(`journey-lesson-${second.id}`)).getByRole("link", { name: /Next up/ }),
+    ).toHaveAttribute("href", `/learn/accounting?lesson=${second.id}`);
+
+    // A locked lesson is not a link and says what to pass; a locked course says what to complete.
+    const locked = within(list).getByTestId(`journey-lesson-${third.id}`);
+    expect(locked).toHaveAttribute("data-locked", "true");
+    expect(within(locked).queryByRole("link")).not.toBeInTheDocument();
+    expect(locked).toHaveTextContent(`Pass '${second.title}' (>= 75%) or enable Unlock All to start this lesson.`);
+    const statistics = within(list).getByTestId("journey-course-statistics");
+    expect(statistics).toHaveAttribute("data-locked", "true");
+    expect(statistics).toHaveTextContent("Complete 'Accounting' or enable Unlock All to start this course.");
+    expect(within(statistics).queryAllByRole("link")).toHaveLength(0);
+    expect(within(list).getAllByRole("link")).toHaveLength(2);
+  });
+
+  it("has one Unlock All switch, which opens all 7 classes and 45 lessons from the server's answer", async () => {
+    const calls = installCourseBackend({
+      journey: () => journeyOf(),
+      preferences: (body) => journeyOf({ unlockAll: body.unlock_all_mode === true }),
+    });
+
+    render(<LandingPage />);
+
+    const toggle = await screen.findByRole("switch", { name: "Unlock All / Jump Ahead" });
+    expect(screen.getAllByTestId("unlock-all-toggle")).toEqual([toggle]);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(toggle);
+    const list = board().getByRole("list", { name: "Courses in order" });
+    await waitFor(() =>
+      expect(within(list).getByTestId("journey-course-corporate-life-cycle")).toHaveAttribute("data-locked", "false"),
+    );
+    expect(calls.filter((call) => call.path === "/preferences")).toMatchObject([
+      { method: "POST", body: { unlock_all_mode: true } },
+    ]);
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(within(list).getAllByTestId(/^journey-course-/).every((card) => card.dataset.locked === "false")).toBe(true);
+    const rows = within(list).getAllByTestId(/^journey-lesson-/);
+    expect(rows).toHaveLength(getTotalUnitCount());
+    expect(rows.every((row) => row.dataset.locked === "false")).toBe(true);
+    expect(within(list).getAllByRole("link")).toHaveLength(getTotalUnitCount());
+  });
+
+  it("keeps the board's link helpers: a lesson's Lesson Flow URL and a course's first lesson not yet mastered", () => {
+    const valuation = COURSE_MODULES.find((course) => course.slug === "valuation")!;
+    expect(lessonHref("valuation", "val-03-free-cash-flows-reinvestment")).toBe(
+      "/learn/valuation?lesson=val-03-free-cash-flows-reinvestment",
+    );
+    expect(courseEntryHref(valuation, () => false)).toBe(
+      "/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers",
+    );
+    expect(courseEntryHref(valuation, (lessonId) => lessonId === valuation.units[0].id)).toBe(
+      lessonHref("valuation", valuation.units[1].id),
+    );
+    // Everything mastered: back to the first lesson.
+    expect(courseEntryHref(valuation, () => true)).toBe(lessonHref("valuation", valuation.units[0].id));
   });
 
   it("renders vertical brand marks and expanding Studio CTA links to /learn", () => {
@@ -125,9 +231,14 @@ describe("LandingPage", () => {
     expect(heroPrimaryCta).toHaveAttribute("href", "/learn");
     expect(heroPrimaryCta.className).toContain("rex-cta-primary");
 
-    const closingCta = screen.getByRole("link", { name: "Enter Lesson Studio" });
+    // The closing band leads to the same journey, and its secondary link to the 7-class path on this page.
+    const closing = within(screen.getByRole("region", { name: "Start learning call to action" }));
+    const closingCta = closing.getByRole("link", { name: "Start your journey" });
     expect(closingCta).toHaveAttribute("href", "/learn");
     expect(closingCta.className).toContain("rex-cta-primary-mirror");
+    expect(closing.getByRole("link", { name: "See the 7-class path" })).toHaveAttribute("href", "#curriculum");
+    expect(screen.getByRole("link", { name: "Your 7-Class Journey" })).toHaveAttribute("href", "/learn");
+    expect(screen.getByText(`7 Classes · ${getTotalUnitCount()} Lessons`)).toBeInTheDocument();
   });
 
   it("switches hero preview via the glass studio dock and resizes panes via keyboard split handle", () => {

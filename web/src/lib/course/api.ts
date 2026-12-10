@@ -7,7 +7,9 @@ import {
   AssessmentGenerateResponseSchema,
   AssessmentGradeResponseSchema,
   CourseCatalogResponseSchema,
+  JourneyResponseSchema,
   LessonDetailResponseSchema,
+  PreferencesResponseSchema,
   ProgressResponseSchema,
   type AssessmentGenerateRequest,
   type AssessmentGenerateResponse,
@@ -16,8 +18,12 @@ import {
   type CourseCatalogResponse,
   type CourseTurnRequest,
   type ErrorEvent,
+  type JourneyResponse,
   type LearnerCourseState,
   type LessonDetailResponse,
+  type LessonTurnRequest,
+  type PreferencesRequest,
+  type PreferencesResponse,
   type ProgressResponse,
 } from "@/lib/a2ui/schemas";
 
@@ -140,14 +146,23 @@ export function saveProgress(state: LearnerCourseState, signal?: AbortSignal): P
 }
 
 /**
- * POST /api/course/turn/stream: yields the SSE frames of one tutor turn (phase, lesson_state, answer, sources,
- * a2ui, error, done). Throws CourseApiError on a non-2xx response.
+ * GET /api/course/journey (v2 SPEC 7.1): the learner's journey through the 7 courses, the state it was worked out
+ * from, and whether the server keeps progress (`persisted`). The BFF names the learner.
  */
-export async function* streamCourseTurn(
-  body: CourseTurnRequest,
-  signal?: AbortSignal,
-): AsyncGenerator<SseEvent> {
-  const response = await fetch(`${COURSE_API_BASE}/turn/stream`, {
+export function fetchJourney(signal?: AbortSignal): Promise<JourneyResponse> {
+  return requestJson("/journey", JourneyResponseSchema, { signal });
+}
+
+/**
+ * POST /api/course/preferences (v2 SPEC 7.1): Unlock All on or off. With a `session_state` the server sets it on
+ * that state (this browser's copy), else on the stored one; it answers the state and its journey.
+ */
+export function setPreferences(body: PreferencesRequest, signal?: AbortSignal): Promise<PreferencesResponse> {
+  return requestJson("/preferences", PreferencesResponseSchema, { method: "POST", body, signal });
+}
+
+async function* streamTurn(path: string, body: unknown, signal?: AbortSignal): AsyncGenerator<SseEvent> {
+  const response = await fetch(`${COURSE_API_BASE}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
     body: JSON.stringify(body),
@@ -157,4 +172,25 @@ export async function* streamCourseTurn(
     throw new CourseApiError(await errorOfResponse(response), response.status);
   }
   yield* parseSse(response.body);
+}
+
+/**
+ * POST /api/course/turn/stream: yields the SSE frames of one tutor turn (phase, answer_delta, lesson_state, answer,
+ * sources, a2ui, adaptive_widget, error, done). Throws CourseApiError on a non-2xx response.
+ */
+export function streamCourseTurn(body: CourseTurnRequest, signal?: AbortSignal): AsyncGenerator<SseEvent> {
+  return streamTurn("/turn/stream", body, signal);
+}
+
+/**
+ * POST /api/course/lessons/{lesson_id}/turn (v2 SPEC 7.1): the same frames as streamCourseTurn, for the learner
+ * the BFF names; the server saves the state the turn reaches when it keeps progress. A welcome_lesson needs no
+ * step_id, and is refused (409, with the reason) for a lesson the journey keeps locked.
+ */
+export function streamLessonTurn(
+  lessonId: string,
+  body: LessonTurnRequest,
+  signal?: AbortSignal,
+): AsyncGenerator<SseEvent> {
+  return streamTurn(`/lessons/${encodeURIComponent(lessonId)}/turn`, body, signal);
 }

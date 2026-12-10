@@ -760,7 +760,7 @@ export function ArchitecturePairRow() {
                 href="#curriculum"
                 className="font-medium text-[var(--ink)] underline decoration-[var(--rule)] underline-offset-4 transition-colors hover:decoration-[var(--ink)]"
               >
-                Explore all 7 courses →
+                See the 7-class path →
               </a>
             </p>
           </div>

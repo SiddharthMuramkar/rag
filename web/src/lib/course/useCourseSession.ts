@@ -1,8 +1,21 @@
 "use client";
 
-// One lesson's session in the flow-state studio (SPEC 7.1): tutor turns over POST /api/course/turn/stream, the
-// widget-to-tutor action bridge, and the mastery test (generate, grade). The learner state goes out as
-// session_state on every request and comes back in each lesson_state frame and grade response; `store` keeps it.
+// One lesson's session in the flow-state studio (SPEC 7.1; v2 SPEC 7.2, 9.2): tutor turns over
+// POST /api/course/lessons/{id}/turn (the welcome that starts a lesson, its concept steps, questions, widget
+// experiments, "I don't understand"), the widget-to-tutor action bridge, and the mastery test (generate, grade).
+// The learner state goes out as session_state on every request and comes back in each lesson_state frame and
+// grade response; `store` keeps it.
+//
+// Requests and React's effect lifecycle. The studio's effects are torn down and set up again while its state is
+// kept: by React's development double effect (mount, cleanup, mount), and in production whenever Next hides the
+// page instead of unmounting it (cacheComponents keeps a page in an <Activity> across navigations). The session is
+// written for that sequence:
+// - Leaving (the cleanup) aborts every request and takes back what it had not finished: a turn still streaming
+//   leaves the thread, a test being generated is dropped, a test being graded can be submitted again. Nothing
+//   stays "streaming" with no request behind it.
+// - A request starts one microtask after it is asked for, so one cancelled in the tick it was asked in (the double
+//   effect) never reaches the server. A lesson welcomed from a mount effect is therefore welcomed by one request.
+// - Coming back (`open` for the lesson already open) asks for the lesson's blueprint again if leaving cancelled it.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProcessableMessagePayload } from "@a2ui/web_core";
@@ -13,30 +26,35 @@ import {
   COURSE_ACTION_NAMES,
   CourseAnswerEventSchema,
   ErrorEventSchema,
+  FOCUS_CONCEPT_MAX_CHARS,
   LessonStateEventSchema,
   PhaseEventSchema,
   SourcesEventSchema,
   type ActionEnvelope,
   type AssessmentAnswer,
   type CourseAction,
-  type CourseTurnRequest,
   type CourseWidgetInteraction,
   type ErrorEvent,
   type LessonDetailResponse,
+  type LessonTurnRequest,
   type LessonView,
   type TurnAction,
 } from "@/lib/a2ui/schemas";
+import { ADAPTIVE_WIDGET_EVENT, ANSWER_DELTA_EVENT, readAdaptiveWidget, readAnswerDelta } from "@/lib/a2ui/sse";
 import {
+  CourseApiError,
   errorOfThrown,
   fetchLessonDetail,
   generateAssessment,
   gradeAssessment,
-  streamCourseTurn,
+  streamLessonTurn,
 } from "./api";
 import type { CourseTurn, ExamSession, LearnerStateStore } from "./types";
 
 const HISTORY_LIMIT = 6;
 const COURSE_ACTIONS: ReadonlySet<string> = new Set(COURSE_ACTION_NAMES);
+/** The least time between two draws of a streaming answer: the pieces that arrive in between are drawn together. */
+const STREAM_DRAW_MS = 40;
 
 /** What the studio knows of the lesson before the server answers: its id, course, steps and exam step. */
 export type SessionLesson = {
@@ -59,10 +77,27 @@ export type CourseSession = {
   inspect: { chunkId: string; nonce: number } | null;
   /** The error of the last failed action-bridge call, until the next one succeeds. */
   actionError: ErrorEvent | null;
+  /**
+   * Why the server refused to start the lesson (welcome_lesson answered 409: the journey keeps it locked). Null
+   * again once the lesson is welcomed anew, another lesson opens, or the studio is left.
+   */
+  lockedReason: string | null;
   open(lesson: SessionLesson): void;
   close(): void;
+  /**
+   * Starts the lesson (v2 SPEC 9.2): the tutor's welcome, then its active concept step (the first, for a lesson
+   * not started). Does nothing unless the thread is empty, so asking twice welcomes once; nor when `lessonId` is
+   * given and another lesson is the one open.
+   */
+  welcome(lessonId?: string): void;
+  /** Opens a concept step (the active one by default). A lesson not started yet is welcomed instead. */
   startStep(stepId?: string): void;
   ask(message: string): void;
+  /**
+   * "I don't understand": asks for a simpler visual of the active concept step, or of `focusConcept` within it.
+   * Changes no lesson state. Does nothing before the lesson starts.
+   */
+  stillConfused(focusConcept?: string): void;
   advance(options?: { thenStartExam?: boolean }): void;
   remediate(stepId: string): void;
   reportInteraction(stepId: string, interaction: CourseWidgetInteraction): void;
@@ -83,12 +118,53 @@ function surfaceIdsOf(processor: RagProcessor): string[] {
   return Array.from(processor.getSurfaces().keys());
 }
 
+/**
+ * The reason in the server's refusal of a locked lesson. Its 409 reads `lesson {id} is locked. {reason}`, where
+ * the reason is the journey's lock_reason for that lesson: the same words the journey map shows.
+ */
+export function lockReasonOf(message: string, lessonId: string): string {
+  const prefix = `lesson ${lessonId} is locked.`;
+  const reason = (message.startsWith(prefix) ? message.slice(prefix.length) : message).trim();
+  return reason || "This lesson is locked.";
+}
+
+/**
+ * Collects the pieces of a streaming answer and hands the text so far to `draw`, at once for the first piece and
+ * then at most every STREAM_DRAW_MS: a model writes many small pieces a second, and each draw renders the thread.
+ */
+function answerStream(draw: (text: string) => void) {
+  let text = "";
+  let drawnAt = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    timer = null;
+    drawnAt = Date.now();
+    draw(text);
+  };
+  return {
+    push(piece: string) {
+      text += piece;
+      if (timer !== null) return;
+      const wait = STREAM_DRAW_MS - (Date.now() - drawnAt);
+      if (wait <= 0) flush();
+      else timer = setTimeout(flush, wait);
+    },
+    /** Ends the stream. `drawRest` draws the text still waiting (for a turn that ends without its answer). */
+    end(drawRest: boolean) {
+      if (timer === null) return;
+      clearTimeout(timer);
+      timer = null;
+      if (drawRest) draw(text);
+    },
+  };
+}
+
 /** The label a turn shows in the thread: the question, the step it opens, or what the learner tried. */
 export function turnLabel(
   lesson: SessionLesson,
   kind: TurnAction,
   stepId: string,
-  extra: { message?: string; summary?: string } = {},
+  extra: { message?: string; summary?: string; focusConcept?: string } = {},
 ): string {
   const index = lesson.stepIds.indexOf(stepId);
   const title = lesson.stepTitles[stepId] ?? stepId;
@@ -104,6 +180,8 @@ export function turnLabel(
     }
     case "remediate":
       return `Review ${position}`;
+    case "still_confused":
+      return `I don't understand: ${extra.focusConcept || title}`;
     default:
       return position;
   }
@@ -127,12 +205,19 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   const examRef = useRef<ExamSession | null>(null);
   const [inspect, setInspect] = useState<CourseSession["inspect"]>(null);
   const [actionError, setActionError] = useState<ErrorEvent | null>(null);
+  const [lockedReason, setLockedReason] = useState<string | null>(null);
   const controllersRef = useRef(new Map<string, AbortController>());
+  // The lesson whose blueprint is loaded or on its way, so coming back to the lesson asks at most once more.
+  const detailRef = useRef<{ lessonId: string; loaded: boolean } | null>(null);
   const storeRef = useRef(store);
   const masteredRef = useRef(onLessonMastered);
   // The session's own entry points, for the action bridge (created before them).
   const bridgeRef = useRef<{
-    run(kind: TurnAction, stepId: string, extra?: { message?: string; interaction?: CourseWidgetInteraction }): void;
+    run(
+      kind: TurnAction,
+      stepId: string,
+      extra?: { message?: string; interaction?: CourseWidgetInteraction; focusConcept?: string },
+    ): void;
     startExam(): void;
     submitExam(assessmentId: string, answers: AssessmentAnswer[]): void;
   } | null>(null);
@@ -194,6 +279,10 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       case "remediate_concept":
         bridge.run("remediate", action.step_id);
         return;
+      case "still_confused":
+        // A widget's own "show me this more simply" (request_simpler_widget): the concept it names, on its step.
+        bridge.run("still_confused", action.step_id, { focusConcept: action.focus_concept });
+        return;
       case "start_lesson_assessment":
         bridge.startExam();
         return;
@@ -243,13 +332,22 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   );
 
   const runTurn = useCallback(
-    async (turnId: string, processor: RagProcessor, body: CourseTurnRequest, signal: AbortSignal) => {
+    async (
+      lessonId: string,
+      turnId: string,
+      stepId: string,
+      processor: RagProcessor,
+      body: LessonTurnRequest,
+      signal: AbortSignal,
+    ) => {
       const patch = (changes: Partial<CourseTurn>) => {
         if (!signal.aborted) patchTurn(turnId, changes);
       };
       const statusOf = () => turnsRef.current.find((turn) => turn.id === turnId)?.status;
+      const writing = answerStream((text) => patch({ streamingText: text }));
+      let answered = false;
       try {
-        for await (const event of streamCourseTurn(body, signal)) {
+        for await (const event of streamLessonTurn(lessonId, body, signal)) {
           if (signal.aborted) return;
           switch (event.event) {
             case "phase": {
@@ -258,33 +356,57 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
               patch({ phase: parsed.data.phase });
               break;
             }
+            case ANSWER_DELTA_EVENT: {
+              // A piece that is not text is skipped, not an error: the answer frame brings the whole text.
+              const piece = readAnswerDelta(event);
+              if (piece && !answered) writing.push(piece);
+              break;
+            }
             case "lesson_state": {
               const parsed = LessonStateEventSchema.safeParse(event.data);
               if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
-              const { state, ...lessonView } = parsed.data;
-              storeRef.current.set(state);
+              const { state, journey, ...lessonView } = parsed.data;
+              storeRef.current.set(state, journey);
               viewRef.current = lessonView;
               setView(lessonView);
               const current = lessonRef.current;
-              const focus =
-                body.action === "advance_step" &&
-                lessonView.active_step_id &&
-                current?.stepIds.includes(lessonView.active_step_id)
+              const active =
+                lessonView.active_step_id && current?.stepIds.includes(lessonView.active_step_id)
                   ? lessonView.active_step_id
-                  : body.step_id;
-              patch({ lessonState: parsed.data, focusStepId: focus });
+                  : null;
+              if (body.action === "welcome_lesson" && current && active && active !== stepId) {
+                // The server chose the step the welcome teaches (the lesson's active one): the turn follows it.
+                patch({
+                  lessonState: parsed.data,
+                  stepId: active,
+                  focusStepId: active,
+                  question: turnLabel(current, "welcome_lesson", active),
+                });
+                break;
+              }
+              patch({ lessonState: parsed.data, focusStepId: body.action === "advance_step" && active ? active : stepId });
               break;
             }
             case "answer": {
               const parsed = CourseAnswerEventSchema.safeParse(event.data);
               if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
-              patch({ answer: parsed.data, courseAnswer: parsed.data });
+              // The whole answer replaces the text drawn so far, in one render.
+              answered = true;
+              writing.end(false);
+              patch({ answer: parsed.data, courseAnswer: parsed.data, streamingText: "" });
               break;
             }
             case "sources": {
               const parsed = SourcesEventSchema.safeParse(event.data);
               if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
               patch({ sources: parsed.data });
+              break;
+            }
+            case ADAPTIVE_WIDGET_EVENT: {
+              // The frame only describes the swap; the widgets surface that follows shows the simpler widget with
+              // or without it, so a frame of another shape costs the pill, not the turn.
+              const adaptive = readAdaptiveWidget(event);
+              if (adaptive) patch({ adaptiveWidget: adaptive });
               break;
             }
             case "a2ui": {
@@ -324,22 +446,41 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         }
       } catch (error) {
         if (signal.aborted) return;
+        if (body.action === "welcome_lesson" && error instanceof CourseApiError && error.status === 409) {
+          // The journey keeps the lesson locked. That is not a failed turn: the lesson has not begun, so the turn
+          // leaves the thread and the studio shows why the lesson is locked.
+          setLockedReason(lockReasonOf(error.event.message, lessonId));
+          commitTurns(turnsRef.current.filter((turn) => turn.id !== turnId));
+          return;
+        }
         patch({ status: "error", error: errorOfThrown(error) });
+      } finally {
+        // A turn that ends without its answer keeps every piece it received.
+        writing.end(!answered);
       }
     },
-    [patchTurn],
+    [commitTurns, patchTurn],
   );
 
   const run = useCallback(
     (
       kind: TurnAction,
       stepId: string,
-      extra: { message?: string; interaction?: CourseWidgetInteraction; then?: () => void } = {},
+      extra: {
+        message?: string;
+        interaction?: CourseWidgetInteraction;
+        focusConcept?: string;
+        then?: () => void;
+      } = {},
     ) => {
       const current = lessonRef.current;
       if (!current) return;
       const message = kind === "user_message" ? (extra.message ?? "").trim() : undefined;
       if (kind === "user_message" && !message) return;
+      const focusConcept =
+        kind === "still_confused"
+          ? (extra.focusConcept ?? "").replace(/\s+/g, " ").trim().slice(0, FOCUS_CONCEPT_MAX_CHARS)
+          : "";
       const id = newId();
       const processor = createRagProcessor(handleAction);
       const history = turnsRef.current
@@ -347,19 +488,24 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
           turn.status === "done" && turn.answer ? [{ question: turn.question, answer: turn.answer.text }] : [],
         )
         .slice(-HISTORY_LIMIT);
-      const body: CourseTurnRequest = {
-        lesson_id: current.id,
-        step_id: stepId,
+      // The lesson is in the request's path. A welcome names no step: the server teaches the lesson's active one.
+      const body: LessonTurnRequest = {
+        ...(kind === "welcome_lesson" ? {} : { step_id: stepId }),
         action: kind,
         ...(message ? { message } : {}),
         ...(extra.interaction ? { widget_interaction: extra.interaction } : {}),
+        ...(focusConcept ? { focus_concept: focusConcept } : {}),
         session_state: storeRef.current.get(),
         history,
         session_filters: { module: current.courseSlug },
       };
       const turn: CourseTurn = {
         id,
-        question: turnLabel(current, kind, stepId, { message, summary: extra.interaction?.summary }),
+        question: turnLabel(current, kind, stepId, {
+          message,
+          summary: extra.interaction?.summary,
+          focusConcept,
+        }),
         status: "streaming",
         phase: null,
         answer: null,
@@ -372,12 +518,21 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         focusStepId: stepId,
         lessonState: null,
         courseAnswer: null,
+        streamingText: "",
+        adaptiveWidget: null,
+        focusConcept: focusConcept || null,
       };
+      if (kind === "welcome_lesson") setLockedReason(null);
       commitTurns([...turnsRef.current, turn]);
       const { signal, done } = track(id);
-      void runTurn(id, processor, body, signal).finally(() => {
-        done();
-        if (!signal.aborted && turnsRef.current.find((item) => item.id === id)?.status === "done") extra.then?.();
+      // The request starts on the next microtask (see the top of this file): cancelled before then, it is never
+      // made.
+      queueMicrotask(() => {
+        if (signal.aborted) return;
+        void runTurn(current.id, id, stepId, processor, body, signal).finally(() => {
+          done();
+          if (!signal.aborted && turnsRef.current.find((item) => item.id === id)?.status === "done") extra.then?.();
+        });
       });
     },
     [commitTurns, handleAction, runTurn, track],
@@ -451,26 +606,48 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     viewRef.current = null;
     setView(null);
     setExam(null);
+    detailRef.current = null;
     setDetail(null);
     setActionError(null);
+    setLockedReason(null);
   }, [abortAll, commitTurns, setExam]);
+
+  /** Asks for the lesson's blueprint unless it is loaded or on its way: the studio works without it. */
+  const loadDetail = useCallback(
+    (lessonId: string) => {
+      if (detailRef.current?.lessonId === lessonId) return;
+      const request = { lessonId, loaded: false };
+      detailRef.current = request;
+      const { signal, done } = track(newId());
+      queueMicrotask(() => {
+        if (signal.aborted) return;
+        fetchLessonDetail(lessonId, signal)
+          .then((response) => {
+            if (signal.aborted || lessonRef.current?.id !== lessonId) return;
+            request.loaded = true;
+            setDetail(response);
+          })
+          .catch(() => undefined)
+          .finally(done);
+      });
+    },
+    [track],
+  );
 
   const open = useCallback(
     (next: SessionLesson) => {
-      if (lessonRef.current?.id === next.id) return;
+      if (lessonRef.current?.id === next.id) {
+        // The lesson is open already: coming back to it only restores the blueprint a departure cancelled.
+        loadDetail(next.id);
+        return;
+      }
       reset();
       lessonRef.current = next;
       setLesson(next);
-      // The blueprint adds the corpus and post-class coverage; the studio works without it.
-      const { signal, done } = track(newId());
-      fetchLessonDetail(next.id, signal)
-        .then((response) => {
-          if (!signal.aborted && lessonRef.current?.id === next.id) setDetail(response);
-        })
-        .catch(() => undefined)
-        .finally(done);
+      // The blueprint adds the corpus and post-class coverage.
+      loadDetail(next.id);
     },
-    [reset, track],
+    [loadDetail, reset],
   );
 
   const close = useCallback(() => {
@@ -487,31 +664,77 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     return active && current.stepIds.includes(active) ? active : null;
   }, []);
 
+  /** Whether the lesson has begun: the server answered a turn of it here, or the saved progress says so. */
+  const begun = useCallback((): boolean => {
+    const current = lessonRef.current;
+    if (!current) return false;
+    const saved = storeRef.current.get().lessons[current.id];
+    return viewRef.current !== null || (saved !== undefined && saved.status !== "not_started");
+  }, []);
+
+  /**
+   * The welcome_lesson turn. It is how every lesson begins: the one turn the server checks against the journey's
+   * locks (409), and the one that starts the lesson. `then` runs once it is answered.
+   */
+  const begin = useCallback(
+    (then?: () => void) => {
+      const current = lessonRef.current;
+      const stepId = activeStepOf() ?? current?.stepIds[0];
+      if (stepId) run("welcome_lesson", stepId, { then });
+    },
+    [activeStepOf, run],
+  );
+
+  const welcome = useCallback(
+    (lessonId?: string) => {
+      if (lessonId !== undefined && lessonRef.current?.id !== lessonId) return;
+      // Only an empty thread is welcomed: a welcome on its way or answered is in the thread already.
+      if (turnsRef.current.length === 0) begin();
+    },
+    [begin],
+  );
+
   const startStep = useCallback(
     (stepId?: string) => {
       const current = lessonRef.current;
       if (!current) return;
+      if (!begun()) {
+        // No step is open before the lesson begins, and only the welcome is checked against the journey's locks.
+        begin();
+        return;
+      }
       const target = stepId ?? activeStepOf() ?? current.stepIds[0];
       if (target) run("start_step", target);
     },
-    [activeStepOf, run],
+    [activeStepOf, begin, begun, run],
   );
 
   const ask = useCallback(
     (message: string) => {
       const current = lessonRef.current;
       if (!current) return;
-      const saved = storeRef.current.get().lessons[current.id];
-      const first = current.stepIds[0];
-      if ((!saved || saved.status === "not_started") && !viewRef.current && first) {
-        // A question before the lesson starts opens step 1 first: every step is locked until then.
-        run("start_step", first, { then: () => run("user_message", first, { message }) });
+      if (!begun()) {
+        // A question before the lesson begins welcomes the learner first: every step is locked until then.
+        begin(() => {
+          const stepId = activeStepOf() ?? current.stepIds[0];
+          if (stepId) run("user_message", stepId, { message });
+        });
         return;
       }
       const stepId = activeStepOf() ?? lastStepId(current);
       run("user_message", stepId, { message });
     },
-    [activeStepOf, run],
+    [activeStepOf, begin, begun, run],
+  );
+
+  const stillConfused = useCallback(
+    (focusConcept?: string) => {
+      const current = lessonRef.current;
+      // Before the lesson begins there is no step to be confused about. After its last concept, it is the last.
+      if (!current || !begun()) return;
+      run("still_confused", activeStepOf() ?? lastStepId(current), { focusConcept });
+    },
+    [activeStepOf, begun, run],
   );
 
   const advance = useCallback(
@@ -547,13 +770,28 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       if (!turn) return;
       if (turn.kind === "user_message") run("user_message", turn.stepId, { message: turn.question });
       else if (turn.kind === "widget_interaction") return;
-      else run(turn.kind, turn.stepId);
+      else run(turn.kind, turn.stepId, { focusConcept: turn.focusConcept ?? undefined });
     },
     [run],
   );
 
-  // Abort every request when the studio unmounts.
-  useEffect(() => abortAll, [abortAll]);
+  // Leaving the studio (an unmount, a page Next hides, React's development double effect) aborts every request
+  // and takes back what was not finished, so that coming back finds nothing waiting on a request that is gone
+  // (see the top of this file). What the server refused is forgotten too: the lesson is asked for again.
+  useEffect(
+    () => () => {
+      abortAll();
+      if (detailRef.current && !detailRef.current.loaded) detailRef.current = null;
+      if (turnsRef.current.some((turn) => turn.status === "streaming")) {
+        commitTurns(turnsRef.current.filter((turn) => turn.status !== "streaming"));
+      }
+      const test = examRef.current;
+      if (test?.status === "loading") setExam(null);
+      else if (test?.status === "grading") setExam({ ...test, status: "ready" });
+      setLockedReason(null);
+    },
+    [abortAll, commitTurns, setExam],
+  );
 
   return {
     lesson,
@@ -564,10 +802,13 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     exam,
     inspect,
     actionError,
+    lockedReason,
     open,
     close,
+    welcome,
     startStep,
     ask,
+    stillConfused,
     advance,
     remediate,
     reportInteraction,

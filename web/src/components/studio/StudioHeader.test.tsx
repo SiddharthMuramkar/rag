@@ -72,6 +72,14 @@ describe("StudioHeader", () => {
     expect(barsSvg?.querySelectorAll("rect")).toHaveLength(3);
   });
 
+  it("links back to the 7-class journey map at /learn", () => {
+    renderHeader();
+
+    const journeyLink = screen.getByRole("link", { name: "Your course journey" });
+    expect(journeyLink).toHaveAttribute("href", "/learn");
+    expect(journeyLink).toHaveTextContent("Journey");
+  });
+
   it("reflects aria-expanded on the Course syllabus button and invokes onToggleSyllabus", () => {
     const { props, rerender } = renderHeader({ syllabusOpen: false });
 
