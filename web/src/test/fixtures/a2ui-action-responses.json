@@ -194,6 +194,35 @@
       }
     },
     {
+      "name": "request_simpler_widget",
+      "envelope": {
+        "version": "1.0",
+        "action": {
+          "name": "request_simpler_widget",
+          "surfaceId": "widgets-surface",
+          "sourceComponentId": "btn_0",
+          "timestamp": "2026-12-09T10:00:00Z",
+          "context": {
+            "lessonId": "val-online-01-dcf-wacc",
+            "stepId": "val-online-01-dcf-wacc--s2"
+          }
+        }
+      },
+      "response": {
+        "messages": [],
+        "follow_up_question": null,
+        "filter": {
+          "module": "valuation-online"
+        },
+        "course_action": {
+          "type": "still_confused",
+          "lesson_id": "val-online-01-dcf-wacc",
+          "step_id": "val-online-01-dcf-wacc--s2",
+          "focus_concept": "Risk-Free Rate and Equity Risk Premium"
+        }
+      }
+    },
+    {
       "name": "apply_module_filter (chat action)",
       "envelope": {
         "version": "1.0",

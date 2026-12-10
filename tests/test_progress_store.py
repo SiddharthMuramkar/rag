@@ -356,8 +356,11 @@ def test_the_progress_routes_persist_to_postgres_live(monkeypatch, postgres):
     saved = client.post(PROGRESS, json={"learner_id": "ada", "state": state})
     loaded = client.get(PROGRESS, params={"learner_id": "ada"})
 
-    assert saved.status_code == 200 and saved.json() == {"persisted": True, "state": state}
-    assert loaded.status_code == 200 and loaded.json() == {"persisted": True, "state": state}
+    journey = course_journey(LearnerCourseState.model_validate(state), COURSES).model_dump(mode="json")
+    assert journey["unlock_all_mode"] is True
+    assert saved.status_code == 200 and saved.json() == {"persisted": True, "state": state, "journey": journey}
+    assert loaded.status_code == 200
+    assert loaded.json() == {"persisted": True, "state": state, "journey": journey, "storage_backend": "postgres"}
     assert postgres.rows["ada"][0] == state
 
 
@@ -441,8 +444,13 @@ def test_the_progress_routes_act_for_the_signed_learner_only(tmp_path):
     )
     assert saved.status_code == 200
     assert saved.json()["state"]["learner_id"] == SIGNED_USER  # neither the body nor the query picks the learner
-    loaded = client.get(PROGRESS, params={"learner_id": "eve"}, headers=signed())
-    assert loaded.json() == {"persisted": True, "state": {**state, "learner_id": SIGNED_USER}}
+    loaded = client.get(PROGRESS, params={"learner_id": "eve"}, headers=signed()).json()
+    assert (loaded["persisted"], loaded["state"], loaded["storage_backend"]) == (
+        True,
+        {**state, "learner_id": SIGNED_USER},
+        "sqlite",
+    )
+    assert loaded["journey"]["learner_id"] == SIGNED_USER
 
     store = SQLiteStateStore(tmp_path / "progress.db")
     refused = [

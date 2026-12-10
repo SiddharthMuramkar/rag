@@ -276,6 +276,9 @@
     "previous_lesson_id": "cf-exec-04-value-levers",
     "next_lesson_id": "val-online-02-cash-flows"
   },
+  "answer_delta": {
+    "delta": "### Step 1 of 4 · The "
+  },
   "lesson_state": {
     "lesson_id": "val-online-01-dcf-wacc",
     "active_step_id": "val-online-01-dcf-wacc--s1",
@@ -333,6 +336,82 @@
       },
       "last_lesson_id": "val-online-01-dcf-wacc",
       "unlock_all_mode": false
+    },
+    "journey": {
+      "learner_id": "default",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 52,
+      "completed_courses": 0,
+      "total_courses": 13,
+      "recommended_lesson_id": "val-online-01-dcf-wacc",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting 101",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": "accounting-01-balance-sheet-views",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "accounting-01-balance-sheet-views",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "accounting-02-earnings-to-cash-flow",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics 101",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting 101' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "statistics-01-return-distributions",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "statistics-02-linear-regression",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Return Distributions, Skewness & Fat Tails' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
     }
   },
   "answer": {
@@ -354,7 +433,16 @@
     },
     "key_takeaway": "Value is the present value of expected cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.",
     "next_action_hint": "Try the experiment: Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.",
-    "ready_to_advance": false
+    "ready_to_advance": false,
+    "confusion_detected": false
+  },
+  "adaptive_widget": {
+    "triggered": true,
+    "reason": "A formula breakdown names every part of “The DCF Blueprint: Matching Cash Flows to Discount Rates” in plain words, one ingredient at a time.",
+    "simplification_angle": "formula_parts",
+    "previous_widget": "CashFlowTimelineChart",
+    "widget": "FormulaBreakdownCard",
+    "focus_concept": "The DCF Blueprint: Matching Cash Flows to Discount Rates"
   },
   "assessment_generate": {
     "assessment": {
@@ -858,7 +946,84 @@
       "lessons": {},
       "last_lesson_id": null,
       "unlock_all_mode": false
-    }
+    },
+    "journey": {
+      "learner_id": "fixture",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 52,
+      "completed_courses": 0,
+      "total_courses": 13,
+      "recommended_lesson_id": "accounting-01-balance-sheet-views",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting 101",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": "accounting-01-balance-sheet-views",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "accounting-01-balance-sheet-views",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "accounting-02-earnings-to-cash-flow",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics 101",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting 101' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "statistics-01-return-distributions",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "statistics-02-linear-regression",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Return Distributions, Skewness & Fat Tails' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    },
+    "storage_backend": "none"
   },
   "progress_post": {
     "persisted": false,
@@ -908,6 +1073,255 @@
       },
       "last_lesson_id": "val-online-01-dcf-wacc",
       "unlock_all_mode": false
+    },
+    "journey": {
+      "learner_id": "fixture",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 52,
+      "completed_courses": 0,
+      "total_courses": 13,
+      "recommended_lesson_id": "val-online-01-dcf-wacc",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting 101",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": "accounting-01-balance-sheet-views",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "accounting-01-balance-sheet-views",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "accounting-02-earnings-to-cash-flow",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics 101",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting 101' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "statistics-01-return-distributions",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "statistics-02-linear-regression",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Return Distributions, Skewness & Fat Tails' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
     }
+  },
+  "journey_get": {
+    "journey": {
+      "learner_id": "fixture",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 52,
+      "completed_courses": 0,
+      "total_courses": 13,
+      "recommended_lesson_id": "accounting-01-balance-sheet-views",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting 101",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": "accounting-01-balance-sheet-views",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "accounting-01-balance-sheet-views",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "accounting-02-earnings-to-cash-flow",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics 101",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting 101' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "statistics-01-return-distributions",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Accounting vs. Financial Balance Sheet' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "statistics-02-linear-regression",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Return Distributions, Skewness & Fat Tails' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    },
+    "state": {
+      "schema_version": 1,
+      "learner_id": "fixture",
+      "lessons": {},
+      "last_lesson_id": null,
+      "unlock_all_mode": false
+    },
+    "persisted": false,
+    "storage_backend": "none"
+  },
+  "preferences_post": {
+    "state": {
+      "schema_version": 1,
+      "learner_id": "default",
+      "lessons": {},
+      "last_lesson_id": null,
+      "unlock_all_mode": true
+    },
+    "journey": {
+      "learner_id": "default",
+      "unlock_all_mode": true,
+      "mastered_lessons": 0,
+      "total_lessons": 52,
+      "completed_courses": 0,
+      "total_courses": 13,
+      "recommended_lesson_id": "accounting-01-balance-sheet-views",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting 101",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": "accounting-01-balance-sheet-views",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "accounting-01-balance-sheet-views",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "accounting-02-earnings-to-cash-flow",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics 101",
+          "order": 2,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 4,
+          "next_lesson_id": "statistics-01-return-distributions",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "statistics-01-return-distributions",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "statistics-02-linear-regression",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            }
+          ]
+        }
+      ]
+    },
+    "persisted": false
   }
 }

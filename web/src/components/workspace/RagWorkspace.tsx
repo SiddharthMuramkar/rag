@@ -84,11 +84,13 @@ export function nextLessonToLearn(
 }
 
 const TURN_EYEBROW: Record<CourseTurn["kind"], string> = {
+  welcome_lesson: "Welcome",
   start_step: "Lesson step",
   advance_step: "Next concept",
   remediate: "Review",
   user_message: "Question",
   widget_interaction: "Widget experiment",
+  still_confused: "Simpler visual",
 };
 
 function turnTone(turn: CourseTurn): "question" | "step" | "interaction" {

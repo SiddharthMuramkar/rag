@@ -955,6 +955,10 @@ def widgets_surface_messages(
 #     -> {type, lesson_id, assessment_id, answers: [{question_id, selected_option_id, numeric_value}]}
 #                                                                              POST /api/course/assessment/grade
 #   remediate_concept {lessonId, stepId} -> {type, lesson_id, step_id}        turn action "remediate"
+#   request_simpler_widget {lessonId, stepId, focusConcept?}                   turn action "still_confused" (the
+#     -> {type: "still_confused", lesson_id, step_id, focus_concept}           "I don't understand" button, v2
+#                                                                              SPEC 7.3); focus_concept is the
+#                                                                              given one, else the step's title
 # Each entry: the required context keys, then the optional ones. A course-flow action rejects any other key.
 _COURSE_CONTEXT_KEYS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "report_widget_interaction": (
@@ -965,10 +969,14 @@ _COURSE_CONTEXT_KEYS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "start_lesson_assessment": (("lessonId",), ()),
     "submit_lesson_assessment": (("lessonId", "assessmentId", "answers"), ()),
     "remediate_concept": (("lessonId", "stepId"), ()),
+    "request_simpler_widget": (("lessonId", "stepId"), ("focusConcept",)),
 }
+# A course_action's type is its action's name, except the one that is a turn action itself.
+_COURSE_ACTION_TYPES: dict[str, str] = {"request_simpler_widget": "still_confused"}
 _ANSWER_KEYS = ("questionId", "selectedOptionId", "numericValue")
 _INTERACTION_TYPES: tuple[InteractionType, ...] = get_args(InteractionType)
 SUMMARY_MAX_CHARS = 500  # a reported widget interaction's summary; the follow-up question quotes it
+FOCUS_CONCEPT_MAX_CHARS = 200  # the concept a request_simpler_widget asks to see simpler
 _CAMEL_HUMP = re.compile(r"(?<=[a-z])(?=[A-Z])")
 
 
@@ -1190,6 +1198,20 @@ def _assessment_answers(name: str, value: Any) -> list[AssessmentAnswer]:
     return answers
 
 
+def _focus_concept(name: str, context: Mapping[str, Any], step: ConceptStepSpec) -> str:
+    """The concept a request_simpler_widget asks to see simpler: its ``focusConcept`` (whitespace collapsed, at most
+    FOCUS_CONCEPT_MAX_CHARS), else the step's title."""
+    raw = context.get("focusConcept")
+    if raw is None:
+        return step.title
+    focus = " ".join(_context_text(name, raw, "'focusConcept'").split())
+    if len(focus) > FOCUS_CONCEPT_MAX_CHARS:
+        raise ValueError(
+            f"{name}: 'focusConcept' must be at most {FOCUS_CONCEPT_MAX_CHARS} characters, got {len(focus)}"
+        )
+    return focus
+
+
 def _interaction_question(step: ConceptStepSpec, event: WidgetInteractionEvent) -> str:
     """The learner's question to the tutor about a widget interaction, in their voice: the follow-up a client
     without the course turn sends to the free-form chat. It quotes the summary (whitespace collapsed, at most
@@ -1208,7 +1230,7 @@ def _course_action_result(name: str, raw_context: Any) -> dict[str, Any]:
     """Validate a course-flow action's context and build its response (the table above _COURSE_CONTEXT_KEYS)."""
     context = _course_context(name, raw_context)
     lesson = _course_lesson(name, context)
-    course_action: dict[str, Any] = {"type": name, "lesson_id": lesson.id}
+    course_action: dict[str, Any] = {"type": _COURSE_ACTION_TYPES.get(name, name), "lesson_id": lesson.id}
     follow_up: str | None = None
     if name == "submit_lesson_assessment":
         assessment_id = _context_text(name, context["assessmentId"], "'assessmentId'")
@@ -1217,13 +1239,15 @@ def _course_action_result(name: str, raw_context: Any) -> dict[str, Any]:
         course_action["assessment_id"] = assessment_id
         answers = _assessment_answers(name, context["answers"])
         course_action["answers"] = [answer.model_dump(mode="json") for answer in answers]
-    elif name != "start_lesson_assessment":  # the other three act on one concept step of the lesson
+    elif name != "start_lesson_assessment":  # the other four act on one concept step of the lesson
         step = _concept_step(name, context, lesson)
         course_action["step_id"] = step.id
         if name == "report_widget_interaction":
             event = _interaction_event(name, context)
             course_action["widget_interaction"] = event.model_dump(mode="json")
             follow_up = _interaction_question(step, event)
+        elif name == "request_simpler_widget":
+            course_action["focus_concept"] = _focus_concept(name, context, step)
     return {
         "messages": [],
         "follow_up_question": follow_up,
@@ -1273,6 +1297,7 @@ def handle_a2ui_action(envelope: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = [
+    "FOCUS_CONCEPT_MAX_CHARS",
     "PRESET_FORMULAS",
     "PRESET_INPUTS",
     "SUMMARY_MAX_CHARS",

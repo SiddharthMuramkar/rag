@@ -27,8 +27,17 @@ InteractionType = Literal[
     "quiz_answer",
     "experiment_complete",
 ]
-# What a learner's turn asks of the tutor inside a lesson.
-TurnAction = Literal["start_step", "user_message", "widget_interaction", "advance_step", "remediate"]
+# What a learner's turn asks of the tutor inside a lesson: the v1 actions, plus the warm lesson welcome and the
+# "I don't understand" button (v2 SPEC 7.1), in the order of ragbot.ai.deps.TutorAction.
+TurnAction = Literal[
+    "welcome_lesson",
+    "start_step",
+    "user_message",
+    "widget_interaction",
+    "still_confused",
+    "advance_step",
+    "remediate",
+]
 
 MIN_LESSON_STEPS = 3
 MAX_LESSON_STEPS = 4

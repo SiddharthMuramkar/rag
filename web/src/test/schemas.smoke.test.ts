@@ -43,7 +43,7 @@ describe("a2ui schemas smoke", () => {
     );
   });
 
-  it("exposes exactly nine action names", () => {
+  it("exposes exactly ten action names", () => {
     expect(ACTION_NAMES).toEqual([
       "ask_scenario_followup",
       "explain_quiz_item",
@@ -54,6 +54,7 @@ describe("a2ui schemas smoke", () => {
       "start_lesson_assessment",
       "submit_lesson_assessment",
       "remediate_concept",
+      "request_simpler_widget",
     ]);
   });
 

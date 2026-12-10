@@ -19,9 +19,9 @@ CATALOG_PATH: Path = REPO_ROOT / "catalog" / "damodaran_catalog.json"
 SOURCES_SURFACE_ID = "sources-surface"
 WIDGETS_SURFACE_ID = "widgets-surface"
 
-# SPEC 5.3: the four free-form chat actions, then the five course-flow actions. The handler
-# (ragbot.a2ui_composer.handle_a2ui_action) answers a chat action with exactly three keys and a course-flow
-# action with those three plus ``course_action``.
+# SPEC 5.3: the four free-form chat actions, then the six course-flow actions: the five of v1 and the "I don't
+# understand" button's request_simpler_widget (v2 SPEC 7.3). The handler (ragbot.a2ui_composer.handle_a2ui_action)
+# answers a chat action with exactly three keys and a course-flow action with those three plus ``course_action``.
 ACTION_NAMES = (
     "ask_scenario_followup",
     "explain_quiz_item",
@@ -32,6 +32,7 @@ ACTION_NAMES = (
     "start_lesson_assessment",
     "submit_lesson_assessment",
     "remediate_concept",
+    "request_simpler_widget",
 )
 COURSE_ACTION_NAMES = ACTION_NAMES[4:]
 

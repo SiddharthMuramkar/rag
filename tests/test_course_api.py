@@ -38,6 +38,7 @@ from ragbot.ai.offline_models import (
     tutor_function,
     widget_function,
 )
+from ragbot.ai.offline_models import streamed as stream_function
 from ragbot.ai.schemas import GeneratedAssessment
 from ragbot.answer import (
     LITHOSAI_UNAVAILABLE_MESSAGE,
@@ -82,6 +83,7 @@ from ragbot.course.state import (
     EXPLORE_AGAIN,
     advance_step,
     apply_assessment_result,
+    course_journey,
     lesson_progress,
     record_interaction,
     start_lesson,
@@ -118,11 +120,13 @@ S1, S2, S3, S4 = LESSON.step_ids
 EXAM = LESSON.assessment.step_id
 COURSE_SLUG = "valuation-online"
 
-# SPEC 5.2.3: every turn streams exactly these frames, in this order.
+# SPEC 5.2.3 and v2 SPEC 7.2: every turn streams exactly these frames, in this order (``shape`` counts a run of
+# answer_delta frames as one); a turn that adapts to a confused learner sends adaptive_widget before its widgets.
 TURN_FRAMES = [
     ("phase", "retrieving"),
     ("phase", "reranking"),
     ("phase", "generating"),
+    ("answer_delta", None),
     ("lesson_state", None),
     ("answer", None),
     ("sources", None),
@@ -131,6 +135,8 @@ TURN_FRAMES = [
     ("a2ui", "widgets-surface"),
     ("done", None),
 ]
+ADAPTIVE_TURN_FRAMES = [*TURN_FRAMES[:-2], ("adaptive_widget", None), *TURN_FRAMES[-2:]]
+ADAPTIVE_KEYS = {"triggered", "reason", "simplification_angle", "previous_widget", "widget", "focus_concept"}
 VIEW_KEYS = {
     "lesson_id",
     "active_step_id",
@@ -142,6 +148,7 @@ VIEW_KEYS = {
     "guided_experiment",
     "key_takeaway",
     "state",
+    "journey",
 }
 ANSWER_KEYS = {
     "text",
@@ -153,6 +160,7 @@ ANSWER_KEYS = {
     "key_takeaway",
     "next_action_hint",
     "ready_to_advance",
+    "confusion_detected",
 }
 USAGE_KEYS = {"input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens", "cost_usd"}
 TURN_SPAN_KEYS = ("course.slug", "lesson.id", "step.id", "turn.action", "backend.mode", "has_widget_interaction")
@@ -205,13 +213,18 @@ def client() -> Iterator[TestClient]:
 
 @dataclass(frozen=True)
 class StreamedTurn:
-    """The frames of one successful turn, which always come in TURN_FRAMES order."""
+    """The frames of one successful turn, which always come in TURN_FRAMES (or ADAPTIVE_TURN_FRAMES) order."""
 
     frames: list[tuple[str, Any]]
 
+    def _data(self, event: str, surface: str | None = None) -> Any:
+        return next(
+            data for name, data in self.frames if name == event and (surface is None or data["surfaceId"] == surface)
+        )
+
     @property
     def view(self) -> dict[str, Any]:
-        return self.frames[3][1]
+        return self._data("lesson_state")
 
     @property
     def state(self) -> dict[str, Any]:
@@ -219,25 +232,50 @@ class StreamedTurn:
 
     @property
     def answer(self) -> dict[str, Any]:
-        return self.frames[4][1]
+        return self._data("answer")
+
+    @property
+    def streamed_text(self) -> str:
+        """The answer_delta frames' text, joined."""
+        return "".join(data["delta"] for name, data in self.frames if name == "answer_delta")
 
     @property
     def sources(self) -> dict[str, Any]:
-        return self.frames[5][1]
+        return self._data("sources")
 
     @property
     def sources_surface(self) -> list[dict[str, Any]]:
-        return self.frames[6][1]["messages"]
+        return self._data("a2ui", "sources-surface")["messages"]
+
+    @property
+    def adaptive(self) -> dict[str, Any] | None:
+        """The adaptive_widget frame, or None: the turn did not adapt."""
+        return next((data for name, data in self.frames if name == "adaptive_widget"), None)
 
     @property
     def widgets_surface(self) -> list[dict[str, Any]]:
-        return self.frames[8][1]["messages"]
+        return self._data("a2ui", "widgets-surface")["messages"]
 
 
 def shape(frames: Sequence[tuple[str, Any]]) -> list[tuple[str, str | None]]:
-    """Each frame's event, with the phase or surface it names."""
+    """Each frame's event, with the phase or surface it names; a run of answer_delta frames counts as one."""
     named = {"phase": "phase", "a2ui": "surfaceId"}
-    return [(event, data[named[event]] if event in named else None) for event, data in frames]
+    shaped = [(event, data[named[event]] if event in named else None) for event, data in frames]
+    return [item for i, item in enumerate(shaped) if not (item[0] == "answer_delta" and shaped[i - 1] == item)]
+
+
+def assert_turn_frames(frames: Sequence[tuple[str, Any]]) -> "StreamedTurn":
+    """The frames of a successful turn, in order: ADAPTIVE_TURN_FRAMES when the turn adapts to a confused learner,
+    else TURN_FRAMES; the answer_delta frames join up to the answer's text."""
+    streamed = StreamedTurn(list(frames))
+    adaptive = streamed.answer["confusion_detected"]
+    assert shape(frames) == (ADAPTIVE_TURN_FRAMES if adaptive else TURN_FRAMES)
+    assert streamed.streamed_text == streamed.answer["text"]
+    if adaptive:
+        assert streamed.adaptive is not None and set(streamed.adaptive) == ADAPTIVE_KEYS
+        assert streamed.adaptive["widget"] == shown_widget(streamed.widgets_surface)["component"]
+        assert streamed.adaptive["widget"] != streamed.adaptive["previous_widget"]
+    return streamed
 
 
 def turn_body(step: str, action: str, state: dict | None = None, *, lesson_id: str = LESSON_ID, **extra) -> dict:
@@ -252,9 +290,7 @@ def turn(client: TestClient, step: str, action: str, state: dict | None = None, 
     assert response.status_code == 200, response.text
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.headers["cache-control"] == "no-cache, no-transform"
-    frames = sse_frames(response.text)
-    assert shape(frames) == TURN_FRAMES
-    streamed = StreamedTurn(frames)
+    streamed = assert_turn_frames(sse_frames(response.text))
     assert set(streamed.view) == VIEW_KEYS
     assert set(streamed.answer) == ANSWER_KEYS
     assert LearnerCourseState.model_validate(streamed.state).model_dump(mode="json") == streamed.state
@@ -326,6 +362,20 @@ def assert_shows_step_widget(
     texts = [item.get("text", "") for item in components(messages) if item["component"] == "Text"]
     offered = offered_experiment(step, exam_ready=exam_ready, done=done) is not None
     assert any(step.guided_experiment in text for text in texts) is offered
+
+
+def assert_shows_simpler_widget(streamed: "StreamedTurn", step: ConceptStepSpec) -> None:
+    """A turn that adapts to a confused learner (v2 SPEC 7.2): its widgets surface swaps the step's widget for a
+    simpler one, named by the adaptive_widget frame, and offers none of the step's experiment."""
+    messages = streamed.widgets_surface
+    validate_messages(messages)
+    assert streamed.answer["confusion_detected"] is True
+    adaptive = streamed.adaptive
+    assert adaptive is not None and adaptive["previous_widget"] == expected_widget(step)[0], step.id
+    assert shown_widget(messages)["component"] == adaptive["widget"] != adaptive["previous_widget"], step.id
+    texts = [item.get("text", "") for item in components(messages) if item["component"] == "Text"]
+    assert not any(step.guided_experiment in text for text in texts), step.id
+    assert streamed.view["guided_experiment"] is None
 
 
 def assert_offers_experiment(streamed: "StreamedTurn", step: ConceptStepSpec, offered: bool) -> None:
@@ -433,20 +483,25 @@ def stub_client(retriever: StubRetriever, **seams) -> TestClient:
     return TestClient(create_app(OFFLINE, REPO_ROOT, course_retriever=retriever, **seams))
 
 
+def function_model(function, name: str) -> FunctionModel:
+    """``function`` as a model, streamed too (the tutor's turns stream: ``offline_models.streamed``)."""
+    return FunctionModel(function, stream_function=stream_function(function), model_name=name)
+
+
 def output_model(name: str, make_args) -> FunctionModel:
     """A FunctionModel that answers every request with the output tool call ``make_args(info)``."""
 
     def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, make_args(info))])
 
-    return FunctionModel(respond, model_name=name)
+    return function_model(respond, name)
 
 
 def raising_model(error: Exception) -> FunctionModel:
     def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         raise error
 
-    return FunctionModel(respond, model_name="raising")
+    return function_model(respond, "raising")
 
 
 def spans_named(capfire, name: str) -> list[dict[str, Any]]:
@@ -748,7 +803,7 @@ def test_a_turn_retrieves_for_the_learners_words_and_gives_the_tutor_the_recent_
         return tutor_function(messages, info)
 
     retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)])
-    client = stub_client(retriever, course_models={"tutor": FunctionModel(capture, model_name="capturing-tutor")})
+    client = stub_client(retriever, course_models={"tutor": function_model(capture, "capturing-tutor")})
     history = [{"question": f"q{index}", "answer": f"a{index}"} for index in range(10)]
 
     turn(client, S1, action, started_state(), history=history, **extra)
@@ -848,7 +903,7 @@ def test_a_failed_test_flags_steps_to_remediate_then_a_retake_passes(client):
         assert review.view["active_step_id"] == step_id
         assert review.view["step_statuses"][step_id] == "needs_review"
         assert "Let's revisit this concept slowly" in review.answer["text"]
-        assert_shows_step_widget(review.widgets_surface, LESSON.step(step_id))
+        assert_shows_simpler_widget(review, LESSON.step(step_id))
         moved = turn(client, step_id, "advance_step", review.state)
         assert moved.view["step_statuses"][step_id] == "completed"
         state = moved.state
@@ -1268,7 +1323,7 @@ def test_the_widget_agent_runs_only_for_the_steps_own_widget(capfire, lesson_id,
         return widget_function(messages, info)
 
     retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)], narrow=[])
-    client = stub_client(retriever, course_models={"widget": FunctionModel(counting, model_name="counting-widget")})
+    client = stub_client(retriever, course_models={"widget": function_model(counting, "counting-widget")})
     lesson = get_lesson(lesson_id)
     step = lesson.step(step_id)
     body = turn_body(step_id, "start_step", ready_state(lesson), lesson_id=lesson_id)
@@ -1296,8 +1351,8 @@ def test_a_turn_whose_client_goes_away_stops_before_the_widget_agent_runs():
         return widget_function(messages, info)
 
     models = {
-        "tutor": FunctionModel(slow_tutor, model_name="slow-tutor"),
-        "widget": FunctionModel(counting_widget, model_name="counting-widget"),
+        "tutor": function_model(slow_tutor, "slow-tutor"),
+        "widget": function_model(counting_widget, "counting-widget"),
     }
     retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)])
     app = create_app(OFFLINE, REPO_ROOT, course_retriever=retriever, course_models=models)
@@ -1347,9 +1402,9 @@ def test_a_live_course_turn_searches_pinecone_and_runs_the_injected_models(world
     world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID)
     world.sparse = ranked(TRANSCRIPT_ID, SLIDE_ID)
     models = {
-        "tutor": FunctionModel(tutor_function, model_name="live-tutor-stand-in"),
-        "widget": FunctionModel(widget_function, model_name="live-widget-stand-in"),
-        "assessment": FunctionModel(assessment_function, model_name="live-assessment-stand-in"),
+        "tutor": function_model(tutor_function, "live-tutor-stand-in"),
+        "widget": function_model(widget_function, "live-widget-stand-in"),
+        "assessment": function_model(assessment_function, "live-assessment-stand-in"),
     }
     client = TestClient(create_app(live_settings(), REPO_ROOT, course_models=models))
 
@@ -1394,7 +1449,7 @@ def test_a_tutor_provider_failure_is_reported_as_the_chat_stream_reports_it(erro
     ("settings", "models", "model"),
     [
         (OFFLINE, {}, "ragbot-offline-tutor"),
-        (OFFLINE, {"tutor": FunctionModel(tutor_function, model_name="injected-tutor")}, "injected-tutor"),
+        (OFFLINE, {"tutor": function_model(tutor_function, "injected-tutor")}, "injected-tutor"),
         (live_settings(), {}, live_settings().answer_model),
     ],
     ids=["offline", "injected", "live"],
@@ -1803,9 +1858,7 @@ def test_each_course_action_of_the_action_endpoint_is_a_valid_course_api_request
     def streamed(body: dict[str, Any]) -> StreamedTurn:
         response = client.post(TURN, json=body)
         assert response.status_code == 200, response.text
-        frames = sse_frames(response.text)
-        assert shape(frames) == TURN_FRAMES
-        return StreamedTurn(frames)
+        return assert_turn_frames(sse_frames(response.text))
 
     state = turn(client, S1, "start_step").state
     report = {**INTERACTION, "summary": "Raised the discount rate to 10%."}
@@ -2120,7 +2173,11 @@ def test_a_learner_state_over_the_size_bound_is_refused_and_nothing_is_stored(tm
 
     assert [response.status_code for response in refused] == [422] * 4
     assert client.get(PROGRESS, params={"learner_id": "big"}).json()["state"]["lessons"] == {}  # nothing stored
-    assert saved.status_code == 200 and saved.json() == {"persisted": True, "state": largest}
+    assert saved.status_code == 200 and saved.json() == {
+        "persisted": True,
+        "state": largest,
+        "journey": journey(largest),
+    }
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -2128,12 +2185,23 @@ def test_a_learner_state_over_the_size_bound_is_refused_and_nothing_is_stored(tm
 # ---------------------------------------------------------------------------------------------------------------
 
 
+def journey(state: dict[str, Any]) -> dict[str, Any]:
+    """The journey a progress response sends with ``state`` (``state.course_journey``)."""
+    return course_journey(LearnerCourseState.model_validate(state), COURSES).model_dump(mode="json")
+
+
 def test_progress_is_stateless_without_a_store(client):
     state = started_state()
+    fresh = LearnerCourseState().model_dump(mode="json")
 
-    assert client.get(PROGRESS).json() == {"persisted": False, "state": LearnerCourseState().model_dump(mode="json")}
+    loaded = client.get(PROGRESS).json()
+    assert loaded == {"persisted": False, "state": fresh, "journey": journey(fresh), "storage_backend": "none"}
     assert client.get(PROGRESS, params={"learner_id": " ana "}).json()["state"]["learner_id"] == "ana"
-    assert client.post(PROGRESS, json={"state": state}).json() == {"persisted": False, "state": state}
+    assert client.post(PROGRESS, json={"state": state}).json() == {
+        "persisted": False,
+        "state": state,
+        "journey": journey(state),
+    }
     echoed = client.post(PROGRESS, json={"learner_id": "bo", "state": state}).json()
     assert echoed["state"] == {**state, "learner_id": "bo"}
     assert (
@@ -2165,11 +2233,18 @@ def test_progress_round_trips_through_the_store(tmp_path):
 
     saved = client.post(PROGRESS, json={"learner_id": "ana", "state": state}).json()
 
-    assert saved == {"persisted": True, "state": {**state, "learner_id": "ana"}}
-    assert client.get(PROGRESS, params={"learner_id": "ana"}).json() == saved
-    assert client.get(PROGRESS).json() == {"persisted": True, "state": LearnerCourseState().model_dump(mode="json")}
+    ana = {**state, "learner_id": "ana"}
+    assert saved == {"persisted": True, "state": ana, "journey": journey(ana)}
+    assert client.get(PROGRESS, params={"learner_id": "ana"}).json() == {**saved, "storage_backend": "sqlite"}
+    fresh = LearnerCourseState().model_dump(mode="json")
+    loaded = client.get(PROGRESS).json()
+    assert loaded == {"persisted": True, "state": fresh, "journey": journey(fresh), "storage_backend": "sqlite"}
     own = {**state, "learner_id": "zoe"}
-    assert client.post(PROGRESS, json={"state": own}).json() == {"persisted": True, "state": own}
+    assert client.post(PROGRESS, json={"state": own}).json() == {
+        "persisted": True,
+        "state": own,
+        "journey": journey(own),
+    }
     assert client.get(PROGRESS, params={"learner_id": "zoe"}).json()["state"] == own
 
 
