@@ -97,6 +97,19 @@ from ragbot.config import REPO_ROOT
 from ragbot.course.models import ASSESSMENT_DOC_TYPES, PostClassOption, PostClassQuestionItem
 from ragbot.filters import MODULE_MAP, resolve_module
 
+# The post-class bank of each of the seven unified courses (v2 SPEC 4.1): the MODULE_MAP slugs whose post-class
+# documents it draws on. Of the corporate finance and valuation offerings, only the online courses publish post-class
+# tests, so a unified course's items are exactly its online course's.
+COURSE_POSTCLASS_MODULES: dict[str, tuple[str, ...]] = {
+    "accounting": ("accounting",),
+    "statistics": ("statistics",),
+    "foundations-of-finance": ("foundations-of-finance",),
+    "corporate-finance": ("corporate-finance-online",),
+    "valuation": ("valuation-online",),
+    "investment-philosophies": ("investment-philosophies",),
+    "corporate-life-cycle": ("corporate-life-cycle",),
+}
+
 CHUNKS_FILE = Path("prepared") / "chunks.jsonl"
 SESSION_FILE = re.compile(r"^session(?P<key>[0-9]+[A-Za-z]?)(?:test|soln)?\.md$", re.IGNORECASE)
 SOLUTION_DOC_TYPE = "soln"
@@ -238,19 +251,28 @@ def clear_postclass_cache() -> None:
 def items_for_course(
     slug: str, sessions: Iterable[str] | None = None, corpus_root: str | PathLike[str] = REPO_ROOT
 ) -> tuple[PostClassQuestionItem, ...]:
-    """The items of one course (a canonical slug or a raw module name), optionally of some sessions only.
+    """The items of one course (a unified course slug, a canonical slug or a raw module name), optionally of some
+    sessions only. A unified slug (COURSE_POSTCLASS_MODULES) has the items of its post-class modules.
 
     With ``sessions``, items follow the order of the given keys (case-insensitive; repeats and unknown keys add
     nothing), each session's items by question number. Raises ValueError for an unknown module.
     """
-    canonical = resolve_module(slug)
-    items = [item for item in load_postclass_items(corpus_root) if item.course_slug == canonical]
+    modules = _postclass_modules(slug)
+    items = [item for item in load_postclass_items(corpus_root) if item.course_slug in modules]
     if sessions is None:
         return tuple(items)
     wanted = list(dict.fromkeys(key.strip().upper() for key in sessions))
     rank = {key: index for index, key in enumerate(wanted)}
     chosen = [item for item in items if item.session.upper() in rank]
     return tuple(sorted(chosen, key=lambda item: (rank[item.session.upper()], item.number)))
+
+
+def _postclass_modules(slug: str) -> tuple[str, ...]:
+    """The canonical slugs whose items a course has: a unified course's post-class modules, else the one module the
+    slug resolves to. Raises ValueError for an unknown slug."""
+    if slug not in MODULE_MAP and slug in COURSE_POSTCLASS_MODULES:
+        return COURSE_POSTCLASS_MODULES[slug]
+    return (resolve_module(slug),)
 
 
 def sessions_for_course(slug: str, corpus_root: str | PathLike[str] = REPO_ROOT) -> tuple[str, ...]:
@@ -900,6 +922,7 @@ def _same_text(text: str) -> str:
 
 __all__ = [
     "CHUNKS_FILE",
+    "COURSE_POSTCLASS_MODULES",
     "SESSION_FILE",
     "clear_postclass_cache",
     "has_postclass",
