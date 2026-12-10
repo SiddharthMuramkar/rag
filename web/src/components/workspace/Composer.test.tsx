@@ -15,7 +15,7 @@ describe("Composer", () => {
     expect(input).toHaveAttribute("maxlength", "2000");
     expect(input).toHaveValue("");
 
-    expect(screen.getByText("Scope: All 13 courses")).toBeInTheDocument();
+    expect(screen.getByText("Scope: All 7 courses")).toBeInTheDocument();
     expect(screen.getByText("Enter to send · Shift+Enter newline")).toBeInTheDocument();
 
     const sendButton = screen.getByRole("button", { name: "Send" });
@@ -27,7 +27,7 @@ describe("Composer", () => {
     render(<Composer onSend={vi.fn()} scopeSummary="Scope: Valuation · Slides" />);
 
     expect(screen.getByText("Scope: Valuation · Slides")).toBeInTheDocument();
-    expect(screen.queryByText("Scope: All 13 courses")).toBeNull();
+    expect(screen.queryByText("Scope: All 7 courses")).toBeNull();
   });
 
   it("keeps Send disabled and ignores submission when input is empty or whitespace-only", () => {

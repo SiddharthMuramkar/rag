@@ -232,21 +232,21 @@ def test_the_tutors_own_simpler_widget_is_the_one_shown(capfire):
     directive = {
         "widget": "FinancialComparisonTable",
         "calculator_preset": None,
-        "reason": "A side-by-side table puts real numbers on each cash flow.",
+        "reason": "A side-by-side table puts real numbers on the pre-tax and after-tax cost of debt.",
         "simplification_angle": "concrete_numbers",
-        "focus_concept": "Matching cash flows to discount rates",
+        "focus_concept": "The tax benefit of debt",
     }
     models = {"tutor": with_directive(directive)}
     client = TestClient(create_app(OFFLINE, REPO_ROOT, course_retriever=stub_retriever(), course_models=models))
 
-    streamed = lesson_turn(client, LESSON_ID, {"step_id": S1, "action": "start_step", "session_state": state_on(S1)})
+    streamed = lesson_turn(client, LESSON_ID, {"step_id": S2, "action": "start_step", "session_state": state_on(S2)})
 
     assert streamed.answer["confusion_detected"] is True
     assert streamed.adaptive == {
         "triggered": True,
         "reason": directive["reason"],
         "simplification_angle": "concrete_numbers",
-        "previous_widget": "CashFlowTimelineChart",
+        "previous_widget": "FormulaBreakdownCard",
         "widget": "FinancialComparisonTable",
         "focus_concept": directive["focus_concept"],
     }
@@ -299,7 +299,7 @@ def test_the_simpler_widget_action_is_a_still_confused_turn_on_its_concept():
         "action": {
             "name": "request_simpler_widget",
             "surfaceId": WIDGETS_SURFACE_ID,
-            "context": {"lessonId": LESSON_ID, "stepId": S1, "focusConcept": "discount rates"},
+            "context": {"lessonId": LESSON_ID, "stepId": S1, "focusConcept": "interest coverage"},
         },
     }
     answered = client.post("/api/a2ui/action", json=envelope)
@@ -311,9 +311,9 @@ def test_the_simpler_widget_action_is_a_still_confused_turn_on_its_concept():
     body = {**course_action, "action": action, "session_state": state_on(S1)}
     streamed = lesson_turn(client, lesson_id, body)
 
-    assert (action, lesson_id, body["focus_concept"]) == ("still_confused", LESSON_ID, "discount rates")
+    assert (action, lesson_id, body["focus_concept"]) == ("still_confused", LESSON_ID, "interest coverage")
     assert_shows_simpler_widget(streamed, LESSON.step(S1))
-    assert retriever.calls[0]["query"] == f"{LESSON.step(S1).retrieval_query} discount rates"
+    assert retriever.calls[0]["query"] == f"{LESSON.step(S1).retrieval_query} interest coverage"
 
 
 def test_the_v1_turn_route_takes_the_v2_actions_too(client):

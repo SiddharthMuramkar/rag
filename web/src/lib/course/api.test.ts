@@ -37,7 +37,7 @@ describe("course API requests", () => {
 
   it("rejects a response that does not match the DTO", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ lesson: "not a lesson" }));
-    await expect(fetchLessonDetail("val-online-01-dcf-wacc")).rejects.toMatchObject({
+    await expect(fetchLessonDetail("val-01-intrinsic-value-narrative-numbers")).rejects.toMatchObject({
       event: { kind: "internal", message: "The course backend sent a malformed response." },
     });
   });

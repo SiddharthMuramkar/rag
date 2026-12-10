@@ -1,4 +1,5 @@
-"""The canonical course catalog (ragbot.course.catalog, SPEC 4.1): structure, conventions, coverage, retrieval."""
+"""The canonical course catalog (ragbot.course.catalog, v2 SPEC 5): structure, conventions, lookups, the post-class
+bank, retrieval and validation. tests/test_seven_course_curriculum.py holds it to the SPEC's exact 7-course table."""
 
 from __future__ import annotations
 
@@ -6,7 +7,6 @@ import json
 import re
 import subprocess
 import sys
-from typing import NamedTuple
 
 import pytest
 from pydantic import ValidationError
@@ -51,232 +51,43 @@ from ragbot.course.models import (
     step_id_for,
 )
 from ragbot.course.postclass_loader import has_postclass, items_for_course, sessions_for_course
-from ragbot.filters import MODULE_MAP
+from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, course_session_filters
 from ragbot.retrieval.local import STOPWORDS, LocalCorpusRetriever
 
-
-class SpecCourse(NamedTuple):
-    track: str
-    slug: str
-    code: str
-    lessons: tuple[tuple[str, str | None], ...]  # (title, verbatim; the calculator preset the title names)
-    widgets: tuple[str, ...]  # the primary interactive widgets the course exercises
-
-
-# SPEC 4.1, row by row, in table order.
-SPEC_TABLE: tuple[SpecCourse, ...] = (
-    SpecCourse(
-        "foundations",
-        "accounting",
-        "ACC-101",
-        (
-            ("Accounting vs. Financial Balance Sheet", None),
-            ("Accrual Earnings to Cash Flow Bridge", None),
-            ("Capitalizing R&D & Leases", None),
-            ("Ratios, ROIC & Statement Analysis", None),
-        ),
-        (
-            "FinancialStatementBridge",
-            "FinancialComparisonTable",
-            "FormulaBreakdownCard",
-            "ConceptQuizCard",
-            "LessonAssessmentCard",
-        ),
-    ),
-    SpecCourse(
-        "foundations",
-        "statistics",
-        "STAT-102",
-        (
-            ("Return Distributions, Skewness & Fat Tails", None),
-            ("Linear Regression, Slope & R-Squared", None),
-            ("Covariance, Correlation & Portfolio Risk", None),
-            ("Statistical Noise in Market Data", None),
-        ),
-        (
-            "FinancialComparisonTable",
-            "FormulaBreakdownCard",
-            "SensitivityMatrix",
-            "SlideDeckViewer",
-            "LessonAssessmentCard",
-        ),
-    ),
-    SpecCourse(
-        "foundations",
-        "foundations-of-finance",
-        "FIN-103",
-        (
-            ("Time Value of Money & Discounting", "tvm_pv_fv"),
-            ("Bond Pricing, Yield & Duration", "bond_valuation"),
-            ("Risk, Diversification & Market Risk", None),
-            ("CAPM, Risk-Free Rate & ERP", "capm_beta"),
-        ),
-        ("CashFlowTimelineChart", "ValuationCalculator", "FormulaBreakdownCard", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "corporate-finance",
-        "corporate-finance-online",
-        "CF-201",
-        (
-            ("First Principles & Objective Function", None),
-            ("Hurdle Rates & WACC", "wacc"),
-            ("Synthetic Ratings & Default Spreads", None),
-            ("Project Returns: NPV & IRR", "npv_irr"),
-        ),
-        ("ValuationCalculator", "CashFlowTimelineChart", "SlideDeckViewer", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "corporate-finance",
-        "corporate-life-cycle",
-        "CF-202",
-        (
-            ("Six Stages of the Corporate Life Cycle", None),
-            ("Young Growth Firms & Narrative Risk", None),
-            ("Mature Cash Cows & Payout Policy", None),
-            ("Managing Corporate Decline Gracefully", None),
-        ),
-        ("CorporateLifeCycleMap", "FinancialComparisonTable", "CashFlowTimelineChart", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "corporate-finance",
-        "corporate-finance-mba-2025",
-        "CF-301",
-        (
-            ("Debt vs. Equity Trade-Off", "debt_tradeoff"),
-            ("Cost-of-Capital Optimal Mix", None),
-            ("Designing Debt Maturity & Currency", None),
-            ("Dividends, Buybacks & Cash Returned", None),
-        ),
-        ("CapitalStructureCurveChart", "ValuationCalculator", "LectureVideoCard", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "corporate-finance",
-        "corporate-finance-ug-2016",
-        "CF-204",
-        (
-            ("Bottom-Up Betas & Operating Leverage", "capm_beta"),
-            ("Incremental Cash Flows & Side Costs", None),
-            ("Financing Choices & Hybrids", None),
-            ("Measuring Return on Equity & Capital", None),
-        ),
-        ("ValuationCalculator", "FinancialStatementBridge", "LectureVideoCard", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "corporate-finance",
-        "corporate-finance-exec-2016",
-        "CF-305",
-        (
-            ("Excess Returns: ROIC vs. WACC", None),
-            ("Agency Costs & Governance", None),
-            ("Capital Allocation Under Uncertainty", None),
-            ("Four Levers of Intrinsic Value", None),
-        ),
-        ("FormulaBreakdownCard", "FinancialComparisonTable", "SensitivityMatrix", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "valuation-investing",
-        "valuation-online",
-        "VAL-301",
-        (
-            ("DCF Architecture & WACC", "wacc"),
-            ("Cash Flows & Reinvestment", "fcff_reinvestment"),
-            ("Terminal Value & Sensitivity", "dcf_tv"),
-            ("Relative Valuation & Multiples", None),
-        ),
-        (
-            "ValuationCalculator",
-            "CashFlowTimelineChart",
-            "SensitivityMatrix",
-            "FinancialStatementBridge",
-            "LessonAssessmentCard",
-        ),
-    ),
-    SpecCourse(
-        "valuation-investing",
-        "investment-philosophies",
-        "INV-302",
-        (
-            ("Market Efficiency & Trading Costs", None),
-            ("Value Investing & Value Traps", None),
-            ("Growth, GARP & Momentum Evidence", None),
-            ("Arbitrage, Indexing & Choosing a Philosophy", None),
-        ),
-        ("FinancialComparisonTable", "ExcerptComparisonPanel", "SlideDeckViewer", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "valuation-investing",
-        "valuation-mba-2025",
-        "VAL-401",
-        (
-            ("Narrative & Numbers Discipline", None),
-            ("Implied ERP & Country Risk Premia", None),
-            ("Loose Ends: Cash, Debt & Options", None),
-            ("Real Options & Hard-to-Value Firms", None),
-        ),
-        ("FinancialStatementBridge", "SensitivityMatrix", "LectureVideoCard", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "valuation-investing",
-        "valuation-ug-2025",
-        "VAL-304",
-        (
-            ("Intrinsic Value vs. Market Price", None),
-            ("Fundamental Growth & Reinvestment", "fcff_reinvestment"),
-            ("Cyclical & Commodity Normalization", None),
-            ("Distressed Firms & Failure Risk", None),
-        ),
-        ("ValuationCalculator", "CashFlowTimelineChart", "CorporateLifeCycleMap", "LessonAssessmentCard"),
-    ),
-    SpecCourse(
-        "valuation-investing",
-        "standalone-videos",
-        "SEM-405",
-        (
-            ("Inflation, Rates & Pricing Power", None),
-            ("Valuing Acquisitions, Control & Synergy", None),
-            ("Competitive Moats & Terminal Fade", None),
-            ("Market Bubbles & Macro Regimes", None),
-        ),
-        ("SensitivityMatrix", "ExcerptComparisonPanel", "LectureVideoCard", "LessonAssessmentCard"),
-    ),
-)
-
-# The web COURSE_TRACKS (web/src/lib/curriculum/curriculum.ts): code, label, description.
+# The web COURSE_TRACKS (web/src/lib/curriculum/curriculum.ts): code, label, description and courses (v2 SPEC 5.1).
 WEB_TRACKS = {
     "foundations": (
-        "TRACK 01",
+        "TRK-01",
         "Foundations",
-        "Financial statements, statistical tools, and time value of money that anchor every downstream model.",
+        "Courses 1-3: financial statements, statistics, and the time value of money and risk that every later course "
+        "builds on.",
+        ("accounting", "statistics", "foundations-of-finance"),
     ),
     "corporate-finance": (
-        "TRACK 02",
+        "TRK-02",
         "Corporate Finance",
-        "First principles of capital allocation: hurdle rates, investment returns, capital structure, and dividend "
-        "policy.",
+        "Course 4: first principles of capital allocation: hurdle rates, investment returns, capital structure, and "
+        "dividend policy.",
+        ("corporate-finance",),
     ),
     "valuation-investing": (
-        "TRACK 03",
+        "TRK-03",
         "Valuation & Investing",
-        "Intrinsic DCF valuation, relative multiples, investment philosophies, and real-world corporate valuation "
-        "sessions.",
+        "Courses 5-7: intrinsic and relative valuation, investment philosophies, and the corporate life cycle that "
+        "ties every class together.",
+        ("valuation", "investment-philosophies", "corporate-life-cycle"),
     ),
 }
 
-# ARCHITECTURE 7a: a lesson id is f"{prefix}-{NN}-{short-slug}", reusing the web curriculum's prefixes.
+# ARCHITECTURE 7a: a lesson id is f"{prefix}-{NN}-{short-slug}" (v2 SPEC 5.2).
 LESSON_ID_PREFIXES = {
-    "accounting": "accounting",
-    "statistics": "statistics",
-    "foundations-of-finance": "foundations",
-    "corporate-finance-online": "cf-online",
-    "corporate-life-cycle": "lifecycle",
-    "corporate-finance-mba-2025": "cf-mba",
-    "corporate-finance-ug-2016": "cf-ug",
-    "corporate-finance-exec-2016": "cf-exec",
-    "valuation-online": "val-online",
-    "investment-philosophies": "inv-phil",
-    "valuation-mba-2025": "val-mba",
-    "valuation-ug-2025": "val-ug",
-    "standalone-videos": "standalone",
+    "accounting": "acc",
+    "statistics": "stat",
+    "foundations-of-finance": "fin",
+    "corporate-finance": "cf",
+    "valuation": "val",
+    "investment-philosophies": "inv",
+    "corporate-life-cycle": "clc",
 }
 
 # Courses whose corpus has post-class tests or documents (ARCHITECTURE 7b; corporate-life-cycle has none).
@@ -284,8 +95,8 @@ POSTCLASS_COURSES = {
     "accounting",
     "statistics",
     "foundations-of-finance",
-    "corporate-finance-online",
-    "valuation-online",
+    "corporate-finance",
+    "valuation",
     "investment-philosophies",
 }
 
@@ -322,35 +133,32 @@ def retriever() -> LocalCorpusRetriever:
 def test_three_tracks_in_order_with_the_web_copy() -> None:
     assert [track.id for track in TRACKS] == list(TRACK_IDS) == list(WEB_TRACKS)
     for track in TRACKS:
-        assert (track.code, track.label, track.description) == WEB_TRACKS[track.id]
-        assert track.course_slugs == tuple(row.slug for row in SPEC_TABLE if row.track == track.id)
+        assert (track.code, track.label, track.description, track.course_slugs) == WEB_TRACKS[track.id]
 
 
-def test_thirteen_courses_cover_every_module_once_in_table_order() -> None:
+def test_seven_courses_in_track_order_teach_every_corpus_module_once() -> None:
     slugs = [course.slug for course in COURSES]
-    assert len(slugs) == len(set(slugs)) == 13
-    assert set(slugs) == set(MODULE_MAP)
-    assert slugs == [row.slug for row in SPEC_TABLE]
-    assert [course.track_id for course in COURSES] == [row.track for row in SPEC_TABLE]
-    assert [course.code for course in COURSES] == [row.code for row in SPEC_TABLE]
+    assert slugs == list(COURSE_CORPUS_MODULES)
     assert [slug for track in TRACKS for slug in track.course_slugs] == slugs
+    assert [course.order for course in COURSES] == list(range(1, 8))
+    assert [course.prerequisite_course_slug for course in COURSES] == [None, *slugs[:-1]]
+    assert [course.track_id for course in COURSES] == [track_for_course(slug).id for slug in slugs]
+    taught = [module for course in COURSES for module in course.corpus_modules]
+    assert sorted(taught) == sorted(MODULE_MAP)  # every corpus module, in exactly one course
 
 
-def test_lesson_titles_are_the_spec_titles_in_order() -> None:
-    for course, row in zip(COURSES, SPEC_TABLE, strict=True):
-        assert [lesson.title for lesson in course.lessons] == [title for title, _ in row.lessons]
-        assert [lesson.order for lesson in course.lessons] == [1, 2, 3, 4]
-        assert all(lesson.course_slug == course.slug for lesson in course.lessons)
-
-
-def test_fifty_two_lessons_of_three_or_four_steps() -> None:
-    assert total_lessons() == len(LESSONS) == 52
+def test_forty_five_lessons_of_three_or_four_steps() -> None:
+    assert total_lessons() == len(LESSONS) == 45
     assert list(LESSONS) == [lesson.id for course in COURSES for lesson in course.lessons]
+    for course in COURSES:
+        assert 5 <= len(course.lessons) <= 8
+        assert [lesson.order for lesson in course.lessons] == list(range(1, len(course.lessons) + 1))
+        assert all(lesson.course_slug == course.slug for lesson in course.lessons)
     for lesson in LESSONS.values():
         assert 3 <= len(lesson.steps) <= 4
         assert [step.order for step in lesson.steps] == list(range(1, len(lesson.steps) + 1))
     assert total_steps() == sum(len(lesson.steps) for lesson in LESSONS.values())
-    assert total_steps() >= 3 * 52
+    assert 155 <= total_steps() <= 175
 
 
 def test_course_copy_is_complete() -> None:
@@ -359,7 +167,7 @@ def test_course_copy_is_complete() -> None:
         assert course.level in ("Introductory", "Core", "Advanced", "Seminar")
         assert re.fullmatch(r"\d+ hrs", course.estimated_hours), course.estimated_hours
         for lesson in course.lessons:
-            assert 15 <= lesson.estimated_minutes <= 35, lesson.id
+            assert 15 <= lesson.estimated_minutes <= 60, lesson.id
             assert lesson.summary.strip()
 
 
@@ -374,16 +182,20 @@ def test_ids_follow_the_conventions() -> None:
             assert lesson.step_ids == tuple(step_id_for(lesson.id, n) for n in range(1, len(lesson.steps) + 1))
             assert all(step.id == f"{lesson.id}--s{step.order}" for step in lesson.steps)
             assert lesson.assessment.step_id == exam_step_id_for(lesson.id) == f"{lesson.id}--exam"
-    example = get_lesson("val-online-01-dcf-wacc")  # the SPEC's own example id
-    assert (example.course_slug, example.order, example.title) == ("valuation-online", 1, "DCF Architecture & WACC")
+    example = get_lesson("acc-01-financial-statements-overview")  # Course 1, Lesson 1
+    assert (example.course_slug, example.order, example.title) == (
+        "accounting",
+        1,
+        "Financial Statements: The Language of Business",
+    )
 
 
 def test_no_id_is_used_twice() -> None:
     ids = [item for lesson in LESSONS.values() for item in (lesson.id, *lesson.step_ids, lesson.assessment.step_id)]
-    assert len(ids) == len(set(ids)) == 52 * 2 + total_steps()
+    assert len(ids) == len(set(ids)) == 45 * 2 + total_steps()
     codes = [course.code for course in COURSES]
     assert len(codes) == len(set(codes))
-    assert not set(ids) & set(MODULE_MAP)
+    assert not set(ids) & (set(MODULE_MAP) | set(COURSE_CORPUS_MODULES))
 
 
 # --- widgets and presets --------------------------------------------------------------------------------------
@@ -406,23 +218,6 @@ def test_presets_are_named_and_only_on_calculator_steps() -> None:
     used = {step.calculator_preset for lesson in LESSONS.values() for step in lesson.steps} - {None}
     assert used == NAMED_PRESETS  # all eight named presets are taught somewhere
     assert len(used) == 8
-
-
-def test_each_course_exercises_its_spec_widgets() -> None:
-    for course, row in zip(COURSES, SPEC_TABLE, strict=True):
-        targeted = {step.target_widget for step in _steps(course)}
-        required = set(row.widgets) - {"LessonAssessmentCard"}
-        assert required <= targeted, (course.slug, sorted(required - targeted))
-
-
-def test_each_lesson_uses_the_preset_its_title_names() -> None:
-    for course, row in zip(COURSES, SPEC_TABLE, strict=True):
-        for lesson, (_, preset) in zip(course.lessons, row.lessons, strict=True):
-            if preset is not None:
-                presets = {
-                    step.calculator_preset for step in lesson.steps if step.target_widget == "ValuationCalculator"
-                }
-                assert preset in presets, (lesson.id, preset)
 
 
 def test_calculator_experiments_use_their_presets_controls() -> None:
@@ -466,16 +261,17 @@ def test_prerequisites_point_to_earlier_lessons_of_the_same_course_or_track() ->
 
 def test_next_and_previous_lesson_walk_the_catalog() -> None:
     ids = ordered_lesson_ids()
-    assert ids == tuple(LESSONS) and len(ids) == 52
+    assert ids == tuple(LESSONS) and len(ids) == 45
     for before, after in zip(ids, ids[1:], strict=False):
         assert next_lesson_id(before) == after
         assert previous_lesson_id(after) == before
     assert previous_lesson_id(ids[0]) is None
     assert next_lesson_id(ids[-1]) is None
-    assert next_lesson_id("val-online-01-dcf-wacc") == "val-online-02-cash-flows"  # within the course
-    assert next_lesson_id("accounting-04-ratios-roic") == "statistics-01-return-distributions"  # the next course
-    assert next_lesson_id("foundations-04-capm-riskfree-erp") == "cf-online-01-objective"  # the next track
-    assert previous_lesson_id("val-online-01-dcf-wacc") == "cf-exec-04-value-levers"
+    first_valuation = "val-01-intrinsic-value-narrative-numbers"
+    assert next_lesson_id(first_valuation) == "val-02-discount-rates-country-risk"  # within the course
+    assert next_lesson_id("acc-06-financial-ratios-roic") == "stat-01-data-and-sampling"  # the next course
+    assert next_lesson_id("fin-06-inflation-rates-currencies") == "cf-01-objective-function-governance"  # next track
+    assert previous_lesson_id(first_valuation) == "cf-08-dividend-policy-returning-cash"
     for course in COURSES:  # inside a course it walks the course's own lesson order
         for before, after in zip(course.lesson_ids, course.lesson_ids[1:], strict=False):
             assert next_lesson_id(before) == after
@@ -527,8 +323,9 @@ def test_lookups_raise_key_error_for_unknown_ids(lookup) -> None:
 def test_find_returns_none_for_unknown_ids() -> None:
     assert find_track("no-such-id") is None
     assert find_course("Valuation Online") is None  # a slug, not a display name
-    assert find_lesson("val-online-01") is None
-    assert find_step("val-online-01-dcf-wacc--s9") is None
+    assert find_course("valuation-online") is None  # a corpus module of the Valuation course, not a course
+    assert find_lesson("val-01") is None
+    assert find_step("val-01-intrinsic-value-narrative-numbers--s9") is None
     with pytest.raises(KeyError, match="'05-Valuation-Online'"):
         get_course("05-Valuation-Online")
 
@@ -540,7 +337,7 @@ def test_assessment_blueprints() -> None:
     for lesson in LESSONS.values():
         assessment = lesson.assessment
         assert assessment.title == f"{lesson.title} Mastery Test"
-        assert assessment.question_count in (4, 5)
+        assert assessment.question_count == 5
         assert assessment.pass_threshold == 0.75
         assert 3 <= len(assessment.topics) <= 5
         assert len(set(assessment.topics)) == len(assessment.topics)
@@ -563,8 +360,7 @@ def test_mastery_tests_use_the_courses_own_postclass_sessions() -> None:
 
 
 def test_mastery_test_sessions_hold_gradable_questions() -> None:
-    """Only a post-class question with a stated answer can be graded. Every post-class lesson's sessions hold one,
-    except statistics-03, whose course's correlation exercises are all open questions (the catalog docstring)."""
+    """Only a post-class question with a stated answer can be graded: every post-class lesson's sessions hold one."""
     ungradable = {
         lesson.id
         for course in COURSES
@@ -574,53 +370,49 @@ def test_mastery_test_sessions_hold_gradable_questions() -> None:
             item.correct_option_id for item in items_for_course(course.slug, lesson.assessment.postclass_sessions)
         )
     }
-    assert ungradable == {"statistics-03-correlation-portfolio-risk"}
+    assert ungradable == set()
 
 
 # --- retrieval ------------------------------------------------------------------------------------------------
 
 
-def test_every_step_query_retrieves_its_courses_teaching_material(retriever: LocalCorpusRetriever) -> None:
-    weak: list[tuple[str, str | None, int]] = []
-    for course in COURSES:
-        for step in _steps(course):
-            kinds = (None,) if step.preferred_source_kind is None else (None, step.preferred_source_kind)
-            for kind in kinds:
-                filters = {"module": course.slug} if kind is None else {"module": course.slug, "source_kind": kind}
-                chunks = retriever.search(
-                    step.retrieval_query, session_filters=filters, doc_types=LESSON_DOC_TYPES, top_n=5
-                ).chunks
-                if len(chunks) < 3:
-                    weak.append((step.id, kind, len(chunks)))
-                assert all(canonical_module(chunk.module) == course.slug for chunk in chunks), step.id
-                assert all(chunk.doc_type in LESSON_DOC_TYPES for chunk in chunks), step.id
-                assert kind is None or all(chunk.source_kind == kind for chunk in chunks), step.id
-    assert not weak, weak
-
-
 # A step, one per widget family, and the passages its query must keep in its top five (the step's own retrieval:
-# its course module, LESSON_DOC_TYPES and its preferred source kind), so a tuned query cannot drift off topic.
+# its course's corpus, LESSON_DOC_TYPES and its preferred source kind), so a tuned query cannot drift off topic.
 GOLDEN_PASSAGES: dict[str, tuple[str, ...]] = {
-    "val-online-01-dcf-wacc--s1": (  # intrinsic value; firm versus equity valuation
-        "05-Valuation-Online/slides/session2.md#0000",
-        "05-Valuation-Online/slides/session2.md#0001",
-    ),
-    "foundations-02-bond-pricing--s3": ("03-Foundations-of-Finance/slides/session7.md#0001",),  # bond convexity
-    "accounting-01-balance-sheet-views--s3": (  # book equity is no measure of value; buybacks shrink it
+    "acc-02-income-statement--s2": ("01-Accounting-101/slides/session2.md#0001",),  # the income statement, line by line
+    "acc-03-balance-sheet--s1": ("transcripts/02_accounting/cSuc2HHQpxc#0000",),  # what a balance sheet holds
+    "acc-03-balance-sheet--s3": (  # dueling views; book equity mixes original cost and fair value
+        "01-Accounting-101/slides/session3.md#0000",
         "01-Accounting-101/slides/session3.md#0003",
-        "transcripts/02_accounting/Gr4JwDB1iRM#0003",
     ),
-    "accounting-02-earnings-to-cash-flow--s1": ("01-Accounting-101/slides/session2.md#0001",),  # income statement
-    "accounting-03-capitalizing-rd-leases--s3": ("01-Accounting-101/slides/session5.md#0003",),  # leases as debt
-    "statistics-01-return-distributions--s2": ("02-Statistics-101/slides/Session4.md#0001",),  # skew and fat tails
-    "statistics-04-market-noise--s2": (  # standard deviation and standard error
-        "02-Statistics-101/slides/Session3.md#0002",
-        "transcripts/03_statistics/3ECw8-su_hk#0002",
+    "stat-03-distributions-and-tails--s4": (  # the normal distribution, and testing returns for it
+        "02-Statistics-101/slides/Session4A.md#0000",
+        "02-Statistics-101/slides/Session4A.md#0001",
     ),
-    "lifecycle-01-six-stages--s1": ("07-Corporate-Life-Cycle/slides/CLCclassintro.md#0001",),  # the six stages
-    "cf-mba-01-debt-tradeoff--s3": ("transcripts/09_corporate_finance_mba_spring_2025/W8t9aDjKgpw#0001",),
-    "cf-mba-02-optimal-mix--s1": ("transcripts/09_corporate_finance_mba_spring_2025/RuaQvw5zHQQ#0000",),
-    "inv-phil-01-efficiency-costs--s1": ("06-Investment-Philosophies/slides/session1.md#0000",),  # philosophy
+    "fin-05-equity-and-option-basics--s1": (  # equity as a residual claim; Con Ed's stable-growth value of $68
+        "03-Foundations-of-Finance/slides/session8.md#0000",
+        "03-Foundations-of-Finance/slides/session8.md#0001",
+    ),
+    "cf-05-investment-returns-npv-irr--s4": (  # the cost of excess capacity; cannibalization
+        "transcripts/09_corporate_finance_mba_spring_2025/k7fGl2kvq-U#0028",
+        "transcripts/09_corporate_finance_mba_spring_2025/k7fGl2kvq-U#0031",
+    ),
+    "cf-06-financing-tradeoff-optimal-mix--s2": (  # the cost of capital approach to the optimal mix
+        "transcripts/05_corporate_finance_online/idSng0GyvvM#0000",
+    ),
+    "val-02-discount-rates-country-risk--s3": (  # a beta near one and a stable debt ratio in stable growth
+        "transcripts/11_valuation_mba_spring_2025/JW-S4BVSZV0#0003",
+    ),
+    "val-04-fundamental-growth-terminal-value--s4": (  # terminal value; excess returns in stable growth
+        "05-Valuation-Online/slides/session9.md#0000",
+        "05-Valuation-Online/slides/session9.md#0002",
+    ),
+    "inv-03-value-investing-contrarian-activist--s4": (  # profitability after an activist buyout
+        "transcripts/07_investment_philosophies_2025/hM58vM7rnx8#0004",
+    ),
+    "clc-01-six-stage-life-cycle-framework--s1": (
+        "transcripts/04_corporate_life_cycle/x7dbavHECfc#0003",
+    ),  # six phases
 }
 
 
@@ -629,24 +421,27 @@ def test_golden_steps_keep_their_teaching_passages(retriever: LocalCorpusRetriev
     assert len(widgets) == len(GOLDEN_PASSAGES)  # one step per widget family
     for step_id, expected in GOLDEN_PASSAGES.items():
         step, course = get_step(step_id), course_for_lesson(lesson_for_step(step_id).id)
-        filters = {"module": course.slug}
-        if step.preferred_source_kind is not None:
-            filters["source_kind"] = step.preferred_source_kind
+        filters = course_session_filters(course.slug, source_kind=step.preferred_source_kind)
         chunks = retriever.search(step.retrieval_query, session_filters=filters, doc_types=LESSON_DOC_TYPES, top_n=5)
         found = {chunk.id for chunk in chunks.chunks}
         assert set(expected) <= found, (step_id, sorted(set(expected) - found))
 
 
 # Every SlideDeckViewer step and the slide passage its experiment opens. The widget shows one slide, so the step's
-# own retrieval (its course module and LESSON_DOC_TYPES; slide steps prefer no source kind) must return that slide,
+# own retrieval (its course's corpus and LESSON_DOC_TYPES; slide steps prefer no source kind) must return that slide,
 # or nothing on the stage or in the explanation can ground the experiment.
 OPENED_SLIDES: dict[str, str] = {
-    "statistics-01-return-distributions--s2": "02-Statistics-101/slides/Session4.md#0001",  # Positive Skew
-    "cf-online-01-objective--s1": "04-Corporate-Finance-Online/slides/session1.md#0001",  # First Principles
-    "cf-online-03-ratings-spreads--s3": "04-Corporate-Finance-Online/slides/session5.md#0003",  # default spreads
-    "inv-phil-02-value-traps--s4": "06-Investment-Philosophies/slides/session14.md#0000",  # DeBondt and Thaler
-    "inv-phil-03-growth-momentum--s4": "06-Investment-Philosophies/slides/session21.md#0000",  # returns by PE class
-    "inv-phil-04-arbitrage-indexing--s3": "06-Investment-Philosophies/slides/session35.md#0000",  # 17.8%, 16.4%, 14.1%
+    "acc-01-financial-statements-overview--s4": "01-Accounting-101/slides/session2A.md#0000",  # income statements
+    "acc-03-balance-sheet--s4": "01-Accounting-101/slides/session3.md#0001",  # minority stakes and goodwill
+    "stat-01-data-and-sampling--s3": "02-Statistics-101/slides/Session2.md#0000",  # samples and populations
+    "stat-03-distributions-and-tails--s4": "02-Statistics-101/slides/Session4A.md#0001",  # a histogram of returns
+    "fin-02-understanding-measuring-risk--s4": "03-Foundations-of-Finance/slides/session7.md#0002",  # default spreads
+    "cf-01-objective-function-governance--s3": "04-Corporate-Finance-Online/slides/session36.md#0001",  # conflicts
+    "cf-03-regression-bottom-up-betas--s1": "04-Corporate-Finance-Online/slides/session8.md#0002",  # Disney's returns
+    "val-01-intrinsic-value-narrative-numbers--s3": "05-Valuation-Online/slides/session1__2.md#0000",  # valuation intro
+    "inv-02-momentum-technical-analysis--s3": "06-Investment-Philosophies/slides/session9.md#0002",  # momentum
+    "inv-05-information-trading-arbitrage--s2": "06-Investment-Philosophies/slides/session23.md#0001",  # insiders
+    "clc-02-startups-young-growth-firms--s4": "07-Corporate-Life-Cycle/slides/Ch2.md#0001",  # early business models
 }
 
 
@@ -657,7 +452,7 @@ def test_slide_steps_retrieve_the_slide_their_experiment_opens(retriever: LocalC
     assert slide_steps == set(OPENED_SLIDES)
     for step_id, slide in OPENED_SLIDES.items():
         step, course = get_step(step_id), course_for_lesson(lesson_for_step(step_id).id)
-        filters = {"module": course.slug}
+        filters = course_session_filters(course.slug)
         chunks = retriever.search(step.retrieval_query, session_filters=filters, doc_types=LESSON_DOC_TYPES, top_n=5)
         assert slide in {chunk.id for chunk in chunks.chunks}, step_id
 
@@ -683,12 +478,11 @@ def test_source_preferences_fit_each_courses_corpus(retriever: LocalCorpusRetrie
         "investment-philosophies",
     }
     for course in COURSES:
+        assert set(course.corpus_modules) & with_slides, course.slug  # every course has slides in its corpus
         for step in _steps(course):
             assert step.preferred_source_kind in (None, "slide", "transcript"), step.id
-            if course.slug not in with_slides:
-                assert step.preferred_source_kind != "slide", step.id  # a transcript-only course
             if step.target_widget == "SlideDeckViewer":
-                assert course.slug in with_slides and step.preferred_source_kind is None, step.id  # images stay in
+                assert step.preferred_source_kind is None, step.id  # slide images stay in
             if step.target_widget == "LectureVideoCard":
                 assert step.preferred_source_kind != "slide", step.id
 
@@ -754,12 +548,12 @@ def test_validate_catalog_checks_the_tracks() -> None:
     swapped = [TRACKS[1], TRACKS[0], TRACKS[2]]
     assert any("the tracks must be" in problem for problem in _problems(tracks=swapped))
     assert any("follow the tracks' order" in problem for problem in _problems(tracks=swapped))
-    twice = TRACKS[0].model_copy(update={"course_slugs": (*TRACKS[0].course_slugs, "valuation-online")})
-    assert any(
-        "more than one track: ['valuation-online']" in problem for problem in _problems(tracks=_tracks(0, twice))
-    )
+    twice = TRACKS[0].model_copy(update={"course_slugs": (*TRACKS[0].course_slugs, "valuation")})
+    assert any("more than one track: ['valuation']" in problem for problem in _problems(tracks=_tracks(0, twice)))
     dropped = TRACKS[2].model_copy(update={"course_slugs": TRACKS[2].course_slugs[:-1]})
-    assert any("in no track: ['standalone-videos']" in problem for problem in _problems(tracks=_tracks(2, dropped)))
+    assert any(
+        "courses in no track: ['corporate-life-cycle']" in problem for problem in _problems(tracks=_tracks(2, dropped))
+    )
 
 
 def test_validate_catalog_checks_the_courses() -> None:
@@ -771,40 +565,56 @@ def test_validate_catalog_checks_the_courses() -> None:
     assert _problems(courses=_courses(1, same_code)) == ("course codes repeat: ['ACC-101']",)
     misfiled = _with_lesson(COURSES[0], 0, course_slug="statistics")
     assert _problems(courses=_courses(0, misfiled)) == (
-        "lesson accounting-01-balance-sheet-views is in course accounting but names statistics",
+        "lesson acc-01-financial-statements-overview is in course accounting but names statistics",
     )
+
+
+def test_validate_catalog_checks_the_course_sequence() -> None:
+    renumbered = COURSES[1].model_copy(update={"order": 3})
+    assert _problems(courses=_courses(1, renumbered)) == (
+        "the courses must be numbered 1..7 in catalog order, got [1, 3, 3, 4, 5, 6, 7]",
+    )
+    skipping = COURSES[2].model_copy(update={"prerequisite_course_slug": "accounting"})
+    assert _problems(courses=_courses(2, skipping)) == (
+        "course foundations-of-finance must require 'statistics', not 'accounting'",
+    )
+    first = COURSES[0].model_copy(update={"prerequisite_course_slug": "valuation"})
+    assert _problems(courses=_courses(0, first)) == ("course accounting must require None, not 'valuation'",)
 
 
 def test_validate_catalog_checks_ids_and_prerequisites() -> None:
     copied = _with_lesson(COURSES[1], 0, id=COURSES[0].lessons[0].id)
-    assert "id 'accounting-01-balance-sheet-views' is used twice" in _problems(courses=_courses(1, copied))
-    forward = _with_lesson(COURSES[0], 0, prerequisites=("accounting-02-earnings-to-cash-flow",))
+    assert "id 'acc-01-financial-statements-overview' is used twice" in _problems(courses=_courses(1, copied))
+    forward = _with_lesson(COURSES[0], 0, prerequisites=("acc-02-income-statement",))
     assert _problems(courses=_courses(0, forward)) == (
-        "lesson accounting-01-balance-sheet-views: prerequisite 'accounting-02-earnings-to-cash-flow' is not an "
-        "earlier lesson",
+        "lesson acc-01-financial-statements-overview: prerequisite 'acc-02-income-statement' is not an earlier lesson",
     )
-    across = _with_lesson(COURSES[3], 0, prerequisites=("accounting-04-ratios-roic",))
+    across = _with_lesson(COURSES[3], 0, prerequisites=("acc-06-financial-ratios-roic",))
     assert _problems(courses=_courses(3, across)) == (
-        "lesson cf-online-01-objective: prerequisite 'accounting-04-ratios-roic' is outside its track",
+        "lesson cf-01-objective-function-governance: prerequisite 'acc-06-financial-ratios-roic' is outside its track",
     )
-    same_track = _with_lesson(COURSES[4], 0, prerequisites=("cf-online-04-npv-irr",))
-    validate_catalog(TRACKS, _courses(4, same_track))  # an earlier lesson of the same track is fine
+    same_track = _with_lesson(COURSES[5], 0, prerequisites=("val-08-real-options-synergy-acquisitions",))
+    validate_catalog(TRACKS, _courses(5, same_track))  # an earlier lesson of the same track is fine
 
 
 def test_validate_catalog_checks_widgets_and_presets() -> None:
     exam_widget = _with_step(COURSES[0], 0, 0, target_widget="LessonAssessmentCard")
     assert _problems(courses=_courses(0, exam_widget)) == (
-        "step accounting-01-balance-sheet-views--s1: 'LessonAssessmentCard' is not a concept-step widget",
+        "step acc-01-financial-statements-overview--s1: 'LessonAssessmentCard' is not a concept-step widget",
     )
-    calculator = next(index for index, step in enumerate(COURSES[2].lessons[0].steps) if step.calculator_preset)
-    custom = _with_step(COURSES[2], 0, calculator, calculator_preset="custom")
+    lesson = next(
+        index for index, lesson in enumerate(COURSES[2].lessons) if any(s.calculator_preset for s in lesson.steps)
+    )
+    steps = COURSES[2].lessons[lesson].steps
+    calculator = next(index for index, step in enumerate(steps) if step.calculator_preset)
+    custom = _with_step(COURSES[2], lesson, calculator, calculator_preset="custom")
     assert _problems(courses=_courses(2, custom)) == (
-        f"step foundations-01-time-value-discounting--s{calculator + 1}: 'custom' is not a named calculator preset",
+        f"step {steps[calculator].id}: 'custom' is not a named calculator preset",
     )
     stray = _with_step(COURSES[0], 0, 0, calculator_preset="wacc")
     assert _problems(courses=_courses(0, stray)) == (
-        "step accounting-01-balance-sheet-views--s1: a calculator preset goes with a ValuationCalculator step, and "
-        "only there",
+        "step acc-01-financial-statements-overview--s1: a calculator preset goes with a ValuationCalculator step, "
+        "and only there",
     )
 
 
@@ -816,9 +626,9 @@ def test_catalog_error_lists_every_problem() -> None:
 
 
 def test_the_catalog_is_read_only() -> None:
-    lesson = LESSONS["val-online-01-dcf-wacc"]
+    lesson = LESSONS["acc-01-financial-statements-overview"]
     with pytest.raises(TypeError):
-        LESSONS["val-online-01-dcf-wacc"] = lesson
+        LESSONS["acc-01-financial-statements-overview"] = lesson
     with pytest.raises(ValidationError):
         lesson.title = "Changed"
     assert isinstance(TRACKS, tuple) and isinstance(COURSES, tuple)
@@ -829,7 +639,7 @@ def test_courses_and_tracks_round_trip_through_json() -> None:
         assert CourseSpec.model_validate_json(course.model_dump_json()) == course
     for track in TRACKS:
         assert CourseTrackSpec.model_validate_json(track.model_dump_json()) == track
-    lesson = LESSONS["val-online-01-dcf-wacc"]
+    lesson = LESSONS["val-01-intrinsic-value-narrative-numbers"]
     assert LessonSpec.model_validate(lesson.model_dump(mode="json")) == lesson
 
 

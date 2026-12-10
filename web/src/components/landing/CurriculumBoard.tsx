@@ -28,7 +28,7 @@ export function courseEntryHref(course: CourseModule, isMastered: (lessonId: str
 }
 
 /**
- * Swiss Work-Order Board adaptation for Diversified's 3-track, 13-course curriculum.
+ * Swiss Work-Order Board adaptation for Diversified's 3-track, 7-course curriculum.
  * Fetches live chunk counts per module from /api/rag/api/corpus/facets when online,
  * and falls back cleanly to static curriculum totals when offline.
  */
@@ -83,7 +83,7 @@ export function CurriculumBoard() {
             id="curriculum-heading"
             className="font-display text-[clamp(36px,5.2vw,60px)] font-semibold leading-[1.02] tracking-[-0.032em] min-[1101px]:col-span-8"
           >
-            <span className="block text-[var(--faint)]">Thirteen finance courses.</span>
+            <span className="block text-[var(--faint)]">Seven finance courses.</span>
             <span className="block text-[var(--ink)]">One systematic path.</span>
           </h2>
           <p className="max-w-[560px] text-[18px] leading-[1.5] text-[var(--muted)] min-[1101px]:col-span-4 min-[1101px]:pt-2">
@@ -148,7 +148,10 @@ export function CurriculumBoard() {
         >
           {visibleCourses.map((course, idx) => {
             const progress = courseProgress(course.slug);
-            const liveChunks = chunkCounts[course.slug];
+            // A course teaches from one or more corpus modules (Corporate Finance and Valuation from four each).
+            const counted = course.corpusModules.filter((module) => module in chunkCounts);
+            const liveChunks =
+              counted.length > 0 ? counted.reduce((sum, module) => sum + (chunkCounts[module] ?? 0), 0) : undefined;
             return (
               <article
                 key={course.slug}

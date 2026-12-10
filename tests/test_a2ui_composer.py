@@ -916,8 +916,16 @@ def test_apply_module_filter_canonicalises_a_raw_module_name():
     assert result["filter"] == {"module": "statistics"}
 
 
+def test_apply_module_filter_accepts_a_unified_course_and_refuses_an_unknown_module():
+    result = handle_a2ui_action(envelope("apply_module_filter", {"module": "valuation"}))
+
+    assert result["filter"] == {"module": "valuation"}  # one of the seven courses: its four corpus modules
+    with pytest.raises(ValueError, match="unknown module 'nope'"):
+        handle_a2ui_action(envelope("apply_module_filter", {"module": "nope"}))
+
+
 def test_every_action_name_has_a_handler():
-    lesson_id, step_id = "val-online-01-dcf-wacc", "val-online-01-dcf-wacc--s4"
+    lesson_id, step_id = "cf-04-cost-of-debt-and-wacc", "cf-04-cost-of-debt-and-wacc--s3"
     contexts = {
         "ask_scenario_followup": {"preset": "wacc", "title": "t", "inputs": {}, "outputs": {}},
         "explain_quiz_item": {"chunkId": SLIDE_ID, "question": "q", "topicLabel": "topic"},

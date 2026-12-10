@@ -87,7 +87,7 @@ import { formatNumber } from "@/lib/finance/format";
 // Samples
 // ---------------------------------------------------------------------------
 
-const LESSON = { lessonId: "val-online-01-dcf-wacc", stepId: "dcf-wacc-step-1" };
+const LESSON = { lessonId: "val-01-intrinsic-value-narrative-numbers", stepId: "dcf-wacc-step-1" };
 
 const timelineProps: CashFlowTimelineChartProps = {
   title: "Discounting a three-year plan",

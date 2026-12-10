@@ -427,7 +427,7 @@ export function RagWorkspace({
 
   const scopeParts: string[] = [];
   scopeParts.push(
-    inCourse && lessonCourse ? `${lessonCourse.title} · ${lessonUnit?.title}` : activeCourse ? activeCourse.title : "All 13 courses",
+    inCourse && lessonCourse ? `${lessonCourse.title} · ${lessonUnit?.title}` : activeCourse ? activeCourse.title : "All 7 courses",
   );
   if (!inCourse && filters.sourceKind) scopeParts.push(`${filters.sourceKind}s only`);
   const scopeSummary = `${inCourse ? "Lesson" : "Scope"}: ${scopeParts.join(" · ")}`;

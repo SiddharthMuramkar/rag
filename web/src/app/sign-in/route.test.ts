@@ -31,11 +31,11 @@ describe("Auth initiation route handlers (/sign-in, /sign-up)", () => {
     vi.stubEnv("RAGBOT_OFFLINE", "1");
 
     const res = await signInGet(
-      new NextRequest("http://localhost:3000/sign-in?returnTo=%2Flearn%2Fvaluation-online"),
+      new NextRequest("http://localhost:3000/sign-in?returnTo=%2Flearn%2Fvaluation"),
     );
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost:3000/learn/valuation-online");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/learn/valuation");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(getSignInUrlMock).not.toHaveBeenCalled();
   });

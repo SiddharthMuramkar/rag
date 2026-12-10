@@ -248,7 +248,7 @@ LIFECYCLE_CHUNK = RetrievedChunk(
 EXCERPTS = (WACC_CHUNK, CAPM_CHUNK, TV_CHUNK, VIDEO_CHUNK, IMAGE_CHUNK, LIFECYCLE_CHUNK)
 EXCERPT_IDS = frozenset(chunk.id for chunk in EXCERPTS)
 
-LESSON_ID = "val-online-01-dcf-wacc"
+LESSON_ID = "val-01-dcf-wacc"
 
 
 def _step(order, title, objective, widget, preset, experiment, takeaway) -> ConceptStepSpec:
@@ -267,7 +267,7 @@ def _step(order, title, objective, widget, preset, experiment, takeaway) -> Conc
 
 LESSON = LessonSpec(
     id=LESSON_ID,
-    course_slug="valuation-online",
+    course_slug="valuation",
     order=1,
     title="DCF architecture and WACC",
     summary="How a discounted cash flow valuation uses the cost of capital.",
@@ -830,8 +830,9 @@ def test_the_example_lesson_is_valid_and_frozen():
     ("data", "reason"),
     [
         (lesson_data(id="Bad Lesson"), "must be a lowercase slug"),
-        (lesson_data(course_slug="no-such-course"), "is not a course module"),
-        (lesson_data(order=5), "less than or equal to 4"),
+        (lesson_data(course_slug="no-such-course"), "is not one of the seven courses"),
+        (lesson_data(course_slug="valuation-online"), "is not one of the seven courses"),  # a corpus module
+        (lesson_data(order=9), "less than or equal to 8"),
         (lesson_data(steps=LESSON.model_dump(mode="json")["steps"][:2]), "at least 3 items"),
         (lesson_data(steps=steps_with(2, order=4, id=f"{LESSON_ID}--s4")[:3]), "step orders must be 1..3"),
         (lesson_data(steps=steps_with(0, id="step-one")), "step 1 id must be"),
@@ -2763,7 +2764,7 @@ def test_course_span_helpers_give_the_spec_attribute_names():
         "course.assessment.grade",
     )
     turn = course_turn_attributes(
-        course_slug="valuation-online",
+        course_slug="valuation",
         lesson_id=LESSON_ID,
         step_id=f"{LESSON_ID}--s2",
         action="widget_interaction",
@@ -2771,10 +2772,10 @@ def test_course_span_helpers_give_the_spec_attribute_names():
         has_widget_interaction=True,
     )
     generate = assessment_generate_attributes(
-        course_slug="valuation-online", lesson_id=LESSON_ID, question_count=5, postclass_sourced_count=1, mode="live"
+        course_slug="valuation", lesson_id=LESSON_ID, question_count=5, postclass_sourced_count=1, mode="live"
     )
     grade = assessment_grade_attributes(
-        course_slug="valuation-online", lesson_id=LESSON_ID, score=0.8, passed=True, remediation_step_count=1
+        course_slug="valuation", lesson_id=LESSON_ID, score=0.8, passed=True, remediation_step_count=1
     )
 
     assert set(turn) == {"course.slug", "lesson.id", "step.id", "turn.action", "backend.mode", "has_widget_interaction"}
@@ -2833,9 +2834,9 @@ def test_agent_runs_emit_pydantic_ai_spans_and_keep_session_chunk_ids(capfire, i
     with logfire.span("probe", source_chunk_ids=[session_chunk.id], note="a Session transcript"):
         pass
     turn = course_turn_attributes(
-        course_slug="valuation-online",
-        lesson_id="val-online-session4-dcf",
-        step_id="val-online-session4-dcf--s2",
+        course_slug="valuation",
+        lesson_id="val-session4-dcf",
+        step_id="val-session4-dcf--s2",
         action="user_message",
         mode="offline",
         has_widget_interaction=False,

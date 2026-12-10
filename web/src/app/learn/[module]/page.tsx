@@ -64,7 +64,7 @@ async function LearnModuleContent({
           Course “{module}” was not found.
         </h1>
         <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[var(--muted)]">
-          Choose one of the 13 indexed courses in the Lesson Studio or return to the Diversified
+          Choose one of the 7 courses in the Lesson Studio or return to the Diversified
           curriculum board.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">

@@ -5,7 +5,7 @@ import { lessonActionLabel } from "./SyllabusDrawer";
 import { railCta, stepStatuses } from "./LessonFlowRail";
 import type { LessonProgress } from "@/lib/a2ui/schemas";
 
-const found = findLesson("val-online-01-dcf-wacc");
+const found = findLesson("val-03-free-cash-flows-reinvestment");
 if (!found) throw new Error("the valuation lesson is missing from the syllabus");
 const unit = found.unit;
 const [s1, , , s4] = unit.steps.map((step) => step.id);

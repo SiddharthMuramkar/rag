@@ -37,12 +37,12 @@ from ragbot.course.models import (
 )
 from ragbot.server import QUESTION_MAX_CHARS, create_app
 
-LESSON_ID = "val-online-01-dcf-wacc"
-COURSE_SLUG = "valuation-online"
-CALCULATOR_STEP_ID = f"{LESSON_ID}--s4"  # ValuationCalculator (wacc): "Cost of Debt and WACC at Market Value Weights"
+LESSON_ID = "cf-04-cost-of-debt-and-wacc"
+COURSE_SLUG = "corporate-finance"
+CALCULATOR_STEP_ID = f"{LESSON_ID}--s3"  # ValuationCalculator (wacc): "Market Value Weights & WACC"
 REVIEW_STEP_ID = f"{LESSON_ID}--s2"
 EXAM_STEP_ID = f"{LESSON_ID}--exam"
-FOREIGN_STEP_ID = "val-online-02-cash-flows--s1"  # a concept step of the next lesson
+FOREIGN_STEP_ID = "cf-05-investment-returns-npv-irr--s1"  # a concept step of the next lesson
 ASSESSMENT_ID = f"{LESSON_ID}-0123456789ab"
 SUMMARY = "You adjusted Debt Ratio to 45% → WACC dropped to 7.82%"
 CHAT_ACTIONS = ("ask_scenario_followup", "explain_quiz_item", "inspect_chunk", "apply_module_filter")
@@ -150,7 +150,7 @@ EXPECTED_COURSE_ACTIONS: dict[str, dict[str, Any]] = {
     },
 }
 REPORT_FOLLOW_UP = (
-    'I just tried the valuation calculator in "Cost of Debt and WACC at Market Value Weights": '
+    'I just tried the valuation calculator in "Market Value Weights & WACC": '
     "You adjusted Debt Ratio to 45% → WACC dropped to 7.82%. "
     "What does this result show, and why? Answer only from the course material."
 )
@@ -292,7 +292,7 @@ def test_the_follow_up_quotes_the_summary_as_one_sentence_in_the_learners_voice(
     result = handle("report_widget_interaction", context)
 
     assert result["follow_up_question"] == (
-        f'I just tried the valuation calculator in "Cost of Debt and WACC at Market Value Weights": '
+        f'I just tried the valuation calculator in "Market Value Weights & WACC": '
         f"{follow_up_summary} What does this result show, and why? Answer only from the course material."
     )
     assert result["course_action"]["widget_interaction"]["summary"] == summary.strip()
@@ -328,7 +328,7 @@ def test_a_missing_or_null_required_field_is_a_value_error(name, key):
 
 
 @pytest.mark.parametrize("name", COURSE_ACTION_NAMES)
-@pytest.mark.parametrize("context", [[], "lessonId=val-online-01-dcf-wacc", 7, None], ids=repr)
+@pytest.mark.parametrize("context", [[], "lessonId=cf-04-cost-of-debt-and-wacc", 7, None], ids=repr)
 def test_a_context_that_is_not_an_object_is_a_value_error(name, context):
     with pytest.raises(ValueError, match="the action context must be a JSON object"):
         handle(name, context)
@@ -870,12 +870,13 @@ def test_a_422_names_the_action_and_the_field(client):
     assert response.json() == {"detail": "advance_lesson_step: the action context needs 'stepId'"}
 
 
-def test_the_catalog_lesson_used_here_is_a_valuation_online_lesson_with_four_steps():
+def test_the_catalog_lesson_used_here_is_a_corporate_finance_lesson_with_four_steps():
     lesson = get_lesson(LESSON_ID)
 
     assert lesson.course_slug == COURSE_SLUG
     assert lesson.step_ids == tuple(f"{LESSON_ID}--s{n}" for n in range(1, 5))
     assert lesson.assessment.step_id == EXAM_STEP_ID
     assert lesson.step(CALCULATOR_STEP_ID).target_widget == "ValuationCalculator"
-    assert lesson.step(CALCULATOR_STEP_ID).title == "Cost of Debt and WACC at Market Value Weights"
-    assert FOREIGN_STEP_ID in get_lesson("val-online-02-cash-flows").step_ids
+    assert lesson.step(CALCULATOR_STEP_ID).calculator_preset == "wacc"
+    assert lesson.step(CALCULATOR_STEP_ID).title == "Market Value Weights & WACC"
+    assert FOREIGN_STEP_ID in get_lesson("cf-05-investment-returns-npv-irr").step_ids

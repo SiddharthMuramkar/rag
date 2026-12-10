@@ -53,7 +53,16 @@ from ragbot.answer import (
 from ragbot.chat import HISTORY_TURNS
 from ragbot.config import REPO_ROOT, MissingKeyError, Settings
 from ragbot.corpus_index import load_corpus_index
-from ragbot.course.catalog import COURSES, LESSONS, get_course, get_lesson, next_lesson_id, ordered_lesson_ids
+from ragbot.course import catalog as course_catalog
+from ragbot.course.catalog import (
+    COURSES,
+    LESSONS,
+    get_course,
+    get_lesson,
+    next_lesson_id,
+    ordered_lesson_ids,
+    total_steps,
+)
 from ragbot.course.models import (
     ASSESSMENT_DOC_TYPES,
     INTERACTION_KEY_MAX_CHARS,
@@ -88,7 +97,7 @@ from ragbot.course.state import (
     record_interaction,
     start_lesson,
 )
-from ragbot.filters import MODULE_MAP
+from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP
 from ragbot.observability import scrubbing_policy
 from ragbot.retrieval import LocalCorpusRetriever, RetrievalResult
 from ragbot.server import (
@@ -114,11 +123,14 @@ GENERATE = "/api/course/assessment/generate"
 GRADE = "/api/course/assessment/grade"
 PROGRESS = "/api/course/progress"
 
-LESSON_ID = "val-online-01-dcf-wacc"
+# Course 4, Lesson 4: S1 a ratings table, S2 a formula card, S3 the wacc calculator, S4 a sensitivity matrix.
+LESSON_ID = "cf-04-cost-of-debt-and-wacc"
 LESSON = get_lesson(LESSON_ID)
 S1, S2, S3, S4 = LESSON.step_ids
 EXAM = LESSON.assessment.step_id
-COURSE_SLUG = "valuation-online"
+COURSE_SLUG = "corporate-finance"
+CORPUS_MODULES = set(get_course(COURSE_SLUG).corpus_modules)  # the corpus modules a turn of the lesson searches
+NEXT_LESSON_ID = "cf-05-investment-returns-npv-irr"
 
 # SPEC 5.2.3 and v2 SPEC 7.2: every turn streams exactly these frames, in this order (``shape`` counts a run of
 # answer_delta frames as one); a turn that adapts to a confused learner sends adaptive_widget before its widgets.
@@ -174,19 +186,16 @@ INTERACTION = {
     "baseline_outputs": {"npv": 20.1},
 }
 
-# The six courses with post-class tests; statistics-03's sessions hold no question with a known answer.
+# The six courses with post-class tests: every lesson's sessions hold a question with a known answer.
 POSTCLASS_COURSES = {
     "accounting",
     "statistics",
     "foundations-of-finance",
-    "corporate-finance-online",
-    "valuation-online",
+    "corporate-finance",
+    "valuation",
     "investment-philosophies",
 }
-NO_KEYED_ITEMS = {"statistics-03-correlation-portfolio-risk"}
-KEYED_LESSONS = {
-    lesson.id for course in COURSES if course.slug in POSTCLASS_COURSES for lesson in course.lessons
-} - NO_KEYED_ITEMS
+KEYED_LESSONS = {lesson.id for course in COURSES if course.slug in POSTCLASS_COURSES for lesson in course.lessons}
 
 
 def wait_for_warmup() -> None:
@@ -521,15 +530,15 @@ def test_the_catalog_lists_every_track_course_lesson_and_step(client):
     assert response.status_code == 200
     catalog = response.json()
     assert set(catalog) == {"tracks", "courses", "total_lessons", "total_steps", "corpus_counts_by_module", "mode"}
-    assert (catalog["total_lessons"], catalog["total_steps"], catalog["mode"]) == (52, 208, "offline")
+    assert (catalog["total_lessons"], catalog["total_steps"], catalog["mode"]) == (45, total_steps(), "offline")
     assert [track["id"] for track in catalog["tracks"]] == ["foundations", "corporate-finance", "valuation-investing"]
     assert set(catalog["tracks"][0]) == {"id", "code", "label", "description", "course_slugs"}
     assert [course["slug"] for course in catalog["courses"]] == [course.slug for course in COURSES]
-    assert {course["slug"] for course in catalog["courses"]} == set(MODULE_MAP)
+    assert {course["slug"] for course in catalog["courses"]} == set(COURSE_CORPUS_MODULES)  # the seven courses
     lessons = [lesson for course in catalog["courses"] for lesson in course["lessons"]]
     assert [lesson["id"] for lesson in lessons] == list(ordered_lesson_ids())
     for course in catalog["courses"]:
-        assert len(course["lessons"]) == 4
+        assert 5 <= len(course["lessons"]) <= 8
         assert {"code", "title", "short_title", "track_id", "tagline", "outcome", "level", "estimated_hours"} < set(
             course
         )
@@ -588,28 +597,35 @@ def test_a_lesson_has_its_blueprint_neighbours_and_post_class_availability(clien
     assert detail["lesson"]["assessment"]["step_id"] == EXAM
     assert detail["course"]["slug"] == COURSE_SLUG
     assert detail["course"]["lesson_ids"] == list(get_course(COURSE_SLUG).lesson_ids)
-    assert detail["track"]["id"] == "valuation-investing"
-    assert detail["corpus_chunk_count"] == client.get(CATALOG).json()["corpus_counts_by_module"][COURSE_SLUG]
+    assert detail["track"]["id"] == "corporate-finance"
+    counts = client.get(CATALOG).json()["corpus_counts_by_module"]
+    assert detail["corpus_chunk_count"] == sum(counts[module] for module in CORPUS_MODULES)  # all four modules
     assert detail["postclass"]["available"] is True
-    assert detail["postclass"]["sessions"] == ["2", "3", "4", "5", "6"]
+    assert detail["postclass"]["sessions"] == ["13", "14", "15", "16"]
     assert 0 < detail["postclass"]["keyed_item_count"] <= detail["postclass"]["item_count"]
-    assert detail["previous_lesson_id"] == "cf-exec-04-value-levers"  # catalog-wide: across courses and tracks
-    assert detail["next_lesson_id"] == "val-online-02-cash-flows"
+    assert detail["previous_lesson_id"] == "cf-03-regression-bottom-up-betas"
+    assert detail["next_lesson_id"] == NEXT_LESSON_ID
 
 
-@pytest.mark.parametrize(
-    ("lesson_id", "available", "has_items"),
-    [
-        ("statistics-03-correlation-portfolio-risk", False, True),  # items, but none with a known answer
-        ("lifecycle-01-six-stages", False, False),  # a lecture-only course
-    ],
-)
-def test_a_lesson_without_usable_post_class_questions_says_so(client, lesson_id, available, has_items):
+def test_lesson_neighbours_run_across_courses_and_tracks(client):
+    def neighbours(lesson_id: str) -> tuple[str | None, str | None]:
+        detail = client.get(f"/api/course/lessons/{lesson_id}").json()
+        return detail["previous_lesson_id"], detail["next_lesson_id"]
+
+    assert neighbours("cf-01-objective-function-governance") == (
+        "fin-06-inflation-rates-currencies",  # the last lesson of Course 3, in the Foundations track
+        "cf-02-risk-free-rates-erp",
+    )
+    assert neighbours("acc-06-financial-ratios-roic")[1] == "stat-01-data-and-sampling"  # the next course
+
+
+@pytest.mark.parametrize("lesson_id", [lesson.id for lesson in get_course("corporate-life-cycle").lessons])
+def test_a_lesson_without_usable_post_class_questions_says_so(client, lesson_id):
     postclass = client.get(f"/api/course/lessons/{lesson_id}").json()["postclass"]
 
-    assert postclass["available"] is available
-    assert postclass["keyed_item_count"] == 0
-    assert (postclass["item_count"] > 0) is has_items
+    # The Corporate Life Cycle is a lecture-only course: its Mastery Tests come from the lessons themselves.
+    assert postclass["available"] is False
+    assert postclass["keyed_item_count"] == postclass["item_count"] == 0
 
 
 def test_the_first_and_last_lessons_have_no_neighbour_beyond_the_catalog(client):
@@ -651,7 +667,7 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
     assert_offers_experiment(first, step, experiment is not None)
     assert set(answer["usage"]) == USAGE_KEYS and answer["usage"]["cost_usd"] is None  # an offline model is free
     chunks = first.sources["chunks"]
-    assert chunks and {chunk["module"] for chunk in chunks} == {COURSE_SLUG}
+    assert chunks and {chunk["module"] for chunk in chunks} <= CORPUS_MODULES
     assert {chunk["doc_type"] for chunk in chunks} <= set(LESSON_DOC_TYPES)
     assert first.sources["used_indices"] == answer["used_indices"]
     assert set(answer["used_indices"]) <= set(range(1, len(chunks) + 1))
@@ -721,7 +737,7 @@ def test_a_turn_about_another_step_offers_that_steps_experiment_and_not_the_acti
 
 
 def wacc_event(**changes: Any) -> dict[str, Any]:
-    """A widget interaction with S4's calculator (the wacc preset)."""
+    """A widget interaction with S3's calculator (the wacc preset)."""
     return {**INTERACTION, "summary": "Raised the debt ratio from 30% to 60%.", "inputs": {"debtRatio": 60}, **changes}
 
 
@@ -730,17 +746,17 @@ def calculator_values(messages: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def test_once_the_learner_has_run_the_experiment_it_is_offered_no_more(client):
-    step = LESSON.step(S4)  # its own calculator: it offers its experiment until the learner has run it
+    step = LESSON.step(S3)  # its own calculator: it offers its experiment until the learner has run it
 
-    offered = turn(client, S4, "start_step", state_on(S4))
-    reacted = turn(client, S4, "widget_interaction", offered.state, widget_interaction=wacc_event())
-    asked = turn(client, S4, "user_message", reacted.state, message="Why does the WACC rise again?")
+    offered = turn(client, S3, "start_step", state_on(S3))
+    reacted = turn(client, S3, "widget_interaction", offered.state, widget_interaction=wacc_event())
+    asked = turn(client, S3, "user_message", reacted.state, message="Why does the WACC rise again?")
     event = {**INTERACTION, "widget_name": "FormulaBreakdownCard", "summary": "Checked the formula.", "inputs": {}}
     redone = turn(client, S2, "widget_interaction", offered.state, widget_interaction=event)  # S2 stays completed
 
     assert_offers_experiment(offered, step, True)
     assert shown_widget(offered.widgets_surface)["subtitle"] == step.guided_experiment
-    assert reacted.view["step_statuses"][S4] == asked.view["step_statuses"][S4] == "interacted"
+    assert reacted.view["step_statuses"][S3] == asked.view["step_statuses"][S3] == "interacted"
     for streamed in (reacted, asked):  # SPEC 7.1: the experiment banner shows until the step is interacted
         assert_offers_experiment(streamed, step, False)
         assert shown_widget(streamed.widgets_surface)["subtitle"] != step.guided_experiment
@@ -762,9 +778,9 @@ def test_once_the_learner_has_run_the_experiment_it_is_offered_no_more(client):
     ],
 )
 def test_the_turn_answering_an_interaction_shows_the_calculator_as_the_learner_left_it(client, changes, seeded):
-    defaults = calculator_values(turn(client, S4, "start_step", state_on(S4)).widgets_surface)
+    defaults = calculator_values(turn(client, S3, "start_step", state_on(S3)).widgets_surface)
 
-    reacted = turn(client, S4, "widget_interaction", state_on(S4), widget_interaction=wacc_event(**changes))
+    reacted = turn(client, S3, "widget_interaction", state_on(S3), widget_interaction=wacc_event(**changes))
 
     validate_messages(reacted.widgets_surface)
     assert calculator_values(reacted.widgets_surface) == {**defaults, **seeded}
@@ -863,7 +879,7 @@ def test_the_mastery_test_invitation_ends_an_answer_only_when_it_lacks_one(reply
 
 
 def test_a_turn_and_a_grade_return_the_learners_whole_state(client):
-    other = get_lesson("accounting-01-balance-sheet-views")
+    other = get_lesson("acc-01-financial-statements-overview")
     elsewhere = start_lesson(LearnerCourseState(learner_id="ana"), other)  # a lesson in progress in another course
     state = start_lesson(elsewhere, LESSON).model_dump(mode="json")
 
@@ -916,11 +932,11 @@ def test_a_failed_test_flags_steps_to_remediate_then_a_retake_passes(client):
     assert (passed["result"]["score"], passed["result"]["passed"]) == (1.0, True)
     progress = passed["updated_state"]["lessons"][LESSON_ID]
     assert (progress["status"], progress["mastered"], progress["attempts"]) == ("passed", True, 2)
-    assert passed["next_lesson_id"] == "val-online-02-cash-flows"
+    assert passed["next_lesson_id"] == NEXT_LESSON_ID
 
 
 def test_a_failed_tests_summary_asks_to_redo_only_the_experiments_its_steps_offer(client):
-    lessons = (LESSON, get_lesson("cf-online-01-objective"))
+    lessons = (LESSON, get_lesson("cf-01-objective-function-governance"))
     hidden: dict[str, bool] = {}
     for lesson in lessons:
         assessment_id = generate(client, lesson.id)["assessment"]["assessment_id"]
@@ -952,7 +968,7 @@ def test_advancing_to_a_step_waiting_for_review_re_teaches_it(client):
 
 
 REFUSED_TURNS = [
-    ("step of another lesson", turn_body("val-online-02-cash-flows--s1", "start_step"), 422),
+    ("step of another lesson", turn_body(f"{NEXT_LESSON_ID}--s1", "start_step"), 422),
     ("unknown step", turn_body(f"{LESSON_ID}--s9", "start_step"), 422),
     ("the exam step", turn_body(EXAM, "start_step"), 422),
     ("no message", turn_body(S1, "user_message", started_state()), 422),
@@ -977,6 +993,11 @@ REFUSED_TURNS = [
     ("unknown action", turn_body(S1, "jump"), 422),
     ("unknown key", {**turn_body(S1, "start_step"), "surprise": 1}, 422),
     ("module of another course", turn_body(S1, "start_step", session_filters={"module": "accounting"}), 422),
+    (
+        "a corpus module, not the course",
+        turn_body(S1, "start_step", session_filters={"module": "corporate-finance-online"}),
+        422,
+    ),
     ("unknown module", turn_body(S1, "start_step", session_filters={"module": "nope"}), 422),
     ("history too long", turn_body(S1, "start_step", history=[{"question": "q", "answer": "a"}] * 51), 422),
     (
@@ -1038,10 +1059,11 @@ def test_every_concept_step_shows_its_widget_and_offers_its_experiment_only_with
         assert_offers_experiment(streamed, step, not stand_in)
 
 
-SLIDE_STEP = get_lesson("cf-online-01-objective").step("cf-online-01-objective--s1")  # a SlideDeckViewer step
+SLIDE_LESSON = get_lesson("cf-03-regression-bottom-up-betas")
+SLIDE_STEP = SLIDE_LESSON.step(f"{SLIDE_LESSON.id}--s1")  # a SlideDeckViewer step, the lesson's first
 SLIDE_IMAGE = RetrievedChunk(
     id="assets/04-Corporate-Finance-Online/session1/page-003.png",
-    text="Slide image: the objective in corporate finance, maximizing the value of the business.",
+    text="Slide image: a regression beta, the slope of a stock's returns against the market's returns.",
     source_kind="image",
     module="04-Corporate-Finance-Online",
     image_path="assets/04-Corporate-Finance-Online/session1/page-003.png",
@@ -1053,11 +1075,11 @@ SLIDE_IMAGE = RetrievedChunk(
 
 @pytest.mark.parametrize("has_image", [True, False], ids=["image found", "no image"])
 def test_a_slide_step_looks_for_a_slide_image_and_shows_it_or_its_stand_in(has_image):
-    slug = "corporate-finance-online"
+    slug = "corporate-finance"  # the course: retrieval searches the four corpus modules it unifies
     retriever = StubRetriever(
         chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)], narrow=[SLIDE_IMAGE] if has_image else []
     )
-    lesson = get_lesson("cf-online-01-objective")
+    lesson = SLIDE_LESSON
     body = turn_body(SLIDE_STEP.id, "start_step", started_state(lesson), lesson_id=lesson.id)
 
     streamed = StreamedTurn(sse_frames(stub_client(retriever).post(TURN, json=body).text))
@@ -1094,7 +1116,7 @@ TRANSCRIPTS = [stub_chunk(number, "transcript") for number in (4, 5, 6)]
     ],
 )
 def test_the_slide_image_search_runs_only_when_it_can_add_missing_evidence(filters, retriever, kinds, widget):
-    lesson = get_lesson("cf-online-01-objective")
+    lesson = SLIDE_LESSON
     extra = {"session_filters": filters} if filters else {}
     body = turn_body(SLIDE_STEP.id, "start_step", started_state(lesson), lesson_id=lesson.id, **extra)
 
@@ -1145,7 +1167,11 @@ def test_a_turn_without_excerpts_refuses_and_still_shows_the_step(capfire):
     assert (span["attributes"]["refusal"], span["attributes"]["widget.fallback"]) == (True, True)
 
 
-def test_the_step_search_widens_to_every_source_kind_when_its_preferred_kind_is_thin():
+def test_the_step_search_widens_to_every_source_kind_when_its_preferred_kind_is_thin(monkeypatch):
+    # No v2 catalog step prefers a source kind (each course mixes slide and transcript modules), so S1 is given one.
+    preferring = LESSON.step(S1).model_copy(update={"preferred_source_kind": "slide"})
+    lesson = LESSON.model_copy(update={"steps": (preferring, *LESSON.steps[1:])})
+    monkeypatch.setattr(course_catalog, "find_lesson", lambda lesson_id: lesson if lesson_id == LESSON_ID else None)
     retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)], narrow=[stub_chunk(9)])
 
     response = stub_client(retriever).post(TURN, json=turn_body(S1, "start_step"))
@@ -1302,15 +1328,10 @@ def test_a_course_turn_span_carries_the_turn_attributes(client, capfire, action,
 @pytest.mark.parametrize(
     ("lesson_id", "step_id", "widget"),
     [
-        pytest.param(LESSON_ID, S1, "CashFlowTimelineChart", id="a chart widget"),
-        pytest.param(
-            "val-online-02-cash-flows",
-            "val-online-02-cash-flows--s3",
-            "ValuationCalculator",
-            id="a calculator preset",
-        ),
-        pytest.param("cf-online-01-objective", SLIDE_STEP.id, "ExcerptComparisonPanel", id="for a missing slide image"),
-        pytest.param(LESSON_ID, S4, "ValuationCalculator", id="own widget"),
+        pytest.param(NEXT_LESSON_ID, f"{NEXT_LESSON_ID}--s2", "CashFlowTimelineChart", id="a chart widget"),
+        pytest.param(NEXT_LESSON_ID, f"{NEXT_LESSON_ID}--s3", "ValuationCalculator", id="a calculator preset"),
+        pytest.param(SLIDE_LESSON.id, SLIDE_STEP.id, "ExcerptComparisonPanel", id="for a missing slide image"),
+        pytest.param(LESSON_ID, S3, "ValuationCalculator", id="own widget"),
     ],
 )
 def test_the_widget_agent_runs_only_for_the_steps_own_widget(capfire, lesson_id, step_id, widget):
@@ -1415,7 +1436,8 @@ def test_a_live_course_turn_searches_pinecone_and_runs_the_injected_models(world
     assert set(world.pinecone_keys) == {"pc-test"} and world.llm_inits == []  # Pinecone, but no LithosAI client
     allowlist = {"doc_type": {"$in": list(LESSON_DOC_TYPES)}}
     assert all(allowlist in search.filter["$and"] for search in world.searches)
-    assert all(MODULE_MAP[COURSE_SLUG][0] in json.dumps(search.filter) for search in world.searches)
+    raw_modules = [name for module in sorted(CORPUS_MODULES) for name in MODULE_MAP[module]]
+    assert all(all(name in json.dumps(search.filter) for name in raw_modules) for search in world.searches)
     assert_shows_step_widget(streamed.widgets_surface, LESSON.step(S1))
     [span] = spans_named(capfire, "course.turn")
     assert span["attributes"]["backend.mode"] == "live"
@@ -1620,18 +1642,19 @@ def test_a_passed_test_masters_the_lesson_and_names_the_next(client):
     assert result["remediation_step_ids"] == [] and all(item["explanation"] for item in result["question_results"])
     progress = body["updated_state"]["lessons"][LESSON_ID]
     assert (progress["status"], progress["mastered"], progress["best_score"]) == ("passed", True, 1.0)
-    assert body["next_lesson_id"] == next_lesson_id(LESSON_ID) == "val-online-02-cash-flows"
+    assert body["next_lesson_id"] == next_lesson_id(LESSON_ID) == NEXT_LESSON_ID
 
 
-def test_three_of_four_right_is_exactly_the_pass_mark(client):
-    lesson_id = "accounting-01-balance-sheet-views"
+@pytest.mark.parametrize(("right_answers", "score", "passed"), [(4, 0.8, True), (3, 0.6, False)])
+def test_four_of_five_right_passes_and_three_do_not(client, right_answers, score, passed):
+    lesson_id = "acc-01-financial-statements-overview"
     assessment_id = generate(client, lesson_id)["assessment"]["assessment_id"]
     right = answer_key(client, assessment_id)
-    assert len(right) == 4
+    assert len(right) == 5  # every v2 Mastery Test asks five questions; the pass mark is 75%
 
-    result = grade(client, lesson_id, assessment_id, right[:3]).json()["result"]
+    result = grade(client, lesson_id, assessment_id, right[:right_answers]).json()["result"]
 
-    assert (result["score"], result["passed"]) == (0.75, True)
+    assert (result["score"], result["passed"]) == (score, passed)
 
 
 def test_passing_the_last_lesson_names_no_next_lesson(client):
@@ -1655,10 +1678,10 @@ def test_a_stateless_grade_records_the_attempt_on_a_state_ready_for_the_exam(cli
 def test_grading_refuses_an_unknown_test_a_foreign_test_and_a_locked_exam(client):
     assessment_id = generate(client)["assessment"]["assessment_id"]
 
-    unknown = grade(client, LESSON_ID, "val-online-01-dcf-wacc-000000000000", NOTHING_RIGHT)
+    unknown = grade(client, LESSON_ID, f"{LESSON_ID}-000000000000", NOTHING_RIGHT)
     assert unknown.status_code == 404
     assert unknown.json()["detail"].startswith("Unknown or expired assessment_id")
-    assert grade(client, "val-online-02-cash-flows", assessment_id, NOTHING_RIGHT).status_code == 422
+    assert grade(client, NEXT_LESSON_ID, assessment_id, NOTHING_RIGHT).status_code == 422
     assert grade(client, LESSON_ID, assessment_id, NOTHING_RIGHT, started_state()).status_code == 409
     assert client.post(GRADE, json={"lesson_id": LESSON_ID, "assessment_id": assessment_id}).status_code == 422
     assert grade(client, LESSON_ID, assessment_id, []).status_code == 422  # an empty submission

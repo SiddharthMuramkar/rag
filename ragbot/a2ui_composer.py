@@ -67,7 +67,7 @@ from ragbot.course.models import (
     WidgetInteractionEvent,
 )
 from ragbot.dto import split_courses
-from ragbot.filters import MODULE_MAP, SOURCE_KINDS
+from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SOURCE_KINDS
 
 if TYPE_CHECKING:
     from ragbot.config import Settings
@@ -1288,7 +1288,7 @@ def handle_a2ui_action(envelope: Mapping[str, Any]) -> dict[str, Any]:
         _required_text(context, "chunkId")
     elif name == "apply_module_filter":
         slug = canonical_module(_required_text(context, "module"))
-        if slug not in MODULE_MAP:
+        if slug not in MODULE_MAP and slug not in COURSE_CORPUS_MODULES:  # a corpus module or one of the 7 courses
             raise ValueError(f"unknown module {slug!r}")
         action_filter = {"module": slug}
         raw_question = context.get("question")

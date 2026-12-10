@@ -631,7 +631,8 @@ def _sse_frames(text: str) -> dict[str, Any]:
     return frames
 
 
-LESSON_ID = "val-online-01-dcf-wacc"
+# The lesson web/src/test/course-flow.test.tsx drives: Course 3, Lesson 5, opened by a CashFlowTimelineChart.
+LESSON_ID = "fin-05-equity-and-option-basics"
 
 
 def capture_course_responses() -> dict[str, Any]:
@@ -804,6 +805,12 @@ def ts_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
                 courses.append({"slug": value, "lessons": []})
             else:
                 courses[-1][key] = value
+        elif match := re.fullmatch(r" {4}order: (\d+),", line):
+            courses[-1]["order"] = int(match.group(1))
+        elif match := re.fullmatch(rf" {{4}}prerequisiteSlug: (?:null|{_TS_STRING}),", line):
+            courses[-1]["prerequisiteSlug"] = None if match.group(1) is None else _ts_text(match.group(1))
+        elif match := re.fullmatch(r" {4}corpusModules: \[(.*)\],", line):
+            courses[-1]["corpusModules"] = [_ts_text(module) for module in re.findall(_TS_STRING, match.group(1))]
         elif match := re.fullmatch(rf" {{8}}(id|title|level|duration|examStepId): {_TS_STRING},", line):
             key, value = match.group(1), _ts_text(match.group(2))
             if key == "id":
@@ -812,6 +819,9 @@ def ts_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
                 courses[-1]["lessons"][-1][key] = value
         elif match := re.fullmatch(r" {8}order: (\d+),", line):
             courses[-1]["lessons"][-1]["order"] = int(match.group(1))
+        elif match := re.fullmatch(r" {8}postclassSessions: \[(.*)\],", line):
+            sessions = re.findall(_TS_STRING, match.group(1))
+            courses[-1]["lessons"][-1]["postclassSessions"] = [_ts_text(session) for session in sessions]
         elif match := re.fullmatch(
             rf" {{10}}\{{ id: {_TS_STRING}, order: (\d+), title: {_TS_STRING}, widget: {_TS_STRING} \}},", line
         ):
@@ -834,6 +844,9 @@ def python_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
         {
             "slug": course.slug,
             "code": course.code,
+            "order": course.order,
+            "prerequisiteSlug": course.prerequisite_course_slug,
+            "corpusModules": list(course.corpus_modules),
             "title": course.title,
             "trackId": course.track_id,
             "level": course.level,
@@ -846,6 +859,7 @@ def python_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
                     "level": lesson.level,
                     "duration": f"{lesson.estimated_minutes} min",
                     "examStepId": course_models.exam_step_id_for(lesson.id),
+                    "postclassSessions": list(lesson.assessment.postclass_sessions),
                     "steps": [
                         {"id": step.id, "order": step.order, "title": step.title, "widget": step.target_widget}
                         for step in lesson.steps
@@ -872,15 +886,13 @@ def test_the_web_syllabus_lists_the_catalog_tracks_courses_lessons_and_steps_1_t
         assert ts_course == py_course, f"curriculum.ts course {ts_course['slug']} differs from catalog.py"
 
 
-def test_the_web_syllabus_covers_13_courses_52_lessons_and_every_step():
+def test_the_web_syllabus_covers_7_courses_45_lessons_and_every_step():
     _, courses = ts_curriculum()
     lessons = [lesson for course in courses for lesson in course["lessons"]]
     steps = [step for lesson in lessons for step in lesson["steps"]]
-    assert (len(courses), len(lessons), len(steps)) == (
-        13,
-        course_catalog.total_lessons(),
-        course_catalog.total_steps(),
-    )
+    assert (len(courses), len(lessons), len(steps)) == (7, 45, course_catalog.total_steps())
+    assert [course["order"] for course in courses] == list(range(1, 8))
+    assert [course["prerequisiteSlug"] for course in courses] == [None, *(course["slug"] for course in courses[:-1])]
     assert len({step["id"] for step in steps}) == len(steps)
     for lesson in lessons:
         assert [step["id"] for step in lesson["steps"]] == [
@@ -892,10 +904,13 @@ def test_the_syllabus_parse_notices_a_drifted_step(tmp_path, monkeypatch):
     original = CURRICULUM_TS.read_text(encoding="utf-8")
     drifted = tmp_path / "curriculum.ts"
     drifted.write_text(
-        original.replace('"val-online-01-dcf-wacc--s2"', '"val-online-01-dcf-wacc--s9"', 1), encoding="utf-8"
+        original.replace(
+            '"val-01-intrinsic-value-narrative-numbers--s2"', '"val-01-intrinsic-value-narrative-numbers--s9"', 1
+        ),
+        encoding="utf-8",
     )
     monkeypatch.setattr(sys.modules[__name__], "CURRICULUM_TS", drifted)
     _, courses = ts_curriculum()
-    valuation = next(course for course in courses if course["slug"] == "valuation-online")
-    assert valuation["lessons"][0]["steps"][1]["id"] == "val-online-01-dcf-wacc--s9"
+    valuation = next(course for course in courses if course["slug"] == "valuation")
+    assert valuation["lessons"][0]["steps"][1]["id"] == "val-01-intrinsic-value-narrative-numbers--s9"
     assert courses != python_curriculum()[1]

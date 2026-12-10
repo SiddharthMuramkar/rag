@@ -12,7 +12,7 @@ import {
   type ProgressState,
 } from "./useCourseProgress";
 
-const LESSON = "val-online-01-dcf-wacc";
+const LESSON = "val-01-intrinsic-value-narrative-numbers";
 
 function lesson(overrides: Partial<LessonProgress> = {}): LessonProgress {
   return {
@@ -38,8 +38,8 @@ function learner(lessons: Record<string, LessonProgress>): LearnerCourseState {
 const EMPTY: ProgressState = { version: 2, completedUnitIds: [], lastVisited: null, lessonStates: {} };
 
 describe("progress migration", () => {
-  it("maps the earlier hand-written unit ids to the catalog lessons and keeps the rest", () => {
-    expect(migrateUnitId("accounting-01-identity")).toBe("accounting-01-balance-sheet-views");
+  it("maps the earlier hand-written unit ids to the lessons now teaching their topics and keeps the rest", () => {
+    expect(migrateUnitId("accounting-01-identity")).toBe("acc-03-balance-sheet");
     expect(migrateUnitId(LESSON)).toBe(LESSON);
     expect(
       migrateLegacyState({
@@ -48,8 +48,8 @@ describe("progress migration", () => {
       }),
     ).toEqual({
       version: 2,
-      completedUnitIds: ["accounting-01-balance-sheet-views", LESSON],
-      lastVisited: { moduleSlug: "accounting", unitId: "accounting-02-earnings-to-cash-flow" },
+      completedUnitIds: ["acc-03-balance-sheet", LESSON],
+      lastVisited: { moduleSlug: "accounting", unitId: "acc-04-cash-flow-statement" },
       lessonStates: {},
     });
     expect(migrateLegacyState({ completedUnitIds: [], lastVisited: { moduleSlug: "" } }).lastVisited).toBeNull();
@@ -62,7 +62,7 @@ describe("learner state merge", () => {
     const next = mergeLearnerState(EMPTY, learner({ [LESSON]: lesson({ mastered: true, status: "passed" }) }));
     expect(next.lessonStates[LESSON]?.mastered).toBe(true);
     expect(next.completedUnitIds).toEqual([LESSON]);
-    expect(learnerStateOf({ ...next, lastVisited: { moduleSlug: "valuation-online", unitId: LESSON } })).toMatchObject({
+    expect(learnerStateOf({ ...next, lastVisited: { moduleSlug: "valuation", unitId: LESSON } })).toMatchObject({
       learner_id: "default",
       last_lesson_id: LESSON,
       lessons: { [LESSON]: { mastered: true } },
@@ -97,7 +97,7 @@ describe("progress import", () => {
     const fromApi = parseProgressJson(JSON.stringify(learner({ [LESSON]: lesson({ mastered: true }) })));
     expect(fromApi.ok && fromApi.state.completedUnitIds).toEqual([LESSON]);
     const fromV1 = parseProgressJson(JSON.stringify({ completedUnitIds: ["accounting-01-identity"] }));
-    expect(fromV1.ok && fromV1.state.completedUnitIds).toEqual(["accounting-01-balance-sheet-views"]);
+    expect(fromV1.ok && fromV1.state.completedUnitIds).toEqual(["acc-03-balance-sheet"]);
   });
 
   it("refuses what is not progress, saying why", () => {

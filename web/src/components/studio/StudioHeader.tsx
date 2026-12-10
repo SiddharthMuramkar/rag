@@ -114,7 +114,7 @@ export function StudioHeader({
             className="h-9 w-full min-w-0 max-w-[184px] cursor-pointer appearance-none truncate rounded-full border border-transparent bg-[var(--fill-soft)] pl-3 pr-7 text-[16px] font-medium text-[var(--ink)] transition-[background-color,border-color,color] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] motion-reduce:transition-none sm:h-8 sm:w-auto sm:max-w-[196px] sm:text-[13px] 2xl:max-w-[236px]"
           >
             <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
-              All 13 courses
+              All 7 courses
             </option>
             {tracks.map(({ track, courses }) => (
               <optgroup

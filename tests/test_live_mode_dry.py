@@ -99,8 +99,9 @@ def test_the_live_app_wires_pinecone_into_the_course_routes_and_answers_without_
 
         catalog = client.get("/api/course/catalog")
         assert catalog.status_code == 200
-        assert len(catalog.json()["courses"]) == 13
+        assert len(catalog.json()["courses"]) == 7
+        assert catalog.json()["total_lessons"] == 45
 
-        lesson = client.get("/api/course/lessons/val-online-01-dcf-wacc")
+        lesson = client.get("/api/course/lessons/acc-01-financial-statements-overview")
         assert lesson.status_code == 200
-        assert lesson.json()["lesson"]["id"] == "val-online-01-dcf-wacc"
+        assert lesson.json()["lesson"]["id"] == "acc-01-financial-statements-overview"

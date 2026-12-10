@@ -45,7 +45,7 @@ export function Composer({ onSend, scopeSummary, initialDraft, busy = false }: P
             aria-hidden="true"
             className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--rex-vision-blue,#8ab0ff)]"
           />
-          <span className="truncate">{scopeSummary ?? "Scope: All 13 courses"}</span>
+          <span className="truncate">{scopeSummary ?? "Scope: All 7 courses"}</span>
         </span>
         <span className="hidden shrink-0 @md:inline">
           {busy ? "Streaming…" : "Enter to send · Shift+Enter newline"}

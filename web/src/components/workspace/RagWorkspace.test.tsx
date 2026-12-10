@@ -232,8 +232,8 @@ describe("RagWorkspace", () => {
   });
 
   it("updates split ratio when preset buttons are clicked and opens syllabus drawer", () => {
-    setChat({ turns: [], filters: { module: "valuation-online", sourceKind: null } });
-    render(<RagWorkspace initialModule="valuation-online" />);
+    setChat({ turns: [], filters: { module: "valuation", sourceKind: null } });
+    render(<RagWorkspace initialModule="valuation" />);
 
     const sep = screen.getByRole("separator", { name: /Resize tutor and widget panes/i });
     fireEvent.click(screen.getByRole("button", { name: "60/40" }));

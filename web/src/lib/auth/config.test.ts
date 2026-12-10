@@ -51,8 +51,8 @@ describe("auth config", () => {
   });
 
   it("sanitizes returnTo paths and rejects open redirects or auth loops", () => {
-    expect(sanitizeReturnTo("/learn/valuation-online?lesson=val-online-01-dcf-wacc#top")).toBe(
-      "/learn/valuation-online?lesson=val-online-01-dcf-wacc#top",
+    expect(sanitizeReturnTo("/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers#top")).toBe(
+      "/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers#top",
     );
     expect(sanitizeReturnTo(null)).toBe(DEFAULT_POST_LOGIN_PATH);
     expect(sanitizeReturnTo("")).toBe(DEFAULT_POST_LOGIN_PATH);

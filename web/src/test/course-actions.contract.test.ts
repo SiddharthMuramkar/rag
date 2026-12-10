@@ -55,8 +55,8 @@ describe("action responses captured from the Python handler", () => {
     if (action?.type !== "still_confused") {
       throw new Error("expected a still_confused course action");
     }
-    expect(action.step_id).toBe("val-online-01-dcf-wacc--s2");
-    expect(action.focus_concept).toBe("Risk-Free Rate and Equity Risk Premium");
+    expect(action.step_id).toBe("cf-04-cost-of-debt-and-wacc--s2");
+    expect(action.focus_concept).toBe("Pre-Tax vs. After-Tax Cost of Debt");
   });
 
   it("narrow course_action by its type", () => {

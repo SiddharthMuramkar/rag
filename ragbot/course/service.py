@@ -449,8 +449,8 @@ class CourseOrchestrator:
     # -----------------------------------------------------------------------------------------------------------
 
     def corpus_counts(self) -> dict[str, int]:
-        """Chunks per course (every MODULE_MAP slug), from the committed corpus, never Pinecone: the local index's
-        counts when this orchestrator searches it, else the counts of ``prepared/`` (``corpus_index``)."""
+        """Chunks per corpus module (every MODULE_MAP slug), from the committed corpus, never Pinecone: the local
+        index's counts when this orchestrator searches it, else the counts of ``prepared/`` (``corpus_index``)."""
         with self._lock:
             if self._counts is None:
                 if isinstance(self.retriever, LocalCorpusRetriever):
@@ -460,13 +460,19 @@ class CourseOrchestrator:
                 self._counts = {slug: int(counts.get(slug, 0)) for slug in MODULE_MAP}
             return dict(self._counts)
 
+    def course_chunk_count(self, course: CourseSpec) -> int:
+        """The chunks a course teaches from: the sum over its corpus modules (``CourseSpec.corpus_modules``)."""
+        counts = self.corpus_counts()
+        return sum(counts[module] for module in course.corpus_modules)
+
     def source_kinds(self, course_slug: str) -> frozenset[str]:
-        """The source kinds (slide, transcript, image) the course's committed corpus holds (``corpus_index``): the
-        evidence an evidence widget can show when a turn retrieves it."""
+        """The source kinds (slide, transcript, image) the course's committed corpus holds (``corpus_index``), over
+        every corpus module the course unifies: the evidence an evidence widget can show when a turn retrieves it."""
         with self._lock:
             if self._kinds is None:
                 self._kinds = {facet.slug: _facet_kinds(facet) for facet in load_corpus_index(self.corpus_root).modules}
-            return self._kinds.get(course_slug, frozenset())
+            modules = catalog.get_course(course_slug).corpus_modules
+            return frozenset().union(*(self._kinds.get(module, frozenset()) for module in modules))
 
     def hidden_experiments(self, lesson: LessonSpec) -> frozenset[str]:
         """The concept steps whose guided experiment no turn offers, whatever it retrieves: their widget stands in for
@@ -509,7 +515,7 @@ class CourseOrchestrator:
             "lesson": lesson.model_dump(mode="json"),
             "course": _course_summary(course),
             "track": _track_entry(catalog.track_for_course(course.slug)),
-            "corpus_chunk_count": self.corpus_counts()[course.slug],
+            "corpus_chunk_count": self.course_chunk_count(course),
             "postclass": {
                 "available": bool(keyed),
                 "item_count": len(items),
@@ -1323,7 +1329,9 @@ def _lesson_entry(lesson: LessonSpec, *, has_postclass: bool) -> dict[str, Any]:
 def _lesson(lesson_id: str) -> LessonSpec:
     lesson = catalog.find_lesson(lesson_id)
     if lesson is None:
-        raise CourseRequestError(404, f"Unknown lesson {lesson_id!r}; a lesson id looks like 'val-online-01-dcf-wacc'")
+        raise CourseRequestError(
+            404, f"Unknown lesson {lesson_id!r}; a lesson id looks like 'acc-01-financial-statements-overview'"
+        )
     return lesson
 
 
