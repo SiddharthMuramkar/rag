@@ -1,57 +1,360 @@
 "use client";
 
 import Link from "next/link";
-import { DiversifiedLogo, swissButtonClass } from "@/components/brand/BrandMark";
+import { ArrowUpRight, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import {
+  DiversifiedLogo,
+  StudioPillLink,
+  swissButtonClass,
+} from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { cn } from "@/components/workspace/cn";
+
+const SCROLL_THRESHOLD = 8;
+const DESKTOP_BREAKPOINT = 768;
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+}
 
 const NAV_LINKS = [
   { href: "#curriculum", label: "Curriculum" },
-  { href: "#how-it-works", label: "Pedagogy" },
+  { href: "#how-it-works", label: "How it works" },
   { href: "#widgets", label: "Widgets" },
   { href: "/learn", label: "Studio" },
 ] as const;
 
+const STUDIO_QUICK_LINKS = [
+  {
+    href: "/learn/valuation-online",
+    label: "Valuation Online",
+    meta: "Intrinsic DCF & multiples",
+  },
+  {
+    href: "/learn/corporate-finance-online",
+    label: "Corporate Finance",
+    meta: "Hurdle rates & capital structure",
+  },
+] as const;
+
+type StaggerStyle = CSSProperties & {
+  "--stagger-index"?: number;
+  "--stagger-dur"?: string;
+};
+
+function staggerStyle(index: number, duration = "0.32s"): StaggerStyle {
+  return { "--stagger-index": index, "--stagger-dur": duration };
+}
+
+function subscribeScroll(onStoreChange: () => void): () => void {
+  window.addEventListener("scroll", onStoreChange, { passive: true });
+  return () => {
+    window.removeEventListener("scroll", onStoreChange);
+  };
+}
+
+function getScrollSnapshot(): boolean {
+  return typeof window !== "undefined" && window.scrollY > SCROLL_THRESHOLD;
+}
+
+function getServerScrollSnapshot(): boolean {
+  return false;
+}
+
 /**
- * Sticky 89px Swiss editorial header: solid --paper, no blur or shadow,
- * container-width 1px --rule hairline underneath.
+ * Floating 54px frosted-glass navigation bar aligned to the Rex pane edge,
+ * paired with a full-screen mobile slide-in navigation sheet below 768px.
  */
 export function SiteHeader() {
+  const scrolled = useSyncExternalStore(
+    subscribeScroll,
+    getScrollSnapshot,
+    getServerScrollSnapshot,
+  );
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+  }, []);
+
+  const dismissMenuAndRestoreFocus = useCallback(() => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
+  const toggleMenu = useCallback(() => {
+    setMenuOpen((open) => !open);
+  }, []);
+
+  const handleSheetCtaClick = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (event.target instanceof Element && event.target.closest("a")) {
+        closeMenu();
+      }
+    },
+    [closeMenu],
+  );
+
+  // Lock body scroll while the mobile sheet is open and restore previous value on close/unmount.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menuOpen]);
+
+  // Focus dialog on open, trap Tab focus, and dismiss on Escape or desktop resize.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const dialog = dialogRef.current;
+    if (dialog) {
+      const focusables = getFocusableElements(dialog);
+      (focusables[0] ?? dialog).focus();
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key === "Tab" && dialogRef.current) {
+        const focusables = getFocusableElements(dialogRef.current);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          dialogRef.current.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey) {
+          if (active === first || !dialogRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialogRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    function handleResize() {
+      if (window.innerWidth >= DESKTOP_BREAKPOINT) {
+        setMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [menuOpen]);
+
   return (
-    <header className="sticky top-0 z-30 bg-[var(--paper)]">
-      <div className="swiss-wrap">
-        <div className="flex min-h-[88px] flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
-          <Link
-            href="/"
-            aria-label="Diversified home"
-            className="inline-flex items-center rounded-[6px]"
-          >
-            <DiversifiedLogo />
-          </Link>
-
-          <nav
-            aria-label="Primary"
-            className="order-3 flex w-full flex-wrap items-center gap-x-6 gap-y-2 pt-1 max-[860px]:border-t max-[860px]:border-[var(--rule)] max-[860px]:pt-3 min-[861px]:order-2 min-[861px]:ml-auto min-[861px]:w-auto min-[861px]:gap-x-[34px] min-[861px]:pt-0"
-          >
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="text-[15px] font-medium leading-[1.5] text-[var(--ink-2)] transition-colors duration-[140ms] hover:text-[var(--blue)]"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="order-2 flex items-center gap-2 min-[861px]:order-3 min-[861px]:ml-4">
-            <Link href="/learn" className={swissButtonClass("primary-sm")}>
-              Start learning
+    <>
+      <header
+        data-scrolled={scrolled ? "true" : "false"}
+        className="rex-glass-nav sticky top-0 z-40 h-[54px] w-full"
+      >
+        <div className="h-full w-full px-[calc(var(--pane-gap)+var(--pane-inset))]">
+          <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-4">
+            <Link
+              href="/"
+              aria-label="Diversified home"
+              onClick={closeMenu}
+              className="inline-flex shrink-0 items-center rounded-full py-1"
+            >
+              <DiversifiedLogo compact />
             </Link>
-            <ThemeToggle />
+
+            <nav
+              aria-label="Primary"
+              className="hidden items-center gap-5 md:flex lg:gap-8"
+            >
+              {NAV_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="whitespace-nowrap rounded-full px-1 py-1 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                href="/learn"
+                className={swissButtonClass("primary-sm", "hidden md:inline-flex")}
+              >
+                Start learning
+              </Link>
+              <ThemeToggle />
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={toggleMenu}
+                aria-label={
+                  menuOpen ? "Close navigation menu" : "Open navigation menu"
+                }
+                aria-expanded={menuOpen}
+                aria-controls="mobile-nav-sheet"
+                className={cn(
+                  "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] text-[var(--ink)] transition-[background-color,box-shadow,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 md:hidden",
+                  scrolled &&
+                    !menuOpen &&
+                    "ring-1 ring-[var(--rule)] shadow-[0_2px_8px_-2px_rgba(24,29,22,0.14)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.45)]",
+                )}
+              >
+                <span className="relative h-4 w-4" aria-hidden="true">
+                  <span
+                    className={cn(
+                      "absolute top-[calc(50%-0.75px)] left-0 h-[1.5px] w-4 rounded-full bg-current transition-transform duration-[320ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+                      menuOpen
+                        ? "translate-y-0 rotate-45"
+                        : "-translate-y-[3.25px] rotate-0",
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "absolute top-[calc(50%-0.75px)] left-0 h-[1.5px] w-4 rounded-full bg-current transition-transform duration-[320ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+                      menuOpen
+                        ? "translate-y-0 -rotate-45"
+                        : "translate-y-[3.25px] rotate-0",
+                    )}
+                  />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
-        <div className="h-px w-full bg-[var(--rule)]" aria-hidden="true" />
-      </div>
-    </header>
+      </header>
+
+      {menuOpen ? (
+        <div
+          ref={dialogRef}
+          id="mobile-nav-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          tabIndex={-1}
+          className="fixed inset-x-0 top-[54px] bottom-0 z-50 flex flex-col justify-between gap-8 overflow-y-auto border-t border-[var(--rule)] bg-[var(--paper)] px-[calc(var(--pane-gap)+var(--pane-inset))] py-8 md:hidden"
+        >
+          <div className="flex flex-col gap-6">
+            <div
+              className="rex-stagger-in flex items-center justify-between gap-4"
+              style={staggerStyle(0, "0.28s")}
+            >
+              <DiversifiedLogo orientation="vertical" compact />
+              <div className="flex items-center gap-3">
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+                  Navigation
+                </p>
+                <button
+                  type="button"
+                  onClick={dismissMenuAndRestoreFocus}
+                  aria-label="Dismiss menu"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] text-[var(--ink)] transition-[background-color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <nav
+              aria-label="Mobile sections"
+              className="rex-stagger-in flex flex-col"
+              style={staggerStyle(1, "0.32s")}
+            >
+              {NAV_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMenu}
+                  className="group flex items-center justify-between border-b border-[var(--rule)] py-3 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] text-[var(--rex-ink-2)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]"
+                >
+                  <span>{item.label}</span>
+                  <ArrowUpRight
+                    className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </Link>
+              ))}
+            </nav>
+
+            <div
+              className="rex-stagger-in flex flex-col gap-2.5 pt-1"
+              style={staggerStyle(2, "0.34s")}
+            >
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+                Quick-launch studio
+              </p>
+              <div className="grid grid-cols-1 gap-2">
+                {STUDIO_QUICK_LINKS.map((course) => (
+                  <Link
+                    key={course.href}
+                    href={course.href}
+                    onClick={closeMenu}
+                    className="group flex items-center justify-between gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2.5 transition-[border-color,background-color] duration-150 hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)]"
+                  >
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-[14px] font-medium leading-[1.3] text-[var(--ink)]">
+                        {course.label}
+                      </span>
+                      <span className="text-[12.5px] leading-[1.35] text-[var(--muted)]">
+                        {course.meta}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="rex-stagger-in flex flex-col gap-3 pt-2"
+            style={staggerStyle(3, "0.36s")}
+            onClickCapture={handleSheetCtaClick}
+          >
+            <StudioPillLink href="/learn" showBars className="w-fit">
+              Start learning
+            </StudioPillLink>
+            <p className="text-[12.5px] leading-[1.4] text-[var(--muted)]">
+              Grounded RAG tutor &amp; live A2UI financial studio.
+            </p>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }

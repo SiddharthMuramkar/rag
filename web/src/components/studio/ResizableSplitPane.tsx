@@ -1,8 +1,9 @@
 "use client";
 
-import { GripVertical, Maximize2, Minimize2 } from "lucide-react";
+import { Maximize2, Minimize2 } from "lucide-react";
 import {
   useCallback,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -148,7 +149,10 @@ export function ResizableSplitPane({
   mobileActivePane: controlledMobilePane,
   onMobilePaneChange,
 }: Props) {
+  const baseId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
+  const leftTabRef = useRef<HTMLButtonElement>(null);
+  const rightTabRef = useRef<HTMLButtonElement>(null);
   const [storedRatio, setStoredRatio] = useSplitRatio(storageKey, defaultRatio, minRatio, maxRatio);
   const [internalMaximize, setInternalMaximize] = useState<PaneMaximize>("split");
   const [internalMobilePane, setInternalMobilePane] = useState<MobilePane>("left");
@@ -246,53 +250,86 @@ export function ResizableSplitPane({
     }
   }
 
+  function handleMobileTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, current: MobilePane) {
+    let nextPane: MobilePane | null = null;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      nextPane = current === "left" ? "right" : "left";
+    } else if (event.key === "Home") {
+      nextPane = "left";
+    } else if (event.key === "End") {
+      nextPane = "right";
+    }
+
+    if (nextPane !== null) {
+      event.preventDefault();
+      setMobilePane(nextPane);
+      (nextPane === "left" ? leftTabRef.current : rightTabRef.current)?.focus();
+    }
+  }
+
   const showLeftDesktop = maximize !== "right";
   const showRightDesktop = maximize !== "left";
   const showHandleDesktop = maximize === "split";
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--wash)]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--paper)]">
       {/* Mobile / Narrow Segmented Switcher (< lg) */}
-      <div
-        role="tablist"
-        aria-label="Workspace panes"
-        className="flex shrink-0 items-center gap-1 border-b border-[var(--rule)] bg-[var(--paper)] px-3 py-2 lg:hidden"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePane === "left"}
-          onClick={() => setMobilePane("left")}
-          className={cn(
-            "flex h-8 flex-1 items-center justify-center gap-2 rounded-[7px] border text-[13px] font-medium transition-colors duration-[140ms]",
-            mobilePane === "left"
-              ? "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]"
-              : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)]",
-          )}
+      <div className="shrink-0 border-b border-[var(--rule)] bg-[var(--paper)] px-3 py-2 lg:hidden">
+        <div
+          role="tablist"
+          aria-label="Workspace panes"
+          className="flex items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] p-1"
         >
-          <span>{leftLabel}</span>
-          {leftBadge !== null && leftBadge !== 0 ? (
-            <span className="font-mono text-[11px] opacity-75">{leftBadge}</span>
-          ) : null}
-        </button>
+          <button
+            ref={leftTabRef}
+            id={`${baseId}-left-tab`}
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === "left"}
+            aria-controls={`${baseId}-left-pane`}
+            tabIndex={mobilePane === "left" ? 0 : -1}
+            onClick={() => setMobilePane("left")}
+            onKeyDown={(event) => handleMobileTabKeyDown(event, "left")}
+            className={cn(
+              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-2.5 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+              mobilePane === "left"
+                ? "bg-[var(--fill)] text-[var(--on-fill)] shadow-xs"
+                : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+            )}
+          >
+            <span className="min-w-0 truncate">{leftLabel}</span>
+            {leftBadge !== null && leftBadge !== 0 ? (
+              <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-80">
+                {leftBadge}
+              </span>
+            ) : null}
+          </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePane === "right"}
-          onClick={() => setMobilePane("right")}
-          className={cn(
-            "flex h-8 flex-1 items-center justify-center gap-2 rounded-[7px] border text-[13px] font-medium transition-colors duration-[140ms]",
-            mobilePane === "right"
-              ? "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]"
-              : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)]",
-          )}
-        >
-          <span>{rightLabel}</span>
-          {rightBadge !== null && rightBadge !== 0 ? (
-            <span className="font-mono text-[11px] opacity-75">{rightBadge}</span>
-          ) : null}
-        </button>
+          <button
+            ref={rightTabRef}
+            id={`${baseId}-right-tab`}
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === "right"}
+            aria-controls={`${baseId}-right-pane`}
+            tabIndex={mobilePane === "right" ? 0 : -1}
+            onClick={() => setMobilePane("right")}
+            onKeyDown={(event) => handleMobileTabKeyDown(event, "right")}
+            className={cn(
+              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-2.5 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+              mobilePane === "right"
+                ? "bg-[var(--fill)] text-[var(--on-fill)] shadow-xs"
+                : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+            )}
+          >
+            <span className="min-w-0 truncate">{rightLabel}</span>
+            {rightBadge !== null && rightBadge !== 0 ? (
+              <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-80">
+                {rightBadge}
+              </span>
+            ) : null}
+          </button>
+        </div>
       </div>
 
       {/* Two Framed Panes + Draggable Gutter */}
@@ -301,12 +338,13 @@ export function ResizableSplitPane({
         data-split-ratio={ratio}
         data-pane-maximize={maximize}
         className={cn(
-          "relative flex min-h-0 min-w-0 flex-1 flex-col p-2 lg:flex-row lg:p-2.5",
+          "relative flex min-h-0 min-w-0 flex-1 flex-col p-[6px] lg:flex-row",
           dragging && "select-none",
         )}
       >
         {/* LEFT PANE */}
         <section
+          id={`${baseId}-left-pane`}
           aria-label={leftLabel}
           data-pane="left"
           style={
@@ -317,20 +355,20 @@ export function ResizableSplitPane({
                 : undefined
           }
           className={cn(
-            "min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--paper)]",
+            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[14px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[14px] after:shadow-[inset_0_0_0_1px_var(--rule)] dark:after:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]",
             mobilePane === "left" ? "flex flex-1" : "hidden",
             showLeftDesktop ? "lg:flex" : "lg:hidden",
             maximize === "split" ? "lg:shrink-0 lg:grow-0" : "lg:flex-1",
           )}
         >
-          <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--paper)] px-3.5">
+          <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-transparent px-3.5">
             <div className="flex min-w-0 flex-1 items-center gap-2">{leftHeader}</div>
             <button
               type="button"
               aria-label={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
               title={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
               onClick={() => setMaximize(maximize === "left" ? "split" : "left")}
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[var(--muted)] transition-colors duration-[140ms] hover:bg-[var(--wash)] hover:text-[var(--ink)] lg:inline-flex"
+              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
             >
               {maximize === "left" ? (
                 <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -344,7 +382,7 @@ export function ResizableSplitPane({
           </div>
         </section>
 
-        {/* RESIZE HANDLE (Desktop only when split) */}
+        {/* RESIZE HANDLE (Desktop only when split — direct child of containerRef) */}
         {showHandleDesktop ? (
           <div
             role="separator"
@@ -361,28 +399,22 @@ export function ResizableSplitPane({
             onPointerCancel={() => setDragging(false)}
             onDoubleClick={() => setRatio(50)}
             onKeyDown={handleKeyDown}
-            className="group relative hidden w-3 shrink-0 cursor-col-resize select-none items-center justify-center focus-visible:outline-none lg:flex"
+            className="group relative hidden w-[10px] shrink-0 cursor-col-resize select-none items-center justify-center focus-visible:outline-none lg:flex"
           >
-            {/* Subtle vertical track line */}
+            {/* Sleek vertical pill indicator */}
             <span
-              className={cn(
-                "h-14 w-[3px] rounded-full transition-all duration-[140ms]",
-                dragging
-                  ? "h-24 w-[4px] bg-[var(--blue)]"
-                  : "bg-[var(--line)] group-hover:h-20 group-hover:bg-[var(--ink)] group-focus-visible:bg-[var(--blue)]",
-              )}
-            />
-            <GripVertical
-              className={cn(
-                "pointer-events-none absolute h-3.5 w-3.5 text-[var(--muted)] transition-opacity",
-                dragging ? "opacity-0" : "opacity-0 group-hover:opacity-100",
-              )}
               aria-hidden="true"
+              className={cn(
+                "w-[3px] rounded-full transition-[height,width,background-color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+                dragging
+                  ? "h-24 w-[4px] bg-[var(--rex-accent,#3485fa)] shadow-[0_0_12px_rgba(52,133,250,0.45)]"
+                  : "h-12 bg-[var(--muted)] group-hover:h-20 group-hover:bg-[var(--ink)] group-focus-visible:h-20 group-focus-visible:w-[4px] group-focus-visible:bg-[var(--rex-accent,#3485fa)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--rex-accent,#3485fa)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--paper)]",
+              )}
             />
             {dragging ? (
               <span
                 aria-live="polite"
-                className="pointer-events-none absolute top-3 z-20 whitespace-nowrap rounded-[6px] bg-[var(--fill)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--on-fill)] shadow-sm"
+                className="pointer-events-none absolute top-3 z-20 whitespace-nowrap rounded-full border border-white/[0.14] bg-[rgba(13,17,23,0.92)] px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-[#e6edf3] shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45)] backdrop-blur-md"
               >
                 {ratio}% · {100 - ratio}%
               </span>
@@ -392,22 +424,23 @@ export function ResizableSplitPane({
 
         {/* RIGHT PANE */}
         <section
+          id={`${baseId}-right-pane`}
           aria-label={rightLabel}
           data-pane="right"
           className={cn(
-            "min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--paper)]",
+            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[14px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[14px] after:shadow-[inset_0_0_0_1px_var(--rule)] dark:after:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]",
             mobilePane === "right" ? "flex flex-1" : "hidden",
             showRightDesktop ? "lg:flex lg:flex-1" : "lg:hidden",
           )}
         >
-          <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--paper)] px-3.5">
+          <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-transparent px-3.5">
             <div className="flex min-w-0 flex-1 items-center gap-2">{rightHeader}</div>
             <button
               type="button"
               aria-label={maximize === "right" ? "Restore split view" : "Maximize widget pane"}
               title={maximize === "right" ? "Restore split view" : "Maximize widget pane"}
               onClick={() => setMaximize(maximize === "right" ? "split" : "right")}
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[var(--muted)] transition-colors duration-[140ms] hover:bg-[var(--wash)] hover:text-[var(--ink)] lg:inline-flex"
+              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
             >
               {maximize === "right" ? (
                 <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
