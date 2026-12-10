@@ -53,11 +53,14 @@ export function divergingTone(value: number, base: number, min: number, max: num
   return { tone: "base", strength: 0 };
 }
 
-/** The cell background: the domain color mixed into paper, at most 55% so the ink stays readable. */
+/**
+ * The cell background: the domain color mixed into paper, at most 50%. The ink then holds 4.5:1 in both themes,
+ * under the cell's hover wash too.
+ */
 export function heatColor({ tone, strength }: DivergingTone): string {
   if (tone === "base" || strength <= 0) return "var(--paper)";
   const color = tone === "up" ? "var(--fin-cash)" : "var(--fin-risk)";
-  const share = Math.round(8 + strength * 47);
+  const share = Math.round(8 + strength * 42);
   return `color-mix(in srgb, ${color} ${share}%, var(--paper))`;
 }
 

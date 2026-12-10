@@ -336,8 +336,9 @@ export function Chip({
     neutral: "border-[var(--rule)] bg-[var(--wash)] text-[var(--muted)]",
     accent: "border-[var(--blue)]/35 bg-[var(--blue-wash)] text-[var(--blue)]",
     highlight: "border-[var(--blue)]/45 bg-[var(--blue-wash)] text-[var(--ink)]",
-    positive: "border-[var(--positive)]/45 bg-[var(--positive)]/10 text-[var(--positive)]",
-    negative: "border-[var(--danger)]/45 bg-[var(--danger)]/10 text-[var(--danger)]",
+    // The domain pills: their text shades hold 4.5:1 on their tints in both themes.
+    positive: ACCENT_CLASS.cash.pill,
+    negative: ACCENT_CLASS.risk.pill,
   }[tone];
   return (
     <span
@@ -463,6 +464,9 @@ export function renderLatex(latex: string, displayMode: boolean): string | null 
   }
 }
 
+/** A long formula scrolls sideways in a narrow pane, so the keyboard has to be able to reach it. */
+const SCROLLABLE_FORMULA = { role: "group", "aria-label": "Formula", tabIndex: 0 } as const;
+
 export function KatexFormula({
   latex,
   displayMode = true,
@@ -476,6 +480,7 @@ export function KatexFormula({
   if (html === null) {
     return (
       <code
+        {...SCROLLABLE_FORMULA}
         className={cn(
           "block overflow-x-auto rounded-[6px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[13px] text-[var(--ink)]",
           className,
@@ -488,6 +493,7 @@ export function KatexFormula({
   }
   return (
     <div
+      {...SCROLLABLE_FORMULA}
       className={cn("max-w-full overflow-x-auto py-1 text-[var(--ink)]", className)}
       data-latex
       // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.

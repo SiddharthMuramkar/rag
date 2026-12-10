@@ -532,7 +532,7 @@ export function CompoundGrowthVisualizer({
         </GrowthBadge>
       </div>
 
-      <ChartScroller minWidth={MIN_WIDTH}>
+      <ChartScroller minWidth={MIN_WIDTH} label="Growth chart">
         <svg
           role="img"
           aria-label={chartLabel(inputs, outputs, unit)}

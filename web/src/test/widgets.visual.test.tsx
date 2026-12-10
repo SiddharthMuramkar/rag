@@ -1,8 +1,9 @@
 // M6 visual and interaction tests for all 17 widgets (SPEC 6): semantic color tokens, the patient-learner
 // anatomy, pure-SVG geometry, slider and click interactions, report_widget_interaction payloads (inside a
-// lesson), keyboard and ARIA, and the safe-link and KaTeX invariants.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+// lesson), keyboard and ARIA, and the safe-link and KaTeX invariants. The last section is the V2-M9 audit of
+// all 17: contrast in both themes, valid ARIA, and keyboard access.
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi, type Mock } from "vitest";
@@ -1268,9 +1269,9 @@ describe("SensitivityMatrix upgrade", () => {
     const cell = (value: string) =>
       Array.from(container.querySelectorAll("td")).find((td) => td.textContent === value) as HTMLElement;
     expect(cell("45")).toHaveAttribute("data-tone", "up");
-    expect(cell("45").getAttribute("style")).toContain("var(--fin-cash) 55%");
+    expect(cell("45").getAttribute("style")).toContain("var(--fin-cash) 50%");
     expect(cell("25")).toHaveAttribute("data-tone", "down");
-    expect(cell("25").getAttribute("style")).toContain("var(--fin-risk) 55%");
+    expect(cell("25").getAttribute("style")).toContain("var(--fin-risk) 50%");
     expect(cell("33")).toHaveAttribute("data-tone", "base");
     expect(cell("33")).toHaveAttribute("data-base", "true");
   });
@@ -1297,7 +1298,7 @@ describe("SensitivityMatrix upgrade", () => {
     expect(divergingTone(29, 33, 25, 45)).toEqual({ tone: "down", strength: 0.5 });
     expect(divergingTone(33, 33, 25, 45)).toEqual({ tone: "base", strength: 0 });
     expect(heatColor({ tone: "base", strength: 0 })).toBe("var(--paper)");
-    expect(heatColor({ tone: "down", strength: 0.5 })).toBe("color-mix(in srgb, var(--fin-risk) 32%, var(--paper))");
+    expect(heatColor({ tone: "down", strength: 0.5 })).toBe("color-mix(in srgb, var(--fin-risk) 29%, var(--paper))");
   });
 });
 
@@ -1446,5 +1447,325 @@ describe("evidence widgets", () => {
   it("show the lecture part in violet", () => {
     render(<LectureVideoCard {...lectureProps} />);
     expect(screen.getByTestId("lecture-part").className).toContain("text-fin-growth-ink");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The V2-M9 audit (v2 SPEC 10): light and dark contrast, ARIA and keyboard access on all 17 widgets
+// ---------------------------------------------------------------------------
+
+const WIDGET_DIR = resolve(__dirname, "../components/widgets");
+
+/** Everything a widget draws with: the 17 widgets, their shared parts and the Share with Tutor bar. */
+const WIDGET_SOURCES = [
+  ...readdirSync(WIDGET_DIR)
+    .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test."))
+    .map((file) => resolve(WIDGET_DIR, file)),
+  resolve(__dirname, "../components/studio/WidgetInteractionBar.tsx"),
+].map((file) => ({ file: basename(file), text: readFileSync(file, "utf8") }));
+
+/** `top` at `alpha` over `base`, as a browser composites a translucent fill. */
+function over(top: string, base: string, alpha: number): string {
+  const channel = (hex: string, index: number) => parseInt(hex.slice(index, index + 2), 16);
+  return `#${[1, 3, 5]
+    .map((index) => Math.round(alpha * channel(top, index) + (1 - alpha) * channel(base, index)))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** Text shades that may sit on any surface a widget paints. */
+const BODY_TEXT = ["ink", "ink-2", "muted", "blue", "blue-deep", "positive", ...FIN_ACCENTS.map((a) => `fin-${a}-ink`)];
+/** Text shades that only ever sit on their own fill: the primary button and the highlighted table header. */
+const TEXT_ON_FILL: Record<string, string[]> = {
+  "on-fill": ["fill", "fill-hover", "fill-active"],
+  paper: ["fin-structure-ink"],
+};
+/** Backgrounds that never hold text: bars, dots, slider tracks and hairlines. */
+const MARKS = ["line", "track", ...FIN_ACCENTS.map((a) => `fin-${a}`)];
+/** Opaque backgrounds that do hold text. */
+const OPAQUE_SURFACES = ["paper", "wash", "blue-wash", ...FIN_ACCENTS.map((a) => `fin-${a}-bg`)];
+
+/** The text shades the widget sources use, from their `text-…` utilities. */
+function textShades(): string[] {
+  const found = new Set<string>();
+  for (const { text } of WIDGET_SOURCES) {
+    for (const match of text.matchAll(/\btext-(?:\[var\(--([a-z0-9-]+)\)\]|(fin-[a-z]+(?:-[a-z]+)?)\b)/g)) {
+      found.add(match[1] ?? match[2]);
+    }
+  }
+  return [...found].sort();
+}
+
+/** The backgrounds the widget sources paint, from their `bg-…` utilities, each with its opacity. */
+function backgrounds(): Array<{ token: string; alpha: number }> {
+  const found = new Map<string, { token: string; alpha: number }>();
+  const pattern = /\bbg-(?:\[var\(--([a-z0-9-]+)\)\]|(fin-[a-z]+(?:-[a-z]+)?))(?:\/(?:\[([0-9.]+)\]|(\d+)))?/g;
+  for (const { text } of WIDGET_SOURCES) {
+    for (const match of text.matchAll(pattern)) {
+      const token = match[1] ?? match[2];
+      const alpha = match[3] ? Number(match[3]) : match[4] ? Number(match[4]) / 100 : 1;
+      found.set(`${token}@${alpha}`, { token, alpha });
+    }
+  }
+  return [...found.values()];
+}
+
+describe("widget colors in the light and dark themes", () => {
+  const light = hexTokens(cssBlock(":root {"));
+  const themes = { light, dark: { ...light, ...hexTokens(cssBlock('html[data-theme="dark"] {')) } };
+  const fills = Object.values(TEXT_ON_FILL).flat();
+
+  it("come only from theme tokens: no color literal and no fixed palette utility", () => {
+    const literal = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i;
+    const palette =
+      /\b(?:text|bg|border|ring|fill|stroke|outline|accent|decoration|from|via|to)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})\b/;
+    const named = /\b(?:fill|stroke|color|background(?:Color)?)\s*[=:]\s*["'](?:white|black|red|green|blue|gr[ae]y)["']/;
+    for (const { file, text } of WIDGET_SOURCES) {
+      for (const [number, line] of text.split("\n").entries()) {
+        const where = `${file}:${number + 1}: ${line.trim()}`;
+        expect(literal.test(line), where).toBe(false);
+        expect(palette.test(line), where).toBe(false);
+        expect(named.test(line), where).toBe(false);
+      }
+    }
+  });
+
+  it("use only text shades and backgrounds this audit knows", () => {
+    expect(textShades().filter((shade) => !BODY_TEXT.includes(shade) && !(shade in TEXT_ON_FILL))).toEqual([]);
+    for (const { token, alpha } of backgrounds()) {
+      if (MARKS.includes(token) || fills.includes(token)) {
+        expect(alpha, token).toBe(1);
+      } else if (alpha === 1) {
+        expect(OPAQUE_SURFACES, token).toContain(token);
+      } else {
+        // A translucent wash is a faint tint of a shade the theme defines.
+        expect(alpha, token).toBeLessThanOrEqual(0.7);
+        expect(light[token], token).toMatch(/^#[0-9a-f]{6}$/);
+      }
+    }
+  });
+
+  it.each(["light", "dark"] as const)("keep every text shade at WCAG AA on every surface in the %s theme", (theme) => {
+    const tokens = themes[theme];
+    const surfaces = new Map<string, string>(OPAQUE_SURFACES.map((token) => [token, tokens[token]]));
+    for (const { token, alpha } of backgrounds()) {
+      if (alpha < 1) surfaces.set(`${token}/${alpha} on paper`, over(tokens[token], tokens.paper, alpha));
+    }
+    const failures: string[] = [];
+    for (const shade of BODY_TEXT) {
+      for (const [surface, color] of surfaces) {
+        const ratio = contrast(tokens[shade], color);
+        if (ratio < 4.5) failures.push(`${shade} on ${surface}: ${ratio.toFixed(2)}`);
+      }
+    }
+    for (const [shade, ownFills] of Object.entries(TEXT_ON_FILL)) {
+      for (const fill of ownFills) {
+        const ratio = contrast(tokens[shade], tokens[fill]);
+        if (ratio < 4.5) failures.push(`${shade} on ${fill}: ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it.each(["light", "dark"] as const)("keep a matrix cell readable at its strongest heat in the %s theme", (theme) => {
+    const tokens = themes[theme];
+    for (const tone of ["up", "down"] as const) {
+      const mixed = /^color-mix\(in srgb, var\(--([a-z-]+)\) (\d+)%, var\(--paper\)\)$/.exec(heatColor({ tone, strength: 1 }));
+      expect(mixed).not.toBeNull();
+      const cell = over(tokens[mixed![1]], tokens.paper, Number(mixed![2]) / 100);
+      expect(contrast(tokens.ink, cell)).toBeGreaterThanOrEqual(4.5);
+      // The cell's button adds a 5% ink wash on hover.
+      expect(contrast(tokens.ink, over(tokens.ink, cell, 0.05))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(["light", "dark"] as const)("keep the focus ring at 3:1 on every surface in the %s theme", (theme) => {
+    const tokens = themes[theme];
+    expect(CSS).toMatch(/:focus-visible \{\s*outline: 2px solid var\(--blue\);/);
+    expect(CSS).toMatch(/button:focus-visible \{\s*outline: 2px solid var\(--ink\);/);
+    for (const ring of ["blue", "ink"]) {
+      for (const surface of OPAQUE_SURFACES) {
+        expect(contrast(tokens[ring], tokens[surface]), `${ring} on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("keeps the tail label of the distribution readable over the shaded tail", () => {
+    const { container } = render(<DistributionChart {...distributionProps} />);
+    const label = container.querySelector('text[data-label="tail"]');
+    // A paper halo under the glyphs: the label can meet the tail when the mean is dragged to the threshold.
+    expect(label).toHaveAttribute("stroke", "var(--paper)");
+    expect(label).toHaveAttribute("paint-order", "stroke");
+    expect(Number(label?.getAttribute("stroke-width"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("dims the shape of an unrelated concept card, never its text", () => {
+    const { container } = render(<ConceptBreakdownMap {...conceptMapProps} />);
+    const cards = Array.from(container.querySelectorAll<HTMLElement>("button[data-node]"));
+    fireEvent.click(cards[0]);
+    const dimmedShapes = container.querySelectorAll('rect[data-card][opacity="0.45"]');
+    expect(dimmedShapes.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card.className).not.toMatch(/\bopacity-/);
+  });
+});
+
+/** The elements a keyboard reaches and works without any script. */
+const NATIVE_CONTROLS = "button, a[href], input, select, textarea, summary";
+const POINTER_PROPS = ["onClick", "onDoubleClick", "onMouseDown", "onMouseEnter", "onMouseOver", "onPointerDown", "onPointerEnter"];
+const TRUE_FALSE = ["true", "false"];
+/** The ARIA attributes a widget may carry and the values each takes (null: text, a number or ids). */
+const ARIA_VALUES: Record<string, readonly string[] | null> = {
+  "aria-atomic": TRUE_FALSE,
+  "aria-busy": TRUE_FALSE,
+  "aria-checked": [...TRUE_FALSE, "mixed"],
+  "aria-controls": null,
+  "aria-current": [...TRUE_FALSE, "page", "step", "location", "date", "time"],
+  "aria-describedby": null,
+  "aria-disabled": TRUE_FALSE,
+  "aria-expanded": TRUE_FALSE,
+  "aria-hidden": TRUE_FALSE,
+  "aria-invalid": TRUE_FALSE,
+  "aria-label": null,
+  "aria-labelledby": null,
+  "aria-live": ["polite", "assertive", "off"],
+  "aria-pressed": [...TRUE_FALSE, "mixed"],
+  "aria-required": TRUE_FALSE,
+  "aria-roledescription": null,
+  "aria-selected": TRUE_FALSE,
+  "aria-valuemax": null,
+  "aria-valuemin": null,
+  "aria-valuenow": null,
+  "aria-valuetext": null,
+};
+const ARIA_ID_REFS = ["aria-controls", "aria-describedby", "aria-labelledby"];
+const ARIA_ROLES = ["alert", "group", "img", "list", "listitem", "note", "presentation", "region", "status"];
+/** Roles that mean nothing to a listener without a name. */
+const NAMED_ROLES = '[role="group"], [role="img"], [role="region"]';
+
+/** The props React gave a DOM node: the only place its event handlers can be seen. */
+function reactProps(element: Element): Record<string, unknown> {
+  const key = Object.keys(element).find((name) => name.startsWith("__reactProps$"));
+  return key ? (element as unknown as Record<string, Record<string, unknown>>)[key] : {};
+}
+
+function tagOf(element: Element): string {
+  const marks = ["data-testid", "data-node", "data-label", "aria-label", "class"]
+    .map((name) => (element.hasAttribute(name) ? `${name}="${element.getAttribute(name)?.slice(0, 60)}"` : ""))
+    .filter(Boolean);
+  return `<${element.tagName.toLowerCase()} ${marks.join(" ")}>`;
+}
+
+/** A widget as it stands in chat and as it stands inside a lesson, side by side in one document. */
+function auditMount(name: WidgetName): HTMLElement {
+  return render(
+    <>
+      <div data-mount="chat">{ALL_WIDGETS[name]()}</div>
+      <LessonWidgetProvider value={LESSON}>
+        <div data-mount="lesson">{ALL_WIDGETS[name]()}</div>
+      </LessonWidgetProvider>
+    </>,
+  ).container;
+}
+
+describe("accessibility of every widget, in chat and inside a lesson", () => {
+  it.each([...WIDGET_NAMES])("%s names every control", (name) => {
+    const root = auditMount(name);
+    const controls = Array.from(root.querySelectorAll(`${NATIVE_CONTROLS}, [tabindex], [role="button"], [role="slider"]`));
+    for (const control of controls) expect(control, tagOf(control)).toHaveAccessibleName();
+    for (const named of Array.from(root.querySelectorAll(NAMED_ROLES))) expect(named, tagOf(named)).toHaveAccessibleName();
+  });
+
+  it.each([...WIDGET_NAMES])("%s keeps every control in the tab order, with its focus ring", (name) => {
+    const root = auditMount(name);
+    for (const element of Array.from(root.querySelectorAll("[tabindex]"))) {
+      expect(element.getAttribute("tabindex"), tagOf(element)).toBe("0");
+    }
+    for (const element of Array.from(root.querySelectorAll("*"))) {
+      expect(element.getAttribute("class") ?? "", tagOf(element)).not.toMatch(/(^|[\s:])outline-(none|hidden|0)(\s|$)/);
+    }
+    // Nothing a keyboard can reach is hidden from a screen reader.
+    for (const hidden of Array.from(root.querySelectorAll('[aria-hidden="true"]'))) {
+      expect(hidden.querySelector(`${NATIVE_CONTROLS}, [tabindex]`), tagOf(hidden)).toBeNull();
+    }
+  });
+
+  it.each([...WIDGET_NAMES])("%s gives every pointer target a keyboard equivalent", (name) => {
+    const root = auditMount(name);
+    const elements = Array.from(root.querySelectorAll("*"));
+    // The audit reads React's own props; if React stops exposing them, fail instead of passing blind.
+    expect(elements.some((element) => Object.keys(reactProps(element)).length > 0)).toBe(true);
+    const marks = elements.filter(
+      (element) =>
+        POINTER_PROPS.some((prop) => typeof reactProps(element)[prop] === "function") &&
+        !element.matches(NATIVE_CONTROLS),
+    );
+    // Only a chart's marks take the pointer without being controls, and a toggle button mirrors each one:
+    // clicking a mark presses a button, and different marks press different buttons.
+    for (const mount of Array.from(root.querySelectorAll("[data-mount]"))) {
+      const pressed = marks
+        .filter((mark) => mount.contains(mark))
+        .map((mark) => {
+          expect(mark.closest("svg"), tagOf(mark)).not.toBeNull();
+          fireEvent.click(mark);
+          const toggles = Array.from(mount.querySelectorAll("button[aria-pressed]"));
+          return toggles.findIndex((toggle) => toggle.getAttribute("aria-pressed") === "true");
+        });
+      expect(pressed).not.toContain(-1);
+      if (pressed.length > 1) expect(new Set(pressed).size).toBeGreaterThan(1);
+    }
+  });
+
+  it.each([...WIDGET_NAMES])("%s lets the keyboard reach whatever scrolls sideways", (name) => {
+    const root = auditMount(name);
+    for (const scroller of Array.from(root.querySelectorAll(".overflow-x-auto, .overflow-auto"))) {
+      if (scroller.querySelector(NATIVE_CONTROLS)) continue;
+      expect(scroller, tagOf(scroller)).toHaveAttribute("tabindex", "0");
+      expect(scroller, tagOf(scroller)).toHaveAttribute("role", "group");
+      expect(scroller, tagOf(scroller)).toHaveAccessibleName();
+    }
+  });
+
+  it.each([...WIDGET_NAMES])("%s uses valid ARIA whose references resolve", (name) => {
+    const root = auditMount(name);
+    for (const element of Array.from(root.querySelectorAll("*"))) {
+      for (const { name: attribute, value } of Array.from(element.attributes)) {
+        const where = `${tagOf(element)} ${attribute}="${value}"`;
+        if (attribute === "role") expect(ARIA_ROLES, where).toContain(value);
+        if (!attribute.startsWith("aria-")) continue;
+        expect(Object.keys(ARIA_VALUES), where).toContain(attribute);
+        const allowed = ARIA_VALUES[attribute];
+        if (allowed) expect(allowed, where).toContain(value);
+        else expect(value.trim(), where).not.toBe("");
+        if (ARIA_ID_REFS.includes(attribute)) {
+          for (const id of value.trim().split(/\s+/)) {
+            expect(root.querySelectorAll(`[id="${id}"]`).length, where).toBe(1);
+          }
+        }
+        if (attribute === "aria-pressed" || attribute === "aria-expanded") expect(element.tagName, where).toBe("BUTTON");
+      }
+    }
+    for (const label of Array.from(root.querySelectorAll("label[for]"))) {
+      expect(root.querySelectorAll(`[id="${label.getAttribute("for")}"]`).length, tagOf(label)).toBe(1);
+    }
+    // Two copies of a widget share no id.
+    const ids = Array.from(root.querySelectorAll("[id]"), (element) => element.id);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  });
+
+  it.each([...WIDGET_NAMES])("%s marks up its images, tables and sliders", (name) => {
+    const root = auditMount(name);
+    for (const image of Array.from(root.querySelectorAll("img"))) expect(image, tagOf(image)).toHaveAttribute("alt");
+    for (const table of Array.from(root.querySelectorAll("table"))) {
+      expect(table).toHaveAccessibleName();
+      for (const header of Array.from(table.querySelectorAll("th"))) {
+        expect(["col", "row"], header.textContent ?? "").toContain(header.getAttribute("scope"));
+      }
+      for (const row of Array.from(table.querySelectorAll("tbody tr"))) {
+        expect(row.querySelector('th[scope="row"]'), row.textContent ?? "").not.toBeNull();
+      }
+    }
+    for (const slider of Array.from(root.querySelectorAll('input[type="range"]'))) {
+      expect(slider.getAttribute("aria-valuetext")?.trim(), tagOf(slider)).toBeTruthy();
+    }
   });
 });

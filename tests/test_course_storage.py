@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -37,12 +38,12 @@ def _progressed(learner_id: str = "default", score: float = 0.5) -> LearnerCours
 
 
 def _rows(path: Path) -> list[tuple[str, str, str]]:
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         return connection.execute(f"SELECT learner_id, state_json, updated_at FROM {TABLE} ORDER BY 1").fetchall()
 
 
 def _write_raw(path: Path, learner_id: str, payload: object) -> None:
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute(
             f"INSERT INTO {TABLE} (learner_id, state_json, updated_at) VALUES (?, ?, ?)",
             (learner_id, payload, "2026-01-01T00:00:00+00:00"),
@@ -60,7 +61,7 @@ def test_the_file_and_table_are_created_on_first_use(tmp_path: Path) -> None:
 def test_the_table_has_exactly_the_specified_schema(tmp_path: Path) -> None:
     path = tmp_path / "state.db"
     SQLiteStateStore(path).load()
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         columns = connection.execute(f"PRAGMA table_info({TABLE})").fetchall()
         tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     # (cid, name, type, notnull, default, pk)
@@ -158,7 +159,7 @@ def test_a_row_whose_text_is_not_utf8_is_a_fresh_default_and_a_warning(tmp_path:
     # What a bit flipped on disk leaves behind (SQLite keeps no checksums): TEXT that is not valid UTF-8.
     store = SQLiteStateStore(tmp_path / "state.db")
     store.load()
-    with sqlite3.connect(store.path) as connection:
+    with closing(sqlite3.connect(store.path)) as connection, connection:
         connection.execute(
             f"INSERT INTO {TABLE} (learner_id, state_json, updated_at) VALUES (?, CAST(x'7b22ff' AS TEXT), ?)",
             ("ada", "2026-01-01T00:00:00+00:00"),

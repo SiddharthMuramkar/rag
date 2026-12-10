@@ -653,7 +653,7 @@ export function DistributionChart({
         </Readout>
       </div>
 
-      <ChartScroller minWidth={MIN_WIDTH}>
+      <ChartScroller minWidth={MIN_WIDTH} label="Distribution chart">
         <svg
           role="img"
           aria-label={ariaLabel}
@@ -705,6 +705,11 @@ export function DistributionChart({
             fontSize="12"
             fontWeight="600"
             fill={finColor("risk", "ink")}
+            // A paper halo: with the mean dragged down to the threshold, the shaded tail rises behind this label.
+            stroke="var(--paper)"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            paintOrder="stroke"
             data-label="tail"
           >
             <tspan x={thresholdX - 6}>{zoneText}</tspan>
