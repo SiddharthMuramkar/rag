@@ -1,0 +1,53 @@
+name: Live Eval (Manual DeepSeek + Pinecone)
+
+# Strictly manual-only workflow so PR CI NEVER spends live API credits.
+on:
+  workflow_dispatch:
+    inputs:
+      answer_model:
+        description: "LithosAI model ID override (default: deepseek-ai/DeepSeek-V4.1-Flash)"
+        required: false
+        default: "deepseek-ai/DeepSeek-V4.1-Flash"
+        type: string
+      run_live_pytest:
+        description: "Run pytest -m live smoke tests against real Pinecone + LithosAI"
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  live-smoke-eval:
+    name: Live DeepSeek + Pinecone Smoke & Grounding Eval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Verify live secrets are configured
+        env:
+          LITHOSAI_API_KEY: ${{ secrets.LITHOSAI_API_KEY }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+        run: |
+          if [ -z "${LITHOSAI_API_KEY:-}" ] || [ -z "${PINECONE_API_KEY:-}" ]; then
+            echo "::error::LITHOSAI_API_KEY and PINECONE_API_KEY repository secrets must be set for live-eval."
+            exit 1
+          fi
+          echo "OK: live provider secrets present"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Run live pytest smoke suite
+        if: ${{ inputs.run_live_pytest }}
+        env:
+          RAGBOT_OFFLINE: "0"
+          RAGBOT_ANSWER_MODEL: ${{ inputs.answer_model }}
+          LITHOSAI_API_KEY: ${{ secrets.LITHOSAI_API_KEY }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          LOGFIRE_TOKEN: ${{ secrets.LOGFIRE_TOKEN }}
+        run: |
+          uv run pytest -v -m live tests/test_filters_live.py tests/test_answer_live.py

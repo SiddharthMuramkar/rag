@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [oneit, main]
+    branches: [course-v2, main]
   pull_request:
-    branches: [oneit, main]
+    branches: [course-v2, main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -16,42 +16,101 @@ env:
   PINECONE_API_KEY: ""
   LOGFIRE_TOKEN: ""
   LOGFIRE_API_KEY: ""
+  WORKOS_CLIENT_ID: ""
+  WORKOS_COOKIE_PASSWORD: ""
+  WORKOS_API_KEY: ""
+  NEXT_PUBLIC_WORKOS_REDIRECT_URI: ""
+  DATABASE_URL: ""
+  RAGBOT_BFF_HMAC_SECRET: ""
   NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
   guardrails:
-    name: Guardrails (Vercel Config, Secrets, A2UI Catalog)
+    name: Guardrails (Vercel Lock, Secrets, Allowlist, Next.js 16, A2UI Catalog)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify vercel.json services config
+      - name: Verify Vercel lock, secret hygiene, dependency allowlist, Next.js 16 rules & PROGRESS.md
+        env:
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
           python3 - <<'PY'
           import json
+          import os
+          import re
+          import subprocess
+          import tomllib
           from pathlib import Path
 
+          target_branch = os.environ.get("TARGET_BRANCH", "")
+
+          # 1. vercel.json services + deploy lock on course-v2
           cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
           services = cfg.get("services")
           assert isinstance(services, dict) and "web" in services and "backend" in services, (
               "vercel.json must define web and backend services"
           )
-          print("OK: vercel.json services config valid")
-          PY
+          if target_branch == "course-v2":
+              git_cfg = cfg.get("git") or {}
+              assert git_cfg.get("deploymentEnabled") is False, (
+                  "vercel.json must keep git.deploymentEnabled=false on course-v2"
+              )
 
-      - name: Verify no .env secret files are tracked
-        run: |
-          python3 - <<'PY'
-          import subprocess
-
+          # 2. No tracked .env files
           files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
-          bad = [
+          bad_env = [
               f for f in files
               if (f == ".env" or f.endswith("/.env") or ".env." in f)
               and not f.endswith(".env.example")
           ]
-          assert not bad, f"Tracked .env files forbidden: {bad}"
-          print("OK: no tracked .env files")
+          assert not bad_env, f"Tracked .env files forbidden: {bad_env}"
+
+          # 3. Strict Python dependency allowlist & banned package check
+          py = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          py_deps = py.get("project", {}).get("dependencies", [])
+          py_names = {re.split(r"[<>=!~;\[\s]", d.strip(), maxsplit=1)[0].lower() for d in py_deps}
+          allowed_py = {
+              "pinecone", "openai", "logfire", "python-dotenv", "fastapi",
+              "uvicorn", "pydantic", "a2ui-agent-sdk", "pydantic-ai-slim", "psycopg",
+          }
+          banned_py = {
+              "langchain", "langchain-core", "langgraph", "llama-index", "crewai",
+              "autogen", "sqlalchemy", "sqlmodel", "alembic", "redis", "celery", "dramatiq", "django",
+          }
+          assert not (py_names & banned_py), f"Banned Python dependencies found: {sorted(py_names & banned_py)}"
+          extra_py = py_names - allowed_py
+          assert not extra_py, f"Unlisted Python dependencies (SPEC §1.3): {sorted(extra_py)}"
+
+          # 4. Strict Web dependency guardrails & Zod 3.x pin
+          pkg = json.loads(Path("web/package.json").read_text(encoding="utf-8"))
+          web_deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
+          banned_web = {
+              "recharts", "chart.js", "react-chartjs-2", "d3", "plotly.js", "echarts",
+              "apexcharts", "victory", "zustand", "redux", "@reduxjs/toolkit", "mobx",
+              "jotai", "recoil", "framer-motion", "prisma", "@prisma/client", "drizzle-orm",
+          }
+          bad_web = set(web_deps) & banned_web
+          assert not bad_web, f"Banned web dependencies found: {sorted(bad_web)}"
+          zod_ver = str(pkg.get("dependencies", {}).get("zod", ""))
+          assert re.match(r"^[~^]?3\.", zod_ver), f"web/package.json zod must stay on 3.x, got {zod_ver!r}"
+
+          # 5. Next.js 16 cacheComponents compliance (forbid runtime / dynamic segment exports)
+          bad_next = []
+          for p in Path("web/src/app").rglob("*.ts*"):
+              if ".test." in p.name:
+                  continue
+              text = p.read_text(encoding="utf-8")
+              if re.search(r"^\s*export\s+const\s+(runtime|dynamic)\s*=", text, re.MULTILINE):
+                  bad_next.append(str(p))
+          assert not bad_next, f"Next.js 16 cacheComponents forbids runtime/dynamic exports in: {bad_next}"
+
+          # 6. PROGRESS.md integrity
+          progress_text = Path("PROGRESS.md").read_text(encoding="utf-8")
+          for m in [f"V2-M{i}" for i in range(10)]:
+              assert f"| {m} |" in progress_text, f"PROGRESS.md missing row for {m}"
+
+          print(f"OK: guardrails passed (branch={target_branch}, py_deps={len(py_names)}, zod={zod_ver})")
           PY
 
       - name: Setup uv and validate A2UI catalog
@@ -71,11 +130,81 @@ jobs:
           raw = json.loads(Path("catalog/damodaran_catalog.json").read_text(encoding="utf-8"))
           assert isinstance(raw, dict) and raw.get("components"), "Invalid damodaran_catalog.json"
           _catalog_configs()
-          print(f"OK: loaded {len(raw['components'])} A2UI components cleanly")
+          print(f"OK: loaded {len(raw['components'])} A2UI components cleanly via a2ui-agent-sdk")
           PY
 
+  pydantic-ai-framework:
+    name: Pydantic AI 2.80 & Logfire Framework Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Verify Pydantic AI 2.80 agents, DeepSeek config & Logfire instrumentation
+        run: |
+          uv run python - <<'PY'
+          import pydantic_ai
+          from pydantic_ai.capabilities import AbstractCapability, Hooks
+          from pydantic_ai.models.function import FunctionModel
+          from pydantic_ai.models.test import TestModel
+          from pydantic_ai.models.openai import OpenAIChatModel
+          from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
+
+          from ragbot.ai.agents import (
+              a2ui_widget_composer_agent,
+              eval_grounding_judge_agent,
+              finance_tutor_agent,
+              lesson_assessment_agent,
+          )
+          from ragbot.config import LITHOSAI_MODEL, Settings
+          from ragbot.observability import CHUNK_ID_ATTRIBUTES, configure_logfire
+
+          assert Settings().answer_model == "deepseek-ai/DeepSeek-V4.1-Flash" == LITHOSAI_MODEL
+          for agent in (
+              finance_tutor_agent,
+              a2ui_widget_composer_agent,
+              lesson_assessment_agent,
+              eval_grounding_judge_agent,
+          ):
+              assert agent.model is None, f"{agent.name} must defer live model binding until runtime"
+
+          configure_logfire(Settings(offline=True))
+          assert "chunk_id" in CHUNK_ID_ATTRIBUTES and "lesson.id" in CHUNK_ID_ATTRIBUTES
+          print(f"OK: pydantic_ai={pydantic_ai.__version__} agents, DeepSeek default & Logfire verified")
+          PY
+
+      - name: Run dedicated Pydantic AI, Capabilities, Logfire, A2UI & Offline-Guard tests
+        run: |
+          FRAMEWORK_TESTS=(
+            tests/test_ai_agents.py
+            tests/test_observability.py
+            tests/test_offline_guard.py
+            tests/test_live_mode_dry.py
+            tests/test_a2ui_composer.py
+            tests/test_contract_sync.py
+          )
+          for extra in \
+            tests/test_ai_capabilities.py \
+            tests/test_slide_linker.py \
+            tests/test_progress_store.py \
+            tests/test_adaptive_course_api.py \
+            tests/test_seven_course_curriculum.py; do
+            if [ -f "$extra" ]; then
+              FRAMEWORK_TESTS+=("$extra")
+            fi
+          done
+          echo "Running framework gate tests: ${FRAMEWORK_TESTS[*]}"
+          uv run pytest -v -m "not live" "${FRAMEWORK_TESTS[@]}"
+
   python-quality:
-    name: Python (Ruff, Mypy, Pytest >=80% Coverage)
+    name: Python (Ruff, Mypy, Pytest Coverage)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,8 +226,14 @@ jobs:
       - name: Typecheck (mypy)
         run: uv run mypy ragbot
 
-      - name: Unit & integration tests (offline, >=80% coverage)
-        run: uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under=80
+      - name: Full offline unit & integration tests (dynamic coverage floor)
+        run: |
+          COV_FLOOR=80
+          if grep -Eq '^\| V2-M9 \|.*\| `done` \|' PROGRESS.md; then
+            COV_FLOOR=82
+          fi
+          echo "Enforcing Python coverage >= ${COV_FLOOR}%"
+          uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under="$COV_FLOOR"
 
   web-quality:
     name: Web (Typecheck, ESLint, Vitest, Next.js Build)
@@ -131,10 +266,10 @@ jobs:
       - name: Production build
         run: pnpm --dir web build
 
-  offline-integration:
-    name: Offline HTTP Smoke & E2E
+  offline-integration-e2e:
+    name: Offline HTTP Smoke, SQLite Persistence & Playwright E2E
     runs-on: ubuntu-latest
-    needs: [guardrails, python-quality, web-quality]
+    needs: [guardrails, pydantic-ai-framework, python-quality, web-quality]
     steps:
       - uses: actions/checkout@v4
 
@@ -146,14 +281,18 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --frozen
 
-      - name: Live offline backend HTTP smoke test
+      - name: Live offline backend HTTP smoke & SQLite progress roundtrip
         run: |
+          TMP_STATE_DB="$(mktemp /tmp/ragbot-ci-state-XXXXXX.db)"
+          export RAGBOT_STATE_DB="$TMP_STATE_DB"
           uv run ragbot serve --host 127.0.0.1 --port 18000 &
           SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          trap 'kill "$SERVER_PID" 2>/dev/null || true; rm -f "$TMP_STATE_DB"' EXIT
 
           uv run python - <<'PY'
+          import re
           import time
+          from pathlib import Path
           import httpx
 
           base = "http://127.0.0.1:18000"
@@ -177,33 +316,48 @@ jobs:
           assert len(facets["modules"]) == 13, len(facets["modules"])
           assert sum(m["total_chunks"] for m in facets["modules"]) > 0
 
-          catalog_res = httpx.get(f"{base}/api/course/catalog", timeout=5.0)
-          if catalog_res.status_code != 404:
-              assert catalog_res.status_code == 200, catalog_res.text
-              catalog = catalog_res.json()
-              assert len(catalog["courses"]) == 13, len(catalog["courses"])
-              print(f"OK: /api/course/catalog verified ({catalog.get('total_lessons')} lessons)")
+          progress_md = Path("PROGRESS.md").read_text(encoding="utf-8")
+          m5_done = bool(re.search(r"^\| V2-M5 \|.*\| `done` \|", progress_md, re.MULTILINE))
 
-          print("OK: offline backend smoke checks passed")
+          catalog_res = httpx.get(f"{base}/api/course/catalog", timeout=5.0)
+          assert catalog_res.status_code == 200, catalog_res.text
+          catalog = catalog_res.json()
+          course_count = len(catalog["courses"])
+          if m5_done:
+              assert course_count == 7, f"Post-V2-M5 must serve exactly 7 courses, got {course_count}"
+              assert catalog.get("total_lessons") == 45, catalog.get("total_lessons")
+          else:
+              assert course_count in (7, 13), f"Unexpected course count: {course_count}"
+          print(f"OK: /api/course/catalog verified ({course_count} courses, {catalog.get('total_lessons')} lessons)")
+
+          # Verify SQLite persistence roundtrip
+          get_prog = httpx.get(f"{base}/api/course/progress", params={"learner_id": "ci-smoke"}, timeout=5.0)
+          assert get_prog.status_code == 200, get_prog.text
+          prog_data = get_prog.json()
+          assert prog_data["persisted"] is True, prog_data
+          post_prog = httpx.post(
+              f"{base}/api/course/progress",
+              json={"learner_id": "ci-smoke", "state": prog_data["state"]},
+              timeout=5.0,
+          )
+          assert post_prog.status_code == 200 and post_prog.json()["persisted"] is True, post_prog.text
+
+          # Verify /api/course/journey once implemented (V2-M4+)
+          journey_res = httpx.get(f"{base}/api/course/journey", timeout=5.0)
+          if journey_res.status_code != 404:
+              assert journey_res.status_code == 200, journey_res.text
+              assert "journey" in journey_res.json(), journey_res.json()
+              print("OK: /api/course/journey verified")
+
+          print("OK: offline backend smoke & SQLite persistence checks passed")
           PY
 
-      - name: Check for Playwright E2E suite
-        id: check_e2e
-        run: |
-          if [ -f web/playwright.config.ts ]; then
-            echo "has_e2e=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_e2e=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Setup pnpm for Playwright E2E
-        if: steps.check_e2e.outputs.has_e2e == 'true'
         uses: pnpm/action-setup@v4
         with:
           version: "12.21.0"
 
       - name: Setup Node for Playwright E2E
-        if: steps.check_e2e.outputs.has_e2e == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -211,7 +365,6 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
 
       - name: Run Playwright offline E2E suite
-        if: steps.check_e2e.outputs.has_e2e == 'true'
         run: |
           pnpm --dir web install --frozen-lockfile
           pnpm --dir web exec playwright install --with-deps chromium
