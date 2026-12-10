@@ -42,6 +42,7 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 from ragbot.a2ui_composer import (
     WIDGET_RULES,
     _check_assessment_cards,
+    _check_course_widgets,
     _check_grounding,
     _check_quiz_cards,
     _check_slide_urls,
@@ -403,7 +404,7 @@ def _validate_widget_output(ctx: RunContext[WidgetDeps], output: WidgetSurfaceOu
 
 def check_widget_messages(messages: list[dict[str, Any]], excerpt_ids: frozenset[str]) -> list[dict[str, Any]]:
     """The composer's full STRICT pipeline on a copy of ``messages``: force the widgets surface, validate
-    against both catalogs, then the preset, grounding, quiz, assessment-card and slide-URL checks. Returns the
+    against both catalogs, then the preset, grounding, quiz, assessment-card, chart and slide-URL checks. Returns the
     forced copy; raises ValueError (or another error for a malformed shape) on the first failure."""
     if not messages:
         raise ValueError("messages is empty: return createSurface, then updateComponents")
@@ -413,6 +414,7 @@ def check_widget_messages(messages: list[dict[str, Any]], excerpt_ids: frozenset
     _check_grounding(forced, excerpt_ids)
     _check_quiz_cards(forced)
     _check_assessment_cards(forced)
+    _check_course_widgets(forced)
     _check_slide_urls(forced)
     return forced
 

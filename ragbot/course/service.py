@@ -43,10 +43,9 @@ Decisions (the contract the web app builds on)
   sources; a2ui sources-surface; phase composing_ui; a2ui widgets-surface (then the server's done). lesson_state
   is sent once the answer is ready, so a turn that fails (``event: error``) never moves the learner on.
 - The widgets surface shows the taught step's widget, as ``offline_models.plan_widget`` plans it from the step and
-  the excerpts: the step's target, with its preset. Two cases show a documented stand-in instead: a target the JSON
-  catalog lacks (``resolve_widget``: WIDGET_FALLBACKS, PRESET_FALLBACKS, until M5 adds it), and an evidence widget
-  none of the excerpts can feed (the excerpt panel; without any excerpt, the formula card). The only such case on
-  the committed corpus is a SlideDeckViewer: it shows a slide PNG, and the corpus holds no slide images (no image
+  the excerpts: the step's target, with its preset. One case shows a documented stand-in instead: an evidence
+  widget none of the excerpts can feed (the excerpt panel; without any excerpt, the formula card). The only such
+  case on the committed corpus is a SlideDeckViewer: it shows a slide PNG, and the corpus holds no slide images (no image
   description cache), so its slide steps show the excerpt panel with the slide's text. A quiz always has its
   evidence: when no excerpt holds a whole sentence to blank, it asks about the step's key takeaway. The surface is
   the widget agent's when it passes STRICT validation and shows the planned widget, else the deterministic
@@ -410,8 +409,8 @@ class CourseOrchestrator:
 
     def hidden_experiments(self, lesson: LessonSpec) -> frozenset[str]:
         """The concept steps whose guided experiment no turn offers, whatever it retrieves: their widget stands in for
-        a target the catalog lacks (``resolve_widget``), or is an evidence widget whose kind of evidence the course's
-        corpus does not hold (``source_kinds``: a SlideDeckViewer without slide images)."""
+        a target no widget builder makes (``resolve_widget``), or is an evidence widget whose kind of evidence the
+        course's corpus does not hold (``source_kinds``: a SlideDeckViewer without slide images)."""
         from ragbot.ai.offline_models import EVIDENCE_KINDS, resolve_widget
 
         kinds = self.source_kinds(lesson.course_slug)

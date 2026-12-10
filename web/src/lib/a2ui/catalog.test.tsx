@@ -16,7 +16,7 @@ import {
 
 const SURFACE_ID = "test-surface";
 
-/** The full 10-widget surface renders slowly under jsdom, so waits are longer than the default 1s. */
+/** The full 14-widget surface renders slowly under jsdom, so waits are longer than the default 1s. */
 const RENDER_TIMEOUT = { timeout: 5000 };
 
 type Payload = Parameters<RagProcessor["processMessages"]>[0];
@@ -181,6 +181,85 @@ const WIDGET_SAMPLES: Record<WidgetName, Record<string, unknown>> = {
     ],
     sourceChunkIds: ["slide-7"],
   },
+  CashFlowTimelineChart: {
+    title: "Discounted cash flows",
+    subtitle: "Two years, then a terminal value.",
+    unit: "$M",
+    discountRate: 8,
+    terminalGrowth: 1,
+    initialOutflow: 0,
+    periods: [
+      { year: 1, label: "Year 1", cashFlow: 100 },
+      { year: 2, label: "Year 2", cashFlow: 106 },
+      { year: 2, label: "Terminal value", cashFlow: 106, isTerminal: true },
+    ],
+    experimentPrompt: "Raise the discount rate.",
+    sourceChunkIds: ["slide-7"],
+  },
+  CapitalStructureCurveChart: {
+    title: "Optimal debt ratio",
+    subtitle: "",
+    firmName: "Illustrative firm",
+    currentDebtRatio: 10,
+    unleveredValue: 1818.2,
+    points: [
+      {
+        debtRatio: 0,
+        wacc: 8.5,
+        costOfEquity: 8.5,
+        afterTaxCostOfDebt: 3.45,
+        firmValue: 1818.2,
+        creditRating: "AAA",
+      },
+      {
+        debtRatio: 30,
+        wacc: 8.2,
+        costOfEquity: 9.95,
+        afterTaxCostOfDebt: 4.12,
+        firmValue: 1923.1,
+        creditRating: "A",
+      },
+    ],
+    experimentPrompt: "Drag the debt ratio.",
+    sourceChunkIds: ["slide-7"],
+  },
+  FinancialStatementBridge: {
+    title: "Revenue to FCFF",
+    subtitle: "",
+    unit: "$M",
+    modeLabel: "Revenue to free cash flow to the firm",
+    steps: [
+      { id: "revenue", label: "Revenue", amount: 1000, kind: "start", explanation: "Sales." },
+      { id: "costs", label: "Costs", amount: 800, kind: "subtract", explanation: "Costs." },
+      { id: "fcff", label: "FCFF", amount: 200, kind: "total", explanation: "Cash flow." },
+    ],
+    experimentPrompt: "Click each bar.",
+    sourceChunkIds: ["slide-7"],
+  },
+  LessonAssessmentCard: {
+    assessmentId: "val-online-01-dcf-wacc-0123456789ab",
+    lessonId: "val-online-01-dcf-wacc",
+    title: "DCF Mastery Test",
+    passThreshold: 0.75,
+    questions: [
+      {
+        id: "q1",
+        kind: "mcq",
+        prompt: "Which rate discounts FCFF?",
+        topicLabel: "DCF consistency",
+        difficulty: "foundational",
+        options: [
+          { id: "a", label: "A", text: "The cost of capital" },
+          { id: "b", label: "B", text: "The cost of equity" },
+        ],
+        expectedUnit: "",
+        hint: "Match the cash flow to the claimholders.",
+        remediationStepId: "val-online-01-dcf-wacc--s1",
+        sourceChunkId: "slide-7",
+      },
+    ],
+    sourceChunkIds: ["slide-7"],
+  },
 };
 
 const WIDGET_NAMES = Object.keys(WIDGET_SAMPLES) as WidgetName[];
@@ -221,7 +300,7 @@ function sampleMessages(): Payload {
 }
 
 describe("damodaranCatalog", () => {
-  it("keeps the basic components and adds all 10 custom widgets", () => {
+  it("keeps the basic components and adds all 14 custom widgets", () => {
     expect(damodaranCatalog.id).toBe(CUSTOM_CATALOG_ID);
     expect(damodaranCatalog.components.has("Text")).toBe(true);
     expect(damodaranCatalog.components.has("Button")).toBe(true);
@@ -233,7 +312,7 @@ describe("damodaranCatalog", () => {
 });
 
 describe("createRagProcessor", () => {
-  it("accepts a v1.0 message set with Card, Text and all 10 custom widgets under STRICT", () => {
+  it("accepts a v1.0 message set with Card, Text and all 14 custom widgets under STRICT", () => {
     const processor = createRagProcessor(() => undefined);
     expect(() => processor.processMessages(sampleMessages())).not.toThrow();
     expect(processor.getSurfaces().has(SURFACE_ID)).toBe(true);

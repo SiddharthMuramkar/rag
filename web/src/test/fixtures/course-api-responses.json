@@ -1,0 +1,909 @@
+{
+  "catalog": {
+    "tracks": [
+      {
+        "id": "foundations",
+        "code": "TRACK 01",
+        "label": "Foundations",
+        "description": "Financial statements, statistical tools, and time value of money that anchor every downstream model.",
+        "course_slugs": [
+          "accounting",
+          "statistics",
+          "foundations-of-finance"
+        ]
+      }
+    ],
+    "courses": [
+      {
+        "slug": "accounting",
+        "code": "ACC-101",
+        "title": "Accounting 101",
+        "short_title": "Accounting",
+        "track_id": "foundations",
+        "tagline": "Read balance sheets, income statements, and cash flows like a valuation analyst — not a bookkeeper.",
+        "outcome": "Reconcile accrual earnings with cash flows, restate R&D and leases, and measure returns on invested capital.",
+        "level": "Introductory",
+        "estimated_hours": "6 hrs",
+        "lessons": [
+          {
+            "id": "accounting-01-balance-sheet-views",
+            "order": 1,
+            "title": "Accounting vs. Financial Balance Sheet",
+            "summary": "See what an accounting balance sheet really records: assets in place at what was paid for them, an acquisition plug called goodwill, and a book equity that cannot measure intrinsic value. Then contrast it with a financial view that also counts growth and the intangibles accounting leaves out.",
+            "estimated_minutes": 25,
+            "level": "Introductory",
+            "prerequisites": [],
+            "has_postclass_tests": true,
+            "steps": [
+              {
+                "id": "accounting-01-balance-sheet-views--s1",
+                "order": 1,
+                "title": "Dueling Views: Capital Invested, Current Value or Liquidation Value",
+                "learning_objective": "Distinguish the three views of what a balance sheet should measure (the capital invested in assets in place, their current value, and their liquidation value) and who holds each one.",
+                "target_widget": "FinancialComparisonTable",
+                "calculator_preset": null
+              },
+              {
+                "id": "accounting-01-balance-sheet-views--s2",
+                "order": 2,
+                "title": "Goodwill: The Acquisition Plug",
+                "learning_objective": "Calculate goodwill as the price paid in an acquisition minus the target's asset value (a dressed-up book value), and explain why it is a plug that records a premium paid rather than an asset that earns cash flows.",
+                "target_widget": "FormulaBreakdownCard",
+                "calculator_preset": null
+              },
+              {
+                "id": "accounting-01-balance-sheet-views--s3",
+                "order": 3,
+                "title": "Why Book Equity Is Not Intrinsic Value",
+                "learning_objective": "Explain why shareholders' equity on the balance sheet, shaped by company age, capitalization rules and buybacks, cannot measure what the equity is worth and can even turn negative.",
+                "target_widget": "ConceptQuizCard",
+                "calculator_preset": null
+              },
+              {
+                "id": "accounting-01-balance-sheet-views--s4",
+                "order": 4,
+                "title": "What the Balance Sheet Leaves Out: Growth and Intangibles",
+                "learning_objective": "Identify the value a balance sheet misses, from a young company's future growth to a mature company's brand name, and explain how a financial balance sheet adds growth assets.",
+                "target_widget": "FinancialComparisonTable",
+                "calculator_preset": null
+              }
+            ],
+            "assessment": {
+              "step_id": "accounting-01-balance-sheet-views--exam",
+              "title": "Accounting vs. Financial Balance Sheet Mastery Test",
+              "question_count": 4,
+              "pass_threshold": 0.75
+            }
+          },
+          {
+            "id": "accounting-02-earnings-to-cash-flow",
+            "order": 2,
+            "title": "Accrual Earnings to Cash Flow Bridge",
+            "summary": "Walk accrual earnings down the income statement, then bridge net income to the cash a business actually generates and to the dividends it could have afforded to pay.",
+            "estimated_minutes": 30,
+            "level": "Introductory",
+            "prerequisites": [
+              "accounting-01-balance-sheet-views"
+            ],
+            "has_postclass_tests": true,
+            "steps": [
+              {
+                "id": "accounting-02-earnings-to-cash-flow--s1",
+                "order": 1,
+                "title": "Accrual Earnings: Revenues Down to Net Income",
+                "learning_objective": "Trace how an income statement moves from revenues through cost of goods sold, operating expenses, interest and taxes to net income, recording revenues when earned and expenses when incurred rather than when cash changes hands.",
+                "target_widget": "FinancialStatementBridge",
+                "calculator_preset": null
+              },
+              {
+                "id": "accounting-02-earnings-to-cash-flow--s2",
+                "order": 2,
+                "title": "From Net Income to Cash Flow from Operations",
+                "learning_objective": "Convert net income into cash flow from operations by adding back non-cash charges such as depreciation and adjusting for changes in non-cash working capital.",
+                "target_widget": "FinancialStatementBridge",
+                "calculator_preset": null
+              },
+              {
+                "id": "accounting-02-earnings-to-cash-flow--s3",
+                "order": 3,
+                "title": "Three Sections of Cash Flow Across the Life Cycle",
+                "learning_objective": "Read the operating, investing and financing sections of a statement of cash flows and predict their signs for a young growth company and for a mature company.",
+                "target_widget": "FinancialComparisonTable",
+                "calculator_preset": null
+              },
+              {
+                "id": "accounting-02-earnings-to-cash-flow--s4",
+                "order": 4,
+                "title": "Potential Dividends: Free Cash Flow to Equity",
+                "learning_objective": "Compute free cash flow to equity, the potential dividend, from cash flow from operations, capital expenditures net of divestitures, cash acquisitions, and the net cash flow from debt.",
+                "target_widget": "FormulaBreakdownCard",
+                "calculator_preset": null
+              }
+            ],
+            "assessment": {
+              "step_id": "accounting-02-earnings-to-cash-flow--exam",
+              "title": "Accrual Earnings to Cash Flow Bridge Mastery Test",
+              "question_count": 5,
+              "pass_threshold": 0.75
+            }
+          }
+        ]
+      }
+    ],
+    "total_lessons": 52,
+    "total_steps": 208,
+    "corpus_counts_by_module": {
+      "accounting": 146,
+      "statistics": 234,
+      "foundations-of-finance": 147,
+      "corporate-finance-online": 2907,
+      "valuation-online": 1409,
+      "investment-philosophies": 974,
+      "corporate-life-cycle": 392,
+      "corporate-finance-mba-2025": 1042,
+      "corporate-finance-ug-2016": 813,
+      "valuation-mba-2025": 947,
+      "valuation-ug-2025": 822,
+      "corporate-finance-exec-2016": 452,
+      "standalone-videos": 218
+    },
+    "mode": "offline"
+  },
+  "lesson_detail": {
+    "lesson": {
+      "id": "val-online-01-dcf-wacc",
+      "course_slug": "valuation-online",
+      "order": 1,
+      "title": "DCF Architecture & WACC",
+      "summary": "See how a discounted cash flow valuation is assembled, then build the discount rate that matches cash flows to the firm: a cost of capital that weights the cost of equity and the after-tax cost of debt by market values.",
+      "estimated_minutes": 35,
+      "level": "Core",
+      "prerequisites": [],
+      "steps": [
+        {
+          "id": "val-online-01-dcf-wacc--s1",
+          "order": 1,
+          "title": "The DCF Blueprint: Matching Cash Flows to Discount Rates",
+          "learning_objective": "Explain why intrinsic value is the present value of expected cash flows, and why cash flows to the firm are discounted at the cost of capital while cash flows to equity are discounted at the cost of equity.",
+          "retrieval_query": "intrinsic valuation present value expected cash flows firm equity discount rate",
+          "target_widget": "CashFlowTimelineChart",
+          "calculator_preset": null,
+          "guided_experiment": "Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.",
+          "key_takeaway": "Value is the present value of expected cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.",
+          "preferred_source_kind": "slide"
+        },
+        {
+          "id": "val-online-01-dcf-wacc--s2",
+          "order": 2,
+          "title": "Risk-Free Rate and Equity Risk Premium",
+          "learning_objective": "Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium.",
+          "retrieval_query": "riskfree rate default free currency equity risk premium implied historical",
+          "target_widget": "FormulaBreakdownCard",
+          "calculator_preset": null,
+          "guided_experiment": "Click the Risk-Free Rate, Beta and Equity Risk Premium chips in the CAPM formula, then use the worked substitution to confirm that raising the premium by 1 percentage point lifts the cost of equity by beta times 1%.",
+          "key_takeaway": "The risk-free rate must be default-free and in the same currency as the cash flows, and an implied premium backed out of today's stock prices is forward-looking, while a historical average is noisy and backward-looking.",
+          "preferred_source_kind": "slide"
+        },
+        {
+          "id": "val-online-01-dcf-wacc--s3",
+          "order": 3,
+          "title": "Bottom-Up Betas",
+          "learning_objective": "Build a bottom-up beta by value-weighting the unlevered betas of the businesses a firm operates in and relevering the result at the firm's own debt-to-equity ratio.",
+          "retrieval_query": "bottom up beta SAP software consulting unlevered beta business weights",
+          "target_widget": "FinancialComparisonTable",
+          "calculator_preset": null,
+          "guided_experiment": "In the business-mix table, multiply each business's value weight (revenues times EV/Sales) by its unlevered beta and add them up (SAP: 80% × 1.30 + 20% × 1.05 = 1.25), then relever at the 1.41% debt-to-equity ratio to reach the 1.26 levered beta.",
+          "key_takeaway": "A bottom-up beta, the value-weighted average of the unlevered betas of a firm's businesses relevered at its current debt-to-equity ratio, is more precise and more current than a single regression beta.",
+          "preferred_source_kind": "slide"
+        },
+        {
+          "id": "val-online-01-dcf-wacc--s4",
+          "order": 4,
+          "title": "Cost of Debt and WACC at Market Value Weights",
+          "learning_objective": "Combine the cost of equity with an after-tax cost of debt, built from the risk-free rate plus a default spread, using market-value weights to compute WACC.",
+          "retrieval_query": "estimating market value debt book value debt cost of capital weights Embraer",
+          "target_widget": "ValuationCalculator",
+          "calculator_preset": "wacc",
+          "guided_experiment": "Set Debt ratio, D/(D+E), to 16%, Embraer's market-value weight, then to 37%, its book-value weight, and watch WACC fall as cheaper debt is overweighted; then slide Marginal tax rate from 20% to 40% to see the after-tax cost of debt drop.",
+          "key_takeaway": "WACC weights the cost of equity and the after-tax cost of debt by market values, because book values misstate what investors' claims are worth today and so misstate the cost of capital.",
+          "preferred_source_kind": "slide"
+        }
+      ],
+      "assessment": {
+        "step_id": "val-online-01-dcf-wacc--exam",
+        "title": "DCF Architecture & WACC Mastery Test",
+        "question_count": 5,
+        "pass_threshold": 0.75,
+        "postclass_sessions": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "topics": [
+          "DCF consistency",
+          "Risk-free rate and equity risk premium",
+          "Bottom-up betas",
+          "Cost of debt",
+          "Market-value WACC"
+        ]
+      }
+    },
+    "course": {
+      "slug": "valuation-online",
+      "code": "VAL-301",
+      "title": "Valuation (Online)",
+      "short_title": "Valuation Online",
+      "track_id": "valuation-investing",
+      "tagline": "End-to-end intrinsic DCF valuation: the cost of capital, cash flows and reinvestment, terminal value mechanics, and relative pricing with multiples.",
+      "outcome": "Build and stress-test full DCF valuations and relative multiples.",
+      "level": "Core",
+      "estimated_hours": "16 hrs",
+      "lesson_ids": [
+        "val-online-01-dcf-wacc",
+        "val-online-02-cash-flows",
+        "val-online-03-terminal-value",
+        "val-online-04-multiples"
+      ]
+    },
+    "track": {
+      "id": "valuation-investing",
+      "code": "TRACK 03",
+      "label": "Valuation & Investing",
+      "description": "Intrinsic DCF valuation, relative multiples, investment philosophies, and real-world corporate valuation sessions.",
+      "course_slugs": [
+        "valuation-online",
+        "investment-philosophies",
+        "valuation-mba-2025",
+        "valuation-ug-2025",
+        "standalone-videos"
+      ]
+    },
+    "corpus_chunk_count": 1409,
+    "postclass": {
+      "available": true,
+      "item_count": 24,
+      "keyed_item_count": 21,
+      "sessions": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "previous_lesson_id": "cf-exec-04-value-levers",
+    "next_lesson_id": "val-online-02-cash-flows"
+  },
+  "lesson_state": {
+    "lesson_id": "val-online-01-dcf-wacc",
+    "active_step_id": "val-online-01-dcf-wacc--s1",
+    "lesson_status": "in_progress",
+    "step_statuses": {
+      "val-online-01-dcf-wacc--s1": "active",
+      "val-online-01-dcf-wacc--s2": "locked",
+      "val-online-01-dcf-wacc--s3": "locked",
+      "val-online-01-dcf-wacc--s4": "locked",
+      "val-online-01-dcf-wacc--exam": "locked"
+    },
+    "can_advance": false,
+    "exam_unlocked": false,
+    "next_step_id": "val-online-01-dcf-wacc--s2",
+    "guided_experiment": "Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.",
+    "key_takeaway": "Value is the present value of expected cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.",
+    "state": {
+      "schema_version": 1,
+      "learner_id": "default",
+      "lessons": {
+        "val-online-01-dcf-wacc": {
+          "lesson_id": "val-online-01-dcf-wacc",
+          "status": "in_progress",
+          "active_step_id": "val-online-01-dcf-wacc--s1",
+          "steps": {
+            "val-online-01-dcf-wacc--s1": {
+              "status": "active",
+              "interaction_count": 0,
+              "visited": true
+            },
+            "val-online-01-dcf-wacc--s2": {
+              "status": "locked",
+              "interaction_count": 0,
+              "visited": false
+            },
+            "val-online-01-dcf-wacc--s3": {
+              "status": "locked",
+              "interaction_count": 0,
+              "visited": false
+            },
+            "val-online-01-dcf-wacc--s4": {
+              "status": "locked",
+              "interaction_count": 0,
+              "visited": false
+            }
+          },
+          "exam_unlocked": false,
+          "attempts": 0,
+          "best_score": 0.0,
+          "last_score": null,
+          "mastered": false,
+          "remediation_step_ids": [],
+          "remediation_summary": ""
+        }
+      },
+      "last_lesson_id": "val-online-01-dcf-wacc"
+    }
+  },
+  "answer": {
+    "text": "### Step 1 of 4 · The DCF Blueprint: Matching Cash Flows to Discount Rates\n\n**Goal:** Explain why intrinsic value is the present value of expected cash flows, and why cash flows to the firm are discounted at the cost of capital while cash flows to equity are discounted at the cost of equity.\n\n**The idea, step by step**\n1. Discounted cash flow valuaFon is a tool for esFmaFng intrinsic value, where the expected value of an asset is wriOen as the present value of the expected cash flows on the asset, with either the cash flows or the discount rate adjusted to reflect the risk.\n2. You will discount these cash flows at a risk-adjusted discount rate (cost of equity or cost of capital).\n3. If the cash flows are cash flows to the firm, the appropriate discount rate is the cost of capital.\n\n**Try this experiment:** Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.\n\n**Key takeaway:** Value is the present value of expected cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.",
+    "refusal": false,
+    "model": "ragbot-offline-tutor",
+    "prompt_version": "v2",
+    "used_indices": [
+      1,
+      6,
+      7
+    ],
+    "usage": {
+      "input_tokens": 57,
+      "cached_input_tokens": 0,
+      "output_tokens": 314,
+      "reasoning_tokens": 0,
+      "cost_usd": null
+    },
+    "key_takeaway": "Value is the present value of expected cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.",
+    "next_action_hint": "Try the experiment: Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.",
+    "ready_to_advance": false
+  },
+  "assessment_generate": {
+    "assessment": {
+      "lesson_id": "val-online-01-dcf-wacc",
+      "title": "DCF Architecture & WACC Mastery Test",
+      "pass_threshold": 0.75,
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "mcq",
+          "prompt": "Complete the key idea of “The DCF Blueprint: Matching Cash Flows to Discount Rates”: “Value is the present value of _____ cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.”",
+          "topic_label": "The DCF Blueprint: Matching Cash Flows to Discount Rates",
+          "difficulty": "foundational",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "historical"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "businesses"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "after-tax"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "expected"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Revisit step 1, “The DCF Blueprint: Matching Cash Flows to Discount Rates”.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s1",
+          "source_chunk_id": "05-Valuation-Online/slides/session9.md#0000"
+        },
+        {
+          "id": "q2",
+          "kind": "mcq",
+          "prompt": "Complete the key idea of “Risk-Free Rate and Equity Risk Premium”: “The risk-free rate must be default-free and in the same currency as the cash flows, and an implied premium backed out of today's stock prices is forward-looking, while a _____ average is noisy and backward-looking.”",
+          "topic_label": "Risk-Free Rate and Equity Risk Premium",
+          "difficulty": "foundational",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "historical"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "expected"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "businesses"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "after-tax"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Revisit step 2, “Risk-Free Rate and Equity Risk Premium”: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s2",
+          "source_chunk_id": "05-Valuation-Online/slides/session3.md#0001"
+        },
+        {
+          "id": "q3",
+          "kind": "mcq",
+          "prompt": "Complete the key idea of “Bottom-Up Betas”: “A bottom-up beta, the value-weighted average of the unlevered betas of a firm's _____ relevered at its current debt-to-equity ratio, is more precise and more current than a single regression beta.”",
+          "topic_label": "Bottom-Up Betas",
+          "difficulty": "foundational",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "expected"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "businesses"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "default-free"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "after-tax"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Revisit step 3, “Bottom-Up Betas”.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s3",
+          "source_chunk_id": "05-Valuation-Online/slides/session5.md#0002"
+        },
+        {
+          "id": "q4",
+          "kind": "numeric",
+          "prompt": "A firm has a risk-free rate of 4%, an equity beta of 1, an equity risk premium of 5%, a pre-tax cost of debt of 6%, a marginal tax rate of 25% and a debt ratio, D/(D+E), of 40%. What is its weighted average cost of capital (WACC), in percent?",
+          "topic_label": "Cost of Debt and WACC at Market Value Weights",
+          "difficulty": "applied",
+          "options": [],
+          "tolerance_pct": 1.0,
+          "expected_unit": "%",
+          "hint": "Find the cost of equity with the CAPM and the after-tax cost of debt first, then weight them.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s4",
+          "source_chunk_id": "05-Valuation-Online/slides/session6.md#0003"
+        },
+        {
+          "id": "q5",
+          "kind": "mcq",
+          "prompt": "The implied equity risk premium is a forward-looking premium, estimated from the level of stock prices (the index) today and expected earnings/cash flows in the future. Assume that you compute the implied ERP at the start of a year and the market goes up 20% during the course of the year and that you compute the implied ERP again at the end of the year. Assuming that the risk free rate and growth rate do not change over the course of the year, which of the following would you expect to happen to the implied ERP?",
+          "topic_label": "Risk-Free Rate and Equity Risk Premium",
+          "difficulty": "exam",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "The ERP will go down"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "The ERP will go down, if the earnings/ cash flows went up by less than 20% during the year"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "The ERP will go down, if the earnings/ cash flows went up by more than 20% during the year"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "The ERP will not change"
+            },
+            {
+              "id": "e",
+              "label": "E",
+              "text": "The ERP will go up"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Think back to step 2, “Risk-Free Rate and Equity Risk Premium”: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s2",
+          "source_chunk_id": "05-Valuation-Online/postclass/session4.md#0000"
+        }
+      ],
+      "assessment_id": "val-online-01-dcf-wacc-062264a83df546b098d9ef5ab989ac5a"
+    },
+    "surface_messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "widgets-surface",
+          "catalogId": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json"
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "widgets-surface",
+          "components": [
+            {
+              "id": "root",
+              "component": "LessonAssessmentCard",
+              "assessmentId": "val-online-01-dcf-wacc-062264a83df546b098d9ef5ab989ac5a",
+              "lessonId": "val-online-01-dcf-wacc",
+              "title": "DCF Architecture & WACC Mastery Test",
+              "passThreshold": 0.75,
+              "questions": [
+                {
+                  "id": "q1",
+                  "kind": "mcq",
+                  "prompt": "Complete the key idea of “The DCF Blueprint: Matching Cash Flows to Discount Rates”: “Value is the present value of _____ cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.”",
+                  "topicLabel": "The DCF Blueprint: Matching Cash Flows to Discount Rates",
+                  "difficulty": "foundational",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "historical"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "businesses"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "after-tax"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "expected"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Revisit step 1, “The DCF Blueprint: Matching Cash Flows to Discount Rates”.",
+                  "remediationStepId": "val-online-01-dcf-wacc--s1",
+                  "sourceChunkId": "05-Valuation-Online/slides/session9.md#0000"
+                },
+                {
+                  "id": "q2",
+                  "kind": "mcq",
+                  "prompt": "Complete the key idea of “Risk-Free Rate and Equity Risk Premium”: “The risk-free rate must be default-free and in the same currency as the cash flows, and an implied premium backed out of today's stock prices is forward-looking, while a _____ average is noisy and backward-looking.”",
+                  "topicLabel": "Risk-Free Rate and Equity Risk Premium",
+                  "difficulty": "foundational",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "historical"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "expected"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "businesses"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "after-tax"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Revisit step 2, “Risk-Free Rate and Equity Risk Premium”: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium.",
+                  "remediationStepId": "val-online-01-dcf-wacc--s2",
+                  "sourceChunkId": "05-Valuation-Online/slides/session3.md#0001"
+                },
+                {
+                  "id": "q3",
+                  "kind": "mcq",
+                  "prompt": "Complete the key idea of “Bottom-Up Betas”: “A bottom-up beta, the value-weighted average of the unlevered betas of a firm's _____ relevered at its current debt-to-equity ratio, is more precise and more current than a single regression beta.”",
+                  "topicLabel": "Bottom-Up Betas",
+                  "difficulty": "foundational",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "expected"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "businesses"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "default-free"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "after-tax"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Revisit step 3, “Bottom-Up Betas”.",
+                  "remediationStepId": "val-online-01-dcf-wacc--s3",
+                  "sourceChunkId": "05-Valuation-Online/slides/session5.md#0002"
+                },
+                {
+                  "id": "q4",
+                  "kind": "numeric",
+                  "prompt": "A firm has a risk-free rate of 4%, an equity beta of 1, an equity risk premium of 5%, a pre-tax cost of debt of 6%, a marginal tax rate of 25% and a debt ratio, D/(D+E), of 40%. What is its weighted average cost of capital (WACC), in percent?",
+                  "topicLabel": "Cost of Debt and WACC at Market Value Weights",
+                  "difficulty": "applied",
+                  "options": [],
+                  "expectedUnit": "%",
+                  "hint": "Find the cost of equity with the CAPM and the after-tax cost of debt first, then weight them.",
+                  "remediationStepId": "val-online-01-dcf-wacc--s4",
+                  "sourceChunkId": "05-Valuation-Online/slides/session6.md#0003"
+                },
+                {
+                  "id": "q5",
+                  "kind": "mcq",
+                  "prompt": "The implied equity risk premium is a forward-looking premium, estimated from the level of stock prices (the index) today and expected earnings/cash flows in the future. Assume that you compute the implied ERP at the start of a year and the market goes up 20% during the course of the year and that you compute the implied ERP again at the end of the year. Assuming that the risk free rate and growth rate do not change over the course of the year, which of the following would you expect to happen to the implied ERP?",
+                  "topicLabel": "Risk-Free Rate and Equity Risk Premium",
+                  "difficulty": "exam",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "The ERP will go down"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "The ERP will go down, if the earnings/ cash flows went up by less than 20% during the year"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "The ERP will go down, if the earnings/ cash flows went up by more than 20% during the year"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "The ERP will not change"
+                    },
+                    {
+                      "id": "e",
+                      "label": "E",
+                      "text": "The ERP will go up"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Think back to step 2, “Risk-Free Rate and Equity Risk Premium”: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium.",
+                  "remediationStepId": "val-online-01-dcf-wacc--s2",
+                  "sourceChunkId": "05-Valuation-Online/postclass/session4.md#0000"
+                }
+              ],
+              "sourceChunkIds": [
+                "05-Valuation-Online/slides/session9.md#0000",
+                "05-Valuation-Online/slides/session3.md#0001",
+                "05-Valuation-Online/slides/session5.md#0002",
+                "05-Valuation-Online/slides/session6.md#0003",
+                "05-Valuation-Online/postclass/session4.md#0000"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "source_chunks": [
+      {
+        "id": "05-Valuation-Online/slides/session9.md#0000",
+        "source": "05-Valuation-Online/slides/session9.md",
+        "source_kind": "slide",
+        "module": "valuation-online",
+        "module_label": "Valuation (Online)",
+        "doc_type": "slides",
+        "title": "",
+        "heading": "",
+        "session": "9",
+        "file": "session9.md",
+        "source_url": "https://www.stern.nyu.edu/~adamodar/pdfiles/valonlineslides/session9.pdf",
+        "page_start": 1,
+        "page_end": 5,
+        "page": null,
+        "video_id": "",
+        "channel": "",
+        "duration": "",
+        "chunk_no": null,
+        "chunk_count": null,
+        "courses": [],
+        "image_path": "",
+        "asset_url": null,
+        "text": "_Aswath Damodaran�_ **_1�_**\n\nSESSION\n  9:\n  TERMINAL\n  VALUE\n\n# Getting Closure in Valuation�\n\n**_<mark>2�</mark>_**\n\n¨",
+        "used_by_answer": true,
+        "rank": 1
+      }
+    ]
+  },
+  "assessment_grade": {
+    "result": {
+      "assessment_id": "val-online-01-dcf-wacc-062264a83df546b098d9ef5ab989ac5a",
+      "lesson_id": "val-online-01-dcf-wacc",
+      "score": 0.2,
+      "passed": false,
+      "correct_count": 1,
+      "total_count": 5,
+      "pass_threshold": 0.75,
+      "question_results": [
+        {
+          "question_id": "q1",
+          "correct": false,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "d",
+          "expected_numeric": null,
+          "explanation": "The key takeaway of step 1, “The DCF Blueprint: Matching Cash Flows to Discount Rates”: Value is the present value of expected cash flows, and the discount rate must match the cash flow: free cash flow to the firm at the cost of capital, cash flow to equity at the cost of equity.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s1"
+        },
+        {
+          "question_id": "q2",
+          "correct": true,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "a",
+          "expected_numeric": null,
+          "explanation": "The key takeaway of step 2, “Risk-Free Rate and Equity Risk Premium”: The risk-free rate must be default-free and in the same currency as the cash flows, and an implied premium backed out of today's stock prices is forward-looking, while a historical average is noisy and backward-looking.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s2"
+        },
+        {
+          "question_id": "q3",
+          "correct": false,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "b",
+          "expected_numeric": null,
+          "explanation": "The key takeaway of step 3, “Bottom-Up Betas”: A bottom-up beta, the value-weighted average of the unlevered betas of a firm's businesses relevered at its current debt-to-equity ratio, is more precise and more current than a single regression beta.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s3"
+        },
+        {
+          "question_id": "q4",
+          "correct": false,
+          "selected_option_id": null,
+          "numeric_value": 1.0,
+          "correct_option_id": null,
+          "expected_numeric": 7.2,
+          "explanation": "Cost of equity = 4% + 1 × 5% = 9%. After-tax cost of debt = 6% × (1 - 25%) = 4.5%. WACC = 60% × 9% + 40% × 4.5% = 7.2%.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s4"
+        },
+        {
+          "question_id": "q5",
+          "correct": false,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "b",
+          "expected_numeric": null,
+          "explanation": "b. The ERP will go down, if the earnings/ cash flows went up by less than 20% during the year. If the growth rate and risk free rate don’t change, the effect will depend upon how much stocks go up, relative to earnings/cashflows. If the stock market goes up by more than earnings go up, the ERP will go down.",
+          "remediation_step_id": "val-online-01-dcf-wacc--s2"
+        }
+      ],
+      "remediation_step_ids": [
+        "val-online-01-dcf-wacc--s1",
+        "val-online-01-dcf-wacc--s2",
+        "val-online-01-dcf-wacc--s3",
+        "val-online-01-dcf-wacc--s4"
+      ],
+      "remediation_summary": "You answered 1 of 5 questions correctly (20%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 1: The DCF Blueprint: Matching Cash Flows to Discount Rates (missed: The DCF Blueprint: Matching Cash Flows to Discount Rates). Goal: Explain why intrinsic value is the present value of expected cash flows, and why cash flows to the firm are discounted at the cost of capital while cash flows to equity are discounted at the cost of equity. Try it again: Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.\nStep 2: Risk-Free Rate and Equity Risk Premium (missed: Risk-Free Rate and Equity Risk Premium). Goal: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium. Try it again: Click the Risk-Free Rate, Beta and Equity Risk Premium chips in the CAPM formula, then use the worked substitution to confirm that raising the premium by 1 percentage point lifts the cost of equity by beta times 1%.\nStep 3: Bottom-Up Betas (missed: Bottom-Up Betas). Goal: Build a bottom-up beta by value-weighting the unlevered betas of the businesses a firm operates in and relevering the result at the firm's own debt-to-equity ratio. Try it again: In the business-mix table, multiply each business's value weight (revenues times EV/Sales) by its unlevered beta and add them up (SAP: 80% × 1.30 + 20% × 1.05 = 1.25), then relever at the 1.41% debt-to-equity ratio to reach the 1.26 levered beta.\nStep 4: Cost of Debt and WACC at Market Value Weights (missed: Cost of Debt and WACC at Market Value Weights). Goal: Combine the cost of equity with an after-tax cost of debt, built from the risk-free rate plus a default spread, using market-value weights to compute WACC. Try it again: Set Debt ratio, D/(D+E), to 16%, Embraer's market-value weight, then to 37%, its book-value weight, and watch WACC fall as cheaper debt is overweighted; then slide Marginal tax rate from 20% to 40% to see the after-tax cost of debt drop."
+    },
+    "updated_state": {
+      "schema_version": 1,
+      "learner_id": "default",
+      "lessons": {
+        "val-online-01-dcf-wacc": {
+          "lesson_id": "val-online-01-dcf-wacc",
+          "status": "needs_remediation",
+          "active_step_id": "val-online-01-dcf-wacc--exam",
+          "steps": {
+            "val-online-01-dcf-wacc--s1": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            },
+            "val-online-01-dcf-wacc--s2": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            },
+            "val-online-01-dcf-wacc--s3": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            },
+            "val-online-01-dcf-wacc--s4": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            }
+          },
+          "exam_unlocked": true,
+          "attempts": 1,
+          "best_score": 0.2,
+          "last_score": 0.2,
+          "mastered": false,
+          "remediation_step_ids": [
+            "val-online-01-dcf-wacc--s1",
+            "val-online-01-dcf-wacc--s2",
+            "val-online-01-dcf-wacc--s3",
+            "val-online-01-dcf-wacc--s4"
+          ],
+          "remediation_summary": "You answered 1 of 5 questions correctly (20%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 1: The DCF Blueprint: Matching Cash Flows to Discount Rates (missed: The DCF Blueprint: Matching Cash Flows to Discount Rates). Goal: Explain why intrinsic value is the present value of expected cash flows, and why cash flows to the firm are discounted at the cost of capital while cash flows to equity are discounted at the cost of equity. Try it again: Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.\nStep 2: Risk-Free Rate and Equity Risk Premium (missed: Risk-Free Rate and Equity Risk Premium). Goal: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium. Try it again: Click the Risk-Free Rate, Beta and Equity Risk Premium chips in the CAPM formula, then use the worked substitution to confirm that raising the premium by 1 percentage point lifts the cost of equity by beta times 1%.\nStep 3: Bottom-Up Betas (missed: Bottom-Up Betas). Goal: Build a bottom-up beta by value-weighting the unlevered betas of the businesses a firm operates in and relevering the result at the firm's own debt-to-equity ratio. Try it again: In the business-mix table, multiply each business's value weight (revenues times EV/Sales) by its unlevered beta and add them up (SAP: 80% × 1.30 + 20% × 1.05 = 1.25), then relever at the 1.41% debt-to-equity ratio to reach the 1.26 levered beta.\nStep 4: Cost of Debt and WACC at Market Value Weights (missed: Cost of Debt and WACC at Market Value Weights). Goal: Combine the cost of equity with an after-tax cost of debt, built from the risk-free rate plus a default spread, using market-value weights to compute WACC. Try it again: Set Debt ratio, D/(D+E), to 16%, Embraer's market-value weight, then to 37%, its book-value weight, and watch WACC fall as cheaper debt is overweighted; then slide Marginal tax rate from 20% to 40% to see the after-tax cost of debt drop."
+        }
+      },
+      "last_lesson_id": "val-online-01-dcf-wacc"
+    },
+    "next_lesson_id": null
+  },
+  "progress_get": {
+    "persisted": false,
+    "state": {
+      "schema_version": 1,
+      "learner_id": "fixture",
+      "lessons": {},
+      "last_lesson_id": null
+    }
+  },
+  "progress_post": {
+    "persisted": false,
+    "state": {
+      "schema_version": 1,
+      "learner_id": "fixture",
+      "lessons": {
+        "val-online-01-dcf-wacc": {
+          "lesson_id": "val-online-01-dcf-wacc",
+          "status": "needs_remediation",
+          "active_step_id": "val-online-01-dcf-wacc--exam",
+          "steps": {
+            "val-online-01-dcf-wacc--s1": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            },
+            "val-online-01-dcf-wacc--s2": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            },
+            "val-online-01-dcf-wacc--s3": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            },
+            "val-online-01-dcf-wacc--s4": {
+              "status": "needs_review",
+              "interaction_count": 0,
+              "visited": true
+            }
+          },
+          "exam_unlocked": true,
+          "attempts": 1,
+          "best_score": 0.2,
+          "last_score": 0.2,
+          "mastered": false,
+          "remediation_step_ids": [
+            "val-online-01-dcf-wacc--s1",
+            "val-online-01-dcf-wacc--s2",
+            "val-online-01-dcf-wacc--s3",
+            "val-online-01-dcf-wacc--s4"
+          ],
+          "remediation_summary": "You answered 1 of 5 questions correctly (20%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 1: The DCF Blueprint: Matching Cash Flows to Discount Rates (missed: The DCF Blueprint: Matching Cash Flows to Discount Rates). Goal: Explain why intrinsic value is the present value of expected cash flows, and why cash flows to the firm are discounted at the cost of capital while cash flows to equity are discounted at the cost of equity. Try it again: Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.\nStep 2: Risk-Free Rate and Equity Risk Premium (missed: Risk-Free Rate and Equity Risk Premium). Goal: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium. Try it again: Click the Risk-Free Rate, Beta and Equity Risk Premium chips in the CAPM formula, then use the worked substitution to confirm that raising the premium by 1 percentage point lifts the cost of equity by beta times 1%.\nStep 3: Bottom-Up Betas (missed: Bottom-Up Betas). Goal: Build a bottom-up beta by value-weighting the unlevered betas of the businesses a firm operates in and relevering the result at the firm's own debt-to-equity ratio. Try it again: In the business-mix table, multiply each business's value weight (revenues times EV/Sales) by its unlevered beta and add them up (SAP: 80% × 1.30 + 20% × 1.05 = 1.25), then relever at the 1.41% debt-to-equity ratio to reach the 1.26 levered beta.\nStep 4: Cost of Debt and WACC at Market Value Weights (missed: Cost of Debt and WACC at Market Value Weights). Goal: Combine the cost of equity with an after-tax cost of debt, built from the risk-free rate plus a default spread, using market-value weights to compute WACC. Try it again: Set Debt ratio, D/(D+E), to 16%, Embraer's market-value weight, then to 37%, its book-value weight, and watch WACC fall as cheaper debt is overweighted; then slide Marginal tax rate from 20% to 40% to see the after-tax cost of debt drop."
+        }
+      },
+      "last_lesson_id": "val-online-01-dcf-wacc"
+    }
+  }
+}

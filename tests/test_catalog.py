@@ -1,5 +1,5 @@
 """The shared A2UI catalog (catalog/damodaran_catalog.json): it loads, and v1.0 messages built from its
-ten Damodaran components pass STRICT validation. Offline: the SDK validates in-process, no API is called.
+fourteen Damodaran components pass STRICT validation. Offline: the SDK validates in-process, no API is called.
 """
 
 import json
@@ -25,6 +25,9 @@ CUSTOM_NAMES = (
     "ConceptQuizCard",
     "FormulaBreakdownCard",
     "CorporateLifeCycleMap",
+    "CashFlowTimelineChart",
+    "CapitalStructureCurveChart",
+    "FinancialStatementBridge",
     "LessonAssessmentCard",
 )
 
@@ -216,6 +219,68 @@ def _custom_components() -> list[dict]:
                     "keyMetric": "Reinvestment rate",
                 }
             ],
+            "sourceChunkIds": ["slide-1"],
+        },
+        {
+            "id": "timeline",
+            "component": "CashFlowTimelineChart",
+            "title": "Discounted cash flows of a firm",
+            "subtitle": "Five years of free cash flow, then a terminal value.",
+            "unit": "$M",
+            "discountRate": 8,
+            "terminalGrowth": 1,
+            "initialOutflow": 0,
+            "periods": [
+                {"year": 1, "label": "Year 1", "cashFlow": 100},
+                {"year": 2, "label": "Year 2", "cashFlow": 106},
+                {"year": 2, "label": "Terminal value", "cashFlow": 106, "isTerminal": True},
+            ],
+            "experimentPrompt": "Slide the discount rate from 8% to 12%.",
+            "sourceChunkIds": ["slide-1"],
+        },
+        {
+            "id": "curve",
+            "component": "CapitalStructureCurveChart",
+            "title": "The optimal debt ratio",
+            "subtitle": "The WACC bottoms out where firm value peaks.",
+            "firmName": "Illustrative firm",
+            "currentDebtRatio": 10,
+            "unleveredValue": 1818.2,
+            "points": [
+                {
+                    "debtRatio": 0,
+                    "wacc": 8.5,
+                    "costOfEquity": 8.5,
+                    "afterTaxCostOfDebt": 3.45,
+                    "firmValue": 1818.2,
+                    "creditRating": "AAA",
+                },
+                {
+                    "debtRatio": 30,
+                    "wacc": 8.2,
+                    "costOfEquity": 9.95,
+                    "afterTaxCostOfDebt": 4.12,
+                    "firmValue": 1923.1,
+                    "creditRating": "A",
+                },
+            ],
+            "experimentPrompt": "Drag the debt ratio to where the WACC bottoms out.",
+            "sourceChunkIds": ["slide-1"],
+        },
+        {
+            "id": "bridge",
+            "component": "FinancialStatementBridge",
+            "title": "Revenue to FCFF",
+            "subtitle": "Illustrative figures.",
+            "unit": "$M",
+            "modeLabel": "Revenue to free cash flow to the firm",
+            "steps": [
+                {"id": "revenue", "label": "Revenue", "amount": 1000, "kind": "start", "explanation": "Sales."},
+                {"id": "costs", "label": "Operating costs", "amount": 800, "kind": "subtract", "explanation": "Costs."},
+                {"id": "ebit", "label": "EBIT", "amount": 200, "kind": "subtotal", "explanation": "Operating income."},
+                {"id": "fcff", "label": "FCFF", "amount": 200, "kind": "total", "explanation": "Free cash flow."},
+            ],
+            "experimentPrompt": "Click each bar.",
             "sourceChunkIds": ["slide-1"],
         },
         {

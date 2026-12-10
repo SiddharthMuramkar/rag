@@ -9,8 +9,8 @@ Source of truth: [SPEC.md](./SPEC.md) §8.
 | M1 | Pydantic AI Core, Provider Factory & Logfire Instrumentation | `m1-pydantic-ai-core` | `done` | — (pushed to `oneit` directly) | `18a42e2` | yes |
 | M2 | Retriever Protocol & Zero-Key `LocalCorpusRetriever` | `m2-local-retriever` | `done` | — (pushed to `oneit` directly) | `9d0db59` | yes |
 | M3 | Canonical 13-Course Curriculum Graph, Post-Class Bank & Lesson FSM | `m3-course-curriculum-fsm` | `done` | — (pushed to `oneit` directly) | `9c7eed6` | yes |
-| M4 | Flow-State Course HTTP/SSE API, Assessment Engine & Action Bridge | `m4-course-api-sse` | `done` | #21 | — (filled in by the M5 PR) | yes |
-| M5 | A2UI v1.0 Catalog Expansion (14 Widgets, 8 Presets) & Contract Sync Gates | `m5-a2ui-catalog-sync` | `pending` | — | — | — |
+| M4 | Flow-State Course HTTP/SSE API, Assessment Engine & Action Bridge | `m4-course-api-sse` | `done` | #21 | `2f0c23b` | yes |
+| M5 | A2UI v1.0 Catalog Expansion (14 Widgets, 8 Presets) & Contract Sync Gates | `m5-a2ui-catalog-sync` | `done` | #23 | — (filled in by the M6 PR) | yes |
 | M6 | Colorful Design System, Upgraded 10 Widgets & 4 New Pure-SVG Widgets | `m6-colorful-widgets` | `pending` | — | — | — |
 | M7 | Flow-State Lesson Studio Frontend, Progress Persistence & Exam UX | `m7-flow-studio-ui` | `pending` | — | — | — |
 | M8 | Playwright Offline E2E Suite, Hardening & Production Readiness Audit | `m8-e2e-audit` | `pending` | — | — | — |
