@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OPEN_QA_HREF } from "@/app/learn/LearnStudioClient";
+import { OPEN_QA_HREF } from "@/lib/course/routes";
 import { DiversifiedAuthContext } from "@/components/auth/authContext";
 import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 import { resetProgressMemoryCache } from "@/lib/curriculum/useCourseProgress";
 import { CourseJourneyView, journeyCta } from "./CourseJourneyView";
-import { installCourseBackend as installBackend, journeyOf } from "./journeyFixture";
+import { installCourseBackend as installBackend, journeyOf } from "@/test/journeyFixture";
 
 const ALL_LESSON_IDS = COURSE_MODULES.flatMap((item) => item.units.map((unit) => unit.id));
 const ACC = COURSE_MODULES[0];

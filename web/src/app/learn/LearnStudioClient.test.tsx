@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LearnStudioClient, OPEN_QA_HREF, showsJourney, studioModeParam } from "./LearnStudioClient";
+import { OPEN_QA_HREF } from "@/lib/course/routes";
+import { LearnStudioClient, showsJourney, studioModeParam } from "./LearnStudioClient";
 
 const push = vi.fn();
 let query = "";

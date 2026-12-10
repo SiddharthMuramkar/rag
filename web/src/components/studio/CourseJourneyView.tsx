@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useId } from "react";
 import { ArrowRight, GraduationCap, MessagesSquare, RotateCw, TriangleAlert } from "lucide-react";
-import { OPEN_QA_HREF } from "@/app/learn/LearnStudioClient";
+import { OPEN_QA_HREF } from "@/lib/course/routes";
 import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { DiversifiedLogo, swissButtonClass } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";

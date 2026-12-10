@@ -3,10 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { CourseJourneyView } from "@/components/studio/CourseJourneyView";
 import { RagWorkspace } from "@/components/workspace/RagWorkspace";
+import { OPEN_QA_HREF } from "@/lib/course/routes";
 import type { StudioMode } from "@/lib/course/types";
-
-/** Open Q&A over every course: the studio without a course or a lesson. */
-export const OPEN_QA_HREF = "/learn?mode=qa";
 
 /** The `?mode=` query value, when it names a studio mode. */
 export function studioModeParam(value: string | null): StudioMode | null {

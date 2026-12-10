@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { installCourseBackend, journeyOf } from "@/components/studio/journeyFixture";
+import { installCourseBackend, journeyOf } from "@/test/journeyFixture";
 import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 import { resetProgressMemoryCache } from "@/lib/curriculum/useCourseProgress";
 import { courseEntryHref, lessonHref } from "./CurriculumBoard";
