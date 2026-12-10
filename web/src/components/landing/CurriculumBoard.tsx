@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Award, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/components/workspace/cn";
 import { RAG_API_BASE } from "@/lib/a2ui/actions";
@@ -11,9 +11,21 @@ import {
   COURSE_TRACKS,
   getCoursesByTrack,
   getTotalUnitCount,
+  type CourseModule,
   type TrackId,
 } from "@/lib/curriculum/curriculum";
 import { useCourseProgress } from "@/lib/curriculum/useCourseProgress";
+
+/** The Lesson Flow link of a lesson: its course's studio page, opened on the lesson. */
+export function lessonHref(courseSlug: string, lessonId: string): string {
+  return `/learn/${courseSlug}?lesson=${encodeURIComponent(lessonId)}`;
+}
+
+/** Where "Start course" / "Continue course" leads: the first lesson not yet mastered, else the first. */
+export function courseEntryHref(course: CourseModule, isMastered: (lessonId: string) => boolean): string {
+  const lesson = course.units.find((unit) => !isMastered(unit.id)) ?? course.units[0];
+  return lesson ? lessonHref(course.slug, lesson.id) : `/learn/${course.slug}`;
+}
 
 /**
  * Swiss Work-Order Board adaptation for Diversified's 3-track, 13-course curriculum.
@@ -24,7 +36,8 @@ export function CurriculumBoard() {
   const [activeTrack, setActiveTrack] = useState<TrackId>("foundations");
   const [chunkCounts, setChunkCounts] = useState<Record<string, number>>({});
   const [totalLiveChunks, setTotalLiveChunks] = useState<number | null>(null);
-  const { courseProgress } = useCourseProgress();
+  const { courseProgress, lessonState } = useCourseProgress();
+  const isMastered = (lessonId: string) => lessonState(lessonId)?.mastered ?? false;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,7 +88,8 @@ export function CurriculumBoard() {
           </h2>
           <p className="max-w-[560px] text-[18px] leading-[1.5] text-[var(--muted)] min-[1101px]:col-span-4 min-[1101px]:pt-2">
             Start from accounting and time value of money, or jump directly into MBA valuation.
-            Every course tracks your unit progress and scopes the RAG tutor to its exact syllabus.
+            Every lesson flows concept by concept into a graded mastery test, and the tutor stays scoped
+            to its exact syllabus.
           </p>
         </div>
 
@@ -118,7 +132,7 @@ export function CurriculumBoard() {
           </div>
 
           <p className="hidden font-mono text-[12.5px] text-[var(--muted)] min-[641px]:block">
-            {COURSE_MODULES.length} courses · {totalUnits} units
+            {COURSE_MODULES.length} courses · {totalUnits} lessons
             {totalLiveChunks !== null
               ? ` · ${totalLiveChunks.toLocaleString()} indexed chunks`
               : " · Grounded Damodaran corpus"}
@@ -167,7 +181,7 @@ export function CurriculumBoard() {
                     <div className="flex items-center justify-between gap-2">
                       <dt className="text-[var(--muted)]">Syllabus</dt>
                       <dd className="tabular-nums text-[var(--ink)]">
-                        {course.units.length} units · {course.estimatedHours}
+                        {course.units.length} lessons · {course.estimatedHours}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -208,12 +222,37 @@ export function CurriculumBoard() {
                     <span>{course.outcome}</span>
                   </p>
 
+                  <ol aria-label={`${course.title} lessons`} className="mt-4 flex flex-col gap-1">
+                    {course.units.map((unit) => {
+                      const mastered = isMastered(unit.id);
+                      return (
+                        <li key={unit.id}>
+                          <Link
+                            href={lessonHref(course.slug, unit.id)}
+                            className="flex items-start gap-2 rounded-[6px] px-1.5 py-1 text-[13px] leading-snug text-[var(--ink-2)] transition-colors duration-[140ms] hover:bg-[var(--wash)] hover:text-[var(--ink)]"
+                          >
+                            <span className="mt-px w-4 shrink-0 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
+                              {unit.order}
+                            </span>
+                            <span className="min-w-0 flex-1">{unit.title}</span>
+                            {mastered ? (
+                              <Award
+                                className="mt-px h-3.5 w-3.5 shrink-0 text-fin-cash-ink"
+                                aria-label="Mastered"
+                              />
+                            ) : null}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+
                   <Link
-                    href={`/learn/${course.slug}`}
+                    href={courseEntryHref(course, isMastered)}
                     className="mt-4 inline-flex w-full items-center justify-between rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-[13.5px] font-semibold text-[var(--ink)] transition-colors duration-[140ms] hover:border-[var(--ink)] hover:bg-[var(--wash)]"
                   >
                     <span>
-                      {progress.completed > 0 ? "Continue course" : "Launch lesson"}
+                      {progress.completed > 0 ? "Continue course" : "Start course"}
                     </span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>

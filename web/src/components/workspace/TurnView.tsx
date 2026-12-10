@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BookOpen, Sparkles } from "lucide-react";
 import { MarkdownAnswer } from "@/components/widgets";
 import { RagSurface } from "@/lib/a2ui/catalog";
@@ -16,6 +17,12 @@ type Props = {
   onFocusSources?: (turnId: string) => void;
   /** When false (default in 2-pane studio), widgets render exclusively in the right pane. */
   renderWidgetsInline?: boolean;
+  /** The label above the heading: "Question", a lesson step marker, or a widget experiment. */
+  eyebrow?: string;
+  /** The heading's look: a learner question, a lesson step marker, or a widget interaction chip. */
+  tone?: "question" | "step" | "interaction";
+  /** Shown under the answer, e.g. the lesson's key takeaway and follow-up chips. */
+  footer?: ReactNode;
 };
 
 /** One question and its streamed tutor answer in the Left Pane. */
@@ -26,6 +33,9 @@ export function TurnView({
   onFocusWidgets,
   onFocusSources,
   renderWidgetsInline = false,
+  eyebrow = "Question",
+  tone = "question",
+  footer,
 }: Props) {
   const headingId = `turn-${turn.id}-question`;
   const answer = turn.answer;
@@ -35,6 +45,7 @@ export function TurnView({
     <article
       aria-labelledby={headingId}
       data-turn-status={turn.status}
+      data-turn-tone={tone}
       className={cn(
         "flex min-w-0 flex-col gap-4 border-b border-[var(--rule)] pb-7 last:border-b-0",
       )}
@@ -43,17 +54,33 @@ export function TurnView({
       <div
         className={cn(
           "flex min-w-0 flex-col gap-1 rounded-[8px] border px-3.5 py-3 transition-colors",
-          selected
-            ? "border-[var(--line)] bg-[var(--wash)]"
-            : "border-[var(--rule)] bg-[var(--wash)]/60",
+          tone === "step"
+            ? "border-fin-equity-border border-l-[3px] border-l-fin-equity bg-fin-equity-bg"
+            : tone === "interaction"
+              ? "border-fin-structure-border border-l-[3px] border-l-fin-structure bg-fin-structure-bg"
+              : selected
+                ? "border-[var(--line)] bg-[var(--wash)]"
+                : "border-[var(--rule)] bg-[var(--wash)]/60",
         )}
       >
-        <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
-          Question
+        <p
+          className={cn(
+            "font-mono text-[10.5px] font-medium uppercase tracking-[0.08em]",
+            tone === "step"
+              ? "text-fin-equity-ink"
+              : tone === "interaction"
+                ? "text-fin-structure-ink"
+                : "text-[var(--muted)]",
+          )}
+        >
+          {eyebrow}
         </p>
         <h2
           id={headingId}
-          className="break-words font-display text-[20px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]"
+          className={cn(
+            "break-words font-display font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]",
+            tone === "interaction" ? "text-[15.5px]" : "text-[20px]",
+          )}
         >
           {turn.question}
         </h2>
@@ -120,6 +147,8 @@ export function TurnView({
           ) : null}
         </div>
       ) : null}
+
+      {footer}
 
       {hasWidgets && renderWidgetsInline ? (
         <section aria-label="Interactive widgets" className="flex min-w-0 flex-col gap-4">

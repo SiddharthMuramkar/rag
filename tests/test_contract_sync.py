@@ -4,6 +4,8 @@ exactly, so none of them can drift from the others.
 
 schemas.ts is read as text, without node: the tests parse its ``as const`` lists, its number and string
 constants, its zod ``z.object({...})`` literals and its CALCULATOR_PRESETS table.
+web/src/lib/curriculum/curriculum.ts (the studio's static syllabus) is read the same way, and must list the
+tracks, courses, lessons and concept steps of ragbot/course/catalog.py 1:1, in order (SPEC M7).
 
 Two fixtures carry Python's own output to the web tests, and tests here keep them current:
 - web/src/test/fixtures/preset-results.json: every named preset's formulas, as offline_models.PRESETS computes
@@ -18,6 +20,7 @@ import copy
 import functools
 import json
 import re
+import sys
 import threading
 from typing import Any, get_args
 
@@ -33,6 +36,7 @@ from ragbot.ai.offline_models import PRESETS, WidgetRequest, build_widget_surfac
 from ragbot.ai.schemas import Difficulty, QuestionKind
 from ragbot.answer import RetrievedChunk
 from ragbot.config import REPO_ROOT, Settings
+from ragbot.course import catalog as course_catalog
 from ragbot.course import models as course_models
 from ragbot.course.service import INTERACTION_SUMMARY_MAX_CHARS
 from ragbot.filters import SourceKind
@@ -41,6 +45,7 @@ from ragbot.server import QUESTION_MAX_CHARS, create_app
 
 SCHEMAS_TS = REPO_ROOT / "web" / "src" / "lib" / "a2ui" / "schemas.ts"
 CALCULATORS_TS = REPO_ROOT / "web" / "src" / "lib" / "finance" / "calculators.ts"
+CURRICULUM_TS = REPO_ROOT / "web" / "src" / "lib" / "curriculum" / "curriculum.ts"
 FIXTURES = REPO_ROOT / "web" / "src" / "test" / "fixtures"
 PRESET_FIXTURE = FIXTURES / "preset-results.json"
 COURSE_FIXTURE = FIXTURES / "course-api-responses.json"
@@ -743,3 +748,130 @@ def test_the_fixture_files_exist_where_the_web_tests_read_them():
     for path in (PRESET_FIXTURE, COURSE_FIXTURE):
         assert path.is_file(), f"{path.relative_to(REPO_ROOT)} is missing: run write_web_fixtures()"
         assert path.read_text(encoding="utf-8").endswith("\n")
+
+
+# ---------------------------------------------------------------------------
+# The studio's syllabus (curriculum.ts) against the course catalog (SPEC M7)
+# ---------------------------------------------------------------------------
+
+_TS_STRING = r'"((?:[^"\\]|\\.)*)"'
+
+
+def _ts_text(literal: str) -> str:
+    return str(json.loads(f'"{literal}"'))
+
+
+def ts_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
+    """COURSE_TRACKS ids and COURSE_MODULES of curriculum.ts: every course with its lessons and steps, in order.
+
+    The file is generated with one field per line (a long string may wrap onto the next line) and one step per
+    line, so a line scan reads it; a field it cannot place fails the parse rather than being skipped.
+    """
+    source = _strip_comments(CURRICULUM_TS.read_text(encoding="utf-8"))
+    source = re.sub(r":\n\s+\"", ': "', source)  # unwrap `key:\n    "long value"`
+    tracks_body = source[source.index("export const COURSE_TRACKS") : source.index("export const COURSE_MODULES")]
+    track_ids = re.findall(rf"^ {{4}}id: {_TS_STRING},$", tracks_body, flags=re.M)
+    body = source[source.index("export const COURSE_MODULES") : source.index("export const LEGACY_UNIT_IDS")]
+    courses: list[dict[str, Any]] = []
+    for line in body.splitlines():
+        if match := re.fullmatch(rf" {{4}}(slug|code|title|trackId|level|estimatedHours): {_TS_STRING},", line):
+            key, value = match.group(1), _ts_text(match.group(2))
+            if key == "slug":
+                courses.append({"slug": value, "lessons": []})
+            else:
+                courses[-1][key] = value
+        elif match := re.fullmatch(rf" {{8}}(id|title|level|duration|examStepId): {_TS_STRING},", line):
+            key, value = match.group(1), _ts_text(match.group(2))
+            if key == "id":
+                courses[-1]["lessons"].append({"id": value, "steps": []})
+            else:
+                courses[-1]["lessons"][-1][key] = value
+        elif match := re.fullmatch(r" {8}order: (\d+),", line):
+            courses[-1]["lessons"][-1]["order"] = int(match.group(1))
+        elif match := re.fullmatch(
+            rf" {{10}}\{{ id: {_TS_STRING}, order: (\d+), title: {_TS_STRING}, widget: {_TS_STRING} \}},", line
+        ):
+            courses[-1]["lessons"][-1]["steps"].append(
+                {
+                    "id": _ts_text(match.group(1)),
+                    "order": int(match.group(2)),
+                    "title": _ts_text(match.group(3)),
+                    "widget": _ts_text(match.group(4)),
+                }
+            )
+        elif re.fullmatch(r" {10}\{.*", line):
+            raise AssertionError(f"curriculum.ts: unreadable step line {line.strip()!r}")
+    return [_ts_text(track_id) for track_id in track_ids], courses
+
+
+def python_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
+    """The same view of ragbot/course/catalog.py."""
+    courses = [
+        {
+            "slug": course.slug,
+            "code": course.code,
+            "title": course.title,
+            "trackId": course.track_id,
+            "level": course.level,
+            "estimatedHours": course.estimated_hours,
+            "lessons": [
+                {
+                    "id": lesson.id,
+                    "order": lesson.order,
+                    "title": lesson.title,
+                    "level": lesson.level,
+                    "duration": f"{lesson.estimated_minutes} min",
+                    "examStepId": course_models.exam_step_id_for(lesson.id),
+                    "steps": [
+                        {"id": step.id, "order": step.order, "title": step.title, "widget": step.target_widget}
+                        for step in lesson.steps
+                    ],
+                }
+                for lesson in course.lessons
+            ],
+        }
+        for course in course_catalog.COURSES
+    ]
+    return [track.id for track in course_catalog.TRACKS], courses
+
+
+def test_the_web_syllabus_lists_the_catalog_tracks_courses_lessons_and_steps_1_to_1():
+    ts_tracks, ts_courses = ts_curriculum()
+    py_tracks, py_courses = python_curriculum()
+
+    assert ts_tracks == py_tracks
+    assert [course["slug"] for course in ts_courses] == [course["slug"] for course in py_courses]
+    assert [lesson["id"] for course in ts_courses for lesson in course["lessons"]] == list(
+        course_catalog.ordered_lesson_ids()
+    )
+    for ts_course, py_course in zip(ts_courses, py_courses, strict=True):
+        assert ts_course == py_course, f"curriculum.ts course {ts_course['slug']} differs from catalog.py"
+
+
+def test_the_web_syllabus_covers_13_courses_52_lessons_and_every_step():
+    _, courses = ts_curriculum()
+    lessons = [lesson for course in courses for lesson in course["lessons"]]
+    steps = [step for lesson in lessons for step in lesson["steps"]]
+    assert (len(courses), len(lessons), len(steps)) == (
+        13,
+        course_catalog.total_lessons(),
+        course_catalog.total_steps(),
+    )
+    assert len({step["id"] for step in steps}) == len(steps)
+    for lesson in lessons:
+        assert [step["id"] for step in lesson["steps"]] == [
+            f"{lesson['id']}--s{n}" for n in range(1, len(lesson["steps"]) + 1)
+        ]
+
+
+def test_the_syllabus_parse_notices_a_drifted_step(tmp_path, monkeypatch):
+    original = CURRICULUM_TS.read_text(encoding="utf-8")
+    drifted = tmp_path / "curriculum.ts"
+    drifted.write_text(
+        original.replace('"val-online-01-dcf-wacc--s2"', '"val-online-01-dcf-wacc--s9"', 1), encoding="utf-8"
+    )
+    monkeypatch.setattr(sys.modules[__name__], "CURRICULUM_TS", drifted)
+    _, courses = ts_curriculum()
+    valuation = next(course for course in courses if course["slug"] == "valuation-online")
+    assert valuation["lessons"][0]["steps"][1]["id"] == "val-online-01-dcf-wacc--s9"
+    assert courses != python_curriculum()[1]
