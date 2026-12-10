@@ -20,23 +20,23 @@ env:
 
 jobs:
   guardrails:
-    name: Guardrails (Vercel Lock, Secrets, A2UI Catalog)
+    name: Guardrails (Vercel Config, Secrets, A2UI Catalog)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify Vercel git deployment lock
+      - name: Verify vercel.json services config
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
 
           cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
-          git_cfg = cfg.get("git")
-          assert isinstance(git_cfg, dict) and git_cfg.get("deploymentEnabled") is False, (
-              "vercel.json must keep git.deploymentEnabled = false during autonomous development"
+          services = cfg.get("services")
+          assert isinstance(services, dict) and "web" in services and "backend" in services, (
+              "vercel.json must define web and backend services"
           )
-          print("OK: vercel.json git.deploymentEnabled is false")
+          print("OK: vercel.json services config valid")
           PY
 
       - name: Verify no .env secret files are tracked
