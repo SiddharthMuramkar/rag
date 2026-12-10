@@ -5,6 +5,10 @@ cannot drift:
   1. ``answer.hybrid_search``: dense and sparse searches of the namespace with one metadata filter
      (``answer.metadata_filter``), fused by Reciprocal Rank Fusion (k=60) to the best ``candidates``.
   2. ``answer.select_for_generation``: the hosted bge-reranker-v2-m3 orders those and keeps the best ``top_n``.
+  3. ``slide_linker.attach_slide_images`` (v2 SPEC 4.2): each slide chunk without an ``image_path`` gets the served
+     path of its first slide PNG on disk under ``corpus_root``. ``assets/`` is an optional mount: without it the
+     chunks are returned as Pinecone stored them. Ids, text and order never change, so this cannot drift from ``ask``
+     either.
 Errors map exactly as in ``ask`` (``answer._pinecone_errors`` and ``answer._rerank_errors``): IndexNotReadyError
 for a missing index or an empty namespace, RerankError for the reranker, ProviderUnavailableError when Pinecone
 is unreachable, AskError for the rest. A filter that matches nothing in a non-empty namespace is an empty result
@@ -28,13 +32,23 @@ Result: ``dense_ids`` and ``sparse_ids`` as Pinecone ranked them, ``fused_ids`` 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from os import PathLike
 from typing import Any
 
 import logfire
 
 from ragbot import answer
-from ragbot.config import DEFAULT_CANDIDATES, DEFAULT_TOP_N, ENV_FILE, PINECONE_KEY, MissingKeyError, Settings
+from ragbot.config import (
+    DEFAULT_CANDIDATES,
+    DEFAULT_TOP_N,
+    ENV_FILE,
+    PINECONE_KEY,
+    REPO_ROOT,
+    MissingKeyError,
+    Settings,
+)
 from ragbot.retrieval.base import RetrievalResult, check_depth, module_names
+from ragbot.retrieval.slide_linker import attach_slide_images, slide_image_index
 
 BACKEND = "pinecone"
 
@@ -43,8 +57,10 @@ class PineconeRetriever:
     """Hybrid search and reranking in the Pinecone index of ``settings`` (module docstring). Building one makes
     no network call; each search needs PINECONE_API_KEY."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, *, corpus_root: str | PathLike[str] = REPO_ROOT) -> None:
+        """``corpus_root``: where the returned slide chunks' PNGs are looked up (``assets/`` under it)."""
         self.settings = settings
+        self.corpus_root = corpus_root
 
     def search(
         self,
@@ -86,6 +102,9 @@ class PineconeRetriever:
         with logfire.span("rerank", input_ids=list(found.fused_ids), top_n=top_n) as span:
             chunks = answer.select_for_generation(client, query, found.chunks, top_n)
             span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
+        chunks = list(
+            attach_slide_images(chunks, slide_image_index(self.corpus_root, description_model=settings.answer_model))
+        )
         return RetrievalResult(
             chunks=chunks,
             dense_ids=found.dense_ids,

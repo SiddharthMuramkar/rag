@@ -8,8 +8,8 @@ Source of truth: [SPEC.md](./SPEC.md) §10.
 | Milestone | Title | Branch | Agent Budget | Status | PR | Merge SHA | Verified (`./scripts/verify.sh`) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | V2-M0 | Launchpad: `course-v2` + WorkOS baseline, v2 `SPEC.md`, `CLAUDE.md`, 5-job CI, Vercel lock | `course-v2` | — | `done` | — | `abea723` | yes |
-| V2-M1 | Pydantic AI 2.80 Capabilities, Adaptive Confusion Engine & Token Streaming | `v2-m1-pydantic-ai-capabilities` | 1 agent, 0 worktrees | `done` | — | — | yes |
-| V2-M2 | Unified Multi-Modal RAG (7 Course Scopes + 2,772 Slide PNG Linker + Vision Cache) | `v2-m2-multimodal-unified-rag` | 1 agent, 0 worktrees | `pending` | — | — | no |
+| V2-M1 | Pydantic AI 2.80 Capabilities, Adaptive Confusion Engine & Token Streaming | `v2-m1-pydantic-ai-capabilities` | 1 agent, 0 worktrees | `done` | #31 | `973b861` | yes |
+| V2-M2 | Unified Multi-Modal RAG (7 Course Scopes + 2,772 Slide PNG Linker + Vision Cache) | `v2-m2-multimodal-unified-rag` | 1 agent, 0 worktrees | `done` | — | — | yes |
 | V2-M3 | WorkOS HMAC Identity Bridge, Dual `ProgressStore` (SQLite/Postgres) & 1→7 Unlock FSM | `v2-m3-user-progress-store` | 1 agent, 0 worktrees | `pending` | — | — | no |
 | V2-M4 | Adaptive Course API, Auto-Welcome (`welcome_lesson`), Confusion Widget Swap & `answer_delta` SSE | `v2-m4-adaptive-course-api` | 1 agent, 0 worktrees | `pending` | — | — | no |
 | V2-M5 | Canonical 7-Course, 45-Lesson Beginner Curriculum (Backend + Web Sync + Retrieval Proof) | `v2-m5-seven-course-curriculum` | Lead + 2 worktrees | `pending` | — | — | no |
