@@ -1,7 +1,9 @@
 """The four Pydantic AI agents of SPEC 3.3, and typed runners for them.
 
 - ``finance_tutor_agent``: grounded answers to free-form questions, and patient lesson-step teaching
-  that reacts to the learner's widget experiments. Its one tool fetches up to four extra excerpts a turn.
+  that reacts to the learner's widget experiments. Its one tool fetches up to four extra excerpts a turn. Three
+  capabilities (``ragbot.ai.capabilities``) keep it grounded, tailor its pedagogy to the lesson action, and swap in
+  a simpler widget when the learner is confused. ``stream_tutor_turn`` streams its reply as it is written.
 - ``a2ui_widget_composer_agent``: the widgets surface (A2UI v1.0 messages), checked by the composer's
   full STRICT pipeline before it is accepted.
 - ``lesson_assessment_agent``: a 4-5 question mastery test mixing real post-class items with grounded
@@ -28,12 +30,21 @@ import html
 import json
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
 import pydantic_ai
-from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai import (
+    Agent,
+    AgentRunResultEvent,
+    ModelRetry,
+    PartDeltaEvent,
+    PartStartEvent,
+    RunContext,
+    TextPart,
+    TextPartDelta,
+)
 from pydantic_ai.agent import AgentRunResult
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models import Model
@@ -53,6 +64,7 @@ from ragbot.a2ui_composer import (
     validate_messages,
 )
 from ragbot.a2ui_contract import CUSTOM_CATALOG_ID, PROTOCOL_VERSION, WIDGET_NAMES, WIDGETS_SURFACE_ID
+from ragbot.ai.capabilities import adaptive_context, grounding_problem, turn_message, tutor_capabilities
 from ragbot.ai.deps import (
     DEFAULT_LESSON_PROMPT,
     SUPPLEMENTARY_TAG,
@@ -92,6 +104,7 @@ FETCH_TOOL_NAME = "fetch_additional_excerpts"
 # A tutor turn makes at most this many model requests: the answer, a lookup or two, and the validator's
 # retries. A model that keeps calling the tool past its budget ends the run instead of looping.
 TUTOR_REQUEST_LIMIT = 8
+STREAM_CHUNK_CHARS = 24  # the size of the word-boundary chunks a reply is streamed in when the model streamed no text
 RETRY_REASON_CHARS = 600
 MAX_LISTED_PROBLEMS = 8
 
@@ -133,7 +146,8 @@ Output fields:
 - key_takeaway: one plain sentence to remember. In a lesson, the step's key takeaway, in your words if you like. Empty for a refusal.
 - next_action_hint: one short suggestion: try the experiment, continue to the next step, or, after the last step, take the Mastery Test.
 - ready_to_advance: true only in a lesson, when the learner has engaged with the step: a widget interaction was reported (including experiment_complete), or the action is advance_step. Otherwise false.
-- recommended_widget: in a lesson, the step's target widget; for a free-form question, the widget that would best illustrate the answer, or null."""
+- recommended_widget: in a lesson, the step's target widget; for a free-form question, the widget that would best illustrate the answer, or null.
+- confusion_detected and adaptive_widget: false and null, unless this turn's instructions say the learner needs a simpler visual explanation."""
 
 WIDGET_INSTRUCTIONS = f"""You design the widgets surface for one answer from a finance course, as A2UI v1.0 messages.
 
@@ -186,6 +200,7 @@ finance_tutor_agent: Agent[TutorDeps, TutorTurnOutput] = Agent(
     name="finance_tutor_agent",
     retries=AGENT_RETRIES,
     defer_model_check=True,
+    capabilities=tutor_capabilities(),
 )
 
 a2ui_widget_composer_agent: Agent[WidgetDeps, WidgetSurfaceOutput] = Agent(
@@ -226,7 +241,8 @@ eval_grounding_judge_agent: Agent[JudgeDeps, GroundingVerdict] = Agent(
 
 @finance_tutor_agent.instructions
 def _tutor_context(ctx: RunContext[TutorDeps]) -> str:
-    return _context(render_tutor_context(ctx.deps))
+    adaptive = adaptive_context(ctx.deps, turn_message(ctx.prompt))
+    return _context(render_tutor_context(ctx.deps, adaptive=adaptive))
 
 
 @finance_tutor_agent.tool
@@ -334,28 +350,13 @@ def _validate_tutor_output(ctx: RunContext[TutorDeps], output: TutorTurnOutput) 
 
 def check_tutor_output(output: TutorTurnOutput, deps: TutorDeps) -> TutorTurnOutput:
     """The tutor output, normalized, or ModelRetry naming what to fix: a blank answer, an excerpt number
-    out of range, or a refusal flag that does not match the refusal sentence."""
-    text = output.answer_markdown.strip()
-    if not text:
-        raise ModelRetry("answer_markdown is empty. Write the reply to the learner, or the exact refusal sentence.")
-    count = len(deps.chunks)
-    wrong = [number for number in output.used_excerpt_numbers if not 1 <= number <= count]
-    if wrong:
-        allowed = f"numbers from 1 to {count}" if count else "[] (there are no numbered excerpts)"
-        raise ModelRetry(
-            f"used_excerpt_numbers {wrong} are not excerpt numbers. Use only {allowed}; supplementary excerpts "
-            "have no number."
-        )
-    refusal = text == REFUSAL
-    if output.is_refusal and not refusal:
-        raise ModelRetry(f'is_refusal is true, so answer_markdown must be exactly "{REFUSAL}" and nothing else.')
-    if refusal and not output.is_refusal:
-        raise ModelRetry("answer_markdown is the refusal sentence, so is_refusal must be true.")
-    if refusal and output.used_excerpt_numbers:
-        raise ModelRetry("A refusal relies on no excerpts: set used_excerpt_numbers to [].")
+    out of range, or a refusal flag that does not match the refusal sentence (``grounding_problem``)."""
+    problem = grounding_problem(output, len(deps.chunks))
+    if problem is not None:
+        raise ModelRetry(problem)
     return output.model_copy(
         update={
-            "answer_markdown": text,
+            "answer_markdown": output.answer_markdown.strip(),
             "used_excerpt_numbers": sorted(set(output.used_excerpt_numbers)),
             "ready_to_advance": output.ready_to_advance and deps.lesson_context is not None,
         }
@@ -378,6 +379,75 @@ def run_tutor_turn(deps: TutorDeps, message: str, *, model: Model | None = None)
     limits = UsageLimits(request_limit=TUTOR_REQUEST_LIMIT)
     result = _run(finance_tutor_agent, prompt, deps=deps, model=chosen, usage_limits=limits)
     return TutorTurn(output=result.output, usage=result.usage, model_name=chosen.model_name)
+
+
+@dataclass(frozen=True)
+class TutorStreamEvent:
+    """One event of a streamed tutor turn: a piece of the reply as it is written (``delta``), or, last, the whole
+    validated turn (``turn``)."""
+
+    delta: str | None = None
+    turn: TutorTurn | None = None
+
+
+def word_chunks(text: str, size: int = STREAM_CHUNK_CHARS) -> list[str]:
+    """``text`` in pieces of about ``size`` characters that end at a word boundary, which join back to ``text``
+    exactly. A word longer than ``size`` is one piece of its own."""
+    pieces: list[str] = []
+    start = 0
+    while start < len(text):
+        end = start + size
+        if end >= len(text):
+            pieces.append(text[start:])
+            break
+        cut = max(text.rfind(" ", start, end + 1), text.rfind("\n", start, end + 1))
+        if cut <= start:  # one long word: cut after it
+            spaces = [found for found in (text.find(" ", end), text.find("\n", end)) if found != -1]
+            cut = min(spaces) if spaces else len(text)
+        pieces.append(text[start : cut + 1])
+        start = cut + 1
+    return [piece for piece in pieces if piece]
+
+
+async def stream_tutor_turn(
+    deps: TutorDeps,
+    message: str,
+    *,
+    model: Model | None = None,
+) -> AsyncIterator[TutorStreamEvent]:
+    """Run the tutor on ``message`` and stream its reply: a ``delta`` event for each piece of text the model writes,
+    then one last event carrying the validated ``TutorTurn``. A structured reply streams no text (the model calls the
+    output tool), so its answer is streamed in word-boundary pieces once it is validated. ``model`` overrides
+    build_model; the run's limits, capabilities and validator are those of ``run_tutor_turn``."""
+    chosen = _model_for(deps.settings, "tutor", model)
+    prompt = message.strip() or DEFAULT_LESSON_PROMPT
+    limits = UsageLimits(request_limit=TUTOR_REQUEST_LIMIT)
+    streamed = False
+    async with chosen:
+        async with finance_tutor_agent.run_stream_events(
+            prompt, deps=deps, model=chosen, usage_limits=limits
+        ) as events:
+            async for event in events:
+                text = _text_delta(event)
+                if text:
+                    streamed = True
+                    yield TutorStreamEvent(delta=text)
+                elif isinstance(event, AgentRunResultEvent):
+                    result = event.result
+                    if not streamed:
+                        for piece in word_chunks(result.output.answer_markdown):
+                            yield TutorStreamEvent(delta=piece)
+                    turn = TutorTurn(output=result.output, usage=result.usage, model_name=chosen.model_name)
+                    yield TutorStreamEvent(turn=turn)
+
+
+def _text_delta(event: object) -> str:
+    """The text a stream event adds to the model's reply: a text part's first piece, or a later piece of it."""
+    if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
+        return event.part.content
+    if isinstance(event, PartDeltaEvent) and isinstance(event.delta, TextPartDelta):
+        return event.delta.content_delta
+    return ""
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -591,7 +661,9 @@ __all__ = [
     "AGENT_RETRIES",
     "FETCH_TOOL_NAME",
     "MAX_EXTRA_EXCERPTS",
+    "STREAM_CHUNK_CHARS",
     "TUTOR_REQUEST_LIMIT",
+    "TutorStreamEvent",
     "TutorTurn",
     "a2ui_widget_composer_agent",
     "additional_excerpts",
@@ -609,5 +681,7 @@ __all__ = [
     "run_grounding_judge",
     "run_tutor_turn",
     "run_widget_composition",
+    "stream_tutor_turn",
     "widget_names",
+    "word_chunks",
 ]

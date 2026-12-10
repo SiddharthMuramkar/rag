@@ -9,7 +9,9 @@ prompt, same output: no randomness, no clock.
 - tutor: a patient explanation quoting real sentences of the most relevant excerpts (term-overlap
   ranking); a free-form answer adds no claim the excerpts do not make, and gets the exact refusal sentence
   when they do not cover the question; in a lesson, the step's goal, intuition, guided experiment and key
-  takeaway, and every changed widget input and output with baseline -> new and the signed delta.
+  takeaway, and every changed widget input and output with baseline -> new and the signed delta. A lesson's
+  welcome opens with the course, the lesson and a two-point roadmap; a confused learner (the adaptive context
+  block) gets reassurance, an everyday analogy and the simpler widget chosen for them.
 - widget: a STRICT-valid widgets surface for each catalog widget and calculator preset, chosen from the
   prompt's target or inferred from the question. ``WIDGET_BUILDERS`` is keyed by widget name; a target no builder
   makes (the LessonAssessmentCard, issued only by the course's test endpoint) gets the closest widget
@@ -18,6 +20,9 @@ prompt, same output: no randomness, no clock.
   exactly from the calculator preset formulas (``PRESETS``, which mirror web/src/lib/finance/calculators.ts).
 - judge: grounded when the answer is the refusal sentence, or when at least ``JUDGE_MIN_TERM_OVERLAP`` of
   its content terms appear in the excerpts.
+
+Every model also streams (``streamed``): its stream function sends the same response, the output tool call's
+arguments in one piece, so ``Agent.run_stream_events`` works offline.
 
 The finance inputs are illustrative teaching values; every widget built on them says so.
 """
@@ -30,12 +35,12 @@ import json
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, ToolCallPart, UserPromptPart
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from ragbot.a2ui_composer import (
     PRESET_INPUTS,
@@ -54,6 +59,7 @@ from ragbot.a2ui_contract import (
     WidgetName,
 )
 from ragbot.ai.deps import (
+    ADAPTIVE_TAG,
     ANSWER_TAG,
     CALCULATOR_PRESET_TAG,
     DEFAULT_LESSON_PROMPT,
@@ -75,6 +81,7 @@ from ragbot.ai.deps import (
 from ragbot.ai.schemas import (
     MAX_ASSESSMENT_QUESTIONS,
     MIN_ASSESSMENT_QUESTIONS,
+    AdaptiveWidgetDirective,
     AssessmentOption,
     AssessmentQuestion,
     Difficulty,
@@ -82,6 +89,7 @@ from ragbot.ai.schemas import (
     GroundingVerdict,
     ModelRole,
     QuestionKind,
+    SimplificationAngle,
     TutorTurnOutput,
 )
 from ragbot.answer import REFUSAL, RetrievedChunk
@@ -1472,12 +1480,14 @@ class TutorPrompt:
     interaction: Mapping[str, Any] | None
     history: tuple[Mapping[str, Any], ...]
     excerpts: tuple[RetrievedChunk, ...]
+    adaptive: Mapping[str, Any] | None = None  # the adaptive context block: a confused learner's simpler widget
 
 
 def parse_tutor_prompt(instructions: str, message: str) -> TutorPrompt:
     lesson = json_block(instructions, LESSON_CONTEXT_TAG) if block(instructions, MODE_TAG) == LESSON_MODE else None
     interaction = json_block(instructions, WIDGET_INTERACTION_TAG)
     history = json_block(instructions, HISTORY_TAG)
+    adaptive = json_block(instructions, ADAPTIVE_TAG)
     message = message.strip()
     return TutorPrompt(
         message="" if message == DEFAULT_LESSON_PROMPT else message,
@@ -1485,6 +1495,7 @@ def parse_tutor_prompt(instructions: str, message: str) -> TutorPrompt:
         interaction=interaction if isinstance(interaction, dict) else None,
         history=tuple(turn for turn in history if isinstance(turn, dict)) if isinstance(history, list) else (),
         excerpts=tuple(parse_excerpts(instructions)),
+        adaptive=adaptive if isinstance(adaptive, dict) else None,
     )
 
 
@@ -1602,9 +1613,14 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
     query = terms(" ".join([title, objective, takeaway])) | (content_terms(asked) if asked and not off_topic else set())
     quoted = _distinct_quotes(rank_excerpts(prompt.excerpts, query), MAX_QUOTED_EXCERPTS)
 
-    lines = [f"### Step {order} of {count} · {title}", ""]
+    directive = adaptive_directive(prompt.adaptive)
+
+    lines = welcome_lines(lesson) if action == "welcome_lesson" else []
+    lines += [f"### Step {order} of {count} · {title}", ""]
     if action == "remediate":
         lines += ["Let's revisit this concept slowly: the Mastery Test showed it needs another look.", ""]
+    if directive is not None:
+        lines += confusion_lines(directive)
     if off_topic:
         lines += [f"That question is outside what this course covers, so let's stay with step {order}, {title}.", ""]
     elif asked:
@@ -1640,7 +1656,66 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
         next_action_hint=hint,
         ready_to_advance=ready,
         recommended_widget=cast(WidgetName, target) if target in WIDGET_NAMES else None,
+        confusion_detected=directive is not None,
+        adaptive_widget=directive,
     )
+
+
+def welcome_lines(lesson: Mapping[str, Any]) -> list[str]:
+    """A lesson's warm opening: the course and lesson, and a two-point roadmap of what the learner will master."""
+    course = str(lesson.get("course_title") or lesson.get("course_slug") or "the course")
+    number = _int_or_none(str(lesson.get("lesson_order"))) or 1
+    lesson_title = str(lesson.get("lesson_title", "this lesson"))
+    titles = [str(title) for title in lesson.get("step_titles") or () if str(title).strip()]
+    concepts = _join(titles) if titles else str(lesson.get("step_title", "the key ideas"))
+    count = len(titles) or _int_or_none(str(lesson.get("step_count"))) or 1
+    return [
+        f"## Welcome to {course} — Lesson {number}: {lesson_title}",
+        "",
+        "Here is your roadmap. No finance background needed: we start from scratch.",
+        "",
+        f"- **{count} short concept step{'s' if count != 1 else ''}:** {concepts}.",
+        "- **Learn by doing:** try each interactive widget, then pass the short Mastery Test to unlock the next lesson.",
+        "",
+    ]
+
+
+# An everyday picture for each way a simpler widget makes a concept clearer.
+_ANALOGIES: dict[SimplificationAngle, str] = {
+    "analogy_map": "Think of “{focus}” like running a small coffee shop: each piece of the idea is one part of the "
+    "business (what you put in, what it costs, and what comes back), and we will connect the pieces one at a time.",
+    "formula_parts": "Think of the formula behind “{focus}” as a lemonade-stand recipe: each input is one ingredient, "
+    "and we will name every ingredient in plain words before we mix them.",
+    "visual_distribution": "Picture a lemonade stand's daily sales: most days land near the middle, and a few are "
+    "unusually slow or busy. “{focus}” works the same way, so we will draw it as a picture of likely outcomes.",
+    "growth_curve": "Picture a coffee shop's savings jar: money left in it earns a little more each year, and that "
+    "extra earns too. “{focus}” is that same idea, so we will watch it grow year by year.",
+    "concrete_numbers": "Picture a coffee-shop owner comparing two price lists side by side: “{focus}” gets much "
+    "easier with real numbers in front of you.",
+}
+
+
+def adaptive_directive(adaptive: Mapping[str, Any] | None) -> AdaptiveWidgetDirective | None:
+    """The simpler widget of a confused learner's adaptive context block, or None when the block is absent."""
+    if not adaptive or not adaptive.get("confusion_detected"):
+        return None
+    try:
+        return AdaptiveWidgetDirective.model_validate(adaptive.get("adaptive_widget"))
+    except ValueError:
+        return None
+
+
+def confusion_lines(directive: AdaptiveWidgetDirective) -> list[str]:
+    """Reassurance, an everyday analogy and the simpler visual, for a confused learner."""
+    analogy = _ANALOGIES[directive.simplification_angle]
+    return [
+        "No worries: this idea trips up a lot of people at first, so let's slow down and make it simple.",
+        "",
+        f"**Everyday analogy:** {analogy.format(focus=directive.focus_concept)}",
+        "",
+        f"**A simpler visual:** {directive.reason}",
+        "",
+    ]
 
 
 def _humanize(key: str) -> str:
@@ -1855,6 +1930,23 @@ def _mapping(value: object) -> dict[str, object]:
 def tutor_function(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     prompt = parse_tutor_prompt(info.instructions or "", user_prompt(messages))
     return respond(info, tutor_turn(prompt).model_dump(mode="json"))
+
+
+RoleFunction = Callable[[list[ModelMessage], AgentInfo], ModelResponse]
+RoleStreamFunction = Callable[[list[ModelMessage], AgentInfo], AsyncIterator[str | DeltaToolCalls]]
+
+
+def streamed(function: RoleFunction) -> RoleStreamFunction:
+    """A stream function sending what ``function`` responds: its text, or its tool calls, each in one piece."""
+
+    async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str | DeltaToolCalls]:
+        for index, part in enumerate(function(messages, info).parts):
+            if isinstance(part, ToolCallPart):
+                yield {index: DeltaToolCall(part.tool_name, part.args_as_json_str(), tool_call_id=part.tool_call_id)}
+            elif isinstance(part, TextPart):
+                yield part.content
+
+    return stream
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -3468,7 +3560,7 @@ def judge_function(messages: list[ModelMessage], info: AgentInfo) -> ModelRespon
 # Registry
 # ---------------------------------------------------------------------------------------------------
 
-ROLE_FUNCTIONS: dict[str, Callable[[list[ModelMessage], AgentInfo], ModelResponse]] = {
+ROLE_FUNCTIONS: dict[str, RoleFunction] = {
     "tutor": tutor_function,
     "widget": widget_function,
     "assessment": assessment_function,
@@ -3477,12 +3569,14 @@ ROLE_FUNCTIONS: dict[str, Callable[[list[ModelMessage], AgentInfo], ModelRespons
 
 
 class OfflineModelRegistry:
-    """One deterministic FunctionModel per agent role. The models hold no state, so one registry serves
-    every thread."""
+    """One deterministic FunctionModel per agent role, which can also stream (``streamed``). The models hold no
+    state, so one registry serves every thread."""
 
     def __init__(self) -> None:
         self._models: dict[str, FunctionModel] = {
-            role: FunctionModel(function, model_name=f"{OFFLINE_MODEL_PREFIX}-{role}")
+            role: FunctionModel(
+                function, stream_function=streamed(function), model_name=f"{OFFLINE_MODEL_PREFIX}-{role}"
+            )
             for role, function in ROLE_FUNCTIONS.items()
         }
 
@@ -3510,6 +3604,7 @@ __all__ = [
     "WIDGET_FALLBACKS",
     "OfflineModelRegistry",
     "WidgetRequest",
+    "adaptive_directive",
     "build_assessment",
     "build_widget_surface",
     "default_registry",
@@ -3519,5 +3614,7 @@ __all__ = [
     "plan_widget",
     "resolve_widget",
     "shows_evidence",
+    "streamed",
     "tutor_turn",
+    "welcome_lines",
 ]

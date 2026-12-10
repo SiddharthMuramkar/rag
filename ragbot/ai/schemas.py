@@ -11,7 +11,7 @@ from typing import Any, Literal, get_args
 from pydantic import BaseModel, Field
 from pydantic.json_schema import SkipJsonSchema
 
-from ragbot.a2ui_contract import WidgetName
+from ragbot.a2ui_contract import CalculatorPreset, WidgetName
 
 ModelRole = Literal["tutor", "widget", "assessment", "judge"]
 MODEL_ROLES: tuple[ModelRole, ...] = get_args(ModelRole)
@@ -27,6 +27,40 @@ MIN_ASSESSMENT_QUESTIONS = 4
 MAX_ASSESSMENT_QUESTIONS = 5
 MIN_CHOICE_OPTIONS = 2
 DEFAULT_TOLERANCE_PCT = 1.0
+
+# How a simpler visual makes a concept clearer for a confused learner (SPEC 3.2).
+SimplificationAngle = Literal[
+    "analogy_map",
+    "formula_parts",
+    "visual_distribution",
+    "growth_curve",
+    "concrete_numbers",
+]
+SIMPLIFICATION_ANGLES: tuple[SimplificationAngle, ...] = get_args(SimplificationAngle)
+
+# The three beginner widgets V2-M6 adds to the A2UI catalog (SPEC 8). An adaptive directive may name them before the
+# catalog registers them; whoever renders the directive then shows the closest widget the catalog has.
+PlannedWidgetName = Literal["ConceptBreakdownMap", "DistributionChart", "CompoundGrowthVisualizer"]
+PLANNED_WIDGET_NAMES: tuple[PlannedWidgetName, ...] = get_args(PlannedWidgetName)
+AdaptiveWidgetName = WidgetName | PlannedWidgetName
+
+
+class AdaptiveWidgetDirective(BaseModel):
+    """The simpler widget a confused learner gets instead of the step's own, and why (SPEC 3.2)."""
+
+    widget: AdaptiveWidgetName = Field(description="Simpler interactive widget to render for the confused learner.")
+    calculator_preset: CalculatorPreset | None = Field(
+        default=None,
+        description="The calculator preset whose formula the widget shows (a ValuationCalculator or FormulaBreakdownCard), "
+        "or null.",
+    )
+    reason: str = Field(description="One plain sentence explaining why this visual makes the concept clearer.")
+    simplification_angle: SimplificationAngle = Field(
+        default="analogy_map",
+        description="How the visual simplifies: analogy_map, formula_parts, visual_distribution, growth_curve or "
+        "concrete_numbers.",
+    )
+    focus_concept: str = Field(description="Short concept label the simplified widget breaks down.")
 
 
 class TutorTurnOutput(BaseModel):
@@ -65,6 +99,12 @@ class TutorTurnOutput(BaseModel):
     recommended_widget: WidgetName | None = Field(
         default=None,
         description="The interactive widget that would best illustrate this reply, or null.",
+    )
+    confusion_detected: bool = Field(
+        default=False, description="True when the learner signaled confusion or needs a simpler visual."
+    )
+    adaptive_widget: AdaptiveWidgetDirective | None = Field(
+        default=None, description="Optional dynamically chosen simpler widget when confusion_detected is true."
     )
 
 
@@ -148,14 +188,20 @@ __all__ = [
     "MIN_ASSESSMENT_QUESTIONS",
     "MIN_CHOICE_OPTIONS",
     "MODEL_ROLES",
+    "PLANNED_WIDGET_NAMES",
     "QUESTION_KINDS",
+    "SIMPLIFICATION_ANGLES",
+    "AdaptiveWidgetDirective",
+    "AdaptiveWidgetName",
     "AssessmentOption",
     "AssessmentQuestion",
     "Difficulty",
     "GeneratedAssessment",
     "GroundingVerdict",
     "ModelRole",
+    "PlannedWidgetName",
     "QuestionKind",
+    "SimplificationAngle",
     "TutorTurnOutput",
     "WidgetSurfaceOutput",
 ]

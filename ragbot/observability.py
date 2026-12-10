@@ -45,6 +45,12 @@ CHUNK_ID_ATTRIBUTES = frozenset(
         # course span attributes (SPEC 3.5)
         "lesson.id",
         "step.id",
+        # course and pedagogy span attributes (v2 SPEC 3.4)
+        "course.slug",
+        "pedagogy.action",
+        "pedagogy.adapted_widget",
+        "adaptive.widget",
+        "adaptive.angle",
     }
 )
 
@@ -122,6 +128,8 @@ BackendMode = Literal["offline", "live"]
 COURSE_TURN_SPAN = "course.turn"
 COURSE_ASSESSMENT_GENERATE_SPAN = "course.assessment.generate"
 COURSE_ASSESSMENT_GRADE_SPAN = "course.assessment.grade"
+ADAPTIVE_WIDGET_SPAN = "course.adaptive_widget"
+COURSE_JOURNEY_SPAN = "course.journey"
 
 
 def backend_mode(settings: Settings) -> BackendMode:
@@ -182,4 +190,27 @@ def assessment_grade_attributes(
         "assessment.score": score,
         "assessment.passed": passed,
         "remediation_step_count": remediation_step_count,
+    }
+
+
+def adaptive_widget_attributes(
+    *,
+    course_slug: str,
+    lesson_id: str,
+    step_id: str,
+    previous_widget: str,
+    adapted_widget: str,
+    trigger: str,
+    angle: str,
+) -> dict[str, str]:
+    """The attributes of one ``course.adaptive_widget`` span: the simpler widget a confused learner got instead of
+    the step's own, what showed the confusion, and how the new widget simplifies. Never the learner's words."""
+    return {
+        "course.slug": course_slug,
+        "lesson.id": lesson_id,
+        "step.id": step_id,
+        "adaptive.previous_widget": previous_widget,
+        "adaptive.widget": adapted_widget,
+        "adaptive.trigger": trigger,
+        "adaptive.angle": angle,
     }
