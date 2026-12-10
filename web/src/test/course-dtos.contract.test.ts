@@ -72,6 +72,7 @@ describe("course request schemas", () => {
       learner_id: "default",
       lessons: {},
       last_lesson_id: null,
+      unlock_all_mode: false,
     });
     const lesson = LearnerCourseStateSchema.parse({ lessons: { l: { lesson_id: "l" } } }).lessons.l;
     expect(lesson.status).toBe("not_started");

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { withAuthMock } = vi.hoisted(() => ({
@@ -12,6 +13,12 @@ vi.mock("@workos-inc/authkit-nextjs", () => ({
 import { GET, POST } from "@/app/api/rag/[...path]/route";
 
 const BACKEND = "http://backend.test:9000";
+// An identity header a browser might forge; the BFF must never forward it.
+const FORGED_IDENTITY = { "x-learner-id": "someone-else", "x-learner-sig": "0".repeat(64) };
+// HMAC-SHA256("bff-test-secret", "user_01HBFFTEST"), hex: tests/test_progress_store.py pins the same vector for
+// ragbot.server.learner_signature, so the BFF and FastAPI are held to one signature.
+const SIGNED_USER = "user_01HBFFTEST";
+const SIGNED_USER_SIG = "5fd5b1ca0e3c6cbb97f2ed396f9866a5c86e1566121dee94c54897b1682aaf81";
 
 function context(path: string[]) {
   return { params: Promise.resolve({ path }) };
@@ -292,5 +299,76 @@ describe("BFF route auth enforcement", () => {
     const sent = new Headers(init.headers);
     expect(sent.get("cookie")).toBeNull();
     expect(sent.get("authorization")).toBeNull();
+  });
+});
+
+describe("BFF route learner identity", () => {
+  const VALID_PASSWORD = "c".repeat(32);
+
+  function enforceAuth(userId: string) {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    withAuthMock.mockResolvedValue({ user: { id: userId, email: "learner@example.com" } });
+  }
+
+  async function forwardedHeaders(method: "GET" | "POST"): Promise<Headers> {
+    const fetchMock = mockFetch(() => new Response("{}", { status: 200 }));
+    const handler = method === "GET" ? GET : POST;
+    const response = await handler(
+      new Request("http://localhost:3000/api/rag/api/course/progress", {
+        method,
+        headers: { ...FORGED_IDENTITY, "content-type": "application/json" },
+        body: method === "POST" ? JSON.stringify({ state: {} }) : undefined,
+      }),
+      context(["api", "course", "progress"]),
+    );
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    return new Headers(init.headers);
+  }
+
+  it("forwards the offline learner offline, without a signature, whatever the browser sent", async () => {
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    for (const method of ["GET", "POST"] as const) {
+      const sent = await forwardedHeaders(method);
+      expect(sent.get("x-learner-id")).toBe("offline-learner");
+      expect(sent.get("x-learner-sig")).toBeNull();
+    }
+    expect(withAuthMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards the signed-in user's id, signed with RAGBOT_BFF_HMAC_SECRET", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    for (const method of ["GET", "POST"] as const) {
+      const sent = await forwardedHeaders(method);
+      expect(sent.get("x-learner-id")).toBe(SIGNED_USER);
+      expect(sent.get("x-learner-sig")).toBe(SIGNED_USER_SIG);
+      expect(sent.get("x-learner-sig")).toBe(
+        createHmac("sha256", "bff-test-secret").update(SIGNED_USER).digest("hex"),
+      );
+    }
+  });
+
+  it("forwards the signed-in user's id unsigned when no secret is set", async () => {
+    enforceAuth("user_2");
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "");
+    const sent = await forwardedHeaders("GET");
+    expect(sent.get("x-learner-id")).toBe("user_2");
+    expect(sent.get("x-learner-sig")).toBeNull();
+  });
+
+  it("signs each user's own id, so one user's signature never vouches for another", async () => {
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    enforceAuth("user_a");
+    const first = await forwardedHeaders("GET");
+    enforceAuth("user_b");
+    const second = await forwardedHeaders("GET");
+    expect(first.get("x-learner-id")).toBe("user_a");
+    expect(second.get("x-learner-id")).toBe("user_b");
+    expect(first.get("x-learner-sig")).not.toBe(second.get("x-learner-sig"));
   });
 });

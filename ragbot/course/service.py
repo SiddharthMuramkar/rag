@@ -169,7 +169,7 @@ from ragbot.course.state import (
     remediate,
     start_lesson,
 )
-from ragbot.course.storage import SQLiteStateStore, learner_key, open_state_store
+from ragbot.course.storage import ProgressStore, ProgressStoreUnavailable, learner_key, open_state_store
 from ragbot.dto import answer_event, chunk_dto, sources_event
 from ragbot.filters import MODULE_MAP, SourceKind
 from ragbot.observability import (
@@ -838,7 +838,7 @@ class CourseOrchestrator:
             stored = store.save(key, state)
         return {"persisted": True, "state": stored.model_dump(mode="json")}
 
-    def _store(self) -> SQLiteStateStore | None:
+    def _store(self) -> ProgressStore | None:
         try:
             return open_state_store(self.settings)
         except ValueError as err:  # RAGBOT_STATE_DB=:memory: is a server misconfiguration, not a client error
@@ -1256,6 +1256,11 @@ def _store_errors() -> Iterator[None]:
         logger.exception("The course progress store failed")
         raise CourseRequestError(
             503, "The progress store (RAGBOT_STATE_DB) cannot be read or written. Check the server log."
+        ) from err
+    except ProgressStoreUnavailable as err:
+        logger.exception("The course progress store failed")
+        raise CourseRequestError(
+            503, "The progress store (DATABASE_URL) cannot be read or written. Check the server log."
         ) from err
 
 

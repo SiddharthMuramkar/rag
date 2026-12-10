@@ -12,7 +12,7 @@ for the strict check with ``require_keys(settings, allow_offline=False)``.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -54,6 +54,10 @@ OFFLINE_ENV = "RAGBOT_OFFLINE"
 TRUTHY_VALUES = frozenset({"1", "true", "yes", "on"})  # compared case-insensitively, after stripping
 # Optional SQLite file for course progress. Unset or blank: the API is stateless.
 STATE_DB_ENV = "RAGBOT_STATE_DB"
+# Optional Postgres database for course progress (live only; it wins over RAGBOT_STATE_DB). Never in a repr.
+DATABASE_URL_ENV = "DATABASE_URL"
+# The secret the Next.js BFF signs X-Learner-Id with (HMAC-SHA256). Set live, FastAPI trusts only signed ids.
+BFF_HMAC_SECRET_ENV = "RAGBOT_BFF_HMAC_SECRET"
 
 
 class MissingKeyError(RuntimeError):
@@ -75,6 +79,8 @@ class Settings:
     logfire_token_present: bool = False  # True when a Logfire credential is set. The value is never kept.
     offline: bool = False  # RAGBOT_OFFLINE: deterministic offline models; no provider key is needed
     state_db_path: Path | None = None  # RAGBOT_STATE_DB: SQLite file for course progress; None is stateless
+    database_url: str | None = field(default=None, repr=False)  # DATABASE_URL: Postgres course progress (live)
+    bff_hmac_secret: str | None = field(default=None, repr=False)  # RAGBOT_BFF_HMAC_SECRET: signs X-Learner-Id
 
     @property
     def is_offline(self) -> bool:
@@ -101,6 +107,8 @@ class Settings:
             logfire_token_present=any(_clean(env.get(name)) for name in LOGFIRE_CREDENTIAL_ENVS),
             offline=_truthy(env.get(OFFLINE_ENV)),
             state_db_path=_optional_path(env.get(STATE_DB_ENV)),
+            database_url=_clean(env.get(DATABASE_URL_ENV)),
+            bff_hmac_secret=_clean(env.get(BFF_HMAC_SECRET_ENV)),
         )
 
 

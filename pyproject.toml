@@ -17,6 +17,7 @@ dependencies = [
     "pydantic>=2",
     "a2ui-agent-sdk>=0.13.0",
     "pydantic-ai-slim[logfire,openai]>=1.0.0",
+    "psycopg[binary]>=3.2.0",
 ]
 
 [project.scripts]

@@ -43,7 +43,7 @@ describe("course API requests", () => {
   });
 
   it("posts progress with the learner id the course API expects", async () => {
-    const state = { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null };
+    const state = { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ persisted: true, state }));
     await expect(saveProgress(state)).resolves.toEqual({ persisted: true, state });
     const [url, init] = fetchMock.mock.calls[0] ?? [];

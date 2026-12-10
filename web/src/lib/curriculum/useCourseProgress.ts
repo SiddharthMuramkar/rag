@@ -191,6 +191,7 @@ export function learnerStateOf(state: ProgressState): LearnerCourseState {
     learner_id: DEFAULT_LEARNER_ID,
     lessons: { ...state.lessonStates },
     last_lesson_id: state.lastVisited?.unitId ?? null,
+    unlock_all_mode: false,
   };
 }
 

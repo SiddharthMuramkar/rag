@@ -331,7 +331,8 @@
           "remediation_summary": ""
         }
       },
-      "last_lesson_id": "val-online-01-dcf-wacc"
+      "last_lesson_id": "val-online-01-dcf-wacc",
+      "unlock_all_mode": false
     }
   },
   "answer": {
@@ -844,7 +845,8 @@
           "remediation_summary": "You answered 1 of 5 questions correctly (20%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 1: The DCF Blueprint: Matching Cash Flows to Discount Rates (missed: The DCF Blueprint: Matching Cash Flows to Discount Rates). Goal: Explain why intrinsic value is the present value of expected cash flows, and why cash flows to the firm are discounted at the cost of capital while cash flows to equity are discounted at the cost of equity. Try it again: Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.\nStep 2: Risk-Free Rate and Equity Risk Premium (missed: Risk-Free Rate and Equity Risk Premium). Goal: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium. Try it again: Click the Risk-Free Rate, Beta and Equity Risk Premium chips in the CAPM formula, then use the worked substitution to confirm that raising the premium by 1 percentage point lifts the cost of equity by beta times 1%.\nStep 3: Bottom-Up Betas (missed: Bottom-Up Betas). Goal: Build a bottom-up beta by value-weighting the unlevered betas of the businesses a firm operates in and relevering the result at the firm's own debt-to-equity ratio. Try it again: In the business-mix table, multiply each business's value weight (revenues times EV/Sales) by its unlevered beta and add them up (SAP: 80% × 1.30 + 20% × 1.05 = 1.25), then relever at the 1.41% debt-to-equity ratio to reach the 1.26 levered beta.\nStep 4: Cost of Debt and WACC at Market Value Weights (missed: Cost of Debt and WACC at Market Value Weights). Goal: Combine the cost of equity with an after-tax cost of debt, built from the risk-free rate plus a default spread, using market-value weights to compute WACC. Try it again: Set Debt ratio, D/(D+E), to 16%, Embraer's market-value weight, then to 37%, its book-value weight, and watch WACC fall as cheaper debt is overweighted; then slide Marginal tax rate from 20% to 40% to see the after-tax cost of debt drop."
         }
       },
-      "last_lesson_id": "val-online-01-dcf-wacc"
+      "last_lesson_id": "val-online-01-dcf-wacc",
+      "unlock_all_mode": false
     },
     "next_lesson_id": null
   },
@@ -854,7 +856,8 @@
       "schema_version": 1,
       "learner_id": "fixture",
       "lessons": {},
-      "last_lesson_id": null
+      "last_lesson_id": null,
+      "unlock_all_mode": false
     }
   },
   "progress_post": {
@@ -903,7 +906,8 @@
           "remediation_summary": "You answered 1 of 5 questions correctly (20%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 1: The DCF Blueprint: Matching Cash Flows to Discount Rates (missed: The DCF Blueprint: Matching Cash Flows to Discount Rates). Goal: Explain why intrinsic value is the present value of expected cash flows, and why cash flows to the firm are discounted at the cost of capital while cash flows to equity are discounted at the cost of equity. Try it again: Slide Discount Rate (%) from 8% to 12% and watch every present value bar shrink, with the distant years and the terminal value losing a far larger share of their value than year 1.\nStep 2: Risk-Free Rate and Equity Risk Premium (missed: Risk-Free Rate and Equity Risk Premium). Goal: Estimate the cost of equity from a default-free risk-free rate in the currency of the valuation and a forward-looking equity risk premium. Try it again: Click the Risk-Free Rate, Beta and Equity Risk Premium chips in the CAPM formula, then use the worked substitution to confirm that raising the premium by 1 percentage point lifts the cost of equity by beta times 1%.\nStep 3: Bottom-Up Betas (missed: Bottom-Up Betas). Goal: Build a bottom-up beta by value-weighting the unlevered betas of the businesses a firm operates in and relevering the result at the firm's own debt-to-equity ratio. Try it again: In the business-mix table, multiply each business's value weight (revenues times EV/Sales) by its unlevered beta and add them up (SAP: 80% × 1.30 + 20% × 1.05 = 1.25), then relever at the 1.41% debt-to-equity ratio to reach the 1.26 levered beta.\nStep 4: Cost of Debt and WACC at Market Value Weights (missed: Cost of Debt and WACC at Market Value Weights). Goal: Combine the cost of equity with an after-tax cost of debt, built from the risk-free rate plus a default spread, using market-value weights to compute WACC. Try it again: Set Debt ratio, D/(D+E), to 16%, Embraer's market-value weight, then to 37%, its book-value weight, and watch WACC fall as cheaper debt is overweighted; then slide Marginal tax rate from 20% to 40% to see the after-tax cost of debt drop."
         }
       },
-      "last_lesson_id": "val-online-01-dcf-wacc"
+      "last_lesson_id": "val-online-01-dcf-wacc",
+      "unlock_all_mode": false
     }
   }
 }

@@ -71,7 +71,7 @@ function withLesson(state: LearnerCourseState, lesson: LessonProgress): LearnerC
 }
 
 function emptyState(): LearnerCourseState {
-  return { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null };
+  return { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
 }
 
 /** The lesson after a turn action, like LessonFSM: start, explore, advance (the last unlocks the exam), review. */

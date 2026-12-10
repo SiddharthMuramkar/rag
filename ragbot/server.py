@@ -19,9 +19,17 @@ contract. Course turns search the chat stream's retriever when it has one (offli
 requests are bounded before any work is done: a POST body over COURSE_BODY_MAX_BYTES is a 413, one of more than
 COURSE_BODY_MAX_VALUES JSON values is refused before a model is built from it, and their 422 lists at most
 COURSE_ERRORS_MAX errors and echoes only small invalid values, so no request holds the event loop for long.
+
+Learner identity (v2 SPEC 6.1): the progress routes act for ``resolve_request_learner_id``. The Next.js BFF sends
+``X-Learner-Id`` (the WorkOS user id, or "offline-learner" offline) and, when RAGBOT_BFF_HMAC_SECRET is set, its
+HMAC-SHA256 hex in ``X-Learner-Sig``. Live with that secret, only a signed id counts: a missing or forged
+signature is a 401. Otherwise the header is used when it is a valid learner id, else the request's own
+``learner_id``, else "default".
 """
 
 import asyncio
+import hashlib
+import hmac
 import importlib
 import json
 import logging
@@ -67,6 +75,7 @@ from ragbot.course.models import (
     TurnAction,
 )
 from ragbot.course.service import CourseOrchestrator, CourseRequestError, CourseWidgetInteraction, TurnRequest
+from ragbot.course.storage import learner_key
 from ragbot.dto import answer_event, sources_event
 from ragbot.filters import MODULE_MAP, SOURCE_KINDS, SourceKind
 from ragbot.filters import session_filters as build_session_filters
@@ -294,6 +303,37 @@ def _no_llm_client(settings: Settings) -> None:
 def _frame(event: str, data: dict[str, Any]) -> str:
     """One Server-Sent Event: ``event: <name>`` and one ``data:`` line of JSON, then a blank line."""
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+LEARNER_ID_HEADER = "x-learner-id"
+LEARNER_SIG_HEADER = "x-learner-sig"
+INVALID_LEARNER_SIGNATURE = "Invalid learner identity signature."
+
+
+def learner_signature(learner_id: str, secret: str) -> str:
+    """The BFF's signature of a learner id: the hex HMAC-SHA256 of the id under RAGBOT_BFF_HMAC_SECRET."""
+    return hmac.new(secret.encode(), learner_id.encode("latin-1"), hashlib.sha256).hexdigest()
+
+
+def resolve_request_learner_id(request: Request, settings: Settings, fallback: str | None = None) -> str:
+    """The learner a course request acts for (module docstring). Live with RAGBOT_BFF_HMAC_SECRET set: the
+    ``X-Learner-Id`` header, which must carry the matching ``X-Learner-Sig`` (HTTPException 401 otherwise).
+    Otherwise: that header when it is a valid learner id, else ``fallback``, else DEFAULT_LEARNER_ID."""
+    claimed = request.headers.get(LEARNER_ID_HEADER)
+    secret = settings.bff_hmac_secret
+    if not settings.offline and secret:
+        signature = request.headers.get(LEARNER_SIG_HEADER) or ""
+        expected = learner_signature(claimed, secret) if claimed else ""
+        # Header values are latin-1 text (Starlette): compare their bytes, so no value can make compare_digest fail.
+        if not claimed or not hmac.compare_digest(signature.encode("latin-1"), expected.encode()):
+            raise HTTPException(status_code=401, detail=INVALID_LEARNER_SIGNATURE)
+        return claimed
+    if claimed is not None:
+        try:
+            return learner_key(claimed)
+        except ValueError:
+            pass  # blank or too long: not an identity
+    return fallback if fallback is not None else DEFAULT_LEARNER_ID
 
 
 def _session_filters(body: SessionFiltersRequest | None) -> dict[str, Any] | None:
@@ -661,13 +701,14 @@ def create_app(
         return _course_call(course.grade, body.lesson_id, body.assessment_id, body.answers, body.session_state)
 
     @app.get("/api/course/progress")
-    def course_progress(learner_id: str = DEFAULT_LEARNER_ID) -> dict[str, Any]:
-        return _course_call(course.load_progress, learner_id)
+    def course_progress(request: Request, learner_id: str | None = None) -> dict[str, Any]:
+        return _course_call(course.load_progress, resolve_request_learner_id(request, resolved, learner_id))
 
     @app.post("/api/course/progress", max_body_size=COURSE_BODY_MAX_BYTES)
-    def course_progress_save(body: ProgressRequest, learner_id: str | None = None) -> dict[str, Any]:
+    def course_progress_save(request: Request, body: ProgressRequest, learner_id: str | None = None) -> dict[str, Any]:
         chosen = body.learner_id if body.learner_id is not None else learner_id
-        return _course_call(course.save_progress, chosen, body.state)
+        fallback = chosen if chosen is not None else body.state.learner_id
+        return _course_call(course.save_progress, resolve_request_learner_id(request, resolved, fallback), body.state)
 
     return app
 
@@ -689,4 +730,6 @@ __all__ = [
     "ProgressRequest",
     "app_from_env",
     "create_app",
+    "learner_signature",
+    "resolve_request_learner_id",
 ]
