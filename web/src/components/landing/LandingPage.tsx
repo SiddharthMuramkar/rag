@@ -21,7 +21,7 @@ import {
   VisionPill,
 } from "@/components/brand/BrandMark";
 import { CALCULATOR_PRESET_NAMES, WIDGET_NAMES } from "@/lib/a2ui/schemas";
-import { getTotalUnitCount } from "@/lib/curriculum/curriculum";
+import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 import { ArchitecturePairRow } from "./ArchitecturePairRow";
 import { CurriculumBoard } from "./CurriculumBoard";
 import { HeroStudioPreview } from "./HeroStudioPreview";
@@ -100,7 +100,11 @@ const CAPABILITY_PILL_CLASS =
   "inline-flex items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-3.5 py-2.5 text-[13px] font-medium leading-none text-[var(--ink-2)] transition-[background-color,color,border-color] duration-150 hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] sm:py-2";
 
 export function LandingPage() {
+  // The course-first frame (v2 SPEC 9.1): the counts and the two ends of the path are the curriculum's own.
+  const totalCourses = COURSE_MODULES.length;
   const totalUnits = getTotalUnitCount();
+  const firstCourse = COURSE_MODULES[0];
+  const lastCourse = COURSE_MODULES[COURSE_MODULES.length - 1];
 
   return (
     <div className="min-h-dvh bg-[var(--paper)] text-[var(--ink)]">
@@ -120,7 +124,7 @@ export function LandingPage() {
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <VisionPill href="#curriculum">
-                    7 Damodaran Courses · {totalUnits} Units
+                    {totalCourses} classes · {totalUnits} lessons · one path
                   </VisionPill>
                   <span className="inline-flex h-[24px] items-center rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-2.5 font-mono text-[11px] leading-none tracking-[0.02em] text-[var(--muted)]">
                     RAG Tutor + A2UI v1.0
@@ -145,8 +149,9 @@ export function LandingPage() {
                     className="rex-stagger-in text-[18px] leading-[1.48] tracking-[-0.014em] text-[var(--ink-2)] min-[761px]:text-[20px]"
                     style={staggerStyle(1)}
                   >
-                    A grounded RAG course tutor on the left, live financial calculators and cited
-                    slides on the right — across every Damodaran syllabus.
+                    One guided path through {totalCourses} Damodaran classes, from {firstCourse.title} to{" "}
+                    {lastCourse.title}: a grounded tutor on the left, a live widget on the right, and a Mastery
+                    Test that opens the next lesson.
                   </p>
 
                   <div className="mt-6 rex-cta-group rex-stagger-in" style={staggerStyle(2)}>
@@ -154,7 +159,7 @@ export function LandingPage() {
                       Start learning
                     </StudioPillLink>
                     <StudioPillLink href="#curriculum" variant="secondary">
-                      Browse 7 courses
+                      See the {totalCourses}-class path
                     </StudioPillLink>
                   </div>
 
@@ -163,7 +168,7 @@ export function LandingPage() {
                     style={staggerStyle(3)}
                   >
                     <p className="font-medium text-[var(--ink)]">
-                      7 systematic courses · {totalUnits} guided units
+                      {totalCourses} classes · {totalUnits} lessons · one path, in order
                     </p>
                     <p className="text-[var(--muted)]">
                       Grounded RAG answers + {WIDGET_NAMES.length} live A2UI widgets. Local progress
@@ -267,7 +272,7 @@ export function LandingPage() {
             </div>
           </section>
 
-          {/* ── PANE 5: SYSTEMATIC 3-TRACK CURRICULUM BOARD PANE ─────────── */}
+          {/* ── PANE 5: 7-CLASS SEQUENTIAL JOURNEY BOARD PANE ────────────── */}
           <div className="rex-curriculum-pane">
             <CurriculumBoard />
           </div>
@@ -306,10 +311,10 @@ export function LandingPage() {
 
                 <div className="mt-8 rex-cta-group">
                   <StudioPillLink href="#curriculum" variant="secondary">
-                    Explore 7 courses
+                    See the {totalCourses}-class path
                   </StudioPillLink>
                   <StudioPillLink href="/learn" variant="primary" mirror showBars>
-                    Enter Lesson Studio
+                    Start your journey
                   </StudioPillLink>
                 </div>
               </div>
@@ -469,7 +474,7 @@ export function LandingPage() {
                   <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
                     <li>
                       <Link href="/learn" className="transition-colors hover:text-[var(--ink)]">
-                        All Courses Studio
+                        Your {totalCourses}-Class Journey
                       </Link>
                     </li>
                     <li>
@@ -496,7 +501,9 @@ export function LandingPage() {
             <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-5 font-mono text-[12px] text-[var(--muted)]">
               <p>Diversified · Interactive Finance &amp; Valuation Tutor</p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-                <span className="tabular-nums">13 Courses · {totalUnits} Units</span>
+                <span className="tabular-nums">
+                  {totalCourses} Classes · {totalUnits} Lessons
+                </span>
                 <span className="text-[var(--ink-2)]">diversified.study</span>
               </div>
             </div>
