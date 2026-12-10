@@ -30,6 +30,7 @@ import {
   type LessonDetailResponse,
   type LessonProgress,
 } from "@/lib/a2ui/schemas";
+import { JOURNEY_HREF } from "@/lib/course/routes";
 import type { CourseTurn, ExamSession } from "@/lib/course/types";
 import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
 import { LessonWidgetProvider, type LessonWidgetContextValue } from "./WidgetInteractionBar";
@@ -40,9 +41,6 @@ export const FOLLOW_UP_CHIPS = [
   "Walk me through a numeric example",
   "Why does this matter for valuation?",
 ] as const;
-
-/** The journey map: where a locked lesson sends the learner back to. */
-export const JOURNEY_HREF = "/learn";
 
 /** What a locked lesson says when the server gave no reason of its own. */
 export const DEFAULT_LOCK_REASON = "Master the lessons before this one, or turn on Unlock All, to start this lesson.";

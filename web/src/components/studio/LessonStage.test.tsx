@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import { STILL_CONFUSED_LABEL } from "@/components/workspace/Composer";
 import type { AdaptiveWidgetEvent, LessonProgress } from "@/lib/a2ui/schemas";
+import { JOURNEY_HREF } from "@/lib/course/routes";
 import { findLesson } from "@/lib/curriculum/curriculum";
 import fixtures from "@/test/fixtures/course-api-responses.json";
 import {
   AdaptiveWidgetBadge,
   DEFAULT_LOCK_REASON,
-  JOURNEY_HREF,
   LessonIntro,
   LessonLocked,
   SimplerVisualPending,

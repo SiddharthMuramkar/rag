@@ -4,10 +4,13 @@ import { OPEN_QA_HREF } from "@/lib/course/routes";
 import { LearnStudioClient, showsJourney, studioModeParam } from "./LearnStudioClient";
 
 const push = vi.fn();
+/** The address bar, as Next's navigation hooks report it to every mounted page, in view or hidden. */
+let pathname = "/learn";
 let query = "";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
+  usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(query),
 }));
 
@@ -46,6 +49,7 @@ vi.mock("@/components/workspace/RagWorkspace", () => ({
 }));
 
 afterEach(() => {
+  pathname = "/learn";
   query = "";
   push.mockReset();
 });
@@ -83,11 +87,51 @@ describe("LearnStudioClient", () => {
     expect(screen.queryByTestId("journey-map")).toBeNull();
     unmount();
 
+    pathname = "/learn/accounting";
     query = "lesson=acc-02-income-statement";
     render(<LearnStudioClient fixedModule="accounting" />);
     const studio = screen.getByTestId("studio");
     expect(studio).toHaveAttribute("data-module", "accounting");
     expect(studio).toHaveAttribute("data-lesson", "acc-02-income-statement");
+  });
+
+  it("stays the journey map while a lesson's page is in view, and follows its own address again afterwards", () => {
+    const { rerender } = render(<LearnStudioClient />);
+    expect(screen.getByTestId("journey-map")).toBeInTheDocument();
+
+    // The learner opens a lesson: Next keeps this page mounted, hidden, and its hooks report the lesson's URL.
+    pathname = "/learn/foundations-of-finance";
+    query = "lesson=fin-05-equity-and-option-basics";
+    rerender(<LearnStudioClient />);
+    expect(screen.getByTestId("journey-map")).toBeInTheDocument();
+    expect(screen.queryByTestId("studio")).toBeNull();
+
+    // Back at /learn it is the journey map still; a query of its own (Open Q&A) then opens the studio.
+    pathname = "/learn";
+    query = "";
+    rerender(<LearnStudioClient />);
+    expect(screen.getByTestId("journey-map")).toBeInTheDocument();
+    query = "mode=qa";
+    rerender(<LearnStudioClient />);
+    expect(screen.getByTestId("studio")).toHaveAttribute("data-mode", "qa");
+    expect(screen.queryByTestId("journey-map")).toBeNull();
+  });
+
+  it("keeps a course page's lesson while another page is in view, and follows a lesson change on its own page", () => {
+    pathname = "/learn/accounting";
+    query = "lesson=acc-02-income-statement";
+    const { rerender } = render(<LearnStudioClient fixedModule="accounting" />);
+    expect(screen.getByTestId("studio")).toHaveAttribute("data-lesson", "acc-02-income-statement");
+
+    pathname = "/learn";
+    query = "";
+    rerender(<LearnStudioClient fixedModule="accounting" />);
+    expect(screen.getByTestId("studio")).toHaveAttribute("data-lesson", "acc-02-income-statement");
+
+    pathname = "/learn/accounting";
+    query = "lesson=acc-03-balance-sheet";
+    rerender(<LearnStudioClient fixedModule="accounting" />);
+    expect(screen.getByTestId("studio")).toHaveAttribute("data-lesson", "acc-03-balance-sheet");
   });
 
   it("navigates to a course page, and to all-courses Open Q&A rather than back to the journey map", () => {

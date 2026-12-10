@@ -19,7 +19,7 @@ import {
   type LearnerCourseState,
   type LessonProgress,
 } from "@/lib/a2ui/schemas";
-import { findLesson } from "@/lib/curriculum/curriculum";
+import { COURSE_MODULES, findLesson } from "@/lib/curriculum/curriculum";
 import {
   LEGACY_PROGRESS_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
@@ -1468,5 +1468,138 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title });
     expect(screen.queryByTestId("still-confused-btn")).toBeNull();
     expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
+  });
+});
+
+describe("Mastery celebration (v2 SPEC 9.3)", () => {
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+  /** Every concept done: the Mastery Test is one click away. */
+  const READY_FOR_TEST: Partial<LessonProgress> = {
+    status: "ready_for_exam",
+    active_step_id: EXAM,
+    exam_unlocked: true,
+    steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed", interaction_count: 1, visited: true }])),
+  };
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as typeof originalScrollIntoView;
+    setUp();
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+    window.localStorage.clear();
+    resetProgressMemoryCache();
+    vi.restoreAllMocks();
+  });
+
+  /** Takes the Mastery Test from the rail: question 1 decides the grade in the fake ("d" passes). */
+  async function takeTest(q1: string) {
+    fireEvent.click(rail().getByRole("button", { name: /^(Start|Retake) Mastery Test$/ }));
+    await screen.findByRole("button", { name: "Submit Lesson Test" });
+    answerTest(q1);
+  }
+
+  it("celebrates a passed test with its score and the lesson it unlocked, and opens that lesson from the dialog", async () => {
+    const server = installServer();
+    seedProgress(READY_FOR_TEST);
+    renderLesson();
+    await takeTest("d");
+
+    const modal = await screen.findByTestId("course-completion-modal");
+    expect(modal).toHaveAttribute("data-kind", "lesson");
+    expect(modal).toHaveAccessibleName(`You mastered "${findLesson(LESSON)?.unit.title}"`);
+    expect(within(modal).getByTestId("completion-score")).toHaveTextContent("100%");
+    expect(within(modal).getByTestId("completion-next")).toHaveTextContent(
+      `Lesson 6: ${findLesson(NEXT_LESSON)?.unit.title}`,
+    );
+    expect(within(modal).getByTestId("completion-totals")).toHaveTextContent("1 of 45 lessons mastered");
+    // The way on has the focus, so Enter moves the learner along.
+    const onward = within(modal).getByRole("button", { name: "Next Lesson →" });
+    expect(onward).toHaveFocus();
+
+    fireEvent.click(onward);
+    await waitFor(() => expect(screen.queryByTestId("course-completion-modal")).toBeNull());
+    await waitFor(() =>
+      expect(turnBodies(server).at(-1)).toMatchObject({ lesson_id: NEXT_LESSON, action: "welcome_lesson" }),
+    );
+    await settled();
+    expect(screen.queryByTestId("lesson-locked")).toBeNull();
+    // The celebration belonged to that test: the next lesson's studio does not show it again.
+    expect(screen.queryByTestId("course-completion-modal")).toBeNull();
+  });
+
+  it("is not shown for a failed test; a passed retake is celebrated, and closing it leaves the mastery banner", async () => {
+    installServer();
+    seedProgress(READY_FOR_TEST);
+    renderLesson();
+    await takeTest("a");
+    const review = await screen.findByRole("region", { name: "Mastery result" });
+    expect(review).toHaveAttribute("data-mastery", "review");
+    expect(screen.queryByTestId("course-completion-modal")).toBeNull();
+
+    fireEvent.click(within(review).getByRole("button", { name: "Retake Mastery Test" }));
+    await screen.findByRole("button", { name: "Submit Lesson Test" });
+    answerTest("d");
+    const modal = await screen.findByTestId("course-completion-modal");
+    expect(modal).toHaveAttribute("data-kind", "lesson");
+
+    fireEvent.click(within(modal).getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("course-completion-modal")).toBeNull();
+    const passed = screen.getByRole("region", { name: "Mastery result" });
+    expect(passed).toHaveAttribute("data-mastery", "passed");
+    expect(passed).toHaveTextContent("Lesson mastered");
+    // Closed is closed: the saved progress arriving afterwards does not bring it back.
+    await idle();
+    expect(screen.queryByTestId("course-completion-modal")).toBeNull();
+    expect(savedProgress().lessonStates[LESSON]).toMatchObject({ mastered: true, attempts: 2 });
+  });
+
+  it("celebrates the whole journey after the last lesson left to master, and goes back to the journey map", async () => {
+    installServer();
+    // Every other lesson of the 7 courses is mastered already; this one is ready for its test.
+    const others = COURSE_MODULES.flatMap((course) => course.units)
+      .filter((unit) => unit.id !== LESSON)
+      .map((unit) => unit.id);
+    const mastered = (id: string): LessonProgress => ({
+      ...newLesson(),
+      lesson_id: id,
+      status: "passed",
+      active_step_id: `${id}--exam`,
+      steps: {},
+      exam_unlocked: true,
+      attempts: 1,
+      best_score: 0.8,
+      last_score: 0.8,
+      mastered: true,
+    });
+    window.localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        version: 2,
+        completedUnitIds: others,
+        lastVisited: { moduleSlug: "foundations-of-finance", unitId: LESSON },
+        lessonStates: {
+          ...Object.fromEntries(others.map((id) => [id, mastered(id)])),
+          [LESSON]: { ...newLesson(), ...READY_FOR_TEST },
+        },
+      }),
+    );
+    const onOpenJourney = vi.fn();
+    render(
+      <RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} onOpenJourney={onOpenJourney} />,
+    );
+    await takeTest("d");
+
+    const modal = await screen.findByTestId("course-completion-modal");
+    expect(modal).toHaveAttribute("data-kind", "journey");
+    expect(modal).toHaveAccessibleName("All 7 classes complete!");
+    // The journey's totals are two figures side by side, each over its label.
+    expect(within(modal).getByTestId("completion-totals")).toHaveTextContent(/45 of 45\s*lessons mastered/);
+    expect(within(modal).getByTestId("completion-totals")).toHaveTextContent(/7 of 7\s*courses complete/);
+
+    fireEvent.click(within(modal).getByRole("button", { name: "Back to your journey" }));
+    expect(onOpenJourney).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("course-completion-modal")).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, MessageCircleQuestion } from "lucide-react";
+import { CourseCompletionModal, type MasteryCelebration } from "@/components/studio/CourseCompletionModal";
 import { LessonFlowRail, type RailCta } from "@/components/studio/LessonFlowRail";
 import { LessonMasteryBanner } from "@/components/studio/LessonMasteryBanner";
 import {
@@ -32,6 +33,8 @@ import {
 } from "@/components/studio/WidgetStagePane";
 import { WIDGETS_SURFACE_ID, type CourseJourneySummary, type LessonUnlockStatus } from "@/lib/a2ui/schemas";
 import { useRagChat } from "@/lib/a2ui/useRagChat";
+import { masteryCelebrationOf } from "@/lib/course/celebration";
+import { JOURNEY_HREF } from "@/lib/course/routes";
 import type { CourseTurn, LearnerStateStore, StudioMode } from "@/lib/course/types";
 import { useCourseSession, type SessionLesson } from "@/lib/course/useCourseSession";
 import {
@@ -65,6 +68,8 @@ type Props = {
    * open it (another course's page), so the studio does not start a step it is about to leave.
    */
   onLessonChange?: (courseSlug: string, lessonId: string) => boolean | void;
+  /** Back to the 7-class journey map (a celebration with nothing after it); by default a full navigation there. */
+  onOpenJourney?: () => void;
 };
 
 /** The session's view of a syllabus lesson. */
@@ -145,6 +150,7 @@ export function RagWorkspace({
   initialMode = null,
   onNavigateCourse,
   onLessonChange,
+  onOpenJourney,
 }: Props) {
   const chat = useRagChat({ initialModule });
   const { turns: chatTurns, busy: chatBusy, inspect: chatInspect, facets, facetsError, filters, setFilters } =
@@ -510,6 +516,29 @@ export function RagWorkspace({
   const exam = session.exam;
   const examResults = exam?.result && exam.assessment ? { [exam.assessment.assessment_id]: exam.result } : {};
   const nextLesson = exam?.nextLessonId ? findLesson(exam.nextLessonId) : null;
+
+  // ── The celebration of a passed Mastery Test (v2 SPEC 9.3) ───────────────
+  // A pass is an event: its celebration is worked out once, when the graded test arrives, and shown until the
+  // learner moves on or closes it. Keyed on the test's id, so a later render or a reload never shows it again,
+  // and a retake that passes (a new id) is celebrated in its own right.
+  const passedExamId = inCourse && exam?.result?.passed ? exam.id : null;
+  const [celebratedExamId, setCelebratedExamId] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<MasteryCelebration | null>(null);
+  if (passedExamId !== null && passedExamId !== celebratedExamId) {
+    setCelebratedExamId(passedExamId);
+    setCelebration(
+      lessonUnit && exam?.result ? masteryCelebrationOf(lessonUnit.id, exam.result.score, isMastered) : null,
+    );
+  }
+
+  /** The celebration's primary button: on to what follows, or back to the journey map when nothing does. */
+  function handleCelebrationContinue() {
+    const next = celebration?.next ?? null;
+    setCelebration(null);
+    if (next) handleContinue(next.lessonId);
+    else if (onOpenJourney) onOpenJourney();
+    else window.location.assign(JOURNEY_HREF);
+  }
   const lessonContext: LessonWidgetContextValue | null =
     inCourse && lessonUnit && stageStepId
       ? {
@@ -808,6 +837,12 @@ export function RagWorkspace({
           }
         />
       </div>
+
+      <CourseCompletionModal
+        celebration={celebration}
+        onContinue={handleCelebrationContinue}
+        onClose={() => setCelebration(null)}
+      />
     </div>
   );
 }
