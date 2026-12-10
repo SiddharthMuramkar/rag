@@ -9,7 +9,10 @@ Per question:
      are among those chunks. Out-of-corpus questions have no expected Chunks, so no recall.
   3. Grounded yes/no: a refusal is grounded by definition and makes no judge call. Any other
      answer goes to the LithosAI grounding judge with the same excerpts the model saw. The judge
-     reads ``message.content`` only and runs with thinking off, so one word comes back.
+     reads ``message.content`` only and runs with thinking off, so one word comes back. In offline
+     mode (``RAGBOT_OFFLINE=1``) no LithosAI client is built: ``eval_grounding_judge_agent``
+     (``ragbot.ai``) judges on the deterministic offline model instead, and the summary's
+     ``answer_model`` names the offline tutor model the answers came from.
 
 A failed question or judge call is recorded on its row and the run continues. Failed rows are
 left out of the recall and grounding averages and counted under ``errors``.
@@ -76,7 +79,7 @@ def run_eval(
     """Ask every item, score it, and return the summary dict. Raises MissingKeyError before any call."""
     require_keys(settings)
     ask_fn = ask_fn or ask
-    if llm is None:
+    if llm is None and not settings.offline:
         llm = lithosai_client(settings.lithosai_api_key)
     cutoff = settings.top_n
     rows = [_evaluate_item(item, settings, ask_fn, llm, cutoff) for item in items]
@@ -99,7 +102,10 @@ def recall_at_cutoff(expected_chunk_ids: Sequence[str], retrieved_chunk_ids: Seq
 def judge_grounded(
     llm: Any, settings: Settings, question: str, answer_text: str, chunks: Sequence[RetrievedChunk]
 ) -> bool:
-    """Ask the grounding judge for a yes/no verdict. Raises AskError when the reply is not yes or no."""
+    """Ask the grounding judge for a yes/no verdict. Raises AskError when the reply is not yes or no.
+    ``llm=None`` asks ``eval_grounding_judge_agent`` on ``build_model(settings, role="judge")`` instead."""
+    if llm is None:
+        return _agent_judge_grounded(settings, question, answer_text, chunks)
     excerpts = "\n\n".join(f"<excerpt>\n{chunk.text}\n</excerpt>" for chunk in chunks)
     user = f"Course excerpts:\n\n{excerpts}\n\nQuestion: {question}\n\nAnswer to check:\n{answer_text}"
     try:
@@ -119,6 +125,26 @@ def judge_grounded(
     if verdict not in {"yes", "no"}:
         raise AskError(f"grounding judge replied {verdict!r}, not yes or no")
     return verdict == "yes"
+
+
+def _agent_judge_grounded(
+    settings: Settings, question: str, answer_text: str, chunks: Sequence[RetrievedChunk]
+) -> bool:
+    """The grounding judge agent's verdict. Raises AskError when the run fails."""
+    # Imported here: ragbot.ai imports ragbot.answer, and the agents are only needed for this path.
+    from pydantic_ai.exceptions import AgentRunError, ModelHTTPError
+
+    from ragbot.ai.agents import run_grounding_judge
+    from ragbot.ai.deps import JudgeDeps
+
+    deps = JudgeDeps(question=question, answer_text=answer_text, excerpts=tuple(chunks))
+    try:
+        verdict = run_grounding_judge(deps, settings=settings)
+    except ModelHTTPError as err:
+        raise AskError(f"grounding check failed: LithosAI returned {err.status_code}.") from err
+    except AgentRunError as err:
+        raise AskError(f"grounding check failed: {err.message}") from err
+    return verdict.grounded
 
 
 def _evaluate_item(
@@ -160,6 +186,17 @@ def _evaluate_item(
     return row
 
 
+def _answer_model(settings: Settings) -> str:
+    """The model the answers come from: offline, the offline tutor model ``ask`` answers on; live, the configured
+    answer model."""
+    if not settings.offline:
+        return settings.answer_model
+    # Imported here: ragbot.ai imports ragbot.answer, so a module-level import would be circular.
+    from ragbot.ai.provider import build_model
+
+    return build_model(settings, role="tutor").model_name
+
+
 def _summarize(rows: list[dict[str, Any]], settings: Settings, cutoff: int) -> dict[str, Any]:
     recalls = [row["recall"] for row in rows if row["recall"] is not None]
     graded = [row["grounded"] for row in rows if row["grounded"] is not None]
@@ -167,7 +204,7 @@ def _summarize(rows: list[dict[str, Any]], settings: Settings, cutoff: int) -> d
     return {
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "prompt_version": PROMPT_VERSION,
-        "answer_model": settings.answer_model,
+        "answer_model": _answer_model(settings),
         "candidates": settings.candidates,
         "cutoff": cutoff,
         "item_count": len(rows),

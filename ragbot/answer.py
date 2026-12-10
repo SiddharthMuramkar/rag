@@ -19,6 +19,16 @@ Pipeline:
 Tracing: each ``ask`` is one Logfire trace. Its children are ``retrieval`` (dense, sparse
 and fused Chunk IDs), ``rerank`` (IDs in and out), and ``generation`` (model, token usage,
 estimated cost), with the LithosAI HTTP call under ``generation``.
+
+Agent seam: ``generate_with_agent`` generates through ``finance_tutor_agent`` (``ragbot.ai``) on the model
+``build_model`` picks: the deterministic offline model when ``RAGBOT_OFFLINE=1``, else LithosAI. It returns
+the same (text, used excerpts, Usage) triple as ``generate_with_usage`` under the same ``generation`` span.
+
+Offline mode (``RAGBOT_OFFLINE=1``) runs the same steps on local stand-ins, with no key and no network call:
+a ``Retriever`` (by default ``LocalCorpusRetriever`` over the committed corpus, BM25) gives the top
+``settings.top_n`` of ``settings.candidates`` Chunks in place of hybrid search and the reranker, and
+``generate_with_agent`` answers on the offline tutor model. The phases, the ``ask`` span (plus a ``backend``
+attribute), the refusal for an empty result and the AnswerTrace are the live pipeline's.
 """
 
 from __future__ import annotations
@@ -28,7 +38,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import logfire
 import openai
@@ -50,6 +60,14 @@ from ragbot.config import RERANK_MODEL, Settings, require_keys
 from ragbot.filters import SourceKind
 from ragbot.llm import lithosai_client
 from ragbot.observability import estimate_cost_usd
+
+if TYPE_CHECKING:
+    from pydantic_ai.models import Model
+    from pydantic_ai.usage import RunUsage
+
+    from ragbot.ai.deps import LessonStepContext
+    from ragbot.course.models import WidgetInteractionEvent
+    from ragbot.retrieval.base import Retriever
 
 PROMPT_VERSION = "v2"
 RRF_K = 60
@@ -115,6 +133,10 @@ LITHOSAI_UNAVAILABLE_MESSAGE = "LithosAI could not be reached (connection failed
 EMPTY_INDEX_MESSAGE = "Pinecone index '{index}' has no Chunks in namespace '{namespace}'. Run `ragbot ingest` first."
 MISSING_INDEX_MESSAGE = (
     "Pinecone index '{index}' or its namespace '{namespace}' does not exist. Run `ragbot ingest` first."
+)
+EMPTY_LOCAL_CORPUS_MESSAGE = (
+    "The local corpus has no Chunks: prepared/chunks.jsonl and prepared/transcripts/chunks.jsonl are missing or "
+    "empty under the corpus root. Nothing was answered."
 )
 
 
@@ -200,11 +222,13 @@ def ask(
     settings: Settings | None = None,
     history: Sequence[Turn] = (),
     on_phase: Callable[[str], None] | None = None,
+    retriever: Retriever | None = None,
 ) -> Answer:
     """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
 
     ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress. The
-    reranking phase is not reported here; ``ask_with_metadata`` reports it.
+    reranking phase is not reported here; ``ask_with_metadata`` reports it. ``retriever`` is
+    ``ask_with_metadata``'s.
     """
     on_phase = on_phase or _no_phase
 
@@ -213,7 +237,7 @@ def ask(
             on_phase(phase)
 
     return ask_with_metadata(
-        question, session_filters, settings=settings, history=history, on_phase=without_reranking
+        question, session_filters, settings=settings, history=history, on_phase=without_reranking, retriever=retriever
     ).answer
 
 
@@ -224,16 +248,29 @@ def ask_with_metadata(
     settings: Settings | None = None,
     history: Sequence[Turn] = (),
     on_phase: Callable[[str], None] | None = None,
+    retriever: Retriever | None = None,
 ) -> AnswerTrace:
     """Answer ``question`` like ``ask`` and return the AnswerTrace. Raises AskError or MissingKeyError.
 
     ``on_phase`` is told "retrieving", then "reranking" just before the reranker runs, then
     "generating". A refusal from an empty candidate list stops after "retrieving".
+
+    ``retriever`` is for offline mode only, where it replaces hybrid search and the reranker and serves the
+    tutor's lookups; None means ``LocalCorpusRetriever`` over the committed corpus. Live mode always runs the
+    Pinecone pipeline.
+
+    Live, ``session_filters`` reach Pinecone as ``metadata_filter`` renders them, so pass stored values, as
+    ``filters.session_filters`` builds them: raw module names and glossary source kinds, and no None value (a
+    canonical module slug would match nothing). Offline the retriever reads them, where a slug stands for its raw
+    module names and a None value sets no condition (``ragbot.retrieval.base.module_names``); a search keyed by slug
+    in both modes goes through ``ragbot.retrieval.build_retriever``.
     """
     if settings is None:
         settings = Settings.from_env(os.environ)
     require_keys(settings)
     on_phase = on_phase or _no_phase
+    if settings.offline:  # never reach Pinecone or LithosAI in offline mode
+        return _ask_offline(question, session_filters, settings, history, on_phase, retriever)
 
     with logfire.span(
         "ask",
@@ -292,6 +329,66 @@ def ask_with_metadata(
         return AnswerTrace(answer=answer, used_indices=declared, usage=usage, search_query=search_query)
 
 
+def _ask_offline(
+    question: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None,
+    settings: Settings,
+    history: Sequence[Turn],
+    on_phase: Callable[[str], None],
+    retriever: Retriever | None,
+) -> AnswerTrace:
+    """``ask_with_metadata`` in offline mode: the live pipeline's phases, ``ask`` span and refusal, with
+    ``retriever`` (default: the local corpus) in place of Pinecone and the offline tutor model in place of
+    LithosAI. ``Answer.model`` is the model that answers in this mode. Raises IndexNotReadyError when the local
+    corpus holds no Chunk at all, as live ``ask`` does for an empty namespace."""
+    # Imported here: ragbot.ai and ragbot.retrieval import this module, so a module-level import would be circular.
+    from ragbot.ai.provider import build_model
+    from ragbot.retrieval import LocalCorpusRetriever, build_retriever
+
+    chosen = retriever if retriever is not None else build_retriever(settings)
+    model = build_model(settings, role="tutor")
+    with logfire.span(
+        "ask",
+        question=question,
+        model=model.model_name,
+        prompt_version=PROMPT_VERSION,
+        filters=dict(session_filters or {}),
+        turns=len(history),
+    ) as span:
+        on_phase("retrieving")
+        search_query = retrieval_query(question, history)
+        result = chosen.search(
+            search_query, session_filters=session_filters, candidates=settings.candidates, top_n=settings.top_n
+        )
+        span.set_attribute("backend", result.backend)
+        # As live: a corpus with no Chunks at all is reported as such; a search that matches nothing is a refusal.
+        if not result.chunks and isinstance(chosen, LocalCorpusRetriever) and not chosen.chunk_count():
+            raise IndexNotReadyError(EMPTY_LOCAL_CORPUS_MESSAGE)
+        if not result.chunks:
+            return AnswerTrace(
+                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=model.model_name),
+                used_indices=(),
+                usage=Usage(),
+                search_query=search_query,
+            )
+
+        on_phase("reranking")  # the retriever's order is final: no hosted reranker offline
+        chunks = list(result.chunks)
+        on_phase("generating")
+        text, used, usage = generate_with_agent(
+            settings, question, chunks, history, retriever=chosen, session_filters=session_filters, model=model
+        )
+        declared = () if text == REFUSAL else used
+        answer = Answer(
+            text=text,
+            images=supporting_images(chunks, declared),
+            prompt_version=PROMPT_VERSION,
+            model=model.model_name,
+            chunks=chunks,
+        )
+        return AnswerTrace(answer=answer, used_indices=declared, usage=usage, search_query=search_query)
+
+
 def _namespace_has_chunks(index: Any, namespace: str) -> bool:
     """True when the namespace holds at least one vector. Counts are eventually consistent."""
     summary = index.describe_index_stats().namespaces.get(namespace)
@@ -319,6 +416,17 @@ def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> list[str]:
     return sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)
 
 
+@dataclass(frozen=True)
+class HybridSearch:
+    """One hybrid search: the dense and the sparse match ids as Pinecone ranked them, the RRF-fused ids (the
+    top ``fetch_k``), and the fused Chunks in that order."""
+
+    dense_ids: tuple[str, ...]
+    sparse_ids: tuple[str, ...]
+    fused_ids: tuple[str, ...]
+    chunks: list[RetrievedChunk]
+
+
 def hybrid_candidates(
     index: Any,
     *,
@@ -328,7 +436,26 @@ def hybrid_candidates(
     fetch_k: int,
 ) -> list[RetrievedChunk]:
     """Dense and sparse searches with the same filter, fused by RRF, top ``fetch_k``."""
-    with logfire.span("retrieval", namespace=namespace, fetch_k=fetch_k) as span:
+    return hybrid_search(
+        index, namespace=namespace, question=question, metadata_filter=metadata_filter, fetch_k=fetch_k
+    ).chunks
+
+
+def hybrid_search(
+    index: Any,
+    *,
+    namespace: str,
+    question: str,
+    metadata_filter: dict[str, Any] | None,
+    fetch_k: int,
+    backend: str | None = None,
+) -> HybridSearch:
+    """``hybrid_candidates`` with the ranked ids of each search kept. ``backend``, when given, is recorded on the
+    ``retrieval`` span (``ragbot.retrieval.pinecone`` names itself; ``ask`` passes none)."""
+    opened: dict[str, Any] = {"namespace": namespace, "fetch_k": fetch_k}
+    if backend is not None:
+        opened["backend"] = backend
+    with logfire.span("retrieval", **opened) as span:
         dense = index.documents.search(
             namespace=namespace,
             score_by=[EmbedQuery(field="text", query=question)],
@@ -355,7 +482,12 @@ def hybrid_candidates(
                 "fused_ids": fused,
             }
         )
-    return [_retrieved_chunk(by_id[chunk_id]) for chunk_id in fused]
+    return HybridSearch(
+        dense_ids=tuple(match.id for match in dense),
+        sparse_ids=tuple(match.id for match in sparse),
+        fused_ids=tuple(fused),
+        chunks=[_retrieved_chunk(by_id[chunk_id]) for chunk_id in fused],
+    )
 
 
 def select_for_generation(
@@ -450,6 +582,93 @@ def generate_with_usage(
         if not text:
             raise AskError("The answer model returned no answer text. Ask the question again.")
         return text, used, usage
+
+
+def generate_with_agent(
+    settings: Settings,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    history: Sequence[Turn] = (),
+    *,
+    retriever: Retriever,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    lesson_context: LessonStepContext | None = None,
+    widget_interaction: WidgetInteractionEvent | None = None,
+    model: Model | None = None,
+) -> tuple[str, tuple[int, ...], Usage]:
+    """Generate with ``finance_tutor_agent``: the answer text, the 1-based excerpts it used, and the Usage
+    of the run. ``model`` defaults to ``build_model(settings, role="tutor")``. A refusal uses no excerpts.
+
+    ``retriever`` serves the agent's ``fetch_additional_excerpts`` tool, held to the turn's ``session_filters``
+    (``ragbot.retrieval.base.scoped``): a chat filtered to one course or source kind never draws supplementary
+    excerpts from another. ``lesson_context`` and ``widget_interaction`` make it a lesson-step turn. Raises
+    AskError (ProviderUnavailableError when LithosAI cannot be reached) or MissingKeyError (live mode without
+    LITHOSAI_API_KEY)."""
+    # Imported here: ragbot.ai and ragbot.retrieval import this module, so a module-level import would be circular.
+    from pydantic_ai.exceptions import (
+        AgentRunError,
+        ModelAPIError,
+        ModelConnectionError,
+        ModelHTTPError,
+        ModelRequestTimeout,
+    )
+
+    from ragbot.ai.agents import run_tutor_turn
+    from ragbot.ai.deps import TutorDeps
+    from ragbot.ai.provider import build_model
+    from ragbot.retrieval.base import scoped
+
+    chosen = model if model is not None else build_model(settings, role="tutor")
+    deps = TutorDeps(
+        settings=settings,
+        retriever=scoped(retriever, session_filters),
+        chunks=tuple(chunks),
+        lesson_context=lesson_context,
+        widget_interaction=widget_interaction,
+        history=tuple(history),
+    )
+    with logfire.span(
+        "generation",
+        model=chosen.model_name,
+        prompt_version=PROMPT_VERSION,
+        excerpts=len(chunks),
+        turns=len(history),
+    ) as span:
+        try:
+            turn = run_tutor_turn(deps, question, model=chosen)
+        except (ModelConnectionError, ModelRequestTimeout) as err:
+            raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
+        except ModelHTTPError as err:
+            raise _status_error(err.status_code, _error_dict(err.body), err.message, settings) from err
+        except ModelAPIError as err:
+            raise AskError(f"LithosAI request failed: {err.message}") from err
+        except AgentRunError as err:
+            raise AskError(
+                f"The answer model did not return a valid answer ({err.message}). Ask the question again."
+            ) from err
+        usage = _agent_usage(turn.usage, turn.model_name)
+        _record_usage(span, usage)
+        output = turn.output
+        used = () if output.is_refusal else tuple(output.used_excerpt_numbers)
+        return output.answer_markdown, used, usage
+
+
+def _agent_usage(run_usage: RunUsage, model: str) -> Usage:
+    """The Usage of an agent run: its token counts, and an estimated cost when the model's rates are known
+    (never for an offline model)."""
+    reasoning = run_usage.output_reasoning_tokens or int(run_usage.details.get("reasoning_tokens", 0))
+    return Usage(
+        input_tokens=run_usage.input_tokens,
+        cached_input_tokens=run_usage.cache_read_tokens,
+        output_tokens=run_usage.output_tokens,
+        reasoning_tokens=reasoning,
+        cost_usd=estimate_cost_usd(
+            model,
+            input_tokens=run_usage.input_tokens,
+            cached_input_tokens=run_usage.cache_read_tokens,
+            output_tokens=run_usage.output_tokens,
+        ),
+    )
 
 
 def split_declared_excerpts(content: str, excerpt_count: int) -> tuple[str, tuple[int, ...]]:
@@ -623,27 +842,37 @@ def _rerank_errors():
 
 
 def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
-    error = _error_body(err)
+    return _status_error(err.status_code, _error_body(err), err.message, settings)
+
+
+def _status_error(status_code: int, error: Mapping[str, Any], message: str, settings: Settings) -> AskError:
+    """The owner-facing AskError for a LithosAI HTTP error, from either client: the OpenAI SDK's
+    APIStatusError or Pydantic AI's ModelHTTPError."""
     code, kind = error.get("code"), error.get("type")
-    if err.status_code == 402:
+    if status_code == 402:
         return AskError(
             "LithosAI credit or quota is used up (insufficient_quota). Top up the LithosAI balance, then retry. "
             "This is not retried automatically."
         )
-    if err.status_code == 429 and code == "provider_overloaded":
+    if status_code == 429 and code == "provider_overloaded":
         return AskError("LithosAI model is overloaded (provider_overloaded). Retry in a few minutes.")
-    if err.status_code == 429:
+    if status_code == 429:
         return AskError(f"LithosAI rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later.")
-    if err.status_code == 401:
+    if status_code == 401:
         return AskError("LithosAI rejected LITHOSAI_API_KEY (401). Check the key.")
-    if err.status_code == 404 and code == "model_not_found":
+    if status_code == 404 and code == "model_not_found":
         return AskError(f"LithosAI does not know model {settings.answer_model!r}. Check RAGBOT_ANSWER_MODEL.")
-    return AskError(f"LithosAI request failed ({err.status_code}): {code or err.message}")
+    return AskError(f"LithosAI request failed ({status_code}): {code or message}")
 
 
 def _error_body(err: openai.APIStatusError) -> dict[str, Any]:
-    body = err.body if isinstance(err.body, dict) else {}
-    inner = body.get("error", body)
+    return _error_dict(err.body)
+
+
+def _error_dict(body: object) -> dict[str, Any]:
+    """The provider's error object: the body's "error" member when it has one, else the body itself."""
+    outer = body if isinstance(body, dict) else {}
+    inner = outer.get("error", outer)
     return inner if isinstance(inner, dict) else {}
 
 
@@ -660,5 +889,6 @@ __all__ = [
     "Usage",
     "ask",
     "ask_with_metadata",
+    "generate_with_agent",
     "rrf_fuse",
 ]

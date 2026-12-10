@@ -10,7 +10,7 @@ import {
   Layers,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/components/workspace/cn";
 import { findChunkElement } from "@/components/workspace/chunkLookup";
 import { EVIDENCE_DRAWER_ID } from "@/components/workspace/EvidenceDrawer";
@@ -18,6 +18,7 @@ import { RagSurface } from "@/lib/a2ui/catalog";
 import { SOURCES_SURFACE_ID, WIDGETS_SURFACE_ID, type Phase } from "@/lib/a2ui/schemas";
 import type { RagChat, Turn } from "@/lib/a2ui/useRagChat";
 import type { CourseModule } from "@/lib/curriculum/curriculum";
+import { LessonWidgetProvider, type LessonWidgetContextValue } from "./WidgetInteractionBar";
 
 export type RightPaneTab = "widgets" | "sources";
 
@@ -171,6 +172,14 @@ type BodyProps = {
   inspect: RagChat["inspect"];
   activeCourse: CourseModule | null;
   onTriggerPrompt: (prompt: string) => void;
+  /** Inside a lesson: the lesson and step the widgets report to (enables "Share with Tutor"). */
+  lessonContext?: LessonWidgetContextValue | null;
+  /** Shown above the widgets, e.g. the "Try this experiment" banner or the mastery result. */
+  stageTop?: ReactNode;
+  /** Shown instead of the selected turn's widgets, e.g. the mastery test. */
+  stageOverride?: ReactNode;
+  /** Shown instead of the default empty stage when there is no turn yet. */
+  emptyState?: ReactNode;
 };
 
 /**
@@ -186,6 +195,10 @@ export function WidgetStageBody({
   inspect,
   activeCourse,
   onTriggerPrompt,
+  lessonContext = null,
+  stageTop,
+  stageOverride,
+  emptyState,
 }: BodyProps) {
   const sourcesRef = useRef<HTMLDivElement>(null);
 
@@ -214,7 +227,12 @@ export function WidgetStageBody({
         hidden={activeTab !== "widgets"}
         className="flex min-w-0 flex-col gap-4"
       >
-        {!selectedTurn ? (
+        {stageTop}
+        {stageOverride ? (
+          stageOverride
+        ) : !selectedTurn && emptyState ? (
+          emptyState
+        ) : !selectedTurn ? (
           <div className="flex flex-col gap-6 py-4">
             <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] p-5">
               <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--blue)]">
@@ -297,7 +315,13 @@ export function WidgetStageBody({
             </div>
 
             <section aria-label="Rendered A2UI widgets" className="flex min-w-0 flex-col gap-4">
-              <RagSurface processor={selectedTurn.processor} surfaceId={WIDGETS_SURFACE_ID} />
+              {lessonContext ? (
+                <LessonWidgetProvider value={lessonContext}>
+                  <RagSurface processor={selectedTurn.processor} surfaceId={WIDGETS_SURFACE_ID} />
+                </LessonWidgetProvider>
+              ) : (
+                <RagSurface processor={selectedTurn.processor} surfaceId={WIDGETS_SURFACE_ID} />
+              )}
             </section>
           </>
         ) : selectedTurn.status === "streaming" ? (

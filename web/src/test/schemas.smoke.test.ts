@@ -43,12 +43,22 @@ describe("a2ui schemas smoke", () => {
     );
   });
 
-  it("exposes exactly four action names", () => {
-    expect(ACTION_NAMES).toHaveLength(4);
+  it("exposes exactly nine action names", () => {
+    expect(ACTION_NAMES).toEqual([
+      "ask_scenario_followup",
+      "explain_quiz_item",
+      "inspect_chunk",
+      "apply_module_filter",
+      "report_widget_interaction",
+      "advance_lesson_step",
+      "start_lesson_assessment",
+      "submit_lesson_assessment",
+      "remediate_concept",
+    ]);
   });
 
-  it("registers exactly ten widget schemas", () => {
-    expect(Object.keys(ALL_WIDGET_SCHEMAS)).toHaveLength(10);
+  it("registers exactly fourteen widget schemas", () => {
+    expect(Object.keys(ALL_WIDGET_SCHEMAS)).toHaveLength(14);
   });
 
   it("parses a valid ValuationCalculator props object", () => {

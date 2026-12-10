@@ -1,7 +1,14 @@
 import { useId, useState } from "react";
-import { Lightbulb, MessageCircleQuestion } from "lucide-react";
-import type { ConceptQuizCardProps } from "@/lib/a2ui/schemas";
+import { HandHelping, Lightbulb, MessageCircleQuestion } from "lucide-react";
+import type { ConceptQuizCardProps, QuizOption } from "@/lib/a2ui/schemas";
 import {
+  useWidgetInteraction,
+  WidgetInteractionBar,
+  type InteractionReport,
+} from "@/components/studio/WidgetInteractionBar";
+import { WIDGET_GUIDES } from "./guides";
+import {
+  ACCENT_CLASS,
   buttonClass,
   Chip,
   cn,
@@ -11,6 +18,36 @@ import {
 } from "./shared";
 
 type Props = ConceptQuizCardProps & { onAction?: WidgetActionHandler };
+
+const GUIDE = WIDGET_GUIDES.ConceptQuizCard;
+
+/** A nudge that never gives the answer away: think from the topic, rule options out. */
+export function patientHint(topicLabel: string): string {
+  const topic = topicLabel.trim();
+  return topic
+    ? `Start from what ${topic} says in the lesson. Rule out any option that contradicts it, then compare the ones left.`
+    : "Start from the lesson's main idea. Rule out any option that contradicts it, then compare the ones left.";
+}
+
+/** The report of a checked answer: which option, and whether it matches the course answer. */
+export function quizReport(
+  question: string,
+  topicLabel: string,
+  chosen: QuizOption,
+  answer: QuizOption,
+): InteractionReport {
+  const nailed = chosen.id === answer.id;
+  const summary = nailed
+    ? `You answered "${question}" with ${chosen.label} (${chosen.text}) and got it right.`
+    : `You answered "${question}" with ${chosen.label} (${chosen.text}), but the course answer is ${answer.label} (${answer.text}).`;
+  return {
+    widget: "ConceptQuizCard",
+    interactionType: "quiz_answer",
+    summary,
+    inputs: { selectedOptionId: chosen.id, ...(topicLabel.trim() ? { topic: topicLabel.trim() } : {}) },
+    outputs: { result: nailed ? "right" : "missed", answerOptionId: answer.id },
+  };
+}
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
@@ -30,6 +67,7 @@ export function ConceptQuizCard({
   const idBase = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const [explanationOpen, setExplanationOpen] = useState(false);
+  const [hintOpen, setHintOpen] = useState(false);
 
   const correctOption = options.find((option) => option.id === correctOptionId);
   // Without a matching answer key there is nothing to grade: options show, but cannot be chosen.
@@ -39,13 +77,37 @@ export function ConceptQuizCard({
   const explanationId = `${idBase}-explanation`;
   const topicBlank = topicLabel.trim() === "";
 
+  const hintId = `${idBase}-hint`;
+  const chosenOption = options.find((option) => option.id === selected);
+  const report =
+    chosenOption && correctOption ? quizReport(question, topicLabel, chosenOption, correctOption) : null;
+  const interaction = useWidgetInteraction(report, onAction);
+
   const choose = (optionId: string) => {
     if (!gradable || locked) return;
     setSelected(optionId);
+    // Inside a lesson the check goes straight to the tutor, so it can respond to a hit or a miss.
+    const option = options.find((item) => item.id === optionId);
+    if (option) interaction.share(quizReport(question, topicLabel, option, correctOption));
   };
 
   return (
-    <WidgetCard name="ConceptQuizCard" className="flex flex-col gap-4">
+    <WidgetCard
+      name="ConceptQuizCard"
+      accent={GUIDE.accent}
+      categoryLabel={GUIDE.categoryLabel}
+      howToRead={GUIDE.howToRead}
+      experimentPrompt={GUIDE.experimentPrompt}
+      heading={
+        <h3
+          id={`${idBase}-question`}
+          className="break-words font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]"
+        >
+          {question}
+        </h3>
+      }
+      className="flex flex-col gap-4"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <Chip tone="accent" className="font-medium">
           {topicLabel}
@@ -54,13 +116,6 @@ export function ConceptQuizCard({
           {capitalize(difficulty)}
         </Chip>
       </div>
-
-      <h3
-        id={`${idBase}-question`}
-        className="break-words font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]"
-      >
-        {question}
-      </h3>
 
       <div role="group" aria-labelledby={`${idBase}-question`} className="flex flex-col gap-2">
         {options.map((option) => {
@@ -76,15 +131,10 @@ export function ConceptQuizCard({
               data-correct={locked && isAnswer ? "true" : undefined}
               className={cn(
                 "flex w-full items-start gap-3 rounded-[8px] border bg-[var(--paper)] px-3.5 py-2.5 text-left text-[14px] text-[var(--ink)] transition-colors duration-[140ms]",
-                !locked && "hover:border-[var(--ink)] hover:bg-[var(--wash)]",
+                !locked && "hover:border-fin-equity hover:bg-fin-equity-bg",
                 locked && "cursor-default",
-                locked &&
-                  isAnswer &&
-                  "border-[var(--positive)] bg-[var(--positive)]/10 text-[var(--positive)]",
-                locked &&
-                  isSelected &&
-                  !isAnswer &&
-                  "border-[var(--danger)] bg-[var(--danger)]/10 text-[var(--danger)]",
+                locked && isAnswer && ACCENT_CLASS.cash.pill,
+                locked && isSelected && !isAnswer && ACCENT_CLASS.risk.pill,
                 !(locked && (isAnswer || isSelected)) && "border-[var(--line)]",
               )}
             >
@@ -105,13 +155,17 @@ export function ConceptQuizCard({
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-1 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2.5 text-[13.5px]"
+          data-feedback={isCorrect ? "correct" : "missed"}
+          className={cn(
+            "flex flex-col gap-1 rounded-[8px] border px-3.5 py-2.5 text-[13.5px]",
+            isCorrect ? ACCENT_CLASS.cash.soft : ACCENT_CLASS.risk.soft,
+          )}
         >
           {isCorrect ? (
-            <p className="font-semibold text-[var(--positive)]">Correct.</p>
+            <p className={cn("font-semibold", ACCENT_CLASS.cash.text)}>Correct.</p>
           ) : (
             <>
-              <p className="font-semibold text-[var(--danger)]">Incorrect.</p>
+              <p className={cn("font-semibold", ACCENT_CLASS.risk.text)}>Incorrect.</p>
               <p className="text-[var(--ink)]">
                 Correct answer: <span className="font-semibold">{correctOption.label}.</span>{" "}
                 {correctOption.text}
@@ -121,7 +175,21 @@ export function ConceptQuizCard({
         </div>
       ) : null}
 
+      {interaction.canShare ? <WidgetInteractionBar interaction={interaction} accent="equity" /> : null}
+
       <div className="flex flex-wrap items-center gap-2">
+        {!locked && gradable ? (
+          <button
+            type="button"
+            aria-expanded={hintOpen}
+            aria-controls={hintId}
+            onClick={() => setHintOpen((open) => !open)}
+            className={buttonClass("secondary", "h-8 py-1 text-[13px]")}
+          >
+            <HandHelping aria-hidden className="size-3.5" />
+            {hintOpen ? "Hide hint" : "Show patient hint"}
+          </button>
+        ) : null}
         <button
           type="button"
           aria-expanded={explanationOpen}
@@ -149,10 +217,19 @@ export function ConceptQuizCard({
         </button>
       </div>
 
+      {hintOpen && !locked && gradable ? (
+        <p
+          id={hintId}
+          className={cn("rounded-[8px] border px-3.5 py-2.5 text-[13.5px] leading-relaxed", ACCENT_CLASS.debt.pill)}
+        >
+          {patientHint(topicLabel)}
+        </p>
+      ) : null}
+
       {explanationOpen ? (
         <p
           id={explanationId}
-          className="rounded-r-[8px] border-l-2 border-[var(--blue)] bg-[var(--blue-wash)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+          className="rounded-r-[8px] border-l-2 border-fin-equity bg-fin-equity-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
         >
           {explanation || "No explanation in the course material for this item."}
         </p>

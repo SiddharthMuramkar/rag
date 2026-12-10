@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useId } from "react";
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   PanelLeft,
   RotateCcw,
   SlidersHorizontal,
@@ -44,7 +46,7 @@ type Props = {
 };
 
 /**
- * Slim 52px top bar for Diversified's 2-pane Lesson Studio.
+ * Slim 54px frosted-glass top bar for Diversified's 2-pane Lesson Studio.
  * Houses brand return link, syllabus drawer toggle, course switcher, active unit pill,
  * split-ratio presets (40/60, 50/50, 60/40), filters toggle, New Session, and theme switch.
  */
@@ -67,20 +69,21 @@ export function StudioHeader({
   onReset,
 }: Props) {
   const tracks = getTracksWithCourses();
+  const filterCountId = useId();
 
   return (
-    <header className="z-30 flex min-h-[54px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--rule)] bg-[var(--paper)] px-3 py-1.5 lg:px-4">
+    <header className="rex-glass-nav z-30 flex min-h-[54px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-[var(--rule)] px-3 py-1.5 lg:px-4">
       {/* Left: Brand + Syllabus + Course Switcher */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 max-w-full items-center gap-2">
         <Link
           href="/"
           aria-label="Back to Diversified home"
-          className="inline-flex shrink-0 items-center rounded-[6px] pr-1"
+          className="inline-flex shrink-0 items-center rounded-full px-1 py-0.5"
         >
           <DiversifiedLogo compact />
         </Link>
 
-        <span className="hidden h-5 w-px bg-[var(--rule)] sm:inline-block" aria-hidden="true" />
+        <span className="hidden h-4 w-px bg-[var(--rule)] sm:inline-block" aria-hidden="true" />
 
         <button
           type="button"
@@ -88,10 +91,10 @@ export function StudioHeader({
           aria-expanded={syllabusOpen}
           onClick={onToggleSyllabus}
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] border px-2.5 text-[13px] font-medium transition-colors duration-[140ms]",
+            "inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-0 text-[13px] font-medium transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3",
             syllabusOpen
-              ? "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]"
-              : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+              ? "border-transparent bg-[var(--fill)] text-[var(--on-fill)] hover:bg-[var(--fill-hover)]"
+              : "border-transparent bg-[var(--fill-soft)] text-[var(--ink-2)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
           )}
         >
           <PanelLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -101,64 +104,71 @@ export function StudioHeader({
         <label htmlFor="studio-course-switcher" className="sr-only">
           Active course
         </label>
-        <select
-          id="studio-course-switcher"
-          aria-label="Active course"
-          value={activeCourse?.slug ?? ""}
-          onChange={(event) => onSelectCourse(event.target.value || null)}
-          className="h-8 max-w-[180px] truncate rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors duration-[140ms] hover:border-[var(--ink)] sm:max-w-[230px]"
-        >
-          <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
-            All 13 courses
-          </option>
-          {tracks.map(({ track, courses }) => (
-            <optgroup
-              key={track.id}
-              label={`${track.code} · ${track.label}`}
-              className="bg-[var(--paper)] text-[var(--muted)]"
-            >
-              {courses.map((course) => (
-                <option
-                  key={course.slug}
-                  value={course.slug}
-                  className="bg-[var(--paper)] text-[var(--ink)]"
-                >
-                  {course.code} — {course.shortTitle}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <div className="relative inline-flex min-w-0 flex-1 items-center sm:flex-initial">
+          <select
+            id="studio-course-switcher"
+            aria-label="Active course"
+            value={activeCourse?.slug ?? ""}
+            onChange={(event) => onSelectCourse(event.target.value || null)}
+            className="h-9 w-full min-w-0 max-w-[184px] cursor-pointer appearance-none truncate rounded-full border border-transparent bg-[var(--fill-soft)] pl-3 pr-7 text-[16px] font-medium text-[var(--ink)] transition-[background-color,border-color,color] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] motion-reduce:transition-none sm:h-8 sm:w-auto sm:max-w-[196px] sm:text-[13px] 2xl:max-w-[236px]"
+          >
+            <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
+              All 13 courses
+            </option>
+            {tracks.map(({ track, courses }) => (
+              <optgroup
+                key={track.id}
+                label={`${track.code} · ${track.label}`}
+                className="bg-[var(--paper)] text-[var(--muted)]"
+              >
+                {courses.map((course) => (
+                  <option
+                    key={course.slug}
+                    value={course.slug}
+                    className="bg-[var(--paper)] text-[var(--ink)]"
+                  >
+                    {course.code} — {course.shortTitle}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[var(--muted)]"
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
       {/* Center: Active Lesson Unit Progress Pill */}
       {activeCourse && activeUnit ? (
-        <div className="hidden min-w-0 items-center gap-1.5 rounded-[7px] border border-[var(--rule)] bg-[var(--wash)] px-2 py-1 xl:flex">
+        <div className="hidden min-w-0 items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] py-1 pl-1.5 pr-2 xl:flex">
           <button
             type="button"
             onClick={onToggleActiveUnitComplete}
             aria-label={activeUnitCompleted ? "Mark unit incomplete" : "Mark unit complete"}
             aria-pressed={activeUnitCompleted}
             className={cn(
-              "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors",
+              "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,color,box-shadow,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.92] motion-reduce:transition-none motion-reduce:active:scale-100",
               activeUnitCompleted
-                ? "border-[var(--positive)] bg-[var(--positive)] text-white"
-                : "border-[var(--line)] bg-[var(--paper)] text-transparent hover:border-[var(--ink)]",
+                ? "border-[var(--positive)] bg-[var(--positive)] text-[var(--paper)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--rex-ok,#3dd68c)_22%,transparent)]"
+                : "border-[var(--muted)] bg-[var(--paper)] text-transparent hover:border-[var(--ink)]",
             )}
           >
-            <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+            <Check className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
           </button>
-          <span className="font-mono text-[11px] text-[var(--muted)]">
-            0{activeUnit.order}/0{activeCourse.units.length}
+          <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--muted)]">
+            {String(activeUnit.order).padStart(2, "0")}/
+            {String(activeCourse.units.length).padStart(2, "0")}
           </span>
-          <span className="max-w-[190px] truncate text-[12.5px] font-medium text-[var(--ink)]">
+          <span className="max-w-[140px] truncate text-[12.5px] font-medium tracking-[-0.01em] text-[var(--ink)] 2xl:max-w-[190px]">
             {activeUnit.title}
           </span>
           {hasNextUnit && onNextUnit ? (
             <button
               type="button"
               onClick={onNextUnit}
-              className="ml-1 inline-flex items-center gap-0.5 rounded-[5px] border border-[var(--line)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              className="ml-0.5 inline-flex h-6 items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-transparent hover:bg-[var(--fill)] hover:text-[var(--on-fill)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               <span>Next</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -172,7 +182,7 @@ export function StudioHeader({
         <div
           role="group"
           aria-label="Split ratio presets"
-          className="hidden items-center rounded-[7px] border border-[var(--line)] bg-[var(--wash)] p-0.5 lg:inline-flex"
+          className="hidden items-center gap-0.5 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] p-[3px] lg:inline-flex"
         >
           {SPLIT_PRESETS.map((preset) => {
             const active = maximize === "split" && Math.abs(splitRatio - preset.value) <= 2;
@@ -183,9 +193,9 @@ export function StudioHeader({
                 aria-pressed={active}
                 onClick={() => onSelectSplitPreset(preset.value)}
                 className={cn(
-                  "h-[26px] rounded-[5px] px-2 font-mono text-[11px] font-medium tabular-nums transition-colors duration-[140ms]",
+                  "h-[24px] rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums transition-[background-color,color,box-shadow] duration-[220ms] ease-[var(--ease-spring)]",
                   active
-                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_0_0_1px_var(--line)]"
+                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.08),0_0_0_1px_var(--rule)] dark:bg-[var(--raised)] dark:text-[var(--ink)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_0_0_1px_var(--rule)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
@@ -199,20 +209,27 @@ export function StudioHeader({
           type="button"
           aria-label="Filters"
           aria-expanded={filtersOpen}
+          aria-describedby={activeFilterCount > 0 ? filterCountId : undefined}
           onClick={onToggleFilters}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-[7px] border px-2.5 text-[13px] font-medium transition-colors duration-[140ms]",
+            "inline-flex h-9 items-center justify-center gap-1.5 rounded-full border text-[13px] font-medium transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3",
+            activeFilterCount > 0 ? "px-2.5" : "w-9 px-0",
             filtersOpen
-              ? "border-[var(--ink)] bg-[var(--wash)] text-[var(--ink)]"
-              : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+              ? "border-[var(--rule)] bg-[var(--fill-soft-hover)] text-[var(--ink)]"
+              : "border-transparent bg-[var(--fill-soft)] text-[var(--ink-2)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
           )}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Filters</span>
           {activeFilterCount > 0 ? (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-[var(--blue)] px-1 font-mono text-[10px] font-semibold text-[var(--on-blue)]">
-              {activeFilterCount}
-            </span>
+            <>
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--blue)] px-1 font-mono text-[10px] font-semibold tabular-nums text-[var(--on-blue)]">
+                {activeFilterCount}
+              </span>
+              <span id={filterCountId} className="sr-only">
+                {activeFilterCount} active {activeFilterCount === 1 ? "filter" : "filters"}
+              </span>
+            </>
           ) : null}
         </button>
 
@@ -220,7 +237,7 @@ export function StudioHeader({
           type="button"
           aria-label="New Session"
           onClick={onReset}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors duration-[140ms] hover:border-[var(--ink)] hover:bg-[var(--wash)]"
+          className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-0 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span aria-hidden="true" className="hidden md:inline">
@@ -228,7 +245,7 @@ export function StudioHeader({
           </span>
         </button>
 
-        <ThemeToggle className="h-8 w-8" />
+        <ThemeToggle className="h-9 w-9 sm:h-8 sm:w-8" />
       </div>
     </header>
   );

@@ -917,16 +917,36 @@ def test_apply_module_filter_canonicalises_a_raw_module_name():
 
 
 def test_every_action_name_has_a_handler():
+    lesson_id, step_id = "val-online-01-dcf-wacc", "val-online-01-dcf-wacc--s4"
     contexts = {
         "ask_scenario_followup": {"preset": "wacc", "title": "t", "inputs": {}, "outputs": {}},
         "explain_quiz_item": {"chunkId": SLIDE_ID, "question": "q", "topicLabel": "topic"},
         "inspect_chunk": {"chunkId": SLIDE_ID},
         "apply_module_filter": {"module": "accounting"},
+        "report_widget_interaction": {
+            "lessonId": lesson_id,
+            "stepId": step_id,
+            "widget": "ValuationCalculator",
+            "interactionType": "slider_change",
+            "summary": "I moved the debt ratio to 45% and WACC fell to 7.82%.",
+            "inputs": {"debtRatio": 45.0},
+            "outputs": {"wacc": 7.82},
+        },
+        "advance_lesson_step": {"lessonId": lesson_id, "stepId": step_id},
+        "start_lesson_assessment": {"lessonId": lesson_id},
+        "submit_lesson_assessment": {
+            "lessonId": lesson_id,
+            "assessmentId": f"{lesson_id}-0123456789ab",
+            "answers": [{"questionId": "q1", "selectedOptionId": "a"}],
+        },
+        "remediate_concept": {"lessonId": lesson_id, "stepId": step_id},
     }
+    chat_actions = {"ask_scenario_followup", "explain_quiz_item", "inspect_chunk", "apply_module_filter"}
     assert set(contexts) == set(ACTION_NAMES)
     for name in ACTION_NAMES:
         result = handle_a2ui_action(envelope(name, contexts[name]))
-        assert set(result) == {"messages", "follow_up_question", "filter"}
+        keys = {"messages", "follow_up_question", "filter"}
+        assert set(result) == (keys if name in chat_actions else keys | {"course_action"})
 
 
 def test_an_unknown_action_name_raises_value_error():

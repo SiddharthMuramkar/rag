@@ -1,0 +1,1160 @@
+/*
+ * Diversified Studio 2.0 — Rex Organic Ink/Paper Fusion Layer
+ * Imported in layout.tsx directly after ./globals.css.
+ *
+ * Bridges legacy Swiss editorial tokens onto Rex's organic ink/paper palette,
+ * color-mix() derived surface scale, dark-scoped showcase themes, glass/shadow
+ * treatments, spring physics, and interactive micro-animations — with WCAG AA
+ * (>= 4.5:1) contrast hardened across all small and muted text in both themes.
+ */
+
+/* ============================================================================
+ * 1. Core Theme Tokens & Legacy Swiss Variable Bridge
+ * ============================================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Core Rex palette (AA-hardened muted ink: 5.84:1 on pane, 6.60:1 on white) */
+  --color-ink: #181d16;
+  --color-paper: #f5f5f4;
+  --color-muted: #585f55;
+  --color-rule: #181d161f;
+
+  /* Pane geometry & color-mix() derived surface scale */
+  --pane-gap: 6px;
+  --pane-inset: 65px;
+  --pane-radius: 14px;
+  --pane: color-mix(in srgb, var(--color-ink) 2%, var(--color-paper));
+  --copy-muted: color-mix(in oklab, var(--color-ink) 64%, var(--color-paper));
+  --rex-ink-2: color-mix(in srgb, var(--color-ink) 68%, transparent);
+  --fill-soft: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  --fill-soft-hover: color-mix(in srgb, var(--color-ink) 9%, transparent);
+
+  /* Motion & spring physics */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --stagger-dur: 0.6s;
+  --stagger-distance: 12px;
+  --stagger-stagger: 40ms;
+  --stagger-blur: 3px;
+  --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Rex functional & brand accents */
+  --rex-vision-blue: #8ab0ff;
+  --rex-vision-violet: #b080f6;
+  --rex-vision-rose: #e070b4;
+  --rex-coral: #ff8b5d;
+  --rex-periwinkle: #8f9fff;
+  --rex-lavender: #c989fe;
+  --rex-magenta: #ff71d6;
+  --rex-crimson: #ff6e81;
+  --rex-ok: #3dd68c;
+  --rex-fail: #ff6369;
+  --rex-accent: #3485fa;
+  --rex-accent-solid: #2f81f7;
+  --rex-gradient: linear-gradient(135deg, #8ab0ff, #b080f6 50%, #e070b4);
+
+  /* Product-window dark tokens (GitHub-Dark-derived, AA-hardened secondary/tertiary) */
+  --rex-canvas: #0a0d12;
+  --rex-surface: #0d1117;
+  --rex-surface-subtle: #131519;
+  --rex-surface-raised: #1e2023;
+  --rex-stroke-subtle: #2e3135;
+  --rex-stroke: #424549;
+  --rex-content: #e6edf3;
+  --rex-content-secondary: #9aa2ab;
+  --rex-content-tertiary: #858d96;
+  --rex-control: rgb(230 237 243 / 0.03);
+  --rex-control-hover: rgb(230 237 243 / 0.06);
+  --rex-control-pressed: rgb(230 237 243 / 0.1);
+
+  /* Legacy Swiss editorial variable bridge (light) */
+  --paper: #ffffff;
+  --ink: var(--color-ink);
+  --ink-2: #353b32;
+  --muted: var(--color-muted);
+  --faint: #636a60;
+  --rule: var(--color-rule);
+  --line: color-mix(in srgb, var(--color-ink) 18%, var(--color-paper));
+  --fill: var(--color-ink);
+  --on-fill: var(--color-paper);
+  --on-fill-muted: #b8beb5;
+  --on-fill-faint: #a7aea4;
+  --fill-hover: #2b3228;
+  --fill-active: #0c0f0b;
+  --wash: color-mix(in srgb, var(--color-ink) 5%, var(--color-paper));
+  --track: color-mix(in srgb, var(--color-ink) 8%, var(--color-paper));
+  --chosen: color-mix(in srgb, var(--color-ink) 11%, var(--color-paper));
+  --dim: color-mix(in srgb, var(--color-ink) 16%, var(--color-paper));
+  --raised: #ffffff;
+  --frame: #ffffff;
+  --bone: #f2f1ec;
+  --blue: #2558d8;
+  --blue-deep: #1c46b5;
+  --blue-wash: #edf2fc;
+  --on-blue: #ffffff;
+  --logo-blue: #8ab0ff;
+  --logo-orange: #b080f6;
+  --logo-pink: #e070b4;
+  --positive: #047857;
+  --danger: #c8281d;
+
+  /* Semantic aliases for Tailwind utilities and widgets */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --surface: var(--paper);
+  --surface-muted: var(--wash);
+  --border: var(--line);
+  --muted-foreground: var(--muted);
+  --accent: var(--blue);
+  --accent-foreground: var(--on-blue);
+  --brass: var(--logo-orange);
+  --highlight: var(--blue-wash);
+  --negative: var(--danger);
+  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(24, 29, 22, 0.05),
+    0 40px 80px -48px rgba(24, 29, 22, 0.3);
+  --shadow-soft: 0 24px 40px -24px rgba(24, 29, 22, 0.18);
+}
+
+html.dark,
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core Rex palette (AA-hardened muted ink: 5.70:1 on #191b18 pane, 6.19:1 on paper) */
+  --color-ink: #ececea;
+  --color-paper: #10120f;
+  --color-muted: #8f968b;
+  --color-rule: #ececea24;
+
+  /* Derived dark surface scale */
+  --pane: color-mix(in srgb, var(--color-ink) 4%, var(--color-paper));
+  --copy-muted: color-mix(in oklab, var(--color-ink) 62%, var(--color-paper));
+  --rex-ink-2: color-mix(in srgb, var(--color-ink) 68%, transparent);
+  --fill-soft: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  --fill-soft-hover: color-mix(in srgb, var(--color-ink) 9%, transparent);
+
+  /* Legacy Swiss editorial variable bridge (dark) */
+  --paper: var(--color-paper);
+  --ink: var(--color-ink);
+  --ink-2: #c6cac3;
+  --muted: var(--color-muted);
+  --faint: #848b80;
+  --rule: var(--color-rule);
+  --line: color-mix(in srgb, var(--color-ink) 18%, var(--color-paper));
+  --fill: var(--color-ink);
+  --on-fill: var(--color-paper);
+  --on-fill-muted: #52584f;
+  --on-fill-faint: #585f55;
+  --fill-hover: #dcdcd9;
+  --fill-active: #c8c8c4;
+  --wash: color-mix(in srgb, var(--color-ink) 7%, var(--color-paper));
+  --track: color-mix(in srgb, var(--color-ink) 11%, var(--color-paper));
+  --chosen: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
+  --dim: color-mix(in srgb, var(--color-ink) 20%, var(--color-paper));
+  --raised: #1e211d;
+  --frame: #131512;
+  --bone: #191b18;
+  --blue: #7aaaff;
+  --blue-deep: #a4c6ff;
+  --blue-wash: #141f33;
+  --on-blue: #0d1117;
+  --logo-blue: #8ab0ff;
+  --logo-orange: #b080f6;
+  --logo-pink: #e070b4;
+  --positive: #3dd68c;
+  --danger: #ff7b72;
+
+  /* Semantic aliases for Tailwind utilities and widgets */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --surface: var(--paper);
+  --surface-muted: var(--wash);
+  --border: var(--line);
+  --muted-foreground: var(--muted);
+  --accent: var(--blue);
+  --accent-foreground: var(--on-blue);
+  --brass: var(--logo-orange);
+  --highlight: var(--blue-wash);
+  --negative: var(--danger);
+  --shadow-frame: 0 0 0 1px var(--rule), 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 40px 80px -48px rgba(0, 0, 0, 0.78);
+  --shadow-soft: 0 24px 40px -24px rgba(0, 0, 0, 0.58);
+}
+
+@media (width < 56rem) {
+  :root {
+    --pane-inset: 1.5rem;
+  }
+}
+
+/* ============================================================================
+ * 2. Base Typography, Selection & Focus Treatments
+ * ============================================================================ */
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  blockquote,
+  figcaption,
+  dd {
+    text-wrap: pretty;
+  }
+
+  :focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ============================================================================
+ * 3. Pane Layout, Scoped Dark Showcases & Signature UI Components
+ * ============================================================================ */
+
+@layer components {
+  /* Architectural 14px pane */
+  .rex-pane {
+    position: relative;
+    border-radius: var(--pane-radius);
+    background-color: var(--pane);
+    overflow: clip;
+    isolation: isolate;
+    box-shadow: inset 0 0 0 1px rgba(24, 29, 22, 0.06);
+  }
+
+  html.dark .rex-pane,
+  html[data-theme="dark"] .rex-pane {
+    box-shadow: none;
+  }
+
+  .rex-pane-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pane-gap);
+    padding: var(--pane-gap);
+  }
+
+  /* 2-up CSS subgrid pair row (collapses cleanly below 56rem) */
+  .rex-pair-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--pane-gap);
+  }
+
+  @media (width >= 56rem) {
+    .rex-pair-row:has(> .rex-pane:nth-child(1) > :nth-child(2):last-child):has(
+        > .rex-pane:nth-child(2) > :nth-child(2):last-child
+      )
+      > .rex-pane {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 2;
+      row-gap: 0;
+    }
+  }
+
+  @media (width < 56rem) {
+    .rex-pair-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Scoped dark showcase containers (force dark Rex palette in light & dark mode) */
+  .scoped-dark,
+  .scoped-obsidian,
+  .scoped-capsules {
+    color-scheme: dark;
+
+    --color-ink: #ececea;
+    --color-muted: #8f968b;
+    --color-rule: #ececea24;
+
+    --rex-ink-2: color-mix(in srgb, var(--color-ink) 68%, transparent);
+    --fill-soft: color-mix(in srgb, var(--color-ink) 5%, transparent);
+    --fill-soft-hover: color-mix(in srgb, var(--color-ink) 9%, transparent);
+
+    --ink: var(--color-ink);
+    --ink-2: #c6cac3;
+    --muted: var(--color-muted);
+    --faint: #8c9388;
+    --rule: var(--color-rule);
+    --fill: var(--color-ink);
+    --on-fill-muted: #52584f;
+    --on-fill-faint: #585f55;
+    --fill-hover: #dcdcd9;
+    --fill-active: #c8c8c4;
+    --blue: #7aaaff;
+    --blue-deep: #a4c6ff;
+    --blue-wash: #141f33;
+    --on-blue: #0d1117;
+    --positive: #3dd68c;
+    --danger: #ff7b72;
+
+    color: var(--color-ink);
+  }
+
+  .scoped-dark {
+    --color-paper: #10120f;
+    --pane: #191b18;
+    --copy-muted: color-mix(in oklab, var(--color-ink) 62%, var(--color-paper));
+    --paper: #10120f;
+    --on-fill: #10120f;
+    --line: color-mix(in srgb, var(--color-ink) 18%, var(--color-paper));
+    --wash: color-mix(in srgb, var(--color-ink) 7%, var(--color-paper));
+    --track: color-mix(in srgb, var(--color-ink) 11%, var(--color-paper));
+    --chosen: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
+    --dim: color-mix(in srgb, var(--color-ink) 20%, var(--color-paper));
+    --raised: #1e211d;
+    --frame: #131512;
+    --bone: #191b18;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --surface: var(--paper);
+    --surface-muted: var(--wash);
+    --border: var(--line);
+    --muted-foreground: var(--muted);
+    --accent: var(--blue);
+    --accent-foreground: var(--on-blue);
+    background-color: #10120f;
+  }
+
+  .scoped-obsidian {
+    --color-paper: #070708;
+    --pane: #111310;
+    --copy-muted: color-mix(in oklab, var(--color-ink) 62%, var(--color-paper));
+    --paper: #070708;
+    --on-fill: #070708;
+    --line: color-mix(in srgb, var(--color-ink) 18%, var(--color-paper));
+    --wash: color-mix(in srgb, var(--color-ink) 7%, var(--color-paper));
+    --track: color-mix(in srgb, var(--color-ink) 11%, var(--color-paper));
+    --chosen: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
+    --dim: color-mix(in srgb, var(--color-ink) 20%, var(--color-paper));
+    --raised: #171916;
+    --frame: #0c0d0c;
+    --bone: #111310;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --surface: var(--paper);
+    --surface-muted: var(--wash);
+    --border: var(--line);
+    --muted-foreground: var(--muted);
+    --accent: var(--blue);
+    --accent-foreground: var(--on-blue);
+    background-color: #070708;
+  }
+
+  .scoped-capsules {
+    --color-paper: #191b17;
+    --pane: #222520;
+    --copy-muted: color-mix(in oklab, var(--color-ink) 62%, var(--color-paper));
+    --paper: #191b17;
+    --on-fill: #191b17;
+    --faint: #939a8f;
+    --line: color-mix(in srgb, var(--color-ink) 18%, var(--color-paper));
+    --wash: color-mix(in srgb, var(--color-ink) 7%, var(--color-paper));
+    --track: color-mix(in srgb, var(--color-ink) 11%, var(--color-paper));
+    --chosen: color-mix(in srgb, var(--color-ink) 13%, var(--color-paper));
+    --dim: color-mix(in srgb, var(--color-ink) 20%, var(--color-paper));
+    --raised: #282c26;
+    --frame: #1c1f1a;
+    --bone: #222520;
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --surface: var(--paper);
+    --surface-muted: var(--wash);
+    --border: var(--line);
+    --muted-foreground: var(--muted);
+    --accent: var(--blue);
+    --accent-foreground: var(--on-blue);
+    background-color: #191b17;
+  }
+
+  /* No light-mode inset ring on or inside dark-scoped showcase panes */
+  .rex-pane.scoped-dark,
+  .rex-pane.scoped-obsidian,
+  .rex-pane.scoped-capsules,
+  .scoped-dark .rex-pane,
+  .scoped-obsidian .rex-pane,
+  .scoped-capsules .rex-pane {
+    box-shadow: none;
+  }
+
+  /* Inline lead-in editorial copy pattern */
+  .rex-lead-in {
+    color: var(--copy-muted);
+    text-wrap: pretty;
+  }
+
+  .rex-lead-in > p:not(.rex-lead-coda) {
+    display: inline;
+  }
+
+  .rex-lead-head {
+    display: inline;
+    color: var(--color-ink);
+    font: inherit;
+  }
+
+  .rex-lead-head::after {
+    content: " ";
+  }
+
+  .rex-lead-coda {
+    display: block;
+    margin-top: 1.1rem;
+    color: var(--copy-muted);
+    text-wrap: pretty;
+  }
+
+  /* Signature 999px expanding pill CTA system */
+  .rex-cta-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rex-cta-primary,
+  .rex-cta-primary-mirror {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    border-radius: 999px;
+    padding: 0.625rem 1.35rem;
+    background: transparent;
+    border: 0;
+    color: var(--color-paper);
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .rex-cta-primary::before {
+    content: "";
+    position: absolute;
+    inset: 0 -14px 0 0;
+    z-index: -1;
+    border-radius: 999px;
+    background-color: var(--color-ink);
+    clip-path: inset(0 14px 0 0 round 999px);
+    pointer-events: none;
+    transition: clip-path 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-primary:is(:hover, :focus-visible)::before {
+    clip-path: inset(0 round 999px);
+  }
+
+  .rex-cta-primary-mirror::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -14px;
+    z-index: -1;
+    border-radius: 999px;
+    background-color: var(--color-ink);
+    clip-path: inset(0 0 0 14px round 999px);
+    pointer-events: none;
+    transition: clip-path 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible)::before {
+    clip-path: inset(0 round 999px);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+
+  .rex-cta-primary:not(.rex-cta-primary-mirror):focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: -4px -18px -4px -4px;
+    border-radius: 999px;
+    border: 2px solid var(--color-ink);
+    pointer-events: none;
+  }
+
+  .rex-cta-primary-mirror:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: -4px -4px -4px -18px;
+    border-radius: 999px;
+    border: 2px solid var(--color-ink);
+    pointer-events: none;
+  }
+
+  .rex-cta-label {
+    display: inline-block;
+    transition: transform 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-label {
+    transform: translateX(7px);
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-label {
+    transform: translateX(-7px);
+  }
+
+  /* Circular glyph disc: supports both wrapping the icon and standalone empty disc */
+  .rex-cta-disc {
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .rex-cta-disc:not(:empty) {
+    position: relative;
+    z-index: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75em;
+    height: 1.75em;
+    color: var(--color-paper);
+    transition:
+      color 0.32s var(--ease-spring),
+      transform 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-disc:not(:empty)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 999px;
+    background-color: var(--color-paper);
+    opacity: 0;
+    transform: scale(0.55);
+    transition:
+      transform 0.32s var(--ease-spring),
+      opacity 0.24s var(--ease-spring);
+  }
+
+  .rex-cta-disc > svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:not(:empty) {
+    color: var(--color-ink);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:not(:empty)::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .rex-cta-disc:empty {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-paper);
+    opacity: 0;
+    transform: scale(0.55);
+    pointer-events: none;
+    transition:
+      transform 0.32s var(--ease-spring),
+      opacity 0.24s var(--ease-spring);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:empty {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:empty
+    + :not(.rex-cta-label),
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-disc:empty
+    ~ svg {
+    color: var(--color-ink);
+  }
+
+  .rex-cta-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    border-radius: 999px;
+    padding: 0.625rem 1.35rem;
+    background-color: var(--fill-soft);
+    border: 0;
+    color: var(--rex-ink-2);
+    font-weight: 400;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform 0.32s var(--ease-spring),
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .rex-cta-secondary:is(:hover, :focus-visible) {
+    background-color: var(--fill-soft-hover);
+    color: var(--color-ink);
+  }
+
+  @media (width >= 48rem) {
+    .rex-cta-group:has(
+        .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
+      )
+      .rex-cta-secondary {
+      transform: translateX(14px);
+    }
+
+    .rex-cta-group:has(.rex-cta-primary-mirror:is(:hover, :focus-visible))
+      .rex-cta-secondary {
+      transform: translateX(-14px);
+    }
+  }
+
+  /* Inline Vision pill & 7px gradient dot */
+  .rex-vision-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 9px 0 6px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+    background-color: transparent;
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    line-height: 1;
+    white-space: nowrap;
+    vertical-align: 1px;
+    text-decoration: none;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  a.rex-vision-pill:is(:hover, :focus-visible),
+  button.rex-vision-pill:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+    background-color: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  }
+
+  .rex-vision-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--rex-gradient);
+  }
+
+  /* Frosted glass floating nav */
+  .rex-glass-nav {
+    background-color: color-mix(in srgb, var(--paper) 84%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+    transition:
+      box-shadow 0.24s var(--ease-spring),
+      background-color 0.24s var(--ease-spring),
+      transform 0.32s var(--ease-spring);
+  }
+
+  html.dark .rex-glass-nav,
+  html[data-theme="dark"] .rex-glass-nav {
+    background-color: color-mix(in srgb, var(--paper) 86%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+  }
+
+  .rex-glass-nav:is([data-scrolled="true"], .is-scrolled, .scrolled) {
+    box-shadow: 0 0.5px 0 color-mix(in srgb, var(--color-ink) 12%, transparent);
+  }
+
+  html.dark .rex-glass-nav:is([data-scrolled="true"], .is-scrolled, .scrolled),
+  html[data-theme="dark"]
+    .rex-glass-nav:is([data-scrolled="true"], .is-scrolled, .scrolled) {
+    box-shadow: 0 0.5px 0 color-mix(in srgb, var(--color-ink) 14%, transparent);
+  }
+
+  /* Atmospheric hero wallpaper mesh (airy slate-indigo mist in light; blue->indigo->violet in dark) */
+  .rex-wallpaper-hero {
+    background-color: #d8def2;
+    background-image:
+      radial-gradient(
+        68% 64% at 16% 18%,
+        rgba(138, 176, 255, 0.42) 0%,
+        rgba(138, 176, 255, 0) 70%
+      ),
+      radial-gradient(
+        62% 60% at 86% 24%,
+        rgba(176, 128, 246, 0.34) 0%,
+        rgba(176, 128, 246, 0) 68%
+      ),
+      radial-gradient(
+        56% 52% at 72% 88%,
+        rgba(224, 112, 180, 0.24) 0%,
+        rgba(224, 112, 180, 0) 68%
+      ),
+      radial-gradient(
+        70% 50% at 48% 6%,
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(255, 255, 255, 0) 65%
+      ),
+      linear-gradient(135deg, #dce4f7 0%, #d4d9f2 48%, #e4dbf1 100%);
+  }
+
+  html.dark .rex-wallpaper-hero,
+  html[data-theme="dark"] .rex-wallpaper-hero,
+  .scoped-dark .rex-wallpaper-hero,
+  .scoped-obsidian .rex-wallpaper-hero,
+  .rex-wallpaper-hero.scoped-dark,
+  .rex-wallpaper-hero.scoped-obsidian {
+    background-color: #3b3f9e;
+    background-image:
+      radial-gradient(
+        64% 60% at 14% 16%,
+        rgba(138, 176, 255, 0.36) 0%,
+        rgba(138, 176, 255, 0) 68%
+      ),
+      radial-gradient(
+        58% 58% at 88% 22%,
+        rgba(176, 128, 246, 0.34) 0%,
+        rgba(176, 128, 246, 0) 66%
+      ),
+      radial-gradient(
+        54% 52% at 76% 90%,
+        rgba(224, 112, 180, 0.28) 0%,
+        rgba(224, 112, 180, 0) 66%
+      ),
+      radial-gradient(
+        60% 55% at 18% 92%,
+        rgba(32, 42, 114, 0.55) 0%,
+        rgba(32, 42, 114, 0) 70%
+      ),
+      linear-gradient(135deg, #4a63c8 0%, #3b3f9e 50%, #6b3f8f 100%);
+  }
+
+  /* Glass product window (#0d1117 surface + 5-layer elevation + 1.5px diagonal white sheen rim) */
+  .rex-glass-window {
+    position: relative;
+    color-scheme: dark;
+    --color-ink: var(--rex-content);
+    --color-paper: var(--rex-surface);
+    color: var(--rex-content);
+    background-color: var(--rex-surface);
+    background-image:
+      linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.055) 0%,
+        rgba(255, 255, 255, 0.015) 36%,
+        rgba(255, 255, 255, 0) 65%
+      ),
+      linear-gradient(to bottom, rgb(13 17 23 / 0.94), rgb(13 17 23 / 0.98));
+    -webkit-backdrop-filter: blur(40px) saturate(1.15);
+    backdrop-filter: blur(40px) saturate(1.15);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow:
+      inset 0 1px rgba(255, 255, 255, 0.22),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+      0 0 0 0.5px rgba(40, 20, 60, 0.22),
+      0 1px 2px rgba(40, 20, 60, 0.14),
+      0 10px 20px -6px rgba(40, 20, 60, 0.24),
+      0 28px 56px -14px rgba(40, 20, 60, 0.34),
+      0 56px 100px -36px rgba(40, 20, 60, 0.42);
+  }
+
+  html.dark .rex-glass-window,
+  html[data-theme="dark"] .rex-glass-window,
+  .scoped-dark .rex-glass-window,
+  .scoped-obsidian .rex-glass-window {
+    box-shadow:
+      inset 0 1px rgba(255, 255, 255, 0.22),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 0 0 0.5px rgba(0, 0, 0, 0.65),
+      0 1px 2px rgba(0, 0, 0, 0.35),
+      0 10px 20px -6px rgba(0, 0, 0, 0.45),
+      0 28px 56px -14px rgba(0, 0, 0, 0.62),
+      0 60px 110px -36px rgba(0, 0, 0, 0.78);
+  }
+
+  .rex-glass-window::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(
+      140deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.12) 32%,
+      rgba(255, 255, 255, 0.04) 64%,
+      rgba(255, 255, 255, 0.22) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Authentic Rex radial-glow macOS traffic lights */
+  .rex-traffic-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    box-shadow:
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.45),
+      0 0 0 0.5px rgba(0, 0, 0, 0.28);
+  }
+
+  .rex-traffic-dot--close {
+    background:
+      radial-gradient(circle at 50% 93%, #ee6861 0%, transparent 62%),
+      linear-gradient(to bottom, #f9665c, #f45047);
+    box-shadow:
+      inset 0 0.5px 0 #fdc2b8,
+      0 0 0 0.5px rgba(0, 0, 0, 0.32);
+  }
+
+  .rex-traffic-dot--min {
+    background:
+      radial-gradient(circle at 50% 93%, #ffce30 0%, transparent 62%),
+      linear-gradient(to bottom, #fbb400, #fbb300);
+    box-shadow:
+      inset 0 0.5px 0 #f4f473,
+      0 0 0 0.5px rgba(0, 0, 0, 0.32);
+  }
+
+  .rex-traffic-dot--zoom {
+    background:
+      radial-gradient(circle at 50% 93%, #4fc43a 0%, transparent 62%),
+      linear-gradient(to bottom, #4dc522, #00bc00);
+    box-shadow:
+      inset 0 0.5px 0 #a9f78c,
+      0 0 0 0.5px rgba(0, 0, 0, 0.32);
+  }
+
+  /* Translucent frosted hero dock */
+  .rex-glass-dock {
+    background: rgba(255, 255, 255, 0.12);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+    border-radius: 16px;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+      0 18px 36px -14px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Faded radial dot-grid via ::before so children stay unmasked */
+  .rex-dot-grid {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .rex-dot-grid::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+        circle,
+        rgba(236, 236, 234, 0.14) 1px,
+        transparent 1.3px
+      )
+      0 0 / 18px 18px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  }
+
+  /* Spring-driven accordion panel & chevron */
+  .rex-accordion-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.45s var(--ease-spring);
+  }
+
+  .rex-accordion-panel > * {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition:
+      opacity 0.35s var(--ease-spring),
+      transform 0.4s var(--ease-spring),
+      visibility 0s linear 0.45s;
+  }
+
+  .rex-accordion-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  .rex-accordion-panel[data-open="true"] > * {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition:
+      opacity 0.35s var(--ease-spring) 0.06s,
+      transform 0.4s var(--ease-spring) 0.06s,
+      visibility 0s linear 0s;
+  }
+
+  .rex-accordion-chevron {
+    transform: rotate(-90deg);
+    transition:
+      transform 0.4s var(--ease-spring),
+      color 0.18s ease;
+  }
+
+  .rex-accordion-chevron[data-open="true"],
+  [data-open="true"] > .rex-accordion-chevron,
+  [aria-expanded="true"] .rex-accordion-chevron {
+    transform: rotate(0deg);
+  }
+
+  /* Workflow chain animated dashed edge */
+  .rex-chain-edge-flow {
+    stroke-dasharray: 4 5;
+    animation: rex-dash-flow 0.9s linear infinite;
+  }
+
+  /* Layered icon stack stage + hover-capable float lift */
+  .rex-stack-stage {
+    position: relative;
+  }
+
+  .rex-stack-top,
+  .rex-stack-mid,
+  .rex-stack-shadow {
+    transition:
+      transform 0.85s cubic-bezier(0.45, 0, 0.25, 1),
+      filter 0.85s cubic-bezier(0.45, 0, 0.25, 1),
+      opacity 0.85s cubic-bezier(0.45, 0, 0.25, 1);
+    will-change: transform;
+  }
+
+  .rex-stack-shadow {
+    mix-blend-mode: multiply;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .rex-stack-stage:hover .rex-stack-top {
+      transform: translateY(-18%);
+    }
+
+    .rex-stack-stage:hover .rex-stack-mid {
+      transform: translateY(-6%);
+    }
+
+    .rex-stack-stage:hover .rex-stack-shadow {
+      transform: scale(1.06);
+      filter: blur(8px);
+      opacity: 0.6;
+    }
+  }
+
+  /* Vertical middle-bar brand micro-motion */
+  .diversified-bar-mid-v {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transform: scaleY(0.72);
+    transition: transform 0.32s var(--ease-spring);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .group:hover .diversified-bar-mid-v,
+    a:hover .diversified-bar-mid-v,
+    button:hover .diversified-bar-mid-v,
+    .group:focus-visible .diversified-bar-mid-v,
+    a:focus-visible .diversified-bar-mid-v,
+    button:focus-visible .diversified-bar-mid-v {
+      transform: scaleY(1);
+    }
+  }
+
+  /* Elevated app mark drop-shadow */
+  .rex-app-mark-shadow {
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.18))
+      drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28));
+  }
+
+  /* Blur-up stagger entrance */
+  .rex-stagger-in {
+    animation: rex-stagger-in var(--stagger-dur, 0.6s)
+      var(--stagger-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+    animation-delay: calc(var(--stagger-index, 0) * var(--stagger-stagger, 40ms));
+  }
+
+  /* Untouched CurriculumBoard pane shell defaults */
+  .rex-curriculum-pane {
+    position: relative;
+    border-radius: var(--pane-radius);
+    background-color: var(--pane);
+    padding: clamp(2.5rem, 5vw, 4.5rem) var(--pane-inset);
+    overflow: clip;
+    isolation: isolate;
+    box-shadow: inset 0 0 0 1px rgba(24, 29, 22, 0.06);
+  }
+
+  html.dark .rex-curriculum-pane,
+  html[data-theme="dark"] .rex-curriculum-pane {
+    box-shadow: none;
+  }
+}
+
+/* ============================================================================
+ * 4. Keyframes & Unlayered CurriculumBoard Seam Overrides
+ * ============================================================================ */
+
+@keyframes rex-dash-flow {
+  to {
+    stroke-dashoffset: -9;
+  }
+}
+
+@keyframes rex-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--stagger-distance, 12px));
+    filter: blur(var(--stagger-blur, 3px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Unlayered so these beat Tailwind utilities on untouched CurriculumBoard.tsx */
+.rex-curriculum-pane section#curriculum {
+  padding-top: 0;
+  scroll-margin-top: 72px;
+}
+
+.rex-curriculum-pane section#curriculum > .swiss-wrap {
+  width: 100%;
+  max-width: var(--wrap-max);
+}
+
+.rex-curriculum-pane
+  section#curriculum
+  > .swiss-wrap
+  > div[aria-hidden="true"]:first-child {
+  display: none;
+}
+
+.rex-curriculum-pane
+  section#curriculum
+  > .swiss-wrap
+  > div[aria-hidden="true"]:first-child
+  + div {
+  margin-top: 0;
+}
+
+/* ============================================================================
+ * 5. Reduced Motion (disables custom keyframes, spring transforms & blurs)
+ * ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .rex-stagger-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .rex-chain-edge-flow,
+  .animate-caret {
+    animation: none !important;
+  }
+
+  .rex-cta-primary::before,
+  .rex-cta-primary-mirror::before,
+  .rex-cta-label,
+  .rex-cta-arrow,
+  .rex-cta-disc,
+  .rex-cta-disc::before,
+  .rex-cta-secondary,
+  .rex-glass-nav,
+  .rex-accordion-panel,
+  .rex-accordion-panel > *,
+  .rex-accordion-chevron,
+  .rex-stack-top,
+  .rex-stack-mid,
+  .rex-stack-shadow,
+  .diversified-bar-mid-v {
+    transition: none !important;
+  }
+
+  .rex-stack-top,
+  .rex-stack-mid,
+  .rex-stack-shadow {
+    will-change: auto;
+  }
+
+  .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-label,
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-label,
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+    .rex-cta-arrow,
+  .rex-cta-group:has(
+      .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
+    )
+    .rex-cta-secondary,
+  .rex-cta-group:has(.rex-cta-primary-mirror:is(:hover, :focus-visible))
+    .rex-cta-secondary,
+  .rex-cta-disc::before,
+  .rex-cta-disc:empty,
+  .rex-accordion-panel > * {
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .rex-cta-primary:is(:hover, :focus-visible)::before {
+    clip-path: inset(0 14px 0 0 round 999px) !important;
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible)::before {
+    clip-path: inset(0 0 0 14px round 999px) !important;
+  }
+
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible::after {
+    inset: -4px;
+  }
+}

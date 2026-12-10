@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   FOCUS_DIMENSIONS,
   LIFECYCLE_STAGES,
@@ -6,15 +7,54 @@ import {
   type LifecycleStage,
 } from "@/lib/a2ui/schemas";
 import {
+  useWidgetInteraction,
+  WidgetInteractionBar,
+  type InteractionReport,
+} from "@/components/studio/WidgetInteractionBar";
+import { smoothPath } from "./charts";
+import { WIDGET_GUIDES } from "./guides";
+import {
+  ACCENT_CLASS,
   Chip,
   cn,
+  finColor,
   sectionLabelClass,
   SourceChunkChips,
   WidgetCard,
+  WidgetHeading,
+  type FinAccent,
   type WidgetActionHandler,
 } from "./shared";
 
 type Props = CorporateLifeCycleMapProps & { onAction?: WidgetActionHandler };
+
+const GUIDE = WIDGET_GUIDES.CorporateLifeCycleMap;
+
+/** One vivid domain color per stage, startup violet through decline coral (SPEC 6.5). */
+export const STAGE_ACCENT: Record<LifecycleStage, FinAccent> = {
+  startup: "growth",
+  young_growth: "equity",
+  high_growth: "structure",
+  mature_growth: "cash",
+  mature_stable: "debt",
+  decline: "risk",
+};
+
+/** What each stage looks like in general, when the lesson has no insight for it. */
+export const STAGE_SUMMARY: Record<LifecycleStage, string> = {
+  startup: "Little or no revenue and negative cash flow; owners and venture capital fund the losses.",
+  young_growth: "Revenue starts growing fast, but cash flow stays negative as the firm invests ahead of growth.",
+  high_growth: "Revenue grows quickly and operating income turns positive, while reinvestment keeps free cash flow thin.",
+  mature_growth: "Growth slows, margins hold and free cash flow turns solidly positive; debt capacity opens up.",
+  mature_stable: "Growth tracks the economy; large free cash flows support debt, dividends and buybacks.",
+  decline: "Revenue shrinks and the firm returns cash to its owners as investment opportunities dry up.",
+};
+
+// The silhouette: stylized revenue and cash-flow paths over the six stages (shapes, not data).
+const SIL_WIDTH = 600;
+const SIL_HEIGHT = 120;
+const REVENUE = [0.06, 0.2, 0.5, 0.78, 0.9, 0.62];
+const CASH_FLOW = [-0.22, -0.3, -0.05, 0.38, 0.55, 0.3];
 
 export const STAGE_LABEL: Record<LifecycleStage, string> = {
   startup: "Startup",
@@ -33,30 +73,133 @@ export const FOCUS_LABEL: Record<FocusDimension, string> = {
   risk: "Risk",
 };
 
+function stageX(index: number): number {
+  return (SIL_WIDTH / LIFECYCLE_STAGES.length) * (index + 0.5);
+}
+
+function silhouetteY(share: number): number {
+  // Zero sits at 62% of the height; +1 at the top margin.
+  const zero = SIL_HEIGHT * 0.62;
+  return zero - share * (zero - 10);
+}
+
 export function CorporateLifeCycleMap({
   title,
   activeStages,
   focusDimension,
   stageInsights,
   sourceChunkIds,
+  onAction,
 }: Props) {
+  const [selected, setSelected] = useState<LifecycleStage | null>(null);
   const isActive = (stage: LifecycleStage) => activeStages.includes(stage);
   const insights = [...stageInsights].sort(
     (a, b) => LIFECYCLE_STAGES.indexOf(a.stage) - LIFECYCLE_STAGES.indexOf(b.stage),
   );
+  const focus = FOCUS_DIMENSIONS.includes(focusDimension) ? FOCUS_LABEL[focusDimension] : null;
+  const selectedInsight = selected ? insights.find((insight) => insight.stage === selected) : undefined;
+  const activeLabels = LIFECYCLE_STAGES.filter(isActive).map((stage) => STAGE_LABEL[stage]);
+
+  const report: InteractionReport | null = selected
+    ? {
+        widget: "CorporateLifeCycleMap",
+        interactionType: "stage_select",
+        summary:
+          `You selected the ${STAGE_LABEL[selected]} stage${focus ? ` (focus: ${focus})` : ""}` +
+          (activeLabels.length
+            ? `; this lesson's firm sits in ${activeLabels.join(" and ")}.`
+            : "."),
+        inputs: { stage: selected, ...(focus ? { focus: focusDimension } : {}) },
+        outputs: {
+          activeStages: LIFECYCLE_STAGES.filter(isActive).join(", "),
+          headline: selectedInsight?.headline ?? null,
+          keyMetric: selectedInsight?.keyMetric || null,
+        },
+      }
+    : null;
+  const interaction = useWidgetInteraction(report, onAction);
+
+  const revenuePath = smoothPath(REVENUE.map((share, index) => [stageX(index), silhouetteY(share)] as const));
+  const cashPath = smoothPath(CASH_FLOW.map((share, index) => [stageX(index), silhouetteY(share)] as const));
+  const band = SIL_WIDTH / LIFECYCLE_STAGES.length;
 
   return (
-    <WidgetCard name="CorporateLifeCycleMap" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]">
-          {title}
-        </h3>
-        {FOCUS_DIMENSIONS.includes(focusDimension) ? (
-          <Chip tone="accent" className="font-medium">
-            Focus: {FOCUS_LABEL[focusDimension]}
-          </Chip>
-        ) : null}
-      </div>
+    <WidgetCard
+      name="CorporateLifeCycleMap"
+      accent={GUIDE.accent}
+      categoryLabel={GUIDE.categoryLabel}
+      howToRead={GUIDE.howToRead}
+      experimentPrompt={GUIDE.experimentPrompt}
+      heading={
+        <WidgetHeading
+          title={title}
+          aside={
+            focus ? (
+              <Chip tone="accent" className="font-medium">
+                Focus: {focus}
+              </Chip>
+            ) : null
+          }
+        />
+      }
+      className="flex flex-col gap-4"
+    >
+      <svg
+        role="img"
+        aria-label={`Revenue and cash flow across the corporate life cycle: revenue climbs from startup to a peak in maturity and falls in decline; cash flow is negative early, turns positive in high growth and peaks when mature.${
+          activeLabels.length ? ` Highlighted: ${activeLabels.join(", ")}.` : ""
+        }`}
+        viewBox={`0 0 ${SIL_WIDTH} ${SIL_HEIGHT}`}
+        className="block h-auto w-full"
+        data-chart="life-cycle"
+      >
+        {LIFECYCLE_STAGES.map((stage, index) => (
+          <rect
+            key={stage}
+            data-stage-band={stage}
+            x={band * index + 1}
+            y="2"
+            width={band - 2}
+            height={SIL_HEIGHT - 4}
+            rx="6"
+            fill={finColor(STAGE_ACCENT[stage], "bg")}
+            stroke={selected === stage ? finColor(STAGE_ACCENT[stage]) : "none"}
+            strokeWidth="2"
+            opacity={isActive(stage) || selected === stage ? 1 : 0.55}
+          />
+        ))}
+        <line
+          x1="0"
+          x2={SIL_WIDTH}
+          y1={silhouetteY(0)}
+          y2={silhouetteY(0)}
+          stroke="var(--line)"
+          strokeDasharray="4 4"
+        />
+        <path d={revenuePath} fill="none" stroke="var(--fin-equity)" strokeWidth="3" strokeLinecap="round" data-line="revenue" />
+        <path d={cashPath} fill="none" stroke="var(--fin-cash)" strokeWidth="3" strokeLinecap="round" data-line="cash-flow" />
+        {LIFECYCLE_STAGES.map((stage, index) => (
+          <circle
+            key={stage}
+            cx={stageX(index)}
+            cy={silhouetteY(REVENUE[index])}
+            r={isActive(stage) ? 5 : 3}
+            fill={finColor(STAGE_ACCENT[stage])}
+            stroke="var(--paper)"
+            strokeWidth="1.5"
+          />
+        ))}
+      </svg>
+      <p aria-hidden className="-mt-2 flex gap-4 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[var(--muted)]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-[3px] w-4 rounded-full" style={{ backgroundColor: "var(--fin-equity)" }} />
+          Revenue
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-[3px] w-4 rounded-full" style={{ backgroundColor: "var(--fin-cash)" }} />
+          Cash flow
+        </span>
+      </p>
 
       {/* Horizontal timeline when right pane is @md or wider; vertical rail when narrow. */}
       <ol
@@ -69,34 +212,68 @@ export function CorporateLifeCycleMap({
         />
         {LIFECYCLE_STAGES.map((stage) => {
           const active = isActive(stage);
+          const accent = STAGE_ACCENT[stage];
+          const isSelected = selected === stage;
           return (
             <li
               key={stage}
               aria-current={active ? "step" : undefined}
               data-active={active ? "true" : "false"}
-              className="relative z-10 flex flex-1 items-start gap-3 @md:flex-col @md:items-center @md:gap-2 @md:text-center"
+              data-selected={isSelected ? "true" : undefined}
+              className="relative z-10 flex flex-1 @md:justify-center"
             >
-              <span
-                aria-hidden
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setSelected(stage)}
                 className={cn(
-                  "mt-0.5 size-3.5 shrink-0 rounded-full border-2 @md:mt-0",
-                  active
-                    ? "border-[var(--blue)] bg-[var(--blue)]"
-                    : "border-[var(--line)] bg-[var(--paper)]",
-                )}
-              />
-              <span
-                className={cn(
-                  "text-[12.5px] leading-tight",
-                  active ? "font-semibold text-[var(--ink)]" : "text-[var(--muted)]",
+                  "flex items-start gap-3 rounded-[8px] border px-1.5 py-1 text-left transition-colors duration-[140ms] @md:flex-col @md:items-center @md:gap-2 @md:text-center",
+                  isSelected ? ACCENT_CLASS[accent].soft : "border-transparent hover:border-[var(--line)]",
                 )}
               >
-                {STAGE_LABEL[stage]}
-              </span>
+                <span
+                  aria-hidden
+                  className="mt-0.5 size-3.5 shrink-0 rounded-full border-2 @md:mt-0"
+                  style={{
+                    borderColor: finColor(accent),
+                    backgroundColor: active || isSelected ? finColor(accent) : "var(--paper)",
+                  }}
+                />
+                <span
+                  className={cn(
+                    "text-[12.5px] leading-tight",
+                    active ? "font-semibold text-[var(--ink)]" : "text-[var(--muted)]",
+                  )}
+                  style={active ? { color: finColor(accent, "ink") } : undefined}
+                >
+                  {STAGE_LABEL[stage]}
+                </span>
+              </button>
             </li>
           );
         })}
       </ol>
+
+      {selected ? (
+        <div
+          aria-live="polite"
+          data-testid="stage-detail"
+          className={cn("flex flex-col gap-1.5 rounded-[8px] border px-3.5 py-3", ACCENT_CLASS[STAGE_ACCENT[selected]].soft)}
+        >
+          <span className={cn(sectionLabelClass(), ACCENT_CLASS[STAGE_ACCENT[selected]].text)}>
+            {STAGE_LABEL[selected]}
+            {isActive(selected) ? " · this lesson's firm" : ""}
+          </span>
+          {selectedInsight ? (
+            <p className="text-[13.5px] font-semibold text-[var(--ink)]">{selectedInsight.headline}</p>
+          ) : null}
+          <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">
+            {selectedInsight?.detail || STAGE_SUMMARY[selected]}
+          </p>
+        </div>
+      ) : null}
+
+      <WidgetInteractionBar interaction={interaction} accent={selected ? STAGE_ACCENT[selected] : "structure"} />
 
       {insights.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
@@ -107,13 +284,14 @@ export function CorporateLifeCycleMap({
                 key={`${insight.stage}-${index}`}
                 data-stage={insight.stage}
                 className={cn(
-                  "flex min-w-0 flex-col gap-2 rounded-[8px] border p-3.5",
-                  active
-                    ? "border-[var(--blue)]/50 bg-[var(--blue-wash)]/55"
-                    : "border-[var(--rule)] bg-[var(--wash)]/50",
+                  "flex min-w-0 flex-col gap-2 rounded-[8px] border border-t-[3px] p-3.5",
+                  active ? ACCENT_CLASS[STAGE_ACCENT[insight.stage]].soft : "border-[var(--rule)] bg-[var(--wash)]/50",
                 )}
+                style={{ borderTopColor: finColor(STAGE_ACCENT[insight.stage]) }}
               >
-                <span className={sectionLabelClass()}>{STAGE_LABEL[insight.stage]}</span>
+                <span className={cn(sectionLabelClass(), ACCENT_CLASS[STAGE_ACCENT[insight.stage]].text)}>
+                  {STAGE_LABEL[insight.stage]}
+                </span>
                 <h4 className="break-words font-display text-[16px] font-semibold leading-snug text-[var(--ink)]">
                   {insight.headline}
                 </h4>

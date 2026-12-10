@@ -79,14 +79,14 @@ describe("curriculum catalog", () => {
 describe("useCourseProgress", () => {
   it("toggles unit completion, persists to localStorage, and computes course progress", () => {
     const { result } = renderHook(() => useCourseProgress());
-    expect(result.current.isCompleted("accounting-01-identity")).toBe(false);
+    expect(result.current.isCompleted("accounting-01-balance-sheet-views")).toBe(false);
 
     act(() => {
-      result.current.toggleUnit("accounting-01-identity");
-      result.current.recordVisit("accounting", "accounting-01-identity");
+      result.current.toggleUnit("accounting-01-balance-sheet-views");
+      result.current.recordVisit("accounting", "accounting-01-balance-sheet-views");
     });
 
-    expect(result.current.isCompleted("accounting-01-identity")).toBe(true);
+    expect(result.current.isCompleted("accounting-01-balance-sheet-views")).toBe(true);
     expect(result.current.courseProgress("accounting")).toEqual({
       completed: 1,
       total: 4,
@@ -94,16 +94,16 @@ describe("useCourseProgress", () => {
     });
     expect(result.current.lastVisited).toEqual({
       moduleSlug: "accounting",
-      unitId: "accounting-01-identity",
+      unitId: "accounting-01-balance-sheet-views",
     });
 
     const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    expect(raw).toContain("accounting-01-identity");
+    expect(raw).toContain("accounting-01-balance-sheet-views");
 
     act(() => {
-      result.current.toggleUnit("accounting-01-identity");
+      result.current.toggleUnit("accounting-01-balance-sheet-views");
     });
-    expect(result.current.isCompleted("accounting-01-identity")).toBe(false);
+    expect(result.current.isCompleted("accounting-01-balance-sheet-views")).toBe(false);
   });
 
   it("degrades gracefully when localStorage throws", () => {

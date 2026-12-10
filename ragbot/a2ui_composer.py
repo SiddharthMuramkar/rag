@@ -1,11 +1,15 @@
 """Compose A2UI v1.0 messages for one answer: the deterministic sources surface, the widgets surface
-(an LLM composition with a grounded fallback, or a refusal card), and the handler for client actions.
+(an LLM composition with a grounded fallback, or a refusal card), and the handler for client actions (the four
+free-form chat actions and the five course-flow actions, ``handle_a2ui_action``).
 
 Surfaces:
   - ``sources-surface``: built from the Chunks alone, always emitted. No model call.
   - ``widgets-surface``: a refusal card for a refusal (no model call). Otherwise the LLM composes widgets
     from the excerpts, is validated under STRICT_VALIDATION, and falls back to an ExcerptComparisonPanel of
-    the used excerpts on any failure. Never raises.
+    the used excerpts on any failure. Never raises. With a legacy OpenAI-compatible client (``llm``) the
+    composition is one chat call; with ``llm=None`` it is the ``a2ui_widget_composer_agent`` (Pydantic AI,
+    ``ragbot.ai``) on the model ``build_model`` picks: the deterministic offline model when
+    ``RAGBOT_OFFLINE=1``, else LithosAI. Its output validator runs the same checks.
 
 Thinking is off for the composition call: the output is structured JSON with a fixed budget
 (``max_tokens``), and reasoning would spend that budget before the JSON starts. The reply is read from
@@ -20,9 +24,11 @@ from __future__ import annotations
 import functools
 import html
 import json
+import math
+import os
 import re
-from collections.abc import Mapping, Sequence
-from typing import Any
+from collections.abc import Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, get_args
 
 import logfire
 from a2ui.core.basic_catalog import BasicCatalog
@@ -38,21 +44,40 @@ from ragbot.a2ui_contract import (
     ACTION_NAMES,
     BFF_ASSET_PREFIX,
     CATALOG_PATH,
+    COURSE_ACTION_NAMES,
     CUSTOM_CATALOG_ID,
     PROTOCOL_VERSION,
     SOURCES_SURFACE_ID,
+    WIDGET_NAMES,
     WIDGETS_SURFACE_ID,
 )
 from ragbot.answer import REFUSAL, Answer, RetrievedChunk
 from ragbot.corpus_index import asset_url, canonical_module, module_label
+from ragbot.course.catalog import find_lesson
+from ragbot.course.models import (
+    ASSESSMENT_ANSWERS_MAX_ITEMS,
+    COURSE_ID_MAX_CHARS,
+    INTERACTION_KEY_MAX_CHARS,
+    INTERACTION_MAX_ENTRIES,
+    INTERACTION_TEXT_MAX_CHARS,
+    AssessmentAnswer,
+    ConceptStepSpec,
+    InteractionType,
+    LessonSpec,
+    WidgetInteractionEvent,
+)
 from ragbot.dto import split_courses
 from ragbot.filters import MODULE_MAP, SOURCE_KINDS
+
+if TYPE_CHECKING:
+    from ragbot.config import Settings
 
 EXCERPT_LIMIT = 8
 PREVIEW_CHARS = 280
 COMPOSE_MAX_TOKENS = 8192
 SUGGESTION_LIMIT = 4
 QUIZ_MIN_OPTIONS = 2
+ASSESSMENT_CHOICE_KINDS = frozenset({"mcq", "case_mcq"})  # LessonAssessmentCard questions graded by option
 REASON_CHARS = 160
 EMPTY_EVIDENCE_TEXT = "No evidence was retrieved for this question."
 SUGGESTION_TEXT = "Try one of these course modules:"
@@ -65,6 +90,9 @@ PRESET_INPUTS: dict[str, frozenset[str]] = {
     "dcf_tv": frozenset({"finalYearFcf", "terminalGrowth", "wacc", "yearsToTerminal"}),
     "npv_irr": frozenset({"initialInvestment", "annualCashFlow", "projectLife", "discountRate"}),
     "debt_tradeoff": frozenset({"unleveredFirmValue", "debtAmount", "taxRate", "costOfDebt"}),
+    "tvm_pv_fv": frozenset({"cashFlow", "discountRate", "years", "growthRate"}),
+    "bond_valuation": frozenset({"faceValue", "couponRate", "yieldToMaturity", "yearsToMaturity"}),
+    "fcff_reinvestment": frozenset({"ebit", "taxRate", "reinvestmentRate", "returnOnCapital"}),
 }
 PRESET_FORMULAS: dict[str, frozenset[str]] = {
     "wacc": frozenset({"costOfEquity", "afterTaxCostOfDebt", "wacc"}),
@@ -72,7 +100,16 @@ PRESET_FORMULAS: dict[str, frozenset[str]] = {
     "dcf_tv": frozenset({"terminalValue", "pvTerminalValue"}),
     "npv_irr": frozenset({"npv", "irr"}),
     "debt_tradeoff": frozenset({"annualTaxShield", "leveredFirmValue", "debtToValue"}),
+    "tvm_pv_fv": frozenset({"presentValue", "futureValue", "annuityPv", "perpetuityPv"}),
+    "bond_valuation": frozenset({"annualCoupon", "bondPrice", "currentYield"}),
+    "fcff_reinvestment": frozenset({"nopat", "reinvestment", "fcff", "expectedGrowth"}),
 }
+# FinancialStatementBridge step kinds: one start, moves (add, subtract), restated running totals, one final total.
+BRIDGE_STEP_KINDS = ("start", "add", "subtract", "subtotal", "total")
+CHART_MIN_POINTS = 2  # a curve, a time line or a bridge needs at least two entries
+# A bridge's subtotal or total may differ from its running total by rounding: at most 1 unit or 1% of the larger.
+BRIDGE_TOLERANCE_ABS = 1.0
+BRIDGE_TOLERANCE_REL = 0.01
 
 OUTPUT_RULES = f"""You design the widgets surface for one answer from a finance course.
 
@@ -97,7 +134,17 @@ ValuationCalculator presets. Use exactly these input keys and formulaKey names, 
 - dcf_tv: inputs finalYearFcf, terminalGrowth (%), wacc (%), yearsToTerminal (integer). formulaKeys: terminalValue, pvTerminalValue.
 - npv_irr: inputs initialInvestment, annualCashFlow, projectLife (years, integer), discountRate (%). formulaKeys: npv, irr (%).
 - debt_tradeoff: inputs unleveredFirmValue, debtAmount, taxRate (%), costOfDebt (%). formulaKeys: annualTaxShield, leveredFirmValue, debtToValue (%).
-Every input needs key, label, value (the number the excerpts give), min, max, step, unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits."""
+- tvm_pv_fv: inputs cashFlow, discountRate (%), years (integer, at least 1), growthRate (%). formulaKeys: presentValue, futureValue, annuityPv, perpetuityPv (computed only when discountRate exceeds growthRate).
+- bond_valuation: inputs faceValue, couponRate (%), yieldToMaturity (%), yearsToMaturity (integer, at least 1). formulaKeys: annualCoupon, bondPrice, currentYield (%).
+- fcff_reinvestment: inputs ebit, taxRate (%), reinvestmentRate (% of after-tax operating income), returnOnCapital (%). formulaKeys: nopat, reinvestment, fcff, expectedGrowth (%).
+Every input needs key, label, value (the number the excerpts give), min, max, step, unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits.
+
+Chart widgets. Use one only when the excerpts give its numbers:
+- CashFlowTimelineChart: periods in increasing year order (year 1 or later). Only the last period may set isTerminal; its cashFlow is the final-year cash flow the terminal value grows from, and then discountRate must exceed terminalGrowth. initialOutflow is the cash spent at year 0 (0 when there is none).
+- CapitalStructureCurveChart: at least 2 points in increasing debtRatio order, each debtRatio at least 0 and below 100; currentDebtRatio from 0 to 100.
+- FinancialStatementBridge: the first step is the only start step and the last the only total step. An add or subtract amount is the positive size of the move. Every subtotal and the total equal the running total.
+- experimentPrompt: one short sentence telling the learner what to drag or click on the widget.
+Never use LessonAssessmentCard: mastery tests come only from the course's test endpoint, which grades them."""
 
 _STOPWORDS = frozenset(
     {
@@ -594,6 +641,144 @@ def _check_quiz_cards(messages: list[dict]) -> None:
             raise ValueError("ConceptQuizCard topicLabel is blank")
 
 
+def _check_assessment_cards(messages: list[dict]) -> None:
+    """A LessonAssessmentCard needs at least one question, unique non-blank question ids, at least
+    QUIZ_MIN_OPTIONS options on every mcq or case_mcq question, and a passThreshold in (0, 1]. Otherwise
+    the test cannot be taken or graded, so the surface is not used."""
+    for component in _widget_components(messages):
+        if component.get("component") != "LessonAssessmentCard":
+            continue
+        questions = component.get("questions")
+        if not isinstance(questions, list) or not questions:
+            raise ValueError("LessonAssessmentCard has no questions")
+        seen: set[str] = set()
+        for question in questions:
+            if not isinstance(question, dict):
+                raise ValueError("a LessonAssessmentCard question is not an object")
+            question_id = question.get("id")
+            if not isinstance(question_id, str) or not question_id.strip():
+                raise ValueError("a LessonAssessmentCard question id is blank")
+            if question_id in seen:
+                raise ValueError(f"LessonAssessmentCard question id {question_id!r} repeats")
+            seen.add(question_id)
+            if question.get("kind") in ASSESSMENT_CHOICE_KINDS:
+                options = question.get("options")
+                option_ids = (
+                    [item.get("id") for item in options if isinstance(item, dict)] if isinstance(options, list) else []
+                )
+                if len(option_ids) < QUIZ_MIN_OPTIONS:
+                    raise ValueError(
+                        f"LessonAssessmentCard question {question_id!r} needs at least {QUIZ_MIN_OPTIONS} options"
+                    )
+        threshold = component.get("passThreshold")
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0 < threshold <= 1:
+            raise ValueError("LessonAssessmentCard passThreshold must be a number in (0, 1]")
+
+
+def _finite_number(value: Any) -> float | None:
+    """A JSON number (never a bool) as a finite float, else None."""
+    return float(value) if _is_finite(value) else None
+
+
+def _entries(component: Mapping[str, Any], key: str, widget: str) -> list[Mapping[str, Any]]:
+    """The component's list of objects under ``key``, with at least CHART_MIN_POINTS entries."""
+    items = component.get(key)
+    if not isinstance(items, list) or len(items) < CHART_MIN_POINTS or not all(isinstance(i, dict) for i in items):
+        raise ValueError(f"{widget} needs at least {CHART_MIN_POINTS} {key}")
+    return items
+
+
+def _check_cash_flow_timeline(component: Mapping[str, Any]) -> None:
+    periods = _entries(component, "periods", "CashFlowTimelineChart")
+    years: list[float] = []
+    for index, period in enumerate(periods):
+        year = _finite_number(period.get("year"))
+        if year is None or year < 1 or _finite_number(period.get("cashFlow")) is None:
+            raise ValueError("a CashFlowTimelineChart period needs a year of 1 or later and a finite cashFlow")
+        if period.get("isTerminal") is True and index != len(periods) - 1:
+            raise ValueError("only the last CashFlowTimelineChart period may be the terminal one")
+        years.append(year)
+    operating = years[:-1] if periods[-1].get("isTerminal") is True else years
+    if any(later <= earlier for earlier, later in zip(operating, operating[1:], strict=False)) or years[-1] < max(
+        operating, default=years[-1]
+    ):
+        raise ValueError("CashFlowTimelineChart periods are not in increasing year order")
+    rate, growth = _finite_number(component.get("discountRate")), _finite_number(component.get("terminalGrowth"))
+    if rate is None or rate <= -100 or growth is None or _finite_number(component.get("initialOutflow")) is None:
+        raise ValueError(
+            "CashFlowTimelineChart needs a finite discountRate above -100, terminalGrowth and initialOutflow"
+        )
+    if periods[-1].get("isTerminal") is True and not rate > growth:
+        raise ValueError("CashFlowTimelineChart discountRate must exceed terminalGrowth for a terminal value")
+
+
+def _check_capital_structure_curve(component: Mapping[str, Any]) -> None:
+    points = _entries(component, "points", "CapitalStructureCurveChart")
+    ratios: list[float] = []
+    for point in points:
+        ratio = _finite_number(point.get("debtRatio"))
+        values = [_finite_number(point.get(key)) for key in ("wacc", "costOfEquity", "afterTaxCostOfDebt", "firmValue")]
+        if ratio is None or not 0 <= ratio < 100 or any(value is None for value in values):
+            raise ValueError(
+                "a CapitalStructureCurveChart point needs a debtRatio in [0, 100) and finite rates and value"
+            )
+        rating = point.get("creditRating")
+        if not isinstance(rating, str) or not rating.strip():
+            raise ValueError("a CapitalStructureCurveChart point has a blank creditRating")
+        ratios.append(ratio)
+    if any(later <= earlier for earlier, later in zip(ratios, ratios[1:], strict=False)):
+        raise ValueError("CapitalStructureCurveChart points are not in increasing debtRatio order")
+    current = _finite_number(component.get("currentDebtRatio"))
+    if current is None or not 0 <= current <= 100 or _finite_number(component.get("unleveredValue")) is None:
+        raise ValueError("CapitalStructureCurveChart needs a currentDebtRatio in [0, 100] and a finite unleveredValue")
+
+
+def _check_statement_bridge(component: Mapping[str, Any]) -> None:
+    steps = _entries(component, "steps", "FinancialStatementBridge")
+    kinds = [step.get("kind") for step in steps]
+    if kinds[0] != "start" or kinds[-1] != "total" or kinds.count("start") != 1 or kinds.count("total") != 1:
+        raise ValueError("a FinancialStatementBridge has one start step first and one total step last")
+    ids = [step.get("id") for step in steps]
+    if not all(isinstance(step_id, str) and step_id.strip() for step_id in ids) or len(set(ids)) != len(ids):
+        raise ValueError("FinancialStatementBridge step ids must be unique and non-blank")
+    running = 0.0
+    for step in steps:
+        amount = _finite_number(step.get("amount"))
+        if amount is None:
+            raise ValueError("a FinancialStatementBridge step has no finite amount")
+        kind = step.get("kind")
+        if kind == "start":
+            running = amount
+        elif kind == "add":
+            running += abs(amount)
+        elif kind == "subtract":
+            running -= abs(amount)
+        elif abs(amount - running) > max(BRIDGE_TOLERANCE_ABS, BRIDGE_TOLERANCE_REL * max(abs(amount), abs(running))):
+            raise ValueError(f"FinancialStatementBridge {kind} {step.get('id')!r} does not equal the running total")
+
+
+_CHART_CHECKS = {
+    "CashFlowTimelineChart": _check_cash_flow_timeline,
+    "CapitalStructureCurveChart": _check_capital_structure_curve,
+    "FinancialStatementBridge": _check_statement_bridge,
+}
+
+
+def _check_course_widgets(messages: list[dict]) -> None:
+    """The chart widgets' data must be drawable and add up (CashFlowTimelineChart periods in year order with a
+    computable terminal value, CapitalStructureCurveChart points in debt-ratio order, a FinancialStatementBridge
+    whose subtotals and total equal its running total), and a composed surface never carries a
+    LessonAssessmentCard: only the course's test endpoint issues one, because only it can grade it. Otherwise the
+    surface is not used."""
+    for component in _widget_components(messages):
+        name = component.get("component")
+        if name == "LessonAssessmentCard":
+            raise ValueError("LessonAssessmentCard comes only from the course test endpoint; use ConceptQuizCard")
+        check = _CHART_CHECKS.get(name) if isinstance(name, str) else None
+        if check is not None:
+            check(component)
+
+
 def _check_slide_urls(messages: list[dict]) -> None:
     """A SlideDeckViewer's assetUrl, when present, must be a BFF asset URL: it starts with the BFF asset
     prefix, so the image is served by this app and never from another origin."""
@@ -615,8 +800,36 @@ def _model_widget_messages(
     _check_valuation_presets(widgets)
     _check_grounding(widgets, frozenset(chunk.id for chunk in excerpts))
     _check_quiz_cards(widgets)
+    _check_assessment_cards(widgets)
+    _check_course_widgets(widgets)
     _check_slide_urls(widgets)
     return widgets
+
+
+def _agent_widget_messages(
+    settings: Settings | None,
+    question: str,
+    answer: Answer,
+    excerpts: Sequence[RetrievedChunk],
+    target_widget: str | None,
+    guided_experiment: str | None,
+) -> list[dict]:
+    """The widget agent's surface; its output validator has run every check above. Raises on any failure.
+    ``settings=None`` reads ``os.environ``."""
+    # Imported here: ragbot.ai imports this module, so a module-level import would be circular.
+    from ragbot.ai.agents import run_widget_composition
+    from ragbot.ai.deps import WidgetDeps
+    from ragbot.config import Settings
+
+    deps = WidgetDeps(
+        settings=settings if settings is not None else Settings.from_env(os.environ),
+        question=question,
+        answer_text=answer.text,
+        excerpts=tuple(excerpts),
+        target_widget=target_widget,
+        guided_experiment=guided_experiment,
+    )
+    return run_widget_composition(deps).messages
 
 
 def _failure_reason(err: BaseException) -> str:
@@ -628,9 +841,18 @@ def _failure_reason(err: BaseException) -> str:
 
 
 def _compose(
-    *, llm: Any, model: str, question: str, answer: Answer, used_indices: Sequence[int]
+    *,
+    llm: Any,
+    model: str,
+    question: str,
+    answer: Answer,
+    used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
 ) -> tuple[list[dict], str]:
-    """The widgets surface and its outcome: refusal, composed, fallback or empty. Never raises."""
+    """The widgets surface and its outcome: refusal, composed, fallback or empty. Never raises. ``llm=None``
+    composes with the widget agent; ``target_widget`` and ``guided_experiment`` reach only the agent."""
     if answer.text == REFUSAL:
         return build_refusal_surface(answer, question), "refusal"
     chunks = list(answer.chunks)
@@ -638,7 +860,12 @@ def _compose(
         return [], "empty"
     used = _used_numbers(used_indices, len(chunks))
     try:
-        widgets = _model_widget_messages(llm, model, question, answer, _prompt_excerpts(chunks, used))
+        if llm is None:
+            widgets = _agent_widget_messages(
+                settings, question, answer, _prompt_excerpts(chunks, used), target_widget, guided_experiment
+            )
+        else:
+            widgets = _model_widget_messages(llm, model, question, answer, _prompt_excerpts(chunks, used))
     except Exception as err:
         logfire.warn("Widget composition failed; using the excerpt panel: {reason}", reason=_failure_reason(err))
         fallback = _fallback_panel(chunks, used)
@@ -660,12 +887,29 @@ def compose_widgets_surface(
     question: str,
     answer: Answer,
     used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
 ) -> list[dict]:
     """The widgets-surface messages, composed by the model from the excerpts. On any failure (a client
     error, a parse error, a validation error, an unknown preset key) it returns the fallback panel of the
-    used excerpts, or [] when none were used. Never raises."""
+    used excerpts, or [] when none were used. Never raises.
+
+    ``llm`` is a legacy OpenAI-compatible client; ``llm=None`` composes with the widget agent on
+    ``build_model(settings, role="widget")`` (``settings=None`` reads ``os.environ``). Only the agent reads
+    ``target_widget`` (a widget name, optionally "ValuationCalculator:<preset>") and ``guided_experiment``.
+    """
     with logfire.span("compose_widgets", chunk_count=len(answer.chunks), model=model) as span:
-        messages, outcome = _compose(llm=llm, model=model, question=question, answer=answer, used_indices=used_indices)
+        messages, outcome = _compose(
+            llm=llm,
+            model=model,
+            question=question,
+            answer=answer,
+            used_indices=used_indices,
+            settings=settings,
+            target_widget=target_widget,
+            guided_experiment=guided_experiment,
+        )
         span.set_attribute("outcome", outcome)
         return messages
 
@@ -677,9 +921,21 @@ def widgets_surface_messages(
     question: str,
     answer: Answer,
     used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
 ) -> list[dict]:
     """A refusal gets the refusal card and no model call. Any other answer goes to compose_widgets_surface."""
-    return compose_widgets_surface(llm=llm, model=model, question=question, answer=answer, used_indices=used_indices)
+    return compose_widgets_surface(
+        llm=llm,
+        model=model,
+        question=question,
+        answer=answer,
+        used_indices=used_indices,
+        settings=settings,
+        target_widget=target_widget,
+        guided_experiment=guided_experiment,
+    )
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -687,9 +943,39 @@ def widgets_surface_messages(
 # ---------------------------------------------------------------------------------------------------
 
 
-def _action_parts(envelope: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]]:
-    """Name, surface id and context of an action envelope. Validated with A2uiRendererActionMessage when it
-    fits, else read by hand. Raises ValueError for a bad version, an unknown name or a missing surface id."""
+# The course-flow actions (SPEC 5.3). Their context is camelCase, like the chat actions'. The ``course_action``
+# they return is the course API request they stand for, in the snake_case keys of the HTTP bodies:
+#   report_widget_interaction {lessonId, stepId, widget, interactionType, summary, inputs, outputs, baselineOutputs?}
+#     -> {type, lesson_id, step_id, widget_interaction: WidgetInteractionEvent}  POST /api/course/turn/stream with
+#                                                                              action "widget_interaction"
+#   advance_lesson_step {lessonId, stepId} -> {type, lesson_id, step_id}      turn action "advance_step" (stepId is
+#                                                                              the active step it completes)
+#   start_lesson_assessment {lessonId} -> {type, lesson_id}                   POST /api/course/assessment/generate
+#   submit_lesson_assessment {lessonId, assessmentId, answers: [{questionId, selectedOptionId | numericValue}]}
+#     -> {type, lesson_id, assessment_id, answers: [{question_id, selected_option_id, numeric_value}]}
+#                                                                              POST /api/course/assessment/grade
+#   remediate_concept {lessonId, stepId} -> {type, lesson_id, step_id}        turn action "remediate"
+# Each entry: the required context keys, then the optional ones. A course-flow action rejects any other key.
+_COURSE_CONTEXT_KEYS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "report_widget_interaction": (
+        ("lessonId", "stepId", "widget", "interactionType", "summary", "inputs", "outputs"),
+        ("baselineOutputs",),
+    ),
+    "advance_lesson_step": (("lessonId", "stepId"), ()),
+    "start_lesson_assessment": (("lessonId",), ()),
+    "submit_lesson_assessment": (("lessonId", "assessmentId", "answers"), ()),
+    "remediate_concept": (("lessonId", "stepId"), ()),
+}
+_ANSWER_KEYS = ("questionId", "selectedOptionId", "numericValue")
+_INTERACTION_TYPES: tuple[InteractionType, ...] = get_args(InteractionType)
+SUMMARY_MAX_CHARS = 500  # a reported widget interaction's summary; the follow-up question quotes it
+_CAMEL_HUMP = re.compile(r"(?<=[a-z])(?=[A-Z])")
+
+
+def _action_parts(envelope: Mapping[str, Any]) -> tuple[str, str, Any]:
+    """Name, surface id and raw context of an action envelope (a dict whenever the envelope validates).
+    Validated with A2uiRendererActionMessage when it fits, else read by hand. Raises ValueError for a bad
+    version, an unknown name or a missing surface id."""
     if not isinstance(envelope, Mapping):
         raise ValueError("the action envelope must be a JSON object")
     version = envelope.get("version")
@@ -708,7 +994,7 @@ def _action_parts(envelope: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]
         raise ValueError(f"unknown action name {name!r}")
     if not isinstance(surface_id, str) or not surface_id.strip():
         raise ValueError("the action has no surfaceId")
-    return name, surface_id, dict(context) if isinstance(context, Mapping) else {}
+    return name, surface_id, context
 
 
 def _required_text(context: Mapping[str, Any], key: str) -> str:
@@ -740,14 +1026,232 @@ def _scenario_question(context: Mapping[str, Any]) -> str:
     )
 
 
+def _quoted(keys: Iterable[object]) -> str:
+    return ", ".join(repr(key) for key in keys)
+
+
+def _course_context(name: str, raw: Any) -> Mapping[str, Any]:
+    """A course-flow action's context: a JSON object with every required key (a null counts as missing) and no
+    key the action does not take."""
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"{name}: the action context must be a JSON object")
+    required, optional = _COURSE_CONTEXT_KEYS[name]
+    unknown = [key for key in raw if key not in required and key not in optional]
+    if unknown:
+        raise ValueError(
+            f"{name}: the context does not take {_quoted(unknown)}; it takes {_quoted(required + optional)}"
+        )
+    missing = [key for key in required if raw.get(key) is None]
+    if missing:
+        raise ValueError(f"{name}: the action context needs {_quoted(missing)}")
+    return raw
+
+
+def _context_text(name: str, value: Any, label: str) -> str:
+    """A non-blank string of valid Unicode (``_unicode``), stripped."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name}: {label} must be a non-empty string")
+    return _unicode(name, value, label).strip()
+
+
+def _unicode(name: str, value: str, label: str) -> str:
+    """``value``, which must encode as UTF-8: Python's JSON parser reads a lone surrogate ("\\ud800") into a str,
+    and the response could not encode it."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError(f"{name}: {label} must be valid Unicode text (it has a lone surrogate)") from None
+    return value
+
+
+def _is_finite(value: object) -> bool:
+    """True for an int or float (never a bool) with a finite float value; an int too large for a float is not."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _course_lesson(name: str, context: Mapping[str, Any]) -> LessonSpec:
+    lesson_id = _context_text(name, context["lessonId"], "'lessonId'")
+    lesson = find_lesson(lesson_id)
+    if lesson is None:
+        raise ValueError(f"{name}: unknown lesson {lesson_id!r}")
+    return lesson
+
+
+def _concept_step(name: str, context: Mapping[str, Any], lesson: LessonSpec) -> ConceptStepSpec:
+    """The concept step of the lesson that ``stepId`` names. The lesson's mastery test is not a concept step."""
+    step_id = _context_text(name, context["stepId"], "'stepId'")
+    if step_id == lesson.assessment.step_id:
+        raise ValueError(f"{name}: {step_id!r} is the mastery test of lesson {lesson.id}, not a concept step")
+    if step_id not in lesson.step_ids:
+        raise ValueError(
+            f"{name}: {step_id!r} is not a concept step of lesson {lesson.id}; its steps are {', '.join(lesson.step_ids)}"
+        )
+    return lesson.step(step_id)
+
+
+def _scalar_map(name: str, value: Any, key: str, *, inputs: bool) -> dict[str, Any]:
+    """A widget's ``inputs`` (finite numbers, strings or booleans) or ``outputs`` (finite numbers, strings or
+    nulls), typed and bounded as WidgetInteractionEvent types and bounds them, so the course_action is a turn body
+    the course API accepts. A non-finite number (Python's JSON parser reads NaN, Infinity and 1e999) is refused:
+    JSON has no such number, so the response would silently turn it into null."""
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{name}: {key!r} must be a JSON object")
+    if len(value) > INTERACTION_MAX_ENTRIES:
+        raise ValueError(f"{name}: {key!r} has {len(value)} entries; at most {INTERACTION_MAX_ENTRIES} are accepted")
+    for item_key, item in value.items():
+        if not isinstance(item_key, str) or not 1 <= len(item_key) <= INTERACTION_KEY_MAX_CHARS:
+            raise ValueError(f"{name}: every key of {key!r} must be 1 to {INTERACTION_KEY_MAX_CHARS} characters")
+        _unicode(name, item_key, f"a key of {key!r}")
+        if not (isinstance(item, str) or _is_finite(item) or (isinstance(item, bool) if inputs else item is None)):
+            allowed = "a boolean" if inputs else "null"
+            raise ValueError(f"{name}: {key}[{item_key!r}] must be a finite number, a string or {allowed}")
+        if isinstance(item, str):
+            if len(item) > INTERACTION_TEXT_MAX_CHARS:
+                raise ValueError(
+                    f"{name}: {key}[{item_key!r}] must be at most {INTERACTION_TEXT_MAX_CHARS} characters, got {len(item)}"
+                )
+            _unicode(name, item, f"{key}[{item_key!r}]")
+    return dict(value)
+
+
+def _interaction_event(name: str, context: Mapping[str, Any]) -> WidgetInteractionEvent:
+    widget = context["widget"]
+    if widget not in WIDGET_NAMES:
+        raise ValueError(
+            f"{name}: 'widget' must be a catalog widget name such as 'ValuationCalculator', got {widget!r}"
+        )
+    interaction = context["interactionType"]
+    if interaction not in _INTERACTION_TYPES:
+        raise ValueError(
+            f"{name}: 'interactionType' must be one of {', '.join(_INTERACTION_TYPES)}, got {interaction!r}"
+        )
+    summary = _context_text(name, context["summary"], "'summary'")
+    if len(summary) > SUMMARY_MAX_CHARS:
+        raise ValueError(f"{name}: 'summary' must be at most {SUMMARY_MAX_CHARS} characters, got {len(summary)}")
+    inputs = _scalar_map(name, context["inputs"], "inputs", inputs=True)
+    outputs = _scalar_map(name, context["outputs"], "outputs", inputs=False)
+    baseline = context.get("baselineOutputs")
+    baseline_outputs = {} if baseline is None else _scalar_map(name, baseline, "baselineOutputs", inputs=False)
+    return WidgetInteractionEvent.model_validate(
+        {
+            "widget_name": widget,
+            "interaction_type": interaction,
+            "summary": summary,
+            "inputs": inputs,
+            "outputs": outputs,
+            "baseline_outputs": baseline_outputs,
+        },
+        strict=True,  # the checks above hold already; strict keeps an int a float and never reads a bool as 1.0
+    )
+
+
+def _assessment_answers(name: str, value: Any) -> list[AssessmentAnswer]:
+    """A non-empty list of at most ASSESSMENT_ANSWERS_MAX_ITEMS ``{questionId, selectedOptionId | numericValue}``
+    (the grade endpoint's bounds): exactly one of the two per answer (a null counts as absent), a finite number for
+    numericValue, and each question answered once."""
+    if not isinstance(value, list | tuple) or not value:
+        raise ValueError(f"{name}: 'answers' must be a non-empty list")
+    if len(value) > ASSESSMENT_ANSWERS_MAX_ITEMS:
+        raise ValueError(
+            f"{name}: 'answers' has {len(value)} items; at most {ASSESSMENT_ANSWERS_MAX_ITEMS} are accepted"
+        )
+    answers: list[AssessmentAnswer] = []
+    seen: set[str] = set()
+    for index, item in enumerate(value):
+        where = f"answers[{index}]"
+        if not isinstance(item, Mapping):
+            raise ValueError(f"{name}: {where} must be a JSON object")
+        unknown = [key for key in item if key not in _ANSWER_KEYS]
+        if unknown:
+            raise ValueError(
+                f"{name}: {where} does not take {_quoted(unknown)}; an answer takes {_quoted(_ANSWER_KEYS)}"
+            )
+        question_id = _context_text(name, item.get("questionId"), f"{where}.questionId")
+        option, number = item.get("selectedOptionId"), item.get("numericValue")
+        if (option is None) == (number is None):
+            raise ValueError(f"{name}: {where} needs exactly one of 'selectedOptionId' and 'numericValue'")
+        if question_id in seen:
+            raise ValueError(f"{name}: question {question_id!r} is answered more than once")
+        seen.add(question_id)
+        if number is not None and not _is_finite(number):
+            raise ValueError(f"{name}: {where}.numericValue must be a finite number")
+        answers.append(
+            AssessmentAnswer(
+                question_id=question_id,
+                selected_option_id=None if option is None else _context_text(name, option, f"{where}.selectedOptionId"),
+                numeric_value=None if number is None else float(number),
+            )
+        )
+    return answers
+
+
+def _interaction_question(step: ConceptStepSpec, event: WidgetInteractionEvent) -> str:
+    """The learner's question to the tutor about a widget interaction, in their voice: the follow-up a client
+    without the course turn sends to the free-form chat. It quotes the summary (whitespace collapsed, at most
+    SUMMARY_MAX_CHARS), so it stays far below the chat's question limit."""
+    summary = " ".join(event.summary.split())
+    if summary[-1] not in ".!?":
+        summary += "."
+    widget = _CAMEL_HUMP.sub(" ", event.widget_name).lower()  # "ValuationCalculator" -> "valuation calculator"
+    return (
+        f'I just tried the {widget} in "{step.title}": {summary} '
+        "What does this result show, and why? Answer only from the course material."
+    )
+
+
+def _course_action_result(name: str, raw_context: Any) -> dict[str, Any]:
+    """Validate a course-flow action's context and build its response (the table above _COURSE_CONTEXT_KEYS)."""
+    context = _course_context(name, raw_context)
+    lesson = _course_lesson(name, context)
+    course_action: dict[str, Any] = {"type": name, "lesson_id": lesson.id}
+    follow_up: str | None = None
+    if name == "submit_lesson_assessment":
+        assessment_id = _context_text(name, context["assessmentId"], "'assessmentId'")
+        if len(assessment_id) > COURSE_ID_MAX_CHARS:
+            raise ValueError(f"{name}: 'assessmentId' must be at most {COURSE_ID_MAX_CHARS} characters")
+        course_action["assessment_id"] = assessment_id
+        answers = _assessment_answers(name, context["answers"])
+        course_action["answers"] = [answer.model_dump(mode="json") for answer in answers]
+    elif name != "start_lesson_assessment":  # the other three act on one concept step of the lesson
+        step = _concept_step(name, context, lesson)
+        course_action["step_id"] = step.id
+        if name == "report_widget_interaction":
+            event = _interaction_event(name, context)
+            course_action["widget_interaction"] = event.model_dump(mode="json")
+            follow_up = _interaction_question(step, event)
+    return {
+        "messages": [],
+        "follow_up_question": follow_up,
+        "filter": {"module": lesson.course_slug},
+        "course_action": course_action,
+    }
+
+
 def handle_a2ui_action(envelope: Mapping[str, Any]) -> dict[str, Any]:
     """Handle one client action envelope ``{"version": "1.0", "action": {...}}``.
 
-    Returns ``{"messages": [], "follow_up_question": str | None, "filter": {"module": slug} | None}``.
-    Raises ValueError for a bad version, an unknown action name, a missing surface id, a missing context
-    field, or an unknown module (the server maps it to 422).
+    A chat action (the first four ACTION_NAMES) returns exactly ``{"messages": [], "follow_up_question": str |
+    None, "filter": {"module": slug} | None}``, and reads its context as it always has (keys it does not use are
+    ignored).
+
+    A course-flow action (COURSE_ACTION_NAMES) validates its context strictly: every required key, each of the
+    right type, no other key, a known lesson, and a concept step of that lesson where it names a step. It returns
+    those three keys plus ``course_action``, the course API request it stands for (the table above
+    _COURSE_CONTEXT_KEYS). ``filter`` is the lesson's course; ``follow_up_question`` is the learner's question
+    about a reported widget interaction, else None.
+
+    Raises ValueError for a bad version, an unknown action name, a missing surface id, a missing or invalid
+    context field, or an unknown module, lesson or step (the server maps it to 422).
     """
-    name, _surface_id, context = _action_parts(envelope)
+    name, _surface_id, raw_context = _action_parts(envelope)
+    if name in COURSE_ACTION_NAMES:
+        return _course_action_result(name, raw_context)
+    context: dict[str, Any] = dict(raw_context) if isinstance(raw_context, Mapping) else {}
     follow_up: str | None = None
     action_filter: dict[str, str] | None = None
     if name == "ask_scenario_followup":
@@ -771,6 +1275,7 @@ def handle_a2ui_action(envelope: Mapping[str, Any]) -> dict[str, Any]:
 __all__ = [
     "PRESET_FORMULAS",
     "PRESET_INPUTS",
+    "SUMMARY_MAX_CHARS",
     "build_refusal_surface",
     "build_sources_surface",
     "compose_widgets_surface",

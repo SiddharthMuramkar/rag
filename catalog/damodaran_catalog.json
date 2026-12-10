@@ -3,7 +3,7 @@
   "$id": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "catalogId": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "protocolVersion": "1.0",
-  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus ten Damodaran components.",
+  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus fourteen Damodaran components.",
   "a2uiProtocolVersion": "1.0",
   "title": "Damodaran Catalog",
   "description": "Unified catalog of basic A2UI components and functions.",
@@ -1082,6 +1082,9 @@
             "dcf_tv",
             "npv_irr",
             "debt_tradeoff",
+            "tvm_pv_fv",
+            "bond_valuation",
+            "fcff_reinvestment",
             "custom"
           ]
         },
@@ -1575,6 +1578,358 @@
         "activeStages",
         "focusDimension",
         "stageInsights",
+        "sourceChunkIds"
+      ],
+      "additionalProperties": false
+    },
+    "CashFlowTimelineChart": {
+      "type": "object",
+      "description": "Discounted cash flow time line: each year's nominal cash flow beside its present value, with live Discount Rate and Terminal Growth sliders that recompute every bar and the total value. periods are in year order (year >= 1); cashFlow is the cash flow at the end of that year, in unit. Only the last period may set isTerminal: its cashFlow is the final-year cash flow that the Gordon terminal value grows at terminalGrowth. discountRate and terminalGrowth are percents (8 means 8%). initialOutflow is the cash spent at year 0 (0 when there is none).",
+      "properties": {
+        "component": {
+          "const": "CashFlowTimelineChart"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "discountRate": {
+          "type": "number"
+        },
+        "terminalGrowth": {
+          "type": "number"
+        },
+        "initialOutflow": {
+          "type": "number"
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "year": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string"
+              },
+              "cashFlow": {
+                "type": "number"
+              },
+              "isTerminal": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "year",
+              "label",
+              "cashFlow"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "experimentPrompt": {
+          "type": "string"
+        },
+        "sourceChunkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "subtitle",
+        "unit",
+        "discountRate",
+        "terminalGrowth",
+        "initialOutflow",
+        "periods",
+        "experimentPrompt",
+        "sourceChunkIds"
+      ],
+      "additionalProperties": false
+    },
+    "CapitalStructureCurveChart": {
+      "type": "object",
+      "description": "Cost-of-capital approach to the optimal debt ratio: the WACC U-curve with the cost of equity and the after-tax cost of debt, firm value bars, and a Debt Ratio slider. points are in increasing debtRatio order (percent of capital, 0 to 90); wacc, costOfEquity and afterTaxCostOfDebt are percents; firmValue is the firm's value at that mix and creditRating its synthetic rating (AAA to D). currentDebtRatio is today's debt ratio (percent) and unleveredValue the firm's value with no debt.",
+      "properties": {
+        "component": {
+          "const": "CapitalStructureCurveChart"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "firmName": {
+          "type": "string"
+        },
+        "currentDebtRatio": {
+          "type": "number"
+        },
+        "unleveredValue": {
+          "type": "number"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "debtRatio": {
+                "type": "number"
+              },
+              "wacc": {
+                "type": "number"
+              },
+              "costOfEquity": {
+                "type": "number"
+              },
+              "afterTaxCostOfDebt": {
+                "type": "number"
+              },
+              "firmValue": {
+                "type": "number"
+              },
+              "creditRating": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "debtRatio",
+              "wacc",
+              "costOfEquity",
+              "afterTaxCostOfDebt",
+              "firmValue",
+              "creditRating"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "experimentPrompt": {
+          "type": "string"
+        },
+        "sourceChunkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "subtitle",
+        "firmName",
+        "currentDebtRatio",
+        "unleveredValue",
+        "points",
+        "experimentPrompt",
+        "sourceChunkIds"
+      ],
+      "additionalProperties": false
+    },
+    "FinancialStatementBridge": {
+      "type": "object",
+      "description": "Waterfall bridge from one financial-statement figure to another (e.g. revenues to free cash flow to the firm, or book equity to invested capital). steps run in order: one start step, then add and subtract steps whose amount is the size of the move (a positive number), subtotal steps restating the running total, and one final total step. Amounts are in unit; explanation is one plain sentence about that line.",
+      "properties": {
+        "component": {
+          "const": "FinancialStatementBridge"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "modeLabel": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "add",
+                  "subtract",
+                  "subtotal",
+                  "total"
+                ]
+              },
+              "explanation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "amount",
+              "kind",
+              "explanation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "experimentPrompt": {
+          "type": "string"
+        },
+        "sourceChunkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "subtitle",
+        "unit",
+        "modeLabel",
+        "steps",
+        "experimentPrompt",
+        "sourceChunkIds"
+      ],
+      "additionalProperties": false
+    },
+    "LessonAssessmentCard": {
+      "type": "object",
+      "description": "Lesson mastery test: 4-5 graded questions (multiple choice or numeric) with hints. Graded on the server, so it carries no answer keys.",
+      "properties": {
+        "component": {
+          "const": "LessonAssessmentCard"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "lessonId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "passThreshold": {
+          "type": "number"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "mcq",
+                  "numeric",
+                  "case_mcq"
+                ]
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "topicLabel": {
+                "type": "string"
+              },
+              "difficulty": {
+                "type": "string",
+                "enum": [
+                  "foundational",
+                  "applied",
+                  "exam"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "expectedUnit": {
+                "type": "string"
+              },
+              "hint": {
+                "type": "string"
+              },
+              "remediationStepId": {
+                "type": "string"
+              },
+              "sourceChunkId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "prompt",
+              "topicLabel",
+              "difficulty",
+              "options",
+              "expectedUnit",
+              "hint",
+              "remediationStepId",
+              "sourceChunkId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sourceChunkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "assessmentId",
+        "lessonId",
+        "title",
+        "passThreshold",
+        "questions",
         "sourceChunkIds"
       ],
       "additionalProperties": false
@@ -2208,6 +2563,18 @@
         },
         {
           "$ref": "#/components/CorporateLifeCycleMap"
+        },
+        {
+          "$ref": "#/components/CashFlowTimelineChart"
+        },
+        {
+          "$ref": "#/components/CapitalStructureCurveChart"
+        },
+        {
+          "$ref": "#/components/FinancialStatementBridge"
+        },
+        {
+          "$ref": "#/components/LessonAssessmentCard"
         }
       ],
       "discriminator": {

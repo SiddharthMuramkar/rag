@@ -1,0 +1,160 @@
+// Course API client (SPEC 5.2). Every call goes through the BFF (RAG_API_BASE) and validates the response
+// with the Zod DTOs, so the studio never works on a shape the server did not promise.
+
+import { RAG_API_BASE } from "@/lib/a2ui/actions";
+import { parseSse, type SseEvent } from "@/lib/a2ui/sse";
+import {
+  AssessmentGenerateResponseSchema,
+  AssessmentGradeResponseSchema,
+  CourseCatalogResponseSchema,
+  LessonDetailResponseSchema,
+  ProgressResponseSchema,
+  type AssessmentGenerateRequest,
+  type AssessmentGenerateResponse,
+  type AssessmentGradeRequest,
+  type AssessmentGradeResponse,
+  type CourseCatalogResponse,
+  type CourseTurnRequest,
+  type ErrorEvent,
+  type LearnerCourseState,
+  type LessonDetailResponse,
+  type ProgressResponse,
+} from "@/lib/a2ui/schemas";
+
+export const COURSE_API_BASE = `${RAG_API_BASE}/course` as const;
+
+/** A failed course API call, with the ErrorEvent the studio shows for it. */
+export class CourseApiError extends Error {
+  readonly event: ErrorEvent;
+  readonly status: number | null;
+
+  constructor(event: ErrorEvent, status: number | null = null) {
+    super(event.message);
+    this.name = "CourseApiError";
+    this.event = event;
+    this.status = status;
+  }
+}
+
+/** The ErrorEvent for a non-2xx response: the server's `detail` or `message` when it sends one. */
+export async function errorOfResponse(response: Response): Promise<ErrorEvent> {
+  let message = `The request failed (${response.status}).`;
+  try {
+    const body: unknown = await response.json();
+    if (body !== null && typeof body === "object") {
+      const record = body as Record<string, unknown>;
+      const text = typeof record.detail === "string" ? record.detail : record.message;
+      if (typeof text === "string" && text.trim()) message = text;
+    }
+  } catch {
+    // Keep the generic message when the body is not JSON.
+  }
+  if (response.status === 404 || response.status === 409 || response.status === 422) {
+    return { kind: "ask_error", message, retryable: false };
+  }
+  if (response.status === 502 || response.status === 503 || response.status === 504) {
+    return { kind: "provider_unavailable", message, retryable: true };
+  }
+  return { kind: "internal", message, retryable: true };
+}
+
+/** The ErrorEvent for a fetch that threw (network down, aborted, bad body). */
+export function errorOfThrown(error: unknown): ErrorEvent {
+  if (error instanceof CourseApiError) return error.event;
+  if (error instanceof TypeError) {
+    return {
+      kind: "provider_unavailable",
+      message: "The course backend could not be reached. Check that `uv run ragbot serve` is running.",
+      retryable: true,
+    };
+  }
+  return {
+    kind: "internal",
+    message: error instanceof Error ? error.message : "Unexpected error.",
+    retryable: true,
+  };
+}
+
+async function requestJson<T>(
+  path: string,
+  schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } },
+  init: { method?: "GET" | "POST"; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  const response = await fetch(`${COURSE_API_BASE}${path}`, {
+    method: init.method ?? "GET",
+    headers:
+      init.body === undefined
+        ? { accept: "application/json" }
+        : { "content-type": "application/json", accept: "application/json" },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: init.signal,
+  });
+  if (!response.ok) {
+    throw new CourseApiError(await errorOfResponse(response), response.status);
+  }
+  const parsed = schema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new CourseApiError(
+      { kind: "internal", message: "The course backend sent a malformed response.", retryable: true },
+      response.status,
+    );
+  }
+  return parsed.data;
+}
+
+/** GET /api/course/catalog: tracks, courses, lessons and step previews. */
+export function fetchCourseCatalog(signal?: AbortSignal): Promise<CourseCatalogResponse> {
+  return requestJson("/catalog", CourseCatalogResponseSchema, { signal });
+}
+
+/** GET /api/course/lessons/{lesson_id}: the lesson blueprint and its corpus and post-class coverage. */
+export function fetchLessonDetail(lessonId: string, signal?: AbortSignal): Promise<LessonDetailResponse> {
+  return requestJson(`/lessons/${encodeURIComponent(lessonId)}`, LessonDetailResponseSchema, { signal });
+}
+
+/** POST /api/course/assessment/generate: a fresh mastery test and its LessonAssessmentCard surface. */
+export function generateAssessment(
+  body: AssessmentGenerateRequest,
+  signal?: AbortSignal,
+): Promise<AssessmentGenerateResponse> {
+  return requestJson("/assessment/generate", AssessmentGenerateResponseSchema, { method: "POST", body, signal });
+}
+
+/** POST /api/course/assessment/grade: the graded attempt and the learner state after it. */
+export function gradeAssessment(body: AssessmentGradeRequest, signal?: AbortSignal): Promise<AssessmentGradeResponse> {
+  return requestJson("/assessment/grade", AssessmentGradeResponseSchema, { method: "POST", body, signal });
+}
+
+/** GET /api/course/progress: the stored state (`persisted`), or a fresh one when the server keeps none. */
+export function fetchProgress(learnerId = "default", signal?: AbortSignal): Promise<ProgressResponse> {
+  return requestJson(`/progress?learner_id=${encodeURIComponent(learnerId)}`, ProgressResponseSchema, { signal });
+}
+
+/** POST /api/course/progress: store the state when the server has a store (`persisted`). */
+export function saveProgress(state: LearnerCourseState, signal?: AbortSignal): Promise<ProgressResponse> {
+  return requestJson("/progress", ProgressResponseSchema, {
+    method: "POST",
+    body: { learner_id: state.learner_id, state },
+    signal,
+  });
+}
+
+/**
+ * POST /api/course/turn/stream: yields the SSE frames of one tutor turn (phase, lesson_state, answer, sources,
+ * a2ui, error, done). Throws CourseApiError on a non-2xx response.
+ */
+export async function* streamCourseTurn(
+  body: CourseTurnRequest,
+  signal?: AbortSignal,
+): AsyncGenerator<SseEvent> {
+  const response = await fetch(`${COURSE_API_BASE}/turn/stream`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "text/event-stream" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!response.ok || !response.body) {
+    throw new CourseApiError(await errorOfResponse(response), response.status);
+  }
+  yield* parseSse(response.body);
+}

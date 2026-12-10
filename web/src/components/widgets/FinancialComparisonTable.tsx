@@ -1,6 +1,39 @@
 import type { FinancialComparisonTableProps } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
-import { cn, SourceChunkChips, WidgetCard, type WidgetActionHandler } from "./shared";
+import { WIDGET_GUIDES } from "./guides";
+import {
+  ACCENT_CLASS,
+  cn,
+  SourceChunkChips,
+  WidgetCard,
+  WidgetHeading,
+  type WidgetActionHandler,
+} from "./shared";
+
+const GUIDE = WIDGET_GUIDES.FinancialComparisonTable;
+
+/** The largest absolute number of each column (columns without a number are left out). */
+export function columnMaxima(
+  columns: FinancialComparisonTableProps["columns"],
+  rows: FinancialComparisonTableProps["rows"],
+): Record<string, number> {
+  const maxima: Record<string, number> = {};
+  for (const column of columns) {
+    for (const row of rows) {
+      const value = row[column.key];
+      if (typeof value === "number" && Number.isFinite(value)) {
+        maxima[column.key] = Math.max(maxima[column.key] ?? 0, Math.abs(value));
+      }
+    }
+  }
+  return maxima;
+}
+
+/** A cell's micro-bar width in percent of its column's largest absolute value. */
+export function microBarWidth(value: number, max: number | undefined): number {
+  if (!max || !Number.isFinite(value)) return 0;
+  return Math.min(100, Math.round((Math.abs(value) / max) * 1000) / 10);
+}
 
 type Props = FinancialComparisonTableProps & { onAction?: WidgetActionHandler };
 
@@ -25,19 +58,21 @@ export function FinancialComparisonTable({
   footnote,
   sourceChunkIds,
 }: Props) {
+  const maxima = columnMaxima(columns, rows);
   return (
-    <WidgetCard name="FinancialComparisonTable" className="flex flex-col gap-3.5">
-      <div className="flex flex-col gap-1">
-        <h3 className="break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]">
-          {title}
-        </h3>
-        {subtitle ? <p className="text-[14px] text-[var(--muted)]">{subtitle}</p> : null}
-      </div>
+    <WidgetCard
+      name="FinancialComparisonTable"
+      accent={GUIDE.accent}
+      categoryLabel={GUIDE.categoryLabel}
+      howToRead={columns.length > 0 ? GUIDE.howToRead : undefined}
+      heading={<WidgetHeading title={title} subtitle={subtitle} />}
+      className="flex flex-col gap-3.5"
+    >
 
       {columns.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No columns to show.</p>
       ) : (
-        <div className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]">
+        <div className="studio-scroll max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)] border-t-[3px] border-t-[var(--fin-structure)]">
           <table className="w-full min-w-max border-collapse text-[13.5px]">
             <thead>
               <tr>
@@ -49,9 +84,11 @@ export function FinancialComparisonTable({
                       scope="col"
                       data-highlight={highlighted ? "true" : undefined}
                       className={cn(
-                        "border-b border-[var(--rule)] bg-[var(--wash)] px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)]",
+                        "border-b border-[var(--rule)] px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em]",
                         ALIGN_CLASS[alignOf(column.align)],
-                        highlighted && "bg-[var(--blue-wash)] text-[var(--blue)]",
+                        highlighted
+                          ? "bg-fin-structure-ink text-[var(--paper)]"
+                          : "bg-fin-structure-bg text-fin-structure-ink",
                       )}
                     >
                       {column.label}
@@ -73,17 +110,41 @@ export function FinancialComparisonTable({
                     const highlighted = column.key === highlightColumn;
                     const raw = row[column.key];
                     const isNumber = typeof raw === "number";
+                    const align = alignOf(column.align);
                     return (
                       <td
                         key={column.key}
                         className={cn(
                           "border-t border-[var(--rule)] px-3 py-2.5 align-top text-[var(--ink)]",
-                          ALIGN_CLASS[alignOf(column.align)],
+                          ALIGN_CLASS[align],
                           isNumber && "font-mono tabular-nums",
-                          highlighted && "bg-[var(--blue-wash)]/70 font-medium",
+                          highlighted && cn("font-medium", ACCENT_CLASS.structure.soft),
                         )}
                       >
                         {isNumber ? formatNumber(raw) : raw ?? "—"}
+                        {isNumber && maxima[column.key] ? (
+                          <span
+                            aria-hidden
+                            data-micro-bar={microBarWidth(raw, maxima[column.key])}
+                            className={cn(
+                              "mt-1 flex h-1 w-full rounded-full bg-[var(--track)]",
+                              align === "right" ? "justify-end" : align === "center" ? "justify-center" : "justify-start",
+                            )}
+                          >
+                            <span
+                              className="h-1 rounded-full"
+                              style={{
+                                width: `${microBarWidth(raw, maxima[column.key])}%`,
+                                backgroundColor:
+                                  raw < 0
+                                    ? "var(--fin-risk)"
+                                    : highlighted
+                                      ? "var(--fin-structure)"
+                                      : "var(--fin-structure-border)",
+                              }}
+                            />
+                          </span>
+                        ) : null}
                       </td>
                     );
                   })}

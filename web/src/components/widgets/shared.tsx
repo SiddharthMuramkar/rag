@@ -1,10 +1,11 @@
 // Shared primitives for the widget catalog: class helpers, chips, safe links, formula rendering.
 import katex from "katex";
 import { clsx, type ClassValue } from "clsx";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, FlaskConical } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import type { ActionName, SourceKind } from "@/lib/a2ui/schemas";
+import { formatNumber } from "@/lib/finance/format";
 
 export type WidgetActionHandler = (
   name: ActionName,
@@ -54,25 +55,267 @@ export function safeHref(url: string): string | undefined {
   return undefined;
 }
 
-export function WidgetCard({
-  name,
+// ---------------------------------------------------------------------------
+// Semantic finance colors (SPEC 6.1): the --fin-* tokens of globals.css
+// ---------------------------------------------------------------------------
+
+export const FIN_ACCENTS = ["cash", "equity", "debt", "growth", "risk", "structure"] as const;
+/** A finance domain: cash flow, equity value, debt, growth, risk or structure. */
+export type FinAccent = (typeof FIN_ACCENTS)[number];
+
+/**
+ * The CSS color of a domain: its fill and stroke shade, its tint (`bg`), its border shade or its text shade
+ * (`ink`, >= 4.5:1 on paper and on the tint). SVG fills and strokes use these values directly.
+ */
+export function finColor(accent: FinAccent, part: "" | "bg" | "border" | "ink" = ""): string {
+  return `var(--fin-${accent}${part ? `-${part}` : ""})`;
+}
+
+/** Literal Tailwind classes per domain (literal, so Tailwind generates them). */
+export const ACCENT_CLASS: Record<
+  FinAccent,
+  { bar: string; pill: string; soft: string; text: string; solid: string }
+> = {
+  cash: {
+    bar: "bg-fin-cash",
+    pill: "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
+    soft: "border-fin-cash-border bg-fin-cash-bg",
+    text: "text-fin-cash-ink",
+    solid: "border-fin-cash bg-fin-cash",
+  },
+  equity: {
+    bar: "bg-fin-equity",
+    pill: "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
+    soft: "border-fin-equity-border bg-fin-equity-bg",
+    text: "text-fin-equity-ink",
+    solid: "border-fin-equity bg-fin-equity",
+  },
+  debt: {
+    bar: "bg-fin-debt",
+    pill: "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink",
+    soft: "border-fin-debt-border bg-fin-debt-bg",
+    text: "text-fin-debt-ink",
+    solid: "border-fin-debt bg-fin-debt",
+  },
+  growth: {
+    bar: "bg-fin-growth",
+    pill: "border-fin-growth-border bg-fin-growth-bg text-fin-growth-ink",
+    soft: "border-fin-growth-border bg-fin-growth-bg",
+    text: "text-fin-growth-ink",
+    solid: "border-fin-growth bg-fin-growth",
+  },
+  risk: {
+    bar: "bg-fin-risk",
+    pill: "border-fin-risk-border bg-fin-risk-bg text-fin-risk-ink",
+    soft: "border-fin-risk-border bg-fin-risk-bg",
+    text: "text-fin-risk-ink",
+    solid: "border-fin-risk bg-fin-risk",
+  },
+  structure: {
+    bar: "bg-fin-structure",
+    pill: "border-fin-structure-border bg-fin-structure-bg text-fin-structure-ink",
+    soft: "border-fin-structure-border bg-fin-structure-bg",
+    text: "text-fin-structure-ink",
+    solid: "border-fin-structure bg-fin-structure",
+  },
+};
+
+/** A domain pill such as CASH FLOW MODEL (the text is shown in capitals). */
+export function CategoryPill({
+  accent,
   children,
   className,
 }: {
-  name: string;
+  accent: FinAccent;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <div
-      data-widget={name}
+    <span
+      data-category=""
       className={cn(
-        "min-w-0 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition-colors duration-[160ms] @md:p-5",
+        "inline-flex w-fit max-w-full items-center rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase leading-[1.5] tracking-[0.1em]",
+        ACCENT_CLASS[accent].pill,
         className,
       )}
     >
       {children}
+    </span>
+  );
+}
+
+/** The plain-English "How to read this" line and the "Try this experiment" chip of a widget. */
+export function LearnerGuide({
+  accent,
+  howToRead,
+  experimentPrompt,
+}: {
+  accent: FinAccent;
+  howToRead?: string;
+  experimentPrompt?: string;
+}) {
+  const read = howToRead?.trim() ?? "";
+  const experiment = experimentPrompt?.trim() ?? "";
+  if (!read && !experiment) return null;
+  return (
+    <div data-learner-guide="" className="flex flex-col gap-2">
+      {read ? (
+        <p data-how-to-read="" className="text-[13px] leading-relaxed text-[var(--ink-2)]">
+          <span className="font-semibold text-[var(--ink)]">How to read this: </span>
+          {read}
+        </p>
+      ) : null}
+      {experiment ? (
+        <p
+          data-experiment=""
+          className={cn(
+            "flex w-fit max-w-full items-start gap-1.5 rounded-[14px] border px-3 py-1.5 text-[12.5px] leading-snug",
+            ACCENT_CLASS[accent].pill,
+          )}
+        >
+          <FlaskConical aria-hidden className="mt-[1px] size-3.5 shrink-0" />
+          <span>
+            <span className="font-semibold">Try this experiment: </span>
+            {experiment}
+          </span>
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * The frame of every widget. With an `accent` it gets a 3px domain-colored bar on top; with a
+ * `categoryLabel` a domain pill; `heading` renders after the pill, then the learner guide
+ * (`howToRead`, `experimentPrompt`), then the children. Every new prop is optional.
+ */
+export function WidgetCard({
+  name,
+  children,
+  className,
+  accent,
+  categoryLabel,
+  howToRead,
+  experimentPrompt,
+  heading,
+}: {
+  name: string;
+  children: ReactNode;
+  className?: string;
+  accent?: FinAccent;
+  categoryLabel?: string;
+  howToRead?: string;
+  experimentPrompt?: string;
+  heading?: ReactNode;
+}) {
+  return (
+    <div
+      data-widget={name}
+      data-accent={accent}
+      className={cn(
+        "relative min-w-0 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition-colors duration-[160ms] @md:p-5",
+        className,
+      )}
+    >
+      {accent ? (
+        <span
+          aria-hidden
+          data-accent-bar=""
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[7px]",
+            ACCENT_CLASS[accent].bar,
+          )}
+        />
+      ) : null}
+      {accent && categoryLabel ? <CategoryPill accent={accent}>{categoryLabel}</CategoryPill> : null}
+      {heading}
+      {accent ? (
+        <LearnerGuide accent={accent} howToRead={howToRead} experimentPrompt={experimentPrompt} />
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+/** The heading of a widget: its title and an optional subtitle. */
+export function WidgetHeading({
+  title,
+  subtitle,
+  id,
+  aside,
+}: {
+  title: string;
+  subtitle?: string;
+  id?: string;
+  aside?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3
+          id={id}
+          className="break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]"
+        >
+          {title}
+        </h3>
+        {subtitle ? <p className="text-[14px] text-[var(--muted)]">{subtitle}</p> : null}
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+export type DeltaTone = "good" | "bad" | "flat";
+
+/** Whether a change is good news: up, unless lower is better (a cost, a WACC); zero is flat. */
+export function deltaTone(delta: number, lowerIsBetter = false): DeltaTone {
+  if (!Number.isFinite(delta) || Math.abs(delta) < 1e-9) return "flat";
+  return delta < 0 === lowerIsBetter ? "good" : "bad";
+}
+
+/** "+1.25" or "−0.4" (a real minus sign), at most `digits` decimals. */
+export function signedNumber(value: number, digits = 2): string {
+  const text = formatNumber(Math.abs(value), digits);
+  if (text === "0") return "0";
+  return `${value < 0 ? "\u2212" : "+"}${text}`;
+}
+
+/**
+ * The live change of an output against its baseline: `+12.4% vs. baseline` in emerald when the change is
+ * good news, `−0.45 pts WACC` in coral when it is not. Renders nothing for no change.
+ */
+export function DeltaBadge({
+  delta,
+  unit = "",
+  label = "vs. baseline",
+  lowerIsBetter = false,
+  digits = 2,
+  className,
+}: {
+  delta: number | null;
+  unit?: string;
+  label?: string;
+  lowerIsBetter?: boolean;
+  digits?: number;
+  className?: string;
+}) {
+  if (delta === null) return null;
+  const tone = deltaTone(delta, lowerIsBetter);
+  const text = signedNumber(delta, digits);
+  if (tone === "flat" || text === "0") return null;
+  return (
+    <span
+      data-delta={tone}
+      className={cn(
+        "inline-flex w-fit items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-[1.45]",
+        tone === "good" ? ACCENT_CLASS.cash.pill : ACCENT_CLASS.risk.pill,
+        className,
+      )}
+    >
+      {text}
+      {unit}
+      {label ? ` ${label}` : ""}
+    </span>
   );
 }
 
@@ -114,18 +357,27 @@ export function Chip({
 const SOURCE_KIND_LABEL: Record<SourceKind, string> = {
   slide: "Slide",
   transcript: "Transcript",
-  image: "Image",
+  image: "Visual slide",
+};
+
+/** The domain color of a source kind: cobalt slides, violet transcripts, amber visual slides. */
+export const SOURCE_KIND_ACCENT: Record<SourceKind, FinAccent> = {
+  slide: "equity",
+  transcript: "growth",
+  image: "debt",
 };
 
 export function SourceKindBadge({ kind }: { kind: SourceKind }) {
   return (
-    <Chip
-      tone="accent"
-      className="font-medium uppercase tracking-[0.06em]"
+    <span
       title={`Source kind: ${kind}`}
+      className={cn(
+        "inline-flex max-w-full items-center gap-1 rounded-[6px] border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.06em]",
+        ACCENT_CLASS[SOURCE_KIND_ACCENT[kind]].pill,
+      )}
     >
       <span data-source-kind={kind}>{SOURCE_KIND_LABEL[kind]}</span>
-    </Chip>
+    </span>
   );
 }
 

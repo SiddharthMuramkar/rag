@@ -10,10 +10,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
+import httpx2
 import logfire
 import pytest
 from pinecone import ApiError, Document
+from pydantic_ai import Agent
 
+from ragbot import observability
 from ragbot.observability import scrubbing_policy
 
 BLOCKED_LIVE_HOSTS = (
@@ -23,10 +26,21 @@ BLOCKED_LIVE_HOSTS = (
 )
 
 
-def _is_blocked_host(host: str | None) -> bool:
-    if not host:
+def _host_text(host: object) -> str | None:
+    """A host name as text. asyncio and anyio resolve names as bytes (b"api.lithosai.cloud")."""
+    if isinstance(host, (bytes, bytearray)):
+        try:
+            return bytes(host).decode("idna")
+        except UnicodeError:
+            return bytes(host).decode("ascii", "replace")
+    return host if isinstance(host, str) else None
+
+
+def _is_blocked_host(host: object) -> bool:
+    text = _host_text(host)
+    if not text:
         return False
-    lowered = host.lower().strip(".")
+    lowered = text.lower().strip(".")
     return any(
         lowered == rule.lstrip(".") or (rule.startswith(".") and lowered.endswith(rule)) for rule in BLOCKED_LIVE_HOSTS
     )
@@ -38,49 +52,68 @@ def block_live_apis(request, monkeypatch):
     if request.node.get_closest_marker("live") is not None:
         return
 
-    for env_name in ("LITHOSAI_API_KEY", "PINECONE_API_KEY", "LOGFIRE_TOKEN", "LOGFIRE_API_KEY"):
+    # The run mode is cleared too: verify.sh and CI export RAGBOT_OFFLINE=1, and tests that build
+    # Settings from os.environ must keep live semantics. Offline tests opt in explicitly.
+    for env_name in (
+        "LITHOSAI_API_KEY",
+        "PINECONE_API_KEY",
+        "LOGFIRE_TOKEN",
+        "LOGFIRE_API_KEY",
+        "RAGBOT_OFFLINE",
+        "RAGBOT_STATE_DB",
+    ):
         monkeypatch.delenv(env_name, raising=False)
 
-    real_sync = httpx.HTTPTransport.handle_request
-    real_async = httpx.AsyncHTTPTransport.handle_async_request
     real_create_connection = socket.create_connection
     real_getaddrinfo = socket.getaddrinfo
 
-    def guarded_sync(self, req: httpx.Request) -> httpx.Response:
-        if _is_blocked_host(req.url.host):
-            raise RuntimeError(
-                f"Blocked outbound HTTP request to {req.url.host!r} in non-live test. "
-                "Use TestModel/FunctionModel, MockTransport, or LocalCorpusRetriever."
-            )
-        return real_sync(self, req)
+    def guard_sync(real):
+        def guarded_sync(self, req):
+            if _is_blocked_host(req.url.host):
+                raise RuntimeError(
+                    f"Blocked outbound HTTP request to {req.url.host!r} in non-live test. "
+                    "Use TestModel/FunctionModel, MockTransport, or LocalCorpusRetriever."
+                )
+            return real(self, req)
 
-    async def guarded_async(self, req: httpx.Request) -> httpx.Response:
-        if _is_blocked_host(req.url.host):
-            raise RuntimeError(
-                f"Blocked outbound async HTTP request to {req.url.host!r} in non-live test. "
-                "Use TestModel/FunctionModel, MockTransport, or LocalCorpusRetriever."
-            )
-        return await real_async(self, req)
+        return guarded_sync
+
+    def guard_async(real):
+        async def guarded_async(self, req):
+            if _is_blocked_host(req.url.host):
+                raise RuntimeError(
+                    f"Blocked outbound async HTTP request to {req.url.host!r} in non-live test. "
+                    "Use TestModel/FunctionModel, MockTransport, or LocalCorpusRetriever."
+                )
+            return await real(self, req)
+
+        return guarded_async
 
     def guarded_create_connection(address, *args, **kwargs):
         host = address[0] if isinstance(address, tuple) and address else None
-        if isinstance(host, str) and _is_blocked_host(host):
+        if _is_blocked_host(host):
             raise RuntimeError(
-                f"Blocked outbound socket connection to {host!r} in non-live test. "
+                f"Blocked outbound socket connection to {_host_text(host)!r} in non-live test. "
                 "Use offline fakes instead of live provider endpoints."
             )
         return real_create_connection(address, *args, **kwargs)
 
     def guarded_getaddrinfo(host, *args, **kwargs):
-        if isinstance(host, str) and _is_blocked_host(host):
+        if _is_blocked_host(host):
             raise RuntimeError(
-                f"Blocked outbound DNS lookup for {host!r} in non-live test. "
+                f"Blocked outbound DNS lookup for {_host_text(host)!r} in non-live test. "
                 "Use offline fakes instead of live provider endpoints."
             )
         return real_getaddrinfo(host, *args, **kwargs)
 
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", guarded_sync)
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", guarded_async)
+    # httpx serves the legacy clients; httpx2 is the transport of Pydantic AI's OpenAI-compatible models.
+    for module in (httpx, httpx2):
+        monkeypatch.setattr(module.HTTPTransport, "handle_request", guard_sync(module.HTTPTransport.handle_request))
+        monkeypatch.setattr(
+            module.AsyncHTTPTransport,
+            "handle_async_request",
+            guard_async(module.AsyncHTTPTransport.handle_async_request),
+        )
     monkeypatch.setattr(socket, "create_connection", guarded_create_connection)
     monkeypatch.setattr(socket, "getaddrinfo", guarded_getaddrinfo)
 
@@ -92,6 +125,10 @@ def logfire_offline(monkeypatch):
     ``capfire`` calls ``logfire.configure`` itself, so this also patches that call: any
     configure that does not name its own scrubbing gets the production policy, and
     spans reach the test exporter as production would send them.
+
+    ``configure_logfire`` instruments every Pydantic AI agent for the whole process, so each test
+    starts uninstrumented and switches instrumentation off again when it ends: the spans a test sees
+    never depend on which tests ran before it.
     """
     real_configure = logfire.configure
     policy = scrubbing_policy()
@@ -101,7 +138,10 @@ def logfire_offline(monkeypatch):
         return real_configure(**kwargs)
 
     monkeypatch.setattr(logfire, "configure", configure_with_policy)
+    monkeypatch.setattr(observability, "_pydantic_ai_instrumented", False)
     configure_with_policy(send_to_logfire=False, console=False)
+    yield
+    Agent.instrument_all(False)
 
 
 def slide_record(i: int, text: str | None = None) -> dict:

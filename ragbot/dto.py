@@ -1,4 +1,5 @@
-"""JSON-ready shapes for the SSE wire: one Chunk, one slide image, and the token usage of one answer.
+"""JSON-ready shapes for the SSE wire: one Chunk, one slide image, the token usage of one answer, and the
+``answer`` and ``sources`` events built from them (the chat stream and the course turn stream send the same two).
 
 Every value is a str, int, float, bool, None, list or dict. Nothing is a tuple or a Path, so
 ``json.dumps`` accepts the output as it is. Snake_case keys: the envelope rule of the HTTP contract.
@@ -8,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from ragbot.answer import ImageRef, RetrievedChunk
+from ragbot.answer import REFUSAL, AnswerTrace, ImageRef, RetrievedChunk
 from ragbot.corpus_index import asset_url, canonical_module, module_label
 
 
@@ -91,4 +92,32 @@ def usage_dto(usage: UsageLike) -> dict[str, Any]:
     }
 
 
-__all__ = ["UsageLike", "chunk_dto", "image_dto", "split_courses", "usage_dto"]
+def answer_event(trace: AnswerTrace) -> dict[str, Any]:
+    """The ``answer`` event (the web AnswerEvent): the text, whether it is the refusal sentence, the model that
+    answered, the prompt version, the 1-based excerpts it used and the token usage. A course turn adds its
+    lesson fields to it."""
+    answer = trace.answer
+    return {
+        "text": answer.text,
+        "refusal": answer.text == REFUSAL,
+        "model": answer.model,
+        "prompt_version": answer.prompt_version,
+        "used_indices": list(trace.used_indices),
+        "usage": usage_dto(trace.usage),
+    }
+
+
+def sources_event(trace: AnswerTrace) -> dict[str, Any]:
+    """The ``sources`` event (the web SourcesEvent): every excerpt in rank order, marked used or not, and the slide
+    images the answer relied on."""
+    used = set(trace.used_indices)
+    return {
+        "used_indices": list(trace.used_indices),
+        "chunks": [
+            chunk_dto(chunk, rank=rank, used=rank in used) for rank, chunk in enumerate(trace.answer.chunks, start=1)
+        ],
+        "images": [image_dto(ref) for ref in trace.answer.images],
+    }
+
+
+__all__ = ["UsageLike", "answer_event", "chunk_dto", "image_dto", "sources_event", "split_courses", "usage_dto"]

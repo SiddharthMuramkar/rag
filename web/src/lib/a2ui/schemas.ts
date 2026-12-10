@@ -15,13 +15,28 @@ export const CUSTOM_CATALOG_ID =
   "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json" as const;
 export const SOURCES_SURFACE_ID = "sources-surface" as const;
 export const WIDGETS_SURFACE_ID = "widgets-surface" as const;
+// SPEC §5.3: the four free-form chat actions, then the five course-flow actions.
 export const ACTION_NAMES = [
   "ask_scenario_followup",
   "explain_quiz_item",
   "inspect_chunk",
   "apply_module_filter",
+  "report_widget_interaction",
+  "advance_lesson_step",
+  "start_lesson_assessment",
+  "submit_lesson_assessment",
+  "remediate_concept",
 ] as const;
 export type ActionName = (typeof ACTION_NAMES)[number];
+/** The course-flow actions; only their responses carry `course_action`. */
+export const COURSE_ACTION_NAMES = [
+  "report_widget_interaction",
+  "advance_lesson_step",
+  "start_lesson_assessment",
+  "submit_lesson_assessment",
+  "remediate_concept",
+] as const satisfies readonly ActionName[];
+export type CourseActionName = (typeof COURSE_ACTION_NAMES)[number];
 export const BFF_ASSET_PREFIX = "/api/rag/api/assets/" as const;
 
 export const PHASES = [
@@ -46,21 +61,40 @@ export const ERROR_KINDS = [
 export type ErrorKind = (typeof ERROR_KINDS)[number];
 
 // ---------------------------------------------------------------------------
-// Widget enums (contract §8 and plan Step 2)
+// Widget enums (contract §8 and plan Step 2). tests/test_contract_sync.py keeps every list below
+// identical, in order, to ragbot/a2ui_contract.py and catalog/damodaran_catalog.json.
 // ---------------------------------------------------------------------------
 
+/** The 8 named ValuationCalculator presets, then the free-form "custom". */
 export const CALCULATOR_PRESET_NAMES = [
   "wacc",
   "capm_beta",
   "dcf_tv",
   "npv_irr",
   "debt_tradeoff",
+  "tvm_pv_fv",
+  "bond_valuation",
+  "fcff_reinvestment",
   "custom",
 ] as const;
 export type CalculatorPreset = (typeof CALCULATOR_PRESET_NAMES)[number];
 
 export const DIFFICULTIES = ["foundational", "applied", "exam"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** A mastery-test question's kind (QuestionKind in ragbot/ai/schemas.py). */
+export const QUESTION_KINDS = ["mcq", "numeric", "case_mcq"] as const;
+export type QuestionKind = (typeof QUESTION_KINDS)[number];
+
+/** A FinancialStatementBridge step: one start, moves, restated running totals, one final total. */
+export const BRIDGE_STEP_KINDS = [
+  "start",
+  "add",
+  "subtract",
+  "subtotal",
+  "total",
+] as const;
+export type BridgeStepKind = (typeof BRIDGE_STEP_KINDS)[number];
 
 export const LIFECYCLE_STAGES = [
   "startup",
@@ -92,8 +126,23 @@ export const WIDGET_NAMES = [
   "ConceptQuizCard",
   "FormulaBreakdownCard",
   "CorporateLifeCycleMap",
+  "CashFlowTimelineChart",
+  "CapitalStructureCurveChart",
+  "FinancialStatementBridge",
+  "LessonAssessmentCard",
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
+
+/** How a learner used a widget (WidgetInteractionEvent.interaction_type, ragbot/course/models.py). */
+export const INTERACTION_TYPES = [
+  "slider_change",
+  "scenario_select",
+  "stage_select",
+  "bridge_stage_click",
+  "quiz_answer",
+  "experiment_complete",
+] as const;
+export type InteractionType = (typeof INTERACTION_TYPES)[number];
 
 // ---------------------------------------------------------------------------
 // Enum schemas
@@ -102,11 +151,16 @@ export type WidgetName = (typeof WIDGET_NAMES)[number];
 export const SourceKindSchema = z.enum(SOURCE_KINDS);
 export const PhaseSchema = z.enum(PHASES);
 export const ActionNameSchema = z.enum(ACTION_NAMES);
+export const CourseActionNameSchema = z.enum(COURSE_ACTION_NAMES);
+export const InteractionTypeSchema = z.enum(INTERACTION_TYPES);
 export const ErrorKindSchema = z.enum(ERROR_KINDS);
 export const CalculatorPresetSchema = z.enum(CALCULATOR_PRESET_NAMES);
 export const DifficultySchema = z.enum(DIFFICULTIES);
 export const LifecycleStageSchema = z.enum(LIFECYCLE_STAGES);
 export const FocusDimensionSchema = z.enum(FOCUS_DIMENSIONS);
+export const WidgetNameSchema = z.enum(WIDGET_NAMES);
+export const QuestionKindSchema = z.enum(QUESTION_KINDS);
+export const BridgeStepKindSchema = z.enum(BRIDGE_STEP_KINDS);
 
 // ---------------------------------------------------------------------------
 // Widget props (literal values only; names match catalog/damodaran_catalog.json)
@@ -318,7 +372,110 @@ export type CorporateLifeCycleMapProps = z.infer<
   typeof CorporateLifeCycleMapSchema
 >;
 
-/** All 10 custom catalog components, keyed by catalog component name. */
+// Family D: course charts and the mastery test
+
+/** One year of a CashFlowTimelineChart; only the last period may be the terminal one. */
+export const TimelinePeriodSchema = z.object({
+  year: z.number(),
+  label: z.string(),
+  cashFlow: z.number(),
+  isTerminal: z.boolean().optional(),
+});
+export type TimelinePeriod = z.infer<typeof TimelinePeriodSchema>;
+
+export const CashFlowTimelineChartSchema = z.object({
+  title: z.string(),
+  subtitle: z.string(),
+  unit: z.string(),
+  discountRate: z.number(),
+  terminalGrowth: z.number(),
+  initialOutflow: z.number(),
+  periods: z.array(TimelinePeriodSchema),
+  experimentPrompt: z.string(),
+  sourceChunkIds: z.array(z.string()),
+});
+export type CashFlowTimelineChartProps = z.infer<
+  typeof CashFlowTimelineChartSchema
+>;
+
+/** One debt ratio of a CapitalStructureCurveChart (rates in percent). */
+export const CapitalStructurePointSchema = z.object({
+  debtRatio: z.number(),
+  wacc: z.number(),
+  costOfEquity: z.number(),
+  afterTaxCostOfDebt: z.number(),
+  firmValue: z.number(),
+  creditRating: z.string(),
+});
+export type CapitalStructurePoint = z.infer<typeof CapitalStructurePointSchema>;
+
+export const CapitalStructureCurveChartSchema = z.object({
+  title: z.string(),
+  subtitle: z.string(),
+  firmName: z.string(),
+  currentDebtRatio: z.number(),
+  unleveredValue: z.number(),
+  points: z.array(CapitalStructurePointSchema),
+  experimentPrompt: z.string(),
+  sourceChunkIds: z.array(z.string()),
+});
+export type CapitalStructureCurveChartProps = z.infer<
+  typeof CapitalStructureCurveChartSchema
+>;
+
+/** One bar of a FinancialStatementBridge: add/subtract amounts are positive moves, the others levels. */
+export const BridgeStepSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  amount: z.number(),
+  kind: BridgeStepKindSchema,
+  explanation: z.string(),
+});
+export type BridgeStep = z.infer<typeof BridgeStepSchema>;
+
+export const FinancialStatementBridgeSchema = z.object({
+  title: z.string(),
+  subtitle: z.string(),
+  unit: z.string(),
+  modeLabel: z.string(),
+  steps: z.array(BridgeStepSchema),
+  experimentPrompt: z.string(),
+  sourceChunkIds: z.array(z.string()),
+});
+export type FinancialStatementBridgeProps = z.infer<
+  typeof FinancialStatementBridgeSchema
+>;
+
+/** A mastery-test question as the card shows it: no answer key (the server grades). */
+export const AssessmentCardQuestionSchema = z.object({
+  id: z.string(),
+  kind: QuestionKindSchema,
+  prompt: z.string(),
+  topicLabel: z.string(),
+  difficulty: DifficultySchema,
+  options: z.array(QuizOptionSchema),
+  expectedUnit: z.string(),
+  hint: z.string(),
+  remediationStepId: z.string(),
+  sourceChunkId: z.string(),
+});
+export type AssessmentCardQuestion = z.infer<
+  typeof AssessmentCardQuestionSchema
+>;
+
+export const LessonAssessmentCardSchema = z.object({
+  assessmentId: z.string(),
+  lessonId: z.string(),
+  title: z.string(),
+  passThreshold: z.number(),
+  questions: z.array(AssessmentCardQuestionSchema),
+  sourceChunkIds: z.array(z.string()),
+});
+export type LessonAssessmentCardProps = z.infer<
+  typeof LessonAssessmentCardSchema
+>;
+
+/** All 14 custom catalog components, keyed by catalog component name. */
 export const ALL_WIDGET_SCHEMAS: Record<WidgetName, z.AnyZodObject> = {
   SourceCitationCard: SourceCitationCardSchema,
   SlideDeckViewer: SlideDeckViewerSchema,
@@ -330,6 +487,10 @@ export const ALL_WIDGET_SCHEMAS: Record<WidgetName, z.AnyZodObject> = {
   ConceptQuizCard: ConceptQuizCardSchema,
   FormulaBreakdownCard: FormulaBreakdownCardSchema,
   CorporateLifeCycleMap: CorporateLifeCycleMapSchema,
+  CashFlowTimelineChart: CashFlowTimelineChartSchema,
+  CapitalStructureCurveChart: CapitalStructureCurveChartSchema,
+  FinancialStatementBridge: FinancialStatementBridgeSchema,
+  LessonAssessmentCard: LessonAssessmentCardSchema,
 };
 
 // ---------------------------------------------------------------------------
@@ -381,6 +542,23 @@ export const CALCULATOR_PRESETS: Record<CalculatorPreset, CalculatorFormulaSpec>
     debt_tradeoff: {
       inputKeys: ["unleveredFirmValue", "debtAmount", "taxRate", "costOfDebt"],
       formulaKeys: ["annualTaxShield", "leveredFirmValue", "debtToValue"],
+    },
+    tvm_pv_fv: {
+      inputKeys: ["cashFlow", "discountRate", "years", "growthRate"],
+      formulaKeys: ["presentValue", "futureValue", "annuityPv", "perpetuityPv"],
+    },
+    bond_valuation: {
+      inputKeys: [
+        "faceValue",
+        "couponRate",
+        "yieldToMaturity",
+        "yearsToMaturity",
+      ],
+      formulaKeys: ["annualCoupon", "bondPrice", "currentYield"],
+    },
+    fcff_reinvestment: {
+      inputKeys: ["ebit", "taxRate", "reinvestmentRate", "returnOnCapital"],
+      formulaKeys: ["nopat", "reinvestment", "fcff", "expectedGrowth"],
     },
     custom: {
       inputKeys: [],
@@ -504,6 +682,94 @@ export const HealthResponseSchema = z.object({
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 
+// WidgetInteractionEvent bounds (ragbot/course/models.py): the course API answers 422 past any of them.
+export const INTERACTION_MAX_ENTRIES = 32;
+export const INTERACTION_KEY_MAX_CHARS = 64;
+export const INTERACTION_TEXT_MAX_CHARS = 200;
+/** A report_widget_interaction action's summary (SUMMARY_MAX_CHARS in ragbot/a2ui_composer.py). */
+export const REPORT_SUMMARY_MAX_CHARS = 500;
+
+const InteractionKeySchema = z.string().min(1).max(INTERACTION_KEY_MAX_CHARS);
+const InteractionTextSchema = z.string().max(INTERACTION_TEXT_MAX_CHARS);
+const InteractionNumberSchema = z.number().finite();
+
+/** A map of at most INTERACTION_MAX_ENTRIES named values. */
+function interactionMap<T extends z.ZodTypeAny>(value: T) {
+  return z
+    .record(InteractionKeySchema, value)
+    .refine((map) => Object.keys(map).length <= INTERACTION_MAX_ENTRIES, {
+      message: `at most ${INTERACTION_MAX_ENTRIES} entries`,
+    });
+}
+
+const InteractionOutputValueSchema = z
+  .union([InteractionNumberSchema, InteractionTextSchema])
+  .nullable();
+
+/**
+ * A widget interaction as the course API takes it (WidgetInteractionEvent in ragbot/course/models.py),
+ * with its bounds: finite numbers, keys of 1-64 characters, texts of at most 200, at most 32 entries per
+ * map. Widgets report option ids, not option texts.
+ */
+export const WidgetInteractionEventSchema = z.object({
+  widget_name: WidgetNameSchema,
+  interaction_type: InteractionTypeSchema,
+  summary: z.string(),
+  inputs: interactionMap(
+    z.union([InteractionNumberSchema, InteractionTextSchema, z.boolean()]),
+  ),
+  outputs: interactionMap(InteractionOutputValueSchema),
+  baseline_outputs: interactionMap(InteractionOutputValueSchema).default({}),
+});
+export type WidgetInteractionEvent = z.infer<
+  typeof WidgetInteractionEventSchema
+>;
+
+/** One answer of a submitted mastery test (AssessmentAnswer): an option id or a finite number. */
+export const AssessmentAnswerSchema = z.object({
+  question_id: z.string(),
+  selected_option_id: z.string().nullable(),
+  numeric_value: z.number().finite().nullable(),
+});
+export type AssessmentAnswer = z.infer<typeof AssessmentAnswerSchema>;
+
+/**
+ * `course_action` of a course-flow action's response: the course API request the action stands for,
+ * in the snake_case keys of the HTTP bodies. report_widget_interaction, advance_lesson_step and
+ * remediate_concept are course turns (POST /api/course/turn/stream with action widget_interaction,
+ * advance_step and remediate); start_lesson_assessment and submit_lesson_assessment are
+ * POST /api/course/assessment/generate and POST /api/course/assessment/grade.
+ */
+export const CourseActionSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("report_widget_interaction"),
+    lesson_id: z.string(),
+    step_id: z.string(),
+    widget_interaction: WidgetInteractionEventSchema,
+  }),
+  z.object({
+    type: z.literal("advance_lesson_step"),
+    lesson_id: z.string(),
+    step_id: z.string(),
+  }),
+  z.object({
+    type: z.literal("start_lesson_assessment"),
+    lesson_id: z.string(),
+  }),
+  z.object({
+    type: z.literal("submit_lesson_assessment"),
+    lesson_id: z.string(),
+    assessment_id: z.string(),
+    answers: z.array(AssessmentAnswerSchema),
+  }),
+  z.object({
+    type: z.literal("remediate_concept"),
+    lesson_id: z.string(),
+    step_id: z.string(),
+  }),
+]);
+export type CourseAction = z.infer<typeof CourseActionSchema>;
+
 export const ActionResponseSchema = z.object({
   messages: z.array(z.unknown()),
   follow_up_question: z.string().nullable(),
@@ -513,6 +779,8 @@ export const ActionResponseSchema = z.object({
       source_kind: SourceKindSchema.optional(),
     })
     .nullable(),
+  /** Only in responses to the course-flow actions (COURSE_ACTION_NAMES). */
+  course_action: CourseActionSchema.nullable().optional(),
 });
 export type ActionResponse = z.infer<typeof ActionResponseSchema>;
 
@@ -528,3 +796,401 @@ export const ActionEnvelopeSchema = z.object({
   }),
 });
 export type ActionEnvelope = z.infer<typeof ActionEnvelopeSchema>;
+
+// ---------------------------------------------------------------------------
+// Course API DTOs (SPEC 5.2; ragbot/course/models.py, ragbot/server.py), snake_case wire keys.
+// web/src/test/course-dtos.contract.test.ts parses responses captured from the offline server, and
+// tests/test_contract_sync.py keeps that capture's shape equal to the server's.
+// ---------------------------------------------------------------------------
+
+export const TRACK_IDS = [
+  "foundations",
+  "corporate-finance",
+  "valuation-investing",
+] as const;
+export type TrackId = (typeof TRACK_IDS)[number];
+
+export const LESSON_LEVELS = [
+  "Introductory",
+  "Core",
+  "Advanced",
+  "Seminar",
+] as const;
+export type LessonLevel = (typeof LESSON_LEVELS)[number];
+
+export const STEP_STATUSES = [
+  "locked",
+  "active",
+  "interacted",
+  "completed",
+  "needs_review",
+] as const;
+export type StepStatus = (typeof STEP_STATUSES)[number];
+
+export const LESSON_STATUSES = [
+  "not_started",
+  "in_progress",
+  "ready_for_exam",
+  "passed",
+  "needs_remediation",
+] as const;
+export type LessonStatus = (typeof LESSON_STATUSES)[number];
+
+/** What a learner's turn asks of the tutor (TurnAction). */
+export const TURN_ACTIONS = [
+  "start_step",
+  "user_message",
+  "widget_interaction",
+  "advance_step",
+  "remediate",
+] as const;
+export type TurnAction = (typeof TURN_ACTIONS)[number];
+
+export const BACKEND_MODES = ["offline", "live"] as const;
+export type BackendMode = (typeof BACKEND_MODES)[number];
+
+// Request bounds of the course API (ragbot/course/models.py, ragbot/server.py, ragbot/course/service.py).
+export const COURSE_ID_MAX_CHARS = 200;
+export const ASSESSMENT_ANSWERS_MAX_ITEMS = 50;
+export const TURN_MESSAGE_MAX_CHARS = 2000;
+export const INTERACTION_SUMMARY_MAX_CHARS = 2000;
+
+export const TrackIdSchema = z.enum(TRACK_IDS);
+export const LessonLevelSchema = z.enum(LESSON_LEVELS);
+export const StepStatusSchema = z.enum(STEP_STATUSES);
+export const LessonStatusSchema = z.enum(LESSON_STATUSES);
+export const TurnActionSchema = z.enum(TURN_ACTIONS);
+export const BackendModeSchema = z.enum(BACKEND_MODES);
+const CourseIdSchema = z.string().min(1).max(COURSE_ID_MAX_CHARS);
+
+// GET /api/course/catalog
+
+export const CatalogStepSchema = z.object({
+  id: z.string(),
+  order: z.number().int(),
+  title: z.string(),
+  learning_objective: z.string(),
+  target_widget: WidgetNameSchema,
+  calculator_preset: CalculatorPresetSchema.nullable(),
+});
+export type CatalogStep = z.infer<typeof CatalogStepSchema>;
+
+export const CatalogAssessmentSchema = z.object({
+  step_id: z.string(),
+  title: z.string(),
+  question_count: z.number().int(),
+  pass_threshold: z.number(),
+});
+export type CatalogAssessment = z.infer<typeof CatalogAssessmentSchema>;
+
+export const CatalogLessonSchema = z.object({
+  id: z.string(),
+  order: z.number().int(),
+  title: z.string(),
+  summary: z.string(),
+  estimated_minutes: z.number().int(),
+  level: LessonLevelSchema,
+  prerequisites: z.array(z.string()),
+  has_postclass_tests: z.boolean(),
+  steps: z.array(CatalogStepSchema),
+  assessment: CatalogAssessmentSchema,
+});
+export type CatalogLesson = z.infer<typeof CatalogLessonSchema>;
+
+export const CourseTrackSchema = z.object({
+  id: TrackIdSchema,
+  code: z.string(),
+  label: z.string(),
+  description: z.string(),
+  course_slugs: z.array(z.string()),
+});
+export type CourseTrack = z.infer<typeof CourseTrackSchema>;
+
+const CourseSummaryFields = {
+  slug: z.string(),
+  code: z.string(),
+  title: z.string(),
+  short_title: z.string(),
+  track_id: TrackIdSchema,
+  tagline: z.string(),
+  outcome: z.string(),
+  level: LessonLevelSchema,
+  estimated_hours: z.string(),
+};
+
+export const CatalogCourseSchema = z.object({
+  ...CourseSummaryFields,
+  lessons: z.array(CatalogLessonSchema),
+});
+export type CatalogCourse = z.infer<typeof CatalogCourseSchema>;
+
+export const CourseCatalogResponseSchema = z.object({
+  tracks: z.array(CourseTrackSchema),
+  courses: z.array(CatalogCourseSchema),
+  total_lessons: z.number().int(),
+  total_steps: z.number().int(),
+  corpus_counts_by_module: z.record(z.string(), z.number().int()),
+  mode: BackendModeSchema,
+});
+export type CourseCatalogResponse = z.infer<typeof CourseCatalogResponseSchema>;
+
+// GET /api/course/lessons/{lesson_id}
+
+export const ConceptStepSpecSchema = z.object({
+  id: z.string(),
+  order: z.number().int(),
+  title: z.string(),
+  learning_objective: z.string(),
+  retrieval_query: z.string(),
+  target_widget: WidgetNameSchema,
+  calculator_preset: CalculatorPresetSchema.nullable(),
+  guided_experiment: z.string(),
+  key_takeaway: z.string(),
+  preferred_source_kind: SourceKindSchema.nullable(),
+});
+export type ConceptStepSpec = z.infer<typeof ConceptStepSpecSchema>;
+
+export const AssessmentBlueprintSchema = CatalogAssessmentSchema.extend({
+  postclass_sessions: z.array(z.string()),
+  topics: z.array(z.string()),
+});
+export type AssessmentBlueprint = z.infer<typeof AssessmentBlueprintSchema>;
+
+export const LessonSpecSchema = z.object({
+  id: z.string(),
+  course_slug: z.string(),
+  order: z.number().int(),
+  title: z.string(),
+  summary: z.string(),
+  estimated_minutes: z.number().int(),
+  level: LessonLevelSchema,
+  prerequisites: z.array(z.string()),
+  steps: z.array(ConceptStepSpecSchema),
+  assessment: AssessmentBlueprintSchema,
+});
+export type LessonSpec = z.infer<typeof LessonSpecSchema>;
+
+export const LessonDetailResponseSchema = z.object({
+  lesson: LessonSpecSchema,
+  course: z.object({ ...CourseSummaryFields, lesson_ids: z.array(z.string()) }),
+  track: CourseTrackSchema,
+  corpus_chunk_count: z.number().int(),
+  postclass: z.object({
+    available: z.boolean(),
+    item_count: z.number().int(),
+    keyed_item_count: z.number().int(),
+    sessions: z.array(z.string()),
+  }),
+  previous_lesson_id: z.string().nullable(),
+  next_lesson_id: z.string().nullable(),
+});
+export type LessonDetailResponse = z.infer<typeof LessonDetailResponseSchema>;
+
+// The learner's progress (LearnerCourseState). Defaults are the server's, for a state built in the browser.
+
+const ScoreSchema = z.number().min(0).max(1);
+
+export const StepProgressSchema = z.object({
+  status: StepStatusSchema,
+  interaction_count: z.number().int().nonnegative().default(0),
+  visited: z.boolean().default(false),
+});
+export type StepProgress = z.infer<typeof StepProgressSchema>;
+
+export const LessonProgressSchema = z.object({
+  lesson_id: z.string(),
+  status: LessonStatusSchema.default("not_started"),
+  active_step_id: z.string().nullable().default(null),
+  steps: z.record(z.string(), StepProgressSchema).default({}),
+  exam_unlocked: z.boolean().default(false),
+  attempts: z.number().int().nonnegative().default(0),
+  best_score: ScoreSchema.default(0),
+  last_score: ScoreSchema.nullable().default(null),
+  mastered: z.boolean().default(false),
+  remediation_step_ids: z.array(z.string()).default([]),
+  remediation_summary: z.string().default(""),
+});
+export type LessonProgress = z.infer<typeof LessonProgressSchema>;
+
+export const LearnerCourseStateSchema = z.object({
+  schema_version: z.number().int().min(1).default(1),
+  learner_id: z.string().default("default"),
+  lessons: z.record(z.string(), LessonProgressSchema).default({}),
+  last_lesson_id: z.string().nullable().default(null),
+});
+export type LearnerCourseState = z.infer<typeof LearnerCourseStateSchema>;
+
+// POST /api/course/turn/stream: the request, then its lesson_state and answer frames
+
+export const CourseWidgetInteractionSchema = WidgetInteractionEventSchema.extend({
+  summary: z.string().max(INTERACTION_SUMMARY_MAX_CHARS),
+  lesson_id: z.string().nullable().optional(),
+  step_id: z.string().nullable().optional(),
+});
+export type CourseWidgetInteraction = z.infer<
+  typeof CourseWidgetInteractionSchema
+>;
+
+export const CourseTurnRequestSchema = z
+  .object({
+    lesson_id: CourseIdSchema,
+    step_id: CourseIdSchema,
+    action: TurnActionSchema,
+    message: z.string().max(TURN_MESSAGE_MAX_CHARS).nullable().optional(),
+    widget_interaction: CourseWidgetInteractionSchema.nullable().optional(),
+    session_state: LearnerCourseStateSchema.nullable().optional(),
+    history: z
+      .array(z.object({ question: z.string(), answer: z.string() }))
+      .nullable()
+      .optional(),
+    session_filters: z
+      .object({
+        module: z.string().nullable().optional(),
+        source_kind: SourceKindSchema.nullable().optional(),
+      })
+      .nullable()
+      .optional(),
+  })
+  .strict();
+export type CourseTurnRequest = z.infer<typeof CourseTurnRequestSchema>;
+
+/** What the studio shows for one lesson (LessonView). */
+export const LessonViewSchema = z.object({
+  lesson_id: z.string(),
+  active_step_id: z.string().nullable(),
+  lesson_status: LessonStatusSchema,
+  step_statuses: z.record(z.string(), StepStatusSchema),
+  can_advance: z.boolean(),
+  exam_unlocked: z.boolean(),
+  next_step_id: z.string().nullable(),
+  guided_experiment: z.string().nullable(),
+  key_takeaway: z.string().nullable(),
+});
+export type LessonView = z.infer<typeof LessonViewSchema>;
+
+/** The `lesson_state` SSE frame: the view plus the whole learner state to keep. */
+export const LessonStateEventSchema = LessonViewSchema.extend({
+  state: LearnerCourseStateSchema,
+});
+export type LessonStateEvent = z.infer<typeof LessonStateEventSchema>;
+
+/** The `answer` SSE frame of a course turn: the chat answer plus the tutor's lesson fields. */
+export const CourseAnswerEventSchema = AnswerEventSchema.extend({
+  key_takeaway: z.string(),
+  next_action_hint: z.string(),
+  ready_to_advance: z.boolean(),
+});
+export type CourseAnswerEvent = z.infer<typeof CourseAnswerEventSchema>;
+
+// POST /api/course/assessment/generate and /grade
+
+/** A mastery-test question as the API sends it: no correct_option_id, expected_numeric or explanation. */
+export const PublicAssessmentQuestionSchema = z.object({
+  id: z.string(),
+  kind: QuestionKindSchema,
+  prompt: z.string(),
+  topic_label: z.string(),
+  difficulty: DifficultySchema,
+  options: z.array(QuizOptionSchema),
+  tolerance_pct: z.number(),
+  expected_unit: z.string(),
+  hint: z.string(),
+  remediation_step_id: z.string(),
+  source_chunk_id: z.string(),
+});
+export type PublicAssessmentQuestion = z.infer<
+  typeof PublicAssessmentQuestionSchema
+>;
+
+export const PublicAssessmentSchema = z.object({
+  lesson_id: z.string(),
+  title: z.string(),
+  pass_threshold: z.number(),
+  questions: z.array(PublicAssessmentQuestionSchema),
+  assessment_id: z.string(),
+});
+export type PublicAssessment = z.infer<typeof PublicAssessmentSchema>;
+
+export const AssessmentGenerateRequestSchema = z
+  .object({
+    lesson_id: CourseIdSchema,
+    session_state: LearnerCourseStateSchema.nullable().optional(),
+  })
+  .strict();
+export type AssessmentGenerateRequest = z.infer<
+  typeof AssessmentGenerateRequestSchema
+>;
+
+export const AssessmentGenerateResponseSchema = z.object({
+  assessment: PublicAssessmentSchema,
+  /** A STRICT-valid widgets surface with the LessonAssessmentCard. */
+  surface_messages: z.array(z.unknown()),
+  source_chunks: z.array(ChunkDtoSchema),
+});
+export type AssessmentGenerateResponse = z.infer<
+  typeof AssessmentGenerateResponseSchema
+>;
+
+export const AssessmentGradeRequestSchema = z
+  .object({
+    lesson_id: CourseIdSchema,
+    assessment_id: CourseIdSchema,
+    answers: z
+      .array(AssessmentAnswerSchema)
+      .min(1)
+      .max(ASSESSMENT_ANSWERS_MAX_ITEMS),
+    session_state: LearnerCourseStateSchema.nullable().optional(),
+  })
+  .strict();
+export type AssessmentGradeRequest = z.infer<typeof AssessmentGradeRequestSchema>;
+
+export const QuestionResultSchema = z.object({
+  question_id: z.string(),
+  correct: z.boolean(),
+  selected_option_id: z.string().nullable(),
+  numeric_value: z.number().nullable(),
+  correct_option_id: z.string().nullable(),
+  expected_numeric: z.number().nullable(),
+  explanation: z.string(),
+  remediation_step_id: z.string().nullable(),
+});
+export type QuestionResult = z.infer<typeof QuestionResultSchema>;
+
+export const AssessmentResultSchema = z.object({
+  assessment_id: z.string(),
+  lesson_id: z.string(),
+  score: ScoreSchema,
+  passed: z.boolean(),
+  correct_count: z.number().int(),
+  total_count: z.number().int(),
+  pass_threshold: z.number(),
+  question_results: z.array(QuestionResultSchema),
+  remediation_step_ids: z.array(z.string()),
+  remediation_summary: z.string(),
+});
+export type AssessmentResult = z.infer<typeof AssessmentResultSchema>;
+
+export const AssessmentGradeResponseSchema = z.object({
+  result: AssessmentResultSchema,
+  updated_state: LearnerCourseStateSchema,
+  next_lesson_id: z.string().nullable(),
+});
+export type AssessmentGradeResponse = z.infer<
+  typeof AssessmentGradeResponseSchema
+>;
+
+// GET and POST /api/course/progress
+
+export const ProgressResponseSchema = z.object({
+  persisted: z.boolean(),
+  state: LearnerCourseStateSchema,
+});
+export type ProgressResponse = z.infer<typeof ProgressResponseSchema>;
+
+export const ProgressSaveRequestSchema = z
+  .object({
+    learner_id: z.string().nullable().optional(),
+    state: LearnerCourseStateSchema,
+  })
+  .strict();
+export type ProgressSaveRequest = z.infer<typeof ProgressSaveRequestSchema>;
