@@ -23,6 +23,7 @@ import { COURSE_MODULES, findLesson } from "@/lib/curriculum/curriculum";
 import {
   LEGACY_PROGRESS_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
+  PROGRESS_SYNC_DELAY_MS,
   resetProgressMemoryCache,
   useCourseProgress,
 } from "@/lib/curriculum/useCourseProgress";
@@ -67,6 +68,8 @@ type ServerOptions = {
   holdJourney?: boolean;
   /** POST /course/preferences fails. */
   preferencesDown?: boolean;
+  /** POST /course/assessment/grade stores the graded state itself: it answers `journey` and `persisted: true`. */
+  gradePersists?: boolean;
 };
 
 type FakeServer = {
@@ -594,11 +597,14 @@ function installServer(options: ServerOptions = {}): FakeServer {
         const weak = lesson.steps[STEPS[0] ?? ""];
         if (weak) weak.status = "needs_review";
       }
-      // As the course API: the graded state, and no journey (the journey follows with the next save).
+      const updated = withLesson(state, lesson);
+      // A server that keeps progress stores the graded state before it answers, and sends the journey after it.
+      // One that keeps none (or predates that) answers the graded state alone: the journey follows the next save.
       return jsonResponse({
         result,
-        updated_state: withLesson(state, lesson),
+        updated_state: updated,
         next_lesson_id: result.passed ? NEXT_LESSON : null,
+        ...(options.gradePersists ? { journey: journeyOf(updated, locked), persisted: true } : {}),
       });
     }
 
@@ -847,6 +853,36 @@ describe("Lesson Flow studio", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Follow-up questions" })).getByRole("button", { name: "Explain that more simply" }));
     expect(await screen.findByText('Patient answer to "Explain that more simply".')).toBeInTheDocument();
     expect(turnBodies(server)[2]).toMatchObject({ action: "user_message", step_id: STEPS[0], message: "Explain that more simply" });
+  });
+
+  it("keeps a passed test the server stored, with its journey, at once and posts nothing back for it", async () => {
+    const ready = {
+      status: "ready_for_exam" as const,
+      active_step_id: EXAM,
+      exam_unlocked: true,
+      steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed" as const, interaction_count: 1, visited: true }])),
+    };
+    const server = installServer({ persisted: true, gradePersists: true });
+    seedProgress(ready);
+    renderLesson();
+    const posts = () => server.calls("/course/progress").filter((call) => call.method === "POST");
+    // The save that follows the first sync goes out before the test is taken: nothing is waiting behind it.
+    await waitFor(() => expect(posts()).toHaveLength(1), { timeout: 3000 });
+
+    fireEvent.click(rail().getByRole("button", { name: "Start Mastery Test" }));
+    await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title });
+    const timers = vi.spyOn(globalThis, "setTimeout");
+    answerTest("d");
+    const passed = await screen.findByRole("region", { name: "Mastery result" });
+    await waitFor(() => expect(passed).toHaveAttribute("data-mastery", "passed"));
+
+    // The mastery is in this browser's storage the moment the result shows: a reload right now finds it.
+    expect(savedProgress().lessonStates[LESSON]).toMatchObject({ mastered: true, status: "passed", attempts: 1 });
+    expect(savedProgress().completedUnitIds).toContain(LESSON);
+    // The server stored the result itself, so no save was scheduled for it and none was sent.
+    expect(timers.mock.calls.filter(([, delay]) => delay === PROGRESS_SYNC_DELAY_MS)).toHaveLength(0);
+    expect(posts()).toHaveLength(1);
+    expect(server.calls("/course/journey")).toHaveLength(1);
   });
 
   it("fails the mastery test, reviews the weak concept, then passes the retake and keeps the mastery", async () => {

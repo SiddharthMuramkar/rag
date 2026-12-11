@@ -35,12 +35,31 @@ import type { CourseTurn, ExamSession } from "@/lib/course/types";
 import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
 import { LessonWidgetProvider, type LessonWidgetContextValue } from "./WidgetInteractionBar";
 
-/** Follow-up questions offered under the latest tutor turn. */
-export const FOLLOW_UP_CHIPS = [
-  "Explain that more simply",
-  "Walk me through a numeric example",
-  "Why does this matter for valuation?",
-] as const;
+/** The follow-up questions offered under the latest tutor turn in every course. */
+export const COMMON_FOLLOW_UP_CHIPS = ["Explain that more simply", "Walk me through a numeric example"] as const;
+
+/**
+ * The follow-up question that ties a concept back to what its course is about, by course slug: a learner in
+ * Accounting or Statistics is not asked about valuation before valuation has been taught.
+ */
+export const COURSE_FOLLOW_UP_CHIP: Readonly<Record<string, string>> = {
+  accounting: "Where does this show up in the financial statements?",
+  statistics: "What does this tell me about risk in real data?",
+  "foundations-of-finance": "How does this change what a cash flow is worth today?",
+  "corporate-finance": "How would this change a company's investing or financing decision?",
+  valuation: "Why does this matter for valuation?",
+  "investment-philosophies": "Which kind of investor relies on this, and why?",
+  "corporate-life-cycle": "How does this change as a company ages?",
+};
+
+/** The third chip in a course this file does not know. */
+export const DEFAULT_FOLLOW_UP_CHIP = "Why does this matter in practice?";
+
+/** The follow-up chips of a course: the two common ones, then the course's own question. */
+export function followUpChipsFor(courseSlug: string | null | undefined): readonly string[] {
+  const own = courseSlug && Object.hasOwn(COURSE_FOLLOW_UP_CHIP, courseSlug) ? COURSE_FOLLOW_UP_CHIP[courseSlug] : null;
+  return [...COMMON_FOLLOW_UP_CHIPS, own ?? DEFAULT_FOLLOW_UP_CHIP];
+}
 
 /** What a locked lesson says when the server gave no reason of its own. */
 export const DEFAULT_LOCK_REASON = "Master the lessons before this one, or turn on Unlock All, to start this lesson.";
@@ -384,16 +403,19 @@ export function ExamStage({
   );
 }
 
-/** Under a tutor turn: the key takeaway, what to do next, and (latest turn) follow-up chips. */
+/** Under a tutor turn: the key takeaway, what to do next, and (latest turn) the follow-up chips of its course. */
 export function CourseTurnFooter({
   turn,
   latest,
   busy,
+  courseSlug = null,
   onAsk,
 }: {
   turn: CourseTurn;
   latest: boolean;
   busy: boolean;
+  /** The course the lesson belongs to: it decides the third follow-up chip. */
+  courseSlug?: string | null;
   onAsk: (question: string) => void;
 }) {
   const answer = turn.courseAnswer;
@@ -420,7 +442,7 @@ export function CourseTurnFooter({
       ) : null}
       {latest ? (
         <div role="group" aria-label="Follow-up questions" className="flex flex-wrap gap-1.5">
-          {FOLLOW_UP_CHIPS.map((chip) => (
+          {followUpChipsFor(courseSlug).map((chip) => (
             <button
               key={chip}
               type="button"

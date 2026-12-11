@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CourseJourneySummary, LearnerCourseState, LessonProgress } from "@/lib/a2ui/schemas";
 import {
   PROGRESS_STORAGE_KEY,
+  PROGRESS_SYNC_DELAY_MS,
   learnerStateOf,
   mergeLearnerState,
   migrateLegacyState,
@@ -377,5 +378,96 @@ describe("Unlock All", () => {
     expect(result.current.unlockAllMode).toBe(false);
     expect(result.current.journey).toBeNull();
     expect(JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEY) ?? "{}")).toMatchObject({ unlockAllMode: false });
+  });
+});
+
+describe("a graded test's state", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetProgressMemoryCache();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    resetProgressMemoryCache();
+    vi.restoreAllMocks();
+  });
+
+  /** The hook in step with a reachable server, and the clock stopped so the delayed save can be watched. */
+  async function synced() {
+    const calls = installBackend({
+      journey: () => ({ journey: journeyOf(0), state: learner({}), persisted: false, storage_backend: "none" }),
+      progress: (body) => ({ persisted: false, state: body.state, journey: journeyOf(1) }),
+    });
+    const { result } = renderHook(() => useCourseProgress({ serverSync: true }));
+    await waitFor(() => expect(result.current.journeyStatus).toBe("ready"));
+    vi.useFakeTimers();
+    const posts = () => calls.filter((call) => call.path === "/progress" && call.method === "POST");
+    return { result, posts };
+  }
+
+  const graded = () => learner({ [LESSON]: lesson({ mastered: true, attempts: 1, status: "passed" }) });
+
+  it("is kept at once, with its journey, and posts nothing when the server already stored it", async () => {
+    const { result, posts } = await synced();
+    act(() => result.current.applyLearnerState(graded(), journeyOf(1), { persisted: true }));
+
+    expect(result.current.lessonState(LESSON)?.mastered).toBe(true);
+    expect(result.current.isCompleted(LESSON)).toBe(true);
+    expect(result.current.journey?.mastered_lessons).toBe(1);
+    // It is in localStorage in the same tick: a reload straight after the grade finds the lesson mastered.
+    const stored = JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEY) ?? "{}") as ProgressState;
+    expect(stored.lessonStates[LESSON]?.mastered).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("drops the save an earlier change was still waiting to make: the server holds that state too", async () => {
+    const { result, posts } = await synced();
+    act(() => result.current.applyLearnerState(learner({ [LESSON]: lesson({ attempts: 0 }) })));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    act(() => result.current.applyLearnerState(graded(), journeyOf(1), { persisted: true }));
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(posts()).toHaveLength(0);
+    expect(result.current.lessonState(LESSON)?.mastered).toBe(true);
+  });
+
+  it("is found mastered after a reload, whatever this browser still held: a stale copy never replaces it", async () => {
+    // The page was reloaded before the grade's answer reached it: this browser still holds the lesson unmastered.
+    const stale: ProgressState = { ...EMPTY, lessonStates: { [LESSON]: lesson({ status: "ready_for_exam" }) } };
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(stale));
+    const stored = learner({ [LESSON]: lesson({ mastered: true, attempts: 1, status: "passed" }) });
+    const calls = installBackend({
+      journey: () => ({ journey: journeyOf(1), state: stored, persisted: true, storage_backend: "sqlite" }),
+      progress: (body) => ({ persisted: true, state: body.state, journey: journeyOf(1) }),
+    });
+    const { result } = renderHook(() => useCourseProgress({ serverSync: true }));
+    await waitFor(() => expect(result.current.journeyStatus).toBe("ready"));
+    expect(result.current.lessonState(LESSON)).toMatchObject({ mastered: true, attempts: 1, status: "passed" });
+    expect(result.current.isCompleted(LESSON)).toBe(true);
+
+    // What the first sync posts back is the merged state: the server's mastery, not the copy it replaced.
+    const posts = () => calls.filter((call) => call.path === "/progress" && call.method === "POST");
+    await waitFor(() => expect(posts()).toHaveLength(1), { timeout: 3000 });
+    expect(posts()[0]?.body).toMatchObject({ state: { lessons: { [LESSON]: { mastered: true, attempts: 1 } } } });
+  });
+
+  it("is posted by this browser, once, when the server did not say it stored it", async () => {
+    const { result, posts } = await synced();
+    act(() => result.current.applyLearnerState(graded(), journeyOf(1)));
+    act(() => result.current.applyLearnerState(graded(), journeyOf(1), { persisted: false }));
+    expect(posts()).toHaveLength(0);
+    act(() => {
+      vi.advanceTimersByTime(PROGRESS_SYNC_DELAY_MS);
+    });
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]?.body).toMatchObject({ state: { lessons: { [LESSON]: { mastered: true } } } });
   });
 });

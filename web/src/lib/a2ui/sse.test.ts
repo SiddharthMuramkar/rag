@@ -5,6 +5,7 @@ import {
   parseSse,
   readAdaptiveWidget,
   readAnswerDelta,
+  readAnswerDeltaFrame,
   type SseEvent,
 } from "@/lib/a2ui/sse";
 import fixtures from "@/test/fixtures/course-api-responses.json";
@@ -140,6 +141,17 @@ describe("lesson-turn frames", () => {
     expect(read.join("")).toBe(pieces.join(""));
     // The frame the server was captured sending.
     expect(readAnswerDelta({ event: ANSWER_DELTA_EVENT, data: fixtures.answer_delta })).toBe(fixtures.answer_delta.delta);
+  });
+
+  it("reads the reset flag of a frame that takes back the text streamed so far", () => {
+    const reset = { event: ANSWER_DELTA_EVENT, data: { delta: "", reset: true } };
+    expect(readAnswerDeltaFrame(reset)).toEqual({ delta: "", reset: true });
+    expect(readAnswerDelta(reset)).toBe("");
+    // An ordinary frame has no flag, and the captured one reads as before.
+    expect(readAnswerDeltaFrame({ event: ANSWER_DELTA_EVENT, data: { delta: "word " } })).toEqual({ delta: "word " });
+    expect(readAnswerDeltaFrame({ event: ANSWER_DELTA_EVENT, data: fixtures.answer_delta })).toEqual(fixtures.answer_delta);
+    expect(readAnswerDeltaFrame({ event: ANSWER_DELTA_EVENT, data: { delta: "x", reset: "yes" } })).toBeNull();
+    expect(readAnswerDeltaFrame({ event: "answer", data: { delta: "x" } })).toBeNull();
   });
 
   it("keeps an empty piece and refuses a delta that is not text", () => {

@@ -342,7 +342,8 @@ function readNoJourney(): JourneySnapshot {
 // stores nothing, and answers the journey of the state it was sent.
 // ---------------------------------------------------------------------------
 
-const SYNC_DELAY_MS = 800;
+/** How long a change waits before it is posted, so that changes in quick succession go out as one save. */
+export const PROGRESS_SYNC_DELAY_MS = 800;
 const serverSync: {
   /** The server keeps progress. */
   enabled: boolean;
@@ -366,7 +367,14 @@ function scheduleServerSave(): void {
   serverSync.timer = setTimeout(() => {
     serverSync.timer = null;
     void postState().catch(() => undefined);
-  }, SYNC_DELAY_MS);
+  }, PROGRESS_SYNC_DELAY_MS);
+}
+
+/** Drops the save that is waiting to be posted, if one is: the server already holds what it would send. */
+function cancelServerSave(): void {
+  if (serverSync.timer === null) return;
+  clearTimeout(serverSync.timer);
+  serverSync.timer = null;
 }
 
 function hasLearnerProgress(state: ProgressState): boolean {
@@ -515,12 +523,24 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
 
   /**
    * Saves the state a course API response returned (lesson_state frame, grade response), and the journey that came
-   * with it, if one did (a lesson_state frame's).
+   * with it, if one did. `persisted` says the server stored that state before it answered (a graded test): it is
+   * kept here at once and nothing is posted back for it, not even a save an earlier change was still waiting to
+   * make, because the server worked the state out from the one this browser sent it and so holds all of it.
+   * Without it (a server that keeps no progress, or one that predates the flag) the state is posted as before.
    */
-  const applyLearnerState = useCallback((incoming: LearnerCourseState, journey?: CourseJourneySummary) => {
-    if (journey) applyJourney(journey);
-    update(mergeLearnerState(readSnapshot(), incoming));
-  }, []);
+  const applyLearnerState = useCallback(
+    (incoming: LearnerCourseState, journey?: CourseJourneySummary, options?: { persisted?: boolean }) => {
+      if (journey) applyJourney(journey);
+      const next = mergeLearnerState(readSnapshot(), incoming);
+      if (!options?.persisted) {
+        update(next);
+        return;
+      }
+      commitState(next);
+      cancelServerSave();
+    },
+    [],
+  );
 
   const courseProgress = useCallback(
     (slug: string): { completed: number; total: number; percent: number } => {

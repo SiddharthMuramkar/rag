@@ -5,9 +5,20 @@
 import { Activity, StrictMode, createElement, useEffect, type ActivityProps, type ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FOCUS_CONCEPT_MAX_CHARS, type LearnerCourseState, type LessonProgress } from "@/lib/a2ui/schemas";
+import {
+  AssessmentGradeResponseSchema,
+  CUSTOM_CATALOG_ID,
+  FOCUS_CONCEPT_MAX_CHARS,
+  LessonTurnRequestSchema,
+  SHOWN_WIDGETS_MAX,
+  WIDGETS_SURFACE_ID,
+  type CourseJourneySummary,
+  type LearnerCourseState,
+  type LessonProgress,
+} from "@/lib/a2ui/schemas";
+import fixtures from "@/test/fixtures/course-api-responses.json";
 import type { LearnerStateStore } from "./types";
-import { lockReasonOf, turnLabel, useCourseSession, type SessionLesson } from "./useCourseSession";
+import { lockReasonOf, shownWidgetsOf, turnLabel, useCourseSession, type SessionLesson } from "./useCourseSession";
 
 const LESSON: SessionLesson = {
   id: "fin-05-equity-and-option-basics",
@@ -18,10 +29,15 @@ const LESSON: SessionLesson = {
     "fin-05-equity-and-option-basics--s1": "Dividend Discount Intuition",
     "fin-05-equity-and-option-basics--s2": "Earnings Growth & Intrinsic Value",
   },
+  stepWidgets: {
+    "fin-05-equity-and-option-basics--s1": "CashFlowTimelineChart",
+    "fin-05-equity-and-option-basics--s2": "ValuationCalculator",
+  },
   examStepId: "fin-05-equity-and-option-basics--exam",
 };
 const [STEP_1, STEP_2] = LESSON.stepIds as [string, string];
 const TURN_URL = `/api/rag/api/course/lessons/${LESSON.id}/turn`;
+const ASSESSMENT_URL = "/api/rag/api/course/assessment";
 const WELCOME_TEXT = "Welcome. Tutor explains Dividend Discount Intuition.";
 
 const ANSWER = {
@@ -94,6 +110,58 @@ function turnFrames(text: string, activeStepId: string = STEP_1): Frame[] {
   ];
 }
 
+/** The widgets surface of a turn: the frame that puts a widget on the stage. */
+function widgetFrame(): Frame {
+  return [
+    "a2ui",
+    {
+      surfaceId: WIDGETS_SURFACE_ID,
+      messages: [
+        { version: "1.0", createSurface: { surfaceId: WIDGETS_SURFACE_ID, catalogId: CUSTOM_CATALOG_ID } },
+        {
+          version: "1.0",
+          updateComponents: {
+            surfaceId: WIDGETS_SURFACE_ID,
+            components: [
+              {
+                id: "root",
+                component: "CashFlowTimelineChart",
+                title: "Timeline",
+                subtitle: "Two forecast years",
+                unit: "$m",
+                discountRate: 10,
+                terminalGrowth: 2,
+                initialOutflow: 500,
+                periods: [
+                  { year: 1, label: "Year 1", cashFlow: 100 },
+                  { year: 2, label: "Year 2", cashFlow: 110, isTerminal: true },
+                ],
+                experimentPrompt: "Raise the discount rate.",
+                sourceChunkIds: ["chunk-dcf-1"],
+              },
+            ],
+          },
+        },
+      ],
+    },
+  ];
+}
+
+/** The adaptive_widget frame of a turn that shows `widget` to a learner who was looking at `previous`. */
+function adaptiveFrame(previous: string, widget: string): Frame {
+  return [
+    "adaptive_widget",
+    {
+      triggered: true,
+      reason: "A simpler picture of the same idea.",
+      simplification_angle: "formula_parts",
+      previous_widget: previous,
+      widget,
+      focus_concept: "Dividend Discount Intuition",
+    },
+  ];
+}
+
 function sse(frames: Frame[], wait?: Promise<void>, rest: Frame[] = []): Response {
   const encoder = new TextEncoder();
   const encode = ([event, data]: Frame) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -122,6 +190,8 @@ function installApi(
   handlers: {
     turn?: (body: Record<string, unknown>, index: number) => Response;
     action?: (body: Record<string, unknown>) => unknown;
+    /** Answers POST /api/course/assessment/generate and /grade (`path` is the part after /assessment). */
+    assessment?: (path: string, body: Record<string, unknown>) => unknown;
   } = {},
 ) {
   const calls: Call[] = [];
@@ -134,6 +204,12 @@ function installApi(
       if (handlers.turn) return handlers.turn(body ?? {}, index);
       const text = body?.action === "welcome_lesson" ? WELCOME_TEXT : `Answer to ${String(body?.action)}.`;
       return sse(turnFrames(text));
+    }
+    if (url.startsWith(ASSESSMENT_URL) && handlers.assessment) {
+      return new Response(JSON.stringify(handlers.assessment(url.slice(ASSESSMENT_URL.length), body ?? {})), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
     }
     if (url === "/api/rag/api/a2ui/action") {
       return new Response(JSON.stringify(handlers.action?.(body ?? {}) ?? {}), {
@@ -561,5 +637,294 @@ describe("turnLabel", () => {
       "I don't understand: the payout ratio",
     );
     expect(turnLabel(LESSON, "welcome_lesson", STEP_1)).toBe("Step 1 of 2: Dividend Discount Intuition");
+  });
+});
+
+describe("the widgets a step has shown", () => {
+  const drawn = (focusStepId: string, widget?: string) => ({
+    focusStepId,
+    surfaceIds: [WIDGETS_SURFACE_ID],
+    adaptiveWidget: widget
+      ? {
+          triggered: true,
+          reason: "",
+          simplification_angle: "formula_parts" as const,
+          previous_widget: "CashFlowTimelineChart" as const,
+          widget: widget as "FormulaBreakdownCard",
+          focus_concept: "",
+        }
+      : null,
+  });
+
+  it("starts with the step's own widget, before any turn drew one", () => {
+    expect(shownWidgetsOf([], LESSON, STEP_1)).toEqual(["CashFlowTimelineChart"]);
+    expect(shownWidgetsOf([], LESSON, "no-such-step")).toEqual([]);
+    // A turn that failed before its widget was drawn has shown nothing.
+    expect(shownWidgetsOf([{ ...drawn(STEP_1, "FormulaBreakdownCard"), surfaceIds: [] }], LESSON, STEP_1)).toEqual([
+      "CashFlowTimelineChart",
+    ]);
+  });
+
+  it("orders them by when each was last shown, without duplicates", () => {
+    const turns = [drawn(STEP_1), drawn(STEP_1, "FormulaBreakdownCard"), drawn(STEP_1, "ConceptBreakdownMap")];
+    expect(shownWidgetsOf(turns, LESSON, STEP_1)).toEqual([
+      "CashFlowTimelineChart",
+      "FormulaBreakdownCard",
+      "ConceptBreakdownMap",
+    ]);
+    // The rotation wrapped around: the widget shown again moves to the end.
+    expect(shownWidgetsOf([...turns, drawn(STEP_1, "FormulaBreakdownCard")], LESSON, STEP_1)).toEqual([
+      "CashFlowTimelineChart",
+      "ConceptBreakdownMap",
+      "FormulaBreakdownCard",
+    ]);
+    // An ordinary turn puts the step's own widget back on the stage.
+    expect(shownWidgetsOf([...turns, drawn(STEP_1)], LESSON, STEP_1)).toEqual([
+      "FormulaBreakdownCard",
+      "ConceptBreakdownMap",
+      "CashFlowTimelineChart",
+    ]);
+  });
+
+  it("counts only the turns since the thread last turned to the step, within the server's limit", () => {
+    const turns = [drawn(STEP_1), drawn(STEP_1, "FormulaBreakdownCard"), drawn(STEP_2), drawn(STEP_2, "ConceptQuizCard")];
+    expect(shownWidgetsOf(turns, LESSON, STEP_2)).toEqual(["ValuationCalculator", "ConceptQuizCard"]);
+    // Back on the first step (a review): what it showed before the lesson moved on is forgotten.
+    expect(shownWidgetsOf([...turns, drawn(STEP_1)], LESSON, STEP_1)).toEqual(["CashFlowTimelineChart"]);
+    expect(shownWidgetsOf(turns, LESSON, STEP_1)).toEqual(["CashFlowTimelineChart"]);
+    const many = Array.from({ length: SHOWN_WIDGETS_MAX + 5 }, (_, index) => drawn(STEP_1, `Widget${index}`));
+    const listed = shownWidgetsOf(many, LESSON, STEP_1);
+    expect(listed).toHaveLength(SHOWN_WIDGETS_MAX);
+    expect(listed.at(-1)).toBe(`Widget${SHOWN_WIDGETS_MAX + 4}`);
+  });
+
+  /** A course API whose still_confused turns show `simpler[n]` on the nth press, and draw a widget on every turn. */
+  function installRotation(simpler: readonly string[]) {
+    let presses = 0;
+    return installApi({
+      turn: (body) => {
+        const active = body.action === "advance_step" ? STEP_2 : String(body.step_id ?? STEP_1);
+        const frames = turnFrames(`Answer to ${String(body.action)}.`, active).slice(0, -1);
+        if (body.action !== "still_confused") return sse([...frames, widgetFrame(), ["done", {}]]);
+        const shown = (body.shown_widgets ?? []) as string[];
+        const widget = simpler[presses++ % simpler.length] ?? "";
+        return sse([...frames, adaptiveFrame(shown.at(-1) ?? "", widget), widgetFrame(), ["done", {}]]);
+      },
+    });
+  }
+
+  it("sends them with every \"I don't understand\", so two presses in a row ask for different visuals", async () => {
+    const api = installRotation(["FormulaBreakdownCard", "ConceptBreakdownMap"]);
+    const { result } = renderSession();
+    act(() => result.current.welcome());
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    for (const index of [1, 2, 3]) {
+      act(() => result.current.stillConfused());
+      await waitFor(() => expect(result.current.turns[index]?.status).toBe("done"));
+    }
+
+    expect(api.turns()[1]?.body?.shown_widgets).toEqual(["CashFlowTimelineChart"]);
+    expect(api.turns()[2]?.body?.shown_widgets).toEqual(["CashFlowTimelineChart", "FormulaBreakdownCard"]);
+    // The third press follows a wrapped rotation: the widget shown again is the most recent one.
+    expect(api.turns()[3]?.body?.shown_widgets).toEqual([
+      "CashFlowTimelineChart",
+      "FormulaBreakdownCard",
+      "ConceptBreakdownMap",
+    ]);
+    for (const call of api.turns()) expect(LessonTurnRequestSchema.safeParse(call.body).success).toBe(true);
+    // Only a still_confused turn carries the list.
+    expect(api.turns()[0]?.body).not.toHaveProperty("shown_widgets");
+    act(() => result.current.ask("Why discount at all?"));
+    await waitFor(() => expect(result.current.turns[4]?.status).toBe("done"));
+    expect(api.turns()[4]?.body).not.toHaveProperty("shown_widgets");
+  });
+
+  it("starts the list again when the step changes", async () => {
+    const api = installRotation(["FormulaBreakdownCard"]);
+    const { result } = renderSession();
+    act(() => result.current.welcome());
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    act(() => result.current.stillConfused());
+    await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
+    act(() => result.current.advance());
+    await waitFor(() => expect(result.current.turns[2]?.status).toBe("done"));
+    expect(result.current.view?.active_step_id).toBe(STEP_2);
+
+    act(() => result.current.stillConfused());
+    await waitFor(() => expect(result.current.turns[3]?.status).toBe("done"));
+    expect(api.turns()[3]?.body).toMatchObject({ step_id: STEP_2, shown_widgets: ["ValuationCalculator"] });
+    act(() => result.current.stillConfused());
+    await waitFor(() => expect(result.current.turns[4]?.status).toBe("done"));
+    expect(api.turns()[4]?.body?.shown_widgets).toEqual(["ValuationCalculator", "FormulaBreakdownCard"]);
+  });
+
+  it("does not count a press whose turn failed: the retry asks with the same list", async () => {
+    const api = installApi({
+      turn: (body, index) =>
+        index === 1
+          ? new Response(JSON.stringify({ detail: "The tutor is unavailable." }), { status: 503 })
+          : sse([...turnFrames(`Answer to ${String(body.action)}.`).slice(0, -1), widgetFrame(), ["done", {}]]),
+    });
+    const { result } = renderSession();
+    act(() => result.current.welcome());
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    act(() => result.current.stillConfused());
+    await waitFor(() => expect(result.current.turns[1]?.status).toBe("error"));
+    act(() => result.current.retry(result.current.turns[1]?.id ?? ""));
+    await waitFor(() => expect(result.current.turns[2]?.status).toBe("done"));
+    expect(api.turns()[2]?.body?.shown_widgets).toEqual(api.turns()[1]?.body?.shown_widgets);
+    expect(api.turns()[2]?.body?.shown_widgets).toEqual(["CashFlowTimelineChart"]);
+  });
+});
+
+describe("a piece that takes back the text so far", () => {
+  it("starts the streamed text again from the piece that says so", async () => {
+    const held = latch();
+    installApi({
+      turn: () =>
+        sse(
+          [
+            ["answer_delta", { delta: "Bad" }],
+            ["answer_delta", { delta: " first" }],
+            ["answer_delta", { delta: "", reset: true }],
+            ["answer_delta", { delta: "Good" }],
+          ],
+          held.wait,
+          [
+            ["answer_delta", { delta: "Better ", reset: true }],
+            ["answer_delta", { delta: "answer" }],
+          ],
+        ),
+    });
+    const { result } = renderSession();
+    act(() => result.current.welcome());
+    await waitFor(() => expect(result.current.turns[0]?.streamingText).toBe("Good"));
+
+    await act(async () => held.open());
+    // The stream ends before its answer: what is kept is the text since the last reset, nothing before it.
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
+    expect(result.current.turns[0]?.streamingText).toBe("Better answer");
+  });
+
+  it("still gives way to the answer frame's text in one step", async () => {
+    installApi({
+      turn: () => {
+        const frames = turnFrames("The accepted answer.");
+        return sse([["answer_delta", { delta: "A rejected attempt." }], ["answer_delta", { delta: "", reset: true }], ...frames]);
+      },
+    });
+    const { result } = renderSession();
+    act(() => result.current.welcome());
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    expect(result.current.turns[0]).toMatchObject({ streamingText: "", answer: { text: "The accepted answer." } });
+  });
+});
+
+describe("a graded mastery test", () => {
+  const ASSESSMENT_ID = fixtures.assessment_generate.assessment.assessment_id;
+  const JOURNEY = fixtures.journey_get.journey as CourseJourneySummary;
+
+  /** The session with the lesson's test generated, over a store that records what it is told to keep. */
+  async function readyExam(grade: Record<string, unknown>) {
+    const api = installApi({
+      assessment: (path) => (path === "/generate" ? fixtures.assessment_generate : grade),
+    });
+    const kept: { args: unknown[]; examStatus: string | undefined }[] = [];
+    const mastered = vi.fn();
+    const store: LearnerStateStore = {
+      get: () => startedState(),
+      set: (...args) => {
+        kept.push({ args, examStatus: hook.result.current.exam?.status });
+      },
+    };
+    const hook = renderHook(() => useCourseSession({ store, onLessonMastered: mastered }));
+    act(() => hook.result.current.open(LESSON));
+    act(() => hook.result.current.startExam());
+    await waitFor(() => expect(hook.result.current.exam?.status).toBe("ready"));
+    return { api, kept, mastered, result: hook.result };
+  }
+
+  it("keeps the state and the journey the server stored before the result shows, as already saved", async () => {
+    const grade = { ...fixtures.assessment_grade, journey: JOURNEY, persisted: true };
+    const { kept, mastered, result } = await readyExam(grade);
+    act(() => result.current.submitExam(ASSESSMENT_ID, []));
+    await waitFor(() => expect(result.current.exam?.status).toBe("graded"));
+
+    const parsed = AssessmentGradeResponseSchema.parse(grade);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.args).toEqual([parsed.updated_state, parsed.journey, { persisted: true }]);
+    // The store had the journey while the test was still being graded: the result never shows without it.
+    expect(kept[0]?.examStatus).toBe("grading");
+    expect(result.current.exam?.result).toEqual(parsed.result);
+    expect(mastered).toHaveBeenCalledTimes(parsed.result.passed ? 1 : 0);
+  });
+
+  it("leaves the saving to the store when the server does not say it stored the result", async () => {
+    // A server that predates the two fields, whatever the captured response carries.
+    const older = Object.fromEntries(
+      Object.entries(fixtures.assessment_grade).filter(([key]) => key !== "journey" && key !== "persisted"),
+    );
+    const { kept, result } = await readyExam(older);
+    act(() => result.current.submitExam(ASSESSMENT_ID, []));
+    await waitFor(() => expect(result.current.exam?.status).toBe("graded"));
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.args).toEqual([
+      AssessmentGradeResponseSchema.parse(older).updated_state,
+      undefined,
+      { persisted: false },
+    ]);
+  });
+
+  it("reads a server that keeps no progress (persisted false) the same way", async () => {
+    const { kept, result } = await readyExam({ ...fixtures.assessment_grade, journey: JOURNEY, persisted: false });
+    act(() => result.current.submitExam(ASSESSMENT_ID, []));
+    await waitFor(() => expect(result.current.exam?.status).toBe("graded"));
+    expect(kept[0]?.args.slice(1)).toEqual([JOURNEY, { persisted: false }]);
+  });
+});
+
+describe("retrying a shared experiment", () => {
+  const interaction = {
+    widget_name: "CashFlowTimelineChart" as const,
+    interaction_type: "slider_change" as const,
+    summary: "Raised the discount rate to 12%.",
+    inputs: { discountRate: 12 },
+    outputs: { npv: 41.2 },
+    baseline_outputs: { npv: 58.9 },
+    lesson_id: LESSON.id,
+    step_id: STEP_1,
+  };
+
+  it("sends the same experiment again when the turn that carried it failed", async () => {
+    const api = installApi({
+      turn: (body, index) =>
+        index === 0
+          ? new Response(JSON.stringify({ detail: "The tutor is unavailable." }), { status: 503 })
+          : sse(turnFrames(`Answer to ${String(body.action)}.`)),
+    });
+    const { result } = renderSession(memoryStore(startedState()));
+    act(() => result.current.reportInteraction(STEP_1, interaction));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
+
+    act(() => result.current.retry(result.current.turns[0]?.id ?? ""));
+    await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
+    expect(result.current.turns[1]).toMatchObject({ kind: "widget_interaction", question: interaction.summary });
+    expect(api.turns()[1]?.body).toMatchObject({ action: "widget_interaction", step_id: STEP_1, widget_interaction: interaction });
+    expect(api.turns()[1]?.body?.widget_interaction).toEqual(api.turns()[0]?.body?.widget_interaction);
+  });
+
+  it("forgets the experiments of a lesson that was closed, and retries nothing for a turn it does not know", async () => {
+    const api = installApi({
+      turn: () => new Response(JSON.stringify({ detail: "The tutor is unavailable." }), { status: 503 }),
+    });
+    const { result } = renderSession(memoryStore(startedState()));
+    act(() => result.current.reportInteraction(STEP_1, interaction));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
+    const failed = result.current.turns[0]?.id ?? "";
+    act(() => result.current.close());
+    act(() => result.current.open(LESSON));
+    act(() => result.current.retry(failed));
+    expect(result.current.turns).toHaveLength(0);
+    expect(api.turns()).toHaveLength(1);
   });
 });

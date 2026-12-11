@@ -282,6 +282,17 @@ const BASELINE = HEIGHT - BOTTOM;
 const MIN_WIDTH = 560;
 const SAMPLES = 325; // one sample every 2 units across the plot
 const LABEL_CHAR_WIDTH = 7.4; // a 12-unit mono glyph, generously
+/**
+ * How the ±1σ band and the tail-risk zone are drawn (WCAG 1.4.11, non-text contrast). A translucent tint alone
+ * sits far below 3:1 on the card in both themes, so each region has an outline and a hatch in its `ink` token
+ * (at least 4.5:1 on paper, light and dark) over a faint tint: the hatch leans one way for the band and the
+ * other way, closer set, for the tail, so the two are told apart without color. `step` is the distance between
+ * hatch lines, `angle` their lean in degrees, `tint` the opacity of the color beneath them.
+ */
+export const SIGMA_HATCH = { step: 8, angle: 45, tint: 0.16 } as const;
+export const TAIL_HATCH = { step: 6, angle: -45, tint: 0.22 } as const;
+const HATCH_LINE_WIDTH = 2;
+const AREA_OUTLINE_WIDTH = 1.5;
 /** The outcome axis spans the lesson's mean ± 4.5 lesson σ and stays put, so the sliders visibly move the curve. */
 const AXIS_SPAN = 4.5;
 /** The tail-risk zone: outcomes more than two lesson σ below the lesson's mean (a fixed loss level). */
@@ -477,6 +488,10 @@ export function DistributionChart({
   onAction,
 }: Props) {
   const idBase = useId();
+  // One pair of hatch patterns per mounted chart: two charts on a page never share a pattern id.
+  const patternBase = idBase.replace(/[^A-Za-z0-9_-]/g, "");
+  const sigmaPatternId = `dist-sigma-${patternBase}`;
+  const tailPatternId = `dist-tail-${patternBase}`;
   const lesson = lessonDistribution({ preset, mean, stdDev, skewness });
   const ranges = sliderRanges(lesson);
   const basis = `${lesson.preset}|${lesson.mean}|${lesson.stdDev}|${lesson.skewness}`;
@@ -661,6 +676,51 @@ export function DistributionChart({
           className="block h-auto w-full"
           data-chart="distribution"
         >
+          {/* The two shaded regions are told apart without relying on a faint tint (WCAG 1.4.11): each is a
+              hatch of ink-strength lines, leaning one way for the band and the other, closer set, for the tail. */}
+          <defs>
+            <pattern
+              id={sigmaPatternId}
+              patternUnits="userSpaceOnUse"
+              width={SIGMA_HATCH.step}
+              height={SIGMA_HATCH.step}
+              patternTransform={`rotate(${SIGMA_HATCH.angle})`}
+              data-hatch="sigma-band"
+            >
+              <rect
+                width={SIGMA_HATCH.step}
+                height={SIGMA_HATCH.step}
+                fill={finColor("cash")}
+                fillOpacity={SIGMA_HATCH.tint}
+              />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2={SIGMA_HATCH.step}
+                stroke={finColor("cash", "ink")}
+                strokeWidth={HATCH_LINE_WIDTH}
+              />
+            </pattern>
+            <pattern
+              id={tailPatternId}
+              patternUnits="userSpaceOnUse"
+              width={TAIL_HATCH.step}
+              height={TAIL_HATCH.step}
+              patternTransform={`rotate(${TAIL_HATCH.angle})`}
+              data-hatch="tail-risk"
+            >
+              <rect width={TAIL_HATCH.step} height={TAIL_HATCH.step} fill={finColor("risk")} fillOpacity={TAIL_HATCH.tint} />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2={TAIL_HATCH.step}
+                stroke={finColor("risk", "ink")}
+                strokeWidth={HATCH_LINE_WIDTH}
+              />
+            </pattern>
+          </defs>
           <line x1={LEFT} x2={WIDTH - RIGHT} y1={BASELINE} y2={BASELINE} stroke="var(--line)" strokeWidth="1" />
           {plot.ticks.map((tick) => (
             <g key={tick}>
@@ -685,9 +745,25 @@ export function DistributionChart({
             </g>
           ))}
           {plot.band ? (
-            <path d={plot.band} fill={finColor("cash")} fillOpacity="0.24" data-area="sigma-band" />
+            <path
+              d={plot.band}
+              fill={`url(#${sigmaPatternId})`}
+              stroke={finColor("cash", "ink")}
+              strokeWidth={AREA_OUTLINE_WIDTH}
+              strokeLinejoin="round"
+              data-area="sigma-band"
+            />
           ) : null}
-          {plot.tail ? <path d={plot.tail} fill={finColor("risk")} fillOpacity="0.38" data-area="tail-risk" /> : null}
+          {plot.tail ? (
+            <path
+              d={plot.tail}
+              fill={`url(#${tailPatternId})`}
+              stroke={finColor("risk", "ink")}
+              strokeWidth={AREA_OUTLINE_WIDTH}
+              strokeLinejoin="round"
+              data-area="tail-risk"
+            />
+          ) : null}
           <line
             x1={thresholdX}
             x2={thresholdX}
@@ -785,10 +861,16 @@ export function DistributionChart({
         <LegendItem swatch="line" color="var(--ink)" label="Probability curve" />
         <LegendItem
           swatch="fill"
-          color={finColor("cash")}
+          color={finColor("cash", "ink")}
+          hatchAngle={SIGMA_HATCH.angle}
           label={`±1σ band: ${percentText(live.withinOneSigma)} of outcomes`}
         />
-        <LegendItem swatch="fill" color={finColor("risk")} label={`${zoneName}: below ${format(threshold)}`} />
+        <LegendItem
+          swatch="fill"
+          color={finColor("risk", "ink")}
+          hatchAngle={TAIL_HATCH.angle}
+          label={`${zoneName}: below ${format(threshold)}`}
+        />
         <LegendItem swatch="line" color={finColor("equity")} label="Mean" />
         <LegendItem swatch="dash" color={finColor("debt")} label="Median" />
         {reference ? <LegendItem swatch="dash" color="var(--muted)" label="Normal curve, same mean and σ" /> : null}
@@ -862,11 +944,33 @@ function Readout({
   );
 }
 
-function LegendItem({ swatch, color, label }: { swatch: "line" | "dash" | "fill"; color: string; label: string }) {
+function LegendItem({
+  swatch,
+  color,
+  label,
+  hatchAngle = SIGMA_HATCH.angle,
+}: {
+  swatch: "line" | "dash" | "fill";
+  color: string;
+  label: string;
+  /** For a `fill` swatch: the way its hatch leans, as the region it stands for is hatched in the chart. */
+  hatchAngle?: number;
+}) {
   return (
     <li className="inline-flex min-w-0 items-center gap-1.5">
       {swatch === "fill" ? (
-        <span aria-hidden className="size-2.5 shrink-0 rounded-[3px] opacity-60" style={{ backgroundColor: color }} />
+        // The region's own marks at full strength: its outline and its hatch, leaning the same way.
+        <span
+          aria-hidden
+          data-swatch="fill"
+          className="size-3 shrink-0 rounded-[3px] border-[1.5px]"
+          style={{
+            borderColor: color,
+            // The pattern's lines are upright ones turned by `hatchAngle`; a CSS gradient's stripes lie across
+            // its direction, so the direction that gives the same lean is a quarter turn further on.
+            backgroundImage: `repeating-linear-gradient(${hatchAngle + 90}deg, ${color} 0 1.5px, transparent 1.5px 4px)`,
+          }}
+        />
       ) : swatch === "dash" ? (
         <span aria-hidden className="w-4 shrink-0 border-t-2 border-dashed" style={{ borderColor: color }} />
       ) : (

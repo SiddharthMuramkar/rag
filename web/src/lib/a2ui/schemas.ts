@@ -1203,12 +1203,26 @@ export type CourseWidgetInteraction = z.infer<
   typeof CourseWidgetInteractionSchema
 >;
 
+/** The bounds of a turn request's `shown_widgets`: the server answers 422 beyond them. */
+export const SHOWN_WIDGETS_MAX = 32;
+export const SHOWN_WIDGET_MAX_CHARS = 64;
+
 const TurnBodySchema = z.object({
   action: TurnActionSchema,
   message: z.string().max(TURN_MESSAGE_MAX_CHARS).nullable().optional(),
   widget_interaction: CourseWidgetInteractionSchema.nullable().optional(),
   /** The concept a still_confused turn asks to see simpler (request_simpler_widget's focus_concept). */
   focus_concept: z.string().max(FOCUS_CONCEPT_MAX_CHARS).nullable().optional(),
+  /**
+   * Every widget the learner has been shown on this step in this visit, least recently shown first and without
+   * duplicates (the step's own widget is normally first). Sent on still_confused turns, so that the server offers
+   * a visual the learner has not just seen. The server drops a name that is not a catalog widget.
+   */
+  shown_widgets: z
+    .array(z.string().min(1).max(SHOWN_WIDGET_MAX_CHARS))
+    .max(SHOWN_WIDGETS_MAX)
+    .nullable()
+    .optional(),
   session_state: LearnerCourseStateSchema.nullable().optional(),
   history: z
     .array(z.object({ question: z.string(), answer: z.string() }))
@@ -1272,9 +1286,14 @@ export const CourseAnswerEventSchema = AnswerEventSchema.extend({
 });
 export type CourseAnswerEvent = z.infer<typeof CourseAnswerEventSchema>;
 
-/** An `answer_delta` SSE frame (v2 SPEC §7.2): the next piece of the answer's text, before the `answer` frame. */
+/**
+ * An `answer_delta` SSE frame (v2 SPEC §7.2): the next piece of the answer's text, before the `answer` frame. A
+ * frame with `reset: true` voids every piece streamed so far in the turn (the tutor took back what it had
+ * written): its `delta` starts the text again. The pieces after the last reset join to the `answer` frame's text.
+ */
 export const AnswerDeltaEventSchema = z.object({
   delta: z.string(),
+  reset: z.boolean().optional(),
 });
 export type AnswerDeltaEvent = z.infer<typeof AnswerDeltaEventSchema>;
 
@@ -1380,10 +1399,17 @@ export const AssessmentResultSchema = z.object({
 });
 export type AssessmentResult = z.infer<typeof AssessmentResultSchema>;
 
+/**
+ * The graded test. `journey` is the learner's journey after it, and `persisted` says the server's progress store
+ * saved `updated_state` before it answered (false when the server keeps no progress). Both are absent from a
+ * server that predates them, which is read as "not saved": the browser then saves the state itself.
+ */
 export const AssessmentGradeResponseSchema = z.object({
   result: AssessmentResultSchema,
   updated_state: LearnerCourseStateSchema,
   next_lesson_id: z.string().nullable(),
+  journey: CourseJourneySummarySchema.optional(),
+  persisted: z.boolean().optional(),
 });
 export type AssessmentGradeResponse = z.infer<
   typeof AssessmentGradeResponseSchema

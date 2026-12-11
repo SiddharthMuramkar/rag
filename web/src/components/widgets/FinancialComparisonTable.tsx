@@ -9,6 +9,7 @@ import {
   WidgetHeading,
   type WidgetActionHandler,
 } from "./shared";
+import { useOverflowFocus } from "./useOverflowFocus";
 
 const GUIDE = WIDGET_GUIDES.FinancialComparisonTable;
 
@@ -59,6 +60,8 @@ export function FinancialComparisonTable({
   sourceChunkIds,
 }: Props) {
   const maxima = columnMaxima(columns, rows);
+  // A tab stop only while the table is wider than its pane (it holds no control of its own).
+  const { ref: scrollerRef, focusProps: scrollerProps } = useOverflowFocus("Comparison table");
   return (
     <WidgetCard
       name="FinancialComparisonTable"
@@ -73,9 +76,8 @@ export function FinancialComparisonTable({
         <p className="text-[14px] text-[var(--muted)]">No columns to show.</p>
       ) : (
         <div
-          role="group"
-          aria-label="Comparison table"
-          tabIndex={0}
+          ref={scrollerRef}
+          {...scrollerProps}
           className="studio-scroll max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)] border-t-[3px] border-t-[var(--fin-structure)]"
         >
           <table className="w-full min-w-max border-collapse text-[13.5px]">

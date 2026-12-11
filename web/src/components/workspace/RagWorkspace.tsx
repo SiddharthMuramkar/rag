@@ -81,6 +81,7 @@ export function sessionLessonOf(unit: LessonUnit): SessionLesson {
     title: unit.title,
     stepIds: unit.steps.map((step) => step.id),
     stepTitles: Object.fromEntries(unit.steps.map((step) => [step.id, step.title])),
+    stepWidgets: Object.fromEntries(unit.steps.map((step) => [step.id, step.widget])),
     examStepId: unit.examStepId,
   };
 }
@@ -764,7 +765,15 @@ export function RagWorkspace({
                                 <StillConfusedButton busy={busy} onClick={() => session.stillConfused()} />
                               ) : null
                             }
-                            footer={<CourseTurnFooter turn={turn} latest={latest} busy={busy} onAsk={handleSend} />}
+                            footer={
+                              <CourseTurnFooter
+                                turn={turn}
+                                latest={latest}
+                                busy={busy}
+                                courseSlug={lessonCourse.slug}
+                                onAsk={handleSend}
+                              />
+                            }
                           />
                         );
                       })
