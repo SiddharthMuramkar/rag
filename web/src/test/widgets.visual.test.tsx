@@ -4,9 +4,9 @@
 // all 17: contrast in both themes, valid ARIA, and keyboard access.
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   interactionContext,
   LessonWidgetProvider,
@@ -1590,6 +1590,65 @@ describe("widget colors in the light and dark themes", () => {
     }
   });
 
+  it.each(["light", "dark"] as const)(
+    "draws the distribution's ±1σ band and tail-risk zone at 3:1 against the card in the %s theme (WCAG 1.4.11)",
+    (theme) => {
+      const tokens = themes[theme];
+      const { container } = render(<DistributionChart {...distributionProps} />);
+      /** The hex of the token a `var(--token)` attribute names, in this theme. */
+      const colorOf = (value: string | null | undefined, what: string): string => {
+        const token = /^var\(--([a-z0-9-]+)\)$/.exec(value ?? "")?.[1] ?? "";
+        expect(tokens[token], `${what}: ${String(value)}`).toMatch(/^#[0-9a-f]{6}$/);
+        return tokens[token];
+      };
+      const regions = [
+        { area: "sigma-band", ink: "fin-cash-ink" },
+        { area: "tail-risk", ink: "fin-risk-ink" },
+      ];
+      const leans: string[] = [];
+      for (const { area, ink } of regions) {
+        const path = container.querySelector(`path[data-area="${area}"]`);
+        // The region's edge: a solid outline, at 3:1 on the card.
+        const outline = colorOf(path?.getAttribute("stroke"), `${area} outline`);
+        expect(outline).toBe(tokens[ink]);
+        expect(Number(path?.getAttribute("stroke-width")), area).toBeGreaterThanOrEqual(1.5);
+        expect(path, area).not.toHaveAttribute("stroke-dasharray");
+        expect(contrast(outline, tokens.paper), `${area} outline on paper`).toBeGreaterThanOrEqual(3);
+
+        // Its body: a hatch of lines at 3:1 on the card and on the faint tint under them.
+        const patternId = /^url\(#(.+)\)$/.exec(path?.getAttribute("fill") ?? "")?.[1] ?? "";
+        const pattern = container.querySelector(`pattern[id="${patternId}"]`);
+        expect(pattern, `${area} pattern`).not.toBeNull();
+        const tint = pattern?.querySelector("rect");
+        const hatch = pattern?.querySelector("line");
+        const line = colorOf(hatch?.getAttribute("stroke"), `${area} hatch`);
+        const alpha = Number(tint?.getAttribute("fill-opacity"));
+        expect(alpha).toBeGreaterThan(0);
+        expect(alpha).toBeLessThan(1);
+        const ground = over(colorOf(tint?.getAttribute("fill"), `${area} tint`), tokens.paper, alpha);
+        expect(Number(hatch?.getAttribute("stroke-width")), area).toBeGreaterThanOrEqual(1.5);
+        expect(contrast(line, tokens.paper), `${area} hatch on paper`).toBeGreaterThanOrEqual(3);
+        expect(contrast(line, ground), `${area} hatch on its tint`).toBeGreaterThanOrEqual(3);
+        // The tint alone is what failed: it stays far below 3:1, which is why the marks above carry the region.
+        expect(contrast(ground, tokens.paper), `${area} tint on paper`).toBeLessThan(3);
+        leans.push(pattern?.getAttribute("patternTransform") ?? "");
+      }
+      // The two regions are told apart without color: their hatches lean opposite ways.
+      expect(new Set(leans).size).toBe(2);
+
+      // The legend shows each region by its own marks: the same ink, at full strength.
+      const swatches = Array.from(container.querySelectorAll('[data-swatch="fill"]'));
+      expect(swatches).toHaveLength(2);
+      for (const [index, swatch] of swatches.entries()) {
+        const style = swatch.getAttribute("style") ?? "";
+        expect(style, style).toContain(`border-color: var(--${regions[index]?.ink})`);
+        expect(swatch.className).not.toMatch(/opacity-/);
+      }
+      // The chart keeps its text alternative.
+      expect(container.querySelector('svg[data-chart="distribution"]')).toHaveAccessibleName();
+    },
+  );
+
   it("keeps the tail label of the distribution readable over the shaded tail", () => {
     const { container } = render(<DistributionChart {...distributionProps} />);
     const label = container.querySelector('text[data-label="tail"]');
@@ -1715,14 +1774,105 @@ describe("accessibility of every widget, in chat and inside a lesson", () => {
     }
   });
 
-  it.each([...WIDGET_NAMES])("%s lets the keyboard reach whatever scrolls sideways", (name) => {
-    const root = auditMount(name);
-    for (const scroller of Array.from(root.querySelectorAll(".overflow-x-auto, .overflow-auto"))) {
-      if (scroller.querySelector(NATIVE_CONTROLS)) continue;
-      expect(scroller, tagOf(scroller)).toHaveAttribute("tabindex", "0");
-      expect(scroller, tagOf(scroller)).toHaveAttribute("role", "group");
-      expect(scroller, tagOf(scroller)).toHaveAccessibleName();
+  // A scroller that holds no control of its own is a tab stop exactly while it has something to scroll: always
+  // reachable from the keyboard when its content overflows, and never a stop where no key does anything. jsdom
+  // lays nothing out (every width is 0), so the overflow is staged: the scrollers report `layout.content` as
+  // their scrollWidth over a pane of `layout.pane`, and `resize()` is the browser's ResizeObserver firing.
+  describe("whatever scrolls sideways", () => {
+    const SCROLLERS = ".overflow-x-auto, .overflow-auto";
+    const layout = { content: 0, pane: 0 };
+    const observers: { callback: () => void; connected: boolean }[] = [];
+
+    function stageLayout(content: number, pane: number) {
+      Object.assign(layout, { content, pane });
+      const widthOf = (element: HTMLElement, width: number) => (element.matches(SCROLLERS) ? width : 0);
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+        return widthOf(this, layout.content);
+      });
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+        return widthOf(this, layout.pane);
+      });
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          private readonly entry: (typeof observers)[number];
+          constructor(callback: () => void) {
+            this.entry = { callback, connected: true };
+            observers.push(this.entry);
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {
+            this.entry.connected = false;
+          }
+        },
+      );
     }
+
+    function resize(content: number) {
+      layout.content = content;
+      act(() => {
+        for (const observer of observers) if (observer.connected) observer.callback();
+      });
+    }
+
+    /** The scrollers the keyboard can only reach through a tab stop of their own. */
+    function bareScrollers(root: HTMLElement): Element[] {
+      return Array.from(root.querySelectorAll(SCROLLERS)).filter((scroller) => !scroller.querySelector(NATIVE_CONTROLS));
+    }
+
+    afterEach(() => {
+      observers.length = 0;
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it.each([...WIDGET_NAMES])("%s adds no tab stop to a scroller with nothing to scroll", (name) => {
+      const root = auditMount(name);
+      for (const scroller of bareScrollers(root)) {
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("tabindex");
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("role");
+      }
+      // Nor when its content fits a pane the browser did lay out.
+      cleanup();
+      stageLayout(300, 300);
+      for (const scroller of bareScrollers(auditMount(name))) {
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("tabindex");
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("role");
+      }
+    });
+
+    it.each([...WIDGET_NAMES])("%s lets the keyboard reach a scroller that overflows, for as long as it does", (name) => {
+      stageLayout(900, 300);
+      const root = auditMount(name);
+      const scrollers = bareScrollers(root);
+      for (const scroller of scrollers) {
+        expect(scroller, tagOf(scroller)).toHaveAttribute("tabindex", "0");
+        expect(scroller, tagOf(scroller)).toHaveAttribute("role", "group");
+        expect(scroller, tagOf(scroller)).toHaveAccessibleName();
+      }
+      // The pane widens until everything fits: the stops go, and they come back when it narrows again.
+      resize(300);
+      for (const scroller of scrollers) expect(scroller, tagOf(scroller)).not.toHaveAttribute("tabindex");
+      resize(900);
+      for (const scroller of scrollers) {
+        expect(scroller, tagOf(scroller)).toHaveAttribute("tabindex", "0");
+        expect(scroller, tagOf(scroller)).toHaveAccessibleName();
+      }
+    });
+
+    it("covers the widgets that scroll with no control inside: charts, tables and formulas", () => {
+      stageLayout(900, 300);
+      const named = (name: WidgetName) =>
+        bareScrollers(auditMount(name)).map((scroller) => scroller.getAttribute("aria-label"));
+      expect(named("DistributionChart")).toContain("Distribution chart");
+      cleanup();
+      expect(named("CompoundGrowthVisualizer")).toContain("Growth chart");
+      cleanup();
+      expect(named("FinancialComparisonTable")).toContain("Comparison table");
+      cleanup();
+      expect(named("FormulaBreakdownCard")).toEqual(expect.arrayContaining(["Formula", "Variables table"]));
+    });
   });
 
   it.each([...WIDGET_NAMES])("%s uses valid ARIA whose references resolve", (name) => {

@@ -29,6 +29,7 @@ import {
   AdaptiveWidgetEventSchema,
   AnswerDeltaEventSchema,
   type AdaptiveWidgetEvent,
+  type AnswerDeltaEvent,
 } from "@/lib/a2ui/schemas";
 
 export type SseEvent = { event: string; data: unknown };
@@ -169,9 +170,18 @@ export const ADAPTIVE_WIDGET_EVENT = "adaptive_widget";
  * whole text still arrives.
  */
 export function readAnswerDelta(event: SseEvent): string | null {
+  return readAnswerDeltaFrame(event)?.delta ?? null;
+}
+
+/**
+ * An `answer_delta` frame's data (`delta`, and `reset` when the frame voids the text streamed so far), or null
+ * when `event` is another frame or its data does not match the schema. A caller that joins the pieces must
+ * start again from `delta` on a frame with `reset: true`.
+ */
+export function readAnswerDeltaFrame(event: SseEvent): AnswerDeltaEvent | null {
   if (event.event !== ANSWER_DELTA_EVENT) return null;
   const parsed = AnswerDeltaEventSchema.safeParse(event.data);
-  return parsed.success ? parsed.data.delta : null;
+  return parsed.success ? parsed.data : null;
 }
 
 /**

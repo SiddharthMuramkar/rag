@@ -29,7 +29,9 @@ import {
   FOCUS_CONCEPT_MAX_CHARS,
   LessonStateEventSchema,
   PhaseEventSchema,
+  SHOWN_WIDGETS_MAX,
   SourcesEventSchema,
+  WIDGETS_SURFACE_ID,
   type ActionEnvelope,
   type AssessmentAnswer,
   type CourseAction,
@@ -40,7 +42,7 @@ import {
   type LessonView,
   type TurnAction,
 } from "@/lib/a2ui/schemas";
-import { ADAPTIVE_WIDGET_EVENT, ANSWER_DELTA_EVENT, readAdaptiveWidget, readAnswerDelta } from "@/lib/a2ui/sse";
+import { ADAPTIVE_WIDGET_EVENT, ANSWER_DELTA_EVENT, readAdaptiveWidget, readAnswerDeltaFrame } from "@/lib/a2ui/sse";
 import {
   CourseApiError,
   errorOfThrown,
@@ -63,6 +65,8 @@ export type SessionLesson = {
   title: string;
   stepIds: readonly string[];
   stepTitles: Readonly<Record<string, string>>;
+  /** The widget each concept step teaches with (its catalog name), by step id. */
+  stepWidgets: Readonly<Record<string, string>>;
   examStepId: string;
 };
 
@@ -129,6 +133,34 @@ export function lockReasonOf(message: string, lessonId: string): string {
 }
 
 /**
+ * The widgets the learner has been shown on `stepId` since the lesson last turned to it, least recently shown
+ * first and without duplicates: what a still_confused turn sends as `shown_widgets`, so that the server offers a
+ * different visual on every press. The step's own widget comes first; each turn that drew a widget then moves the
+ * one it showed (the simpler widget of its adaptive_widget frame, else the step's own) to the end. Only the turns
+ * since the thread last left the step count, so the list starts again when the step changes; a turn that failed
+ * before its widget was drawn shows nothing, so a retry asks for the same widget.
+ */
+export function shownWidgetsOf(
+  turns: readonly Pick<CourseTurn, "focusStepId" | "surfaceIds" | "adaptiveWidget">[],
+  lesson: Pick<SessionLesson, "stepWidgets">,
+  stepId: string,
+): string[] {
+  const own = lesson.stepWidgets[stepId];
+  let first = turns.length;
+  while (first > 0 && turns[first - 1]?.focusStepId === stepId) first -= 1;
+  const shown: string[] = own ? [own] : [];
+  for (const turn of turns.slice(first)) {
+    if (!turn.surfaceIds.includes(WIDGETS_SURFACE_ID)) continue;
+    const widget = turn.adaptiveWidget?.widget ?? own;
+    if (!widget) continue;
+    const at = shown.indexOf(widget);
+    if (at !== -1) shown.splice(at, 1);
+    shown.push(widget);
+  }
+  return shown.slice(-SHOWN_WIDGETS_MAX);
+}
+
+/**
  * Collects the pieces of a streaming answer and hands the text so far to `draw`, at once for the first piece and
  * then at most every STREAM_DRAW_MS: a model writes many small pieces a second, and each draw renders the thread.
  */
@@ -141,13 +173,21 @@ function answerStream(draw: (text: string) => void) {
     drawnAt = Date.now();
     draw(text);
   };
+  const schedule = () => {
+    if (timer !== null) return;
+    const wait = STREAM_DRAW_MS - (Date.now() - drawnAt);
+    if (wait <= 0) flush();
+    else timer = setTimeout(flush, wait);
+  };
   return {
     push(piece: string) {
       text += piece;
-      if (timer !== null) return;
-      const wait = STREAM_DRAW_MS - (Date.now() - drawnAt);
-      if (wait <= 0) flush();
-      else timer = setTimeout(flush, wait);
+      schedule();
+    },
+    /** Starts the text again from `piece` (a frame with `reset`): what was collected so far is void. */
+    restart(piece: string) {
+      text = piece;
+      schedule();
     },
     /** Ends the stream. `drawRest` draws the text still waiting (for a turn that ends without its answer). */
     end(drawRest: boolean) {
@@ -358,8 +398,11 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
             }
             case ANSWER_DELTA_EVENT: {
               // A piece that is not text is skipped, not an error: the answer frame brings the whole text.
-              const piece = readAnswerDelta(event);
-              if (piece && !answered) writing.push(piece);
+              const frame = readAnswerDeltaFrame(event);
+              if (!frame || answered) break;
+              // The tutor took back what it had written (a retried attempt): the text starts again from here.
+              if (frame.reset) writing.restart(frame.delta);
+              else if (frame.delta) writing.push(frame.delta);
               break;
             }
             case "lesson_state": {
@@ -495,6 +538,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         ...(message ? { message } : {}),
         ...(extra.interaction ? { widget_interaction: extra.interaction } : {}),
         ...(focusConcept ? { focus_concept: focusConcept } : {}),
+        // What the learner has seen on this step, so that every press shows another visual.
+        ...(kind === "still_confused" ? { shown_widgets: shownWidgetsOf(turnsRef.current, current, stepId) } : {}),
         session_state: storeRef.current.get(),
         history,
         session_filters: { module: current.courseSlug },
@@ -584,7 +629,10 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       )
         .then((response) => {
           if (signal.aborted) return;
-          storeRef.current.set(response.updated_state);
+          // The state and the journey of the graded test are kept before the result shows, so the journey map,
+          // the lesson gate and the celebration all see them in the same render. A server that stored the state
+          // itself (`persisted`) is sent nothing more for it.
+          storeRef.current.set(response.updated_state, response.journey, { persisted: response.persisted === true });
           setExam({ ...session, status: "graded", result: response.result, nextLessonId: response.next_lesson_id });
           if (response.result.passed) masteredRef.current?.(current.id, response.next_lesson_id);
         })

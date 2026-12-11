@@ -24,6 +24,8 @@ import {
   PreferencesResponseSchema,
   ProgressResponseSchema,
   ProgressSaveRequestSchema,
+  SHOWN_WIDGET_MAX_CHARS,
+  SHOWN_WIDGETS_MAX,
   WidgetInteractionEventSchema,
 } from "@/lib/a2ui/schemas";
 
@@ -155,5 +157,60 @@ describe("WidgetInteractionEventSchema bounds", () => {
     expect(
       WidgetInteractionEventSchema.safeParse({ ...event, inputs: entries(INTERACTION_MAX_ENTRIES) }).success,
     ).toBe(true);
+  });
+});
+
+// The V2-A1 contracts between the course API and the studio: the widgets a step has shown (so that "I don't
+// understand" rotates), the grade response that is already stored, and the answer_delta that starts over.
+describe("the V2-A1 course contracts", () => {
+  const LESSON_ID = "fin-05-equity-and-option-basics";
+  const turn = { action: "still_confused", step_id: `${LESSON_ID}--s1` };
+
+  it("sends shown_widgets on both turn routes, within the server's bounds", () => {
+    const shown = ["CashFlowTimelineChart", "FormulaBreakdownCard"];
+    for (const schema of [LessonTurnRequestSchema, CourseTurnRequestSchema]) {
+      const body = { ...turn, lesson_id: LESSON_ID, shown_widgets: shown };
+      const request = schema === LessonTurnRequestSchema ? { ...turn, shown_widgets: shown } : body;
+      expect(schema.parse(request)).toEqual(request);
+      // Absent, null and empty all mean "nothing shown yet".
+      for (const none of [undefined, null, []]) {
+        expect(schema.safeParse({ ...request, shown_widgets: none }).success).toBe(true);
+      }
+      // The server answers 422 past 32 names, for an empty name and for one over 64 characters.
+      const tooMany = Array.from({ length: SHOWN_WIDGETS_MAX + 1 }, (_, index) => `Widget${index}`);
+      expect(schema.safeParse({ ...request, shown_widgets: tooMany.slice(1) }).success).toBe(true);
+      expect(schema.safeParse({ ...request, shown_widgets: tooMany }).success).toBe(false);
+      expect(schema.safeParse({ ...request, shown_widgets: [""] }).success).toBe(false);
+      expect(schema.safeParse({ ...request, shown_widgets: ["x".repeat(SHOWN_WIDGET_MAX_CHARS + 1)] }).success).toBe(false);
+      // The requests stay strict: a field the server does not know is still refused here.
+      expect(schema.safeParse({ ...request, shown: shown }).success).toBe(false);
+    }
+    expect(SHOWN_WIDGETS_MAX).toBe(32);
+    expect(SHOWN_WIDGET_MAX_CHARS).toBe(64);
+  });
+
+  it("keeps the journey and the persisted flag of a grade response, and reads one without them", () => {
+    const captured = responses.assessment_grade as Record<string, unknown>;
+    const journey = (responses.journey_get as { journey: unknown }).journey;
+    const stored = AssessmentGradeResponseSchema.parse({ ...captured, journey, persisted: true });
+    expect(stored.journey).toEqual(journey);
+    expect(stored.persisted).toBe(true);
+    expect(AssessmentGradeResponseSchema.parse({ ...captured, journey, persisted: false }).persisted).toBe(false);
+
+    // A server that predates them: the response still parses, and says nothing about being stored.
+    const older = Object.fromEntries(
+      Object.entries(captured).filter(([key]) => key !== "journey" && key !== "persisted"),
+    );
+    const parsed = AssessmentGradeResponseSchema.parse(older);
+    expect(parsed).toEqual(older);
+    expect(parsed.persisted).toBeUndefined();
+    expect(AssessmentGradeResponseSchema.safeParse({ ...older, persisted: "yes" }).success).toBe(false);
+    expect(AssessmentGradeResponseSchema.safeParse({ ...older, journey: { learner_id: 7 } }).success).toBe(false);
+  });
+
+  it("reads an answer_delta frame with or without the reset flag", () => {
+    expect(AnswerDeltaEventSchema.parse({ delta: "word " })).toEqual({ delta: "word " });
+    expect(AnswerDeltaEventSchema.parse({ delta: "", reset: true })).toEqual({ delta: "", reset: true });
+    expect(AnswerDeltaEventSchema.safeParse({ delta: "", reset: "yes" }).success).toBe(false);
   });
 });

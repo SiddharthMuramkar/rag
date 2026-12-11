@@ -264,10 +264,12 @@ describe("DistributionChart", () => {
     const { container } = render(<DistributionChart {...props} />);
     // The axis spans the lesson's mean ± 4.5σ (−80 to 100) across x = 16 to 664.
     const band = container.querySelector('path[data-area="sigma-band"]');
-    expect(band).toHaveAttribute("fill", "var(--fin-cash)");
+    expect(band).toHaveAttribute("stroke", "var(--fin-cash-ink)");
+    expect(container.querySelector('pattern[data-hatch="sigma-band"] rect')).toHaveAttribute("fill", "var(--fin-cash)");
     expect(band?.getAttribute("d")).toMatch(/^M268,224L268,[\d.]+L.*L412,[\d.]+L412,224Z$/);
     const tail = container.querySelector('path[data-area="tail-risk"]');
-    expect(tail).toHaveAttribute("fill", "var(--fin-risk)");
+    expect(tail).toHaveAttribute("stroke", "var(--fin-risk-ink)");
+    expect(container.querySelector('pattern[data-hatch="tail-risk"] rect')).toHaveAttribute("fill", "var(--fin-risk)");
     expect(tail?.getAttribute("d")).toMatch(/^M16,224L16,[\d.]+L.*L196,[\d.]+L196,224Z$/);
     expect(container.querySelector('line[data-marker="tail-threshold"]')).toHaveAttribute("x1", "196");
     expect(density(container)).toMatch(/^M16,[\d.]+(L[\d.]+,[\d.]+){324}$/);
@@ -283,6 +285,42 @@ describe("DistributionChart", () => {
     expect(container.querySelector('[data-label="tail"]')).toHaveTextContent("A crash year");
     // A normal curve needs no normal reference beside it.
     expect(container.querySelector('path[data-curve="normal-reference"]')).toBeNull();
+  });
+
+  it("outlines and hatches both shaded regions, each chart with patterns of its own", () => {
+    const { container } = render(
+      <>
+        <DistributionChart {...props} />
+        <DistributionChart {...props} />
+      </>,
+    );
+    const ids = Array.from(container.querySelectorAll("pattern"), (pattern) => pattern.id);
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+    for (const id of ids) expect(id).toMatch(/^dist-(sigma|tail)-[A-Za-z0-9_-]+$/);
+    const charts = Array.from(container.querySelectorAll('svg[data-chart="distribution"]'));
+    expect(charts).toHaveLength(2);
+    for (const chart of charts) {
+      for (const area of ["sigma-band", "tail-risk"]) {
+        const path = chart.querySelector(`path[data-area="${area}"]`);
+        // The region is filled by a pattern of its own chart, and outlined in the color of its hatch.
+        const pattern = chart.querySelector(`pattern[data-hatch="${area}"]`);
+        expect(path).toHaveAttribute("fill", `url(#${pattern?.id})`);
+        expect(path).not.toHaveAttribute("fill-opacity");
+        expect(Number(path?.getAttribute("stroke-width"))).toBeGreaterThanOrEqual(1.5);
+        expect(pattern?.querySelector("line")?.getAttribute("stroke")).toBe(path?.getAttribute("stroke"));
+      }
+      // Both regions are drawn before the curve, so the curve stays on top of their hatch.
+      const drawn = Array.from(chart.querySelectorAll("path:not(pattern path)"));
+      const curve = drawn.findIndex((path) => path.getAttribute("stroke") === "var(--ink)");
+      expect(curve).toBeGreaterThan(0);
+      expect(drawn.findIndex((path) => path.getAttribute("data-area") === "tail-risk")).toBeLessThan(curve);
+      expect(drawn.findIndex((path) => path.getAttribute("data-area") === "sigma-band")).toBeLessThan(curve);
+    }
+    // The hatches lean opposite ways, and the legend's swatches lean with them.
+    expect(container.querySelector('pattern[data-hatch="sigma-band"]')).toHaveAttribute("patternTransform", "rotate(45)");
+    expect(container.querySelector('pattern[data-hatch="tail-risk"]')).toHaveAttribute("patternTransform", "rotate(-45)");
+    expect(container.querySelectorAll('[data-swatch="fill"]')).toHaveLength(4);
   });
 
   it.each([

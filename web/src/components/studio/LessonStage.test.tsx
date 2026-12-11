@@ -1,13 +1,19 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { STILL_CONFUSED_LABEL } from "@/components/workspace/Composer";
-import type { AdaptiveWidgetEvent, LessonProgress } from "@/lib/a2ui/schemas";
+import type { AdaptiveWidgetEvent, CourseAnswerEvent, LessonProgress } from "@/lib/a2ui/schemas";
 import { JOURNEY_HREF } from "@/lib/course/routes";
-import { findLesson } from "@/lib/curriculum/curriculum";
+import type { CourseTurn } from "@/lib/course/types";
+import { COURSE_MODULES, findLesson } from "@/lib/curriculum/curriculum";
 import fixtures from "@/test/fixtures/course-api-responses.json";
 import {
   AdaptiveWidgetBadge,
+  COMMON_FOLLOW_UP_CHIPS,
+  COURSE_FOLLOW_UP_CHIP,
+  CourseTurnFooter,
+  DEFAULT_FOLLOW_UP_CHIP,
   DEFAULT_LOCK_REASON,
+  followUpChipsFor,
   LessonIntro,
   LessonLocked,
   SimplerVisualPending,
@@ -174,5 +180,88 @@ describe("SimplerVisualPending", () => {
     expect(note).toHaveTextContent("Preparing a simpler visual of this concept…");
     expect(note).not.toHaveAttribute("role");
     expect(note).not.toHaveAttribute("aria-live");
+  });
+});
+
+describe("follow-up chips", () => {
+  const VALUATION_CHIP = "Why does this matter for valuation?";
+
+  /** A tutor turn that was answered: the footer shows under it. */
+  function answeredTurn(): CourseTurn {
+    const answer = {
+      ...(fixtures.answer as unknown as CourseAnswerEvent),
+      refusal: false,
+      key_takeaway: "Value is the present value of expected cash flows.",
+      next_action_hint: "Try the widget.",
+    };
+    return {
+      id: "turn-1",
+      question: "Step 1",
+      status: "done",
+      phase: null,
+      answer,
+      sources: null,
+      error: null,
+      processor: null as unknown as CourseTurn["processor"],
+      surfaceIds: [],
+      kind: "start_step",
+      stepId: unit.steps[0]?.id ?? "",
+      focusStepId: unit.steps[0]?.id ?? "",
+      lessonState: null,
+      courseAnswer: answer,
+      streamingText: "",
+      adaptiveWidget: null,
+      focusConcept: null,
+    };
+  }
+
+  function chipsOf(courseSlug: string | null | undefined, onAsk = vi.fn()) {
+    const { unmount } = render(
+      <CourseTurnFooter turn={answeredTurn()} latest busy={false} courseSlug={courseSlug} onAsk={onAsk} />,
+    );
+    const buttons = within(screen.getByRole("group", { name: "Follow-up questions" })).getAllByRole("button");
+    return { buttons, labels: buttons.map((button) => button.textContent), unmount };
+  }
+
+  it("has a question of its own for each of the seven courses of the syllabus", () => {
+    expect(COURSE_MODULES).toHaveLength(7);
+    expect(Object.keys(COURSE_FOLLOW_UP_CHIP).sort()).toEqual(COURSE_MODULES.map((item) => item.slug).sort());
+    const questions = Object.values(COURSE_FOLLOW_UP_CHIP);
+    expect(new Set(questions).size).toBe(7);
+    // Short enough to wrap cleanly in a 390px pane.
+    for (const question of [...questions, DEFAULT_FOLLOW_UP_CHIP]) expect(question.length).toBeLessThanOrEqual(70);
+  });
+
+  it.each([
+    "accounting",
+    "statistics",
+    "foundations-of-finance",
+    "corporate-finance",
+    "valuation",
+    "investment-philosophies",
+    "corporate-life-cycle",
+  ])("offers the %s course its own question after the two common ones", (slug) => {
+    const onAsk = vi.fn();
+    const { buttons, labels } = chipsOf(slug, onAsk);
+    expect(labels).toEqual([...COMMON_FOLLOW_UP_CHIPS, COURSE_FOLLOW_UP_CHIP[slug]]);
+    // Only the Valuation course asks about valuation.
+    expect(labels.includes(VALUATION_CHIP)).toBe(slug === "valuation");
+    fireEvent.click(buttons[2] as HTMLElement);
+    expect(onAsk).toHaveBeenCalledWith(COURSE_FOLLOW_UP_CHIP[slug]);
+  });
+
+  it.each([null, undefined, "", "no-such-course", "toString"])(
+    "falls back to a neutral question for a course it does not know (%s)",
+    (slug) => {
+      expect(followUpChipsFor(slug)).toEqual([...COMMON_FOLLOW_UP_CHIPS, DEFAULT_FOLLOW_UP_CHIP]);
+      expect(chipsOf(slug).labels).toEqual([...COMMON_FOLLOW_UP_CHIPS, DEFAULT_FOLLOW_UP_CHIP]);
+    },
+  );
+
+  it("turns the chips off while the tutor is busy, and shows them only under the latest turn", () => {
+    const { rerender } = render(<CourseTurnFooter turn={answeredTurn()} latest busy courseSlug="accounting" onAsk={vi.fn()} />);
+    for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+    rerender(<CourseTurnFooter turn={answeredTurn()} latest={false} busy={false} courseSlug="accounting" onAsk={vi.fn()} />);
+    expect(screen.queryByRole("group", { name: "Follow-up questions" })).toBeNull();
   });
 });
