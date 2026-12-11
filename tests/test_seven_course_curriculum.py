@@ -755,3 +755,184 @@ def test_the_web_syllabus_is_the_spec_curriculum() -> None:
             assert [step["widget"] for step in ts_lesson["steps"]] == [
                 shown_widget(widget)[0] for _title, widget in spec_lesson.steps
             ]
+
+
+# --- V2-A1: the three reworded step queries stay on topic ------------------------------------------------------
+
+REWORDED_QUERY_STEPS = (
+    "acc-02-income-statement--s1",
+    "stat-04-correlation-and-regression--s3",
+    "inv-04-growth-investing-ipos-garp--s2",
+)
+
+
+@pytest.mark.parametrize("step_id", REWORDED_QUERY_STEPS)
+def test_a_reworded_step_query_retrieves_on_topic_chunks(retriever: LocalCorpusRetriever, step_id: str) -> None:
+    from ragbot.ai.offline_models import content_terms
+
+    [(course, step)] = [
+        (course, step)
+        for course in catalog.COURSES
+        for lesson in course.lessons
+        for step in lesson.steps
+        if step.id == step_id
+    ]
+    asked = content_terms(step.retrieval_query)
+    chunks = retriever.search(
+        step.retrieval_query,
+        session_filters=course_session_filters(course.slug),
+        doc_types=LESSON_DOC_TYPES,
+        top_n=5,
+    ).chunks
+
+    on_topic = [chunk for chunk in chunks if len(asked & content_terms(chunk.text)) * 2 >= len(asked)]
+    assert len(chunks) == 5 and len(on_topic) >= 4, [chunk.id for chunk in chunks]
+
+
+# --- V2-A1: the offline tutor's analogy differs by simplification angle and by pass of the rotation -----------
+
+ANGLE_WIDGETS = {
+    "analogy_map": "ConceptBreakdownMap",
+    "formula_parts": "FormulaBreakdownCard",
+    "visual_distribution": "DistributionChart",
+    "growth_curve": "CompoundGrowthVisualizer",
+    "concrete_numbers": "FinancialComparisonTable",
+}
+
+
+def directive_for(angle: str):
+    from ragbot.ai.schemas import AdaptiveWidgetDirective
+
+    return AdaptiveWidgetDirective(
+        widget=ANGLE_WIDGETS[angle],
+        reason="A picture of the pieces makes this clearer.",
+        simplification_angle=angle,
+        focus_concept="Net income",
+    )
+
+
+def analogy(angle: str, analogy_round: int = 0) -> str:
+    from ragbot.ai.offline_models import confusion_lines
+
+    [line] = [line for line in confusion_lines(directive_for(angle), analogy_round) if "Everyday analogy" in line]
+    return line
+
+
+def test_each_simplification_angle_has_its_own_analogy_and_a_fresh_one_when_the_rotation_wraps() -> None:
+    from ragbot.ai.offline_models import confusion_lines
+
+    first = [analogy(angle) for angle in ANGLE_WIDGETS]
+    second = [analogy(angle, 1) for angle in ANGLE_WIDGETS]
+
+    assert len(set(first + second)) == 2 * len(ANGLE_WIDGETS)  # ten different pictures
+    assert all("“Net income”" in line for line in first + second)
+    assert "coffee shop" in first[0] and "food truck" in second[0]
+    assert [analogy(angle, 2) for angle in ANGLE_WIDGETS] == first  # the pictures themselves rotate
+    assert confusion_lines(directive_for("analogy_map")) == confusion_lines(directive_for("analogy_map"), 0)
+
+
+@pytest.mark.parametrize(
+    ("block", "attempt"),
+    [
+        (None, 1),
+        ({}, 1),
+        ({"attempt": 3}, 3),
+        ({"attempt": "4"}, 1),
+        ({"attempt": True}, 1),
+        ({"attempt": 0}, 1),
+        ({"attempt": 2.0}, 1),
+    ],
+)
+def test_the_attempt_of_an_adaptive_block_defaults_to_the_first(block, attempt: int) -> None:
+    from ragbot.ai.offline_models import adaptive_attempt
+
+    assert adaptive_attempt(block) == attempt
+
+
+def test_the_analogy_round_follows_the_attempt_and_the_widgets_already_shown() -> None:
+    from ragbot.ai.offline_models import _analogy_round
+
+    directive = directive_for("formula_parts")
+
+    assert _analogy_round(None, directive) == 0
+    assert _analogy_round({"attempt": 5, "shown_widgets": ["ConceptBreakdownMap"]}, directive) == 0
+    assert _analogy_round({"attempt": 6}, directive) == 1  # past the five angles: the second pass
+    assert _analogy_round({"attempt": 11}, directive) == 2
+    # Four simpler widgets (the step's own is the fifth): attempt stays at 5, yet this widget was shown before.
+    assert (
+        _analogy_round({"attempt": 5, "shown_widgets": ["FormulaBreakdownCard", "DistributionChart"]}, directive) == 1
+    )
+    assert _analogy_round({"attempt": 2, "shown_widgets": "FormulaBreakdownCard"}, directive) == 0  # not a list
+
+
+def test_every_simpler_widget_is_built_as_itself_on_every_step_of_the_45_lessons() -> None:
+    """Repeated "I don't understand" presses rotate through the five angle widgets: on any step, each one the
+    confusion capability can name must be planned and built as itself from a grounded excerpt, never as a stand-in."""
+    from ragbot.a2ui_composer import validate_messages
+    from ragbot.ai.capabilities import ANGLE_WIDGETS as CAPABILITY_ANGLE_WIDGETS
+    from ragbot.ai.capabilities import select_simplifying_widget
+    from ragbot.ai.offline_models import WidgetRequest, build_widget_surface, plan_widget
+    from ragbot.answer import RetrievedChunk
+
+    assert CAPABILITY_ANGLE_WIDGETS == ANGLE_WIDGETS
+    excerpt = RetrievedChunk(
+        id="01-Accounting-101/slides/session1.md#0001",
+        text="Net income is revenues minus expenses. It grows when margins improve.",
+        source_kind="slide",
+        module="01-Accounting-101",
+    )
+    steps = [(course, step) for course in catalog.COURSES for lesson in course.lessons for step in lesson.steps]
+    assert len(catalog.LESSONS) == 45 and len(steps) == 169
+    built: set[str] = set()
+    for course, step in steps:
+        for angle in ANGLE_WIDGETS:
+            directive = select_simplifying_widget(
+                step.target_widget,
+                course.slug,
+                step.title,
+                preferred_angle=angle,
+                calculator_preset=step.calculator_preset,
+            )
+            request = WidgetRequest(
+                question="",
+                answer="",
+                excerpts=(excerpt,),
+                target_widget=directive.widget,
+                target_preset=directive.calculator_preset,
+                guided_experiment=None,
+                key_takeaway=step.key_takeaway,
+            )
+            assert directive.widget != step.target_widget, step.id  # a simpler widget is another widget
+            assert plan_widget(request)[::2] == (directive.widget, False), (step.id, angle)
+            messages, names = build_widget_surface(request)
+            assert names == [directive.widget], (step.id, angle)
+            built.add(directive.widget)
+        validate_messages(messages)  # the last angle's surface of each step: the catalog accepts it
+    assert built == set(ANGLE_WIDGETS.values())
+
+
+def test_the_offline_stream_sends_a_tool_calls_arguments_in_pieces() -> None:
+    import asyncio
+    import json
+    from typing import cast
+
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+    from pydantic_ai.models.function import AgentInfo, DeltaToolCall
+
+    from ragbot.ai.offline_models import OFFLINE_STREAM_PIECE_CHARS, streamed
+
+    arguments = {"answer_markdown": "Step one.\n“Quoted” words and a \\ backslash. " * 4, "confusion_detected": False}
+    call = ToolCallPart("final_result", arguments, tool_call_id="call_1")
+    stream = streamed(lambda messages, info: ModelResponse(parts=[TextPart("A note."), call]))
+
+    async def collect() -> list:
+        return [piece async for piece in stream([], cast(AgentInfo, None))]
+
+    text, opening, *pieces = asyncio.run(collect())
+
+    assert text == "A note."  # text still arrives whole
+    assert opening == {1: DeltaToolCall("final_result", "", tool_call_id="call_1")}  # the name first, no arguments
+    sent = [piece[1].json_args for piece in pieces]
+    assert all(piece[1].name is None and set(piece) == {1} for piece in pieces)
+    assert len(sent) > 2 and all(0 < len(part) <= OFFLINE_STREAM_PIECE_CHARS for part in sent)
+    assert "".join(sent) == call.args_as_json_str() and json.loads("".join(sent)) == arguments

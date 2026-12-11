@@ -51,6 +51,8 @@ from ragbot.a2ui_composer import (
     _lecture_card,
     _slide_deck,
     _surface_messages,
+    has_slide_png,
+    slide_pngs_available,
 )
 from ragbot.a2ui_contract import (
     CALCULATOR_PRESET_NAMES,
@@ -1622,7 +1624,7 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
     if action == "remediate":
         lines += ["Let's revisit this concept slowly: the Mastery Test showed it needs another look.", ""]
     if directive is not None:
-        lines += confusion_lines(directive)
+        lines += confusion_lines(directive, _analogy_round(prompt.adaptive, directive))
     if off_topic:
         lines += [f"That question is outside what this course covers, so let's stay with step {order}, {title}.", ""]
     elif asked:
@@ -1682,18 +1684,40 @@ def welcome_lines(lesson: Mapping[str, Any]) -> list[str]:
     ]
 
 
-# An everyday picture for each way a simpler widget makes a concept clearer.
-_ANALOGIES: dict[SimplificationAngle, str] = {
-    "analogy_map": "Think of “{focus}” like running a small coffee shop: each piece of the idea is one part of the "
-    "business (what you put in, what it costs, and what comes back), and we will connect the pieces one at a time.",
-    "formula_parts": "Think of the formula behind “{focus}” as a lemonade-stand recipe: each input is one ingredient, "
-    "and we will name every ingredient in plain words before we mix them.",
-    "visual_distribution": "Picture a lemonade stand's daily sales: most days land near the middle, and a few are "
-    "unusually slow or busy. “{focus}” works the same way, so we will draw it as a picture of likely outcomes.",
-    "growth_curve": "Picture a coffee shop's savings jar: money left in it earns a little more each year, and that "
-    "extra earns too. “{focus}” is that same idea, so we will watch it grow year by year.",
-    "concrete_numbers": "Picture a coffee-shop owner comparing two price lists side by side: “{focus}” gets much "
-    "easier with real numbers in front of you.",
+# Everyday pictures for each way a simpler widget makes a concept clearer: the first on the learner's first pass
+# through the simpler widgets, the next when the rotation comes round to a widget again (``_analogy_round``), so a
+# repeated "I don't understand" never reads the same words twice.
+_ANALOGIES: dict[SimplificationAngle, tuple[str, ...]] = {
+    "analogy_map": (
+        "Think of “{focus}” like running a small coffee shop: each piece of the idea is one part of the "
+        "business (what you put in, what it costs, and what comes back), and we will connect the pieces one at a time.",
+        "Think of “{focus}” like a food truck's day: what goes in (ingredients and fuel), what each sale costs, and "
+        "what is left in the till at closing time. We will link those pieces one step at a time.",
+    ),
+    "formula_parts": (
+        "Think of the formula behind “{focus}” as a lemonade-stand recipe: each input is one ingredient, "
+        "and we will name every ingredient in plain words before we mix them.",
+        "Think of the formula behind “{focus}” as a household budget: each input is one line of the budget, and we "
+        "will read every line in plain words before we add them up.",
+    ),
+    "visual_distribution": (
+        "Picture a lemonade stand's daily sales: most days land near the middle, and a few are "
+        "unusually slow or busy. “{focus}” works the same way, so we will draw it as a picture of likely outcomes.",
+        "Picture a market stall's weekly takings: most weeks look alike, and a rare one is surprisingly good or bad. "
+        "“{focus}” has that same shape, so we will see where the usual weeks sit and how far the odd ones stray.",
+    ),
+    "growth_curve": (
+        "Picture a coffee shop's savings jar: money left in it earns a little more each year, and that "
+        "extra earns too. “{focus}” is that same idea, so we will watch it grow year by year.",
+        "Picture a young fruit tree: the first years give little, then every year's growth builds on all the years "
+        "before it. “{focus}” follows that pattern, so we will trace it one year at a time.",
+    ),
+    "concrete_numbers": (
+        "Picture a coffee-shop owner comparing two price lists side by side: “{focus}” gets much "
+        "easier with real numbers in front of you.",
+        "Picture two market stalls with their price tags on show: once “{focus}” is written as actual numbers in "
+        "two columns, the difference is plain to see.",
+    ),
 }
 
 
@@ -1707,9 +1731,29 @@ def adaptive_directive(adaptive: Mapping[str, Any] | None) -> AdaptiveWidgetDire
         return None
 
 
-def confusion_lines(directive: AdaptiveWidgetDirective) -> list[str]:
-    """Reassurance, an everyday analogy and the simpler visual, for a confused learner."""
-    analogy = _ANALOGIES[directive.simplification_angle]
+def adaptive_attempt(adaptive: Mapping[str, Any] | None) -> int:
+    """Which try at a simpler visual this is on the step, from the adaptive context block's ``attempt``: 1 when the
+    block is absent or carries no whole number of 1 or more."""
+    value = adaptive.get("attempt") if adaptive else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else 1
+
+
+def _analogy_round(adaptive: Mapping[str, Any] | None, directive: AdaptiveWidgetDirective) -> int:
+    """How many times the rotation of simpler widgets has come round, 0 on the first pass: one round per
+    ``len(_ANALOGIES)`` attempts, and at least one once the directive's widget is among the block's
+    ``shown_widgets`` (a widget is shown again only when every simpler one has been)."""
+    rounds = (adaptive_attempt(adaptive) - 1) // len(_ANALOGIES)
+    shown = adaptive.get("shown_widgets") if adaptive else None
+    if isinstance(shown, (list, tuple)) and directive.widget in shown:
+        rounds = max(rounds, 1)
+    return rounds
+
+
+def confusion_lines(directive: AdaptiveWidgetDirective, analogy_round: int = 0) -> list[str]:
+    """Reassurance, an everyday analogy and the simpler visual, for a confused learner. ``analogy_round``
+    (``_analogy_round``) picks the next everyday picture of the directive's angle each time the rotation wraps."""
+    pictures = _ANALOGIES[directive.simplification_angle]
+    analogy = pictures[analogy_round % len(pictures)]
     return [
         "No worries: this idea trips up a lot of people at first, so let's slow down and make it simple.",
         "",
@@ -1938,13 +1982,22 @@ RoleFunction = Callable[[list[ModelMessage], AgentInfo], ModelResponse]
 RoleStreamFunction = Callable[[list[ModelMessage], AgentInfo], AsyncIterator[str | DeltaToolCalls]]
 
 
+OFFLINE_STREAM_PIECE_CHARS = 48  # how much of a tool call's JSON arguments one streamed piece carries
+
+
 def streamed(function: RoleFunction) -> RoleStreamFunction:
-    """A stream function sending what ``function`` responds: its text, or its tool calls, each in one piece."""
+    """A stream function sending what ``function`` responds: its text in one piece, and each tool call as a live
+    provider streams one: the call's name with no arguments yet, then its JSON arguments in pieces of
+    OFFLINE_STREAM_PIECE_CHARS characters. The pieces are cut by length alone, so a JSON escape or a word can fall
+    across two of them, as it does on the wire."""
 
     async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str | DeltaToolCalls]:
         for index, part in enumerate(function(messages, info).parts):
             if isinstance(part, ToolCallPart):
-                yield {index: DeltaToolCall(part.tool_name, part.args_as_json_str(), tool_call_id=part.tool_call_id)}
+                arguments = part.args_as_json_str()
+                yield {index: DeltaToolCall(part.tool_name, "", tool_call_id=part.tool_call_id)}
+                for start in range(0, len(arguments), OFFLINE_STREAM_PIECE_CHARS):
+                    yield {index: DeltaToolCall(json_args=arguments[start : start + OFFLINE_STREAM_PIECE_CHARS])}
             elif isinstance(part, TextPart):
                 yield part.content
 
@@ -1978,7 +2031,8 @@ def catalog_presets() -> frozenset[str]:
 class WidgetRequest:
     """What a widget is built from. ``key_takeaway`` is the lesson step's key idea when the caller has one (the
     course service's builder): a quiz whose excerpts hold no whole sentence to blank asks about it instead. The
-    widget prompt carries none, so ``parse_widget_prompt`` leaves it None."""
+    widget prompt carries none, so ``parse_widget_prompt`` leaves it None. ``corpus_root`` is the corpus root the
+    excerpts were retrieved from: a slide viewer reads its deck of PNGs there (``a2ui_composer._slide_deck``)."""
 
     question: str
     answer: str
@@ -1987,6 +2041,7 @@ class WidgetRequest:
     target_preset: str | None
     guided_experiment: str | None
     key_takeaway: str | None = None
+    corpus_root: str | PathLike[str] | None = None  # where the excerpts' slide PNGs live; None: the default root
 
     @property
     def topic_text(self) -> str:
@@ -2091,6 +2146,8 @@ def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
 
 # The excerpts an evidence widget shows: a slide image, a lecture transcript, or any excerpt (None). An evidence
 # widget none of the excerpts can feed cannot be built, so the excerpt panel stands in for it (``plan_widget``).
+# "image" names the slide-PNG rule, not one source kind: a slide chunk a retriever linked to its PNG feeds a slide
+# viewer exactly as an image chunk does (``shows_evidence``, EVIDENCE_SEARCH_KINDS).
 EVIDENCE_KINDS: dict[str, SourceKind | None] = {
     "SlideDeckViewer": "image",
     "LectureVideoCard": "transcript",
@@ -2109,10 +2166,13 @@ EVIDENCE_SEARCH_KINDS: dict[str, tuple[SourceKind, ...]] = {
 
 def shows_evidence(widget: str, chunk: RetrievedChunk) -> bool:
     """Whether ``widget`` can show ``chunk``: a slide or image chunk with its PNG for a slide viewer, a transcript
-    for a lecture card, any chunk for the other widgets."""
+    for a lecture card, any chunk for the other widgets. The slide rule is ``a2ui_composer.slide_png_path``: a
+    ``slide`` or ``image`` chunk whose ``image_path`` is non-empty and a path the asset route serves. A retriever
+    links a slide chunk to its PNG only when the file is on disk, so without ``assets/`` no chunk passes and the
+    slide viewer gives way to the excerpt panel (``plan_widget``)."""
     kind = EVIDENCE_KINDS.get(widget)
     if kind == "image":
-        return chunk.source_kind in ("slide", "image") and bool(chunk.image_path)
+        return has_slide_png(chunk)
     return kind is None or chunk.source_kind == kind
 
 
@@ -2124,9 +2184,17 @@ def evidence_available(
     corpus_root: str | PathLike[str] | None = None,
 ) -> bool:
     """Whether a course can feed ``widget`` at all: its corpus holds ``course_kinds`` (the source kinds of the
-    course's corpus modules, ``modules``, under ``corpus_root``). A widget that shows no evidence always can."""
+    course's corpus modules, ``modules``, under ``corpus_root``; None is the default corpus root). A widget that
+    shows no evidence always can; a lecture card needs transcript chunks. A slide viewer needs slide PNGs on disk
+    for at least one of ``modules`` (``a2ui_composer.slide_pngs_available``; no ``modules`` means any module), the
+    PNGs a retriever links the course's slide chunks to, or image chunks in the corpus. Without ``assets/`` there
+    is no PNG, and the committed corpus holds no image chunk: no course can then feed a slide viewer."""
     kind = EVIDENCE_KINDS.get(widget)
-    return kind is None or kind in course_kinds
+    if kind is None:
+        return True
+    if kind == "image":
+        return "image" in course_kinds or slide_pngs_available(modules, corpus_root=corpus_root)
+    return kind in course_kinds
 
 
 def plan_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
@@ -3182,7 +3250,7 @@ def _lecture_video(request: WidgetRequest, preset: str | None) -> Component | No
 def _slide_viewer(request: WidgetRequest, preset: str | None) -> Component | None:
     ranked = rank_excerpts(request.excerpts, _query(request, preset))
     images = [item for item in ranked if shows_evidence("SlideDeckViewer", item.chunk)]
-    return None if not images else _slide_deck(images[0].number, images[0].chunk)
+    return None if not images else _slide_deck(images[0].number, images[0].chunk, corpus_root=request.corpus_root)
 
 
 # --- the beginner-first visuals (SPEC 8): a concept map, a distribution and compound growth -----------------------
@@ -3665,10 +3733,15 @@ WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
 }
 
 
-def build_widget_surface(request: WidgetRequest) -> tuple[list[dict[str, Any]], list[str]]:
+def build_widget_surface(
+    request: WidgetRequest, *, corpus_root: str | PathLike[str] | None = None
+) -> tuple[list[dict[str, Any]], list[str]]:
     """The widgets-surface messages and the widget used (``plan_widget``). A widget that needs evidence the prompt
     lacks (a video, a slide image, any excerpt) gives way to the excerpt panel, then to a formula card; so does a
-    quiz with nothing to blank."""
+    quiz with nothing to blank. ``corpus_root``, when given, is the request's (``WidgetRequest.corpus_root``): the
+    corpus root a slide viewer reads its deck of PNGs from."""
+    if corpus_root is not None:
+        request = replace(request, corpus_root=corpus_root)
     widget, preset, stand_in = plan_widget(request)
     # The step's experiment is written for its target widget: a stand-in cannot run it, so it is not shown.
     experiment = None if stand_in else request.guided_experiment
@@ -4090,6 +4163,7 @@ __all__ = [
     "WIDGET_FALLBACKS",
     "OfflineModelRegistry",
     "WidgetRequest",
+    "adaptive_attempt",
     "adaptive_directive",
     "build_assessment",
     "build_widget_surface",

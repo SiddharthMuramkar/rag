@@ -389,10 +389,7 @@ _ACCOUNTING = _course(
                         "delivered, so a multi-year contract paid up front shows partly as revenue and partly as "
                         "deferred revenue."
                     ),
-                    query=(
-                        "revenue recognition performance obligations software contract deferred revenues real estate "
-                        "developer"
-                    ),
+                    query="revenue recognition accrual accounting when revenues are recognized deferred revenue",
                     widget="ConceptBreakdownMap",
                     experiment=(
                         "Think of a gym membership paid a year in advance: click the input node (cash collected up "
@@ -1288,7 +1285,7 @@ _STATISTICS = _course(
                         "minimizes the squared distances of the points from it, and use them to predict one variable "
                         "from another."
                     ),
-                    query="fit line slope intercept ordinary least squares earnings yield T.Bond rate predicted",
+                    query="regression slope intercept earnings yield T.Bond rate predicted value",
                     widget="SensitivityMatrix",
                     experiment=(
                         "Find the cell for a 2% T.Bond rate and the 0.53 slope, a predicted earnings yield of 4.52% "
@@ -4106,7 +4103,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                         "Compare the returns on initial public offerings on the offering day, an average first-day "
                         "jump of about 15% to 20%, with their returns over the following five years."
                     ),
-                    query="initial public offerings underpricing first day returns long term underperformance",
+                    query="IPO underpricing first day return stock returns after the offering",
                     widget="FinancialComparisonTable",
                     experiment=(
                         "Compare the offering-day and five-year columns for IPO stocks and for companies that did not "

@@ -149,7 +149,11 @@ _UNPUNCTUATED_FIRST_OPTION = re.compile(r"(?<=\s)(?P<bold>\*\*)?a\.(?=\s+\S)")  
 _GLUED_FOLLOW_UP = re.compile(
     r"(?<=\S)\s+(?P<follow_up>(?:Explain(?: why| the difference)?|Can you provide proof)[.?]?)\s*$"
 )
-_MINUS_SIGN = re.compile(r"^-\s+(?=[$€£¥]?\s*\d)")  # "- $10" as an option's text: a negative amount
+_LEADING_SIGN = re.compile(r"^([+-])\s+(?=[$€£¥]?\s*\d)")  # "- $10", "+ $10" as an option's text: a signed amount
+_DOUBLED_CURRENCY = re.compile(r"([$€£¥])\s+(?=[$€£¥])")  # "$ $25": the currency sign printed twice
+_SOURCE_TYPOS = {"Whey the company": "When the company"}  # misprints of the source PDFs, in option text
+_DANGLING_END = re.compile(r"\s*[,;]\s*$")  # a stem the source broke off: "... will use for Vortex,"
+_QUESTION_WORD = re.compile(r"^(?:what|which|how|why|when|where|who|whom|whose)\b", re.IGNORECASE)
 _ANSWER_LETTER = re.compile(r"^(?P<bold>\*\*)?\s*(?P<letter>[a-h])\.(?=\s|\*\*|$)")
 _SECOND_LETTER = re.compile(r"(?:&|\band\b|\bor\b|,)\s*(?:\*\*)?\s*[a-h]\.(?=\s|\*\*|$)")
 _SOLUTION_WORD = re.compile(r"\b(?:solutions?|answers?)\b", re.IGNORECASE)
@@ -592,7 +596,10 @@ def _option_text(option: _Option) -> str:
         remark = _plain(rest)
         if closed and (len(remark.split()) <= 1 or remark[:1].isupper() or _EXPLANATION.search(remark)):
             text = inner
-    return _plain(_MINUS_SIGN.sub("-", text.strip()))
+    cleaned = _DOUBLED_CURRENCY.sub("", _plain(_LEADING_SIGN.sub(r"\1", text.strip())))
+    for misprint, correction in _SOURCE_TYPOS.items():
+        cleaned = cleaned.replace(misprint, correction)
+    return cleaned
 
 
 def _is_sub_question(text: str) -> bool:
@@ -872,7 +879,9 @@ def _build(
     """The item. A question without an answer keeps the lines after its options in its prompt: they are what it
     asks ("If your objective were to minimize risk, which investment would you take?", "Explain.", "Bonus: ...").
     A keyed question, a multiple-choice item, leaves them out, and so does a solution's own version of a question,
-    whose later lines are its explanation. A key whose option another option repeats is dropped (``_repeated``)."""
+    whose later lines are its explanation. A key whose option another option repeats is dropped (``_repeated``);
+    a keyed item shows each distractor once (``_distinct``), and no prompt ends on a dangling comma
+    (``_closed_stem``)."""
     options = _options(question.options)
     if letter is not None and _repeated(letter, options):
         letter = None
@@ -880,7 +889,9 @@ def _build(
     if letter is None and _looks_like_sub_questions(question):
         question, options = _folded(question), ()
     lines = [*question.prompt_lines, *(para.text for para in question.trailing)] if follow_up else question.prompt_lines
-    prompt = "\n".join(line for line in (_plain(line) for line in lines) if line)
+    prompt = _closed_stem("\n".join(line for line in (_plain(line) for line in lines) if line))
+    if letter is not None:
+        options = _distinct(options)
     try:
         return PostClassQuestionItem(
             id=f"{slug}:{key}:{number}",
@@ -914,6 +925,26 @@ def _repeated(letter: str, options: Sequence[PostClassOption]) -> bool:
     The whole text is compared, signs and operators included ("-20%" is not "+20%")."""
     keyed = [_same_text(option.text) for option in options if option.id == letter]
     return bool(keyed) and any(option.id != letter and _same_text(option.text) == keyed[0] for option in options)
+
+
+def _distinct(options: Sequence[PostClassOption]) -> tuple[PostClassOption, ...]:
+    """The options without a later twin of an earlier one (``_same_text``): "a" and "d" reading alike would show the
+    learner one distractor twice. The letters are kept, so the key stays valid; the keyed option itself has no twin
+    here (``_repeated`` drops such a key)."""
+    kept: dict[str, PostClassOption] = {}
+    for option in options:
+        kept.setdefault(_same_text(option.text), option)
+    return tuple(kept.values())
+
+
+def _closed_stem(prompt: str) -> str:
+    """``prompt`` without the comma or semicolon its source broke off on ("... will use for Vortex,"), closed with
+    the "?" its last sentence asks for when that sentence opens with a question word. A stem that ends in a word is
+    a sentence its options complete, and stays as it is."""
+    if not _DANGLING_END.search(prompt):
+        return prompt
+    stem = _DANGLING_END.sub("", prompt)
+    return f"{stem}?" if _QUESTION_WORD.match(_SENTENCE_END.split(stem)[-1]) else stem
 
 
 def _same_text(text: str) -> str:
