@@ -256,6 +256,17 @@ def _manifest_rows(path: Path) -> Iterator[dict[str, Any]]:
             yield row
 
 
+def is_served_path(served_path: str) -> bool:
+    """Whether ``served_path`` is shaped like a path ``/api/assets/{path}`` serves: ``assets/`` then the path of a
+    lowercase ``.png``, with no empty, ``.`` or ``..`` segment, backslash or NUL byte. The disk is not read
+    (``_servable`` reads it): this is the check a chunk's ``image_path`` passes before a slide viewer shows it."""
+    if not served_path.startswith(ASSETS_PREFIX) or not served_path.endswith(".png"):
+        return False
+    if "\x00" in served_path or "\\" in served_path:
+        return False
+    return all(segment not in ("", ".", "..") for segment in served_path.split("/"))
+
+
 def _servable(root: Path, served_path: str) -> bool:
     """Whether ``/api/assets/{path}`` serves ``served_path`` (``assets/`` plus the path the asset route resolves):
     a ``.png`` file inside ``root/assets``, a symlinked ``assets/`` included (``corpus_index.resolve_asset_path``)."""
@@ -290,5 +301,6 @@ __all__ = [
     "SlideImageIndex",
     "attach_slide_images",
     "clear_slide_image_cache",
+    "is_served_path",
     "slide_image_index",
 ]

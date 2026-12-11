@@ -51,6 +51,8 @@ from ragbot.a2ui_composer import (
     _lecture_card,
     _slide_deck,
     _surface_messages,
+    has_slide_png,
+    slide_pngs_available,
 )
 from ragbot.a2ui_contract import (
     CALCULATOR_PRESET_NAMES,
@@ -1978,7 +1980,8 @@ def catalog_presets() -> frozenset[str]:
 class WidgetRequest:
     """What a widget is built from. ``key_takeaway`` is the lesson step's key idea when the caller has one (the
     course service's builder): a quiz whose excerpts hold no whole sentence to blank asks about it instead. The
-    widget prompt carries none, so ``parse_widget_prompt`` leaves it None."""
+    widget prompt carries none, so ``parse_widget_prompt`` leaves it None. ``corpus_root`` is the corpus root the
+    excerpts were retrieved from: a slide viewer reads its deck of PNGs there (``a2ui_composer._slide_deck``)."""
 
     question: str
     answer: str
@@ -1987,6 +1990,7 @@ class WidgetRequest:
     target_preset: str | None
     guided_experiment: str | None
     key_takeaway: str | None = None
+    corpus_root: str | PathLike[str] | None = None  # where the excerpts' slide PNGs live; None: the default root
 
     @property
     def topic_text(self) -> str:
@@ -2091,6 +2095,8 @@ def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
 
 # The excerpts an evidence widget shows: a slide image, a lecture transcript, or any excerpt (None). An evidence
 # widget none of the excerpts can feed cannot be built, so the excerpt panel stands in for it (``plan_widget``).
+# "image" names the slide-PNG rule, not one source kind: a slide chunk a retriever linked to its PNG feeds a slide
+# viewer exactly as an image chunk does (``shows_evidence``, EVIDENCE_SEARCH_KINDS).
 EVIDENCE_KINDS: dict[str, SourceKind | None] = {
     "SlideDeckViewer": "image",
     "LectureVideoCard": "transcript",
@@ -2109,10 +2115,13 @@ EVIDENCE_SEARCH_KINDS: dict[str, tuple[SourceKind, ...]] = {
 
 def shows_evidence(widget: str, chunk: RetrievedChunk) -> bool:
     """Whether ``widget`` can show ``chunk``: a slide or image chunk with its PNG for a slide viewer, a transcript
-    for a lecture card, any chunk for the other widgets."""
+    for a lecture card, any chunk for the other widgets. The slide rule is ``a2ui_composer.slide_png_path``: a
+    ``slide`` or ``image`` chunk whose ``image_path`` is non-empty and a path the asset route serves. A retriever
+    links a slide chunk to its PNG only when the file is on disk, so without ``assets/`` no chunk passes and the
+    slide viewer gives way to the excerpt panel (``plan_widget``)."""
     kind = EVIDENCE_KINDS.get(widget)
     if kind == "image":
-        return chunk.source_kind in ("slide", "image") and bool(chunk.image_path)
+        return has_slide_png(chunk)
     return kind is None or chunk.source_kind == kind
 
 
@@ -2124,9 +2133,17 @@ def evidence_available(
     corpus_root: str | PathLike[str] | None = None,
 ) -> bool:
     """Whether a course can feed ``widget`` at all: its corpus holds ``course_kinds`` (the source kinds of the
-    course's corpus modules, ``modules``, under ``corpus_root``). A widget that shows no evidence always can."""
+    course's corpus modules, ``modules``, under ``corpus_root``; None is the default corpus root). A widget that
+    shows no evidence always can; a lecture card needs transcript chunks. A slide viewer needs slide PNGs on disk
+    for at least one of ``modules`` (``a2ui_composer.slide_pngs_available``; no ``modules`` means any module), the
+    PNGs a retriever links the course's slide chunks to, or image chunks in the corpus. Without ``assets/`` there
+    is no PNG, and the committed corpus holds no image chunk: no course can then feed a slide viewer."""
     kind = EVIDENCE_KINDS.get(widget)
-    return kind is None or kind in course_kinds
+    if kind is None:
+        return True
+    if kind == "image":
+        return "image" in course_kinds or slide_pngs_available(modules, corpus_root=corpus_root)
+    return kind in course_kinds
 
 
 def plan_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
@@ -3182,7 +3199,7 @@ def _lecture_video(request: WidgetRequest, preset: str | None) -> Component | No
 def _slide_viewer(request: WidgetRequest, preset: str | None) -> Component | None:
     ranked = rank_excerpts(request.excerpts, _query(request, preset))
     images = [item for item in ranked if shows_evidence("SlideDeckViewer", item.chunk)]
-    return None if not images else _slide_deck(images[0].number, images[0].chunk)
+    return None if not images else _slide_deck(images[0].number, images[0].chunk, corpus_root=request.corpus_root)
 
 
 # --- the beginner-first visuals (SPEC 8): a concept map, a distribution and compound growth -----------------------
@@ -3665,10 +3682,15 @@ WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
 }
 
 
-def build_widget_surface(request: WidgetRequest) -> tuple[list[dict[str, Any]], list[str]]:
+def build_widget_surface(
+    request: WidgetRequest, *, corpus_root: str | PathLike[str] | None = None
+) -> tuple[list[dict[str, Any]], list[str]]:
     """The widgets-surface messages and the widget used (``plan_widget``). A widget that needs evidence the prompt
     lacks (a video, a slide image, any excerpt) gives way to the excerpt panel, then to a formula card; so does a
-    quiz with nothing to blank."""
+    quiz with nothing to blank. ``corpus_root``, when given, is the request's (``WidgetRequest.corpus_root``): the
+    corpus root a slide viewer reads its deck of PNGs from."""
+    if corpus_root is not None:
+        request = replace(request, corpus_root=corpus_root)
     widget, preset, stand_in = plan_widget(request)
     # The step's experiment is written for its target widget: a stand-in cannot run it, so it is not shown.
     experiment = None if stand_in else request.guided_experiment
