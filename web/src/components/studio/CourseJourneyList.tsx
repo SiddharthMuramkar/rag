@@ -189,7 +189,8 @@ function CourseStatePill({ course }: { course: JourneyCourseRow }) {
   );
 }
 
-const LESSON_ROW_CLASS = "flex items-start gap-3 rounded-[8px] px-2.5 py-2 text-[14px] leading-snug";
+const LESSON_ROW_CLASS =
+  "flex flex-wrap items-start gap-x-3 gap-y-1.5 rounded-[10px] px-2.5 py-2.5 text-[14px] leading-snug sm:flex-nowrap";
 
 function LessonRow({
   lesson,
@@ -204,6 +205,9 @@ function LessonRow({
   // Before the server has said anything, only what this browser saved is shown: mastered or in progress.
   const showState = known || lesson.state === "mastered" || lesson.state === "in_progress";
   const linked = lesson.locked === false || (!known && unknownLessons === "link");
+  const recommendedAccentClass = next
+    ? "relative bg-[var(--blue-wash)]/70 pl-4 before:pointer-events-none before:absolute before:inset-y-1.5 before:left-1 before:w-[3px] before:rounded-full before:bg-[var(--blue)]"
+    : "";
   // The spaces between the parts are for the row's accessible name ("Lesson 1 <title> Next up Not started"): a
   // flex row shows none of them, and without them the parts are read as one word.
   const body = (
@@ -211,8 +215,8 @@ function LessonRow({
       <span className="mt-px w-5 shrink-0 font-mono text-[12px] tabular-nums text-[var(--muted)]">
         <span className="sr-only">Lesson</span> {lesson.order}
       </span>{" "}
-      <span className="min-w-0 flex-1">
-        <span className="block">{lesson.title}</span>
+      <span className="min-w-0 grow shrink basis-[calc(100%-2.5rem)] sm:basis-0">
+        <span className={cn("block", next && "font-medium")}>{lesson.title}</span>
         {lesson.locked && lesson.lockReason ? (
           <>
             {" "}
@@ -220,16 +224,18 @@ function LessonRow({
           </>
         ) : null}
       </span>
-      {next ? (
+      {next || showState ? (
         <>
           {" "}
-          <span className={cn(PILL_CLASS, "border-transparent bg-[var(--fill)] text-[var(--on-fill)]")}>Next up</span>
-        </>
-      ) : null}
-      {showState ? (
-        <>
-          {" "}
-          <LessonStatePill state={lesson.state} />
+          <span className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 sm:pl-0">
+            {next ? (
+              <span className={cn(PILL_CLASS, "border-transparent bg-[var(--fill)] text-[var(--on-fill)]")}>
+                Next up
+              </span>
+            ) : null}
+            {next && showState ? " " : null}
+            {showState ? <LessonStatePill state={lesson.state} /> : null}
+          </span>
         </>
       ) : null}
     </>
@@ -246,14 +252,23 @@ function LessonRow({
           href={lesson.href}
           className={cn(
             LESSON_ROW_CLASS,
-            "text-[var(--ink)] transition-colors duration-[140ms] hover:bg-[var(--wash)] motion-reduce:transition-none",
+            "text-[var(--ink)] transition-[background-color,color] duration-[160ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+            next
+              ? cn(recommendedAccentClass, "hover:bg-[var(--blue-wash)]")
+              : "hover:bg-[var(--fill-soft-hover)]",
           )}
         >
           {body}
         </Link>
       ) : (
         // A locked lesson is text, not a link: nothing to focus, nothing to click.
-        <div className={cn(LESSON_ROW_CLASS, lesson.locked ? "text-[var(--muted)]" : "text-[var(--ink-2)]")}>
+        <div
+          className={cn(
+            LESSON_ROW_CLASS,
+            lesson.locked ? "text-[var(--muted)]" : "text-[var(--ink-2)]",
+            recommendedAccentClass,
+          )}
+        >
           {body}
         </div>
       )}
@@ -276,6 +291,8 @@ function CourseCard({
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const known = course.locked !== null;
+  const isRecommendedCourse =
+    recommendedLessonId !== null && course.lessons.some((lesson) => lesson.id === recommendedLessonId);
   const mastered = `${course.masteredLessons} of ${course.totalLessons} lessons mastered`;
   const percent = course.totalLessons > 0 ? (course.masteredLessons / course.totalLessons) * 100 : 0;
   return (
@@ -284,16 +301,20 @@ function CourseCard({
       data-locked={known ? String(course.locked) : undefined}
       data-completed={known ? String(course.completed) : undefined}
       className={cn(
-        "rounded-[12px] border bg-[var(--paper)]",
-        course.locked ? "border-dashed border-[var(--line)]" : "border-[var(--line)]",
+        "overflow-hidden rounded-[14px] border transition-[border-color,box-shadow,background-color] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+        course.locked
+          ? "border-dashed border-[var(--line)] bg-[var(--paper)]"
+          : isRecommendedCourse
+            ? "border-[var(--blue)]/40 bg-[var(--pane)] shadow-[0_1px_2px_rgba(24,29,22,0.04),0_10px_28px_-18px_rgba(37,88,216,0.22)] hover:border-[var(--blue)]/60 dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_14px_30px_-18px_rgba(0,0,0,0.65)]"
+            : "border-[var(--line)] bg-[var(--pane)] shadow-[0_1px_2px_rgba(24,29,22,0.03)] hover:border-[var(--ink)]/35 hover:shadow-[0_8px_24px_-16px_rgba(24,29,22,0.16)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_10px_26px_-16px_rgba(0,0,0,0.58)]",
       )}
     >
-      <div className="flex items-start gap-4 px-4 pb-3 pt-4 sm:px-5">
+      <div className="flex items-start gap-4 px-4 pb-3.5 pt-4 sm:px-5 sm:pt-5">
         <span
           aria-hidden="true"
           className={cn(
             "w-9 shrink-0 font-display text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums",
-            course.locked ? "text-[var(--faint)]" : "text-[var(--ink)]",
+            course.locked ? "text-[var(--faint)]" : isRecommendedCourse ? "text-[var(--blue)]" : "text-[var(--ink)]",
           )}
         >
           {courseNumber(course.order)}
@@ -317,7 +338,7 @@ function CourseCard({
               <span>{course.lockReason}</span>
             </p>
           ) : null}
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-3.5 flex items-center gap-3">
             <div
               role="progressbar"
               aria-label={`${course.title} progress`}
@@ -325,12 +346,12 @@ function CourseCard({
               aria-valuemax={course.totalLessons}
               aria-valuenow={course.masteredLessons}
               aria-valuetext={mastered}
-              className="h-[5px] min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--track)]"
+              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--track)]"
             >
               <div
                 className={cn(
-                  "h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none",
-                  course.completed ? "bg-fin-cash" : "bg-[var(--ink)]",
+                  "h-full rounded-full transition-[width] duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none",
+                  course.completed ? "bg-fin-cash" : isRecommendedCourse ? "bg-[var(--blue)]" : "bg-[var(--ink)]",
                 )}
                 style={{ width: `${percent}%` }}
               />
@@ -344,7 +365,7 @@ function CourseCard({
       <details open={open} className="group border-t border-[var(--rule)]">
         <summary
           data-testid={`journey-toggle-${course.slug}`}
-          className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-b-[12px] px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-[140ms] hover:text-[var(--ink)] group-open:rounded-none motion-reduce:transition-none sm:px-5 [&::-webkit-details-marker]:hidden"
+          className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-[160ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5 [&::-webkit-details-marker]:hidden"
         >
           <span>
             <span className="sr-only">{course.title}:</span> {course.lessons.length}{" "}
@@ -352,10 +373,10 @@ function CourseCard({
           </span>
           <ChevronDown
             aria-hidden="true"
-            className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+            className="size-4 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:text-[var(--ink)] group-open:rotate-180 motion-reduce:transition-none"
           />
         </summary>
-        <ol aria-label={`${course.title} lessons`} className="flex flex-col gap-0.5 px-1.5 pb-2.5 sm:px-2.5">
+        <ol aria-label={`${course.title} lessons`} className="flex flex-col gap-0.5 px-2 pb-3 pt-1 sm:px-3">
           {course.lessons.map((lesson) => (
             <LessonRow
               key={lesson.id}
