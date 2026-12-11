@@ -36,8 +36,9 @@ import json
 import math
 import re
 from collections import Counter
-from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from os import PathLike
 from typing import Any, cast
 
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, ToolCallPart, UserPromptPart
@@ -2099,13 +2100,33 @@ EVIDENCE_KINDS: dict[str, SourceKind | None] = {
 }
 
 
+# The source kinds searched, in order, for the evidence a widget shows (``shows_evidence`` picks the chunk).
+EVIDENCE_SEARCH_KINDS: dict[str, tuple[SourceKind, ...]] = {
+    "SlideDeckViewer": ("slide", "image"),
+    "LectureVideoCard": ("transcript",),
+}
+
+
 def shows_evidence(widget: str, chunk: RetrievedChunk) -> bool:
-    """Whether ``widget`` can show ``chunk``: an image chunk with its PNG for a slide viewer, a transcript for a
-    lecture card, any chunk for the other widgets."""
+    """Whether ``widget`` can show ``chunk``: a slide or image chunk with its PNG for a slide viewer, a transcript
+    for a lecture card, any chunk for the other widgets."""
     kind = EVIDENCE_KINDS.get(widget)
     if kind == "image":
-        return chunk.source_kind == "image" and bool(chunk.image_path)
+        return chunk.source_kind in ("slide", "image") and bool(chunk.image_path)
     return kind is None or chunk.source_kind == kind
+
+
+def evidence_available(
+    widget: str,
+    course_kinds: Collection[str],
+    modules: Iterable[str] = (),
+    *,
+    corpus_root: str | PathLike[str] | None = None,
+) -> bool:
+    """Whether a course can feed ``widget`` at all: its corpus holds ``course_kinds`` (the source kinds of the
+    course's corpus modules, ``modules``, under ``corpus_root``). A widget that shows no evidence always can."""
+    kind = EVIDENCE_KINDS.get(widget)
+    return kind is None or kind in course_kinds
 
 
 def plan_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
@@ -4060,6 +4081,7 @@ def offline_model(role: ModelRole) -> FunctionModel:
 
 __all__ = [
     "EVIDENCE_KINDS",
+    "EVIDENCE_SEARCH_KINDS",
     "EXPLORE_HINT",
     "JUDGE_MIN_TERM_OVERLAP",
     "PRESETS",
@@ -4072,6 +4094,7 @@ __all__ = [
     "build_assessment",
     "build_widget_surface",
     "default_registry",
+    "evidence_available",
     "judge_verdict",
     "offline_model",
     "parse_excerpts",

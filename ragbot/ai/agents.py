@@ -384,10 +384,12 @@ def run_tutor_turn(deps: TutorDeps, message: str, *, model: Model | None = None)
 @dataclass(frozen=True)
 class TutorStreamEvent:
     """One event of a streamed tutor turn: a piece of the reply as it is written (``delta``), or, last, the whole
-    validated turn (``turn``)."""
+    validated turn (``turn``). ``reset`` voids everything streamed so far in this turn (a rejected attempt): the
+    consumer clears it, and the deltas after the last reset join to the final answer."""
 
     delta: str | None = None
     turn: TutorTurn | None = None
+    reset: bool = False
 
 
 def word_chunks(text: str, size: int = STREAM_CHUNK_CHARS) -> list[str]:

@@ -176,7 +176,9 @@ def lesson_step_context(lesson: LessonSpec, step_id: str, action: TutorAction = 
 @dataclass(frozen=True)
 class TutorDeps:
     """A tutor turn's inputs. ``step_interaction_count`` is how many widget interactions the learner has made on the
-    current lesson step, or None when the caller does not track them (a free-form question)."""
+    current lesson step, or None when the caller does not track them (a free-form question). ``shown_widgets`` names
+    the widgets the learner has already been shown on the current step, least recently shown first (the step's own,
+    then each adapted one): a confused learner's next visual avoids them."""
 
     settings: Settings
     retriever: Retriever
@@ -185,6 +187,7 @@ class TutorDeps:
     widget_interaction: WidgetInteractionEvent | None = None
     history: tuple[Turn, ...] = ()
     step_interaction_count: int | None = None
+    shown_widgets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
