@@ -1,14 +1,21 @@
 import { AlertCircle, Mail, ShieldCheck } from "lucide-react";
+import { InlineMagicAuthForm } from "@/components/auth/InlineMagicAuthForm";
 import { swissButtonClass } from "@/components/brand/BrandMark";
 import { DEFAULT_POST_LOGIN_PATH, sanitizeReturnTo } from "@/lib/auth/config";
 
 export function LoginCardActions({
   returnTo: rawReturnTo,
   error,
+  mode = "redirect",
 }: {
   returnTo?: string | null;
   error?: string | null;
+  mode?: "inline" | "redirect";
 }) {
+  if (mode === "inline") {
+    return <InlineMagicAuthForm returnTo={rawReturnTo} error={error} />;
+  }
+
   const returnTo = sanitizeReturnTo(rawReturnTo);
   const encodedReturnTo = encodeURIComponent(returnTo);
   const signInHref = `/sign-in?returnTo=${encodedReturnTo}`;

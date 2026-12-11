@@ -13,6 +13,7 @@ import {
 import { LoginCardActions } from "@/components/auth/LoginCardActions";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { isAuthEnforced, isInlineMagicAuthConfigured } from "@/lib/auth/config";
 
 export const metadata: Metadata = {
   title: "Sign in — Diversified",
@@ -63,8 +64,10 @@ function LoginActionsSkeleton() {
 
 async function LoginActionsResolver({ searchParams }: { searchParams: LoginSearchParams }) {
   const params = await searchParams;
+  const mode = !isAuthEnforced() || isInlineMagicAuthConfigured() ? "inline" : "redirect";
   return (
     <LoginCardActions
+      mode={mode}
       returnTo={firstParam(params.returnTo)}
       error={firstParam(params.error)}
     />

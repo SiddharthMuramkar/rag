@@ -33,4 +33,20 @@ describe("LoginCardActions", () => {
       /Authentication is not configured in this environment yet/i,
     );
   });
+
+  it("renders inline email + OTP form when mode is inline", () => {
+    render(
+      <LoginCardActions
+        mode="inline"
+        returnTo="/learn/valuation?lesson=val-01"
+      />,
+    );
+
+    expect(screen.getByLabelText("Email address")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue with Email/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Create an account/i })).toBeNull();
+    expect(
+      screen.getByText(/return you to \/learn\/valuation\?lesson=val-01/i),
+    ).toBeInTheDocument();
+  });
 });
