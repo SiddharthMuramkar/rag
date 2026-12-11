@@ -93,7 +93,8 @@ function setLearnerIdentity(headers: Headers, userId: string | null): void {
     return;
   }
   headers.set(LEARNER_ID_HEADER, userId);
-  const secret = process.env.RAGBOT_BFF_HMAC_SECRET;
+  // Trimmed, as the backend reads it: a secret pasted with a trailing newline must not sign with another key.
+  const secret = process.env.RAGBOT_BFF_HMAC_SECRET?.trim();
   if (secret) {
     headers.set(LEARNER_SIG_HEADER, createHmac("sha256", secret).update(userId).digest("hex"));
   }

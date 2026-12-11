@@ -6,6 +6,7 @@ Postgres runs on FakePostgres, a psycopg-shaped fake driver: no test needs a ser
 
 from __future__ import annotations
 
+import copy
 import json
 from datetime import datetime
 from typing import Any
@@ -31,7 +32,14 @@ from ragbot.course.state import course_journey, is_lesson_unlocked, lesson_requi
 from ragbot.course.storage import (
     CONNECT_TIMEOUT_SECONDS,
     PG_CREATE_TABLE,
+    PG_DELETE_EXCESS,
+    PG_DELETE_EXPIRED,
+    PG_INSERT_ASSESSMENT,
+    PG_LOCK_ASSESSMENT,
+    PG_MARK_GRADED,
+    PG_SCHEMA,
     PG_SELECT,
+    PG_SELECT_ASSESSMENT,
     PG_UPSERT,
     PostgresStateStore,
     ProgressStore,
@@ -54,16 +62,19 @@ STORE_DOWN = "The progress store (DATABASE_URL) cannot be read or written. Check
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# A fake psycopg driver: one in-memory learner_state table, transactions and the store's three statements
+# A fake psycopg driver: in-memory learner_state and course_assessments tables, transactions, the store's statements
 # ---------------------------------------------------------------------------------------------------------------
 
 
 class FakePostgres:
-    """``connect(dsn)`` gives a FakeConnection on one shared table. JSONB values are kept decoded, as psycopg
-    returns them. ``fail_on`` makes any statement containing it raise psycopg.OperationalError."""
+    """``connect(dsn)`` gives a FakeConnection on the shared tables. JSONB values are kept decoded, as psycopg
+    returns them. ``fail_on`` makes any statement containing it raise psycopg.OperationalError; ``dropped`` makes
+    every statement but the DDL raise psycopg's UndefinedTable until the DDL has run again."""
 
     def __init__(self) -> None:
         self.rows: dict[str, tuple[Any, datetime]] = {}
+        self.tests: dict[str, dict[str, Any]] = {}  # course_assessments, by assessment_id
+        self.dropped = False
         self.statements: list[str] = []
         self.connections: list[FakeConnection] = []
         self.dsns: list[str] = []
@@ -82,6 +93,8 @@ class FakeConnection:
     def __init__(self, database: FakePostgres) -> None:
         self.database = database
         self.pending: dict[str, tuple[Any, datetime]] = {}
+        self.tests = copy.deepcopy(database.tests)  # this transaction's view of course_assessments
+        self.recreated = False
         self.committed = self.rolled_back = self.closed = False
 
     def __enter__(self) -> FakeConnection:
@@ -90,6 +103,8 @@ class FakeConnection:
     def __exit__(self, exc_type: object, exc: object, traceback: object) -> None:
         if exc_type is None:
             self.database.rows.update(self.pending)
+            self.database.tests = self.tests
+            self.database.dropped = self.database.dropped and not self.recreated
             self.committed = True
         else:
             self.rolled_back = True
@@ -102,7 +117,7 @@ class FakeConnection:
 class FakeCursor:
     def __init__(self, connection: FakeConnection) -> None:
         self.connection = connection
-        self.row: tuple[Any] | None = None
+        self.row: tuple[Any, ...] | None = None
 
     def __enter__(self) -> FakeCursor:
         return self
@@ -115,20 +130,64 @@ class FakeCursor:
         database.statements.append(sql)
         if database.fail_on is not None and database.fail_on in sql:
             raise psycopg.OperationalError("server closed the connection unexpectedly")
-        if sql == PG_CREATE_TABLE:
+        if sql in PG_SCHEMA:
+            self.connection.recreated = True
             return
+        if database.dropped and not self.connection.recreated:
+            raise psycopg.errors.UndefinedTable('relation "learner_state" does not exist')
         if sql == PG_SELECT:
             (key,) = params
             found = self.connection.pending.get(key) or database.rows.get(key)
             self.row = None if found is None else (found[0],)
             return
-        assert sql == PG_UPSERT, sql
+        if sql != PG_UPSERT:
+            return self._assessments(sql, params)
         key, state_json, updated_at = params
         assert isinstance(state_json, str)
         assert isinstance(updated_at, datetime) and updated_at.tzinfo is not None  # TIMESTAMPTZ
         self.connection.pending[key] = (json.loads(state_json), updated_at)
 
-    def fetchone(self) -> tuple[Any] | None:
+    def _assessments(self, sql: str, params: tuple[Any, ...]) -> None:
+        """The store's statements on course_assessments."""
+        tests = self.connection.tests
+        if sql == PG_INSERT_ASSESSMENT:
+            assessment_id, learner, lesson, assessment_json, created_at = params
+            assert isinstance(created_at, datetime) and created_at.tzinfo is not None  # TIMESTAMPTZ
+            assert assessment_id not in tests, "assessment_id is the primary key"
+            tests[assessment_id] = {
+                "learner_id": learner,
+                "lesson_id": lesson,
+                "assessment_json": json.loads(assessment_json),
+                "graded_digest": None,
+                "created_at": created_at,
+            }
+        elif sql == PG_DELETE_EXPIRED:
+            (cutoff,) = params
+            for assessment_id in [key for key, row in tests.items() if row["created_at"] < cutoff]:
+                del tests[assessment_id]
+        elif sql == PG_DELETE_EXCESS:
+            learner, same_learner, limit = params
+            assert learner == same_learner
+            own = sorted(
+                (key for key, row in tests.items() if row["learner_id"] == learner),
+                key=lambda key: (tests[key]["created_at"], key),
+                reverse=True,
+            )
+            for assessment_id in own[limit:]:
+                del tests[assessment_id]
+        elif sql in (PG_SELECT_ASSESSMENT, PG_LOCK_ASSESSMENT):
+            assessment_id, learner, cutoff = params
+            row = tests.get(assessment_id)
+            found = row is not None and row["learner_id"] == learner and row["created_at"] >= cutoff
+            self.row = (row["assessment_json"], row["graded_digest"]) if row is not None and found else None
+        else:
+            assert sql == PG_MARK_GRADED, sql
+            digest, assessment_id, learner = params
+            row = tests[assessment_id]
+            assert row["learner_id"] == learner and row["graded_digest"] is None  # the store locked and checked it
+            row["graded_digest"] = digest
+
+    def fetchone(self) -> tuple[Any, ...] | None:
         return self.row
 
 
@@ -192,7 +251,7 @@ def test_a_learner_state_without_unlock_all_mode_reads_as_sequential():
 
 def test_postgres_makes_its_table_then_reads_in_one_committed_transaction(postgres):
     assert pg_store(postgres).load("ada") == LearnerCourseState(learner_id="ada")
-    assert postgres.statements == [PG_CREATE_TABLE, PG_SELECT]
+    assert postgres.statements == [*PG_SCHEMA, PG_SELECT]  # the store's first transaction makes its tables
     assert postgres.dsns == [DSN]
     (connection,) = postgres.connections
     assert connection.committed and connection.closed and not connection.rolled_back
@@ -650,3 +709,34 @@ def test_the_first_course_opener_needs_nothing_even_with_a_course_list_reordered
     reordered = [SECOND, FIRST, *COURSES[2:]]
     assert is_lesson_unlocked(LearnerCourseState(), _ordered(SECOND)[0], reordered) == (True, None)
     assert is_lesson_unlocked(LearnerCourseState(), _ordered(FIRST)[0], reordered)[0] is False
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# V2-A1: the Postgres tables are made once per store
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def test_postgres_makes_its_tables_once_per_store_and_again_when_they_are_gone(postgres):
+    store = pg_store(postgres)
+    store.load("ada")
+    store.save("ada", progressed("ada"))
+    assert store.load("ada") == progressed("ada")
+    assert [postgres.statements.count(ddl) for ddl in PG_SCHEMA] == [1, 1, 1]  # in the first transaction only
+
+    postgres.dropped = True  # the tables are dropped under the running server
+    assert store.load("ada") == progressed("ada")  # made again, and the read tried once more
+    assert [postgres.statements.count(ddl) for ddl in PG_SCHEMA] == [2, 2, 2]
+    failed, retried = postgres.connections[-2:]
+    assert failed.rolled_back and failed.closed and retried.committed and retried.closed
+    store.load("ada")
+    assert postgres.statements.count(PG_CREATE_TABLE) == 2
+
+
+def test_postgres_that_fails_in_its_first_transaction_makes_its_tables_in_the_next(postgres):
+    store = pg_store(postgres)
+    postgres.fail_on = "SELECT"
+    with pytest.raises(ProgressStoreUnavailable):
+        store.load("ada")
+    postgres.fail_on = None
+    assert store.load("ada") == LearnerCourseState(learner_id="ada")
+    assert postgres.statements.count(PG_CREATE_TABLE) == 2  # the failed transaction made nothing

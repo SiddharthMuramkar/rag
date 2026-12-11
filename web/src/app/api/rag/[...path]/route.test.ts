@@ -313,16 +313,19 @@ describe("BFF route learner identity", () => {
     withAuthMock.mockResolvedValue({ user: { id: userId, email: "learner@example.com" } });
   }
 
-  async function forwardedHeaders(method: "GET" | "POST"): Promise<Headers> {
+  async function forwardedHeaders(
+    method: "GET" | "POST",
+    path: string[] = ["api", "course", "progress"],
+  ): Promise<Headers> {
     const fetchMock = mockFetch(() => new Response("{}", { status: 200 }));
     const handler = method === "GET" ? GET : POST;
     const response = await handler(
-      new Request("http://localhost:3000/api/rag/api/course/progress", {
+      new Request(`http://localhost:3000/api/rag/${path.join("/")}`, {
         method,
         headers: { ...FORGED_IDENTITY, "content-type": "application/json" },
         body: method === "POST" ? JSON.stringify({ state: {} }) : undefined,
       }),
-      context(["api", "course", "progress"]),
+      context(path),
     );
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -351,6 +354,35 @@ describe("BFF route learner identity", () => {
         createHmac("sha256", "bff-test-secret").update(SIGNED_USER).digest("hex"),
       );
     }
+  });
+
+  it("signs every route the backend checks: mastery tests, both turn streams, chat, actions and slides", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    const posts = [
+      ["api", "course", "assessment", "generate"],
+      ["api", "course", "assessment", "grade"],
+      ["api", "course", "turn", "stream"],
+      ["api", "course", "lessons", "acc-01-financial-statements-overview", "turn"],
+      ["api", "chat", "stream"],
+      ["api", "a2ui", "action"],
+    ];
+    for (const path of posts) {
+      const sent = await forwardedHeaders("POST", path);
+      expect(sent.get("x-learner-id"), path.join("/")).toBe(SIGNED_USER);
+      expect(sent.get("x-learner-sig"), path.join("/")).toBe(SIGNED_USER_SIG);
+    }
+    for (const path of [["api", "assets", "deck", "page-001.png"], ["api", "corpus", "facets"]]) {
+      expect((await forwardedHeaders("GET", path)).get("x-learner-sig"), path.join("/")).toBe(SIGNED_USER_SIG);
+    }
+  });
+
+  it("signs with the trimmed secret, as the backend reads it, and treats a blank one as unset", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "  bff-test-secret\n");
+    expect((await forwardedHeaders("GET")).get("x-learner-sig")).toBe(SIGNED_USER_SIG);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "   ");
+    expect((await forwardedHeaders("GET")).get("x-learner-sig")).toBeNull();
   });
 
   it("forwards the signed-in user's id unsigned when no secret is set", async () => {

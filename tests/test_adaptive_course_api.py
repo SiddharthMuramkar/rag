@@ -5,6 +5,7 @@ the progress the v2 route keeps. Offline throughout: the local corpus or a stub 
 FunctionModels, SQLite in a temp directory; no network.
 """
 
+import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
 from typing import Any
@@ -16,7 +17,7 @@ from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo
 
-from ragbot.a2ui_contract import PROTOCOL_VERSION, WIDGETS_SURFACE_ID
+from ragbot.a2ui_contract import PROTOCOL_VERSION, WIDGET_NAMES, WIDGETS_SURFACE_ID
 from ragbot.ai.capabilities import ANGLE_WIDGETS
 from ragbot.ai.offline_models import tutor_function
 from ragbot.answer import REFUSAL
@@ -25,6 +26,7 @@ from ragbot.course.catalog import COURSES
 from ragbot.course.models import LearnerCourseState
 from ragbot.course.service import exam_ready_state
 from ragbot.course.state import advance_step, start_lesson
+from ragbot.course.storage import SQLiteStateStore
 from ragbot.observability import scrubbing_policy
 from ragbot.server import create_app
 from tests.test_course_api import (
@@ -478,3 +480,117 @@ def test_the_v2_routes_act_for_the_signed_learner_only(tmp_path):
     saved = client.post(PREFERENCES, params={"learner_id": "eve"}, json={"unlock_all_mode": True}, headers=signed())
     assert saved.status_code == 200 and saved.json()["state"]["learner_id"] == SIGNED_USER
     assert client.get(JOURNEY, headers=signed()).json()["journey"]["unlock_all_mode"] is True
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# V2-A1: repeated "I don't understand" presses, a voided stream, a turn in flight
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def confused_turn(client: TestClient, shown: list[str] | None) -> dict[str, Any]:
+    body = {"step_id": S1, "action": "still_confused", "session_state": state_on(S1), "shown_widgets": shown}
+    adaptive = lesson_turn(client, LESSON_ID, body).adaptive
+    assert adaptive is not None
+    return adaptive
+
+
+def test_repeated_presses_show_a_different_simpler_widget_each_time_and_then_go_round():
+    client = TestClient(create_app(OFFLINE, REPO_ROOT, course_retriever=stub_retriever()))
+    own = LESSON.step(S1).target_widget
+    shown = [own]
+    for _press in range(3):
+        adaptive = confused_turn(client, shown)
+        assert adaptive["previous_widget"] == shown[-1]  # what the learner was looking at
+        assert adaptive["widget"] not in shown  # never the step's own, never one shown before
+        shown.append(adaptive["widget"])
+    first, second, third = shown[1:]
+    assert len({first, second, third}) == 3
+    assert confused_turn(client, None)["widget"] == first == confused_turn(client, [])["widget"]  # as without a list
+
+    # Every catalog widget has been shown: the rotation starts again with the least recently shown simpler widget,
+    # never the one on screen and never the step's own.
+    others = [name for name in WIDGET_NAMES if name not in (own, second, third)]
+    everything = [own, second, *others, third]
+    again = confused_turn(client, everything)
+    assert (again["widget"], again["previous_widget"]) == (second, third)
+    assert confused_turn(client, [own, third, *others, second])["widget"] == third
+    # A name the catalog lacks is dropped, and a repeated one counts where it was last shown.
+    assert confused_turn(client, ["NotAWidget", first, own, first])["widget"] == second
+
+
+@pytest.mark.parametrize(
+    "shown",
+    [["ConceptBreakdownMap"] * 33, ["x" * 65], [""], "ConceptBreakdownMap", [1]],
+    ids=["33 items", "65 characters", "empty name", "not a list", "not text"],
+)
+def test_shown_widgets_out_of_bounds_are_a_422(client, shown):
+    body = {"step_id": S1, "action": "still_confused", "session_state": state_on(S1), "shown_widgets": shown}
+    assert client.post(lesson_path(LESSON_ID), json=body).status_code == 422
+    assert client.post("/api/course/turn/stream", json={**body, "lesson_id": LESSON_ID}).status_code == 422
+
+
+@pytest.mark.parametrize("announced", [True, False], ids=["the tutor voids it", "the text is no continuation"])
+def test_a_voided_stream_is_reset_on_the_wire(monkeypatch, announced):
+    from ragbot.ai.agents import TutorStreamEvent
+    from ragbot.course.service import CourseOrchestrator
+
+    real = CourseOrchestrator._tutor_events
+
+    def events(self, deps, message):
+        yield TutorStreamEvent(delta="A draft the tutor drops. ")
+        if announced:
+            yield TutorStreamEvent(reset=True)
+        yield from real(self, deps, message)
+
+    monkeypatch.setattr(CourseOrchestrator, "_tutor_events", events)
+    client = TestClient(create_app(OFFLINE, REPO_ROOT, course_retriever=stub_retriever()))
+
+    frames = sse_frames(client.post(lesson_path(FIRST.id), json={"action": "welcome_lesson"}).text)
+
+    deltas = [data for event, data in frames if event == "answer_delta"]
+    [reset] = [index for index, data in enumerate(deltas) if "reset" in data]
+    assert deltas[reset] == {"delta": "", "reset": True}
+    assert all(set(data) == {"delta"} for index, data in enumerate(deltas) if index != reset)  # ordinary frames
+    assert deltas[0] == {"delta": "A draft the tutor drops. "} and reset > 0
+    [answer] = [data for event, data in frames if event == "answer"]
+    assert "".join(data["delta"] for data in deltas[reset + 1 :]) == answer["text"]  # the wire invariant
+    assert "A draft" not in answer["text"]
+
+
+def test_a_turn_in_flight_keeps_a_mastery_graded_meanwhile(tmp_path):
+    from ragbot.course.models import LessonProgress
+    from ragbot.course.service import TurnRequest
+
+    client = stored_client(tmp_path)
+    course = client.app.state.course  # type: ignore[attr-defined]
+    prepared = course.prepare_turn(
+        TurnRequest(lesson_id=FIRST.id, step_id=None, action="welcome_lesson", learner_id="ana")
+    )
+    other = SEQUENCE[1]
+    mastered = LessonProgress(lesson_id=other.id, status="passed", mastered=True, best_score=1.0, attempts=1)
+    store = SQLiteStateStore(tmp_path / "progress.db")
+    store.save(
+        "ana", LearnerCourseState(learner_id="ana", lessons={other.id: mastered})
+    )  # graded while the tutor writes
+
+    frames = list(course.turn_events(prepared))
+
+    stored = store.load("ana")
+    assert stored.lessons[other.id] == mastered and stored.lessons[FIRST.id].status == "in_progress"
+    [view] = [data for event, data in frames if event == "lesson_state"]
+    assert view["state"] == stored.model_dump(mode="json")  # the client gets the merged state
+
+
+def test_a_store_that_fails_at_the_end_of_a_turn_still_delivers_the_answer(tmp_path, monkeypatch, caplog):
+    client = stored_client(tmp_path)
+
+    def broken(self, learner_id, state):
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr(SQLiteStateStore, "save", broken)
+
+    streamed = lesson_turn(client, FIRST.id, {"action": "welcome_lesson"}, ANA)  # every frame, no error frame
+
+    assert streamed.state["lessons"][FIRST.id]["status"] == "in_progress"  # the unsaved state: the client keeps it
+    assert "Course progress was not saved for this turn" in caplog.text
+    assert SQLiteStateStore(tmp_path / "progress.db").load("ana") == LearnerCourseState(learner_id="ana")
