@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -93,7 +94,7 @@ def test_every_chunk_reference_exists(items: tuple[PostClassQuestionItem, ...]) 
 # The whole bank's fingerprint: any change to any item (a key, an option's text, a chunk id) fails here, even one the
 # counts and pins below cannot see. When a loader change is intended, dump the bank before and after it (one
 # ``item.model_dump(mode="json")`` per line), review the diff item by item, then record the new fingerprint.
-BANK_SHA256 = "28f8fb1e1070e1d05851d5c664a1475227704dab40ea5cee93294acb97120a4a"
+BANK_SHA256 = "f465ef065d0648b7e29cb4d8ccb79946b3cdaa0f1a9c1771d0ee08b215e29343"
 
 
 def test_the_bank_is_the_reviewed_one(items: tuple[PostClassQuestionItem, ...]) -> None:
@@ -635,3 +636,77 @@ def test_a_missing_chunk_file_yields_no_items(tmp_path: Path) -> None:
         assert has_postclass("statistics", corpus_root=tmp_path) is False
     finally:
         clear_postclass_cache()
+
+
+# --- V2-A1 cleanups: twin distractors, signed amounts, a misprint and a stem the source broke off ----------------
+
+
+def _item(items: tuple[PostClassQuestionItem, ...], item_id: str) -> PostClassQuestionItem:
+    [found] = [item for item in items if item.id == item_id]
+    return found
+
+
+def _reads_as(text: str) -> str:
+    return "".join(text.split()).casefold()
+
+
+def test_a_keyed_item_shows_each_distractor_once(items: tuple[PostClassQuestionItem, ...]) -> None:
+    twin = _item(items, "valuation-online:17:5")  # the source prints option a again as option d
+
+    assert [option.id for option in twin.options] == ["a", "b", "c"] and twin.correct_option_id == "c"
+    signed = _item(items, "corporate-finance-online:31:5")
+    assert {"-20%", "+20%"} <= {option.text for option in signed.options}  # a sign apart is not a twin
+    for item in items:
+        if item.correct_option_id is not None:
+            texts = [_reads_as(option.text) for option in item.options]
+            assert len(set(texts)) == len(texts), item.id
+            assert item.correct_option_id in {option.id for option in item.options}, item.id
+
+
+def test_signed_amounts_doubled_currency_signs_and_a_misprint_are_cleaned(
+    items: tuple[PostClassQuestionItem, ...],
+) -> None:
+    payoff = _item(items, "foundations-of-finance:9:2")
+
+    assert [option.text for option in payoff.options] == ["-$10", "+$10", "+$20", "$25", "None of the above"]
+    assert payoff.correct_option_id == "b"
+    for item_id in ("corporate-finance-online:35:4", "valuation-online:15:5"):
+        assert _item(items, item_id).options[2].text == "When the company is safe"
+    doubled = [item.id for item in items for option in item.options if re.search(r"[$€£¥]\s+[$€£¥]", option.text)]
+    assert doubled == []
+
+
+def test_no_prompt_ends_on_a_dangling_comma(items: tuple[PostClassQuestionItem, ...]) -> None:
+    broken_off = _item(items, "corporate-finance-online:7:4")  # the source stops at "... for Vortex,"
+
+    assert broken_off.prompt.endswith("What is the equity risk premium that you will use for Vortex?")
+    assert broken_off.correct_option_id == "d" and len(broken_off.options) == 5
+    assert [item.id for item in items if item.prompt.rstrip().endswith((",", ";"))] == []
+
+
+def test_a_stem_broken_off_mid_sentence_is_closed_and_twins_are_dropped(tmp_path: Path) -> None:
+    def row(doc: str, doc_type: str, text: str) -> dict:
+        return {
+            "source_kind": "slides",
+            "id": f"01-Accounting-101/postclass/{doc}.md#0000",
+            "text": text,
+            "module": "01-Accounting-101",
+            "doc_type": doc_type,
+            "file": f"{doc}.md",
+        }
+
+    test = (
+        "1. A firm repays a loan. Which line falls,\n\n- a. Sales\n\n- b. Debt\n\n- c. sales\n\n"
+        "2. If the firm then borrows;\n\n- a. + $5\n\n- b. $ $7\n\n"
+    )
+    path = tmp_path / CHUNKS_FILE
+    path.parent.mkdir(parents=True)
+    rows = [row("session1test", "test", test), row("session1soln", "soln", "1. b. Debt falls.\n\n2. a. It rises.\n")]
+    path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
+
+    first, second = items_for_course("accounting", ("1",), tmp_path)
+
+    assert first.prompt == "A firm repays a loan. Which line falls?"  # a question word: the "?" it asks for
+    assert [option.text for option in first.options] == ["Sales", "Debt"] and first.correct_option_id == "b"
+    assert second.prompt == "If the firm then borrows"  # a sentence its options complete: only the mark goes
+    assert [option.text for option in second.options] == ["+$5", "$7"]

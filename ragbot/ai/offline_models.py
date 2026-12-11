@@ -1624,7 +1624,7 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
     if action == "remediate":
         lines += ["Let's revisit this concept slowly: the Mastery Test showed it needs another look.", ""]
     if directive is not None:
-        lines += confusion_lines(directive)
+        lines += confusion_lines(directive, _analogy_round(prompt.adaptive, directive))
     if off_topic:
         lines += [f"That question is outside what this course covers, so let's stay with step {order}, {title}.", ""]
     elif asked:
@@ -1684,18 +1684,40 @@ def welcome_lines(lesson: Mapping[str, Any]) -> list[str]:
     ]
 
 
-# An everyday picture for each way a simpler widget makes a concept clearer.
-_ANALOGIES: dict[SimplificationAngle, str] = {
-    "analogy_map": "Think of “{focus}” like running a small coffee shop: each piece of the idea is one part of the "
-    "business (what you put in, what it costs, and what comes back), and we will connect the pieces one at a time.",
-    "formula_parts": "Think of the formula behind “{focus}” as a lemonade-stand recipe: each input is one ingredient, "
-    "and we will name every ingredient in plain words before we mix them.",
-    "visual_distribution": "Picture a lemonade stand's daily sales: most days land near the middle, and a few are "
-    "unusually slow or busy. “{focus}” works the same way, so we will draw it as a picture of likely outcomes.",
-    "growth_curve": "Picture a coffee shop's savings jar: money left in it earns a little more each year, and that "
-    "extra earns too. “{focus}” is that same idea, so we will watch it grow year by year.",
-    "concrete_numbers": "Picture a coffee-shop owner comparing two price lists side by side: “{focus}” gets much "
-    "easier with real numbers in front of you.",
+# Everyday pictures for each way a simpler widget makes a concept clearer: the first on the learner's first pass
+# through the simpler widgets, the next when the rotation comes round to a widget again (``_analogy_round``), so a
+# repeated "I don't understand" never reads the same words twice.
+_ANALOGIES: dict[SimplificationAngle, tuple[str, ...]] = {
+    "analogy_map": (
+        "Think of “{focus}” like running a small coffee shop: each piece of the idea is one part of the "
+        "business (what you put in, what it costs, and what comes back), and we will connect the pieces one at a time.",
+        "Think of “{focus}” like a food truck's day: what goes in (ingredients and fuel), what each sale costs, and "
+        "what is left in the till at closing time. We will link those pieces one step at a time.",
+    ),
+    "formula_parts": (
+        "Think of the formula behind “{focus}” as a lemonade-stand recipe: each input is one ingredient, "
+        "and we will name every ingredient in plain words before we mix them.",
+        "Think of the formula behind “{focus}” as a household budget: each input is one line of the budget, and we "
+        "will read every line in plain words before we add them up.",
+    ),
+    "visual_distribution": (
+        "Picture a lemonade stand's daily sales: most days land near the middle, and a few are "
+        "unusually slow or busy. “{focus}” works the same way, so we will draw it as a picture of likely outcomes.",
+        "Picture a market stall's weekly takings: most weeks look alike, and a rare one is surprisingly good or bad. "
+        "“{focus}” has that same shape, so we will see where the usual weeks sit and how far the odd ones stray.",
+    ),
+    "growth_curve": (
+        "Picture a coffee shop's savings jar: money left in it earns a little more each year, and that "
+        "extra earns too. “{focus}” is that same idea, so we will watch it grow year by year.",
+        "Picture a young fruit tree: the first years give little, then every year's growth builds on all the years "
+        "before it. “{focus}” follows that pattern, so we will trace it one year at a time.",
+    ),
+    "concrete_numbers": (
+        "Picture a coffee-shop owner comparing two price lists side by side: “{focus}” gets much "
+        "easier with real numbers in front of you.",
+        "Picture two market stalls with their price tags on show: once “{focus}” is written as actual numbers in "
+        "two columns, the difference is plain to see.",
+    ),
 }
 
 
@@ -1709,9 +1731,29 @@ def adaptive_directive(adaptive: Mapping[str, Any] | None) -> AdaptiveWidgetDire
         return None
 
 
-def confusion_lines(directive: AdaptiveWidgetDirective) -> list[str]:
-    """Reassurance, an everyday analogy and the simpler visual, for a confused learner."""
-    analogy = _ANALOGIES[directive.simplification_angle]
+def adaptive_attempt(adaptive: Mapping[str, Any] | None) -> int:
+    """Which try at a simpler visual this is on the step, from the adaptive context block's ``attempt``: 1 when the
+    block is absent or carries no whole number of 1 or more."""
+    value = adaptive.get("attempt") if adaptive else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else 1
+
+
+def _analogy_round(adaptive: Mapping[str, Any] | None, directive: AdaptiveWidgetDirective) -> int:
+    """How many times the rotation of simpler widgets has come round, 0 on the first pass: one round per
+    ``len(_ANALOGIES)`` attempts, and at least one once the directive's widget is among the block's
+    ``shown_widgets`` (a widget is shown again only when every simpler one has been)."""
+    rounds = (adaptive_attempt(adaptive) - 1) // len(_ANALOGIES)
+    shown = adaptive.get("shown_widgets") if adaptive else None
+    if isinstance(shown, (list, tuple)) and directive.widget in shown:
+        rounds = max(rounds, 1)
+    return rounds
+
+
+def confusion_lines(directive: AdaptiveWidgetDirective, analogy_round: int = 0) -> list[str]:
+    """Reassurance, an everyday analogy and the simpler visual, for a confused learner. ``analogy_round``
+    (``_analogy_round``) picks the next everyday picture of the directive's angle each time the rotation wraps."""
+    pictures = _ANALOGIES[directive.simplification_angle]
+    analogy = pictures[analogy_round % len(pictures)]
     return [
         "No worries: this idea trips up a lot of people at first, so let's slow down and make it simple.",
         "",
@@ -4112,6 +4154,7 @@ __all__ = [
     "WIDGET_FALLBACKS",
     "OfflineModelRegistry",
     "WidgetRequest",
+    "adaptive_attempt",
     "adaptive_directive",
     "build_assessment",
     "build_widget_surface",
