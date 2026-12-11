@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_POST_LOGIN_PATH,
+  hasWorkosApiKey,
   isAuthEnforced,
+  isInlineMagicAuthConfigured,
   isOfflineAuthBypassEnabled,
   isWorkosAuthConfigured,
   resolvePreviewOrigin,
@@ -50,6 +52,22 @@ describe("auth config", () => {
     expect(isWorkosAuthConfigured()).toBe(false);
   });
 
+  it("gates inline Magic Auth strictly on WORKOS_API_KEY plus core WorkOS config", () => {
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    vi.stubEnv("WORKOS_API_KEY", "");
+    expect(hasWorkosApiKey()).toBe(false);
+    expect(isInlineMagicAuthConfigured()).toBe(false);
+
+    vi.stubEnv("WORKOS_API_KEY", "sk_test_12345");
+    expect(hasWorkosApiKey()).toBe(true);
+    expect(isInlineMagicAuthConfigured()).toBe(true);
+
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "short");
+    expect(isInlineMagicAuthConfigured()).toBe(false);
+  });
+
   it("sanitizes returnTo paths and rejects open redirects or auth loops", () => {
     expect(sanitizeReturnTo("/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers#top")).toBe(
       "/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers#top",
@@ -64,6 +82,7 @@ describe("auth config", () => {
     expect(sanitizeReturnTo("/sign-in")).toBe(DEFAULT_POST_LOGIN_PATH);
     expect(sanitizeReturnTo("/sign-up")).toBe(DEFAULT_POST_LOGIN_PATH);
     expect(sanitizeReturnTo("/auth/callback?code=123")).toBe(DEFAULT_POST_LOGIN_PATH);
+    expect(sanitizeReturnTo("/api/auth/magic-auth/send")).toBe(DEFAULT_POST_LOGIN_PATH);
   });
 
   it("resolves dynamic callback origins strictly for ragbot Vercel Preview hosts", () => {
