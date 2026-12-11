@@ -320,7 +320,11 @@ describe("DistributionChart", () => {
     // The hatches lean opposite ways, and the legend's swatches lean with them.
     expect(container.querySelector('pattern[data-hatch="sigma-band"]')).toHaveAttribute("patternTransform", "rotate(45)");
     expect(container.querySelector('pattern[data-hatch="tail-risk"]')).toHaveAttribute("patternTransform", "rotate(-45)");
-    expect(container.querySelectorAll('[data-swatch="fill"]')).toHaveLength(4);
+    const swatches = Array.from(container.querySelectorAll('[data-swatch="fill"]'), (swatch) => swatch.getAttribute("style"));
+    expect(swatches).toHaveLength(4);
+    // Upright lines turned 45 degrees run "/", which a CSS gradient draws at 135 degrees; the tail's run the other way.
+    expect(swatches[0]).toContain("repeating-linear-gradient(135deg, var(--fin-cash-ink)");
+    expect(swatches[1]).toContain("repeating-linear-gradient(45deg, var(--fin-risk-ink)");
   });
 
   it.each([

@@ -966,8 +966,9 @@ function LegendItem({
           className="size-3 shrink-0 rounded-[3px] border-[1.5px]"
           style={{
             borderColor: color,
-            // CSS turns clockwise from "up" where the SVG pattern turns from "across": 90 - angle is the same lean.
-            backgroundImage: `repeating-linear-gradient(${90 - hatchAngle}deg, ${color} 0 1.5px, transparent 1.5px 4px)`,
+            // The pattern's lines are upright ones turned by `hatchAngle`; a CSS gradient's stripes lie across
+            // its direction, so the direction that gives the same lean is a quarter turn further on.
+            backgroundImage: `repeating-linear-gradient(${hatchAngle + 90}deg, ${color} 0 1.5px, transparent 1.5px 4px)`,
           }}
         />
       ) : swatch === "dash" ? (
