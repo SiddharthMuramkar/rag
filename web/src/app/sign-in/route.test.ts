@@ -103,4 +103,41 @@ describe("Auth initiation route handlers (/sign-in, /sign-up)", () => {
     });
     expect(res.status).toBe(307);
   });
+
+  it("rewrites authorization URL to provider=GoogleOAuth and strips screen_hint when requested", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    getSignInUrlMock.mockResolvedValue(
+      "https://api.workos.com/user_management/authorize?provider=authkit&screen_hint=sign-in&state=sealed_g",
+    );
+
+    const res = await signInGet(
+      new NextRequest("http://localhost:3000/sign-in?provider=GoogleOAuth&returnTo=%2Flearn"),
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const location = new URL(res.headers.get("location")!);
+    expect(location.searchParams.get("provider")).toBe("GoogleOAuth");
+    expect(location.searchParams.get("screen_hint")).toBeNull();
+    expect(location.searchParams.get("state")).toBe("sealed_g");
+  });
+
+  it("redirects to /login?error=oauth_failed if getSignInUrl throws", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    getSignInUrlMock.mockRejectedValue(new Error("upstream failure"));
+
+    const res = await signInGet(
+      new NextRequest("http://localhost:3000/sign-in?provider=GoogleOAuth"),
+    );
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login?error=oauth_failed");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
 });
