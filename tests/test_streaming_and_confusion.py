@@ -16,7 +16,7 @@ from dataclasses import replace
 
 import pytest
 from pydantic_ai.exceptions import UnexpectedModelBehavior
-from pydantic_ai.messages import ModelResponse
+from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, DeltaThinkingPart, DeltaToolCall, FunctionModel
 from pydantic_ai.models.test import TestModel
 
@@ -43,7 +43,7 @@ from ragbot.ai.capabilities import (
 from ragbot.ai.deps import ADAPTIVE_TAG, TutorDeps, lesson_step_context, render_tutor_context
 from ragbot.ai.offline_models import adaptive_directive, parse_tutor_prompt
 from ragbot.ai.schemas import SIMPLIFICATION_ANGLES
-from ragbot.answer import ImageRef, Turn, generate_with_agent, supporting_images
+from ragbot.answer import OUT_OF_OUTPUT_TOKENS, AskError, ImageRef, Turn, generate_with_agent, supporting_images
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP
 from tests.test_ai_agents import (  # noqa: F401  (fixtures and helpers shared with the agent tests)
     EXCERPTS,
@@ -318,7 +318,9 @@ def test_a_reply_written_as_json_text_streams_its_answer_only(no_network):
     async def stream(messages: list, info: AgentInfo):
         for part in pieces(json.dumps(args), 9):
             yield part
-        yield {1: DeltaToolCall(name=info.output_tools[0].name, json_args=json.dumps(args), tool_call_id="call-1")}
+        yield {1: DeltaToolCall(name=info.output_tools[0].name, json_args="", tool_call_id="call-1")}
+        for part in pieces(json.dumps(args), 9):  # the same answer again, from its start: nothing new to send
+            yield {1: DeltaToolCall(json_args=part)}
 
     def unused(messages: list, info: AgentInfo) -> ModelResponse:
         raise AssertionError("the stream runs, not the function")
@@ -327,6 +329,30 @@ def test_a_reply_written_as_json_text_streams_its_answer_only(no_network):
 
     assert after_last_reset(events) == "WACC blends the costs of equity and debt."
     assert not any(event.reset for event in events)  # the tool call repeats the text: nothing to void
+
+
+def test_a_text_reply_that_is_rejected_is_reset_before_the_next_one(no_network):
+    calls = {"count": 0}
+
+    async def stream(messages: list, info: AgentInfo):
+        calls["count"] += 1
+        if calls["count"] == 1:  # the output as JSON text, cut short: no output the agent can use
+            yield '{"answer_markdown": "A first try in plain text'
+            yield ' that is cut short"'
+            return
+        yield {0: DeltaToolCall(name=info.output_tools[0].name, json_args="", tool_call_id="final")}
+        for part in pieces(json.dumps(valid_tutor_args()), 8):
+            yield {0: DeltaToolCall(json_args=part)}
+
+    def unused(messages: list, info: AgentInfo) -> ModelResponse:
+        raise AssertionError("the stream runs, not the function")
+
+    events = run(collect(tutor_deps(), "What is WACC?", model=FunctionModel(unused, stream_function=stream)))
+
+    resets = [index for index, event in enumerate(events) if event.reset]
+    assert len(resets) == 1
+    assert "".join(event.delta for event in events[: resets[0]]) == "A first try in plain text that is cut short"
+    assert after_last_reset(events) == events[-1].turn.output.answer_markdown == valid_tutor_args()["answer_markdown"]
 
 
 def test_a_lookup_before_the_answer_streams_only_the_answer(no_network):
@@ -800,3 +826,17 @@ def test_a_used_slide_with_a_page_png_is_an_answer_image():
         ImageRef(id=IMAGE_CHUNK.id, served_path=IMAGE_CHUNK.image_path),
         ImageRef(id=linked.id, served_path=linked.image_path),
     ]
+
+
+def test_a_reply_cut_off_by_the_token_limit_says_so_on_the_agent_path(no_network):
+    def cut_off(messages: list, info: AgentInfo) -> ModelResponse:
+        call = ToolCallPart(info.output_tools[0].name, '{"answer_markdown": "The cost of capital is the wei')
+        return ModelResponse(parts=[call], finish_reason="length")
+
+    with pytest.raises(AskError) as caught:
+        generate_with_agent(
+            OFFLINE, "What is WACC?", list(EXCERPTS), retriever=StubRetriever(), model=FunctionModel(cut_off)
+        )
+
+    assert str(caught.value) == OUT_OF_OUTPUT_TOKENS
+    assert "ran out of output tokens" in OUT_OF_OUTPUT_TOKENS and "max_tokens model setting" not in str(caught.value)

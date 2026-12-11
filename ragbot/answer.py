@@ -573,15 +573,19 @@ def generate_with_usage(
 
         choice = response.choices[0]
         if choice.finish_reason == "length":
-            raise AskError(
-                "The answer model ran out of output tokens before it finished. Reasoning and the answer "
-                "share max_tokens, so the answer was cut off. Ask a narrower question."
-            )
+            raise AskError(OUT_OF_OUTPUT_TOKENS)
         # Only `content` is read. The reasoning in `reasoning_content` never reaches the answer text.
         text, used = split_declared_excerpts(choice.message.content or "", len(chunks))
         if not text:
             raise AskError("The answer model returned no answer text. Ask the question again.")
         return text, used, usage
+
+
+# What a learner is told when a reply is cut off by the output token limit, on either generation path.
+OUT_OF_OUTPUT_TOKENS = (
+    "The answer model ran out of output tokens before it finished. Reasoning and the answer "
+    "share max_tokens, so the answer was cut off. Ask a narrower question."
+)
 
 
 def generate_with_agent(
@@ -616,6 +620,7 @@ def generate_with_agent(
         ModelConnectionError,
         ModelHTTPError,
         ModelRequestTimeout,
+        OutputTokenLimitExceeded,
     )
 
     from ragbot.ai.agents import run_tutor_turn
@@ -649,6 +654,8 @@ def generate_with_agent(
             raise _status_error(err.status_code, _error_dict(err.body), err.message, settings) from err
         except ModelAPIError as err:
             raise AskError(f"LithosAI request failed: {err.message}") from err
+        except OutputTokenLimitExceeded as err:  # the output tool call was cut off: say so, as generate does
+            raise AskError(OUT_OF_OUTPUT_TOKENS) from err
         except AgentRunError as err:
             raise AskError(
                 f"The answer model did not return a valid answer ({err.message}). Ask the question again."
@@ -890,6 +897,7 @@ __all__ = [
     "AskError",
     "ImageRef",
     "IndexNotReadyError",
+    "OUT_OF_OUTPUT_TOKENS",
     "PROMPT_VERSION",
     "ProviderUnavailableError",
     "REFUSAL",
