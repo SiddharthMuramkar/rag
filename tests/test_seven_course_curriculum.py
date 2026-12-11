@@ -909,3 +909,30 @@ def test_every_simpler_widget_is_built_as_itself_on_every_step_of_the_45_lessons
             built.add(directive.widget)
         validate_messages(messages)  # the last angle's surface of each step: the catalog accepts it
     assert built == set(ANGLE_WIDGETS.values())
+
+
+def test_the_offline_stream_sends_a_tool_calls_arguments_in_pieces() -> None:
+    import asyncio
+    import json
+    from typing import cast
+
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+    from pydantic_ai.models.function import AgentInfo, DeltaToolCall
+
+    from ragbot.ai.offline_models import OFFLINE_STREAM_PIECE_CHARS, streamed
+
+    arguments = {"answer_markdown": "Step one.\n“Quoted” words and a \\ backslash. " * 4, "confusion_detected": False}
+    call = ToolCallPart("final_result", arguments, tool_call_id="call_1")
+    stream = streamed(lambda messages, info: ModelResponse(parts=[TextPart("A note."), call]))
+
+    async def collect() -> list:
+        return [piece async for piece in stream([], cast(AgentInfo, None))]
+
+    text, opening, *pieces = asyncio.run(collect())
+
+    assert text == "A note."  # text still arrives whole
+    assert opening == {1: DeltaToolCall("final_result", "", tool_call_id="call_1")}  # the name first, no arguments
+    sent = [piece[1].json_args for piece in pieces]
+    assert all(piece[1].name is None and set(piece) == {1} for piece in pieces)
+    assert len(sent) > 2 and all(0 < len(part) <= OFFLINE_STREAM_PIECE_CHARS for part in sent)
+    assert "".join(sent) == call.args_as_json_str() and json.loads("".join(sent)) == arguments

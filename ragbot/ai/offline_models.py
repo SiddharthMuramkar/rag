@@ -1982,13 +1982,22 @@ RoleFunction = Callable[[list[ModelMessage], AgentInfo], ModelResponse]
 RoleStreamFunction = Callable[[list[ModelMessage], AgentInfo], AsyncIterator[str | DeltaToolCalls]]
 
 
+OFFLINE_STREAM_PIECE_CHARS = 48  # how much of a tool call's JSON arguments one streamed piece carries
+
+
 def streamed(function: RoleFunction) -> RoleStreamFunction:
-    """A stream function sending what ``function`` responds: its text, or its tool calls, each in one piece."""
+    """A stream function sending what ``function`` responds: its text in one piece, and each tool call as a live
+    provider streams one: the call's name with no arguments yet, then its JSON arguments in pieces of
+    OFFLINE_STREAM_PIECE_CHARS characters. The pieces are cut by length alone, so a JSON escape or a word can fall
+    across two of them, as it does on the wire."""
 
     async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str | DeltaToolCalls]:
         for index, part in enumerate(function(messages, info).parts):
             if isinstance(part, ToolCallPart):
-                yield {index: DeltaToolCall(part.tool_name, part.args_as_json_str(), tool_call_id=part.tool_call_id)}
+                arguments = part.args_as_json_str()
+                yield {index: DeltaToolCall(part.tool_name, "", tool_call_id=part.tool_call_id)}
+                for start in range(0, len(arguments), OFFLINE_STREAM_PIECE_CHARS):
+                    yield {index: DeltaToolCall(json_args=arguments[start : start + OFFLINE_STREAM_PIECE_CHARS])}
             elif isinstance(part, TextPart):
                 yield part.content
 
