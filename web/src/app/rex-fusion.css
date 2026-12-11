@@ -217,6 +217,12 @@
     box-shadow: none;
   }
 
+  /* Subtle 1px hairline on obsidian panes in dark mode so card edges read cleanly on #10120f */
+  html.dark .rex-pane.scoped-obsidian,
+  html[data-theme="dark"] .rex-pane.scoped-obsidian {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  }
+
   /* Inline lead-in editorial copy pattern */
   .rex-lead-in {
     color: var(--copy-muted);
@@ -295,11 +301,11 @@
   .rex-cta-primary-mirror::before {
     content: "";
     position: absolute;
-    inset: 0 0 0 -14px;
+    inset: 0 -4px 0 0;
     z-index: -1;
     border-radius: 999px;
     background-color: var(--fill);
-    clip-path: inset(0 0 0 14px round 999px);
+    clip-path: inset(0 4px 0 0 round 999px);
     pointer-events: none;
     transition:
       clip-path 0.32s var(--ease-spring),
@@ -327,7 +333,7 @@
   .rex-cta-primary-mirror:focus-visible::after {
     content: "";
     position: absolute;
-    inset: -4px -4px -4px -18px;
+    inset: -4px -8px -4px -4px;
     border-radius: 999px;
     border: 2px solid var(--ink);
     pointer-events: none;
@@ -346,7 +352,7 @@
   }
 
   .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-label {
-    transform: translateX(-7px);
+    transform: translateX(2px);
   }
 
   /* Circular glyph slot + hover disc */
@@ -362,6 +368,11 @@
     justify-content: center;
     border-radius: 999px;
     color: var(--on-fill);
+    transition: transform 0.32s var(--ease-spring);
+  }
+
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-glyph {
+    transform: translateX(4px);
   }
 
   .rex-cta-glyph > svg {
@@ -492,7 +503,7 @@
 
     .rex-cta-group:has(.rex-cta-primary-mirror:is(:hover, :focus-visible))
       .rex-cta-secondary {
-      transform: translateX(-14px);
+      transform: translateX(4px);
     }
   }
 
@@ -962,6 +973,46 @@
   }
 }
 
+/* Compact wrapping pill CTAs on narrow viewports (unlayered to override utility sizing) */
+@media (max-width: 400px) {
+  .rex-cta-group {
+    max-width: 100%;
+  }
+
+  .rex-cta-primary,
+  .rex-cta-primary-mirror,
+  .rex-cta-secondary {
+    max-width: 100%;
+    height: auto;
+    min-height: 44px;
+    font-size: 14px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .rex-cta-primary {
+    padding: 0.625rem 1.1rem 0.625rem 2.75rem;
+  }
+
+  .rex-cta-primary-mirror {
+    padding: 0.625rem 2.75rem 0.625rem 1.1rem;
+  }
+
+  .rex-cta-secondary {
+    padding: 0.625rem 1.15rem;
+    text-align: center;
+  }
+
+  .rex-cta-label {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .rex-cta-label > svg {
+    flex-shrink: 0;
+  }
+}
+
 /* ============================================================================
  * 3. Reduced Motion (disables custom keyframes, spring transforms & blurs)
  * ============================================================================ */
@@ -991,6 +1042,7 @@
   .rex-cta-primary::before,
   .rex-cta-primary-mirror::before,
   .rex-cta-label,
+  .rex-cta-glyph,
   .rex-cta-glyph > svg,
   .rex-cta-disc,
   .rex-cta-disc::before,
@@ -1015,6 +1067,7 @@
   .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
     .rex-cta-label,
   .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-label,
+  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-glyph,
   :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
     .rex-cta-glyph
     > svg,
@@ -1036,7 +1089,7 @@
   }
 
   .rex-cta-primary-mirror:is(:hover, :focus-visible)::before {
-    clip-path: inset(0 0 0 14px round 999px) !important;
+    clip-path: inset(0 4px 0 0 round 999px) !important;
   }
 
   :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible::after {

@@ -393,7 +393,7 @@ export function ClosingBrandMark({
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute -inset-4 rounded-[40px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
-            surface === "glass" ? "opacity-55 dark:opacity-75" : "opacity-75",
+            surface === "glass" ? "opacity-65" : "opacity-75",
           )}
           style={{
             background:

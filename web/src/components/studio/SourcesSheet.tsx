@@ -108,7 +108,7 @@ export function SourcesSheet({
         <div
           aria-hidden="true"
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px] transition-opacity duration-200 motion-reduce:transition-none"
+          className="fixed inset-0 z-40 bg-black/18 backdrop-blur-[3px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/32"
         />
       ) : null}
 
@@ -123,7 +123,7 @@ export function SourcesSheet({
             : "hidden",
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--rule)] px-5 py-4">
+        <div className="lg-glass-divider flex shrink-0 items-start justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 shrink-0 text-[var(--blue)]" aria-hidden="true" />
@@ -147,23 +147,25 @@ export function SourcesSheet({
           </button>
         </div>
 
-        <div className="studio-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div className="studio-scroll min-h-0 flex-1 overflow-y-auto p-4">
           {orderedTurns.length === 0 ? (
-            <p className="text-[14px] leading-relaxed text-[var(--muted)]">
-              No sources for this lesson yet. Course notes and lecture slides backing each
-              explanation appear here automatically.
-            </p>
+            <div className="lg-glass-tile rounded-[14px] p-4">
+              <p className="text-[14px] leading-relaxed text-[var(--muted)]">
+                No sources for this lesson yet. Course notes and lecture slides backing each
+                explanation appear here automatically.
+              </p>
+            </div>
           ) : (
-            <div className="flex min-w-0 flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-3.5">
               {orderedTurns.map((turn) => {
                 const heading = cleanSourceHeading(turn.question);
                 return (
                   <section
                     key={turn.id}
                     aria-label={`Sources for ${heading}`}
-                    className="flex min-w-0 flex-col gap-3 border-t border-[var(--rule)] pt-4 first:border-t-0 first:pt-0"
+                    className="lg-glass-tile flex min-w-0 flex-col gap-3 rounded-[14px] p-3.5"
                   >
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="lg-glass-divider flex items-baseline justify-between gap-2 border-b pb-2.5">
                       <h3 className="line-clamp-2 break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]">
                         {heading}
                       </h3>

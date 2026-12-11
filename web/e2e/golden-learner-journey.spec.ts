@@ -243,7 +243,11 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
       page.getByRole("heading", { level: 1, name: /Understand money, business, and value/i }),
     ).toBeVisible();
 
-    // Primary CTA points directly to Course 1: Accounting.
+    // Header "Start Learning" routes to the 7-course /learn hub, while primary CTA
+    // and "Try Lesson 1 free" keep direct entry into Course 1: Accounting.
+    await expect(
+      page.locator("header").getByRole("link", { name: "Start Learning" }),
+    ).toHaveAttribute("href", "/learn");
     const primaryCta = page.getByRole("link", { name: /Start Course 1: Accounting/i }).first();
     await expect(primaryCta).toHaveAttribute("href", "/learn/accounting");
 
@@ -273,6 +277,11 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
       .click();
     await expect(story.getByText("Lesson complete — Next lesson unlocked")).toBeVisible();
 
+    await expect(story.getByRole("link", { name: /Try Lesson 1 free/i })).toHaveAttribute(
+      "href",
+      "/learn/accounting",
+    );
+
     // ProductManifesto Honesty Demo: calm refusal without internal jargon.
     const stockTipBtn = page.getByRole("button", {
       name: /Should I buy Nvidia before earnings/i,
@@ -281,8 +290,14 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await stockTipBtn.click();
     await expect(page.getByText("Principled boundary · No stock tips")).toBeVisible();
 
-    // Navigate via footer "All Lessons" to /learn Journey map.
-    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "All Lessons" }).click();
+    // Closing pill and footer "Start Learning" both route to the /learn 7-course hub.
+    await expect(
+      page.getByRole("link", { name: /Free to start · No credit card required/i }),
+    ).toHaveAttribute("href", "/learn");
+    await page
+      .getByRole("navigation", { name: "Footer" })
+      .getByRole("link", { name: "Start Learning" })
+      .click();
     await expect(page).toHaveURL(/\/learn$/);
     await expect(page.getByRole("heading", { level: 1, name: "Your course journey" })).toBeVisible();
 

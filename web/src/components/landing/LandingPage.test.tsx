@@ -57,6 +57,11 @@ describe("LandingPage", () => {
     const secondaryCta = hero.getByRole("link", { name: "Browse the 7 courses" });
     expect(secondaryCta).toHaveAttribute("href", "/curriculum");
 
+    expect(screen.getByRole("link", { name: /Try Lesson 1 free/i })).toHaveAttribute(
+      "href",
+      "/learn/accounting",
+    );
+
     expect(hero.getByText("7 courses · 45 bite-sized lessons · ~25 min each")).toBeInTheDocument();
 
     // Zero '#' hash links or retired '/widgets' links anywhere on the homepage
@@ -117,6 +122,10 @@ describe("LandingPage", () => {
       whySection.getByText("Choose an investing approach backed by evidence"),
     ).toBeInTheDocument();
     expect(whySection.getByText(/Zero math or finance prerequisites required/i)).toBeInTheDocument();
+    expect(whySection.getByRole("link", { name: "Try Lesson 1" })).toHaveAttribute(
+      "href",
+      "/learn/accounting",
+    );
 
     // Pane 3: ProductManifesto 3-column comparison + Honesty Demo toggle
     const manifesto = within(
@@ -205,6 +214,22 @@ describe("LandingPage", () => {
     expect(
       valueSection.getByText(/Free to start with your email — no credit card required\./i),
     ).toBeInTheDocument();
+    expect(
+      valueSection.getByRole("link", { name: /Free to start · No credit card required/i }),
+    ).toHaveAttribute("href", "/learn");
+
+    const closingHeading = valueSection.getByRole("heading", {
+      level: 2,
+      name: /Start Lesson 1 today\.\s*No finance background required\./i,
+    });
+    expect(closingHeading.className).toContain("leading-[1.06]");
+    const closingLineOne = within(closingHeading).getByText("Start Lesson 1 today.");
+    expect(closingLineOne.className).toContain("text-[var(--ink)]");
+    const closingGradientLine = within(closingHeading).getByText("No finance background required.");
+    expect(closingGradientLine.className).toContain("bg-clip-text");
+    expect(closingGradientLine.className).toContain("pb-[0.14em]");
+    expect(closingGradientLine.className).toContain("-mb-[0.14em]");
+
     const closingPrimary = valueSection.getByRole("link", { name: "Start Course 1: Accounting" });
     expect(closingPrimary).toHaveAttribute("href", "/learn/accounting");
     expect(closingPrimary.className).toContain("rex-cta-primary-mirror");
@@ -219,11 +244,8 @@ describe("LandingPage", () => {
       "href",
       "/how-it-works",
     );
-    expect(footer.getByRole("link", { name: "All Lessons" })).toHaveAttribute("href", "/learn");
-    expect(footer.getByRole("link", { name: "Start Learning" })).toHaveAttribute(
-      "href",
-      "/learn/accounting",
-    );
+    expect(footer.queryByRole("link", { name: "All Lessons" })).not.toBeInTheDocument();
+    expect(footer.getByRole("link", { name: "Start Learning" })).toHaveAttribute("href", "/learn");
     expect(footer.getByRole("link", { name: "Accounting" })).toHaveAttribute(
       "href",
       "/learn/accounting",
@@ -326,7 +348,7 @@ describe("LandingPage", () => {
       expect(window.matchMedia).toHaveBeenCalledWith("(min-width: 48rem)");
       expect(within(dialog).getByRole("link", { name: "Start Learning" })).toHaveAttribute(
         "href",
-        "/learn/accounting",
+        "/learn",
       );
 
       // Focus starts on first focusable and wraps cleanly at both Tab / Shift+Tab boundaries

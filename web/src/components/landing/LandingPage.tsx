@@ -414,13 +414,13 @@ export function LandingPage() {
                 <div className="max-w-[780px]">
                   <DiversifiedAppMark size={52} className="mb-6 lg:hidden" />
 
-                  <VisionPill href="/learn/accounting">
+                  <VisionPill href="/learn">
                     Free to start · No credit card required
                   </VisionPill>
 
-                  <h2 className="mt-5 font-display text-[clamp(38px,6.2vw,84px)] font-semibold leading-[0.96] tracking-[-0.038em]">
-                    <span className="block text-[#ececea]">Start Lesson 1 today.</span>
-                    <span className="block bg-[linear-gradient(135deg,#8ab0ff,#b080f6_52%,#e070b4)] bg-clip-text text-transparent forced-colors:bg-none forced-colors:text-[CanvasText]">
+                  <h2 className="mt-5 font-display text-[clamp(38px,6.2vw,84px)] font-semibold leading-[1.06] tracking-[-0.036em]">
+                    <span className="block text-[var(--ink)]">Start Lesson 1 today.</span>
+                    <span className="block pb-[0.14em] -mb-[0.14em] bg-[linear-gradient(135deg,#8ab0ff,#b080f6_52%,#e070b4)] bg-clip-text text-transparent forced-colors:bg-none forced-colors:text-[CanvasText]">
                       No finance background required.
                     </span>
                   </h2>
