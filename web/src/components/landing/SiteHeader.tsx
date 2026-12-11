@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import {
   useCallback,
@@ -19,6 +20,7 @@ import {
 import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
+import { WIDGET_NAMES } from "@/lib/a2ui/schemas";
 
 const SCROLL_THRESHOLD = 8;
 const DESKTOP_MEDIA_QUERY = "(min-width: 48rem)";
@@ -31,24 +33,34 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 }
 
 const NAV_LINKS = [
-  { href: "#curriculum", label: "Curriculum" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#widgets", label: "Widgets" },
+  { href: "/curriculum", label: "Curriculum" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/widgets", label: "Widgets" },
   { href: "/learn", label: "Studio" },
 ] as const;
 
 const STUDIO_QUICK_LINKS = [
   {
-    href: "/learn/valuation",
-    label: "Valuation",
-    meta: "Intrinsic DCF & multiples",
+    href: "/learn/accounting",
+    label: "Course 01 · Accounting",
+    meta: "Beginner start · statements & cash flows",
   },
   {
-    href: "/learn/corporate-finance",
-    label: "Corporate Finance",
-    meta: "Hurdle rates & capital structure",
+    href: "/learn/valuation",
+    label: "Course 05 · Valuation",
+    meta: "Intrinsic DCF, WACC & multiples",
+  },
+  {
+    href: "/learn",
+    label: "7-Class Journey Map",
+    meta: "45 sequential lessons · Mastery Tests",
   },
 ] as const;
+
+function isRouteActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 type StaggerStyle = CSSProperties & {
   "--stagger-index"?: number;
@@ -79,6 +91,7 @@ function getServerScrollSnapshot(): boolean {
  * paired with a full-screen mobile slide-in navigation sheet below 768px.
  */
 export function SiteHeader() {
+  const pathname = usePathname() ?? "/";
   const scrolled = useSyncExternalStore(
     subscribeScroll,
     getScrollSnapshot,
@@ -271,18 +284,22 @@ export function SiteHeader() {
 
             <nav
               aria-label="Primary"
-              className="hidden items-center gap-5 md:flex lg:gap-8"
+              className="hidden items-center gap-1.5 md:flex lg:gap-2.5"
             >
-              {NAV_LINKS.map((item, index) => (
-                <Link
-                  key={item.href}
-                  ref={index === 0 ? desktopNavFirstLinkRef : undefined}
-                  href={item.href}
-                  className="whitespace-nowrap rounded-full px-1 py-1 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]"
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {NAV_LINKS.map((item, index) => {
+                const active = isRouteActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    ref={index === 0 ? desktopNavFirstLinkRef : undefined}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className="rex-route-link"
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -370,21 +387,35 @@ export function SiteHeader() {
               className="rex-stagger-in flex flex-col"
               style={staggerStyle(1, "0.32s")}
             >
-              {NAV_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={closeMenu}
-                  className="group flex items-center justify-between border-b border-[var(--rule)] py-3 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] text-[var(--rex-ink-2)] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]"
-                >
-                  <span>{item.label}</span>
-                  <ArrowUpRight
-                    className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </Link>
-              ))}
+              {NAV_LINKS.map((item) => {
+                const active = isRouteActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={closeMenu}
+                    className={cn(
+                      "group flex items-center justify-between border-b border-[var(--rule)] py-3 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
+                      active ? "text-[var(--ink)]" : "text-[var(--rex-ink-2)]",
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <span>{item.label}</span>
+                      {active ? (
+                        <span className="inline-flex items-center rounded-full bg-[var(--fill-soft-hover)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
+                          Current
+                        </span>
+                      ) : null}
+                    </span>
+                    <ArrowUpRight
+                      className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                );
+              })}
             </nav>
 
             <div
@@ -431,7 +462,7 @@ export function SiteHeader() {
               Start learning
             </StudioPillLink>
             <p className="text-[12.5px] leading-[1.4] text-[var(--muted)]">
-              Grounded RAG tutor &amp; live A2UI financial studio.
+              7 sequential Damodaran classes · {WIDGET_NAMES.length} live pure-SVG financial labs.
             </p>
           </div>
         </div>

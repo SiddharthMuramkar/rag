@@ -119,6 +119,14 @@ export function LessonFlowRail({
             const status = statuses[step.id] ?? "locked";
             const current = step.id === activeStepId && !examOpen;
             const reachable = status !== "locked" || (!started && index === 0);
+            const connectorClass =
+              status === "completed"
+                ? "bg-fin-cash"
+                : status === "active" || status === "interacted"
+                  ? "bg-fin-equity/50"
+                  : status === "needs_review"
+                    ? "bg-fin-debt/60"
+                    : "bg-[var(--line)]";
             return (
               <li key={step.id} className="flex shrink-0 items-center gap-1.5">
                 <button
@@ -129,17 +137,17 @@ export function LessonFlowRail({
                   disabled={!reachable || busy || locked}
                   onClick={() => onSelectStep(step.id)}
                   className={cn(
-                    "inline-flex h-8 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium transition-colors duration-[140ms] disabled:cursor-not-allowed",
+                    "inline-flex h-8 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-[220ms] ease-[var(--ease-spring)] enabled:active:scale-[0.97] disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:enabled:active:scale-100",
                     current
-                      ? "border-fin-equity bg-fin-equity-bg text-fin-equity-ink ring-2 ring-fin-equity/40"
+                      ? "border-fin-equity bg-fin-equity-bg text-fin-equity-ink ring-2 ring-fin-equity/35"
                       : status === "completed"
-                        ? "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink"
+                        ? "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink enabled:hover:border-fin-cash"
                         : status === "needs_review"
-                          ? "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink"
+                          ? "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink enabled:hover:border-fin-debt"
                           : status === "interacted"
-                            ? "border-fin-structure-border bg-[var(--paper)] text-[var(--ink)]"
+                            ? "border-fin-structure-border bg-[var(--paper)] text-[var(--ink)] enabled:hover:bg-[var(--pane)]"
                             : status === "active"
-                              ? "border-fin-equity-border bg-[var(--paper)] text-[var(--ink)]"
+                              ? "border-fin-equity-border bg-[var(--paper)] text-[var(--ink)] enabled:hover:bg-[var(--pane)]"
                               : "border-[var(--rule)] bg-[var(--wash)] text-[var(--muted)]",
                   )}
                 >
@@ -148,7 +156,13 @@ export function LessonFlowRail({
                     {index + 1}. {step.title}
                   </span>
                 </button>
-                <span aria-hidden className="h-px w-3 bg-[var(--line)]" />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "h-[2px] w-3.5 rounded-full transition-colors duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+                    connectorClass,
+                  )}
+                />
               </li>
             );
           })}
@@ -161,13 +175,13 @@ export function LessonFlowRail({
               disabled={!examUnlocked || busy || locked}
               onClick={onOpenExam}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition-colors duration-[140ms] disabled:cursor-not-allowed",
+                "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-[220ms] ease-[var(--ease-spring)] enabled:active:scale-[0.97] disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:enabled:active:scale-100",
                 examOpen
-                  ? "border-fin-growth bg-fin-growth-bg text-fin-growth-ink ring-2 ring-fin-growth/40"
+                  ? "border-fin-growth bg-fin-growth-bg text-fin-growth-ink ring-2 ring-fin-growth/35"
                   : mastered
-                    ? "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink"
+                    ? "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink enabled:hover:border-fin-cash"
                     : examUnlocked
-                      ? "border-fin-growth-border bg-[var(--paper)] text-fin-growth-ink"
+                      ? "border-fin-growth-border bg-[var(--paper)] text-fin-growth-ink enabled:hover:bg-fin-growth-bg/70"
                       : "border-[var(--rule)] bg-[var(--wash)] text-[var(--muted)]",
               )}
             >
@@ -189,7 +203,7 @@ export function LessonFlowRail({
             data-cta={cta.kind}
             disabled={busy}
             onClick={() => onCta(cta)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] bg-[var(--fill)] px-3 text-[13px] font-semibold text-[var(--on-fill)] transition-opacity duration-[140ms] hover:opacity-90 disabled:opacity-50"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--fill)] px-3.5 text-[13px] font-medium tracking-[-0.01em] text-[var(--on-fill)] shadow-[0_1px_2px_rgba(24,29,22,0.12)] transition-[background-color,opacity,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-hover)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             {cta.kind === "start" || cta.kind === "resume" ? (
               <Play aria-hidden className="size-3.5 fill-current" />
@@ -203,14 +217,14 @@ export function LessonFlowRail({
       {objective && !examOpen ? (
         <p
           data-testid="lesson-objective"
-          className="mt-2 flex items-start gap-2 rounded-[8px] border border-fin-equity-border/60 bg-fin-equity-bg px-3 py-1.5 text-[13px] leading-snug text-[var(--ink)]"
+          className="mt-2.5 flex items-start gap-2 rounded-[10px] border border-fin-equity-border/55 bg-fin-equity-bg/85 px-3 py-2 text-[13px] leading-snug text-[var(--ink)]"
         >
           <Target aria-hidden className="mt-0.5 size-3.5 shrink-0 text-fin-equity-ink" />
-          <span>
-            <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-fin-equity-ink">
+          <span className="min-w-0">
+            <span className="inline-flex items-center rounded-full bg-[var(--paper)]/80 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.07em] text-fin-equity-ink">
               {activeIndex >= 0 ? `Step ${activeIndex + 1} of ${unit.steps.length} objective` : "Objective"}
             </span>{" "}
-            {objective}
+            <span>{objective}</span>
           </span>
         </p>
       ) : null}

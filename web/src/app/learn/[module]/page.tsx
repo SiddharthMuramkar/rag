@@ -64,14 +64,14 @@ async function LearnModuleContent({
           Course “{module}” was not found.
         </h1>
         <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[var(--muted)]">
-          Pick up one of the 7 courses on your course journey or return to the Diversified
-          curriculum board.
+          Pick up one of the 7 courses on your course journey or return to the full 7-class
+          syllabus.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link href="/learn" className={swissButtonClass("primary-sm")}>
             Open your course journey
           </Link>
-          <Link href="/#curriculum" className={swissButtonClass("quiet-sm")}>
+          <Link href="/curriculum" className={swissButtonClass("quiet-sm")}>
             Browse Curriculum
           </Link>
         </div>

@@ -95,15 +95,15 @@ export function SyllabusDrawer({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-40 bg-black/25 xl:hidden"
+        className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none xl:hidden"
       />
 
       <aside
         aria-label="Course syllabus"
-        className="fixed inset-y-0 left-0 z-50 flex w-[310px] max-w-[88vw] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--paper)] xl:static xl:z-auto xl:h-full xl:border-r xl:border-[var(--rule)]"
+        className="fixed inset-y-0 left-0 z-50 flex w-[316px] max-w-[88vw] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--paper)] shadow-[var(--shadow-soft)] xl:static xl:z-auto xl:h-full xl:border-r xl:border-[var(--rule)] xl:shadow-none"
       >
         {/* Top bar */}
-        <div className="flex h-[46px] shrink-0 items-center justify-between border-b border-[var(--rule)] px-3.5">
+        <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-[var(--rule)] px-3.5">
           <div>
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
               Course Syllabus
@@ -113,14 +113,14 @@ export function SyllabusDrawer({
             type="button"
             aria-label="Close syllabus"
             onClick={onClose}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--muted)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--ink)]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Overall Curriculum Progress */}
-        <div className="shrink-0 border-b border-[var(--rule)] bg-[var(--wash)] px-3.5 py-3">
+        <div className="shrink-0 border-b border-[var(--rule)] bg-[var(--pane)] px-3.5 py-3">
           <div className="flex items-center justify-between font-mono text-[11px]">
             <span className="uppercase tracking-[0.06em] text-[var(--muted)]">
               Overall Progress
@@ -130,9 +130,9 @@ export function SyllabusDrawer({
               %)
             </span>
           </div>
-          <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[var(--track)]">
+          <div className="mt-2 h-[4px] w-full overflow-hidden rounded-full bg-[var(--track)]">
             <div
-              className="h-full rounded-full bg-[var(--blue)] transition-[width] duration-200"
+              className="h-full rounded-full bg-[var(--blue)] transition-[width] duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none"
               style={{ width: `${overallProgress.percent}%` }}
             />
           </div>
@@ -146,14 +146,14 @@ export function SyllabusDrawer({
           ) : null}
 
           {activeCourse ? (
-            <div className="mt-3 grid grid-cols-2 gap-1 rounded-[7px] bg-[var(--track)] p-0.5">
+            <div className="mt-3 grid grid-cols-2 gap-0.5 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] p-[3px]">
               <button
                 type="button"
                 onClick={() => setView("units")}
                 className={cn(
-                  "h-7 rounded-[5px] text-[12px] font-medium transition-colors",
+                  "h-7 rounded-full text-[12px] font-medium transition-[background-color,color,box-shadow,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
                   view === "units"
-                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_0_0_1px_var(--line)]"
+                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.08),0_0_0_1px_var(--rule)] dark:bg-[var(--raised)] dark:text-[var(--ink)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_0_0_1px_var(--rule)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
@@ -163,9 +163,9 @@ export function SyllabusDrawer({
                 type="button"
                 onClick={() => setView("courses")}
                 className={cn(
-                  "h-7 rounded-[5px] text-[12px] font-medium transition-colors",
+                  "h-7 rounded-full text-[12px] font-medium transition-[background-color,color,box-shadow,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
                   view === "courses"
-                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_0_0_1px_var(--line)]"
+                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.08),0_0_0_1px_var(--rule)] dark:bg-[var(--raised)] dark:text-[var(--ink)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_0_0_1px_var(--rule)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
@@ -179,10 +179,10 @@ export function SyllabusDrawer({
         <div className="studio-scroll min-h-0 flex-1 overflow-y-auto p-3">
           {view === "units" && activeCourse ? (
             <div className="flex flex-col gap-3">
-              <div className="rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] p-3">
+              <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] p-3.5">
                 <div className="flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
                   <span>{activeCourse.code}</span>
-                  <span>
+                  <span className="tabular-nums">
                     {activeProg?.completed ?? 0}/{activeProg?.total ?? activeCourse.units.length}{" "}
                     done
                   </span>
@@ -204,10 +204,10 @@ export function SyllabusDrawer({
                     <li
                       key={unit.id}
                       className={cn(
-                        "rounded-[8px] border p-2.5 transition-colors duration-[140ms]",
+                        "rounded-[12px] border p-3 transition-[background-color,border-color,box-shadow] duration-[180ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
                         active
-                          ? "border-[var(--blue)] bg-[var(--blue-wash)]"
-                          : "border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink)]",
+                          ? "border-[var(--blue)]/55 bg-[var(--blue-wash)]/85 shadow-[0_1px_2px_rgba(37,88,216,0.08)]"
+                          : "border-[var(--rule)] bg-[var(--paper)] hover:border-[var(--line)] hover:bg-[var(--pane)]",
                       )}
                     >
                       <div className="flex items-start gap-2.5">
@@ -221,13 +221,13 @@ export function SyllabusDrawer({
                           aria-pressed={done}
                           onClick={() => onToggleComplete(unit.id)}
                           className={cn(
-                            "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors",
+                            "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border transition-[background-color,border-color,color,box-shadow,transform] duration-[180ms] ease-[var(--ease-spring)] active:scale-[0.92] motion-reduce:transition-none motion-reduce:active:scale-100",
                             done
-                              ? "border-[var(--positive)] bg-[var(--positive)] text-white"
+                              ? "border-[var(--positive)] bg-[var(--positive)] text-white shadow-[0_0_0_2px_color-mix(in_srgb,var(--positive)_20%,transparent)] dark:text-[#0b0d12]"
                               : "border-[var(--line)] bg-[var(--paper)] text-transparent hover:border-[var(--ink)]",
                           )}
                         >
-                          <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+                          <Check className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
                         </button>
 
                         <button
@@ -284,6 +284,7 @@ export function SyllabusDrawer({
                     {courses.map((course) => {
                       const prog = courseProgress(course.slug);
                       const selected = activeCourse?.slug === course.slug;
+                      const courseDone = prog.total > 0 && prog.completed === prog.total;
                       return (
                         <li key={course.slug}>
                           <button
@@ -293,10 +294,10 @@ export function SyllabusDrawer({
                               setView("units");
                             }}
                             className={cn(
-                              "flex w-full flex-col gap-1 rounded-[8px] border px-3 py-2 text-left transition-colors duration-[140ms]",
+                              "flex w-full flex-col gap-1.5 rounded-[12px] border px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-[180ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
                               selected
-                                ? "border-[var(--ink)] bg-[var(--chosen)]"
-                                : "border-[var(--rule)] bg-[var(--paper)] hover:border-[var(--ink)]",
+                                ? "border-[var(--blue)]/55 bg-[var(--blue-wash)]/85 shadow-[0_1px_2px_rgba(37,88,216,0.08)]"
+                                : "border-[var(--rule)] bg-[var(--paper)] hover:border-[var(--line)] hover:bg-[var(--pane)]",
                             )}
                           >
                             <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-[var(--muted)]">
@@ -308,6 +309,18 @@ export function SyllabusDrawer({
                             <span className="text-[13px] font-semibold text-[var(--ink)]">
                               {course.title}
                             </span>
+                            <div
+                              aria-hidden="true"
+                              className="mt-0.5 h-[3px] w-full overflow-hidden rounded-full bg-[var(--track)]"
+                            >
+                              <div
+                                className={cn(
+                                  "h-full rounded-full transition-[width] duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none",
+                                  courseDone ? "bg-[var(--positive)]" : "bg-[var(--blue)]",
+                                )}
+                                style={{ width: `${prog.percent}%` }}
+                              />
+                            </div>
                           </button>
                         </li>
                       );

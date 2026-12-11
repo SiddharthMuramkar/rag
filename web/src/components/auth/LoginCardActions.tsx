@@ -22,7 +22,7 @@ export function LoginCardActions({
           className="mt-6 flex items-start gap-2.5 rounded-[14px] border border-[var(--rule)] bg-[var(--fill-soft)] px-3.5 py-3 text-[13px] leading-[1.45] text-[var(--ink)]"
         >
           <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rex-coral,#ff8b5d)]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fin-debt-ink)]"
             aria-hidden="true"
           />
           <span>
@@ -41,7 +41,13 @@ export function LoginCardActions({
           <span>Continue with Email</span>
         </a>
 
-        <a href={signUpHref} className={swissButtonClass("quiet-lg", "w-full")}>
+        <a
+          href={signUpHref}
+          className={swissButtonClass(
+            "quiet-lg",
+            "h-auto min-h-[48px] w-full whitespace-normal px-4 py-3 text-center sm:px-6 sm:whitespace-nowrap",
+          )}
+        >
           <span>New to Diversified? Create an account</span>
         </a>
       </div>
