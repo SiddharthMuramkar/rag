@@ -1084,7 +1084,7 @@ SLIDE_IMAGE = RetrievedChunk(
 
 # A slide chunk whose PNG is linked: what the committed corpus holds once ``assets/`` is mounted (it has no image chunks).
 SLIDE_WITH_PNG = replace(SLIDE_IMAGE, id="04-Corporate-Finance-Online/slides/session1.md#0002", source_kind="slide")
-SLIDE_WITHOUT_PNG = replace(SLIDE_WITH_PNG, id="04-Corporate-Finance-Online/slides/session1.md#0003", image_path=None)
+SLIDE_WITHOUT_PNG = replace(SLIDE_WITH_PNG, id="04-Corporate-Finance-Online/slides/session1.md#0003", image_path="")
 
 
 @pytest.mark.parametrize(
@@ -1112,7 +1112,7 @@ def test_a_slide_step_looks_for_a_slide_with_its_png_and_shows_it_or_its_stand_i
             SLIDE_STEP.retrieval_query,
             EVIDENCE_CANDIDATES,
         )
-    has_png = found.image_path is not None
+    has_png = bool(found.image_path)
     assert (found.id in {chunk["id"] for chunk in streamed.sources["chunks"]}) is has_png  # kept, or nothing added
     shown = shown_widget(streamed.widgets_surface)
     assert shown["component"] == ("SlideDeckViewer" if has_png else "ExcerptComparisonPanel")
