@@ -2,6 +2,7 @@ import type { ExcerptComparisonPanelProps } from "@/lib/a2ui/schemas";
 import { WIDGET_GUIDES } from "./guides";
 import {
   finColor,
+  safeHref,
   SafeLink,
   SOURCE_KIND_ACCENT,
   SourceKindBadge,
@@ -61,48 +62,51 @@ export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) 
         <p className="text-[14px] text-[var(--muted)]">No excerpts to compare.</p>
       ) : (
         <ol className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
-          {items.map((item, index) => (
-            <li
-              key={`${item.chunkId}-${index}`}
-              data-excerpt-kind={item.sourceKind}
-              className="flex min-w-0 flex-col gap-2.5 rounded-[8px] border border-t-[3px] border-[var(--rule)] bg-[var(--wash)]/60 p-3.5"
-              style={{ borderTopColor: finColor(SOURCE_KIND_ACCENT[item.sourceKind]) }}
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <SourceKindBadge kind={item.sourceKind} />
-                <span className="min-w-0 break-words text-[13.5px] font-semibold text-[var(--ink)]">
-                  {item.label}
-                </span>
-              </div>
-              {item.metaSummary ? (
-                <p className="font-mono text-[11px] text-[var(--muted)]">{item.metaSummary}</p>
-              ) : null}
-              <p
-                className={cn(
-                  "break-words whitespace-pre-line text-[13.5px] leading-relaxed text-[var(--ink-2)]",
-                )}
+          {items.map((item, index) => {
+            const hasLink = safeHref(item.sourceUrl) !== undefined;
+            return (
+              <li
+                key={`${item.chunkId}-${index}`}
+                data-chunk-id={item.chunkId}
+                data-excerpt-kind={item.sourceKind}
+                className="flex min-w-0 flex-col gap-2.5 rounded-[10px] border border-l-[3px] border-[var(--rule)] bg-[var(--wash)]/60 p-3.5"
+                style={{ borderLeftColor: finColor(SOURCE_KIND_ACCENT[item.sourceKind]) }}
               >
-                {splitHighlight(item.excerpt, highlightTerms).map((part, partIndex) =>
-                  part.highlighted ? (
-                    <mark
-                      key={partIndex}
-                      className="rounded-[3px] bg-fin-debt-bg px-1 font-medium text-[var(--ink)] ring-1 ring-fin-debt-border"
-                    >
-                      {part.text}
-                    </mark>
-                  ) : (
-                    <span key={partIndex}>{part.text}</span>
-                  ),
-                )}
-              </p>
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2 text-[11.5px]">
-                {item.sourceUrl ? <SafeLink href={item.sourceUrl}>Open source</SafeLink> : <span />}
-                <span className="font-mono text-[var(--muted)]" title="Chunk id">
-                  {item.chunkId}
-                </span>
-              </div>
-            </li>
-          ))}
+                <div className="flex flex-wrap items-center gap-2">
+                  <SourceKindBadge kind={item.sourceKind} />
+                  <span className="min-w-0 break-words text-[13.5px] font-semibold text-[var(--ink)]">
+                    {item.label}
+                  </span>
+                </div>
+                {item.metaSummary ? (
+                  <p className="break-words text-[12px] text-[var(--muted)]">{item.metaSummary}</p>
+                ) : null}
+                <p
+                  className={cn(
+                    "break-words whitespace-pre-line text-[13.5px] leading-relaxed text-[var(--ink-2)]",
+                  )}
+                >
+                  {splitHighlight(item.excerpt, highlightTerms).map((part, partIndex) =>
+                    part.highlighted ? (
+                      <mark
+                        key={partIndex}
+                        className="rounded-[3px] bg-fin-debt-bg px-1 font-medium text-[var(--ink)] ring-1 ring-fin-debt-border"
+                      >
+                        {part.text}
+                      </mark>
+                    ) : (
+                      <span key={partIndex}>{part.text}</span>
+                    ),
+                  )}
+                </p>
+                {hasLink ? (
+                  <div className="mt-auto border-t border-[var(--rule)] pt-2 text-[12px]">
+                    <SafeLink href={item.sourceUrl}>Open source</SafeLink>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
         </ol>
       )}
     </WidgetCard>

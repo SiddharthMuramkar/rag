@@ -22,10 +22,12 @@ const props: SourceCitationCardProps = {
 };
 
 describe("SourceCitationCard", () => {
-  it("renders the citation with the used badge and page range", () => {
-    render(<SourceCitationCard {...props} />);
+  it("renders editorial citation details with data-chunk-id on root and zero raw chunkId or Used by answer clutter", () => {
+    const { container } = render(<SourceCitationCard {...props} />);
+    expect(container.querySelector('[data-chunk-id="chunk-slide-22"]')).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Session 10 - Dividends" })).toBeInTheDocument();
-    expect(screen.getByText("Used by answer")).toBeInTheDocument();
+    expect(screen.queryByText("Used by answer")).toBeNull();
+    expect(screen.queryByText("chunk-slide-22")).toBeNull();
     expect(screen.getByText("pp. 4–6")).toBeInTheDocument();
     expect(screen.getByText("Slide")).toBeInTheDocument();
     expect(screen.getByText(props.excerptPreview)).toBeInTheDocument();

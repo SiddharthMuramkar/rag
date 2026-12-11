@@ -1,8 +1,10 @@
+"use client";
+
 // Shared primitives for the widget catalog: class helpers, chips, safe links, formula rendering.
 import katex from "katex";
 import { clsx, type ClassValue } from "clsx";
-import { ExternalLink, FlaskConical } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { CircleHelp, ExternalLink, FlaskConical } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import type { ActionName, SourceKind } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
@@ -185,20 +187,77 @@ export function LearnerGuide({
   );
 }
 
+/** Quiet optional `?` popover button for concise "How to read this visual" guidance. */
+function WidgetHelpButton({ hint }: { hint: string }) {
+  const [open, setOpen] = useState(false);
+  const helpId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="How to read this visual"
+        aria-expanded={open}
+        aria-controls={open ? helpId : undefined}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex size-7 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--paper)] text-[var(--muted)] transition-colors duration-[140ms] hover:border-[var(--line)] hover:bg-[var(--wash)] hover:text-[var(--ink)]"
+      >
+        <CircleHelp aria-hidden className="size-3.5" />
+      </button>
+      {open ? (
+        <div className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-3rem)]">
+          <div
+            id={helpId}
+            role="note"
+            data-how-to-read=""
+            className="lg-glass-sheet rounded-[14px] p-3 text-[13px] leading-relaxed text-[var(--ink)]"
+          >
+            {hint}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * The frame of every widget. With an `accent` it gets a 3px domain-colored bar on top; with a
- * `categoryLabel` a domain pill; `heading` renders after the pill, then the learner guide
- * (`howToRead`, `experimentPrompt`), then the children. Every new prop is optional.
+ * The solid-canvas frame of every widget: crisp `--paper` surface (`rounded-[14px]`) with a subtle
+ * domain accent bar, optional `?` Liquid Glass help popover, and a single subtle experiment cue.
  */
 export function WidgetCard({
   name,
   children,
   className,
   accent,
-  categoryLabel,
+  categoryLabel: _categoryLabel,
   howToRead,
   experimentPrompt,
   heading,
+  chunkId,
 }: {
   name: string;
   children: ReactNode;
@@ -208,13 +267,19 @@ export function WidgetCard({
   howToRead?: string;
   experimentPrompt?: string;
   heading?: ReactNode;
+  chunkId?: string;
 }) {
+  void _categoryLabel;
+  const helpText = howToRead?.trim() ?? "";
+  const experimentText = experimentPrompt?.trim() ?? "";
+  const cleanChunkId = chunkId?.trim() || undefined;
   return (
     <div
       data-widget={name}
       data-accent={accent}
+      data-chunk-id={cleanChunkId}
       className={cn(
-        "relative min-w-0 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition-colors duration-[160ms] @md:p-5",
+        "relative min-w-0 rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition-colors duration-[160ms] @md:p-5",
         className,
       )}
     >
@@ -223,17 +288,27 @@ export function WidgetCard({
           aria-hidden
           data-accent-bar=""
           className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[7px]",
+            "pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[13px]",
             ACCENT_CLASS[accent].bar,
           )}
         />
       ) : null}
-      {accent && categoryLabel ? <CategoryPill accent={accent}>{categoryLabel}</CategoryPill> : null}
-      {heading}
-      {accent ? (
-        <LearnerGuide accent={accent} howToRead={howToRead} experimentPrompt={experimentPrompt} />
+      {heading || helpText ? (
+        <div className="flex min-w-0 items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">{heading}</div>
+          {helpText ? <WidgetHelpButton hint={helpText} /> : null}
+        </div>
       ) : null}
       {children}
+      {experimentText ? (
+        <p
+          data-experiment=""
+          className="flex min-w-0 items-start gap-1.5 border-t border-[var(--rule)] pt-2.5 text-[12.5px] leading-relaxed text-[var(--muted)]"
+        >
+          <FlaskConical aria-hidden className="mt-[2px] size-3.5 shrink-0" />
+          <span>{experimentText}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -246,7 +321,7 @@ export function WidgetHeading({
   aside,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   id?: string;
   aside?: ReactNode;
 }) {
@@ -372,9 +447,8 @@ export const SOURCE_KIND_ACCENT: Record<SourceKind, FinAccent> = {
 export function SourceKindBadge({ kind }: { kind: SourceKind }) {
   return (
     <span
-      title={`Source kind: ${kind}`}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-[6px] border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.06em]",
+        "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.06em]",
         ACCENT_CLASS[SOURCE_KIND_ACCENT[kind]].pill,
       )}
     >
@@ -418,7 +492,7 @@ export type ButtonVariant = "primary" | "secondary";
 
 export function buttonClass(variant: ButtonVariant = "secondary", className?: string): string {
   return cn(
-    "inline-flex items-center justify-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-[13.5px] font-semibold leading-none transition-colors duration-[140ms] disabled:cursor-not-allowed disabled:opacity-40",
+    "inline-flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-[13.5px] font-semibold leading-none transition-colors duration-[140ms] disabled:cursor-not-allowed disabled:opacity-40",
     variant === "primary"
       ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)] hover:bg-[var(--fill-hover)] active:bg-[var(--fill-active)]"
       : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)] hover:bg-[var(--wash)]",
@@ -426,26 +500,41 @@ export function buttonClass(variant: ButtonVariant = "secondary", className?: st
   );
 }
 
+/**
+ * Quiet optional source trigger: never prints raw internal chunk IDs. When `onInspectChunk` is
+ * supplied, shows a calm "1 course source" / "N course sources" button while preserving
+ * `data-chunk-id` attributes for DOM citation lookup.
+ */
 export function SourceChunkChips({
   ids,
-  label = "Sources",
+  onInspectChunk,
 }: {
   ids: readonly string[];
   label?: string;
+  onInspectChunk?: (chunkId: string) => void;
 }) {
-  if (ids.length === 0) return null;
+  const cleaned = ids.map((id) => id.trim()).filter(Boolean);
+  if (cleaned.length === 0 || !onInspectChunk) return null;
+  const count = cleaned.length;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--rule)] pt-3">
-      <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-        {label}
-      </span>
-      {ids.map((id, index) => (
-        <Chip key={`${id}-${index}`} className="font-mono" title="Chunk id">
-          {id}
-        </Chip>
-      ))}
+    <div className="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-2.5 text-[12px] text-[var(--muted)]">
+      <button
+        type="button"
+        data-chunk-id={cleaned[0]}
+        onClick={() => onInspectChunk(cleaned[0])}
+        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--muted)] underline-offset-4 transition-colors duration-[140ms] hover:text-[var(--ink)] hover:underline"
+      >
+        {count === 1 ? "1 course source" : `${count} course sources`}
+      </button>
     </div>
   );
+}
+
+/** True for long text-heavy conceptual equations that benefit from soft operator/chunk wrapping. */
+function shouldSoftWrapLatex(latex: string): boolean {
+  const trimmed = latex.trim();
+  if (trimmed.length < 36) return false;
+  return /\\(?:rightarrow|longrightarrow|to|text\b|mathrm\b|operatorname\b)|[=+\-\u2212]/.test(trimmed);
 }
 
 /**
@@ -469,38 +558,77 @@ export function KatexFormula({
   latex,
   displayMode = true,
   className,
+  fadeColor,
 }: {
   latex: string;
   displayMode?: boolean;
   className?: string;
+  fadeColor?: string;
 }) {
   const html = useMemo(() => renderLatex(latex, displayMode), [latex, displayMode]);
-  // A long formula scrolls sideways in a narrow pane: while it does, the keyboard has to be able to reach it.
-  const { ref, focusProps } = useOverflowFocus<HTMLElement>("Formula", html ?? latex);
+  const softWrap = displayMode && shouldSoftWrapLatex(latex);
+  // [data-latex] is the SOLE horizontal scroll container so useOverflowFocus enables keyboard scrolling.
+  const { ref, overflowing, focusProps } = useOverflowFocus<HTMLElement>("Formula", html ?? latex);
   if (html === null) {
     return (
-      <code
+      <div className="relative min-w-0 max-w-full @container">
+        <code
+          ref={ref}
+          {...focusProps}
+          className={cn(
+            "studio-scroll block min-w-0 max-w-full overflow-x-auto rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[13px] text-[var(--ink)]",
+            className,
+          )}
+          data-latex-fallback=""
+        >
+          {latex}
+        </code>
+        {overflowing ? (
+          <span
+            aria-hidden
+            data-scroll-fade="right"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[8px]"
+            style={{ background: "linear-gradient(to right, transparent, var(--wash))" }}
+          />
+        ) : null}
+      </div>
+    );
+  }
+  if (!displayMode) {
+    return (
+      <span
         ref={ref}
         {...focusProps}
-        className={cn(
-          "block overflow-x-auto rounded-[6px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[13px] text-[var(--ink)]",
-          className,
-        )}
-        data-latex-fallback=""
-      >
-        {latex}
-      </code>
+        className={cn("inline-block max-w-full overflow-x-auto align-baseline text-[var(--ink)]", className)}
+        data-latex
+        // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
     );
   }
   return (
-    <div
-      ref={ref}
-      {...focusProps}
-      className={cn("max-w-full overflow-x-auto py-1 text-[var(--ink)]", className)}
-      data-latex
-      // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <div className="relative min-w-0 max-w-full @container">
+      <div
+        ref={ref}
+        {...focusProps}
+        className={cn(
+          "studio-scroll min-w-0 max-w-full overflow-x-auto py-1 text-[clamp(0.85rem,2.5cqi,1.05rem)] text-[var(--ink)]",
+          softWrap && "katex-wrap",
+          className,
+        )}
+        data-latex
+        // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {overflowing ? (
+        <span
+          aria-hidden
+          data-scroll-fade="right"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8"
+          style={{ background: `linear-gradient(to right, transparent, ${fadeColor ?? "var(--paper)"})` }}
+        />
+      ) : null}
+    </div>
   );
 }
 

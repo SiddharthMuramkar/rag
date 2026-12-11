@@ -23,7 +23,7 @@ export async function generateMetadata({
     };
   }
   return {
-    title: `${course.title} — Diversified Studio`,
+    title: `${course.title} — Diversified`,
     description: course.tagline,
   };
 }
@@ -57,15 +57,12 @@ async function LearnModuleContent({
         className="flex min-h-dvh flex-col items-center justify-center bg-[var(--paper)] px-6 py-16 text-center text-[var(--ink)] outline-none"
       >
         <DiversifiedLogo />
-        <p className="mt-8 font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--muted)]">
-          404 · Unknown course slug
-        </p>
-        <h1 className="mt-2 font-display text-[36px] font-semibold leading-tight tracking-[-0.03em]">
-          Course “{module}” was not found.
+        <p className="mt-8 text-[13px] font-medium text-[var(--muted)]">Course not found</p>
+        <h1 className="mt-2 font-display text-[34px] font-semibold leading-tight tracking-[-0.03em]">
+          We couldn&apos;t find that course.
         </h1>
         <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[var(--muted)]">
-          Pick up one of the 7 courses on your course journey or return to the full 7-class
-          syllabus.
+          Choose one of the 7 courses on your journey or browse the full curriculum.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link href="/learn" className={swissButtonClass("primary-sm")}>

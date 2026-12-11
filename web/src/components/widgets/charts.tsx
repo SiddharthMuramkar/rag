@@ -137,12 +137,22 @@ export function ChartScroller({
   className?: string;
   label?: string;
 }) {
-  const { ref, focusProps } = useOverflowFocus(label);
+  const { ref, overflowing, focusProps } = useOverflowFocus(label);
   return (
-    <div ref={ref} {...focusProps} className={cn("studio-scroll max-w-full overflow-x-auto", className)}>
-      <div className="relative" style={{ minWidth }}>
-        {children}
+    <div className="relative min-w-0 max-w-full">
+      <div ref={ref} {...focusProps} className={cn("studio-scroll max-w-full overflow-x-auto", className)}>
+        <div className="relative" style={{ minWidth }}>
+          {children}
+        </div>
       </div>
+      {overflowing ? (
+        <span
+          aria-hidden
+          data-scroll-fade="right"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8"
+          style={{ background: "linear-gradient(to right, transparent, var(--paper))" }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -265,8 +275,10 @@ export function ChartSlider({
   valueText?: string;
   onChange: (value: number) => void;
 }) {
+  const span = max - min;
+  const pct = span > 0 && Number.isFinite(value) ? Math.min(100, Math.max(0, ((value - min) / span) * 100)) : 0;
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)]/60 px-3 py-2.5">
+    <div className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)]/60 px-3 py-2">
       <div className="flex items-baseline justify-between gap-2">
         <label htmlFor={id} className="text-[13px] font-medium text-[var(--ink)]">
           {label}
@@ -292,11 +304,31 @@ export function ChartSlider({
           const next = Number(raw);
           if (raw !== "" && Number.isFinite(next)) onChange(next);
         }}
-        className="h-1.5 w-full cursor-pointer"
-        style={{ accentColor: finColor(accent) }}
+        className="fin-slider w-full"
+        style={{
+          accentColor: finColor(accent),
+          ["--slider-accent" as string]: finColor(accent),
+          ["--slider-pct" as string]: `${pct}%`,
+        }}
       />
     </div>
   );
+}
+
+const COMPACT_AXIS = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** Compact axis tick label ("1.2M", "500K") for magnitudes >= 1,000; preserves precision for small numbers. */
+export function formatCompactAxis(value: number, maxFractionDigits = 0): string {
+  if (!Number.isFinite(value)) return "—";
+  if (Math.abs(value) < 1e-12) return "0";
+  if (Math.abs(value) >= 1000) {
+    const compact = COMPACT_AXIS.format(value);
+    return compact === "-0" ? "0" : compact;
+  }
+  return formatNumber(value, maxFractionDigits);
 }
 
 /** Up to two decimals, en-US grouping. */

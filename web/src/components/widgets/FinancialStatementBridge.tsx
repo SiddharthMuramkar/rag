@@ -7,15 +7,13 @@ import {
   WidgetInteractionBar,
   type InteractionReport,
 } from "@/components/studio/WidgetInteractionBar";
-import { ChartScroller, linearScale, niceTicks, paddedDomain } from "./charts";
+import { ChartScroller, formatCompactAxis, linearScale, niceTicks, paddedDomain } from "./charts";
 import { WIDGET_GUIDES } from "./guides";
 import {
   ACCENT_CLASS,
-  Chip,
   cn,
   finColor,
   signedNumber,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -28,11 +26,11 @@ const GUIDE = WIDGET_GUIDES.FinancialStatementBridge;
 
 const WIDTH = 560;
 const HEIGHT = 240;
-const GUTTER = 52;
+const GUTTER = 56;
 const RIGHT = 10;
 const TOP = 12;
 const BOTTOM = 10;
-const COLUMN_MIN = 72;
+const COLUMN_MIN = 84;
 
 /** Levels (start, total) in cobalt, additions in emerald, deductions in coral, subtotals in teal (SPEC 6.4). */
 export const BRIDGE_ACCENT: Record<BridgeStepKind, FinAccent> = {
@@ -75,7 +73,6 @@ export function FinancialStatementBridge({
   modeLabel,
   steps,
   experimentPrompt,
-  sourceChunkIds,
   onAction,
 }: Props) {
   const [selection, setSelection] = useState<{ basis: string; index: number | null }>({
@@ -117,29 +114,20 @@ export function FinancialStatementBridge({
     bars.map((bar) => `${bar.label} ${bridgeAmount(bar)}`).join(", ") +
     (bridge.total !== null ? `. Total ${formatNumber(bridge.total)}.` : ".");
 
+  const subtitleParts = [
+    subtitle.trim(),
+    modeLabel.trim(),
+    unit.trim() ? `Values in ${unit.trim()}` : "",
+  ].filter(Boolean);
+  const headingSubtitle = subtitleParts.join(" · ") || undefined;
+
   return (
     <WidgetCard
       name="FinancialStatementBridge"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={experimentPrompt.trim() || GUIDE.experimentPrompt}
-      heading={
-        <WidgetHeading
-          title={title}
-          subtitle={subtitle}
-          aside={
-            <div className="flex flex-wrap items-center gap-2">
-              {modeLabel ? (
-                <Chip tone="accent" className="font-medium">
-                  {modeLabel}
-                </Chip>
-              ) : null}
-              {unit ? <Chip title="Unit">{unit}</Chip> : null}
-            </div>
-          }
-        />
-      }
+      heading={<WidgetHeading title={title} subtitle={headingSubtitle} />}
       className="flex flex-col gap-4"
     >
       {bars.length === 0 ? (
@@ -165,7 +153,7 @@ export function FinancialStatementBridge({
                   fill="var(--muted)"
                   className="font-mono"
                 >
-                  {formatNumber(tick, 0)}
+                  {formatCompactAxis(tick, 0)}
                 </text>
               </g>
             ))}
@@ -188,7 +176,7 @@ export function FinancialStatementBridge({
                     fill={finColor(BRIDGE_ACCENT[bar.kind])}
                     stroke={isActive ? "var(--ink)" : "none"}
                     strokeWidth="2"
-                    className="cursor-pointer"
+                    className="fin-geometry cursor-pointer"
                     onClick={() => select(index)}
                   />
                   {level !== null ? (
@@ -230,7 +218,9 @@ export function FinancialStatementBridge({
                   active === index ? "border-[var(--ink)] bg-[var(--wash)]" : "border-transparent hover:border-[var(--line)]",
                 )}
               >
-                <span className="w-full truncate text-[11.5px] font-medium text-[var(--ink)]">{bar.label}</span>
+                <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight text-[var(--ink)]">
+                  {bar.label}
+                </span>
                 <span
                   className="font-mono text-[11px] font-semibold tabular-nums"
                   style={{ color: finColor(BRIDGE_ACCENT[bar.kind], "ink") }}
@@ -293,8 +283,6 @@ export function FinancialStatementBridge({
       </div>
 
       <WidgetInteractionBar interaction={interaction} accent="structure" shareLabel="Ask Tutor about this line" />
-
-      <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
 }

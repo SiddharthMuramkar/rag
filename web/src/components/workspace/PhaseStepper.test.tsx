@@ -1,50 +1,41 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PhaseStepper } from "./PhaseStepper";
 
-function stepItem(label: string): HTMLElement {
-  const list = within(screen.getByRole("list", { name: "Answer progress" }));
-  const item = list.getByText(label).closest("li");
-  if (!item) throw new Error(`step not found: ${label}`);
-  return item;
-}
-
-function stateOf(label: string): string | null {
-  return stepItem(label).getAttribute("data-state");
-}
-
 describe("PhaseStepper", () => {
-  it("marks the steps before the current phase complete and the current one as the step", () => {
-    render(<PhaseStepper phase="generating" status="streaming" />);
-    expect(stateOf("Retrieving")).toBe("complete");
-    expect(stateOf("Reranking")).toBe("complete");
-    expect(stateOf("Generating")).toBe("current");
-    expect(stateOf("Composing Widgets")).toBe("upcoming");
-    expect(stepItem("Generating")).toHaveAttribute("aria-current", "step");
-  });
-
-  it("follows each phase value in order", () => {
+  it("renders a single polite streaming status line with plain-English copy and data-phase across all 4 wire phases", () => {
     const { rerender } = render(<PhaseStepper phase="retrieving" status="streaming" />);
-    expect(stateOf("Retrieving")).toBe("current");
-    expect(stateOf("Reranking")).toBe("upcoming");
+    const status = screen.getByRole("status", { name: "Answer progress" });
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("data-phase", "retrieving");
+    expect(status).toHaveAttribute("data-state", "current");
+    expect(status).toHaveTextContent("Reading the lesson…");
+
+    rerender(<PhaseStepper phase="reranking" status="streaming" />);
+    expect(status).toHaveAttribute("data-phase", "reranking");
+    expect(status).toHaveTextContent("Finding key ideas…");
+
+    rerender(<PhaseStepper phase="generating" status="streaming" />);
+    expect(status).toHaveAttribute("data-phase", "generating");
+    expect(status).toHaveTextContent("Writing an explanation…");
 
     rerender(<PhaseStepper phase="composing_ui" status="streaming" />);
-    expect(stateOf("Retrieving")).toBe("complete");
-    expect(stateOf("Generating")).toBe("complete");
-    expect(stateOf("Composing Widgets")).toBe("current");
+    expect(status).toHaveAttribute("data-phase", "composing_ui");
+    expect(status).toHaveTextContent("Preparing your visual…");
   });
 
-  it("shows every step complete once the turn is done", () => {
-    render(<PhaseStepper phase="composing_ui" status="done" />);
-    for (const label of ["Retrieving", "Reranking", "Generating", "Composing Widgets"]) {
-      expect(stateOf(label)).toBe("complete");
-    }
-    expect(document.querySelector('[aria-current="step"]')).toBeNull();
-  });
-
-  it("marks the first step current before any phase event arrives", () => {
+  it("defaults to retrieving before the first SSE phase event arrives", () => {
     render(<PhaseStepper phase={null} status="streaming" />);
-    expect(stateOf("Retrieving")).toBe("current");
-    expect(stateOf("Reranking")).toBe("upcoming");
+    const status = screen.getByRole("status", { name: "Answer progress" });
+    expect(status).toHaveAttribute("data-phase", "retrieving");
+    expect(status).toHaveTextContent("Reading the lesson…");
+  });
+
+  it("unmounts cleanly once status is done or error", () => {
+    const { container, rerender } = render(<PhaseStepper phase="composing_ui" status="done" />);
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(<PhaseStepper phase="generating" status="error" />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

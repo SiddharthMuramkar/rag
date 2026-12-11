@@ -213,7 +213,7 @@ export function turnLabel(
     case "user_message":
       return extra.message ?? "";
     case "widget_interaction":
-      return extra.summary ?? "Widget experiment";
+      return extra.summary ?? "Explored the visual";
     case "advance_step": {
       const next = lesson.stepIds[index + 1];
       return next ? `Step ${index + 2} of ${lesson.stepIds.length}: ${lesson.stepTitles[next] ?? next}` : "Mastery Test";
@@ -221,7 +221,7 @@ export function turnLabel(
     case "remediate":
       return `Review ${position}`;
     case "still_confused":
-      return `I don't understand: ${extra.focusConcept || title}`;
+      return `Can you explain ${extra.focusConcept || title} more simply?`;
     default:
       return position;
   }
@@ -462,7 +462,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
               } catch {
                 return patch({
                   status: "error",
-                  error: { kind: "internal", message: "A widget update could not be applied.", retryable: false },
+                  error: { kind: "internal", message: "The visual couldn't update right now.", retryable: false },
                 });
               }
               patch({ surfaceIds: surfaceIdsOf(processor) });

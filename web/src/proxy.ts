@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authkit, handleAuthkitProxy } from "@workos-inc/authkit-nextjs";
 import {
+  getOfflineMockUser,
   isOfflineAuthBypassEnabled,
   isWorkosAuthConfigured,
+  OFFLINE_MOCK_COOKIE_NAME,
+  OFFLINE_MOCK_SESSION_PATH,
   resolvePreviewRedirectUri,
   sanitizeReturnTo,
 } from "@/lib/auth/config";
@@ -15,12 +18,67 @@ function isProtectedPagePath(pathname: string): boolean {
   return pathname === "/learn" || pathname.startsWith("/learn/");
 }
 
+function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
+  return (
+    request.nextUrl.pathname === "/login" &&
+    !request.nextUrl.searchParams.has("error")
+  );
+}
+
+function clearStaleOfflineMockCookie(request: NextRequest, response: NextResponse): NextResponse {
+  if (request.cookies.has(OFFLINE_MOCK_COOKIE_NAME)) {
+    response.cookies.delete(OFFLINE_MOCK_COOKIE_NAME);
+  }
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
-  if (isOfflineAuthBypassEnabled()) {
-    return NextResponse.next();
+  const { pathname, search } = request.nextUrl;
+
+  if (pathname === OFFLINE_MOCK_SESSION_PATH) {
+    const mockUser = getOfflineMockUser();
+    if (!mockUser) {
+      return NextResponse.json(
+        { enabled: false, user: null },
+        { status: 404, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    return NextResponse.json(
+      { enabled: true, user: mockUser },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
   }
 
-  const { pathname, search } = request.nextUrl;
+  if (isOfflineAuthBypassEnabled()) {
+    const mockUser = getOfflineMockUser();
+    if (mockUser) {
+      if (shouldRedirectSignedInFromLogin(request)) {
+        const destination = new URL(
+          sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo")),
+          request.url,
+        );
+        const redirectResponse = NextResponse.redirect(destination, 307);
+        redirectResponse.cookies.set(OFFLINE_MOCK_COOKIE_NAME, "1", {
+          path: "/",
+          sameSite: "lax",
+          httpOnly: false,
+        });
+        return redirectResponse;
+      }
+
+      const response = NextResponse.next();
+      if (!pathname.startsWith("/api/")) {
+        response.cookies.set(OFFLINE_MOCK_COOKIE_NAME, "1", {
+          path: "/",
+          sameSite: "lax",
+          httpOnly: false,
+        });
+      }
+      return response;
+    }
+
+    return clearStaleOfflineMockCookie(request, NextResponse.next());
+  }
 
   if (!isWorkosAuthConfigured()) {
     if (isProtectedApiPath(pathname)) {
@@ -34,7 +92,7 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("error", "auth_unconfigured");
       return NextResponse.redirect(loginUrl, 307);
     }
-    return NextResponse.next();
+    return clearStaleOfflineMockCookie(request, NextResponse.next());
   }
 
   const previewRedirectUri = resolvePreviewRedirectUri(
@@ -58,7 +116,15 @@ export async function proxy(request: NextRequest) {
     return handleAuthkitProxy(request, headers, { redirect: loginUrl.toString() });
   }
 
-  return handleAuthkitProxy(request, headers);
+  if (session.user && shouldRedirectSignedInFromLogin(request)) {
+    const destination = new URL(
+      sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo")),
+      request.url,
+    );
+    return handleAuthkitProxy(request, headers, { redirect: destination.toString() });
+  }
+
+  return clearStaleOfflineMockCookie(request, handleAuthkitProxy(request, headers));
 }
 
 export const config = {

@@ -15,11 +15,9 @@ import { smoothPath } from "./charts";
 import { WIDGET_GUIDES } from "./guides";
 import {
   ACCENT_CLASS,
-  Chip,
   cn,
   finColor,
   sectionLabelClass,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -88,7 +86,6 @@ export function CorporateLifeCycleMap({
   activeStages,
   focusDimension,
   stageInsights,
-  sourceChunkIds,
   onAction,
 }: Props) {
   const [selected, setSelected] = useState<LifecycleStage | null>(null);
@@ -127,21 +124,9 @@ export function CorporateLifeCycleMap({
     <WidgetCard
       name="CorporateLifeCycleMap"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={GUIDE.experimentPrompt}
-      heading={
-        <WidgetHeading
-          title={title}
-          aside={
-            focus ? (
-              <Chip tone="accent" className="font-medium">
-                Focus: {focus}
-              </Chip>
-            ) : null
-          }
-        />
-      }
+      heading={<WidgetHeading title={title} subtitle={focus ? `Focus: ${focus}` : undefined} />}
       className="flex flex-col gap-4"
     >
       <svg
@@ -166,6 +151,8 @@ export function CorporateLifeCycleMap({
             stroke={selected === stage ? finColor(STAGE_ACCENT[stage]) : "none"}
             strokeWidth="2"
             opacity={isActive(stage) || selected === stage ? 1 : 0.55}
+            className="cursor-pointer transition-opacity duration-[140ms]"
+            onClick={() => setSelected(stage)}
           />
         ))}
         <line
@@ -176,8 +163,24 @@ export function CorporateLifeCycleMap({
           stroke="var(--line)"
           strokeDasharray="4 4"
         />
-        <path d={revenuePath} fill="none" stroke="var(--fin-equity)" strokeWidth="3" strokeLinecap="round" data-line="revenue" />
-        <path d={cashPath} fill="none" stroke="var(--fin-cash)" strokeWidth="3" strokeLinecap="round" data-line="cash-flow" />
+        <path
+          d={revenuePath}
+          fill="none"
+          stroke="var(--fin-equity)"
+          strokeWidth="3"
+          strokeLinecap="round"
+          className="pointer-events-none"
+          data-line="revenue"
+        />
+        <path
+          d={cashPath}
+          fill="none"
+          stroke="var(--fin-cash)"
+          strokeWidth="3"
+          strokeLinecap="round"
+          className="pointer-events-none"
+          data-line="cash-flow"
+        />
         {LIFECYCLE_STAGES.map((stage, index) => (
           <circle
             key={stage}
@@ -187,6 +190,7 @@ export function CorporateLifeCycleMap({
             fill={finColor(STAGE_ACCENT[stage])}
             stroke="var(--paper)"
             strokeWidth="1.5"
+            className="pointer-events-none"
           />
         ))}
       </svg>
@@ -201,14 +205,14 @@ export function CorporateLifeCycleMap({
         </span>
       </p>
 
-      {/* Horizontal timeline when right pane is @md or wider; vertical rail when narrow. */}
+      {/* Horizontal timeline when right pane is @lg or wider; vertical rail when narrow. */}
       <ol
         aria-label="Corporate life cycle stages"
-        className="relative flex flex-col gap-3.5 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] p-3.5 @md:flex-row @md:gap-0"
+        className="relative flex flex-col gap-3.5 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] p-3.5 @lg:flex-row @lg:gap-0"
       >
         <span
           aria-hidden
-          className="absolute bottom-5 left-[1.3125rem] top-5 w-px bg-[var(--line)] @md:bottom-auto @md:left-5 @md:right-5 @md:top-[1.3125rem] @md:h-px @md:w-auto"
+          className="absolute bottom-6 left-[27px] top-6 w-px bg-[var(--line)] @lg:bottom-auto @lg:left-10 @lg:right-10 @lg:top-[25px] @lg:h-px @lg:w-auto"
         />
         {LIFECYCLE_STAGES.map((stage) => {
           const active = isActive(stage);
@@ -220,20 +224,20 @@ export function CorporateLifeCycleMap({
               aria-current={active ? "step" : undefined}
               data-active={active ? "true" : "false"}
               data-selected={isSelected ? "true" : undefined}
-              className="relative z-10 flex flex-1 @md:justify-center"
+              className="relative z-10 flex flex-1 @lg:justify-center"
             >
               <button
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelected(stage)}
                 className={cn(
-                  "flex items-start gap-3 rounded-[8px] border px-1.5 py-1 text-left transition-colors duration-[140ms] @md:flex-col @md:items-center @md:gap-2 @md:text-center",
+                  "flex items-start gap-3 rounded-[8px] border px-1.5 py-1 text-left transition-colors duration-[140ms] @lg:flex-col @lg:items-center @lg:gap-2 @lg:text-center",
                   isSelected ? ACCENT_CLASS[accent].soft : "border-transparent hover:border-[var(--line)]",
                 )}
               >
                 <span
                   aria-hidden
-                  className="mt-0.5 size-3.5 shrink-0 rounded-full border-2 @md:mt-0"
+                  className="mt-0.5 size-3.5 shrink-0 rounded-full border-2 @lg:mt-0"
                   style={{
                     borderColor: finColor(accent),
                     backgroundColor: active || isSelected ? finColor(accent) : "var(--paper)",
@@ -284,7 +288,7 @@ export function CorporateLifeCycleMap({
                 key={`${insight.stage}-${index}`}
                 data-stage={insight.stage}
                 className={cn(
-                  "flex min-w-0 flex-col gap-2 rounded-[8px] border border-t-[3px] p-3.5",
+                  "flex min-w-0 flex-col gap-2 rounded-[10px] border border-t-[3px] p-3.5",
                   active ? ACCENT_CLASS[STAGE_ACCENT[insight.stage]].soft : "border-[var(--rule)] bg-[var(--wash)]/50",
                 )}
                 style={{ borderTopColor: finColor(STAGE_ACCENT[insight.stage]) }}
@@ -308,8 +312,6 @@ export function CorporateLifeCycleMap({
           })}
         </div>
       ) : null}
-
-      <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
 }

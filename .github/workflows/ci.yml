@@ -1,10 +1,10 @@
 name: CI
 
 on:
+  pull_request: {}
   push:
-    branches: [course-v2, main]
-  pull_request:
-    branches: [course-v2, main]
+    branches: [main, course-v2]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -25,13 +25,17 @@ env:
   NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Stage 1 — Parallel Fast Gates (guardrails, python-quality, web-quality)
+  # ═══════════════════════════════════════════════════════════════════════════
+
   guardrails:
-    name: Guardrails (Vercel Lock, Secrets, Allowlist, Next.js 16, A2UI Catalog)
+    name: Stage 1 · Guardrails (Secrets, Allowlist, Next 16, CSS A11y, A2UI)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify Vercel lock, secret hygiene, dependency allowlist, Next.js 16 rules & PROGRESS.md
+      - name: Verify repo hygiene, dependency allowlist, Zod 3.x, Next.js 16 & CSS accessibility
         env:
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
@@ -45,19 +49,14 @@ jobs:
 
           target_branch = os.environ.get("TARGET_BRANCH", "")
 
-          # 1. vercel.json services + deploy lock on course-v2
+          # 1. vercel.json defines both web and backend services
           cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
           services = cfg.get("services")
           assert isinstance(services, dict) and "web" in services and "backend" in services, (
               "vercel.json must define web and backend services"
           )
-          if target_branch == "course-v2":
-              git_cfg = cfg.get("git") or {}
-              assert git_cfg.get("deploymentEnabled") is False, (
-                  "vercel.json must keep git.deploymentEnabled=false on course-v2"
-              )
 
-          # 2. No tracked .env files
+          # 2. No tracked .env files (except .env.example)
           files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
           bad_env = [
               f for f in files
@@ -105,7 +104,16 @@ jobs:
                   bad_next.append(str(p))
           assert not bad_next, f"Next.js 16 cacheComponents forbids runtime/dynamic exports in: {bad_next}"
 
-          # 6. PROGRESS.md integrity
+          # 6. Static CSS accessibility guardrails (reduced motion & reduced transparency fallbacks)
+          globals_css = Path("web/src/app/globals.css").read_text(encoding="utf-8")
+          assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
+              "web/src/app/globals.css must define @media (prefers-reduced-motion: reduce)"
+          )
+          assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
+              "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
+          )
+
+          # 7. PROGRESS.md integrity
           progress_text = Path("PROGRESS.md").read_text(encoding="utf-8")
           for m in [f"V2-M{i}" for i in range(10)]:
               assert f"| {m} |" in progress_text, f"PROGRESS.md missing row for {m}"
@@ -133,8 +141,8 @@ jobs:
           print(f"OK: loaded {len(raw['components'])} A2UI components cleanly via a2ui-agent-sdk")
           PY
 
-  pydantic-ai-framework:
-    name: Pydantic AI 2.80 & Logfire Framework Verification
+  python-quality:
+    name: Stage 1 · Python (Ruff, Mypy, Pydantic AI 2.80 Gate, Pytest >=82%)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -146,6 +154,15 @@ jobs:
 
       - name: Install Python dependencies
         run: uv sync --frozen
+
+      - name: Lint (ruff check)
+        run: uv run ruff check ragbot tests
+
+      - name: Format check (ruff format)
+        run: uv run ruff format --check ragbot tests
+
+      - name: Typecheck (mypy)
+        run: uv run mypy ragbot
 
       - name: Verify Pydantic AI 2.80 agents, DeepSeek config & Logfire instrumentation
         run: |
@@ -180,7 +197,7 @@ jobs:
           print(f"OK: pydantic_ai={pydantic_ai.__version__} agents, DeepSeek default & Logfire verified")
           PY
 
-      - name: Run dedicated Pydantic AI, Capabilities, Logfire, A2UI & Offline-Guard tests
+      - name: Run 12 dedicated Pydantic AI, Capabilities, Streaming, Logfire & A2UI framework gate tests
         run: |
           FRAMEWORK_TESTS=(
             tests/test_ai_agents.py
@@ -189,54 +206,38 @@ jobs:
             tests/test_live_mode_dry.py
             tests/test_a2ui_composer.py
             tests/test_contract_sync.py
+            tests/test_ai_capabilities.py
+            tests/test_slide_linker.py
+            tests/test_progress_store.py
+            tests/test_adaptive_course_api.py
+            tests/test_seven_course_curriculum.py
+            tests/test_streaming_and_confusion.py
           )
-          for extra in \
-            tests/test_ai_capabilities.py \
-            tests/test_slide_linker.py \
-            tests/test_progress_store.py \
-            tests/test_adaptive_course_api.py \
-            tests/test_seven_course_curriculum.py; do
-            if [ -f "$extra" ]; then
-              FRAMEWORK_TESTS+=("$extra")
-            fi
-          done
-          echo "Running framework gate tests: ${FRAMEWORK_TESTS[*]}"
-          uv run pytest -v -m "not live" "${FRAMEWORK_TESTS[@]}"
+          echo "Running ${#FRAMEWORK_TESTS[@]} framework gate tests: ${FRAMEWORK_TESTS[*]}"
+          uv run pytest -q -m "not live" "${FRAMEWORK_TESTS[@]}"
 
-  python-quality:
-    name: Python (Ruff, Mypy, Pytest Coverage)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-          python-version: "3.12"
-
-      - name: Install Python dependencies
-        run: uv sync --frozen
-
-      - name: Lint (ruff check)
-        run: uv run ruff check ragbot tests
-
-      - name: Format check (ruff format)
-        run: uv run ruff format --check ragbot tests
-
-      - name: Typecheck (mypy)
-        run: uv run mypy ragbot
-
-      - name: Full offline unit & integration tests (dynamic coverage floor)
+      - name: Full offline pytest suite (hard-pinned >= 82% coverage)
         run: |
-          COV_FLOOR=80
-          if grep -Eq '^\| V2-M9 \|.*\| `done` \|' PROGRESS.md; then
-            COV_FLOOR=82
-          fi
-          echo "Enforcing Python coverage >= ${COV_FLOOR}%"
-          uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under="$COV_FLOOR"
+          uv run pytest -q -m "not live" \
+            --cov=ragbot \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-fail-under=82 \
+            --junitxml=pytest-junit.xml
+
+      - name: Upload Python JUnit & coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-test-reports
+          path: |
+            pytest-junit.xml
+            coverage.xml
+          if-no-files-found: warn
+          retention-days: 7
 
   web-quality:
-    name: Web (Typecheck, ESLint, Vitest, Next.js Build)
+    name: Stage 1 · Web (Typecheck, ESLint, Vitest Coverage, Single Next.js Build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -260,16 +261,39 @@ jobs:
       - name: ESLint
         run: pnpm --dir web lint
 
-      - name: Vitest
-        run: pnpm --dir web exec vitest run --maxWorkers=2
+      - name: Vitest + V8 coverage gate
+        run: pnpm --dir web test:coverage --maxWorkers=2
 
-      - name: Production build
+      - name: Production build (shared artifact for Stage 2 E2E)
         run: pnpm --dir web build
 
-  offline-integration-e2e:
-    name: Offline HTTP Smoke, SQLite Persistence & Playwright E2E
+      - name: Upload web/.next build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-next-build
+          path: web/.next
+          include-hidden-files: true
+          retention-days: 1
+
+      - name: Upload Vitest coverage summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-vitest-coverage
+          path: |
+            web/coverage/coverage-summary.json
+            web/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Stage 2 — Parallel Integration Smoke & Sharded Playwright E2E
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  backend-http-smoke:
+    name: Stage 2 · Backend Offline HTTP, SQLite & SSE Smoke
     runs-on: ubuntu-latest
-    needs: [guardrails, pydantic-ai-framework, python-quality, web-quality]
+    needs: [guardrails, python-quality]
     steps:
       - uses: actions/checkout@v4
 
@@ -281,18 +305,17 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --frozen
 
-      - name: Live offline backend HTTP smoke & SQLite progress roundtrip
+      - name: Live offline backend HTTP, SQLite progress & SSE lesson turn smoke
         run: |
           TMP_STATE_DB="$(mktemp /tmp/ragbot-ci-state-XXXXXX.db)"
           export RAGBOT_STATE_DB="$TMP_STATE_DB"
-          uv run ragbot serve --host 127.0.0.1 --port 18000 &
+          uv run ragbot serve --host 127.0.0.1 --port 18000 >/tmp/ragbot-smoke.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true; rm -f "$TMP_STATE_DB"' EXIT
 
           uv run python - <<'PY'
-          import re
+          import json
           import time
-          from pathlib import Path
           import httpx
 
           base = "http://127.0.0.1:18000"
@@ -316,19 +339,16 @@ jobs:
           assert len(facets["modules"]) == 13, len(facets["modules"])
           assert sum(m["total_chunks"] for m in facets["modules"]) > 0
 
-          progress_md = Path("PROGRESS.md").read_text(encoding="utf-8")
-          m5_done = bool(re.search(r"^\| V2-M5 \|.*\| `done` \|", progress_md, re.MULTILINE))
-
           catalog_res = httpx.get(f"{base}/api/course/catalog", timeout=5.0)
           assert catalog_res.status_code == 200, catalog_res.text
           catalog = catalog_res.json()
-          course_count = len(catalog["courses"])
-          if m5_done:
-              assert course_count == 7, f"Post-V2-M5 must serve exactly 7 courses, got {course_count}"
-              assert catalog.get("total_lessons") == 45, catalog.get("total_lessons")
-          else:
-              assert course_count in (7, 13), f"Unexpected course count: {course_count}"
-          print(f"OK: /api/course/catalog verified ({course_count} courses, {catalog.get('total_lessons')} lessons)")
+          assert len(catalog["courses"]) == 7, len(catalog["courses"])
+          assert catalog.get("total_lessons") == 45, catalog.get("total_lessons")
+
+          # Verify /api/course/journey
+          journey_res = httpx.get(f"{base}/api/course/journey", params={"learner_id": "ci-smoke"}, timeout=5.0)
+          assert journey_res.status_code == 200, journey_res.text
+          assert "journey" in journey_res.json(), journey_res.json()
 
           # Verify SQLite persistence roundtrip
           get_prog = httpx.get(f"{base}/api/course/progress", params={"learner_id": "ci-smoke"}, timeout=5.0)
@@ -342,31 +362,103 @@ jobs:
           )
           assert post_prog.status_code == 200 and post_prog.json()["persisted"] is True, post_prog.text
 
-          # Verify /api/course/journey once implemented (V2-M4+)
-          journey_res = httpx.get(f"{base}/api/course/journey", timeout=5.0)
-          if journey_res.status_code != 404:
-              assert journey_res.status_code == 200, journey_res.text
-              assert "journey" in journey_res.json(), journey_res.json()
-              print("OK: /api/course/journey verified")
+          # Verify live offline SSE lesson turn stream (phase + answer + done events)
+          with httpx.stream(
+              "POST",
+              f"{base}/api/course/lessons/acc-01-financial-statements-overview/turn",
+              headers={"x-learner-id": "ci-smoke"},
+              json={"action": "welcome_lesson"},
+              timeout=30.0,
+          ) as sse_res:
+              assert sse_res.status_code == 200, sse_res.read().decode("utf-8", errors="replace")
+              assert "text/event-stream" in sse_res.headers.get("content-type", ""), sse_res.headers
+              events: list[str] = []
+              for line in sse_res.iter_lines():
+                  if line.startswith("event: "):
+                      events.append(line[len("event: "):].strip())
+              assert "phase" in events, f"Missing phase event in SSE stream: {events}"
+              assert "answer" in events, f"Missing answer event in SSE stream: {events}"
+              assert events and events[-1] == "done", f"SSE stream did not terminate with done: {events}"
 
-          print("OK: offline backend smoke & SQLite persistence checks passed")
+          print(f"OK: offline backend HTTP, SQLite & SSE smoke passed ({len(events)} SSE events)")
           PY
 
-      - name: Setup pnpm for Playwright E2E
-        uses: pnpm/action-setup@v4
+      - name: Upload backend smoke log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-http-smoke-log
+          path: /tmp/ragbot-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  playwright-e2e:
+    name: Stage 2 · Playwright Offline E2E (Shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    needs: [guardrails, web-quality]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: "1/2"
+            slug: "1-of-2"
+          - shard: "2/2"
+            slug: "2-of-2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - uses: pnpm/action-setup@v4
         with:
           version: "12.21.0"
 
-      - name: Setup Node for Playwright E2E
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: "pnpm"
           cache-dependency-path: web/pnpm-lock.yaml
 
-      - name: Run Playwright offline E2E suite
+      - name: Install web dependencies
+        run: pnpm --dir web install --frozen-lockfile
+
+      - name: Download prebuilt web/.next artifact from web-quality
+        uses: actions/download-artifact@v4
+        with:
+          name: web-next-build
+          path: web/.next
+
+      - name: Cache Playwright Chromium browser
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('web/pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium & system dependencies
         run: |
-          pnpm --dir web install --frozen-lockfile
-          pnpm --dir web exec playwright install --with-deps chromium
-          pnpm --dir web build
-          pnpm --dir web test:e2e
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            pnpm --dir web exec playwright install --with-deps chromium
+          else
+            pnpm --dir web exec playwright install-deps chromium
+          fi
+
+      - name: Run Playwright offline E2E suite (shard ${{ matrix.shard }})
+        run: pnpm --dir web exec playwright test --shard=${{ matrix.shard }}
+
+      - name: Upload Playwright report, traces, screenshots, videos & JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-shard-${{ matrix.slug }}
+          path: |
+            web/playwright-report/
+            web/test-results/
+          if-no-files-found: warn
+          retention-days: 7

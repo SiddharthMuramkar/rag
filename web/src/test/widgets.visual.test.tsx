@@ -590,10 +590,10 @@ describe("semantic finance color tokens", () => {
     }
   });
 
-  it("keep the Swiss editorial frame tokens", () => {
+  it("keep the unified Swiss editorial frame tokens", () => {
     expect(themes.light.paper).toBe("#ffffff");
-    expect(themes.light.ink).toBe("#0b0d12");
-    expect(themes.light.rule).toBe("#e2e5ea");
+    expect(themes.light.ink).toBe("#181d16");
+    expect(themes.light.rule).toBe("#e3e4e2");
   });
 });
 
@@ -628,14 +628,23 @@ describe("every widget", () => {
     expect(bar?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it.each([...INTERACTIVE])("%s shows its domain pill and plain-English guidance", (name) => {
+  it.each([...INTERACTIVE])("%s exposes plain-English guidance behind its quiet help button", (name) => {
     const { container } = render(ALL_WIDGETS[name]());
     const guide = WIDGET_GUIDES[name as Exclude<WidgetName, "ValuationCalculator">] ?? PRESET_GUIDES.wacc;
-    const pill = container.querySelector("[data-category]");
-    expect(pill).toHaveTextContent(guide.categoryLabel);
-    expect(container.querySelector("[data-how-to-read]")).toHaveTextContent("How to read this:");
-    if (name !== "LessonAssessmentCard") {
-      expect(container.querySelector("[data-experiment]")).toHaveTextContent("Try this experiment:");
+    expect(container.querySelector("[data-category]")).toBeNull();
+    const helpBtn = screen.getByRole("button", { name: "How to read this visual" });
+    expect(helpBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(helpBtn);
+    expect(helpBtn).toHaveAttribute("aria-expanded", "true");
+    expect(container.querySelector("[data-how-to-read]")).toHaveTextContent(guide.howToRead);
+    if (name !== "LessonAssessmentCard" && name !== "ConceptQuizCard") {
+      const expectedExperiment =
+        name === "ConceptBreakdownMap"
+          ? "Click the pitfall card and see which arrow it bends."
+          : name === "CashFlowTimelineChart"
+            ? "Push the discount rate to 14% and watch the terminal value shrink."
+            : guide.experimentPrompt;
+      expect(container.querySelector("[data-experiment]")).toHaveTextContent(expectedExperiment);
     }
   });
 
@@ -1010,9 +1019,9 @@ describe("CapitalStructureCurveChart", () => {
 
   it("debtRatioX and ratingAccent", () => {
     const points = [...curveProps.points];
-    expect(debtRatioX(points, 0, 100)).toBe(48 + 50);
-    expect(debtRatioX(points, 5, 100)).toBe(48 + 100);
-    expect(debtRatioX(points, 99, 100)).toBe(48 + 550);
+    expect(debtRatioX(points, 0, 100)).toBe(56 + 50);
+    expect(debtRatioX(points, 5, 100)).toBe(56 + 100);
+    expect(debtRatioX(points, 99, 100)).toBe(56 + 550);
     expect(ratingAccent("AAA")).toBe("cash");
     expect(ratingAccent("BBB-")).toBe("cash");
     expect(ratingAccent("Baa2")).toBe("cash");
@@ -1144,7 +1153,7 @@ describe("LessonAssessmentCard", () => {
 
   it("reveals a patient hint on request", () => {
     render(<LessonAssessmentCard {...assessmentProps} />);
-    const toggles = screen.getAllByRole("button", { name: "Show patient hint" });
+    const toggles = screen.getAllByRole("button", { name: "Hint" });
     expect(toggles).toHaveLength(2);
     expect(screen.queryByText("Think about how the firm is financed.")).toBeNull();
     fireEvent.click(toggles[0]);
@@ -1233,7 +1242,7 @@ describe("ValuationCalculator upgrade", () => {
     const { container } = render(<ValuationCalculator {...calculatorProps} onAction={onAction} />);
     expect(container.querySelector("[data-latex] .katex-display")).not.toBeNull();
     expect(container.querySelector("[data-latex-fallback]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ask Agent About This Scenario" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Tutor about this scenario" }));
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction.mock.calls[0][0]).toBe("ask_scenario_followup");
   });
@@ -1354,7 +1363,7 @@ describe("FormulaBreakdownCard upgrade", () => {
     expect(container.querySelector('tr[data-focused="true"]')).toHaveTextContent("g");
     fireEvent.click(chip);
     expect(screen.queryByTestId("variable-detail")).toBeNull();
-    expect(container.querySelector("[data-worked-example]")).toHaveTextContent("Worked example: plug in the numbers");
+    expect(container.querySelector("[data-worked-example]")).toHaveTextContent("Worked example");
   });
 
   it("asks the tutor about a variable inside a lesson", () => {
@@ -1388,7 +1397,7 @@ describe("FinancialComparisonTable upgrade", () => {
 describe("ConceptQuizCard upgrade", () => {
   it("offers a patient hint before the answer, without giving it away", () => {
     render(<ConceptQuizCard {...quizProps} />);
-    const toggle = screen.getByRole("button", { name: "Show patient hint" });
+    const toggle = screen.getByRole("button", { name: "Hint" });
     fireEvent.click(toggle);
     expect(screen.getByRole("button", { name: "Hide hint" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(patientHint("Risk and return"))).toBeInTheDocument();
@@ -1402,8 +1411,12 @@ describe("ConceptQuizCard upgrade", () => {
     inLesson(<ConceptQuizCard {...quizProps} onAction={onAction} />);
     fireEvent.click(screen.getByRole("button", { name: /Total risk/ }));
     expect(screen.getByRole("status")).toHaveAttribute("data-feedback", "missed");
-    expect(screen.getByRole("button", { name: /Total risk/ }).className).toContain("text-fin-risk-ink");
-    expect(screen.getByRole("button", { name: /Market risk/ }).className).toContain("text-fin-cash-ink");
+    const missedBtn = screen.getByRole("button", { name: /Total risk/ });
+    const rightBtn = screen.getByRole("button", { name: /Market risk/ });
+    expect(missedBtn.className).toContain("border-fin-risk-border");
+    expect(missedBtn.className).toContain("text-[var(--ink)]");
+    expect(rightBtn.className).toContain("border-fin-cash-border");
+    expect(rightBtn.className).toContain("text-[var(--ink)]");
     const context = sentReport(onAction, "ConceptQuizCard", "quiz_answer");
     expect(context.inputs).toEqual({ selectedOptionId: "a", topic: "Risk and return" });
     expect(context.outputs).toEqual({ result: "missed", answerOptionId: "b" });
@@ -1431,7 +1444,7 @@ describe("evidence widgets", () => {
   it("color each excerpt by its source kind and drop an unsafe link", () => {
     const { container } = render(<ExcerptComparisonPanel {...excerptProps} />);
     const items = Array.from(container.querySelectorAll("li[data-excerpt-kind]")) as HTMLElement[];
-    expect(items.map((item) => item.style.borderTopColor)).toEqual(["var(--fin-equity)", "var(--fin-growth)"]);
+    expect(items.map((item) => item.style.borderLeftColor)).toEqual(["var(--fin-equity)", "var(--fin-growth)"]);
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(Array.from(container.querySelectorAll("mark")).map((mark) => mark.textContent)).toEqual([
       "market risk",

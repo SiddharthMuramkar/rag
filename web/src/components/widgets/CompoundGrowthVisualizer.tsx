@@ -11,12 +11,10 @@ import { ChartScroller, ChartSlider, linearScale, niceTicks, relativeChange, smo
 import { WIDGET_GUIDES } from "./guides";
 import {
   buttonClass,
-  Chip,
   DeltaBadge,
   finColor,
   sectionLabelClass,
   signedNumber,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -31,7 +29,7 @@ const GUIDE = WIDGET_GUIDES.CompoundGrowthVisualizer;
 // pixels, so its LABEL_SIZE text stays at 10px or more; a narrower pane scrolls it sideways.
 const WIDTH = 680;
 const HEIGHT = 260;
-const GUTTER = 56; // y-axis labels
+const GUTTER = 64; // y-axis labels (fits compact trillion labels like $700.5T)
 const RIGHT = 12;
 const TOP = 14;
 const BOTTOM = 28; // year labels
@@ -340,7 +338,6 @@ export function CompoundGrowthVisualizer({
   compareRatePct,
   currency,
   assumptionsNote,
-  sourceChunkId,
   onAction,
 }: Props) {
   const idBase = useId();
@@ -427,21 +424,27 @@ export function CompoundGrowthVisualizer({
           : [{ label: `Same money at ${pct(compareRate)}`, color: finColor(GROWTH_ACCENT.compare), dashed: true }]),
       ];
 
+  const subtitleText = typeof subtitle === "string" ? subtitle.trim() : "";
+
   return (
     <WidgetCard
       name="CompoundGrowthVisualizer"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={GUIDE.experimentPrompt}
       heading={
         <WidgetHeading
           title={title}
-          subtitle={subtitle}
-          aside={
-            <Chip tone="accent" className="font-medium">
-              {MODE_LABEL[inputs.mode]}
-            </Chip>
+          subtitle={
+            <>
+              {subtitleText ? (
+                <>
+                  <span>{subtitleText}</span>
+                  <span aria-hidden> · </span>
+                </>
+              ) : null}
+              <span>{MODE_LABEL[inputs.mode]}</span>
+            </>
           }
         />
       }
@@ -663,8 +666,6 @@ export function CompoundGrowthVisualizer({
           <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{assumptionsNote}</p>
         </div>
       ) : null}
-
-      <SourceChunkChips ids={typeof sourceChunkId === "string" && sourceChunkId.trim() ? [sourceChunkId.trim()] : []} />
     </WidgetCard>
   );
 }

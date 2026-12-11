@@ -560,7 +560,7 @@ describe("\"I don't understand\"", () => {
     expect(result.current.turns[0]).toMatchObject({
       kind: "still_confused",
       stepId: STEP_1,
-      question: "I don't understand: Dividend Discount Intuition",
+      question: "Can you explain Dividend Discount Intuition more simply?",
     });
     await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
     expect(result.current.turns[0]?.adaptiveWidget).toEqual(adaptive);
@@ -575,7 +575,7 @@ describe("\"I don't understand\"", () => {
     act(() => result.current.stillConfused("  the   growth\nrate g  "));
     await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
     expect(api.turns()[0]?.body).toMatchObject({ action: "still_confused", focus_concept: "the growth rate g" });
-    expect(result.current.turns[0]?.question).toBe("I don't understand: the growth rate g");
+    expect(result.current.turns[0]?.question).toBe("Can you explain the growth rate g more simply?");
 
     act(() => result.current.stillConfused("x".repeat(FOCUS_CONCEPT_MAX_CHARS + 50)));
     await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
@@ -632,9 +632,11 @@ describe("\"I don't understand\"", () => {
 
 describe("turnLabel", () => {
   it("names what the learner did not understand: the concept, else the step", () => {
-    expect(turnLabel(LESSON, "still_confused", STEP_2)).toBe("I don't understand: Earnings Growth & Intrinsic Value");
+    expect(turnLabel(LESSON, "still_confused", STEP_2)).toBe(
+      "Can you explain Earnings Growth & Intrinsic Value more simply?",
+    );
     expect(turnLabel(LESSON, "still_confused", STEP_2, { focusConcept: "the payout ratio" })).toBe(
-      "I don't understand: the payout ratio",
+      "Can you explain the payout ratio more simply?",
     );
     expect(turnLabel(LESSON, "welcome_lesson", STEP_1)).toBe("Step 1 of 2: Dividend Discount Intuition");
   });

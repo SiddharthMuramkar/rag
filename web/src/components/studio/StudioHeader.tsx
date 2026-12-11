@@ -1,274 +1,499 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
 import {
-  ArrowRight,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
+import {
+  ArrowLeft,
   Check,
   ChevronDown,
-  Map as MapIcon,
-  PanelLeft,
+  GraduationCap,
+  LockOpen,
+  MessageCircleQuestion,
+  MoreHorizontal,
   RotateCcw,
-  SlidersHorizontal,
 } from "lucide-react";
-import { DiversifiedLogo } from "@/components/brand/BrandMark";
-import { AuthNavControl } from "@/components/auth/AuthNavControl";
+import { AuthNavControl, type AuthMenuItem } from "@/components/auth/AuthNavControl";
+import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
-import {
-  getTracksWithCourses,
-  type CourseModule,
-  type LessonUnit,
-} from "@/lib/curriculum/curriculum";
-import type { PaneMaximize } from "./ResizableSplitPane";
+import type { StudioMode } from "@/lib/course/types";
+import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
+import type { ImportResult } from "@/lib/curriculum/useCourseProgress";
+import { ProgressExportControls } from "./ProgressExportControls";
 
-const SPLIT_PRESETS = [
-  { label: "40/60", value: 40 },
-  { label: "50/50", value: 50 },
-  { label: "60/40", value: 60 },
-] as const;
+const FOCUSABLE_MENU_ITEM_SELECTOR =
+  '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"])';
 
-type Props = {
+function getFocusableMenuItems(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_MENU_ITEM_SELECTOR));
+}
+
+export type StudioHeaderProps = {
   activeCourse: CourseModule | null;
   activeUnit: LessonUnit | null;
-  activeUnitCompleted: boolean;
-  onToggleActiveUnitComplete?: () => void;
-  onNextUnit?: () => void;
-  hasNextUnit: boolean;
-  onSelectCourse: (slug: string | null) => void;
+  mode?: StudioMode;
+  onSwitchMode?: (mode: StudioMode) => void;
   syllabusOpen: boolean;
   onToggleSyllabus: () => void;
-  filtersOpen: boolean;
-  activeFilterCount: number;
-  onToggleFilters: () => void;
-  splitRatio: number;
-  maximize: PaneMaximize;
-  onSelectSplitPreset: (ratio: number) => void;
   onReset: () => void;
+  /** Whether the current thread has turns (prompts confirmation before restarting). */
+  hasTurns?: boolean;
+  unlockAllMode?: boolean;
+  onToggleUnlockAll?: (next: boolean) => Promise<void> | void;
+  /** Shown inside Account / More menu when local progress backup is available. */
+  exportProgressJson?: () => string;
+  importProgressJson?: (raw: string) => ImportResult;
+  returnTo?: string;
 };
 
 /**
- * Slim 54px frosted-glass top bar for Diversified's 2-pane Lesson Studio.
- * Houses brand return link, syllabus drawer toggle, course switcher, active unit pill,
- * split-ratio presets (40/60, 50/50, 60/40), filters toggle, New Session, and theme switch.
+ * Single 52px Apple Liquid Glass top bar for the lesson workspace:
+ * - Left: `← Lessons` link + clickable Liquid Glass pill breadcrumb opening SyllabusDrawer.
+ * - Right (signed in): ONLY the quiet 30px AuthNavControl avatar menu with theme + lesson actions.
+ * - Right (signed out / offline): quiet Sign in + ThemeToggle + subtle `•••` Liquid Glass menu.
  */
 export function StudioHeader({
   activeCourse,
   activeUnit,
-  activeUnitCompleted,
-  onToggleActiveUnitComplete,
-  onNextUnit,
-  hasNextUnit,
-  onSelectCourse,
+  mode = "course",
+  onSwitchMode,
   syllabusOpen,
   onToggleSyllabus,
-  filtersOpen,
-  activeFilterCount,
-  onToggleFilters,
-  splitRatio,
-  maximize,
-  onSelectSplitPreset,
   onReset,
-}: Props) {
-  const tracks = getTracksWithCourses();
-  const courseSwitcherId = useId();
-  const filterCountId = useId();
+  hasTurns = false,
+  unlockAllMode = false,
+  onToggleUnlockAll,
+  exportProgressJson,
+  importProgressJson,
+  returnTo,
+}: StudioHeaderProps) {
+  const auth = useDiversifiedAuth();
+  const signedIn = auth.enabled && Boolean(auth.user);
+
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [unlockPending, setUnlockPending] = useState(false);
+
+  const moreMenuId = useId();
+  const confirmTitleId = useId();
+  const confirmDescId = useId();
+  const moreRootRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const confirmCancelRef = useRef<HTMLButtonElement>(null);
+  const focusIntentRef = useRef<"first" | "last" | null>(null);
+
+  const closeMore = useCallback((restoreFocus = false) => {
+    setMoreOpen(false);
+    focusIntentRef.current = null;
+    if (restoreFocus) {
+      moreTriggerRef.current?.focus();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const items = getFocusableMenuItems(moreMenuRef.current);
+    if (items.length > 0) {
+      const target =
+        focusIntentRef.current === "last" ? items[items.length - 1] : items[0];
+      target?.focus();
+    }
+    focusIntentRef.current = null;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (moreRootRef.current && !moreRootRef.current.contains(event.target as Node)) {
+        closeMore(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMore(true);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [moreOpen, closeMore]);
+
+  useEffect(() => {
+    if (!confirmResetOpen) return;
+    confirmCancelRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setConfirmResetOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmResetOpen]);
+
+  const requestReset = useCallback(() => {
+    if (hasTurns) {
+      setConfirmResetOpen(true);
+    } else {
+      onReset();
+    }
+  }, [hasTurns, onReset]);
+
+  const handleToggleUnlock = useCallback(() => {
+    if (!onToggleUnlockAll || unlockPending) return;
+    setUnlockPending(true);
+    Promise.resolve(onToggleUnlockAll(!unlockAllMode))
+      .catch(() => undefined)
+      .finally(() => setUnlockPending(false));
+  }, [onToggleUnlockAll, unlockAllMode, unlockPending]);
+
+  const lessonMenuItems = useMemo<AuthMenuItem[]>(() => {
+    const items: AuthMenuItem[] = [];
+
+    if (onSwitchMode) {
+      items.push(
+        mode === "course"
+          ? {
+              id: "ask-anything",
+              label: "Ask anything (Open Q&A)",
+              description: "Ask freely across all 7 courses",
+              icon: <MessageCircleQuestion className="h-3.5 w-3.5" />,
+              onSelect: () => onSwitchMode("qa"),
+            }
+          : {
+              id: "back-to-lesson",
+              label: "Back to guided lesson",
+              description: "Return to step-by-step lessons",
+              icon: <GraduationCap className="h-3.5 w-3.5" />,
+              onSelect: () => onSwitchMode("course"),
+            },
+      );
+    }
+
+    items.push({
+      id: "restart-lesson",
+      label: mode === "course" ? "Restart lesson" : "Clear conversation",
+      description: mode === "course" ? "Start this lesson thread fresh" : "Start a clean Q&A thread",
+      icon: <RotateCcw className="h-3.5 w-3.5" />,
+      onSelect: requestReset,
+    });
+
+    if (onToggleUnlockAll) {
+      items.push({
+        id: "unlock-all-lessons",
+        label: "Unlock all lessons",
+        description: unlockAllMode ? "All 45 lessons open" : "Jump to any course or lesson",
+        icon: <LockOpen className="h-3.5 w-3.5" />,
+        active: unlockAllMode,
+        disabled: unlockPending,
+        separatorBefore: true,
+        onSelect: handleToggleUnlock,
+      });
+    }
+
+    return items;
+  }, [
+    handleToggleUnlock,
+    mode,
+    onSwitchMode,
+    onToggleUnlockAll,
+    requestReset,
+    unlockAllMode,
+    unlockPending,
+  ]);
+
+  const progressMenuContent: ReactNode =
+    exportProgressJson && importProgressJson ? (
+      <div className="px-1.5 py-1">
+        <p className="mb-1.5 text-[11px] font-medium text-[var(--muted)]">Local progress backup</p>
+        <ProgressExportControls
+          exportProgressJson={exportProgressJson}
+          importProgressJson={importProgressJson}
+        />
+      </div>
+    ) : null;
+
+  const breadcrumbLabel =
+    mode === "qa"
+      ? activeCourse
+        ? `${activeCourse.title} · Open Q&A`
+        : "All 7 courses · Open Q&A"
+      : activeCourse && activeUnit
+        ? `${activeCourse.title} · Lesson ${activeUnit.order}: ${activeUnit.title}`
+        : activeCourse
+          ? activeCourse.title
+          : "All 7 courses";
+
+  function handleMoreTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusIntentRef.current = "first";
+      setMoreOpen(true);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusIntentRef.current = "last";
+      setMoreOpen(true);
+    } else if (event.key === "Escape" && moreOpen) {
+      event.preventDefault();
+      closeMore(true);
+    }
+  }
+
+  function handleMoreMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMore(true);
+      return;
+    }
+    if (event.key === "Tab") {
+      closeMore(false);
+      return;
+    }
+
+    const items = getFocusableMenuItems(moreMenuRef.current);
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[currentIndex < 0 ? 0 : (currentIndex + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[currentIndex <= 0 ? items.length - 1 : currentIndex - 1]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  }
 
   return (
-    <header className="rex-glass-nav z-30 flex min-h-[54px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-[var(--rule)] px-3 py-1.5 shadow-[0_1px_0_rgba(24,29,22,0.03)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04)] lg:px-4">
-      {/* Left: Brand + Syllabus + Course Switcher */}
-      <div className="flex min-w-0 max-w-full items-center gap-2">
-        <Link
-          href="/"
-          aria-label="Back to Diversified home"
-          className="inline-flex shrink-0 items-center rounded-full px-1 py-0.5 transition-opacity duration-[220ms] ease-[var(--ease-spring)] hover:opacity-85 motion-reduce:transition-none"
-        >
-          <DiversifiedLogo compact />
-        </Link>
-
-        <span className="hidden h-4 w-px bg-[var(--rule)] sm:inline-block" aria-hidden="true" />
-
-        {/* The way back to the 7-class journey map (v2 SPEC 9.1): the studio is one lesson of that path. */}
-        <Link
-          href="/learn"
-          aria-label="Your course journey"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-0 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3"
-        >
-          <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Journey</span>
-        </Link>
-
-        <button
-          type="button"
-          aria-label="Course syllabus"
-          aria-expanded={syllabusOpen}
-          onClick={onToggleSyllabus}
-          className={cn(
-            "inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-0 text-[13px] font-medium transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3",
-            syllabusOpen
-              ? "border-transparent bg-[var(--fill)] text-[var(--on-fill)] hover:bg-[var(--fill-hover)]"
-              : "border-transparent bg-[var(--fill-soft)] text-[var(--ink-2)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
-          )}
-        >
-          <PanelLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Syllabus</span>
-        </button>
-
-        <label htmlFor={courseSwitcherId} className="sr-only">
-          Active course
-        </label>
-        <div className="relative inline-flex min-w-0 flex-1 items-center sm:flex-initial">
-          <select
-            id={courseSwitcherId}
-            aria-label="Active course"
-            value={activeCourse?.slug ?? ""}
-            onChange={(event) => onSelectCourse(event.target.value || null)}
-            className="h-9 w-full min-w-0 max-w-[184px] cursor-pointer appearance-none truncate rounded-full border border-transparent bg-[var(--fill-soft)] pl-3 pr-7 text-[16px] font-medium text-[var(--ink)] transition-[background-color,border-color,color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] motion-reduce:transition-none sm:h-8 sm:w-auto sm:max-w-[196px] sm:text-[13px] 2xl:max-w-[236px]"
+    <>
+      <header className="lg-glass z-30 flex h-[52px] shrink-0 items-center justify-between gap-2.5 px-3 lg:px-4">
+        {/* Left: Back to Lessons + Clickable Lesson Breadcrumb Pill */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Link
+            href="/learn"
+            aria-label="Back to lessons"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
           >
-            <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
-              All 7 courses
-            </option>
-            {tracks.map(({ track, courses }) => (
-              <optgroup
-                key={track.id}
-                label={`${track.code} · ${track.label}`}
-                className="bg-[var(--paper)] text-[var(--muted)]"
-              >
-                {courses.map((course) => (
-                  <option
-                    key={course.slug}
-                    value={course.slug}
-                    className="bg-[var(--paper)] text-[var(--ink)]"
-                  >
-                    {course.code} — {course.shortTitle}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[var(--muted)]"
-            aria-hidden="true"
-          />
-        </div>
-      </div>
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Lessons</span>
+          </Link>
 
-      {/* Center: Active Lesson Unit Progress Pill */}
-      {activeCourse && activeUnit ? (
-        <div
-          className={cn(
-            "hidden min-w-0 items-center gap-2 rounded-full border bg-[var(--pane)] py-1 pl-1.5 pr-2 shadow-[0_1px_2px_rgba(24,29,22,0.05)] transition-[border-color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none dark:shadow-[0_1px_3px_rgba(0,0,0,0.35)] xl:flex",
-            activeUnitCompleted
-              ? "border-fin-cash-border/75"
-              : "border-[var(--rule)]",
-          )}
-        >
           <button
             type="button"
-            onClick={onToggleActiveUnitComplete}
-            aria-label={activeUnitCompleted ? "Mark unit incomplete" : "Mark unit complete"}
-            aria-pressed={activeUnitCompleted}
+            data-testid="lesson-breadcrumb-trigger"
+            aria-label={`Course syllabus: ${breadcrumbLabel}`}
+            aria-expanded={syllabusOpen}
+            onClick={onToggleSyllabus}
             className={cn(
-              "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,color,box-shadow,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.92] motion-reduce:transition-none motion-reduce:active:scale-100",
-              activeUnitCompleted
-                ? "border-[var(--positive)] bg-[var(--positive)] text-white shadow-[0_0_0_2px_color-mix(in_srgb,var(--positive)_22%,transparent)] dark:text-[#0b0d12]"
-                : "border-[var(--line)] bg-[var(--paper)] text-transparent hover:border-[var(--ink)]",
+              "lg-glass-pill inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 px-3 text-left text-[13px] font-medium tracking-[-0.01em] transition-[background-color,color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+              syllabusOpen
+                ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
+                : "text-[var(--ink)] hover:text-[var(--ink)]",
             )}
           >
-            <Check className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
+            <span className="min-w-0 truncate">{breadcrumbLabel}</span>
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150 motion-reduce:transition-none",
+                syllabusOpen && "rotate-180",
+              )}
+              aria-hidden="true"
+            />
           </button>
-          <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--muted)]">
-            {String(activeUnit.order).padStart(2, "0")}/
-            {String(activeCourse.units.length).padStart(2, "0")}
-          </span>
-          <span className="max-w-[140px] truncate text-[12.5px] font-medium tracking-[-0.01em] text-[var(--ink)] 2xl:max-w-[190px]">
-            {activeUnit.title}
-          </span>
-          {hasNextUnit && onNextUnit ? (
-            <button
-              type="button"
-              onClick={onNextUnit}
-              className="ml-0.5 inline-flex h-6 items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-transparent hover:bg-[var(--fill)] hover:text-[var(--on-fill)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100"
+        </div>
+
+        {/* Right: Quiet Account Avatar (signed in) OR Sign in + ThemeToggle + Overflow Menu */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {signedIn ? (
+            <AuthNavControl
+              variant="studio"
+              returnTo={returnTo}
+              extraMenuItems={lessonMenuItems}
+              extraMenuContent={progressMenuContent}
+            />
+          ) : (
+            <>
+              <AuthNavControl variant="studio" returnTo={returnTo} />
+              <ThemeToggle className="h-8 w-8" />
+
+              <div ref={moreRootRef} className="relative inline-flex items-center">
+                <button
+                  ref={moreTriggerRef}
+                  type="button"
+                  data-testid="lesson-more-menu"
+                  aria-label="Lesson options"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  aria-controls={moreOpen ? moreMenuId : undefined}
+                  onClick={() => {
+                    if (moreOpen) closeMore(false);
+                    else {
+                      focusIntentRef.current = "first";
+                      setMoreOpen(true);
+                    }
+                  }}
+                  onKeyDown={handleMoreTriggerKeyDown}
+                  className={cn(
+                    "lg-glass-pill inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center text-[var(--ink-2)] transition-[background-color,color,transform] duration-150 hover:text-[var(--ink)] active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100",
+                    moreOpen && "text-[var(--ink)] ring-1 ring-[var(--line-strong)]",
+                  )}
+                >
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                {moreOpen ? (
+                  <div className="absolute right-0 top-full z-50 mt-2">
+                    <div
+                      ref={moreMenuRef}
+                      id={moreMenuId}
+                      role="menu"
+                      aria-label="Lesson options"
+                      onKeyDown={handleMoreMenuKeyDown}
+                      className="lg-glass-sheet w-[264px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
+                    >
+                      <div role="none" className="flex flex-col gap-0.5">
+                        {lessonMenuItems.map((item, idx) => (
+                          <div key={item.id} role="none">
+                            {idx > 0 && item.separatorBefore ? (
+                              <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                            ) : null}
+                            <button
+                              type="button"
+                              role={
+                                typeof item.active === "boolean"
+                                  ? "menuitemcheckbox"
+                                  : "menuitem"
+                              }
+                              aria-checked={
+                                typeof item.active === "boolean" ? item.active : undefined
+                              }
+                              disabled={item.disabled}
+                              onClick={() => {
+                                if (item.disabled) return;
+                                closeMore(false);
+                                item.onSelect?.();
+                              }}
+                              className={cn(
+                                "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none",
+                                item.disabled
+                                  ? "cursor-not-allowed opacity-45"
+                                  : "cursor-pointer text-[var(--ink)] hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)]",
+                              )}
+                            >
+                              {item.icon ? (
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
+                                >
+                                  {item.icon}
+                                </span>
+                              ) : null}
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate leading-snug">{item.label}</span>
+                                {item.description ? (
+                                  <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
+                                    {item.description}
+                                  </span>
+                                ) : null}
+                              </span>
+                              {item.active ? (
+                                <Check
+                                  className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      {progressMenuContent ? (
+                        <>
+                          <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                          <div className="px-1 py-1">{progressMenuContent}</div>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </>
+          )}
+        </div>
+      </header>
+
+      {/* Calm Liquid Glass confirmation before wiping an active conversation */}
+      {confirmResetOpen ? (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px]"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setConfirmResetOpen(false);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby={confirmTitleId}
+            aria-describedby={confirmDescId}
+            className="lg-glass-sheet w-full max-w-[380px] rounded-[20px] p-5 text-[var(--ink)]"
+          >
+            <h2
+              id={confirmTitleId}
+              className="font-display text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]"
             >
-              <span>Next</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </button>
-          ) : null}
+              {mode === "course" ? "Restart this lesson?" : "Clear this conversation?"}
+            </h2>
+            <p
+              id={confirmDescId}
+              className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+            >
+              {mode === "course"
+                ? "This clears the current replies on screen so you can begin the lesson fresh. Your mastered progress stays saved."
+                : "This clears the current questions and replies so you can start fresh."}
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                ref={confirmCancelRef}
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--fill-soft-hover)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetOpen(false);
+                  onReset();
+                }}
+                className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-[var(--fill)] px-4 text-[13px] font-medium text-[var(--on-fill)] transition-colors hover:bg-[var(--fill-hover)]"
+              >
+                {mode === "course" ? "Restart lesson" : "Clear conversation"}
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
-
-      {/* Right: Split Presets + Filters + New Session + Theme */}
-      <div className="ml-auto flex items-center gap-1.5">
-        <div
-          role="group"
-          aria-label="Split ratio presets"
-          className="hidden items-center gap-0.5 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] p-[3px] lg:inline-flex"
-        >
-          {SPLIT_PRESETS.map((preset) => {
-            const active = maximize === "split" && Math.abs(splitRatio - preset.value) <= 2;
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectSplitPreset(preset.value)}
-                className={cn(
-                  "h-[24px] rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums transition-[background-color,color,box-shadow,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100",
-                  active
-                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.08),0_0_0_1px_var(--rule)] dark:bg-[var(--raised)] dark:text-[var(--ink)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_0_0_1px_var(--rule)]"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]",
-                )}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          aria-label="Filters"
-          aria-expanded={filtersOpen}
-          aria-describedby={activeFilterCount > 0 ? filterCountId : undefined}
-          onClick={onToggleFilters}
-          className={cn(
-            "inline-flex h-9 items-center justify-center gap-1.5 rounded-full border text-[13px] font-medium transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3",
-            activeFilterCount > 0 ? "px-2.5" : "w-9 px-0",
-            filtersOpen
-              ? "border-[var(--rule)] bg-[var(--fill-soft-hover)] text-[var(--ink)]"
-              : "border-transparent bg-[var(--fill-soft)] text-[var(--ink-2)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
-          )}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Filters</span>
-          {activeFilterCount > 0 ? (
-            <>
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--blue)] px-1 font-mono text-[10px] font-semibold tabular-nums text-[var(--on-blue)]">
-                {activeFilterCount}
-              </span>
-              <span id={filterCountId} className="sr-only">
-                {activeFilterCount} active {activeFilterCount === 1 ? "filter" : "filters"}
-              </span>
-            </>
-          ) : null}
-        </button>
-
-        <button
-          type="button"
-          aria-label="New Session"
-          onClick={onReset}
-          className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-0 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3"
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span aria-hidden="true" className="hidden md:inline">
-            New Session
-          </span>
-        </button>
-
-        <AuthNavControl variant="studio" />
-
-        <ThemeToggle className="h-9 w-9 sm:h-8 sm:w-8" />
-      </div>
-    </header>
+    </>
   );
 }

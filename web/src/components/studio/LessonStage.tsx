@@ -1,8 +1,8 @@
 "use client";
 
-// The lesson-mode pieces of the studio panes (SPEC 7.1; v2 SPEC 9.2): the lesson intro, the panel of a lesson the
-// journey keeps locked, the "Try this experiment" banner, the mastery-test stage, the key takeaway with follow-up
-// chips under a tutor turn, the "I don't understand" button and the pill over a widget the tutor adapted.
+// The lesson-mode pieces of the workspace panes: lesson intro, locked lesson panel,
+// "Try this experiment" callout, mastery-test stage, key takeaway with follow-up chips,
+// the single "I don't understand" button, and the "Simpler view" note over an adapted visual.
 
 import {
   ArrowLeft,
@@ -14,7 +14,6 @@ import {
   Lightbulb,
   Lock,
   LockOpen,
-  MessageCircleQuestion,
   Play,
   Sparkles,
 } from "lucide-react";
@@ -35,12 +34,11 @@ import type { CourseTurn, ExamSession } from "@/lib/course/types";
 import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
 import { LessonWidgetProvider, type LessonWidgetContextValue } from "./WidgetInteractionBar";
 
-/** The follow-up questions offered under the latest tutor turn in every course. */
-export const COMMON_FOLLOW_UP_CHIPS = ["Explain that more simply", "Walk me through a numeric example"] as const;
+/** Follow-up question offered under the latest tutor turn in every course (single confusion trigger lives above). */
+export const COMMON_FOLLOW_UP_CHIPS = ["Walk me through a numeric example"] as const;
 
 /**
- * The follow-up question that ties a concept back to what its course is about, by course slug: a learner in
- * Accounting or Statistics is not asked about valuation before valuation has been taught.
+ * The follow-up question that ties a concept back to what its course is about, by course slug.
  */
 export const COURSE_FOLLOW_UP_CHIP: Readonly<Record<string, string>> = {
   accounting: "Where does this show up in the financial statements?",
@@ -52,69 +50,61 @@ export const COURSE_FOLLOW_UP_CHIP: Readonly<Record<string, string>> = {
   "corporate-life-cycle": "How does this change as a company ages?",
 };
 
-/** The third chip in a course this file does not know. */
+/** Fallback course follow-up chip. */
 export const DEFAULT_FOLLOW_UP_CHIP = "Why does this matter in practice?";
 
-/** The follow-up chips of a course: the two common ones, then the course's own question. */
+/** Follow-up chips for a course: the common numeric walkthrough plus the course-specific prompt. */
 export function followUpChipsFor(courseSlug: string | null | undefined): readonly string[] {
-  const own = courseSlug && Object.hasOwn(COURSE_FOLLOW_UP_CHIP, courseSlug) ? COURSE_FOLLOW_UP_CHIP[courseSlug] : null;
+  const own =
+    courseSlug && Object.hasOwn(COURSE_FOLLOW_UP_CHIP, courseSlug)
+      ? COURSE_FOLLOW_UP_CHIP[courseSlug]
+      : null;
   return [...COMMON_FOLLOW_UP_CHIPS, own ?? DEFAULT_FOLLOW_UP_CHIP];
 }
 
-/** What a locked lesson says when the server gave no reason of its own. */
-export const DEFAULT_LOCK_REASON = "Master the lessons before this one, or turn on Unlock All, to start this lesson.";
+/** Fallback message when a lesson is locked and the server gave no reason of its own. */
+export const DEFAULT_LOCK_REASON =
+  "Master the lessons before this one, or turn on Unlock All, to start this lesson.";
 
 /**
- * The left pane before the first turn of a lesson: what it covers and how to start. A lesson not started yet
- * starts by itself (v2 SPEC 9.2), so the learner sees this only while the lesson opens (`opening`); a lesson
- * started or mastered stays here until the learner resumes it.
+ * Clean lesson overview shown before the first turn arrives or when reopening a completed lesson.
+ * Free of internal course codes, passage counts, and component names.
  */
 export function LessonIntro({
   course,
   unit,
   saved,
-  detail,
   busy,
   opening = false,
   onStart,
-  onOpenQa,
 }: {
   course: CourseModule;
   unit: LessonUnit;
   saved: LessonProgress | null;
-  detail: LessonDetailResponse | null;
+  detail?: LessonDetailResponse | null;
   busy: boolean;
-  /** The lesson is about to start by itself: the start button waits and says so. */
+  /** The lesson is about to start automatically: the start button waits and says so. */
   opening?: boolean;
   onStart: () => void;
-  onOpenQa: () => void;
+  onOpenQa?: () => void;
 }) {
   const started = saved !== null && saved.status !== "not_started";
   return (
     <section aria-label="Lesson overview" className="flex flex-col gap-5 py-2">
       <div className="flex flex-col gap-2">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-fin-equity-ink">
-          {course.code} · Lesson {unit.order} of {course.units.length}
+        <p className="text-[12.5px] font-medium text-fin-equity-ink">
+          {course.title} · Lesson {unit.order} of {course.units.length}
         </p>
         <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)]">
           {unit.title}
         </h2>
         <p className="text-[14.5px] leading-relaxed text-[var(--ink-2)]">{unit.summary}</p>
-        <p className="flex flex-wrap items-center gap-3 font-mono text-[11.5px] text-[var(--muted)]">
+        <p className="flex flex-wrap items-center gap-3 text-[12.5px] text-[var(--muted)]">
           <span className="inline-flex items-center gap-1">
             <Clock aria-hidden className="size-3.5" />
             {unit.duration}
           </span>
-          <span>{unit.level}</span>
-          <span>
-            {unit.steps.length} concepts + mastery test
-          </span>
-          {detail ? (
-            <span data-testid="lesson-coverage">
-              {detail.corpus_chunk_count.toLocaleString("en-US")} course passages
-              {detail.postclass.available ? " · post-class questions" : ""}
-            </span>
-          ) : null}
+          <span>{unit.steps.length} concepts + mastery test</span>
         </p>
       </div>
 
@@ -124,13 +114,15 @@ export function LessonIntro({
           return (
             <li
               key={step.id}
-              className="flex items-start gap-3 rounded-[8px] border border-[var(--rule)] bg-[var(--paper)] px-3 py-2.5"
+              className="flex items-center gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2.5"
             >
               <span
                 aria-hidden
                 className={cn(
-                  "mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11.5px] font-semibold",
-                  status === "completed" ? "bg-fin-cash-bg text-fin-cash-ink" : "bg-fin-equity-bg text-fin-equity-ink",
+                  "inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11.5px] font-semibold",
+                  status === "completed"
+                    ? "bg-fin-cash-bg text-fin-cash-ink"
+                    : "bg-fin-equity-bg text-fin-equity-ink",
                 )}
               >
                 {step.order}
@@ -138,13 +130,10 @@ export function LessonIntro({
               <span className="min-w-0 flex-1 text-[14px] font-medium leading-snug text-[var(--ink)]">
                 {step.title}
               </span>
-              <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                {step.widget.replace(/([a-z])([A-Z])/g, "$1 $2")}
-              </span>
             </li>
           );
         })}
-        <li className="flex items-center gap-3 rounded-[8px] border border-fin-growth-border bg-fin-growth-bg px-3 py-2.5">
+        <li className="flex items-center gap-3 rounded-[12px] border border-fin-growth-border bg-fin-growth-bg px-3.5 py-2.5">
           <GraduationCap aria-hidden className="size-5 shrink-0 text-fin-growth-ink" />
           <span className="text-[14px] font-medium text-[var(--ink)]">Mastery Test</span>
           {saved?.mastered ? (
@@ -160,18 +149,10 @@ export function LessonIntro({
           type="button"
           disabled={busy || opening}
           onClick={onStart}
-          className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[var(--fill)] px-4 text-[14px] font-semibold text-[var(--on-fill)] hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--fill)] px-5 text-[14px] font-semibold text-[var(--on-fill)] transition-[background-color,opacity,transform] duration-150 hover:bg-[var(--fill-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
         >
           <Play aria-hidden className="size-4 fill-current" />
           {started ? "Resume Lesson" : opening ? "Opening your lesson…" : "Start Lesson"}
-        </button>
-        <button
-          type="button"
-          onClick={onOpenQa}
-          className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] hover:border-[var(--ink)]"
-        >
-          <MessageCircleQuestion aria-hidden className="size-4" />
-          Ask freely in Open Q&amp;A
         </button>
       </div>
     </section>
@@ -179,8 +160,8 @@ export function LessonIntro({
 }
 
 /**
- * The left pane of a lesson the journey keeps locked (v2 SPEC 6.3): the server's reason, the way back to the
- * journey map, and Unlock All, which opens every lesson and then starts this one. No turn is sent while it shows.
+ * Shown when a lesson is locked by sequential progression, with a direct link back
+ * to the course journey and an option to unlock all lessons.
  */
 export function LessonLocked({
   course,
@@ -190,14 +171,11 @@ export function LessonLocked({
 }: {
   course: CourseModule;
   unit: LessonUnit;
-  /** The server's lock_reason for the lesson (the journey's, or its refusal of the welcome). */
   reason: string;
-  /** Turns Unlock All on; rejects when the preference could not be saved. */
   onUnlockAll: () => Promise<void>;
 }) {
   const [unlocking, setUnlocking] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Next keeps a hidden page's DOM (cacheComponents), so a fixed id could exist twice in the document.
   const hintId = useId();
 
   function unlock() {
@@ -213,35 +191,40 @@ export function LessonLocked({
   }
 
   return (
-    <section aria-label="Lesson locked" data-testid="lesson-locked" className="flex flex-col gap-5 py-2">
+    <section
+      aria-label="Lesson locked"
+      data-testid="lesson-locked"
+      className="flex flex-col gap-5 py-2"
+    >
       <div className="flex flex-col gap-2">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
-          {course.code} · Lesson {unit.order} of {course.units.length}
+        <p className="text-[12.5px] font-medium text-[var(--muted)]">
+          {course.title} · Lesson {unit.order} of {course.units.length}
         </p>
         <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)]">
           {unit.title}
         </h2>
       </div>
 
-      <div className="flex items-start gap-3 rounded-[10px] border border-[var(--line)] bg-[var(--wash)] px-4 py-3.5">
+      <div className="flex items-start gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-3.5">
         <Lock aria-hidden className="mt-0.5 size-5 shrink-0 text-[var(--ink-2)]" />
         <div className="min-w-0">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)]">
-            This lesson is locked
-          </p>
-          <p data-testid="lesson-lock-reason" className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--ink-2)]">
+          <p className="text-[13px] font-semibold text-[var(--ink)]">This lesson is locked</p>
+          <p
+            data-testid="lesson-lock-reason"
+            className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--ink-2)]"
+          >
             {reason}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         <Link
           href={JOURNEY_HREF}
-          className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[var(--fill)] px-4 text-[14px] font-semibold text-[var(--on-fill)] hover:opacity-90"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--fill)] px-5 text-[14px] font-semibold text-[var(--on-fill)] transition-colors hover:bg-[var(--fill-hover)]"
         >
           <ArrowLeft aria-hidden className="size-4" />
-          Back to your course journey
+          Back to your lessons
         </Link>
         <button
           type="button"
@@ -249,18 +232,19 @@ export function LessonLocked({
           disabled={unlocking}
           aria-describedby={hintId}
           onClick={unlock}
-          className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] hover:border-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <LockOpen aria-hidden className="size-4" />
-          {unlocking ? "Unlocking…" : "Unlock All lessons"}
+          {unlocking ? "Unlocking…" : "Unlock all lessons"}
         </button>
       </div>
       <p id={hintId} className="text-[13px] leading-relaxed text-[var(--muted)]">
-        Unlock All opens every lesson of all 7 courses, in any order. You can turn it off again on the journey map.
+        Unlocking opens every lesson across all 7 courses in any order. You can turn it off
+        anytime in your menu.
       </p>
       {failed ? (
         <p role="alert" className="text-[13.5px] leading-relaxed text-[var(--danger)]">
-          Unlock All could not be saved: the course server did not answer. Try again in a moment.
+          Couldn&apos;t update your lesson preference right now. Please try again in a moment.
         </p>
       ) : null}
     </section>
@@ -268,8 +252,8 @@ export function LessonLocked({
 }
 
 /**
- * "I don't understand — show a simpler visual" (v2 SPEC 9.2), directly under the tutor's latest message: one click
- * sends a still_confused turn, and the tutor answers with a simpler widget on the stage.
+ * Single "I don't understand — show a simpler visual" trigger placed directly beneath
+ * the tutor's latest reply.
  */
 export function StillConfusedButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
   return (
@@ -279,7 +263,7 @@ export function StillConfusedButton({ busy, onClick }: { busy: boolean; onClick:
         data-testid="still-confused-btn"
         disabled={busy}
         onClick={onClick}
-        className="inline-flex min-h-9 items-center gap-2 rounded-[8px] border border-fin-structure-border bg-fin-structure-bg px-3 py-1.5 text-left text-[13.5px] font-medium text-fin-structure-ink transition-colors duration-[140ms] hover:border-fin-structure disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+        className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-fin-structure-border bg-fin-structure-bg px-3.5 py-1.5 text-left text-[13px] font-medium text-fin-structure-ink transition-colors duration-150 hover:border-fin-structure disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
       >
         <CircleHelp aria-hidden className="size-4 shrink-0" />
         <span>{STILL_CONFUSED_LABEL}</span>
@@ -289,9 +273,7 @@ export function StillConfusedButton({ busy, onClick }: { busy: boolean; onClick:
 }
 
 /**
- * Over a widget the tutor chose for a confused learner in place of the step's own (the turn's adaptive_widget
- * frame): the "Adapted Visual Breakdown" pill and the tutor's reason. A status, so a screen reader hears that the
- * visual changed and why.
+ * Calm note shown over a simpler visual swapped in when the learner clicks "I don't understand".
  */
 export function AdaptiveWidgetBadge({ adaptive }: { adaptive: AdaptiveWidgetEvent }) {
   return (
@@ -299,26 +281,25 @@ export function AdaptiveWidgetBadge({ adaptive }: { adaptive: AdaptiveWidgetEven
       role="status"
       data-testid="adaptive-widget-badge"
       data-simplification-angle={adaptive.simplification_angle}
-      className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5 rounded-[10px] border border-fin-structure-border bg-fin-structure-bg px-3.5 py-2.5"
+      className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-[12px] border border-fin-structure-border bg-fin-structure-bg px-3.5 py-2.5"
     >
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-fin-structure-border bg-[var(--paper)] px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-fin-structure-ink">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-fin-structure-border bg-[var(--paper)] px-2.5 py-0.5 text-[12px] font-semibold text-fin-structure-ink">
         <Sparkles aria-hidden className="size-3.5" />
-        Adapted Visual Breakdown
+        Simpler view
       </span>
-      <p className="min-w-0 flex-1 basis-56 text-[13.5px] leading-relaxed text-[var(--ink)]">{adaptive.reason}</p>
+      <p className="min-w-0 flex-1 basis-56 text-[13.5px] leading-relaxed text-[var(--ink)]">
+        {adaptive.reason}
+      </p>
     </div>
   );
 }
 
-/**
- * Over the widget the stage keeps showing while the tutor composes a simpler one: the learner asked for it, and
- * the widget in front of them is about to change. Not a live region: the turn's own progress is announced once.
- */
+/** Shown over the held visual while the tutor prepares a simpler one. */
 export function SimplerVisualPending() {
   return (
     <p
       data-testid="simpler-visual-pending"
-      className="flex items-center gap-2 rounded-[10px] border border-dashed border-fin-structure-border bg-fin-structure-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-fin-structure-ink"
+      className="flex items-center gap-2 rounded-[12px] border border-dashed border-fin-structure-border bg-fin-structure-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-fin-structure-ink"
     >
       <Sparkles aria-hidden className="size-3.5 shrink-0" />
       Preparing a simpler visual of this concept…
@@ -326,12 +307,12 @@ export function SimplerVisualPending() {
   );
 }
 
-/** "Try this experiment" over the stage, until the learner has worked the step's widget. */
+/** Single "Try this experiment" prompt above the visual until the learner explores it. */
 export function ExperimentBanner({ experiment }: { experiment: string }) {
   return (
     <div
       data-testid="experiment-banner"
-      className="flex items-start gap-2.5 rounded-[10px] border border-fin-growth-border bg-fin-growth-bg px-3.5 py-2.5"
+      className="flex items-start gap-2.5 rounded-[12px] border border-fin-growth-border bg-fin-growth-bg px-3.5 py-2.5"
     >
       <FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0 text-fin-growth-ink" />
       <p className="text-[13.5px] leading-relaxed text-[var(--ink)]">
@@ -342,32 +323,23 @@ export function ExperimentBanner({ experiment }: { experiment: string }) {
   );
 }
 
-/** The stage before any turn of a lesson: which widgets the lesson's concepts use. */
+/** Calm stage placeholder before the first turn of a lesson opens a visual. */
 export function LessonStageEmpty({ unit }: { unit: LessonUnit }) {
   return (
-    <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] p-5">
-      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-fin-equity-ink">Lesson stage</p>
-      <h2 className="mt-2 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]">
-        Each concept opens an interactive widget here.
+    <div className="rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-5">
+      <p className="text-[12.5px] font-medium text-fin-equity-ink">{unit.title}</p>
+      <h2 className="mt-1.5 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]">
+        Explore this lesson&apos;s visual here.
       </h2>
       <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-[var(--muted)]">
-        Work the widget, then share what you found with the tutor: it answers what you discovered.
+        As you move through each concept, interactive charts, calculators, and diagrams open on this
+        side. Change the numbers and share what you discover with your tutor.
       </p>
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {unit.expectedWidgets.map((label) => (
-          <span
-            key={label}
-            className="rounded-[6px] border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 font-mono text-[11px] text-[var(--ink-2)]"
-          >
-            {label}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }
 
-/** The mastery test on stage: loading, an error with a retry, or the LessonAssessmentCard surface. */
+/** The mastery test on stage: loading, an error with retry, or the assessment card. */
 export function ExamStage({
   exam,
   context,
@@ -383,13 +355,13 @@ export function ExamStage({
     <section aria-label="Mastery test" className="flex min-w-0 flex-col gap-4">
       {banner}
       {exam.status === "loading" ? (
-        <div className="flex flex-col gap-3 rounded-[10px] border border-fin-growth-border bg-fin-growth-bg p-5">
-          <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-fin-growth-ink">
+        <div className="flex flex-col gap-2.5 rounded-[14px] border border-fin-growth-border bg-fin-growth-bg p-5">
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-fin-growth-ink">
             <span className="size-2 rounded-full bg-fin-growth motion-safe:animate-pulse" />
             Preparing your mastery test
           </p>
-          <p className="text-[13.5px] text-[var(--muted)]">
-            Drawing questions from the lesson and the course&apos;s post-class tests…
+          <p className="text-[13.5px] text-[var(--ink-2)]">
+            Putting together exam questions from this lesson…
           </p>
         </div>
       ) : null}
@@ -403,7 +375,7 @@ export function ExamStage({
   );
 }
 
-/** Under a tutor turn: the key takeaway, what to do next, and (latest turn) the follow-up chips of its course. */
+/** Under a tutor turn: key takeaway, next step hint, and course-tailored follow-up chips. */
 export function CourseTurnFooter({
   turn,
   latest,
@@ -414,7 +386,6 @@ export function CourseTurnFooter({
   turn: CourseTurn;
   latest: boolean;
   busy: boolean;
-  /** The course the lesson belongs to: it decides the third follow-up chip. */
   courseSlug?: string | null;
   onAsk: (question: string) => void;
 }) {
@@ -425,7 +396,7 @@ export function CourseTurnFooter({
       {answer.key_takeaway ? (
         <p
           data-testid="key-takeaway"
-          className="flex items-start gap-2 rounded-[8px] border border-fin-cash-border bg-fin-cash-bg px-3 py-2 text-[13.5px] leading-relaxed text-[var(--ink)]"
+          className="flex items-start gap-2 rounded-[12px] border border-fin-cash-border bg-fin-cash-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink)]"
         >
           <Lightbulb aria-hidden className="mt-0.5 size-4 shrink-0 text-fin-cash-ink" />
           <span>
@@ -448,7 +419,7 @@ export function CourseTurnFooter({
               type="button"
               disabled={busy}
               onClick={() => onAsk(chip)}
-              className="rounded-full border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-[12.5px] text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-50"
+              className="cursor-pointer rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {chip}
             </button>

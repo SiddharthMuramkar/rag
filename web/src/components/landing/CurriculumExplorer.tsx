@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   Award,
   ChevronDown,
   Clock,
@@ -18,11 +17,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { StudioPillLink, VisionPill, swissButtonClass } from "@/components/brand/BrandMark";
-import { courseNumber } from "@/components/studio/CourseJourneyList";
-import { WIDGET_GUIDES } from "@/components/widgets/guides";
-import type { FinAccent } from "@/components/widgets/shared";
 import { cn } from "@/components/workspace/cn";
-import { WIDGET_NAMES, type WidgetName } from "@/lib/a2ui/schemas";
+import type { WidgetName } from "@/lib/a2ui/schemas";
+import { courseEntryHref, lessonHref } from "@/lib/course/routes";
 import {
   COURSE_MODULES,
   COURSE_TRACKS,
@@ -34,10 +31,10 @@ import {
   type LessonUnit,
   type TrackId,
 } from "@/lib/curriculum/curriculum";
-import { courseEntryHref, lessonHref } from "./CurriculumBoard";
 
 type TrackFilter = "all" | TrackId;
 type DifficultyFilter = "all" | "Introductory" | "Core" | "Advanced";
+type ActivityKind = "Visual Guide" | "Interactive Model" | "Practice Check" | "Lesson Exam";
 
 const DIFFICULTY_OPTIONS: readonly Exclude<DifficultyFilter, "all">[] = [
   "Introductory",
@@ -46,18 +43,14 @@ const DIFFICULTY_OPTIONS: readonly Exclude<DifficultyFilter, "all">[] = [
 ];
 
 const SUGGESTED_QUERIES = [
-  "WACC",
-  "Beta",
-  "Balance Sheet",
-  "DCF",
-  "Life Cycle",
-  "ConceptBreakdownMap",
+  "Balance sheet",
+  "Cash flow",
+  "Compounding",
+  "Valuation",
+  "Risk",
 ] as const;
 
-const TRACK_STYLE: Record<
-  TrackId,
-  { dot: string; badge: string }
-> = {
+const TRACK_STYLE: Record<TrackId, { dot: string; badge: string }> = {
   foundations: {
     dot: "bg-fin-equity",
     badge: "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
@@ -79,45 +72,49 @@ const LEVEL_BADGE_STYLE: Record<CourseLevel, string> = {
   Seminar: "border-fin-structure-border bg-fin-structure-bg text-fin-structure-ink",
 };
 
-const FIN_PILL_STYLE: Record<FinAccent, string> = {
-  cash: "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
-  equity: "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
-  debt: "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink",
-  growth: "border-fin-growth-border bg-fin-growth-bg text-fin-growth-ink",
-  risk: "border-fin-risk-border bg-fin-risk-bg text-fin-risk-ink",
-  structure: "border-fin-structure-border bg-fin-structure-bg text-fin-structure-ink",
+const ACTIVITY_PILL_STYLE: Record<ActivityKind, string> = {
+  "Visual Guide": "border-fin-structure-border bg-fin-structure-bg text-fin-structure-ink",
+  "Interactive Model": "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
+  "Practice Check": "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink",
+  "Lesson Exam": "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
 };
 
-const WIDGET_FALLBACK_DESCRIPTIONS: Partial<Record<WidgetName, string>> = {
-  SourceCitationCard:
-    "Trace every explanation claim directly back to its retrieved Damodaran lecture chunk.",
-  SlideDeckViewer:
-    "Step through cited Damodaran course slides synchronized with the active lesson concept.",
-  LectureVideoCard:
-    "Jump to the timestamped Damodaran lecture segment that teaches this exact concept.",
-};
-
-function getWidgetMeta(widget: WidgetName): {
-  accent: FinAccent;
-  categoryLabel: string;
+interface ActivityMeta {
+  label: ActivityKind;
   description: string;
-} {
-  if (widget === "ValuationCalculator") {
+}
+
+const INTERACTIVE_MODEL_KINDS = new Set<WidgetName>([
+  "ValuationCalculator",
+  "CompoundGrowthVisualizer",
+  "CashFlowTimelineChart",
+  "DistributionChart",
+  "CapitalStructureCurveChart",
+  "SensitivityMatrix",
+]);
+
+function getStepActivity(visualType: WidgetName): ActivityMeta {
+  if (visualType === "ConceptQuizCard") {
     return {
-      accent: "equity",
-      categoryLabel: "Interactive calculator",
-      description:
-        "Adjust live sliders to compute WACC, CAPM Beta, DCF Terminal Value, NPV/IRR, Bond Pricing, and FCFF scenarios.",
+      label: "Practice Check",
+      description: "Test your intuition on a quick question and see why the answer works.",
     };
   }
-  const guide = WIDGET_GUIDES[widget];
+  if (visualType === "LessonAssessmentCard") {
+    return {
+      label: "Lesson Exam",
+      description: "Real NYU Stern post-class exam questions with instant explanations.",
+    };
+  }
+  if (INTERACTIVE_MODEL_KINDS.has(visualType)) {
+    return {
+      label: "Interactive Model",
+      description: "Adjust everyday numbers live and watch the chart and outcome update.",
+    };
+  }
   return {
-    accent: guide.accent,
-    categoryLabel: guide.categoryLabel,
-    description:
-      guide.howToRead ||
-      WIDGET_FALLBACK_DESCRIPTIONS[widget] ||
-      "Interactive A2UI financial laboratory mounted beside the tutor.",
+    label: "Visual Guide",
+    description: "Clear visual walkthrough paired with plain-English notes from the lecture.",
   };
 }
 
@@ -129,15 +126,12 @@ function parseEstimatedHours(raw: string): number {
 function buildCourseHaystack(course: CourseModule): string {
   const track = getTrackById(course.trackId);
   return [
-    course.code,
     course.title,
     course.shortTitle,
     course.tagline,
     course.outcome,
     course.level,
     track.label,
-    track.code,
-    ...course.defaultWidgets,
   ]
     .join(" ")
     .toLowerCase();
@@ -145,22 +139,15 @@ function buildCourseHaystack(course: CourseModule): string {
 
 function buildLessonHaystack(course: CourseModule, unit: LessonUnit): string {
   const stepText = unit.steps
-    .map((step) => {
-      const meta = getWidgetMeta(step.widget);
-      return `${step.title} ${step.widget} ${meta.categoryLabel}`;
-    })
+    .map((step) => `${step.title} ${getStepActivity(step.widget).label}`)
     .join(" ");
 
   return [
-    course.code,
     course.title,
     course.shortTitle,
     unit.title,
     unit.summary,
-    unit.prompt,
-    unit.kind,
     unit.level,
-    ...unit.expectedWidgets,
     stepText,
   ]
     .join(" ")
@@ -179,11 +166,10 @@ function LessonSyllabusRow({
   onToggle: () => void;
 }) {
   const stepsPanelId = useId();
-  const distinctWidgets = useMemo(
-    () => Array.from(new Set(unit.steps.map((step) => step.widget))),
+  const distinctActivities = useMemo(
+    () => Array.from(new Set(unit.steps.map((step) => getStepActivity(step.widget).label))),
     [unit.steps],
   );
-  const assessmentMeta = getWidgetMeta("LessonAssessmentCard");
 
   return (
     <li
@@ -194,12 +180,12 @@ function LessonSyllabusRow({
         <div className="min-w-0 flex-1">
           {/* Lesson meta row */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[12px] font-semibold tabular-nums text-[var(--muted)]">
-              L{String(unit.order).padStart(2, "0")}
+            <span className="text-[12.5px] font-semibold tabular-nums text-[var(--muted)]">
+              Lesson {unit.order}
             </span>
             <span
               className={cn(
-                "inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium leading-none",
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium leading-none",
                 LEVEL_BADGE_STYLE[unit.level],
               )}
             >
@@ -211,11 +197,11 @@ function LessonSyllabusRow({
             </span>
             <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
               <Layers aria-hidden="true" className="size-3" />
-              {unit.steps.length} {unit.steps.length === 1 ? "step" : "steps"}
+              {unit.steps.length} {unit.steps.length === 1 ? "topic" : "topics"}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-2)]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
               <Award aria-hidden="true" className="size-3 text-[var(--positive)]" />
-              Mastery Test
+              Lesson Exam
             </span>
           </div>
 
@@ -223,27 +209,23 @@ function LessonSyllabusRow({
           <h4 className="mt-2 font-display text-[19px] font-semibold leading-[1.24] tracking-[-0.02em] text-[var(--ink)]">
             {unit.title}
           </h4>
-          <p className="mt-1.5 max-w-[74ch] text-[14px] leading-[1.55] text-[var(--muted)]">
+          <p className="mt-1.5 max-w-[74ch] text-[14px] leading-[1.58] text-[var(--muted)]">
             {unit.summary}
           </p>
 
-          {/* Distinct A2UI widgets used in this lesson */}
+          {/* Plain non-linked activity pills */}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {distinctWidgets.map((widget) => {
-              const meta = getWidgetMeta(widget);
-              return (
-                <span
-                  key={widget}
-                  title={widget}
-                  className={cn(
-                    "inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium leading-[1.3]",
-                    FIN_PILL_STYLE[meta.accent],
-                  )}
-                >
-                  {meta.categoryLabel}
-                </span>
-              );
-            })}
+            {distinctActivities.map((label) => (
+              <span
+                key={label}
+                className={cn(
+                  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium leading-[1.3]",
+                  ACTIVITY_PILL_STYLE[label],
+                )}
+              >
+                {label}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -253,7 +235,7 @@ function LessonSyllabusRow({
             href={lessonHref(course.slug, unit.id)}
             className={swissButtonClass("quiet-sm")}
           >
-            <span>Launch lesson</span>
+            <span>Start lesson</span>
             <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
 
@@ -262,7 +244,7 @@ function LessonSyllabusRow({
             onClick={onToggle}
             aria-expanded={isExpanded}
             aria-controls={stepsPanelId}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-3 font-mono text-[12px] font-medium text-[var(--ink-2)] transition-[border-color,background-color,color] duration-150 hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] motion-reduce:transition-none"
+            className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-[border-color,background-color,color] duration-150 hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] motion-reduce:transition-none"
           >
             <ChevronDown
               aria-hidden="true"
@@ -273,26 +255,21 @@ function LessonSyllabusRow({
             />
             <span>
               {isExpanded
-                ? `Hide ${unit.steps.length} steps`
-                : `Inspect ${unit.steps.length} steps`}
+                ? `Hide ${unit.steps.length} topics`
+                : `Preview ${unit.steps.length} topics`}
             </span>
           </button>
         </div>
       </div>
 
-      {/* Expandable step breakdown drawer */}
+      {/* Expandable lesson topics breakdown */}
       <div id={stepsPanelId} hidden={!isExpanded} className="mt-4">
         {isExpanded ? (
           <div className="animate-order-filed rounded-[12px] border border-[var(--rule)] bg-[var(--wash)] p-3.5 sm:p-4">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
-              Guided concept steps &amp; assigned A2UI widgets
-            </p>
-            <ol
-              aria-label={`${unit.title} concept steps`}
-              className="mt-3 flex flex-col gap-2"
-            >
+            <p className="text-[12px] font-semibold text-[var(--muted)]">Inside this lesson</p>
+            <ol aria-label={`${unit.title} topics`} className="mt-3 flex flex-col gap-2">
               {unit.steps.map((step) => {
-                const meta = getWidgetMeta(step.widget);
+                const activity = getStepActivity(step.widget);
                 return (
                   <li
                     key={step.id}
@@ -307,26 +284,24 @@ function LessonSyllabusRow({
                           {step.title}
                         </p>
                         <p className="mt-0.5 text-[12.5px] leading-[1.45] text-[var(--muted)]">
-                          {meta.description}
+                          {activity.description}
                         </p>
                       </div>
                     </div>
 
-                    <Link
-                      href="/widgets"
+                    <span
                       className={cn(
-                        "inline-flex shrink-0 items-center gap-1 self-start rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium leading-none transition-opacity hover:opacity-85",
-                        FIN_PILL_STYLE[meta.accent],
+                        "inline-flex shrink-0 items-center self-start rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none",
+                        ACTIVITY_PILL_STYLE[activity.label],
                       )}
                     >
-                      <span>{step.widget}</span>
-                      <ArrowUpRight aria-hidden="true" className="size-3" />
-                    </Link>
+                      {activity.label}
+                    </span>
                   </li>
                 );
               })}
 
-              {/* Mastery Test capstone step */}
+              {/* Lesson Mastery Check capstone step */}
               <li className="flex flex-col gap-2.5 rounded-[10px] border border-dashed border-[var(--line)] bg-[var(--pane)] px-3.5 py-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--fill)] text-[var(--on-fill)]">
@@ -335,30 +310,28 @@ function LessonSyllabusRow({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-[14px] font-semibold leading-[1.35] text-[var(--ink)]">
-                        Mastery Test (&gt;= 75%)
+                        Lesson Mastery Check
                       </p>
-                      <span className="inline-flex items-center rounded-full border border-fin-cash-border bg-fin-cash-bg px-2 py-0.5 font-mono text-[10.5px] font-medium text-fin-cash-ink">
-                        Unlocks next lesson
+                      <span className="inline-flex items-center rounded-full border border-fin-cash-border bg-fin-cash-bg px-2 py-0.5 text-[11px] font-medium text-fin-cash-ink">
+                        75%+ unlocks next lesson
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[12.5px] leading-[1.45] text-[var(--muted)]">
+                    <p className="mt-0.5 text-[12.5px] leading-[1.48] text-[var(--muted)]">
                       {unit.postclassSessions.length > 0
-                        ? `Graded from Damodaran post-class exam sessions (${unit.postclassSessions.join(", ")}). Any missed question links straight back to the exact concept step for targeted remediation.`
-                        : "Capstone synthesis check tying this life-cycle stage back across Accounting, Corporate Finance, Valuation, and Investing."}
+                        ? "Real post-class questions from Prof. Damodaran's NYU Stern exams, with clear explanations and quick review links for anything you miss."
+                        : "Capstone review connecting this business stage across Accounting, Corporate Finance, Valuation, and Investing."}
                     </p>
                   </div>
                 </div>
 
-                <Link
-                  href="/widgets"
+                <span
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1 self-start rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium leading-none transition-opacity hover:opacity-85",
-                    FIN_PILL_STYLE[assessmentMeta.accent],
+                    "inline-flex shrink-0 items-center self-start rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none",
+                    ACTIVITY_PILL_STYLE["Lesson Exam"],
                   )}
                 >
-                  <span>LessonAssessmentCard</span>
-                  <ArrowUpRight aria-hidden="true" className="size-3" />
-                </Link>
+                  Lesson Exam
+                </span>
               </li>
             </ol>
           </div>
@@ -369,8 +342,8 @@ function LessonSyllabusRow({
 }
 
 /**
- * Interactive 7-Class, 45-Lesson Syllabus Explorer for /curriculum.
- * Derives every course, track, lesson, concept step, and widget directly from COURSE_MODULES & COURSE_TRACKS.
+ * Interactive 7-Course, 45-Lesson Syllabus Explorer for /curriculum.
+ * Plain-English labels throughout — zero course codes, zero engineering jargon.
  */
 export function CurriculumExplorer() {
   const railHeadingId = useId();
@@ -391,7 +364,7 @@ export function CurriculumExplorer() {
   const metrics = useMemo(() => {
     const totalCourses = COURSE_MODULES.length;
     const totalLessons = getTotalUnitCount();
-    const totalSteps = COURSE_MODULES.reduce(
+    const totalTopics = COURSE_MODULES.reduce(
       (sum, course) =>
         sum + course.units.reduce((unitSum, unit) => unitSum + unit.steps.length, 0),
       0,
@@ -400,13 +373,7 @@ export function CurriculumExplorer() {
       (sum, course) => sum + parseEstimatedHours(course.estimatedHours),
       0,
     );
-    return {
-      totalCourses,
-      totalLessons,
-      totalSteps,
-      totalHours,
-      totalMasteryTests: totalLessons,
-    };
+    return { totalCourses, totalLessons, totalTopics, totalHours };
   }, []);
 
   const searchIndex = useMemo(
@@ -531,7 +498,7 @@ export function CurriculumExplorer() {
 
   return (
     <>
-      {/* ── SECTION 1: 01 -> 07 INTERACTIVE DEPENDENCY RAIL ──────────────── */}
+      {/* ── SECTION 1: COURSES 1 TO 7 JUMP RAIL ──────────────────────────── */}
       <section
         aria-labelledby={railHeadingId}
         className="rex-pane px-[var(--pane-inset)] py-8 lg:py-10"
@@ -539,14 +506,14 @@ export function CurriculumExplorer() {
         <div className="mx-auto w-full max-w-[1240px]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.1em] text-[var(--muted)]">
-                01 &rarr; 07 Prerequisite Sequence
+              <p className="text-[12px] font-semibold text-[var(--muted)]">
+                Courses 1 to 7 · Recommended Order
               </p>
               <h2
                 id={railHeadingId}
                 className="mt-1.5 font-display text-[clamp(24px,3vw,34px)] font-semibold leading-[1.12] tracking-[-0.028em] text-[var(--ink)]"
               >
-                One dependency chain, zero gaps.
+                One clear path, with every course building on the last.
               </h2>
             </div>
 
@@ -554,7 +521,7 @@ export function CurriculumExplorer() {
               {COURSE_TRACKS.map((track) => (
                 <span
                   key={track.id}
-                  className="inline-flex items-center gap-2 font-mono text-[11.5px] text-[var(--ink-2)]"
+                  className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[var(--ink-2)]"
                 >
                   <span
                     aria-hidden="true"
@@ -567,7 +534,7 @@ export function CurriculumExplorer() {
           </div>
 
           <ol
-            aria-label="Course dependency sequence from 01 to 07"
+            aria-label="Course sequence from Course 1 to Course 7"
             className="studio-scroll mt-6 flex items-stretch gap-2 overflow-x-auto pb-2"
           >
             {COURSE_MODULES.map((course, index) => {
@@ -581,11 +548,11 @@ export function CurriculumExplorer() {
                     aria-pressed={isFocused}
                     title={
                       isVisible
-                        ? `Jump to ${course.code} ${course.title}`
-                        : `Clear filters and jump to ${course.code} ${course.title}`
+                        ? `Jump to Course ${course.order}: ${course.title}`
+                        : `Clear filters and jump to Course ${course.order}: ${course.title}`
                     }
                     className={cn(
-                      "group flex w-[178px] flex-col justify-between rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 motion-reduce:transition-none",
+                      "group flex w-[182px] cursor-pointer flex-col justify-between rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 motion-reduce:transition-none",
                       isFocused
                         ? "border-[var(--ink)] bg-[var(--paper)] shadow-sm ring-1 ring-[var(--ink)]"
                         : isVisible
@@ -594,25 +561,22 @@ export function CurriculumExplorer() {
                     )}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] font-semibold text-[var(--ink-2)] tabular-nums">
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "h-2 w-2 shrink-0 rounded-full",
-                              TRACK_STYLE[course.trackId].dot,
-                            )}
-                          />
-                          <span>{courseNumber(course.order)}</span>
-                          <span className="text-[var(--muted)]">{course.code}</span>
-                        </span>
-                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--muted)] tabular-nums">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "h-2 w-2 shrink-0 rounded-full",
+                            TRACK_STYLE[course.trackId].dot,
+                          )}
+                        />
+                        <span>Course {course.order}</span>
+                      </span>
                       <p className="mt-2 font-display text-[15px] font-semibold leading-[1.22] tracking-[-0.015em] text-[var(--ink)]">
                         {course.title}
                       </p>
                     </div>
-                    <p className="mt-2.5 font-mono text-[11px] text-[var(--muted)] tabular-nums">
-                      {course.units.length} lessons · {course.estimatedHours}
+                    <p className="mt-2.5 font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
+                      {course.units.length} lessons · ~{course.estimatedHours}
                     </p>
                   </button>
 
@@ -627,10 +591,9 @@ export function CurriculumExplorer() {
             })}
           </ol>
 
-          <p className="mt-4 font-mono text-[12px] text-[var(--muted)] tabular-nums">
-            {metrics.totalCourses} classes · {metrics.totalLessons} lessons ·{" "}
-            {metrics.totalSteps} concept steps · ~{metrics.totalHours} hrs ·{" "}
-            {metrics.totalMasteryTests} Mastery Tests · {WIDGET_NAMES.length} A2UI widgets
+          <p className="mt-4 text-[13px] text-[var(--muted)] tabular-nums">
+            {metrics.totalCourses} courses · {metrics.totalLessons} lessons · {metrics.totalTopics}{" "}
+            guided topics · ~{metrics.totalHours} hours total
           </p>
         </div>
       </section>
@@ -649,16 +612,15 @@ export function CurriculumExplorer() {
               >
                 Explore the complete syllabus.
               </h2>
-              <p className="mt-2 max-w-[62ch] text-[15.5px] leading-[1.52] text-[var(--muted)]">
-                Filter by track or difficulty, search any finance concept or A2UI widget, and
-                expand any lesson to inspect its guided concept steps before opening the Studio.
+              <p className="mt-2 max-w-[62ch] text-[15.5px] leading-[1.55] text-[var(--muted)]">
+                Filter by track or level, search any everyday finance topic, and expand any lesson
+                to preview what you&apos;ll learn before you start.
               </p>
             </div>
           </div>
 
           {/* Filter & Search Toolbar */}
           <div className="mt-6 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4 sm:p-5">
-            {/* Search row */}
             <div className="relative">
               <Search
                 aria-hidden="true"
@@ -668,8 +630,8 @@ export function CurriculumExplorer() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                aria-label="Search lessons, topics, or widgets"
-                placeholder="Search WACC, Beta, Balance Sheet, DCF, Life Cycle..."
+                aria-label="Search courses and lesson topics"
+                placeholder="Search balance sheet, cash flow, compounding, valuation, risk..."
                 className="h-[44px] w-full rounded-[10px] border border-[var(--line)] bg-[var(--pane)] pr-10 pl-10 text-[14.5px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--ink)] focus:bg-[var(--paper)] [&::-webkit-search-cancel-button]:hidden"
               />
               {query ? (
@@ -677,7 +639,7 @@ export function CurriculumExplorer() {
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Clear search"
-                  className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]"
+                  className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]"
                 >
                   <X aria-hidden="true" className="size-3.5" />
                 </button>
@@ -686,23 +648,24 @@ export function CurriculumExplorer() {
 
             {/* Track & Difficulty pill groups */}
             <div className="mt-4 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
-              {/* Track pills */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by curriculum track">
-                <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  Track
-                </span>
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Filter by curriculum track"
+              >
+                <span className="mr-1 text-[12px] font-medium text-[var(--muted)]">Track</span>
                 <button
                   type="button"
                   onClick={() => setSelectedTrack("all")}
                   aria-pressed={selectedTrack === "all"}
                   className={cn(
-                    "inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
+                    "inline-flex h-[32px] cursor-pointer items-center rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
                     selectedTrack === "all"
                       ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)]"
                       : "border-[var(--rule)] bg-[var(--pane)] text-[var(--ink-2)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
                   )}
                 >
-                  All {metrics.totalCourses} Classes
+                  All {metrics.totalCourses} Courses
                 </button>
                 {COURSE_TRACKS.map((track) => {
                   const active = selectedTrack === track.id;
@@ -713,7 +676,7 @@ export function CurriculumExplorer() {
                       onClick={() => setSelectedTrack(track.id)}
                       aria-pressed={active}
                       className={cn(
-                        "inline-flex h-[32px] items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
+                        "inline-flex h-[32px] cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
                         active
                           ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)]"
                           : "border-[var(--rule)] bg-[var(--pane)] text-[var(--ink-2)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
@@ -732,17 +695,18 @@ export function CurriculumExplorer() {
                 })}
               </div>
 
-              {/* Difficulty pills */}
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by difficulty level">
-                <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  Level
-                </span>
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Filter by difficulty level"
+              >
+                <span className="mr-1 text-[12px] font-medium text-[var(--muted)]">Level</span>
                 <button
                   type="button"
                   onClick={() => setSelectedLevel("all")}
                   aria-pressed={selectedLevel === "all"}
                   className={cn(
-                    "inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
+                    "inline-flex h-[32px] cursor-pointer items-center rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
                     selectedLevel === "all"
                       ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)]"
                       : "border-[var(--rule)] bg-[var(--pane)] text-[var(--ink-2)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
@@ -759,7 +723,7 @@ export function CurriculumExplorer() {
                       onClick={() => setSelectedLevel(level)}
                       aria-pressed={active}
                       className={cn(
-                        "inline-flex h-[32px] items-center rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
+                        "inline-flex h-[32px] cursor-pointer items-center rounded-full border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none",
                         active
                           ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)]"
                           : "border-[var(--rule)] bg-[var(--pane)] text-[var(--ink-2)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]",
@@ -777,17 +741,17 @@ export function CurriculumExplorer() {
               <p
                 role="status"
                 aria-live="polite"
-                className="font-mono text-[12.5px] text-[var(--ink-2)] tabular-nums"
+                className="text-[13px] text-[var(--ink-2)] tabular-nums"
               >
                 Showing {matchedLessonCount} of {metrics.totalLessons} lessons across{" "}
-                {matchedCourseCount} {matchedCourseCount === 1 ? "class" : "classes"}
+                {matchedCourseCount} {matchedCourseCount === 1 ? "course" : "courses"}
               </p>
 
               {hasActiveFilters ? (
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-[30px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--pane)] px-3 font-mono text-[12px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--fill-soft-hover)]"
+                  className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--pane)] px-3 text-[12.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--fill-soft-hover)]"
                 >
                   <RotateCcw aria-hidden="true" className="size-3" />
                   <span>Clear filters</span>
@@ -806,9 +770,9 @@ export function CurriculumExplorer() {
               <p className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                 No lessons match your current filters.
               </p>
-              <p className="mt-2 max-w-[48ch] text-[14.5px] leading-[1.5] text-[var(--muted)]">
-                Try a different topic or A2UI widget name, or clear your active track and
-                difficulty filters to view all {metrics.totalLessons} lessons.
+              <p className="mt-2 max-w-[48ch] text-[14.5px] leading-[1.55] text-[var(--muted)]">
+                Try searching for an everyday finance topic below, or clear your filters to browse
+                all {metrics.totalLessons} lessons.
               </p>
 
               <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -821,7 +785,7 @@ export function CurriculumExplorer() {
                       setSelectedLevel("all");
                       setQuery(term);
                     }}
-                    className="inline-flex h-[32px] items-center rounded-full border border-[var(--rule)] bg-[var(--pane)] px-3 font-mono text-[12px] text-[var(--ink-2)] transition-colors hover:border-[var(--line)] hover:text-[var(--ink)]"
+                    className="inline-flex h-[32px] cursor-pointer items-center rounded-full border border-[var(--rule)] bg-[var(--pane)] px-3.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--line)] hover:text-[var(--ink)]"
                   >
                     {term}
                   </button>
@@ -866,17 +830,17 @@ export function CurriculumExplorer() {
                           aria-hidden="true"
                           className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] font-display text-[22px] font-semibold leading-none tracking-[-0.03em] text-[var(--ink)] tabular-nums"
                         >
-                          {courseNumber(course.order)}
+                          {course.order}
                         </span>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-[12.5px] font-semibold uppercase tracking-[0.06em] text-[var(--ink)]">
-                              {course.code}
+                            <span className="text-[12.5px] font-semibold text-[var(--ink)]">
+                              Course {course.order} · {course.title}
                             </span>
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium leading-none",
+                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-none",
                                 TRACK_STYLE[course.trackId].badge,
                               )}
                             >
@@ -891,37 +855,36 @@ export function CurriculumExplorer() {
                             </span>
                             <span
                               className={cn(
-                                "inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium leading-none",
+                                "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-none",
                                 LEVEL_BADGE_STYLE[course.level],
                               )}
                             >
                               {course.level}
                             </span>
                             <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
-                              <Clock aria-hidden="true" className="size-3" />
-                              {course.estimatedHours}
+                              <Clock aria-hidden="true" className="size-3" />~{course.estimatedHours}
                             </span>
-                            <span className="font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
+                            <span className="text-[12px] text-[var(--muted)] tabular-nums">
                               {units.length === course.units.length
                                 ? `${course.units.length} lessons`
                                 : `${units.length} of ${course.units.length} lessons`}
                             </span>
-                            <span className="font-mono text-[11px] text-[var(--muted)]">
+                            <span className="text-[12px] text-[var(--muted)]">
                               {prerequisite
-                                ? `Prereq: ${courseNumber(prerequisite.order)} ${prerequisite.code}`
-                                : "Zero prerequisites"}
+                                ? `Follows Course ${prerequisite.order} · ${prerequisite.title}`
+                                : "Start here · Zero prerequisites"}
                             </span>
                           </div>
 
                           <h3 className="mt-2 font-display text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)]">
                             {course.title}
                           </h3>
-                          <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.52] text-[var(--ink-2)]">
+                          <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-[var(--ink-2)]">
                             {course.tagline}
                           </p>
-                          <p className="mt-2 max-w-[70ch] text-[13.5px] leading-[1.5] text-[var(--muted)]">
-                            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ink-2)]">
-                              Outcome:{" "}
+                          <p className="mt-2 max-w-[70ch] text-[13.5px] leading-[1.52] text-[var(--muted)]">
+                            <span className="font-semibold text-[var(--ink-2)]">
+                              What you&apos;ll learn:{" "}
                             </span>
                             {course.outcome}
                           </p>
@@ -962,28 +925,25 @@ export function CurriculumExplorer() {
         </div>
       </section>
 
-      {/* ── SECTION 4: PROGRESSION & MASTERY POLICY BAND (SCOPED DARK) ──── */}
+      {/* ── SECTION 4: PLAIN-ENGLISH PROGRESSION & PROGRESS INFO ─────────── */}
       <section
         aria-labelledby={policyHeadingId}
         className="rex-pane scoped-dark px-[var(--pane-inset)] py-12 lg:py-16"
       >
         <div className="mx-auto w-full max-w-[1240px]">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-[46rem]">
-              <VisionPill href="/learn">Progression &amp; Mastery Policy</VisionPill>
-              <h2
-                id={policyHeadingId}
-                className="mt-4 font-display text-[clamp(28px,3.6vw,44px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
-              >
-                Patient sequence for beginners. Instant freedom for pros.
-              </h2>
-              <p className="mt-3 text-[16px] leading-[1.55] text-[var(--ink-2)]">
-                Diversified is a structured {metrics.totalCourses}-class interactive finance course
-                grounded in Professor Aswath Damodaran&apos;s archive (10,503 grounded chunks,
-                2,772 manifest slide PNGs, and 559 real post-class exam items) — never a
-                hallucinating generic chatbot, stock-tip engine, or passive video dump.
-              </p>
-            </div>
+          <div className="max-w-[46rem]">
+            <VisionPill href="/learn">How Progress Works</VisionPill>
+            <h2
+              id={policyHeadingId}
+              className="mt-4 font-display text-[clamp(28px,3.6vw,44px)] font-semibold leading-[1.06] tracking-[-0.032em] text-[var(--ink)]"
+            >
+              Start gently from Course 1 — or jump ahead anytime.
+            </h2>
+            <p className="mt-3 text-[16px] leading-[1.58] text-[var(--ink-2)]">
+              Diversified organizes Prof. Aswath Damodaran&apos;s NYU Stern finance curriculum into{" "}
+              {metrics.totalCourses} calm, self-paced courses with interactive visuals and real exam
+              checks — built for lasting clarity, never stock tips.
+            </p>
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -993,14 +953,13 @@ export function CurriculumExplorer() {
                   <Target aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
-                  Sequential beginner-first default
+                  Beginner-friendly order by default
                 </h3>
               </div>
-              <p className="mt-3 text-[14px] leading-[1.58] text-[var(--ink-2)]">
-                Start with <strong className="font-medium text-[var(--ink)]">01 ACC-101 Accounting</strong>{" "}
-                with zero prerequisites. Each lesson builds through 3 to 4 live widgets into a
-                graded <strong className="font-medium text-[var(--ink)]">Mastery Test (&gt;= 75%)</strong>{" "}
-                that opens the next lesson, and finishing a class opens the next class.
+              <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                Begin with <strong className="font-medium text-[var(--ink)]">Course 1 · Accounting</strong>{" "}
+                with zero prerequisites. Each lesson builds through 3 to 4 bite-sized topics into a
+                short exam check — pass with 75% or higher to unlock the next lesson.
               </p>
             </div>
 
@@ -1010,17 +969,14 @@ export function CurriculumExplorer() {
                   <Compass aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
-                  Targeted step remediation
+                  Review only what you missed
                 </h3>
               </div>
-              <p className="mt-3 text-[14px] leading-[1.58] text-[var(--ink-2)]">
-                Miss a question on a Mastery Test and the Studio links you directly back to the
-                exact concept step you missed. If a dense chart or formula still feels opaque,
-                asking for a simpler view swaps in a beginner-friendly{" "}
-                <span className="font-mono text-[12.5px] text-[var(--ink)]">
-                  ConceptBreakdownMap
-                </span>
-                .
+              <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                Miss a question on a lesson check and Diversified takes you straight back to that
+                exact topic. Whenever an idea feels heavy, tap{" "}
+                <strong className="font-medium text-[var(--ink)]">&ldquo;I don&apos;t understand&rdquo;</strong>{" "}
+                for a clearer everyday explanation.
               </p>
             </div>
 
@@ -1030,16 +986,20 @@ export function CurriculumExplorer() {
                   <LockOpen aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
-                  Unlock All / Jump Ahead anytime
+                  Jump ahead whenever you want
                 </h3>
               </div>
-              <p className="mt-3 text-[14px] leading-[1.58] text-[var(--ink-2)]">
-                Experienced finance learner? Flip{" "}
-                <strong className="font-medium text-[var(--ink)]">Unlock All / Jump Ahead</strong>{" "}
-                inside <Link href="/learn" className="underline underline-offset-4 hover:text-[var(--ink)]">/learn</Link>{" "}
-                at any time to open all {metrics.totalLessons} lessons and jump straight into{" "}
-                <span className="font-mono text-[12.5px] text-[var(--ink)]">VAL-301</span> or{" "}
-                <span className="font-mono text-[12.5px] text-[var(--ink)]">CLC-501</span>.
+              <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                Already comfortable with accounting or financial basics? Turn on{" "}
+                <strong className="font-medium text-[var(--ink)]">Unlock All Lessons</strong> inside{" "}
+                <Link
+                  href="/learn"
+                  className="underline underline-offset-4 hover:text-[var(--ink)]"
+                >
+                  your lessons overview
+                </Link>{" "}
+                anytime to open all {metrics.totalLessons} lessons and jump straight into Valuation
+                or The Corporate Life Cycle.
               </p>
             </div>
 
@@ -1049,33 +1009,31 @@ export function CurriculumExplorer() {
                   <Cloud aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
-                  Cloud-synced via WorkOS AuthKit + Neon Postgres
+                  Progress saved automatically
                 </h3>
               </div>
-              <p className="mt-3 text-[14px] leading-[1.58] text-[var(--ink-2)]">
-                Mastered lessons, Mastery Test scores, and Unlock All preferences sync securely via{" "}
-                <strong className="font-medium text-[var(--ink)]">WorkOS AuthKit + Neon Postgres</strong>{" "}
-                (with local SQLite persistence in offline development mode), so your progress stays
-                intact across sessions.
+              <p className="mt-3 text-[14px] leading-[1.6] text-[var(--ink-2)]">
+                Sign in free with your email — no password or credit card needed — and your
+                completed lessons and exam scores stay automatically synced across all your devices.
               </p>
             </div>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-7">
             <div className="rex-cta-group">
-              <StudioPillLink href="/learn" variant="primary" showBars>
-                Open 7-Class Journey Map
-              </StudioPillLink>
-              <StudioPillLink href="/learn/accounting" variant="secondary">
+              <StudioPillLink href="/learn/accounting" variant="primary" showBars>
                 Start Course 1: Accounting
+              </StudioPillLink>
+              <StudioPillLink href="/learn" variant="secondary">
+                View all lessons
               </StudioPillLink>
             </div>
 
             <Link
               href="/how-it-works"
-              className="inline-flex items-center gap-1.5 font-mono text-[12.5px] text-[var(--ink-2)] transition-colors hover:text-[var(--ink)]"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors hover:text-[var(--ink)]"
             >
-              <span>See how the grounded tutor works</span>
+              <span>See how a 25-minute lesson works</span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>

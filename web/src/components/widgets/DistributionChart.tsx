@@ -11,16 +11,14 @@ import {
   WidgetInteractionBar,
   type InteractionReport,
 } from "@/components/studio/WidgetInteractionBar";
-import { ChartScroller, ChartSlider, linearScale, niceTicks, type Scale } from "./charts";
+import { ChartScroller, ChartSlider, formatCompactAxis, linearScale, niceTicks, type Scale } from "./charts";
 import { WIDGET_GUIDES } from "./guides";
 import {
   buttonClass,
-  Chip,
   DeltaBadge,
   finColor,
   sectionLabelClass,
   signedNumber,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -276,7 +274,7 @@ const WIDTH = 680;
 const HEIGHT = 260;
 const LEFT = 16;
 const RIGHT = 16;
-const TOP = 32; // the mean and median labels sit above
+const TOP = 40; // room for staggered mean and median labels above the peak
 const BOTTOM = 36; // the outcome axis
 const BASELINE = HEIGHT - BOTTOM;
 const MIN_WIDTH = 560;
@@ -470,7 +468,7 @@ function reportOutputs(stats: DistributionStats): Record<string, number> {
 type ChartState = { basis: string; mean: number; stdDev: number; skewness: number };
 
 /**
- * A probability curve with live Mean, Spread (σ) and Skewness / Fat Tails sliders: the ±1σ band in emerald,
+ * A probability curve with live Mean, Spread (σ) and Skewness sliders: the ±1σ band in emerald,
  * the tail-risk zone below the lesson's mean − 2σ in rose, and the mean and median markers, all recomputed on
  * every slider move (pure SVG).
  */
@@ -484,7 +482,6 @@ export function DistributionChart({
   unit,
   highlightLabel,
   assumptionsNote,
-  sourceChunkId,
   onAction,
 }: Props) {
   const idBase = useId();
@@ -544,11 +541,20 @@ export function DistributionChart({
   const thresholdX = markerX(threshold);
   const meanText = `Mean ${format(live.mean)}`;
   const medianText = `Median ${format(live.median)}`;
-  // The labels point away from each other: the mean's toward its tail, the median's the other way.
+  const markersEqual = Math.abs(meanX - medianX) < 4 && format(live.mean) === format(live.median);
+  const combinedText = `Mean = Median ${format(live.mean)}`;
+  const combinedHalf = (combinedText.length * LABEL_CHAR_WIDTH) / 2;
+  const combinedX = clamp(meanX, LEFT + combinedHalf, WIDTH - RIGHT - combinedHalf);
+  const staggerMarkers = !markersEqual && Math.abs(meanX - medianX) < 120;
+  // The labels point away from each other; when close, stagger vertically so they never collide.
   const meanLabel = sideLabel(meanX, meanText, live.mean >= live.median ? "right" : "left");
   const medianLabel = sideLabel(medianX, medianText, live.mean >= live.median ? "left" : "right");
+  const tailFlipRight = thresholdX < 180;
+  const tailLabelX = tailFlipRight ? thresholdX + 6 : thresholdX - 6;
+  const tailLabelAnchor = tailFlipRight ? "start" : "end";
   const zoneName = tailLabel || "Tail risk";
   const zoneText = shortLabel(zoneName, 24);
+  const formatAxisTick = (tick: number) => withUnit(formatCompactAxis(tick, digits), unitText);
 
   const report: InteractionReport | null = changed
     ? {
@@ -574,30 +580,34 @@ export function DistributionChart({
     )}, standard deviation ${format(live.stdDev)}. ${percentText(live.withinOneSigma)} of outcomes fall within ` +
     `one standard deviation of the mean; ${percentText(live.tailProbability)} fall below ${format(threshold)}` +
     `${tailLabel ? ` (${tailLabel})` : ""}.`;
-  const sources = typeof sourceChunkId === "string" && sourceChunkId.trim() ? [sourceChunkId.trim()] : [];
   const note = typeof assumptionsNote === "string" ? assumptionsNote.trim() : "";
+  const subtitleText = typeof subtitle === "string" ? subtitle.trim() : "";
 
   return (
     <WidgetCard
       name="DistributionChart"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={GUIDE.experimentPrompt}
       heading={
         <WidgetHeading
           title={typeof title === "string" ? title : ""}
-          subtitle={typeof subtitle === "string" ? subtitle : undefined}
-          aside={
-            <Chip tone="accent" className="font-medium">
-              Shape: {shape}
-            </Chip>
+          subtitle={
+            <>
+              {subtitleText ? (
+                <>
+                  <span>{subtitleText}</span>
+                  <span aria-hidden> · </span>
+                </>
+              ) : null}
+              <span>{shape}</span>
+            </>
           }
         />
       }
       className="flex flex-col gap-4"
     >
-      <div className="grid grid-cols-1 gap-3 @md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
         <ChartSlider
           id={`${idBase}-mean`}
           label="Mean"
@@ -624,7 +634,7 @@ export function DistributionChart({
         />
         <ChartSlider
           id={`${idBase}-skew`}
-          label="Skewness / Fat Tails"
+          label="Skewness"
           value={model.skewness}
           min={ranges.skewness.min}
           max={ranges.skewness.max}
@@ -740,7 +750,7 @@ export function DistributionChart({
                 fill="var(--muted)"
                 className="font-mono"
               >
-                {format(tick)}
+                {formatAxisTick(tick)}
               </text>
             </g>
           ))}
@@ -775,9 +785,9 @@ export function DistributionChart({
             data-marker="tail-threshold"
           />
           <text
-            x={thresholdX - 6}
+            x={tailLabelX}
             y={TOP + 16}
-            textAnchor="end"
+            textAnchor={tailLabelAnchor}
             fontSize="12"
             fontWeight="600"
             fill={finColor("risk", "ink")}
@@ -788,8 +798,8 @@ export function DistributionChart({
             paintOrder="stroke"
             data-label="tail"
           >
-            <tspan x={thresholdX - 6}>{zoneText}</tspan>
-            <tspan x={thresholdX - 6} dy="15" fontWeight="400" className="font-mono">
+            <tspan x={tailLabelX}>{zoneText}</tspan>
+            <tspan x={tailLabelX} dy="15" fontWeight="400" className="font-mono">
               below {format(threshold)}
             </tspan>
           </text>
@@ -830,30 +840,47 @@ export function DistributionChart({
             strokeWidth="2"
             data-marker="mean"
           />
-          <text
-            x={meanLabel.x}
-            y={TOP - 12}
-            textAnchor={meanLabel.anchor}
-            fontSize="12"
-            fontWeight="600"
-            fill={finColor("equity", "ink")}
-            className="font-mono"
-            data-label="mean"
-          >
-            {meanText}
-          </text>
-          <text
-            x={medianLabel.x}
-            y={TOP - 12}
-            textAnchor={medianLabel.anchor}
-            fontSize="12"
-            fontWeight="600"
-            fill={finColor("debt", "ink")}
-            className="font-mono"
-            data-label="median"
-          >
-            {medianText}
-          </text>
+          {markersEqual ? (
+            <text
+              x={combinedX}
+              y={TOP - 14}
+              textAnchor="middle"
+              fontSize="12"
+              fontWeight="600"
+              fill={finColor("equity", "ink")}
+              className="font-mono"
+              data-label="mean-median"
+            >
+              {combinedText}
+            </text>
+          ) : (
+            <>
+              <text
+                x={meanLabel.x}
+                y={staggerMarkers ? 14 : TOP - 14}
+                textAnchor={meanLabel.anchor}
+                fontSize="12"
+                fontWeight="600"
+                fill={finColor("equity", "ink")}
+                className="font-mono"
+                data-label="mean"
+              >
+                {meanText}
+              </text>
+              <text
+                x={medianLabel.x}
+                y={staggerMarkers ? 29 : TOP - 14}
+                textAnchor={medianLabel.anchor}
+                fontSize="12"
+                fontWeight="600"
+                fill={finColor("debt", "ink")}
+                className="font-mono"
+                data-label="median"
+              >
+                {medianText}
+              </text>
+            </>
+          )}
         </svg>
       </ChartScroller>
 
@@ -904,8 +931,6 @@ export function DistributionChart({
           <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{note}</p>
         </div>
       ) : null}
-
-      <SourceChunkChips ids={sources} />
     </WidgetCard>
   );
 }

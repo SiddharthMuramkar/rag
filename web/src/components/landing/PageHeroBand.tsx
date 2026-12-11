@@ -18,19 +18,17 @@ export interface PageHeroAction {
 export interface PageHeroBandProps {
   /** Breadcrumb label shown next to Home. */
   crumb: string;
-  /** Eyebrow badge inside VisionPill. */
+  /** Eyebrow label inside VisionPill. */
   eyebrow: string;
   /** Optional eyebrow link target. */
   eyebrowHref?: string;
-  /** Secondary mono badge beside the eyebrow. */
-  metaBadge?: string;
-  /** Display heading lines or string. */
+  /** Display heading first line. */
   title: string;
-  /** Optional second line rendered with muted contrast or accent. */
+  /** Optional second line rendered with calm muted contrast. */
   titleAccent?: string;
-  /** Concise editorial lead copy. */
+  /** Concise plain-English editorial lead copy. */
   lead: string;
-  /** Optional key metrics strip along the bottom hairline. */
+  /** Optional plain-English summary facts along the bottom hairline. */
   stats?: readonly PageHeroStat[];
   /** Primary pill CTA. */
   primaryAction?: PageHeroAction;
@@ -50,7 +48,6 @@ export function PageHeroBand({
   crumb,
   eyebrow,
   eyebrowHref,
-  metaBadge,
   title,
   titleAccent,
   lead,
@@ -64,11 +61,11 @@ export function PageHeroBand({
       className="rex-pane px-[var(--pane-inset)] py-[clamp(2.25rem,4.5vw,4rem)]"
     >
       <div className="mx-auto w-full max-w-[1240px]">
-        {/* Top Breadcrumb + Eyebrow Row */}
+        {/* Top Breadcrumb + Single Calm Eyebrow */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav
             aria-label="Breadcrumb"
-            className="inline-flex items-center gap-1.5 font-mono text-[12px] text-[var(--muted)]"
+            className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--muted)]"
           >
             <Link href="/" className="transition-colors hover:text-[var(--ink)]">
               Home
@@ -77,14 +74,7 @@ export function PageHeroBand({
             <span className="font-medium text-[var(--ink)]">{crumb}</span>
           </nav>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <VisionPill href={eyebrowHref}>{eyebrow}</VisionPill>
-            {metaBadge ? (
-              <span className="inline-flex h-[24px] items-center rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-2.5 font-mono text-[11px] leading-none tracking-[0.02em] text-[var(--muted)]">
-                {metaBadge}
-              </span>
-            ) : null}
-          </div>
+          <VisionPill href={eyebrowHref}>{eyebrow}</VisionPill>
         </div>
 
         {/* 12-Col Editorial Headline + Pitch Row */}
@@ -103,7 +93,7 @@ export function PageHeroBand({
 
           <div className="flex flex-col items-start min-[1024px]:col-span-5">
             <p
-              className="rex-stagger-in text-[16.5px] leading-[1.52] tracking-[-0.01em] text-[var(--ink-2)] min-[761px]:text-[18px]"
+              className="rex-stagger-in text-[16.5px] leading-[1.55] tracking-[-0.01em] text-[var(--ink-2)] min-[761px]:text-[18px]"
               style={staggerStyle(1)}
             >
               {lead}
@@ -130,7 +120,7 @@ export function PageHeroBand({
           </div>
         </div>
 
-        {/* Optional Key Metrics Strip */}
+        {/* Optional Key Learner Facts Strip */}
         {stats && stats.length > 0 ? (
           <dl
             className="rex-stagger-in mt-8 grid grid-cols-2 gap-4 border-t border-[var(--rule)] pt-6 sm:grid-cols-4"
@@ -139,16 +129,14 @@ export function PageHeroBand({
             {stats.map((stat) => (
               <div
                 key={stat.label}
-                className="flex flex-col gap-1 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-4 py-3"
+                className="flex flex-col gap-1 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-4 py-3.5"
               >
-                <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  {stat.label}
-                </dt>
-                <dd className="font-display text-[24px] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--ink)] tabular-nums">
+                <dt className="text-[12px] font-medium text-[var(--muted)]">{stat.label}</dt>
+                <dd className="font-display text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] tabular-nums">
                   {stat.value}
                 </dd>
                 {stat.detail ? (
-                  <dd className="text-[12.5px] leading-[1.35] text-[var(--muted)]">
+                  <dd className="text-[12.5px] leading-[1.4] text-[var(--muted)]">
                     {stat.detail}
                   </dd>
                 ) : null}

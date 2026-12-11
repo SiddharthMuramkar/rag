@@ -69,11 +69,11 @@ function cardShape(container: HTMLElement, id: string): Box {
   return { x: read("x"), y: read("y"), width: read("width"), height: read("height") };
 }
 
-function expectInsideViewBox(shape: Box) {
+function expectInsideViewBox(shape: Box, maxY = 260) {
   expect(shape.x).toBeGreaterThanOrEqual(0);
   expect(shape.y).toBeGreaterThanOrEqual(0);
   expect(shape.x + shape.width).toBeLessThanOrEqual(720);
-  expect(shape.y + shape.height).toBeLessThanOrEqual(260);
+  expect(shape.y + shape.height).toBeLessThanOrEqual(maxY);
 }
 
 afterEach(() => {
@@ -85,10 +85,13 @@ describe("ConceptBreakdownMap", () => {
     const { container } = render(<ConceptBreakdownMap {...props} />);
     expect(screen.getByRole("heading", { name: props.title })).toBeInTheDocument();
     expect(screen.getByText(props.centralConcept)).toBeInTheDocument();
-    expect(container.querySelector("[data-category]")).toHaveTextContent(WIDGET_GUIDES.ConceptBreakdownMap.categoryLabel);
-    expect(container.querySelector("[data-how-to-read]")).toHaveTextContent("How to read this:");
+    expect(container.querySelector("[data-category]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How to read this visual" }));
+    expect(container.querySelector("[data-how-to-read]")).toHaveTextContent(
+      WIDGET_GUIDES.ConceptBreakdownMap.howToRead,
+    );
     expect(screen.getByTestId("concept-analogy")).toHaveTextContent(`In everyday terms${props.plainEnglishAnalogy}`);
-    expect(container.querySelector("[data-experiment]")).toHaveTextContent(`Try this experiment: ${props.tryThisPrompt}`);
+    expect(container.querySelector("[data-experiment]")).toHaveTextContent(props.tryThisPrompt ?? "");
 
     const svg = container.querySelector('svg[data-chart="concept-map"]');
     expect(svg).toHaveAttribute("viewBox", "0 0 720 260");
@@ -118,7 +121,7 @@ describe("ConceptBreakdownMap", () => {
     }
     expect(cardButton("WACC (output)")).toHaveTextContent("OutputWACC");
     expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Select a card to see what it means/);
-    expect(screen.getByText("slide-7")).toBeInTheDocument();
+    expect(screen.queryByText("slide-7")).toBeNull();
   });
 
   it("lays the cards out in role layers, in the SPEC role colors, with each button over its shape", () => {
@@ -200,14 +203,13 @@ describe("ConceptBreakdownMap", () => {
     ]);
   });
 
-  it("deselects on a second activation or with Clear selection, which hands focus back to the card", () => {
+  it("deselects on a second activation or with Clear selection, which is shown only while selected and hands focus back to the card", () => {
     const { container } = render(<ConceptBreakdownMap {...props} />);
-    const clear = screen.getByRole("button", { name: "Clear selection" });
-    expect(clear).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
     const wacc = cardButton("WACC (output)");
     fireEvent.click(wacc);
     expect(highlightedArrows(container)).toEqual(["debt->wacc", "equity->wacc", "weights->wacc"]);
-    expect(clear).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Clear selection" })).toBeEnabled();
 
     fireEvent.click(wacc);
     expect(wacc).toHaveAttribute("aria-pressed", "false");
@@ -216,14 +218,14 @@ describe("ConceptBreakdownMap", () => {
     expect(container.querySelector('rect[data-card="equity"]')).toHaveAttribute("opacity", "1");
     expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Select a card/);
     expect(container.querySelector("[data-interaction-bar]")).toBeNull();
-    expect(clear).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
 
     fireEvent.click(wacc);
-    fireEvent.click(clear);
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(wacc).toHaveAttribute("aria-pressed", "false");
     expect(wacc).toHaveFocus();
     expect(highlightedArrows(container)).toEqual([]);
-    expect(clear).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
   });
 
   it("toggles cards from the keyboard: Enter and Space select, a held key does not repeat, Escape clears", () => {
@@ -389,7 +391,11 @@ describe("ConceptBreakdownMap", () => {
       WIDGET_GUIDES.ConceptBreakdownMap.experimentPrompt,
     );
     expect(screen.queryByText("Source")).toBeNull();
-    for (const node of ids.slice(0, 5)) expectInsideViewBox(cardShape(container, node));
+    const dynamicHeight = Number(
+      container.querySelector('svg[data-chart="concept-map"]')?.getAttribute("viewBox")?.split(" ")[3] ?? 260,
+    );
+    expect(dynamicHeight).toBeGreaterThanOrEqual(260);
+    for (const node of ids.slice(0, 5)) expectInsideViewBox(cardShape(container, node), dynamicHeight);
     for (const path of Array.from(container.querySelectorAll('svg[data-chart="concept-map"] path'))) {
       expect(path.getAttribute("d")).not.toMatch(/NaN|Infinity/);
     }
@@ -415,14 +421,14 @@ describe("ConceptBreakdownMap", () => {
     expect(cardButtons()).toHaveLength(3);
     expect(cardButtons().every((button) => button.getAttribute("aria-pressed") === "false")).toBe(true);
     const lane = ["p1", "p2", "p3"].map((id) => cardShape(container, id));
-    lane.forEach(expectInsideViewBox);
+    lane.forEach((shape) => expectInsideViewBox(shape));
     expect(new Set(lane.map((shape) => shape.y)).size).toBe(1);
     expect(container.querySelectorAll('svg[data-chart="concept-map"] g[data-from]')).toHaveLength(2);
 
     rerender(<ConceptBreakdownMap {...props} nodes={[]} edges={[]} />);
     expect(screen.getByText("No concept cards to map.")).toBeInTheDocument();
     expect(container.querySelector('svg[data-chart="concept-map"]')).toBeNull();
-    expect(screen.getByRole("button", { name: "Clear selection" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
   });
 });
 

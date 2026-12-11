@@ -1,5 +1,22 @@
 export const DEFAULT_POST_LOGIN_PATH = "/learn";
 
+export const OFFLINE_MOCK_COOKIE_NAME = "diversified_offline_mock";
+export const OFFLINE_MOCK_SESSION_PATH = "/api/auth/offline-mock";
+
+export interface OfflineMockUser {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+}
+
+export const OFFLINE_MOCK_USER: Readonly<OfflineMockUser> = Object.freeze({
+  id: "offline-learner",
+  email: "alex@example.com",
+  firstName: "Alex",
+  lastName: "Learner",
+});
+
 const AUTH_LOOP_PATHS = ["/login", "/sign-in", "/sign-up", "/auth/callback", "/api/auth"] as const;
 const VERCEL_PREVIEW_HOST_RE = /^ragbot-[a-z0-9-]+\.vercel\.app$/i;
 
@@ -19,6 +36,22 @@ export function resolvePreviewRedirectUri(
 
 export function isOfflineAuthBypassEnabled(): boolean {
   return process.env.RAGBOT_OFFLINE === "1";
+}
+
+/**
+ * Offline-ONLY E2E test hook for exercising signed-in quiet chrome without WorkOS credentials.
+ * CRITICAL INVARIANT: MUST ONLY activate when BOTH RAGBOT_OFFLINE === "1" AND
+ * RAGBOT_OFFLINE_MOCK_USER === "1". In production or standard offline mode this returns false.
+ */
+export function isOfflineMockUserEnabled(): boolean {
+  return (
+    process.env.RAGBOT_OFFLINE === "1" &&
+    process.env.RAGBOT_OFFLINE_MOCK_USER === "1"
+  );
+}
+
+export function getOfflineMockUser(): OfflineMockUser | null {
+  return isOfflineMockUserEnabled() ? { ...OFFLINE_MOCK_USER } : null;
 }
 
 function isHttpUrl(value: string): boolean {
@@ -50,8 +83,9 @@ export function isAuthEnforced(): boolean {
 }
 
 function isAuthLoopPath(pathname: string): boolean {
+  const normalized = pathname.toLowerCase();
   return AUTH_LOOP_PATHS.some(
-    (blocked) => pathname === blocked || pathname.startsWith(`${blocked}/`),
+    (blocked) => normalized === blocked || normalized.startsWith(`${blocked}/`),
   );
 }
 

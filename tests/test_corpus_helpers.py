@@ -12,7 +12,7 @@ EXPECTED_LABELS = {
     "corporate-finance-online": "Corporate Finance (Online)",
     "valuation-online": "Valuation (Online)",
     "investment-philosophies": "Investment Philosophies",
-    "corporate-life-cycle": "Corporate Life Cycle",
+    "corporate-life-cycle": "The Corporate Life Cycle",
     "corporate-finance-mba-2025": "Corporate Finance MBA 2025",
     "corporate-finance-ug-2016": "Corporate Finance UG 2016",
     "valuation-mba-2025": "Valuation MBA 2025",

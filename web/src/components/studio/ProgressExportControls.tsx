@@ -61,14 +61,14 @@ export function ProgressExportControls({ exportProgressJson, importProgressJson,
         <button
           type="button"
           onClick={download}
-          className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[var(--line)] bg-[var(--paper)] px-2.5 text-[12px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--paper)] px-2.5 text-[12px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
         >
           <Download aria-hidden className="size-3.5" />
           Export progress
         </button>
         <label
           htmlFor={inputId}
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--line)] bg-[var(--paper)] px-2.5 text-[12px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] focus-within:ring-2 focus-within:ring-[var(--blue)]"
+          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--paper)] px-2.5 text-[12px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] focus-within:ring-2 focus-within:ring-[var(--blue)]"
         >
           <Upload aria-hidden className="size-3.5" />
           Import progress

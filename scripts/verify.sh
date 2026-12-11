@@ -30,7 +30,7 @@ export NODE_OPTIONS="--max-old-space-size=4096"
 
 CURRENT_BRANCH="$(git branch --show-current 2>/dev/null || true)"
 
-echo "==> [1/5] Guardrails (Vercel lock, secrets, allowlist, Next.js 16, A2UI catalog)"
+echo "==> [1/5] Guardrails (Services, Secrets, Allowlist, Next.js 16, CSS A11y, A2UI Catalog)"
 CURRENT_BRANCH="$CURRENT_BRANCH" python3 - <<'PY'
 import json
 import os
@@ -46,11 +46,6 @@ services = cfg.get("services")
 assert isinstance(services, dict) and "web" in services and "backend" in services, (
     "vercel.json must define web and backend services"
 )
-if branch == "course-v2" or branch.startswith("v2-m"):
-    git_cfg = cfg.get("git") or {}
-    assert git_cfg.get("deploymentEnabled") is False, (
-        "vercel.json must keep git.deploymentEnabled=false on course-v2 / v2-m* branches"
-    )
 
 files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
 bad_env = [
@@ -96,6 +91,14 @@ for p in Path("web/src/app").rglob("*.ts*"):
         bad_next.append(str(p))
 assert not bad_next, f"Next.js 16 cacheComponents forbids runtime/dynamic exports in: {bad_next}"
 
+globals_css = Path("web/src/app/globals.css").read_text(encoding="utf-8")
+assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
+    "web/src/app/globals.css must define @media (prefers-reduced-motion: reduce)"
+)
+assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
+    "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
+)
+
 progress_text = Path("PROGRESS.md").read_text(encoding="utf-8")
 for m in [f"V2-M{i}" for i in range(10)]:
     assert f"| {m} |" in progress_text, f"PROGRESS.md missing row for {m}"
@@ -114,7 +117,7 @@ _catalog_configs()
 print(f"OK: A2UI catalog loaded ({len(raw['components'])} components)")
 PY
 
-echo "==> [2/5] Pydantic AI 2.80 & Logfire Framework Gate"
+echo "==> [2/5] Pydantic AI 2.80 & Logfire Framework Gate (12 tests)"
 uv run python - <<'PY'
 import pydantic_ai
 from pydantic_ai.capabilities import AbstractCapability, Hooks
@@ -147,40 +150,31 @@ FRAMEWORK_TESTS=(
   tests/test_live_mode_dry.py
   tests/test_a2ui_composer.py
   tests/test_contract_sync.py
+  tests/test_ai_capabilities.py
+  tests/test_slide_linker.py
+  tests/test_progress_store.py
+  tests/test_adaptive_course_api.py
+  tests/test_seven_course_curriculum.py
+  tests/test_streaming_and_confusion.py
 )
-for extra in \
-  tests/test_ai_capabilities.py \
-  tests/test_slide_linker.py \
-  tests/test_progress_store.py \
-  tests/test_adaptive_course_api.py \
-  tests/test_seven_course_curriculum.py; do
-  if [ -f "$extra" ]; then
-    FRAMEWORK_TESTS+=("$extra")
-  fi
-done
 uv run pytest -q -m "not live" "${FRAMEWORK_TESTS[@]}"
 
-echo "==> [3/5] Python Quality (ruff, mypy, full pytest coverage)"
+echo "==> [3/5] Python Quality (ruff, mypy, full pytest >= 82% coverage)"
 uv run ruff check ragbot tests
 uv run ruff format --check ragbot tests
 uv run mypy ragbot
-COV_FLOOR=80
-if grep -Eq '^\| V2-M9 \|.*\| `done` \|' PROGRESS.md; then
-  COV_FLOOR=82
-fi
-echo "Enforcing Python coverage >= ${COV_FLOOR}%"
-uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under="$COV_FLOOR"
+uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under=82
 
-echo "==> [4/5] Web Quality (typecheck, lint, vitest, next build)"
+echo "==> [4/5] Web Quality (typecheck, lint, vitest coverage, next build)"
 if [ ! -d web/node_modules ]; then
   pnpm --dir web install --frozen-lockfile
 fi
 pnpm --dir web typecheck
 pnpm --dir web lint
-pnpm --dir web exec vitest run --maxWorkers=2
+pnpm --dir web test:coverage --maxWorkers=2
 pnpm --dir web build
 
-echo "==> [5/5] Offline HTTP Smoke, SQLite Persistence & Playwright E2E"
+echo "==> [5/5] Offline HTTP Smoke, SQLite Persistence, SSE Turn & Playwright E2E"
 SMOKE_PORT="${RAGBOT_SMOKE_PORT:-18000}"
 TMP_STATE_DB="$(mktemp /tmp/ragbot-verify-state-XXXXXX.db)"
 export RAGBOT_STATE_DB="$TMP_STATE_DB"
@@ -195,9 +189,7 @@ trap cleanup EXIT
 
 SMOKE_PORT="$SMOKE_PORT" uv run python - <<'PY'
 import os
-import re
 import time
-from pathlib import Path
 import httpx
 
 port = os.environ["SMOKE_PORT"]
@@ -222,18 +214,14 @@ data = facets.json()
 assert len(data["modules"]) == 13, len(data["modules"])
 assert sum(m["total_chunks"] for m in data["modules"]) > 0
 
-progress_md = Path("PROGRESS.md").read_text(encoding="utf-8")
-m5_done = bool(re.search(r"^\| V2-M5 \|.*\| `done` \|", progress_md, re.MULTILINE))
-
 catalog = httpx.get(f"{base}/api/course/catalog", timeout=5.0)
 assert catalog.status_code == 200, catalog.text
 cat_json = catalog.json()
-course_count = len(cat_json["courses"])
-if m5_done:
-    assert course_count == 7, f"Post-V2-M5 must serve 7 courses, got {course_count}"
-    assert cat_json.get("total_lessons") == 45, cat_json.get("total_lessons")
-else:
-    assert course_count in (7, 13), course_count
+assert len(cat_json["courses"]) == 7, len(cat_json["courses"])
+assert cat_json.get("total_lessons") == 45, cat_json.get("total_lessons")
+
+journey = httpx.get(f"{base}/api/course/journey", params={"learner_id": "verify-smoke"}, timeout=5.0)
+assert journey.status_code == 200 and "journey" in journey.json(), journey.text
 
 get_prog = httpx.get(f"{base}/api/course/progress", params={"learner_id": "verify-smoke"}, timeout=5.0)
 assert get_prog.status_code == 200 and get_prog.json()["persisted"] is True, get_prog.text
@@ -244,11 +232,23 @@ post_prog = httpx.post(
 )
 assert post_prog.status_code == 200 and post_prog.json()["persisted"] is True, post_prog.text
 
-journey = httpx.get(f"{base}/api/course/journey", timeout=5.0)
-if journey.status_code != 404:
-    assert journey.status_code == 200 and "journey" in journey.json(), journey.text
+with httpx.stream(
+    "POST",
+    f"{base}/api/course/lessons/acc-01-financial-statements-overview/turn",
+    headers={"x-learner-id": "verify-smoke"},
+    json={"action": "welcome_lesson"},
+    timeout=30.0,
+) as sse_res:
+    assert sse_res.status_code == 200, sse_res.read().decode("utf-8", errors="replace")
+    assert "text/event-stream" in sse_res.headers.get("content-type", ""), sse_res.headers
+    events = [
+        line[len("event: "):].strip()
+        for line in sse_res.iter_lines()
+        if line.startswith("event: ")
+    ]
+    assert "phase" in events and "answer" in events and events[-1] == "done", events
 
-print(f"OK: offline HTTP smoke & SQLite persistence passed ({course_count} courses)")
+print(f"OK: offline HTTP, SQLite & SSE smoke passed (7 courses, {len(events)} SSE events)")
 PY
 
 cleanup

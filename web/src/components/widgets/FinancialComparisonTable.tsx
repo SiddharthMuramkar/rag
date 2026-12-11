@@ -2,9 +2,7 @@ import type { FinancialComparisonTableProps } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
 import { WIDGET_GUIDES } from "./guides";
 import {
-  ACCENT_CLASS,
   cn,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type WidgetActionHandler,
@@ -57,120 +55,135 @@ export function FinancialComparisonTable({
   rows,
   highlightColumn,
   footnote,
-  sourceChunkIds,
 }: Props) {
   const maxima = columnMaxima(columns, rows);
   // A tab stop only while the table is wider than its pane (it holds no control of its own).
-  const { ref: scrollerRef, focusProps: scrollerProps } = useOverflowFocus("Comparison table");
+  const {
+    ref: scrollerRef,
+    overflowing: scrollerOverflowing,
+    focusProps: scrollerProps,
+  } = useOverflowFocus("Comparison table");
   return (
     <WidgetCard
       name="FinancialComparisonTable"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={columns.length > 0 ? GUIDE.howToRead : undefined}
       heading={<WidgetHeading title={title} subtitle={subtitle} />}
       className="flex flex-col gap-3.5"
     >
-
       {columns.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No columns to show.</p>
       ) : (
-        <div
-          ref={scrollerRef}
-          {...scrollerProps}
-          className="studio-scroll max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)] border-t-[3px] border-t-[var(--fin-structure)]"
-        >
-          <table className="w-full min-w-max border-collapse text-[13.5px]">
-            <caption className="sr-only">{title || "Comparison table"}</caption>
-            <thead>
-              <tr>
-                {columns.map((column) => {
-                  const highlighted = column.key === highlightColumn;
-                  return (
-                    <th
-                      key={column.key}
-                      scope="col"
-                      data-highlight={highlighted ? "true" : undefined}
-                      className={cn(
-                        "border-b border-[var(--rule)] px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em]",
-                        ALIGN_CLASS[alignOf(column.align)],
-                        highlighted
-                          ? "bg-fin-structure-ink text-[var(--paper)]"
-                          : "bg-fin-structure-bg text-fin-structure-ink",
-                      )}
-                    >
-                      {column.label}
-                      {column.unit ? (
-                        <span className="ml-1 normal-case tracking-normal">({column.unit})</span>
-                      ) : null}
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, rowIndex) => (
-                <tr
-                  key={`row-${rowIndex}`}
-                  className="transition-colors duration-[120ms] hover:bg-[var(--wash)]/70"
-                >
-                  {columns.map((column, columnIndex) => {
+        <div className="relative min-w-0 max-w-full">
+          <div
+            ref={scrollerRef}
+            {...scrollerProps}
+            className="studio-scroll max-w-full overflow-x-auto rounded-[10px] border border-[var(--line)]"
+          >
+            <table className="w-full border-collapse text-[13.5px]">
+              <caption className="sr-only">{title || "Comparison table"}</caption>
+              <thead>
+                <tr>
+                  {columns.map((column) => {
                     const highlighted = column.key === highlightColumn;
-                    const raw = row[column.key];
-                    const isNumber = typeof raw === "number";
-                    const align = alignOf(column.align);
-                    // The first column names the row, so its cell is the row's header.
-                    const Cell = columnIndex === 0 ? "th" : "td";
                     return (
-                      <Cell
+                      <th
                         key={column.key}
-                        scope={columnIndex === 0 ? "row" : undefined}
+                        scope="col"
+                        data-highlight={highlighted ? "true" : undefined}
                         className={cn(
-                          "border-t border-[var(--rule)] px-3 py-2.5 align-top text-[var(--ink)]",
-                          ALIGN_CLASS[align],
-                          isNumber && "font-mono tabular-nums",
-                          highlighted ? cn("font-medium", ACCENT_CLASS.structure.soft) : "font-normal",
+                          "border-b border-[var(--rule)] px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em]",
+                          ALIGN_CLASS[alignOf(column.align)],
+                          highlighted
+                            ? "bg-fin-structure-ink text-[var(--paper)]"
+                            : "bg-fin-structure-bg text-fin-structure-ink",
                         )}
                       >
-                        {isNumber ? formatNumber(raw) : raw ?? "—"}
-                        {isNumber && maxima[column.key] ? (
-                          <span
-                            aria-hidden
-                            data-micro-bar={microBarWidth(raw, maxima[column.key])}
-                            className={cn(
-                              "mt-1 flex h-1 w-full rounded-full bg-[var(--track)]",
-                              align === "right" ? "justify-end" : align === "center" ? "justify-center" : "justify-start",
-                            )}
-                          >
-                            <span
-                              className="h-1 rounded-full"
-                              style={{
-                                width: `${microBarWidth(raw, maxima[column.key])}%`,
-                                backgroundColor:
-                                  raw < 0
-                                    ? "var(--fin-risk)"
-                                    : highlighted
-                                      ? "var(--fin-structure)"
-                                      : "var(--fin-structure-border)",
-                              }}
-                            />
-                          </span>
+                        {column.label}
+                        {column.unit ? (
+                          <span className="ml-1 normal-case tracking-normal">({column.unit})</span>
                         ) : null}
-                      </Cell>
+                      </th>
                     );
                   })}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((row, rowIndex) => (
+                  <tr
+                    key={`row-${rowIndex}`}
+                    className="transition-colors duration-[120ms] hover:bg-[var(--wash)]/70"
+                  >
+                    {columns.map((column, columnIndex) => {
+                      const highlighted = column.key === highlightColumn;
+                      const raw = row[column.key];
+                      const isNumber = typeof raw === "number";
+                      const align = alignOf(column.align);
+                      // The first column names the row, so its cell is the row's header.
+                      const Cell = columnIndex === 0 ? "th" : "td";
+                      return (
+                        <Cell
+                          key={column.key}
+                          scope={columnIndex === 0 ? "row" : undefined}
+                          className={cn(
+                            "border-t border-[var(--rule)] px-3 py-2.5 align-top text-[var(--ink)]",
+                            ALIGN_CLASS[align],
+                            isNumber
+                              ? "whitespace-nowrap font-mono tabular-nums"
+                              : "min-w-[140px] max-w-[300px] break-words",
+                            highlighted ? "bg-fin-structure-bg font-medium" : "font-normal",
+                          )}
+                        >
+                          {isNumber ? formatNumber(raw) : raw ?? "—"}
+                          {isNumber && maxima[column.key] ? (
+                            <span
+                              aria-hidden
+                              data-micro-bar={microBarWidth(raw, maxima[column.key])}
+                              className={cn(
+                                "mt-1 flex h-1 w-full rounded-full bg-[var(--track)]",
+                                align === "right"
+                                  ? "justify-end"
+                                  : align === "center"
+                                    ? "justify-center"
+                                    : "justify-start",
+                              )}
+                            >
+                              <span
+                                className="h-1 rounded-full"
+                                style={{
+                                  width: `${microBarWidth(raw, maxima[column.key])}%`,
+                                  backgroundColor:
+                                    raw < 0
+                                      ? "var(--fin-risk)"
+                                      : highlighted
+                                        ? "var(--fin-structure)"
+                                        : "var(--fin-structure-border)",
+                                }}
+                              />
+                            </span>
+                          ) : null}
+                        </Cell>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {scrollerOverflowing ? (
+            <span
+              aria-hidden
+              data-scroll-fade="right"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[10px]"
+              style={{ background: "linear-gradient(to right, transparent, var(--paper))" }}
+            />
+          ) : null}
         </div>
       )}
 
       {footnote ? (
         <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">{footnote}</p>
       ) : null}
-
-      <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
 }

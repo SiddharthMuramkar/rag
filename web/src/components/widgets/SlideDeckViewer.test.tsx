@@ -24,12 +24,13 @@ describe("SlideDeckViewer", () => {
     expect(screen.queryByTestId("slide-placeholder")).not.toBeInTheDocument();
   });
 
-  it("shows the placeholder with chunk id, page and PDF link when the image fails", () => {
-    render(<SlideDeckViewer {...props} />);
+  it("shows the placeholder with page, slide notes and PDF link when the image fails, keeping chunkId only on data-chunk-id", () => {
+    const { container } = render(<SlideDeckViewer {...props} />);
     fireEvent.error(screen.getByRole("img"));
 
+    expect(container.querySelector('[data-chunk-id="slide-0010"]')).toBeInTheDocument();
     const placeholder = screen.getByTestId("slide-placeholder");
-    expect(within(placeholder).getByText("slide-0010")).toBeInTheDocument();
+    expect(within(placeholder).queryByText("slide-0010")).toBeNull();
     expect(within(placeholder).getByText("10")).toBeInTheDocument();
     expect(within(placeholder).getByText(props.imageDescription)).toBeInTheDocument();
     const link = within(placeholder).getByRole("link", { name: /Open PDF/ });
@@ -58,7 +59,8 @@ describe("SlideDeckViewer", () => {
     expect(container.querySelector(`img[src="${offOrigin}"]`)).toBeNull();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByTestId("slide-placeholder")).toBeInTheDocument();
-    expect(within(screen.getByTestId("slide-placeholder")).getByText("slide-0010")).toBeInTheDocument();
+    expect(container.querySelector('[data-chunk-id="slide-0010"]')).toBeInTheDocument();
+    expect(within(screen.getByTestId("slide-placeholder")).queryByText("slide-0010")).toBeNull();
   });
 
   it("shows a text note instead of a link when the source URL is unsafe", () => {

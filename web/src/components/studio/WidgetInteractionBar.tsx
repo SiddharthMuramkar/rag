@@ -123,7 +123,7 @@ export function interactionContext(
     stepId: lesson.stepId,
     widget: report.widget,
     interactionType: report.interactionType,
-    summary: summary || `Interacted with ${report.widget}`,
+    summary: summary || "Explored this visual",
     inputs: boundedMap(report.inputs, readInput),
     outputs: boundedMap(report.outputs, readOutput),
   };
@@ -194,7 +194,7 @@ export function WidgetInteractionBar({
     <div
       data-interaction-bar={report.interactionType}
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[8px] border px-3 py-2.5",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border px-3.5 py-2.5",
         ACCENT_CLASS[accent].soft,
         className,
       )}

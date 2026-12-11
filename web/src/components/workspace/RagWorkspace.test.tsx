@@ -15,7 +15,7 @@ vi.mock("@/lib/a2ui/useRagChat", () => ({
   useRagChat: vi.fn(),
 }));
 
-// RagSurface needs the A2UI runtime. The stand-in renders one chunk chip per sources surface
+// RagSurface needs the A2UI runtime. The stand-in renders one chunk element per sources surface
 // so the inspect scroll has a target.
 vi.mock("@/lib/a2ui/catalog", async () => {
   const React = await import("react");
@@ -25,21 +25,54 @@ vi.mock("@/lib/a2ui/catalog", async () => {
         "div",
         { "data-testid": `surface-${surfaceId}` },
         surfaceId === SOURCES_SURFACE_ID
-          ? React.createElement("span", { title: "Chunk id" }, "chunk-42")
-          : React.createElement("span", null, "Mock A2UI Widget"),
+          ? React.createElement("span", { "data-chunk-id": "chunk-42" }, "Source note")
+          : React.createElement("span", null, "Mock Interactive Visual"),
       ),
   };
 });
 
+const RICH_SOURCES = {
+  ...SOURCES,
+  chunks: [
+    {
+      id: "chunk-42",
+      source: "slides",
+      source_kind: "slide" as const,
+      module: "accounting",
+      module_label: "Accounting",
+      doc_type: "slides",
+      title: "Accounting Basics",
+      heading: "Balance Sheet",
+      session: "Session 01",
+      file: "session01.pdf",
+      source_url: "https://example.com/slides",
+      page_start: 1,
+      page_end: 2,
+      page: 1,
+      video_id: "",
+      channel: "",
+      duration: "",
+      chunk_no: 1,
+      chunk_count: 1,
+      courses: ["accounting"],
+      image_path: "",
+      asset_url: null,
+      text: "Assets equal liabilities plus equity.",
+      used_by_answer: true,
+      rank: 1,
+    },
+  ],
+};
+
 const mockedUseRagChat = vi.mocked(useRagChat);
 const SOURCED_TURN = makeTurn({
   id: "turn-src",
-  sources: SOURCES,
+  sources: RICH_SOURCES,
   surfaceIds: [SOURCES_SURFACE_ID],
 });
 const WIDGET_AND_SOURCE_TURN = makeTurn({
   id: "turn-both",
-  sources: SOURCES,
+  sources: RICH_SOURCES,
   surfaceIds: [WIDGETS_SURFACE_ID, SOURCES_SURFACE_ID],
 });
 
@@ -49,7 +82,7 @@ function setChat(overrides: Partial<RagChat> = {}): RagChat {
   return chat;
 }
 
-/** The sources panel element (`id="evidence-drawer"`). Checked by id and hidden property. */
+/** The quiet sources sheet element (`id="evidence-drawer"`). */
 function drawerEl(): HTMLElement {
   const element = document.getElementById("evidence-drawer");
   if (!element) throw new Error("evidence drawer is not rendered");
@@ -64,9 +97,6 @@ describe("RagWorkspace", () => {
   beforeEach(() => {
     scrollSpy = vi.fn();
     Element.prototype.scrollIntoView = scrollSpy as unknown as typeof originalScrollIntoView;
-    // The studio asks the course API for the learner's journey when it mounts, and starts a lesson not started
-    // yet once that answers. These tests are about the workspace's own controls: the course API never answers
-    // here, so no lesson starts and nothing reaches for a network. (src/test/course-flow.test.tsx covers both.)
     resetProgressMemoryCache();
     fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>(() => undefined));
   });
@@ -74,6 +104,7 @@ describe("RagWorkspace", () => {
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
     document.documentElement.classList.remove("dark");
+    window.history.replaceState({}, "", "/");
     window.localStorage.clear();
     resetSplitRatioMemoryCache();
     resetProgressMemoryCache();
@@ -94,14 +125,15 @@ describe("RagWorkspace", () => {
   it("composer sends the trimmed question and clears the input", () => {
     const chat = setChat({ turns: [] });
     render(<RagWorkspace />);
-    const input = screen.getByLabelText("Ask the course") as HTMLTextAreaElement;
+    const input = screen.getByRole("textbox", { name: "Ask a question" }) as HTMLTextAreaElement;
     fireEvent.change(input, { target: { value: "  What is beta?  " } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(chat.send).toHaveBeenCalledWith("What is beta?");
     expect(input.value).toBe("");
   });
 
-  it("shows the index_not_ready banner", () => {
+  it("shows a sanitized index_not_ready banner without leaking CLI commands", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     setChat({
       turns: [
         makeTurn({
@@ -112,10 +144,14 @@ describe("RagWorkspace", () => {
       ],
     });
     render(<RagWorkspace />);
-    expect(screen.getByRole("alert")).toHaveTextContent("uv run ragbot ingest");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Course notes are temporarily unavailable");
+    expect(alert.textContent).not.toMatch(/uv run|ragbot ingest/i);
+    errSpy.mockRestore();
   });
 
-  it("shows the provider_unavailable banner and retries the turn", () => {
+  it("shows the provider_unavailable banner and retries the turn on Try again", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const chat = setChat({
       turns: [
         makeTurn({
@@ -126,11 +162,13 @@ describe("RagWorkspace", () => {
       ],
     });
     render(<RagWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(chat.retry).toHaveBeenCalledWith("turn-1");
+    errSpy.mockRestore();
   });
 
-  it("shows the missing_key banner with the env var name only", () => {
+  it("shows a sanitized missing_key banner without leaking env var names or offering retry", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     setChat({
       turns: [
         makeTurn({
@@ -145,53 +183,63 @@ describe("RagWorkspace", () => {
       ],
     });
     render(<RagWorkspace />);
-    expect(screen.getByRole("alert")).toHaveTextContent("LITHOSAI_API_KEY");
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("The tutor is temporarily unavailable");
+    expect(alert.textContent).not.toContain("LITHOSAI_API_KEY");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    errSpy.mockRestore();
   });
 
-  it("filter strip calls setFilters", () => {
+  it("toggles inline Open Q&A FilterStrip (closed by default) and calls setFilters", () => {
     const chat = setChat({ turns: [] });
     render(<RagWorkspace />);
-    const modules = within(screen.getByRole("group", { name: "Modules" }));
-    fireEvent.click(modules.getByRole("button", { name: /Accounting 101/ }));
+
+    // FilterStrip defaults to closed in Open Q&A
+    const filtersToggle = screen.getByRole("button", { name: /^Filters$/ });
+    expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "Topic filters" })).toBeNull();
+
+    fireEvent.click(filtersToggle);
+    expect(filtersToggle).toHaveAttribute("aria-expanded", "true");
+
+    const courses = within(screen.getByRole("group", { name: "Courses" }));
+    fireEvent.click(courses.getByRole("button", { name: "Accounting" }));
     expect(chat.setFilters).toHaveBeenCalledWith({ module: "accounting" });
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Visuals" }));
     expect(chat.setFilters).toHaveBeenLastCalledWith({ sourceKind: "image" });
   });
 
-  it("New Session calls reset", () => {
+  it("clears the conversation via the overflow menu with Liquid Glass confirmation", () => {
     const chat = setChat({ turns: [SOURCED_TURN] });
     render(<RagWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: "New Session" }));
+
+    fireEvent.click(screen.getByTestId("lesson-more-menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Clear conversation/i }));
+    const confirmDialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(confirmDialog).getByRole("button", { name: "Clear conversation" }));
     expect(chat.reset).toHaveBeenCalledTimes(1);
   });
 
-  it("renders widgets-surface in the right pane and lets the user toggle to Sources", () => {
+  it("renders interactive visual on the right pane and opens quiet SourcesSheet on Sources (N) click", () => {
     setChat({ turns: [WIDGET_AND_SOURCE_TURN] });
     render(<RagWorkspace />);
 
     expect(screen.getByTestId(`surface-${WIDGETS_SURFACE_ID}`)).toBeInTheDocument();
     expect(drawerEl().hidden).toBe(true);
 
-    const sourcesToggle = screen.getByRole("tab", { name: "Evidence drawer" });
-    fireEvent.click(sourcesToggle);
-    expect(sourcesToggle).toHaveAttribute("aria-expanded", "true");
-    expect(drawerEl().hidden).toBe(false);
-  });
+    const sourcesBtn = screen.getByTestId("sources-trigger");
+    expect(sourcesBtn).toHaveTextContent("Sources (1)");
+    expect(sourcesBtn).toHaveAttribute("aria-expanded", "false");
 
-  it("opens the evidence drawer for a sources-only turn and lets the user toggle it", () => {
-    setChat({ turns: [SOURCED_TURN] });
-    render(<RagWorkspace />);
-    const toggle = screen.getByRole("tab", { name: "Evidence drawer" });
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(sourcesBtn);
+    expect(sourcesBtn).toHaveAttribute("aria-expanded", "true");
     expect(drawerEl().hidden).toBe(false);
 
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Close sources" }));
     expect(drawerEl().hidden).toBe(true);
   });
 
-  it("an inspect event switches the right pane to Sources and scrolls to the chunk", () => {
+  it("opens SourcesSheet and scrolls to the cited chunk when an inspect event fires", () => {
     setChat({ turns: [WIDGET_AND_SOURCE_TURN] });
     const { rerender } = render(<RagWorkspace />);
     expect(drawerEl().hidden).toBe(true);
@@ -228,12 +276,18 @@ describe("RagWorkspace", () => {
       ],
     });
     render(<RagWorkspace />);
-    expect(screen.getByRole("note")).toHaveTextContent("does not answer this question");
+    expect(screen.getByRole("note")).toHaveTextContent("isn't covered in Prof. Damodaran's course notes");
     expect(screen.queryByRole("region", { name: "Answer" })).toBeNull();
   });
 
-  it("shows token and cost usage for a completed answer", () => {
+  it("hides token and cost telemetry by default and reveals UsageChip only when ?debug=1 is present", () => {
     setChat({ turns: [SOURCED_TURN] });
+    const { unmount } = render(<RagWorkspace />);
+    expect(screen.queryByLabelText("Token usage")).toBeNull();
+    expect(screen.queryByText(/\$0\.0012/)).toBeNull();
+    unmount();
+
+    window.history.replaceState({}, "", "/learn?debug=1");
     render(<RagWorkspace />);
     const usage = screen.getByLabelText("Token usage");
     expect(usage).toHaveTextContent("1,200 in");
@@ -241,15 +295,20 @@ describe("RagWorkspace", () => {
     expect(usage).toHaveTextContent("$0.0012");
   });
 
-  it("updates split ratio when preset buttons are clicked and opens syllabus drawer", () => {
+  it("resizes split panes via draggable divider keyboard controls and opens SyllabusDrawer from breadcrumb", () => {
     setChat({ turns: [], filters: { module: "valuation", sourceKind: null } });
     render(<RagWorkspace initialModule="valuation" />);
 
-    const sep = screen.getByRole("separator", { name: /Resize tutor and widget panes/i });
-    fireEvent.click(screen.getByRole("button", { name: "60/40" }));
-    expect(sep).toHaveAttribute("aria-valuenow", "60");
+    const sep = screen.getByRole("separator", { name: /Resize tutor and visual panes/i });
+    fireEvent.keyDown(sep, { key: "ArrowRight", shiftKey: true });
+    expect(sep).toHaveAttribute("aria-valuenow", "58");
+    fireEvent.doubleClick(sep);
+    expect(sep).toHaveAttribute("aria-valuenow", "50");
 
-    fireEvent.click(screen.getByRole("button", { name: "Course syllabus" }));
+    // Zero split preset buttons in header
+    expect(screen.queryByRole("button", { name: "60/40" })).toBeNull();
+
+    fireEvent.click(screen.getByTestId("lesson-breadcrumb-trigger"));
     expect(screen.getByRole("complementary", { name: "Course syllabus" })).toBeInTheDocument();
   });
 
@@ -263,13 +322,17 @@ describe("RagWorkspace", () => {
 
     const overview = screen.getByRole("region", { name: "Lesson overview" });
     expect(within(overview).getByRole("button", { name: "Opening your lesson…" })).toBeDisabled();
-    expect(within(screen.getByRole("navigation", { name: "Lesson steps" })).getByRole("button", { name: "Start Lesson" })).toBeDisabled();
+    expect(
+      within(screen.getByRole("navigation", { name: "Lesson steps" })).getByRole("button", {
+        name: "Start Lesson",
+      }),
+    ).toBeDisabled();
     expect(screen.queryByTestId("lesson-locked")).toBeNull();
     // A question typed now is kept, not sent: the lesson's lock state is not known yet.
-    fireEvent.change(screen.getByLabelText("Ask the course"), { target: { value: "What is value?" } });
+    const textbox = screen.getByRole("textbox", { name: "Ask a question" });
+    fireEvent.change(textbox, { target: { value: "What is value?" } });
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
-    expect(screen.getByLabelText("Ask the course")).toHaveAccessibleDescription("Opening the lesson…");
-    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
+    expect(textbox).toHaveAccessibleDescription("Opening the lesson…");
     expect(screen.queryByTestId("still-confused-btn")).toBeNull();
   });
 });
@@ -278,7 +341,10 @@ describe("journeyLessonOf", () => {
   const journey = fixtures.journey_get.journey as CourseJourneySummary;
 
   it("finds what the server's journey says of a lesson, in whichever course lists it", () => {
-    expect(journeyLessonOf(journey, "acc-01-financial-statements-overview")).toMatchObject({ unlocked: true, lock_reason: null });
+    expect(journeyLessonOf(journey, "acc-01-financial-statements-overview")).toMatchObject({
+      unlocked: true,
+      lock_reason: null,
+    });
     const locked = journeyLessonOf(journey, "stat-01-data-and-sampling");
     expect(locked?.unlocked).toBe(false);
     expect(locked?.lock_reason).toMatch(/Unlock All/);

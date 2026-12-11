@@ -7,7 +7,7 @@ import { StudioLoadingSkeleton } from "./StudioLoadingSkeleton";
 export const metadata: Metadata = {
   title: "Your Course Journey — Diversified",
   description:
-    "Seven finance classes and 45 lessons taken in order, each with a grounded AI tutor, live interactive widgets and a mastery test.",
+    "Seven NYU Stern finance courses and 45 interactive lessons taught visually by your personal tutor, each ending with a mastery check.",
 };
 
 export default function LearnPage() {

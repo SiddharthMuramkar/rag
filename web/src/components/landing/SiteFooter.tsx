@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
-import { WIDGET_NAMES } from "@/lib/a2ui/schemas";
 import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 
 export function SiteFooter() {
   const totalCourses = COURSE_MODULES.length;
-  const totalUnits = getTotalUnitCount();
-  const widgetCount = WIDGET_NAMES.length;
+  const totalLessons = getTotalUnitCount();
+  const foundationCourses = COURSE_MODULES.slice(0, 3);
+  const businessCourses = COURSE_MODULES.slice(3);
 
   return (
     <footer className="px-[var(--pane-gap)] pb-6 pt-0">
@@ -14,162 +14,64 @@ export function SiteFooter() {
         <div className="mx-auto w-full max-w-[1240px]">
           <h2 className="sr-only">Site navigation</h2>
 
-          {/* Upper 12-Col Editorial Grid */}
           <div className="grid grid-cols-1 gap-10 min-[1101px]:grid-cols-12">
             {/* Brand Column */}
-            <div className="flex flex-col gap-5 min-[1101px]:col-span-4">
+            <div className="flex flex-col gap-4 min-[1101px]:col-span-5">
               <DiversifiedLogo orientation="vertical" compact />
-              <p className="max-w-[320px] text-[14px] leading-[1.55] text-[var(--muted)]">
-                A patient, sequential {totalCourses}-class interactive finance course grounded in
-                Professor Aswath Damodaran&apos;s public course archive — built for real intuition,
-                not stock tips.
+              <p className="max-w-[340px] text-[14.5px] leading-[1.6] text-[var(--muted)]">
+                Seven step-by-step interactive finance courses built on Prof. Aswath
+                Damodaran&apos;s NYU Stern curriculum — designed for real understanding, not stock
+                tips.
               </p>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-2.5 py-1 font-mono text-[11.5px] text-[var(--ink-2)]">
-                  <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--positive)]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {totalCourses} Classes · {totalUnits} Lessons
-                  </span>
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-2.5 py-1 font-mono text-[11.5px] text-[var(--ink-2)]">
-                  <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#b080f6]"
-                    aria-hidden="true"
-                  />
-                  <span>{widgetCount} Live A2UI Widgets</span>
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] px-2.5 py-1 font-mono text-[11.5px] text-[var(--ink-2)]">
-                  <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#8ab0ff]"
-                    aria-hidden="true"
-                  />
-                  <span>WorkOS + Postgres Sync</span>
-                </span>
-              </div>
             </div>
 
-            {/* 4 Structured Link Columns */}
+            {/* 3 Clean Navigation Columns */}
             <nav
               aria-label="Footer"
-              className="grid grid-cols-2 gap-8 min-[641px]:grid-cols-4 min-[1101px]:col-span-8"
+              className="grid grid-cols-2 gap-8 min-[641px]:grid-cols-3 min-[1101px]:col-span-7"
             >
               <div>
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">Foundations</h3>
                 <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
-                  <li>
-                    <Link
-                      href="/learn/accounting"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Accounting
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/statistics"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Statistics
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/foundations-of-finance"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Foundations of Finance
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="text-[14px] font-semibold text-[var(--ink)]">Corporate Finance</h3>
-                <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
-                  <li>
-                    <Link
-                      href="/learn/corporate-finance"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Corporate Finance
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/corporate-finance?lesson=cf-04-cost-of-debt-and-wacc"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Cost of Capital &amp; WACC
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/corporate-finance?lesson=cf-05-investment-returns-npv-irr"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      NPV &amp; IRR
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/corporate-finance?lesson=cf-08-dividend-policy-returning-cash"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Dividend Policy
-                    </Link>
-                  </li>
+                  {foundationCourses.map((course) => (
+                    <li key={course.slug}>
+                      <Link
+                        href={`/learn/${course.slug}`}
+                        className="transition-colors hover:text-[var(--ink)]"
+                      >
+                        {course.title}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
               <div>
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">
-                  Valuation &amp; Investing
+                  Business &amp; Value
                 </h3>
                 <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
-                  <li>
-                    <Link
-                      href="/learn/valuation"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Valuation
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/investment-philosophies"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Investment Philosophies
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/corporate-life-cycle"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      The Corporate Life Cycle
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/learn/valuation?lesson=val-08-real-options-synergy-acquisitions"
-                      className="transition-colors hover:text-[var(--ink)]"
-                    >
-                      Real Options &amp; Acquisitions
-                    </Link>
-                  </li>
+                  {businessCourses.map((course) => (
+                    <li key={course.slug}>
+                      <Link
+                        href={`/learn/${course.slug}`}
+                        className="transition-colors hover:text-[var(--ink)]"
+                      >
+                        {course.title}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
               <div>
-                <h3 className="text-[14px] font-semibold text-[var(--ink)]">Platform</h3>
+                <h3 className="text-[14px] font-semibold text-[var(--ink)]">Explore</h3>
                 <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
                   <li>
-                    <Link href="/curriculum" className="transition-colors hover:text-[var(--ink)]">
+                    <Link
+                      href="/curriculum"
+                      className="transition-colors hover:text-[var(--ink)]"
+                    >
                       Curriculum
                     </Link>
                   </li>
@@ -178,17 +80,20 @@ export function SiteFooter() {
                       href="/how-it-works"
                       className="transition-colors hover:text-[var(--ink)]"
                     >
-                      How it works
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/widgets" className="transition-colors hover:text-[var(--ink)]">
-                      {widgetCount} Live Widgets
+                      How It Works
                     </Link>
                   </li>
                   <li>
                     <Link href="/learn" className="transition-colors hover:text-[var(--ink)]">
-                      Open Lesson Studio
+                      All Lessons
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/learn/accounting"
+                      className="transition-colors hover:text-[var(--ink)]"
+                    >
+                      Start Learning
                     </Link>
                   </li>
                 </ul>
@@ -196,12 +101,12 @@ export function SiteFooter() {
             </nav>
           </div>
 
-          {/* Bottom Single-Row JetBrains Mono Hairline Bar */}
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-5 font-mono text-[12px] text-[var(--muted)]">
-            <p>Diversified · Educational Finance Course (Not Investment Advice)</p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          {/* Bottom Hairline Disclaimer Bar */}
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--rule)] pt-5 text-[12.5px] text-[var(--muted)]">
+            <p>Diversified · Financial education only (not investment advice).</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px]">
               <span className="tabular-nums">
-                {totalCourses} Classes · {totalUnits} Lessons · {widgetCount} Widgets
+                {totalCourses} Courses · {totalLessons} Lessons
               </span>
               <span className="text-[var(--ink-2)]">diversified.study</span>
             </div>

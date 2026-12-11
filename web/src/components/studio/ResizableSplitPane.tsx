@@ -21,8 +21,8 @@ export type MobilePane = "left" | "right";
 type Props = {
   left: ReactNode;
   right: ReactNode;
-  leftHeader: ReactNode;
-  rightHeader: ReactNode;
+  leftHeader?: ReactNode;
+  rightHeader?: ReactNode;
   leftLabel?: string;
   rightLabel?: string;
   leftBadge?: string | number | null;
@@ -121,21 +121,21 @@ export function useSplitRatio(
 }
 
 /**
- * Framed two-pane resizable workspace modeled on the split-pane reference:
- * - Left pane = RAG Tutor, Right pane = Live A2UI Widgets & Sources.
+ * Calm headerless two-pane resizable workspace:
+ * - Left pane = Tutor conversation, Right pane = Interactive visual stage.
  * - Smooth pointer-capture drag handle clamped to [minRatio, maxRatio].
  * - Double-click handle resets to 50/50; full keyboard resize support.
- * - Maximize/restore buttons in each pane's top-right header corner.
+ * - Optional pane headers render only when explicitly passed.
  * - CSS @container on both pane bodies so internal grids adapt dynamically.
- * - Clean segmented pane tabs on viewports below lg (1024px).
+ * - Clean Liquid Glass segmented pane tabs ("Tutor" / "Visual") below lg (1024px).
  */
 export function ResizableSplitPane({
   left,
   right,
   leftHeader,
   rightHeader,
-  leftLabel = "RAG Tutor",
-  rightLabel = "Widgets & Sources",
+  leftLabel = "Tutor",
+  rightLabel = "Visual",
   leftBadge = null,
   rightBadge = null,
   defaultRatio = 48,
@@ -279,11 +279,11 @@ export function ResizableSplitPane({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--paper)]">
       {/* Mobile / Narrow Segmented Switcher (< lg) */}
-      <div className="shrink-0 border-b border-[var(--rule)] bg-[var(--paper)] px-3 py-2 lg:hidden">
+      <div className="shrink-0 bg-[var(--paper)] px-3 pb-1.5 pt-2 lg:hidden">
         <div
           role="tablist"
           aria-label="Workspace panes"
-          className="flex items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] p-1"
+          className="lg-glass-pill flex items-center gap-1 p-1"
         >
           <button
             ref={leftTabRef}
@@ -296,7 +296,7 @@ export function ResizableSplitPane({
             onClick={() => setMobilePane("left")}
             onKeyDown={(event) => handleMobileTabKeyDown(event, "left")}
             className={cn(
-              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-2.5 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
               mobilePane === "left"
                 ? "bg-[var(--fill)] text-[var(--on-fill)] shadow-xs"
                 : "text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -321,7 +321,7 @@ export function ResizableSplitPane({
             onClick={() => setMobilePane("right")}
             onKeyDown={(event) => handleMobileTabKeyDown(event, "right")}
             className={cn(
-              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-2.5 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
               mobilePane === "right"
                 ? "bg-[var(--fill)] text-[var(--on-fill)] shadow-xs"
                 : "text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -337,13 +337,13 @@ export function ResizableSplitPane({
         </div>
       </div>
 
-      {/* Two Framed Panes + Draggable Gutter */}
+      {/* Two Crisp Solid Canvas Panes + Tactile Draggable Gutter */}
       <div
         ref={containerRef}
         data-split-ratio={ratio}
         data-pane-maximize={maximize}
         className={cn(
-          "relative flex min-h-0 min-w-0 flex-1 flex-col p-[6px] lg:flex-row",
+          "relative flex min-h-0 min-w-0 flex-1 flex-col px-2 pb-2 pt-1.5 lg:flex-row",
           dragging && "select-none",
         )}
       >
@@ -360,28 +360,30 @@ export function ResizableSplitPane({
                 : undefined
           }
           className={cn(
-            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[14px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[14px] after:shadow-[inset_0_0_0_1px_var(--rule)] dark:after:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]",
+            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[16px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[16px] after:shadow-[inset_0_0_0_1px_var(--rule)]",
             mobilePane === "left" ? "flex flex-1" : "hidden",
             showLeftDesktop ? "lg:flex" : "lg:hidden",
             maximize === "split" ? "lg:shrink-0 lg:grow-0" : "lg:flex-1",
           )}
         >
-          <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-transparent px-3.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2">{leftHeader}</div>
-            <button
-              type="button"
-              aria-label={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
-              title={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
-              onClick={() => setMaximize(maximize === "left" ? "split" : "left")}
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
-            >
-              {maximize === "left" ? (
-                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          {leftHeader ? (
+            <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-transparent px-3.5">
+              <div className="flex min-w-0 flex-1 items-center gap-2">{leftHeader}</div>
+              <button
+                type="button"
+                aria-label={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
+                title={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
+                onClick={() => setMaximize(maximize === "left" ? "split" : "left")}
+                className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
+              >
+                {maximize === "left" ? (
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          ) : null}
           <div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             {left}
           </div>
@@ -392,7 +394,7 @@ export function ResizableSplitPane({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize tutor and widget panes"
+            aria-label="Resize tutor and visual panes"
             aria-valuenow={ratio}
             aria-valuemin={minRatio}
             aria-valuemax={maxRatio}
@@ -417,16 +419,16 @@ export function ResizableSplitPane({
             <span
               aria-hidden="true"
               className={cn(
-                "w-[3px] rounded-full transition-[height,width,background-color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+                "w-[3px] rounded-full transition-[height,width,opacity,background-color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
                 dragging
-                  ? "h-24 w-[4px] bg-[var(--rex-accent,#3485fa)] shadow-[0_0_12px_rgba(52,133,250,0.45)]"
-                  : "h-12 bg-[var(--muted)] group-hover:h-20 group-hover:bg-[var(--ink)] group-focus-visible:h-20 group-focus-visible:w-[4px] group-focus-visible:bg-[var(--rex-accent,#3485fa)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--rex-accent,#3485fa)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--paper)]",
+                  ? "h-24 w-[4px] bg-[var(--blue)] opacity-100"
+                  : "h-10 bg-[var(--line-strong)] opacity-60 group-hover:h-20 group-hover:bg-[var(--ink)] group-hover:opacity-100 group-focus-visible:h-20 group-focus-visible:w-[4px] group-focus-visible:bg-[var(--blue)] group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-[var(--blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--paper)]",
               )}
             />
             {dragging ? (
               <span
                 aria-live="polite"
-                className="pointer-events-none absolute top-3 z-20 whitespace-nowrap rounded-full border border-white/[0.14] bg-[rgba(13,17,23,0.92)] px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-[#e6edf3] shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45)] backdrop-blur-md"
+                className="lg-glass-pill pointer-events-none absolute top-3 z-20 whitespace-nowrap px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-[var(--ink)]"
               >
                 {ratio}% · {100 - ratio}%
               </span>
@@ -440,27 +442,29 @@ export function ResizableSplitPane({
           aria-label={rightLabel}
           data-pane="right"
           className={cn(
-            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[14px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[14px] after:shadow-[inset_0_0_0_1px_var(--rule)] dark:after:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]",
+            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[16px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[16px] after:shadow-[inset_0_0_0_1px_var(--rule)]",
             mobilePane === "right" ? "flex flex-1" : "hidden",
             showRightDesktop ? "lg:flex lg:flex-1" : "lg:hidden",
           )}
         >
-          <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-transparent px-3.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2">{rightHeader}</div>
-            <button
-              type="button"
-              aria-label={maximize === "right" ? "Restore split view" : "Maximize widget pane"}
-              title={maximize === "right" ? "Restore split view" : "Maximize widget pane"}
-              onClick={() => setMaximize(maximize === "right" ? "split" : "right")}
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
-            >
-              {maximize === "right" ? (
-                <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          {rightHeader ? (
+            <div className="flex h-[42px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-transparent px-3.5">
+              <div className="flex min-w-0 flex-1 items-center gap-2">{rightHeader}</div>
+              <button
+                type="button"
+                aria-label={maximize === "right" ? "Restore split view" : "Maximize visual pane"}
+                title={maximize === "right" ? "Restore split view" : "Maximize visual pane"}
+                onClick={() => setMaximize(maximize === "right" ? "split" : "right")}
+                className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
+              >
+                {maximize === "right" ? (
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          ) : null}
           <div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             {right}
           </div>

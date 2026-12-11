@@ -13,10 +13,8 @@ import { WIDGET_GUIDES } from "./guides";
 import {
   ACCENT_CLASS,
   buttonClass,
-  Chip,
   cn,
   finColor,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type WidgetActionHandler,
@@ -79,7 +77,6 @@ export function LessonAssessmentCard({
   title,
   passThreshold,
   questions,
-  sourceChunkIds,
   onAction,
 }: Props) {
   const idBase = useId();
@@ -130,184 +127,201 @@ export function LessonAssessmentCard({
     <WidgetCard
       name="LessonAssessmentCard"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
-      howToRead={GUIDE.howToRead}
+      howToRead={questions.length > 0 ? GUIDE.howToRead : undefined}
       heading={
         <WidgetHeading
           title={title}
-          subtitle={`${questions.length} question${questions.length === 1 ? "" : "s"} · pass at ${thresholdPercent}%`}
+          subtitle={
+            questions.length > 0
+              ? `${questions.length} question${questions.length === 1 ? "" : "s"} · pass at ${thresholdPercent}%`
+              : "No questions available"
+          }
         />
       }
       className="flex flex-col gap-4"
     >
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Question progress">
-        {questions.map((question, index) => {
-          const status = statusOf(question);
-          return (
-            <button
-              key={question.id}
-              type="button"
-              data-progress={status}
-              aria-label={`Question ${index + 1}: ${STATUS_LABEL[status]}`}
-              onClick={() => document.getElementById(`${idBase}-${question.id}-legend`)?.scrollIntoView?.({ block: "nearest" })}
-              className={cn(
-                "inline-flex size-7 items-center justify-center rounded-full border font-mono text-[12px] font-semibold tabular-nums transition-colors duration-[140ms]",
-                status === "open" && "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]",
-                status === "answered" && ACCENT_CLASS.growth.pill,
-                status === "correct" && ACCENT_CLASS.cash.pill,
-                status === "missed" && ACCENT_CLASS.risk.pill,
-              )}
-            >
-              {index + 1}
-            </button>
-          );
-        })}
-        <span className="ml-1 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
-          {answeredCount}/{questions.length} answered
-        </span>
-      </div>
-
-      {result ? (
-        <ResultPanel
-          result={result}
-          questions={questions}
-          lessonId={lessonId}
-          onAction={onAction}
-          onContinue={lesson?.onContinue}
-        />
-      ) : null}
-
-      <form className="flex flex-col gap-4" onSubmit={submit} aria-label={title}>
-        {questions.map((question, index) => {
-          const name = `${idBase}-${question.id}`;
-          const value = shownValue(question);
-          const item = resultFor(question.id);
-          const hintOpen = hints[question.id] === true;
-          const hintId = `${name}-hint`;
-          return (
-            <fieldset
-              key={question.id}
-              disabled={locked}
-              data-question={statusOf(question)}
-              className="flex min-w-0 flex-col gap-2.5 rounded-[8px] border border-[var(--rule)] p-3.5"
-            >
-              <legend id={`${name}-legend`} className="px-1 text-[14.5px] font-semibold leading-snug text-[var(--ink)]">
-                {index + 1}. {question.prompt}
-              </legend>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {question.topicLabel ? <Chip tone="accent">{question.topicLabel}</Chip> : null}
-                <Chip className="uppercase tracking-[0.06em]" title="Difficulty">
-                  {question.difficulty}
-                </Chip>
-              </div>
-              {question.options.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  {question.options.map((option) => {
-                    const chosen = value === option.id;
-                    const isAnswer = item?.correct_option_id === option.id;
-                    return (
-                      <label
-                        key={option.id}
-                        data-option-state={
-                          item ? (isAnswer ? "answer" : chosen ? "missed" : "other") : chosen ? "chosen" : "other"
-                        }
-                        className={cn(
-                          "flex cursor-pointer items-start gap-2.5 rounded-[8px] border px-3 py-2.5 text-[14px] transition-colors duration-[140ms] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ink)]",
-                          !item && !chosen && "border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink)]",
-                          !item && chosen && ACCENT_CLASS.growth.pill,
-                          item && isAnswer && ACCENT_CLASS.cash.pill,
-                          item && chosen && !isAnswer && ACCENT_CLASS.risk.pill,
-                          item && !isAnswer && !chosen && "border-[var(--rule)] text-[var(--muted)]",
-                          locked && "cursor-default",
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          name={name}
-                          value={option.id}
-                          checked={chosen}
-                          onChange={() => set(question.id, option.id)}
-                          className="mt-1 shrink-0"
-                          style={{ accentColor: finColor("growth") }}
-                        />
-                        <span className="min-w-0 break-words">
-                          <span className="font-mono text-[12px] font-semibold">{option.label}.</span> {option.text}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              ) : (
-                <label className="flex flex-wrap items-center gap-2 text-[14px]">
-                  <span className="sr-only">Answer to question {index + 1}</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    step="any"
-                    value={value}
-                    onChange={(event) => set(question.id, event.target.value)}
-                    className="w-40 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5 text-right font-mono tabular-nums"
-                  />
-                  {question.expectedUnit ? (
-                    <span
-                      data-unit=""
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
-                        ACCENT_CLASS.growth.pill,
-                      )}
-                    >
-                      {question.expectedUnit}
-                    </span>
-                  ) : null}
-                </label>
-              )}
-              {question.hint ? (
-                <div className="flex flex-col gap-1.5">
-                  <button
-                    type="button"
-                    aria-expanded={hintOpen}
-                    aria-controls={hintOpen ? hintId : undefined}
-                    onClick={() => setHints((current) => ({ ...current, [question.id]: !hintOpen }))}
-                    className={buttonClass("secondary", "h-7 w-fit py-0.5 text-[12px]")}
-                  >
-                    <Lightbulb aria-hidden className="size-3.5" />
-                    {hintOpen ? "Hide hint" : "Show patient hint"}
-                  </button>
-                  {hintOpen ? (
-                    <p
-                      id={hintId}
-                      className={cn("rounded-[8px] border px-3 py-2 text-[13px] leading-relaxed", ACCENT_CLASS.debt.pill)}
-                    >
-                      {question.hint}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-              {item ? <QuestionFeedback question={question} graded={item} /> : null}
-            </fieldset>
-          );
-        })}
-        {graded ? null : (
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              className={buttonClass("primary")}
-              disabled={!complete || locked || !onAction}
-            >
-              <Target aria-hidden className="size-4" />
-              {submitted ? "Submitted" : "Submit Lesson Test"}
-            </button>
-            <span aria-live="polite" className="text-[12.5px] text-[var(--muted)]">
-              {submitted
-                ? "Grading your answers…"
-                : complete
-                  ? "All questions answered."
-                  : `Answer all ${questions.length} questions to submit.`}
+      {questions.length === 0 ? (
+        <p className="text-[14px] text-[var(--muted)]">No questions are available for this check yet.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Question progress">
+            {questions.map((question, index) => {
+              const status = statusOf(question);
+              return (
+                <button
+                  key={question.id}
+                  type="button"
+                  data-progress={status}
+                  aria-label={`Question ${index + 1}: ${STATUS_LABEL[status]}`}
+                  onClick={() =>
+                    document.getElementById(`${idBase}-${question.id}-prompt`)?.scrollIntoView?.({ block: "nearest" })
+                  }
+                  className={cn(
+                    "inline-flex size-7 items-center justify-center rounded-full border font-mono text-[12px] font-semibold tabular-nums transition-colors duration-[140ms]",
+                    status === "open" && "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]",
+                    status === "answered" && ACCENT_CLASS.growth.pill,
+                    status === "correct" && ACCENT_CLASS.cash.pill,
+                    status === "missed" && ACCENT_CLASS.risk.pill,
+                  )}
+                >
+                  {index + 1}
+                </button>
+              );
+            })}
+            <span className="ml-1 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
+              {answeredCount}/{questions.length} answered
             </span>
           </div>
-        )}
-      </form>
-      <SourceChunkChips ids={sourceChunkIds} />
+
+          {result ? (
+            <ResultPanel
+              result={result}
+              questions={questions}
+              lessonId={lessonId}
+              onAction={onAction}
+              onContinue={lesson?.onContinue}
+            />
+          ) : null}
+
+          <form className="flex flex-col gap-4" onSubmit={submit} aria-label={title}>
+            {questions.map((question, index) => {
+              const name = `${idBase}-${question.id}`;
+              const value = shownValue(question);
+              const item = resultFor(question.id);
+              const hintText = question.hint.trim();
+              const hintOpen = hints[question.id] === true;
+              const hintId = `${name}-hint`;
+              return (
+                <fieldset
+                  key={question.id}
+                  disabled={locked}
+                  data-question={statusOf(question)}
+                  className="min-w-0 rounded-[10px] border border-[var(--rule)] p-3.5"
+                >
+                  <legend id={`${name}-legend`} className="sr-only">
+                    {index + 1}. {question.prompt}
+                  </legend>
+                  <div className="flex min-w-0 flex-col gap-2.5">
+                    <h4
+                      id={`${name}-prompt`}
+                      className="min-w-0 break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]"
+                    >
+                      {index + 1}. {question.prompt}
+                    </h4>
+                    {question.options.length > 0 ? (
+                      <div className="flex flex-col gap-2">
+                        {question.options.map((option) => {
+                          const chosen = value === option.id;
+                          const isAnswer = item?.correct_option_id === option.id;
+                          return (
+                            <label
+                              key={option.id}
+                              data-option-state={
+                                item ? (isAnswer ? "answer" : chosen ? "missed" : "other") : chosen ? "chosen" : "other"
+                              }
+                              className={cn(
+                                "flex cursor-pointer items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-[14px] transition-colors duration-[140ms] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ink)]",
+                                !item && !chosen && "border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink)]",
+                                !item && chosen && ACCENT_CLASS.growth.pill,
+                                item && isAnswer && ACCENT_CLASS.cash.pill,
+                                item && chosen && !isAnswer && ACCENT_CLASS.risk.pill,
+                                item && !isAnswer && !chosen && "border-[var(--rule)] text-[var(--muted)]",
+                                locked && "cursor-default",
+                              )}
+                            >
+                              <input
+                                type="radio"
+                                name={name}
+                                value={option.id}
+                                checked={chosen}
+                                onChange={() => set(question.id, option.id)}
+                                className="mt-1 shrink-0"
+                                style={{ accentColor: finColor("growth") }}
+                              />
+                              <span className="min-w-0 break-words">
+                                <span className="font-mono text-[12px] font-semibold">{option.label}.</span>{" "}
+                                {option.text}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <label className="flex flex-wrap items-center gap-2 text-[14px]">
+                        <span className="sr-only">Answer to question {index + 1}</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          value={value}
+                          onChange={(event) => set(question.id, event.target.value)}
+                          className="w-40 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5 text-right font-mono tabular-nums"
+                        />
+                        {question.expectedUnit ? (
+                          <span
+                            data-unit=""
+                            className={cn(
+                              "rounded-full border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
+                              ACCENT_CLASS.growth.pill,
+                            )}
+                          >
+                            {question.expectedUnit}
+                          </span>
+                        ) : null}
+                      </label>
+                    )}
+                    {hintText ? (
+                      <div className="flex flex-col gap-1.5">
+                        <button
+                          type="button"
+                          aria-expanded={hintOpen}
+                          aria-controls={hintOpen ? hintId : undefined}
+                          onClick={() => setHints((current) => ({ ...current, [question.id]: !hintOpen }))}
+                          className={buttonClass("secondary", "h-7 w-fit py-0.5 text-[12px]")}
+                        >
+                          <Lightbulb aria-hidden className="size-3.5" />
+                          {hintOpen ? "Hide hint" : "Hint"}
+                        </button>
+                        {hintOpen ? (
+                          <p
+                            id={hintId}
+                            className={cn(
+                              "rounded-[10px] border px-3 py-2 text-[13px] leading-relaxed",
+                              ACCENT_CLASS.debt.pill,
+                            )}
+                          >
+                            {hintText}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {item ? <QuestionFeedback question={question} graded={item} /> : null}
+                  </div>
+                </fieldset>
+              );
+            })}
+            {graded ? null : (
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  className={buttonClass("primary")}
+                  disabled={!complete || locked || !onAction}
+                >
+                  <Target aria-hidden className="size-4" />
+                  {submitted ? "Submitted" : "Submit Lesson Test"}
+                </button>
+                <span aria-live="polite" className="text-[12.5px] text-[var(--muted)]">
+                  {submitted
+                    ? "Grading your answers…"
+                    : complete
+                      ? "All questions answered."
+                      : `Answer all ${questions.length} questions to submit.`}
+                </span>
+              </div>
+            )}
+          </form>
+        </>
+      )}
     </WidgetCard>
   );
 }

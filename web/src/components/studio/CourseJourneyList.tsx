@@ -1,15 +1,14 @@
-// The 7-class journey as a list (v2 SPEC 9.1): every course in order with its number, progress and lock state,
-// and its lessons. /learn (CourseJourneyView) and the landing page's curriculum section (CurriculumBoard) both
-// render it. What is open or locked is the server's journey and nothing else: without a journey the list is the
-// static curriculum and claims no lock.
+// The 7-course journey list: clean numbered headings (01 Accounting .. 07 The Corporate Life Cycle),
+// single "Up next" pill for the recommended lesson, and softly muted locked courses without
+// spamming "Locked" pills on every child row.
 
 import Link from "next/link";
-import { Award, Check, ChevronDown, CircleDashed, CircleDot, Lock, LockOpen } from "lucide-react";
+import { Award, Check, ChevronDown, CircleDot, Lock, LockOpen } from "lucide-react";
 import { cn } from "@/components/workspace/cn";
 import type { CourseJourneySummary, LessonProgress, LessonStatus } from "@/lib/a2ui/schemas";
 import { COURSE_MODULES, findLesson, getCourseBySlug } from "@/lib/curriculum/curriculum";
 
-/** The Lesson Flow link of a lesson: its course's studio page, opened on the lesson. */
+/** The Lesson Flow link of a lesson: its course's page, opened on the lesson. */
 export function lessonHref(courseSlug: string, lessonId: string): string {
   return `/learn/${courseSlug}?lesson=${encodeURIComponent(lessonId)}`;
 }
@@ -22,11 +21,11 @@ export type JourneyLessonRow = {
   order: number;
   title: string;
   href: string;
-  /** Whether the server keeps the lesson locked; null while it has not said (no journey), so no lock is claimed. */
+  /** Whether the server keeps the lesson locked; null before journey arrives. */
   locked: boolean | null;
   mastered: boolean;
   state: JourneyLessonState;
-  /** The server's reason for the lock, when it is locked. */
+  /** The server's reason for the lock, when locked. */
   lockReason: string | null;
 };
 
@@ -37,7 +36,7 @@ export type JourneyCourseRow = {
   /** The course's place in the sequence, from 1. */
   order: number;
   tagline: string;
-  /** Whether the server keeps the course locked; null while it has not said. */
+  /** Whether the server keeps the course locked; null before journey arrives. */
   locked: boolean | null;
   completed: boolean;
   lockReason: string | null;
@@ -46,14 +45,19 @@ export type JourneyCourseRow = {
   lessons: readonly JourneyLessonRow[];
 };
 
-function lessonStateOf(locked: boolean, mastered: boolean, status: LessonStatus): JourneyLessonState {
+function lessonStateOf(
+  locked: boolean,
+  mastered: boolean,
+  status: LessonStatus,
+): JourneyLessonState {
   if (locked) return "locked";
   if (mastered) return "mastered";
   return status === "not_started" ? "not_started" : "in_progress";
 }
 
-/** The static curriculum with this browser's saved progress: no journey, so nothing is said to be locked. */
-function staticCourseRows(saved: (lessonId: string) => LessonProgress | null): JourneyCourseRow[] {
+function staticCourseRows(
+  saved: (lessonId: string) => LessonProgress | null,
+): JourneyCourseRow[] {
   return COURSE_MODULES.map((course) => {
     const lessons = course.units.map((unit): JourneyLessonRow => {
       const progress = saved(unit.id);
@@ -86,11 +90,6 @@ function staticCourseRows(saved: (lessonId: string) => LessonProgress | null): J
   });
 }
 
-/**
- * The rows of the journey list. With a journey they are the server's courses and lessons, in its order, with its
- * lock state, reasons and counts; the journey carries no lesson titles, so those are joined from the curriculum on
- * the lesson id. Without one they are the static curriculum with the progress saved in this browser (`saved`).
- */
 export function journeyCourseRows(
   journey: CourseJourneySummary | null,
   saved: (lessonId: string) => LessonProgress | null,
@@ -130,34 +129,12 @@ export function courseNumber(order: number): string {
 }
 
 const PILL_CLASS =
-  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium leading-[1.3] tracking-[0.02em]";
-
-// Every state is an icon and a word, never a colour alone.
-const LESSON_STATE: Record<JourneyLessonState, { label: string; icon: typeof Lock; className: string }> = {
-  mastered: { label: "Mastered", icon: Award, className: "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink" },
-  in_progress: {
-    label: "In progress",
-    icon: CircleDot,
-    className: "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
-  },
-  not_started: { label: "Not started", icon: CircleDashed, className: "border-[var(--rule)] text-[var(--muted)]" },
-  locked: { label: "Locked", icon: Lock, className: "border-[var(--rule)] bg-[var(--wash)] text-[var(--muted)]" },
-};
-
-function LessonStatePill({ state }: { state: JourneyLessonState }) {
-  const { label, icon: Icon, className } = LESSON_STATE[state];
-  return (
-    <span className={cn(PILL_CLASS, className)}>
-      <Icon aria-hidden="true" className="size-3" strokeWidth={2} />
-      {label}
-    </span>
-  );
-}
+  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium leading-[1.3]";
 
 function CourseStatePill({ course }: { course: JourneyCourseRow }) {
   if (course.locked) {
     return (
-      <span className={cn(PILL_CLASS, LESSON_STATE.locked.className)}>
+      <span className={cn(PILL_CLASS, "border-[var(--rule)] bg-[var(--wash)] text-[var(--muted)]")}>
         <Lock aria-hidden="true" className="size-3" strokeWidth={2} />
         Locked
       </span>
@@ -171,15 +148,19 @@ function CourseStatePill({ course }: { course: JourneyCourseRow }) {
       </span>
     );
   }
-  if (course.masteredLessons > 0 || course.lessons.some((lesson) => lesson.state === "in_progress")) {
+  if (
+    course.masteredLessons > 0 ||
+    course.lessons.some((lesson) => lesson.state === "in_progress")
+  ) {
     return (
-      <span className={cn(PILL_CLASS, LESSON_STATE.in_progress.className)}>
+      <span
+        className={cn(PILL_CLASS, "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink")}
+      >
         <CircleDot aria-hidden="true" className="size-3" strokeWidth={2} />
         In progress
       </span>
     );
   }
-  // Open is the server's word: the static list has not been told what is open.
   if (course.locked === null) return null;
   return (
     <span className={cn(PILL_CLASS, "border-[var(--line)] text-[var(--ink-2)]")}>
@@ -190,56 +171,77 @@ function CourseStatePill({ course }: { course: JourneyCourseRow }) {
 }
 
 const LESSON_ROW_CLASS =
-  "flex flex-wrap items-start gap-x-3 gap-y-1.5 rounded-[10px] px-2.5 py-2.5 text-[14px] leading-snug sm:flex-nowrap";
+  "flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] px-2.5 py-2.5 text-[14px] leading-snug sm:flex-nowrap";
 
 function LessonRow({
   lesson,
+  courseLocked,
   next,
   unknownLessons,
 }: {
   lesson: JourneyLessonRow;
+  courseLocked: boolean;
   next: boolean;
   unknownLessons: "plain" | "link";
 }) {
   const known = lesson.locked !== null;
-  // Before the server has said anything, only what this browser saved is shown: mastered or in progress.
-  const showState = known || lesson.state === "mastered" || lesson.state === "in_progress";
   const linked = lesson.locked === false || (!known && unknownLessons === "link");
   const recommendedAccentClass = next
     ? "relative bg-[var(--blue-wash)]/70 pl-4 before:pointer-events-none before:absolute before:inset-y-1.5 before:left-1 before:w-[3px] before:rounded-full before:bg-[var(--blue)]"
     : "";
-  // The spaces between the parts are for the row's accessible name ("Lesson 1 <title> Next up Not started"): a
-  // flex row shows none of them, and without them the parts are read as one word.
+
+  // Single calm status indicator per row:
+  // - Recommended lesson merges "Next up" + "Not started" into a single "Up next" badge.
+  // - Mastered / In progress keep clean badges.
+  // - Locked rows stay quiet (subtle lock icon only — no repeated "Locked" pills).
+  const statusBadge = lesson.state === "mastered" ? (
+    <span className={cn(PILL_CLASS, "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink")}>
+      <Award aria-hidden="true" className="size-3" strokeWidth={2} />
+      Mastered
+    </span>
+  ) : lesson.state === "in_progress" ? (
+    <span className={cn(PILL_CLASS, "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink")}>
+      <CircleDot aria-hidden="true" className="size-3" strokeWidth={2} />
+      In progress
+    </span>
+  ) : next ? (
+    <span className={cn(PILL_CLASS, "border-transparent bg-[var(--fill)] text-[var(--on-fill)]")}>
+      Up next
+    </span>
+  ) : lesson.locked ? (
+    <Lock
+      aria-label="Locked"
+      className="size-3.5 shrink-0 text-[var(--faint)]"
+      strokeWidth={2}
+    />
+  ) : null;
+
   const body = (
     <>
-      <span className="mt-px w-5 shrink-0 font-mono text-[12px] tabular-nums text-[var(--muted)]">
+      <span className="w-5 shrink-0 font-mono text-[12px] tabular-nums text-[var(--muted)]">
         <span className="sr-only">Lesson</span> {lesson.order}
       </span>{" "}
-      <span className="min-w-0 grow shrink basis-[calc(100%-2.5rem)] sm:basis-0">
+      <span className="min-w-0 grow shrink basis-[calc(100%-3rem)] sm:basis-0">
         <span className={cn("block", next && "font-medium")}>{lesson.title}</span>
-        {lesson.locked && lesson.lockReason ? (
+        {/* Only show row-level prerequisite hint when the parent course itself is unlocked */}
+        {lesson.locked && !courseLocked && lesson.lockReason ? (
           <>
             {" "}
-            <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--muted)]">{lesson.lockReason}</span>
+            <span className="mt-0.5 block text-[12px] leading-snug text-[var(--muted)]">
+              {lesson.lockReason}
+            </span>
           </>
         ) : null}
       </span>
-      {next || showState ? (
+      {statusBadge ? (
         <>
           {" "}
-          <span className="flex shrink-0 flex-wrap items-center gap-1.5 pl-8 sm:pl-0">
-            {next ? (
-              <span className={cn(PILL_CLASS, "border-transparent bg-[var(--fill)] text-[var(--on-fill)]")}>
-                Next up
-              </span>
-            ) : null}
-            {next && showState ? " " : null}
-            {showState ? <LessonStatePill state={lesson.state} /> : null}
-          </span>
+          <span className="flex shrink-0 items-center pl-8 sm:pl-0">{statusBadge}</span>
         </>
       ) : null}
     </>
   );
+
   return (
     <li
       data-testid={`journey-lesson-${lesson.id}`}
@@ -252,7 +254,7 @@ function LessonRow({
           href={lesson.href}
           className={cn(
             LESSON_ROW_CLASS,
-            "text-[var(--ink)] transition-[background-color,color] duration-[160ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+            "text-[var(--ink)] transition-[background-color,color] duration-150 motion-reduce:transition-none",
             next
               ? cn(recommendedAccentClass, "hover:bg-[var(--blue-wash)]")
               : "hover:bg-[var(--fill-soft-hover)]",
@@ -261,8 +263,8 @@ function LessonRow({
           {body}
         </Link>
       ) : (
-        // A locked lesson is text, not a link: nothing to focus, nothing to click.
         <div
+          title={lesson.locked && lesson.lockReason ? lesson.lockReason : undefined}
           className={cn(
             LESSON_ROW_CLASS,
             lesson.locked ? "text-[var(--muted)]" : "text-[var(--ink-2)]",
@@ -292,21 +294,23 @@ function CourseCard({
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const known = course.locked !== null;
   const isRecommendedCourse =
-    recommendedLessonId !== null && course.lessons.some((lesson) => lesson.id === recommendedLessonId);
+    recommendedLessonId !== null &&
+    course.lessons.some((lesson) => lesson.id === recommendedLessonId);
   const mastered = `${course.masteredLessons} of ${course.totalLessons} lessons mastered`;
   const percent = course.totalLessons > 0 ? (course.masteredLessons / course.totalLessons) * 100 : 0;
+
   return (
     <li
       data-testid={`journey-course-${course.slug}`}
       data-locked={known ? String(course.locked) : undefined}
       data-completed={known ? String(course.completed) : undefined}
       className={cn(
-        "overflow-hidden rounded-[14px] border transition-[border-color,box-shadow,background-color] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
+        "overflow-hidden rounded-[16px] border transition-[border-color,box-shadow,background-color,opacity] duration-200 motion-reduce:transition-none",
         course.locked
-          ? "border-dashed border-[var(--line)] bg-[var(--paper)]"
+          ? "border-[var(--rule)] bg-[var(--paper)] opacity-80"
           : isRecommendedCourse
-            ? "border-[var(--blue)]/40 bg-[var(--pane)] shadow-[0_1px_2px_rgba(24,29,22,0.04),0_10px_28px_-18px_rgba(37,88,216,0.22)] hover:border-[var(--blue)]/60 dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_14px_30px_-18px_rgba(0,0,0,0.65)]"
-            : "border-[var(--line)] bg-[var(--pane)] shadow-[0_1px_2px_rgba(24,29,22,0.03)] hover:border-[var(--ink)]/35 hover:shadow-[0_8px_24px_-16px_rgba(24,29,22,0.16)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_10px_26px_-16px_rgba(0,0,0,0.58)]",
+            ? "border-[var(--blue)]/35 bg-[var(--pane)] shadow-[0_1px_2px_rgba(24,29,22,0.04),0_10px_28px_-18px_rgba(37,88,216,0.22)] hover:border-[var(--blue)]/55 dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_14px_30px_-18px_rgba(0,0,0,0.65)]"
+            : "border-[var(--rule)] bg-[var(--pane)] shadow-[0_1px_2px_rgba(24,29,22,0.03)] hover:border-[var(--line-strong)]",
       )}
     >
       <div className="flex items-start gap-4 px-4 pb-3.5 pt-4 sm:px-5 sm:pt-5">
@@ -314,26 +318,29 @@ function CourseCard({
           aria-hidden="true"
           className={cn(
             "w-9 shrink-0 font-display text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums",
-            course.locked ? "text-[var(--faint)]" : isRecommendedCourse ? "text-[var(--blue)]" : "text-[var(--ink)]",
+            course.locked
+              ? "text-[var(--faint)]"
+              : isRecommendedCourse
+                ? "text-[var(--blue)]"
+                : "text-[var(--ink)]",
           )}
         >
           {courseNumber(course.order)}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
-              {course.code}
-            </span>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <Heading className="font-display text-[20px] font-semibold leading-[1.2] tracking-[-0.018em] text-[var(--ink)]">
+              {course.title}
+            </Heading>
             <CourseStatePill course={course} />
           </div>
-          <Heading className="mt-1 font-display text-[20px] font-semibold leading-[1.2] tracking-[-0.018em] text-[var(--ink)]">
-            {course.title}
-          </Heading>
           {course.tagline ? (
-            <p className="mt-1 text-[13.5px] leading-[1.45] text-[var(--muted)]">{course.tagline}</p>
+            <p className="mt-1 text-[13.5px] leading-[1.45] text-[var(--muted)]">
+              {course.tagline}
+            </p>
           ) : null}
           {course.locked && course.lockReason ? (
-            <p className="mt-2 flex items-start gap-1.5 text-[13px] leading-snug text-[var(--ink-2)]">
+            <p className="mt-2 flex items-start gap-1.5 text-[12.5px] leading-snug text-[var(--muted)]">
               <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" strokeWidth={2} />
               <span>{course.lockReason}</span>
             </p>
@@ -351,21 +358,24 @@ function CourseCard({
               <div
                 className={cn(
                   "h-full rounded-full transition-[width] duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none",
-                  course.completed ? "bg-fin-cash" : isRecommendedCourse ? "bg-[var(--blue)]" : "bg-[var(--ink)]",
+                  course.completed
+                    ? "bg-fin-cash"
+                    : isRecommendedCourse
+                      ? "bg-[var(--blue)]"
+                      : "bg-[var(--ink)]",
                 )}
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <p className="shrink-0 font-mono text-[12px] tabular-nums text-[var(--ink-2)]">{mastered}</p>
+            <p className="shrink-0 text-[12px] tabular-nums text-[var(--muted)]">{mastered}</p>
           </div>
         </div>
       </div>
 
-      {/* Native disclosure: a closed course keeps its lessons in the document, and the summary is a keyboard control. */}
       <details open={open} className="group border-t border-[var(--rule)]">
         <summary
           data-testid={`journey-toggle-${course.slug}`}
-          className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-[160ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5 [&::-webkit-details-marker]:hidden"
+          className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5 [&::-webkit-details-marker]:hidden"
         >
           <span>
             <span className="sr-only">{course.title}:</span> {course.lessons.length}{" "}
@@ -373,14 +383,18 @@ function CourseCard({
           </span>
           <ChevronDown
             aria-hidden="true"
-            className="size-4 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:text-[var(--ink)] group-open:rotate-180 motion-reduce:transition-none"
+            className="size-4 text-[var(--muted)] transition-transform duration-200 group-hover:text-[var(--ink)] group-open:rotate-180 motion-reduce:transition-none"
           />
         </summary>
-        <ol aria-label={`${course.title} lessons`} className="flex flex-col gap-0.5 px-2 pb-3 pt-1 sm:px-3">
+        <ol
+          aria-label={`${course.title} lessons`}
+          className="flex flex-col gap-0.5 px-2 pb-3 pt-1 sm:px-3"
+        >
           {course.lessons.map((lesson) => (
             <LessonRow
               key={lesson.id}
               lesson={lesson}
+              courseLocked={Boolean(course.locked)}
               next={lesson.id === recommendedLessonId}
               unknownLessons={unknownLessons}
             />
@@ -393,24 +407,15 @@ function CourseCard({
 
 type Props = {
   courses: readonly JourneyCourseRow[];
-  /** The lesson the journey recommends next: its row is marked and its course starts open. */
   recommendedLessonId?: string | null;
-  /**
-   * A lesson the server has not described yet (no journey): "plain" shows it without a link (/learn waits for the
-   * journey), "link" keeps the curriculum's link (the landing page, which is also read with no backend running).
-   */
   unknownLessons?: "plain" | "link";
-  /** The journey is on its way. */
   busy?: boolean;
-  /** The level of a course's heading under the page's own. */
   headingLevel?: 2 | 3;
   className?: string;
 };
 
 /**
- * Every course of the journey in order, each with its number (01 to 07), code, title, progress, lock state and a
- * disclosure of its lessons. One course starts open: the recommended lesson's, or the first course of the static
- * list; the lessons of the others stay in the document, a click away.
+ * Every course of the journey in order (01 to 07), free of institutional course codes.
  */
 export function CourseJourneyList({
   courses,
@@ -420,12 +425,13 @@ export function CourseJourneyList({
   headingLevel = 2,
   className,
 }: Props) {
-  // `data-journey`: "ready" once the rows are the server's (they carry data-locked), "static" before.
   const fromServer = courses.some((course) => course.locked !== null);
   const recommendedSlug = recommendedLessonId
-    ? (courses.find((course) => course.lessons.some((lesson) => lesson.id === recommendedLessonId))?.slug ?? null)
+    ? (courses.find((course) => course.lessons.some((lesson) => lesson.id === recommendedLessonId))
+        ?.slug ?? null)
     : null;
   const openSlug = recommendedSlug ?? (fromServer ? null : (courses[0]?.slug ?? null));
+
   return (
     <ol
       aria-label="Courses in order"

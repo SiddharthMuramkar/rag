@@ -10,13 +10,12 @@ import { WIDGET_GUIDES } from "./guides";
 import {
   cn,
   DeltaBadge,
-  sectionLabelClass,
   signedNumber,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type WidgetActionHandler,
 } from "./shared";
+import { useOverflowFocus } from "./useOverflowFocus";
 
 type Props = SensitivityMatrixProps & { onAction?: WidgetActionHandler };
 
@@ -82,10 +81,10 @@ export function SensitivityMatrix({
   cells,
   baseRowIdx,
   baseColIdx,
-  sourceChunkIds,
   onAction,
 }: Props) {
   const [picked, setPicked] = useState<{ basis: string; row: number; col: number } | null>(null);
+  const { ref: scrollerRef, overflowing: scrollerOverflowing } = useOverflowFocus();
   const grid = rowValues.map((_, rowIndex) =>
     colValues.map((_, colIndex) => cellValue(cells, rowIndex, colIndex)),
   );
@@ -133,120 +132,132 @@ export function SensitivityMatrix({
     <WidgetCard
       name="SensitivityMatrix"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={GUIDE.experimentPrompt}
       heading={<WidgetHeading title={title} subtitle={subtitle} />}
       className="flex flex-col gap-4"
     >
-
       {rowValues.length === 0 || colValues.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No grid values to show.</p>
       ) : (
-        <div className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]">
-          <table className="w-full min-w-max border-collapse text-[13.5px]">
-            <caption className="sr-only">
-              {`${metricLabel} by ${rowAxisLabel} and ${colAxisLabel}`}
-            </caption>
-            <thead>
-              <tr>
-                <th
-                  scope="col"
-                  className="border-b border-r border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-left font-mono text-[11px] font-medium text-[var(--muted)]"
-                >
-                  {withUnit(rowAxisLabel, rowUnit)} ↓ · {withUnit(colAxisLabel, colUnit)} →
-                </th>
-                {colValues.map((value, colIndex) => (
+        <div className="relative min-w-0 max-w-full">
+          <div
+            ref={scrollerRef}
+            className="studio-scroll max-w-full overflow-x-auto rounded-[10px] border border-[var(--line)]"
+          >
+            <table className="w-full min-w-max border-collapse text-[13.5px]">
+              <caption className="sr-only">
+                {`${metricLabel} by ${rowAxisLabel} and ${colAxisLabel}`}
+              </caption>
+              <thead>
+                <tr>
                   <th
-                    key={`col-${colIndex}`}
                     scope="col"
-                    className="border-b border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-center font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink)]"
+                    className="max-w-[160px] whitespace-normal border-b border-r border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-left font-mono text-[11px] font-medium leading-snug text-[var(--muted)]"
                   >
-                    {formatNumber(value)}
-                    {colUnit ? <span className="ml-0.5 text-[var(--muted)]">{colUnit}</span> : null}
+                    <span className="block">{withUnit(rowAxisLabel, rowUnit)} ↓</span>
+                    <span className="block text-[var(--ink-2)]">{withUnit(colAxisLabel, colUnit)} →</span>
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rowValues.map((rowValue, rowIndex) => (
-                <tr key={`row-${rowIndex}`}>
-                  <th
-                    scope="row"
-                    className="border-r border-t border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-right font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink)]"
-                  >
-                    {formatNumber(rowValue)}
-                    {rowUnit ? <span className="ml-0.5 text-[var(--muted)]">{rowUnit}</span> : null}
-                  </th>
-                  {colValues.map((colValue, colIndex) => {
-                    const value = grid[rowIndex]?.[colIndex] ?? null;
-                    const isBase = rowIndex === baseRowIdx && colIndex === baseColIdx;
-                    const isSelected = selected?.row === rowIndex && selected.col === colIndex;
-                    const heat = value === null ? null : divergingTone(value, pivot, min, max);
-                    return (
-                      <td
-                        key={`cell-${rowIndex}-${colIndex}`}
-                        data-base={isBase ? "true" : undefined}
-                        data-tone={heat?.tone}
-                        data-intensity={value === null ? undefined : intensityIndex(value, min, max)}
-                        title={isBase ? "Base case" : undefined}
-                        style={heat ? { backgroundColor: heatColor(heat) } : undefined}
-                        className={cn(
-                          "border-t border-[var(--rule)] p-0 text-center font-mono text-[13px] tabular-nums text-[var(--ink)]",
-                          value === null && "px-3 py-2 text-[var(--muted)]",
-                          isBase && "font-semibold ring-2 ring-inset ring-[var(--ink)]",
-                          isSelected && "ring-2 ring-inset ring-[var(--fin-equity)]",
-                        )}
-                      >
-                        {value === null ? (
-                          "—"
-                        ) : (
-                          <button
-                            type="button"
-                            aria-pressed={isSelected}
-                            aria-label={`${withUnit(rowAxisLabel, rowUnit)} ${formatNumber(rowValues[rowIndex])}, ${withUnit(colAxisLabel, colUnit)} ${formatNumber(colValue)}: ${metric} ${formatNumber(value)}${isBase ? " (base case)" : ""}`}
-                            onClick={() => setPicked({ basis, row: rowIndex, col: colIndex })}
-                            className="block w-full px-3 py-2 tabular-nums transition-colors duration-[120ms] hover:bg-[var(--ink)]/5"
-                          >
-                            {formatNumber(value)}
-                          </button>
-                        )}
-                      </td>
-                    );
-                  })}
+                  {colValues.map((value, colIndex) => (
+                    <th
+                      key={`col-${colIndex}`}
+                      scope="col"
+                      className="border-b border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-center font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink)]"
+                    >
+                      {formatNumber(value)}
+                      {colUnit ? <span className="ml-0.5 text-[var(--muted)]">{colUnit}</span> : null}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rowValues.map((rowValue, rowIndex) => (
+                  <tr key={`row-${rowIndex}`}>
+                    <th
+                      scope="row"
+                      className="border-r border-t border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-right font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink)]"
+                    >
+                      {formatNumber(rowValue)}
+                      {rowUnit ? <span className="ml-0.5 text-[var(--muted)]">{rowUnit}</span> : null}
+                    </th>
+                    {colValues.map((colValue, colIndex) => {
+                      const value = grid[rowIndex]?.[colIndex] ?? null;
+                      const isBase = rowIndex === baseRowIdx && colIndex === baseColIdx;
+                      const isSelected = selected?.row === rowIndex && selected.col === colIndex;
+                      const heat = value === null ? null : divergingTone(value, pivot, min, max);
+                      return (
+                        <td
+                          key={`cell-${rowIndex}-${colIndex}`}
+                          data-base={isBase ? "true" : undefined}
+                          data-tone={heat?.tone}
+                          data-intensity={value === null ? undefined : intensityIndex(value, min, max)}
+                          title={isBase ? "Base case" : undefined}
+                          style={heat ? { backgroundColor: heatColor(heat) } : undefined}
+                          className={cn(
+                            "relative border-t border-[var(--rule)] p-0 text-center font-mono text-[13px] tabular-nums text-[var(--ink)]",
+                            value === null && "px-3 py-2 text-[var(--muted)]",
+                            isBase && "font-semibold",
+                            isBase && !isSelected && "ring-2 ring-inset ring-[var(--ink)]",
+                            isSelected && "ring-2 ring-inset ring-[var(--fin-equity)]",
+                          )}
+                        >
+                          {value === null ? (
+                            "—"
+                          ) : (
+                            <button
+                              type="button"
+                              aria-pressed={isSelected}
+                              aria-label={`${withUnit(rowAxisLabel, rowUnit)} ${formatNumber(rowValues[rowIndex])}, ${withUnit(colAxisLabel, colUnit)} ${formatNumber(colValue)}: ${metric} ${formatNumber(value)}${isBase ? " (base case)" : ""}`}
+                              onClick={() => setPicked({ basis, row: rowIndex, col: colIndex })}
+                              className="block w-full px-3 py-2 tabular-nums transition-colors duration-[120ms] hover:bg-[var(--ink)]/5"
+                            >
+                              {formatNumber(value)}
+                            </button>
+                          )}
+                          {isBase ? (
+                            <span
+                              aria-hidden
+                              data-base-indicator=""
+                              className="pointer-events-none absolute right-1 top-1 size-1.5 rounded-full bg-[var(--fill)]"
+                            />
+                          ) : null}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {scrollerOverflowing ? (
+            <span
+              aria-hidden
+              data-scroll-fade="right"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[10px]"
+              style={{ background: "linear-gradient(to right, transparent, var(--paper))" }}
+            />
+          ) : null}
         </div>
       )}
 
-      <div className="flex flex-col gap-1.5 text-[12px] text-[var(--muted)]">
-        <p>
-          <span className={sectionLabelClass()}>Metric</span>{" "}
-          <span className="font-medium text-[var(--ink)]">
-            {withUnit(metricLabel, metricUnit)}
-          </span>
-        </p>
-        <p>
-          Rows: {withUnit(rowAxisLabel, rowUnit)} · Columns: {withUnit(colAxisLabel, colUnit)}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[12px] text-[var(--muted)]">
+        <span className="font-medium text-[var(--ink)]">{withUnit(metricLabel, metricUnit)}</span>
         {numeric.length > 0 ? (
-          <p className="font-mono text-[11.5px] tabular-nums">
-            Range {formatNumber(min)} to {formatNumber(max)} · outlined cell is the base case
-          </p>
-        ) : null}
-        {numeric.length > 0 ? (
-          <div aria-hidden className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.06em]">
-            <span>Below base</span>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+            <span>{formatNumber(min)}</span>
             <span
-              className="h-2 w-28 rounded-full border border-[var(--rule)]"
+              aria-hidden
+              className="h-2 w-24 rounded-full border border-[var(--rule)]"
               style={{
                 background:
                   "linear-gradient(90deg, color-mix(in srgb, var(--fin-risk) 55%, var(--paper)), var(--paper), color-mix(in srgb, var(--fin-cash) 55%, var(--paper)))",
               }}
             />
-            <span>Above base</span>
+            <span>{formatNumber(max)}</span>
+            <span className="inline-flex items-center gap-1 text-[var(--muted)]">
+              <span aria-hidden className="size-1.5 rounded-full bg-[var(--fill)]" />
+              Base
+            </span>
           </div>
         ) : null}
       </div>
@@ -255,7 +266,7 @@ export function SensitivityMatrix({
         <div
           aria-live="polite"
           data-testid="matrix-selection"
-          className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-[13px]"
+          className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-[13px]"
         >
           <span className="text-[var(--muted)]">
             {withUnit(rowAxisLabel, rowUnit)} {formatNumber(rowValues[selected.row])} ·{" "}
@@ -271,8 +282,6 @@ export function SensitivityMatrix({
       ) : null}
 
       <WidgetInteractionBar interaction={interaction} accent="structure" />
-
-      <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
 }

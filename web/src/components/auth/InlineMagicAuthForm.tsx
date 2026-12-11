@@ -48,6 +48,15 @@ function defaultNavigate(url: string) {
   window.location.assign(url);
 }
 
+function sanitizeUserAuthMessage(message: string | undefined, fallback: string): string {
+  const trimmed = message?.trim();
+  if (!trimmed) return fallback;
+  if (/\bWORKOS_[A-Z0-9_]+\b|\bWorkOS\b/i.test(trimmed)) {
+    return "Sign-in is temporarily unavailable. Please try again in a moment.";
+  }
+  return trimmed;
+}
+
 export function InlineMagicAuthForm({
   returnTo: rawReturnTo,
   error: initialError,
@@ -74,7 +83,7 @@ export function InlineMagicAuthForm({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [verifiedMessage, setVerifiedMessage] = useState(
-    "Verified — opening Lesson Studio…",
+    "Verified — opening your lessons…",
   );
 
   const emailInputRef = useRef<HTMLInputElement | null>(null);
@@ -142,8 +151,10 @@ export function InlineMagicAuthForm({
 
         if (!response.ok || !payload.ok) {
           setFormError(
-            payload.message ||
+            sanitizeUserAuthMessage(
+              payload.message,
               "We couldn’t send your sign-in code right now. Please try again in a moment.",
+            ),
           );
           return;
         }
@@ -151,7 +162,7 @@ export function InlineMagicAuthForm({
         if (payload.offlineBypass) {
           navigateToStudio(
             payload.redirectTo,
-            "Offline Studio ready — opening Lesson Studio…",
+            "Ready — opening your lessons…",
           );
           return;
         }
@@ -213,13 +224,15 @@ export function InlineMagicAuthForm({
 
         if (!response.ok || !payload.ok) {
           setFormError(
-            payload.message ||
+            sanitizeUserAuthMessage(
+              payload.message,
               "That 6-digit code isn’t valid or has expired. Check your latest email or request a new code.",
+            ),
           );
           return;
         }
 
-        navigateToStudio(payload.redirectTo, "Verified — opening Lesson Studio…");
+        navigateToStudio(payload.redirectTo, "Verified — opening your lessons…");
       } catch {
         setFormError("Network error while verifying code. Please try again.");
       } finally {
@@ -400,11 +413,8 @@ export function InlineMagicAuthForm({
             aria-hidden="true"
           />
           <span>
-            Authentication is not configured in this environment yet. Set{" "}
-            <code className="font-mono text-[12px]">WORKOS_CLIENT_ID</code>,{" "}
-            <code className="font-mono text-[12px]">WORKOS_COOKIE_PASSWORD</code>,{" "}
-            <code className="font-mono text-[12px]">WORKOS_API_KEY</code>, and{" "}
-            <code className="font-mono text-[12px]">NEXT_PUBLIC_WORKOS_REDIRECT_URI</code>.
+            Sign-in is temporarily unavailable — authentication is not configured in this
+            environment yet. Please try again in a moment.
           </span>
         </div>
       ) : null}
@@ -496,7 +506,7 @@ export function InlineMagicAuthForm({
             <span>
               {returnTo !== DEFAULT_POST_LOGIN_PATH
                 ? `New or returning — we’ll email a 6-digit code and return you to ${returnTo}.`
-                : "New or returning — same email step, no password required. Your 6-digit code stays right on this page."}
+                : "We'll email you a 6-digit sign-in code — no password needed."}
             </span>
           </p>
         </form>
@@ -599,7 +609,7 @@ export function InlineMagicAuthForm({
               </>
             ) : (
               <>
-                <span>Verify &amp; open Studio</span>
+                <span>Verify &amp; continue</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
                   aria-hidden="true"

@@ -4,6 +4,21 @@ import { WIDGET_NAMES } from "@/lib/a2ui/schemas";
 import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 import { LandingPage } from "./LandingPage";
 
+const BANNED_MARKETING_JARGON = [
+  /Pydantic AI/i,
+  /\bA2UI\b/,
+  /17 live (?:pure-SVG )?(?:labs|widgets)/i,
+  /Grounded Chunks/i,
+  /GroundingGuardrailCapability|AdaptiveConfusionCapability|PedagogyHooksCapability/,
+  /WorkOS/i,
+  /Neon Postgres/i,
+  /WACC Engine/i,
+  /Confusion-Breaker/i,
+  /RAG Tutor/i,
+  /\bACC-101\b|\bVAL-301\b|\bCLC-501\b/,
+  /Open Lesson Studio/i,
+];
+
 afterEach(() => {
   document.body.style.overflow = "";
   document.documentElement.classList.remove("dark");
@@ -13,256 +28,172 @@ afterEach(() => {
 });
 
 describe("LandingPage", () => {
-  it("renders hero headline, honest v2 counts, dedicated-route CTAs, capability rail, and no legacy copy", () => {
-    render(<LandingPage />);
+  it("renders plain-English hero pitch, domain counts, /learn/accounting CTA, and zero engineering jargon", () => {
+    const { container } = render(<LandingPage />);
 
     const headline = screen.getByRole("heading", {
       level: 1,
-      name: /Master finance,\s*interactively\./i,
+      name: /Understand money,\s*business, and value\./i,
     });
     expect(headline).toBeInTheDocument();
-    expect(headline.className).toContain("clamp(3.25rem,15cqi,7.5rem)");
     expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
 
+    // Underlying domain invariants remain intact
     expect(COURSE_MODULES).toHaveLength(7);
     expect(getTotalUnitCount()).toBe(45);
     expect(WIDGET_NAMES).toHaveLength(17);
 
     const hero = within(screen.getByRole("region", { name: "Diversified overview" }));
     expect(
-      hero.getByRole("link", { name: "7 classes · 45 lessons · one path" }),
+      hero.getByRole("link", {
+        name: /Prof\. Aswath Damodaran's NYU Stern Curriculum · Made Interactive/i,
+      }),
     ).toHaveAttribute("href", "/curriculum");
-    expect(hero.getByText("Pydantic AI + 17 Live A2UI Labs")).toBeInTheDocument();
-    expect(
-      hero.getByText(
-        /One patient, sequential path through 7 Damodaran classes, from Accounting to The Corporate Life Cycle: a grounded adaptive tutor on the left, 17 live pure-SVG labs on the right/,
-      ),
-    ).toBeInTheDocument();
 
-    const primaryCta = hero.getByRole("link", { name: "Start learning" });
-    expect(primaryCta).toHaveAttribute("href", "/learn");
+    const primaryCta = hero.getByRole("link", { name: "Start Course 1: Accounting" });
+    expect(primaryCta).toHaveAttribute("href", "/learn/accounting");
     expect(primaryCta.className).toContain("rex-cta-primary");
 
-    const secondaryCta = hero.getByRole("link", { name: "Explore the 7-class syllabus" });
+    const secondaryCta = hero.getByRole("link", { name: "Browse the 7 courses" });
     expect(secondaryCta).toHaveAttribute("href", "/curriculum");
 
-    expect(hero.getByText("7 classes · 45 lessons · one path, in order")).toBeInTheDocument();
-    expect(
-      hero.getByText(/Cloud progress synced via WorkOS\./),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Local progress saved\./i)).not.toBeInTheDocument();
+    expect(hero.getByText("7 courses · 45 bite-sized lessons · ~25 min each")).toBeInTheDocument();
 
-    // Capability Quick-Jump Pill Rail links cleanly to real routes with zero '#' hashes
-    const capabilityNav = within(
-      hero.getByRole("navigation", { name: "Core studio capabilities" }),
-    );
-    const capabilityLinks = capabilityNav.getAllByRole("link");
-    expect(capabilityLinks.map((link) => link.getAttribute("href"))).toEqual([
-      "/curriculum",
-      "/how-it-works",
-      "/widgets",
-      "/learn/accounting",
-      "/learn/valuation",
-      "/learn/corporate-life-cycle",
-    ]);
-    for (const link of capabilityLinks) {
-      expect(link.getAttribute("href")).not.toContain("#");
+    // Zero '#' hash links or retired '/widgets' links anywhere on the homepage
+    const allLinks = container.querySelectorAll<HTMLAnchorElement>("a[href]");
+    for (const link of allLinks) {
+      const href = link.getAttribute("href") ?? "";
+      expect(href).not.toContain("#");
+      expect(href).not.toBe("/widgets");
+    }
+
+    // Zero engineering jargon anywhere in visible text
+    const bodyText = container.textContent ?? "";
+    for (const pattern of BANNED_MARKETING_JARGON) {
+      expect(bodyText).not.toMatch(pattern);
     }
   });
 
-  it("mounts HeroStudioPreview with live WACC slider/reset, preview tabs, and split-pane handle", () => {
+  it("mounts the 4-chapter HeroStoryShowcase with interactive sliders and exam check", () => {
     render(<LandingPage />);
 
-    const heroPreview = within(
-      screen.getByRole("region", { name: "Interactive Diversified Studio preview" }),
+    const tabs = within(screen.getByRole("tablist", { name: "Preview chapters" })).getAllByRole(
+      "tab",
     );
-    const waccValue = heroPreview.getByTestId("preview-wacc-value");
-    expect(waccValue).toHaveTextContent("7.91%");
+    expect(tabs).toHaveLength(4);
+    expect(
+      screen.getByText(/Why can a profitable business still run out of cash\?/i),
+    ).toBeInTheDocument();
 
-    const debtWeightSlider = heroPreview.getByLabelText("Debt Weight");
-    expect(debtWeightSlider).toHaveValue("25");
+    // Chapter 2: interactive sliders
+    fireEvent.click(tabs[1]!);
+    const rateSlider = screen.getByLabelText("Annual return");
+    fireEvent.change(rateSlider, { target: { value: "10" } });
+    expect(rateSlider).toHaveValue("10");
 
-    fireEvent.change(debtWeightSlider, { target: { value: "60" } });
-    expect(waccValue.textContent).not.toBe("7.91%");
-
-    fireEvent.click(heroPreview.getByRole("button", { name: "Reset" }));
-    expect(waccValue).toHaveTextContent("7.91%");
-    expect(debtWeightSlider).toHaveValue("25");
-
-    const previewTabs = within(
-      heroPreview.getByRole("tablist", { name: "Preview lessons" }),
+    // Chapter 4: real exam check
+    fireEvent.click(tabs[3]!);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /The Income Statement records the \$50,000 sale, while Cash waits until January\./i,
+      }),
     );
-    fireEvent.click(previewTabs.getByRole("tab", { name: /Corporate Life Cycle/i }));
-    expect(heroPreview.getByText("Financing & Value Levers by Stage")).toBeInTheDocument();
-
-    fireEvent.click(previewTabs.getByRole("tab", { name: /(?:Mastery|Post-Class) Quiz/i }));
-    fireEvent.click(heroPreview.getByRole("button", { name: /Market value of equity/i }));
-    expect(heroPreview.getByText(/Correct\./)).toBeInTheDocument();
-
-    const splitHandle = heroPreview.getByRole("separator", { name: "Resize preview panes" });
-    expect(splitHandle).toHaveAttribute("aria-valuenow", "48");
+    expect(screen.getByText("Lesson complete — Next lesson unlocked")).toBeInTheDocument();
   });
 
-  it("renders ProductManifesto What It Is / Isn't lists and toggles Grounded Teaching vs Honest Refusal", () => {
+  it("renders everyday skills, 3-column comparison vs ChatGPT/YouTube, and interactive Honesty Demo", () => {
     render(<LandingPage />);
 
+    // Pane 2: Why learn finance & everyday skills + "Is this for me?" reassurance
+    const whySection = within(
+      screen.getByRole("region", {
+        name: /Finance isn't just for Wall Street\. It's how the world around you works\./i,
+      }),
+    );
+    expect(whySection.getByText("Read company reports with confidence")).toBeInTheDocument();
+    expect(whySection.getByText("Know what a business is actually worth")).toBeInTheDocument();
+    expect(whySection.getByText("Weigh risk, debt, and long-term choices")).toBeInTheDocument();
+    expect(
+      whySection.getByText("Choose an investing approach backed by evidence"),
+    ).toBeInTheDocument();
+    expect(whySection.getByText(/Zero math or finance prerequisites required/i)).toBeInTheDocument();
+
+    // Pane 3: ProductManifesto 3-column comparison + Honesty Demo toggle
     const manifesto = within(
       screen.getByRole("region", {
-        name: "What Diversified is — and what it refuses to be.",
+        name: /Not a generic chatbot\. Not 200 hours of passive videos\./i,
       }),
     );
+    expect(manifesto.getByRole("heading", { level: 3, name: "Generic AI Chat" })).toBeInTheDocument();
+    expect(manifesto.getByRole("heading", { level: 3, name: "YouTube + Notes" })).toBeInTheDocument();
+    expect(manifesto.getByRole("heading", { level: 3, name: "Diversified" })).toBeInTheDocument();
 
-    const isCard = within(manifesto.getByRole("article", { name: "What Diversified is" }));
-    expect(isCard.getByText("A sequential 7-class finance course")).toBeInTheDocument();
-    expect(
-      isCard.getByText(
-        /45 lessons from Accounting \(ACC-101\) to The Corporate Life Cycle \(CLC-501\)/,
-      ),
-    ).toBeInTheDocument();
-    expect(isCard.getByText("An adaptive visual tutor")).toBeInTheDocument();
-    expect(isCard.getByText(/ConceptBreakdownMap/)).toBeInTheDocument();
-    expect(isCard.getByText("17 live pure-SVG financial laboratories")).toBeInTheDocument();
-    expect(isCard.getByText("Graded Mastery Tests & cloud sync")).toBeInTheDocument();
-    expect(isCard.getByText(/WorkOS \+ Neon Postgres/)).toBeInTheDocument();
-
-    const isntCard = within(manifesto.getByRole("article", { name: "What Diversified isn't" }));
-    expect(isntCard.getByText("Not a hallucinating generic chatbot")).toBeInTheDocument();
-    expect(isntCard.getByText(/10,503 chunks, 2,772 lecture slides, and 559 real exam items/)).toBeInTheDocument();
-    expect(isntCard.getByText("Not investment advice or stock tips")).toBeInTheDocument();
-    expect(isntCard.getByText("Not a passive 200-hour video dump")).toBeInTheDocument();
-    expect(isntCard.getByText("Not a disconnected formula wiki")).toBeInTheDocument();
-
-    // Interactive Honesty Test Strip: defaults to Grounded Teaching
-    const promptGroup = within(
-      manifesto.getByRole("group", { name: "Try the guardrail prompts" }),
-    );
-    const groundedBtn = promptGroup.getByRole("button", {
-      name: /Why does market value beat book value in WACC\?/i,
+    const promptGroup = within(manifesto.getByRole("group", { name: "Compare tutor answers" }));
+    const courseBtn = promptGroup.getByRole("button", {
+      name: /Why can't we just use balance sheet numbers to value a company\?/i,
     });
-    const refusalBtn = promptGroup.getByRole("button", {
-      name: /Should I buy NVDA call options before earnings\?/i,
+    const stockTipBtn = promptGroup.getByRole("button", {
+      name: /Should I buy Nvidia before earnings\?/i,
     });
-    expect(groundedBtn).toHaveAttribute("aria-pressed", "true");
-    expect(refusalBtn).toHaveAttribute("aria-pressed", "false");
+    expect(courseBtn).toHaveAttribute("aria-pressed", "true");
+    expect(stockTipBtn).toHaveAttribute("aria-pressed", "false");
 
-    const guardrailOutput = manifesto.getByRole("status");
-    expect(guardrailOutput).toHaveTextContent("Grounded Teaching");
-    expect(guardrailOutput).toHaveTextContent("VAL-301 · Slide 18");
-    expect(guardrailOutput).toHaveTextContent("Valuation · Session 04 · Cost of Capital");
-    expect(guardrailOutput.textContent).not.toMatch(/\[\d+\]/);
+    const honestyOutput = manifesto.getByRole("status");
+    expect(honestyOutput).toHaveTextContent("Grounded in NYU Stern lectures");
+    expect(honestyOutput).toHaveTextContent(/A balance sheet is a history book/i);
+    expect(honestyOutput.textContent).not.toMatch(/\[\d+\]/);
 
-    // Switch to Honest Refusal · Out of Corpus
-    fireEvent.click(refusalBtn);
-    expect(refusalBtn).toHaveAttribute("aria-pressed", "true");
-    expect(groundedBtn).toHaveAttribute("aria-pressed", "false");
-    expect(guardrailOutput).toHaveTextContent("Honest Refusal · Out of Corpus");
-    expect(guardrailOutput).toHaveTextContent(/never provides live trade recommendations/i);
+    // Toggle to stock tip refusal
+    fireEvent.click(stockTipBtn);
+    expect(stockTipBtn).toHaveAttribute("aria-pressed", "true");
+    expect(courseBtn).toHaveAttribute("aria-pressed", "false");
+    expect(honestyOutput).toHaveTextContent("Principled boundary · No stock tips");
+    expect(honestyOutput).toHaveTextContent(/I don't give stock tips/i);
     expect(
-      within(guardrailOutput).getByRole("link", { name: /Learn how grounding works/i }),
+      within(honestyOutput).getByRole("link", { name: /See how lessons work/i }),
     ).toHaveAttribute("href", "/how-it-works");
 
-    // Switch back cleanly
-    fireEvent.click(groundedBtn);
-    expect(groundedBtn).toHaveAttribute("aria-pressed", "true");
-    expect(guardrailOutput).toHaveTextContent("Grounded Teaching");
+    // Toggle back cleanly
+    fireEvent.click(courseBtn);
+    expect(courseBtn).toHaveAttribute("aria-pressed", "true");
+    expect(honestyOutput).toHaveTextContent("Grounded in NYU Stern lectures");
   });
 
-  it("renders all 4 GoldenLoopStrip stages and links to /how-it-works", () => {
-    render(<LandingPage />);
-
-    const loop = within(
-      screen.getByRole("region", {
-        name: "Four steps from blank screen to verified mastery.",
-      }),
-    );
-
-    expect(loop.getByText("01 · Auto-Welcome")).toBeInTheDocument();
-    expect(loop.getByText("02 · Experiment Live")).toBeInTheDocument();
-    expect(loop.getByText("03 · Break Confusion")).toBeInTheDocument();
-    expect(loop.getByText("04 · Pass & Unlock")).toBeInTheDocument();
-    expect(
-      loop.getByRole("link", { name: /See how the adaptive loop works/i }),
-    ).toHaveAttribute("href", "/how-it-works");
-  });
-
-  it("renders ProductPillarsBento funnels and updates course, capability, and live micro-widget previews", () => {
-    render(<LandingPage />);
-
-    const bento = within(
-      screen.getByRole("region", {
-        name: "Inspect the syllabus, engine, and labs in depth.",
-      }),
-    );
-
-    // Funnel links to all 4 dedicated pages
-    expect(
-      bento.getByRole("link", { name: /Explore the full syllabus/i }),
-    ).toHaveAttribute("href", "/curriculum");
-    expect(
-      bento.getByRole("link", { name: /Inspect the architecture/i }),
-    ).toHaveAttribute("href", "/how-it-works");
-    expect(
-      bento.getByRole("link", { name: /Launch all 17 interactive labs/i }),
-    ).toHaveAttribute("href", "/widgets");
-    expect(bento.getByRole("link", { name: /Open Lesson Studio/i })).toHaveAttribute(
-      "href",
-      "/learn",
-    );
-    expect(bento.getByRole("link", { name: /Enter Studio/i })).toHaveAttribute("href", "/learn");
-
-    // Card 1: 01->07 curriculum course ribbon preview
-    expect(bento.getByText("7 Classes · 45 Lessons · 169 Steps · ~22 hrs")).toBeInTheDocument();
-    const courseGroup = within(bento.getByRole("group", { name: "Preview curriculum courses" }));
-    const accBtn = courseGroup.getByRole("button", { name: "01 ACC-101" });
-    const valBtn = courseGroup.getByRole("button", { name: "05 VAL-301" });
-    const clcBtn = courseGroup.getByRole("button", { name: "07 CLC-501" });
-    expect(accBtn).toHaveAttribute("aria-pressed", "true");
-    expect(bento.getByText("6 lessons · 3 hrs")).toBeInTheDocument();
-
-    fireEvent.click(valBtn);
-    expect(valBtn).toHaveAttribute("aria-pressed", "true");
-    expect(accBtn).toHaveAttribute("aria-pressed", "false");
-    expect(bento.getByText("05 · VAL-301")).toBeInTheDocument();
-    expect(bento.getByText("8 lessons · 4 hrs")).toBeInTheDocument();
-
-    fireEvent.click(clcBtn);
-    expect(clcBtn).toHaveAttribute("aria-pressed", "true");
-    expect(bento.getByText("07 · CLC-501")).toBeInTheDocument();
-    expect(bento.getByText("The Corporate Life Cycle")).toBeInTheDocument();
-
-    // Card 2: Pydantic AI 3 Capabilities + corpus stats
-    expect(bento.getByText("10,503")).toBeInTheDocument();
-    expect(bento.getByText("2,772")).toBeInTheDocument();
-    expect(bento.getByText("559")).toBeInTheDocument();
-    const capGroup = within(bento.getByRole("group", { name: "Preview Pydantic AI capabilities" }));
-    fireEvent.click(capGroup.getByRole("button", { name: "Adaptive Confusion-Breaker" }));
-    expect(bento.getByText("AdaptiveConfusionCapability")).toBeInTheDocument();
-    fireEvent.click(capGroup.getByRole("button", { name: "Pedagogy Hooks" }));
-    expect(bento.getByText("PedagogyHooksCapability")).toBeInTheDocument();
-    expect(bento.queryByText("ObservabilityCapability")).not.toBeInTheDocument();
-
-    // Card 3: Live micro-widget previews (WACC, Rule of 72, Fat Tails)
-    const widgetGroup = within(bento.getByRole("group", { name: "Preview live A2UI widgets" }));
-    expect(bento.getByTestId("bento-wacc-value")).toHaveTextContent("7.91%");
-    const debtPresets = within(bento.getByRole("group", { name: "WACC debt weight presets" }));
-    fireEvent.click(debtPresets.getByRole("button", { name: "40% D" }));
-    expect(bento.getByTestId("bento-wacc-value")).toHaveTextContent("7.14%");
-
-    fireEvent.click(widgetGroup.getByRole("button", { name: "Rule of 72" }));
-    expect(bento.getByTestId("bento-rule72-value")).toHaveTextContent("9.0 yrs");
-    const ratePresets = within(
-      bento.getByRole("group", { name: "Rule of 72 annual return rates" }),
-    );
-    fireEvent.click(ratePresets.getByRole("button", { name: "12%" }));
-    expect(bento.getByTestId("bento-rule72-value")).toHaveTextContent("6.0 yrs");
-
-    fireEvent.click(widgetGroup.getByRole("button", { name: "Fat Tails" }));
-    expect(bento.getByTestId("bento-fattails-value")).toHaveTextContent("~110× likelier");
-  });
-
-  it("renders brand marks, obsidian closing CTA, and canonical SiteFooter routes", () => {
+  it("renders GoldenLoopStrip, 7-course plain-English roadmap, graduation competencies, and honest value CTA", () => {
     const { container } = render(<LandingPage />);
 
+    // Pane 4: GoldenLoopStrip
+    const loop = within(
+      screen.getByRole("region", {
+        name: /Active learning from minute one\. Tested at every step\./i,
+      }),
+    );
+    expect(loop.getByText("Start with a real story")).toBeInTheDocument();
+    expect(loop.getByText("Explore hands-on")).toBeInTheDocument();
+    expect(loop.getByText("Slow down anytime")).toBeInTheDocument();
+    expect(loop.getByText("Pass real NYU Stern checks")).toBeInTheDocument();
+    expect(
+      loop.getByRole("link", { name: /See inside a 25-minute lesson/i }),
+    ).toHaveAttribute("href", "/how-it-works");
+
+    // Pane 5: 7-course plain-English roadmap & graduation competencies
+    const roadmap = within(
+      screen.getByRole("region", {
+        name: /Seven courses, in order\. From day one to real fluency\./i,
+      }),
+    );
+    for (const course of COURSE_MODULES) {
+      expect(roadmap.getByRole("heading", { level: 3, name: course.title })).toBeInTheDocument();
+      expect(roadmap.getByText(`Course ${course.order}`)).toBeInTheDocument();
+    }
+    const competencies = within(
+      roadmap.getByRole("complementary", {
+        name: /What you will be able to do after completing all 7 courses/i,
+      }),
+    );
+    expect(competencies.getAllByRole("listitem")).toHaveLength(5);
+
+    // Pane 6: Transparent value & closing CTA + brand marks
     expect(
       container.querySelector('[data-brand-mark="vertical-app-mark"][data-orientation="vertical"]'),
     ).toBeInTheDocument();
@@ -270,27 +201,28 @@ describe("LandingPage", () => {
       container.querySelector('[data-brand-mark="closing-app-mark"][data-orientation="vertical"]'),
     ).toBeInTheDocument();
 
-    const closing = within(screen.getByRole("region", { name: "Start learning call to action" }));
-    expect(closing.getByText("Zero setup · Cloud-synced mastery")).toBeInTheDocument();
-    const closingSecondary = closing.getByRole("link", { name: "Explore all 17 widgets" });
-    expect(closingSecondary).toHaveAttribute("href", "/widgets");
-    const closingPrimary = closing.getByRole("link", { name: "Start Course 1: Accounting" });
-    expect(closingPrimary).toHaveAttribute("href", "/learn");
+    const valueSection = within(screen.getByRole("region", { name: "Value and getting started" }));
+    expect(
+      valueSection.getByText(/Free to start with your email — no credit card required\./i),
+    ).toBeInTheDocument();
+    const closingPrimary = valueSection.getByRole("link", { name: "Start Course 1: Accounting" });
+    expect(closingPrimary).toHaveAttribute("href", "/learn/accounting");
     expect(closingPrimary.className).toContain("rex-cta-primary-mirror");
+    expect(
+      valueSection.getByRole("link", { name: "Browse the full curriculum" }),
+    ).toHaveAttribute("href", "/curriculum");
 
+    // Footer: plain courses, zero /widgets or legacy labels
     const footer = within(screen.getByRole("contentinfo"));
     expect(footer.getByRole("link", { name: "Curriculum" })).toHaveAttribute("href", "/curriculum");
-    expect(footer.getByRole("link", { name: "How it works" })).toHaveAttribute(
+    expect(footer.getByRole("link", { name: "How It Works" })).toHaveAttribute(
       "href",
       "/how-it-works",
     );
-    expect(footer.getByRole("link", { name: "17 Live Widgets" })).toHaveAttribute(
+    expect(footer.getByRole("link", { name: "All Lessons" })).toHaveAttribute("href", "/learn");
+    expect(footer.getByRole("link", { name: "Start Learning" })).toHaveAttribute(
       "href",
-      "/widgets",
-    );
-    expect(footer.getByRole("link", { name: "Open Lesson Studio" })).toHaveAttribute(
-      "href",
-      "/learn",
+      "/learn/accounting",
     );
     expect(footer.getByRole("link", { name: "Accounting" })).toHaveAttribute(
       "href",
@@ -302,7 +234,7 @@ describe("LandingPage", () => {
     );
     expect(footer.queryByText("Accounting 101")).not.toBeInTheDocument();
     expect(footer.queryByText("Statistics 101")).not.toBeInTheDocument();
-    expect(footer.getByText("7 Classes · 45 Lessons · 17 Widgets")).toBeInTheDocument();
+    expect(footer.getByText("7 Courses · 45 Lessons")).toBeInTheDocument();
   });
 
   it("toggles ThemeToggle between light and dark mode cleanly", () => {
@@ -340,23 +272,34 @@ describe("LandingPage", () => {
       dispatchEvent: vi.fn(),
     };
     const originalMatchMedia = window.matchMedia;
-    window.matchMedia = vi.fn().mockReturnValue(mockMql);
+    window.matchMedia = vi.fn().mockImplementation((query: string) => {
+      if (query === "(min-width: 48rem)") return mockMql;
+      return {
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      };
+    });
 
     try {
       const { container } = render(<LandingPage />);
 
-      // Verify desktop SiteHeader primary nav route links
+      // Verify desktop SiteHeader primary nav route links (2 calm links only)
       const desktopNav = within(screen.getByRole("navigation", { name: "Primary" }));
       expect(desktopNav.getByRole("link", { name: "Curriculum" })).toHaveAttribute(
         "href",
         "/curriculum",
       );
-      expect(desktopNav.getByRole("link", { name: "How it works" })).toHaveAttribute(
+      expect(desktopNav.getByRole("link", { name: "How It Works" })).toHaveAttribute(
         "href",
         "/how-it-works",
       );
-      expect(desktopNav.getByRole("link", { name: "Widgets" })).toHaveAttribute("href", "/widgets");
-      expect(desktopNav.getByRole("link", { name: "Studio" })).toHaveAttribute("href", "/learn");
+      expect(desktopNav.getAllByRole("link")).toHaveLength(2);
 
       const header = container.querySelector("header")!;
       const main = screen.getByRole("main");
@@ -381,14 +324,14 @@ describe("LandingPage", () => {
       expect(footer).toHaveAttribute("inert");
       expect(footer).toHaveAttribute("aria-hidden", "true");
       expect(window.matchMedia).toHaveBeenCalledWith("(min-width: 48rem)");
-      expect(within(dialog).getByRole("link", { name: "Start learning" })).toHaveAttribute(
+      expect(within(dialog).getByRole("link", { name: "Start Learning" })).toHaveAttribute(
         "href",
-        "/learn",
+        "/learn/accounting",
       );
 
       // Focus starts on first focusable and wraps cleanly at both Tab / Shift+Tab boundaries
       const dismissBtn = within(dialog).getByRole("button", { name: "Dismiss menu" });
-      const lastSheetLink = within(dialog).getByRole("link", { name: "Start learning" });
+      const lastSheetLink = within(dialog).getByRole("link", { name: "Start Learning" });
       expect(dismissBtn).toHaveFocus();
       fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
       expect(lastSheetLink).toHaveFocus();

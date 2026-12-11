@@ -11,6 +11,7 @@ import {
 import {
   ChartScroller,
   ChartSlider,
+  formatCompactAxis,
   linearScale,
   niceTicks,
   paddedDomain,
@@ -23,7 +24,6 @@ import {
   DeltaBadge,
   finColor,
   sectionLabelClass,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -37,7 +37,7 @@ const GUIDE = WIDGET_GUIDES.CashFlowTimelineChart;
 // Drawing geometry (SVG user units; the chart never renders narrower than WIDTH CSS pixels).
 const WIDTH = 560;
 const HEIGHT = 230;
-const GUTTER = 52; // y-axis labels
+const GUTTER = 56; // y-axis labels
 const RIGHT = 10;
 const TOP = 12;
 const BOTTOM = 10;
@@ -136,7 +136,6 @@ export function CashFlowTimelineChart({
   initialOutflow,
   periods,
   experimentPrompt,
-  sourceChunkIds,
   onAction,
 }: Props) {
   const idBase = useId();
@@ -217,11 +216,14 @@ export function CashFlowTimelineChart({
       .join("; ") +
     `. Total present value ${total === null ? "not defined" : formatNumber(total)}${unit ? ` ${unit}` : ""}.`;
 
+  const maxUndefH = (HEIGHT - TOP - BOTTOM) * 0.35;
+  const undefY = Math.max(TOP, zero - maxUndefH);
+  const undefH = Math.max(18, Math.min(maxUndefH, HEIGHT - BOTTOM - undefY));
+
   return (
     <WidgetCard
       name="CashFlowTimelineChart"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={experimentPrompt.trim() || GUIDE.experimentPrompt}
       heading={<WidgetHeading title={title} subtitle={subtitle} />}
@@ -254,7 +256,7 @@ export function CashFlowTimelineChart({
         ) : null}
       </div>
 
-      <div aria-live="polite" className="grid grid-cols-1 gap-3 @md:grid-cols-3">
+      <div aria-live="polite" className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
         <Kpi label="Value today" accent="cash" testId="timeline-total">
           {total === null ? (
             <span className="text-[13.5px] font-medium text-fin-risk-ink">not defined</span>
@@ -326,7 +328,7 @@ export function CashFlowTimelineChart({
                   fill="var(--muted)"
                   className="font-mono"
                 >
-                  {formatNumber(tick, 0)}
+                  {formatCompactAxis(tick, 0)}
                 </text>
               </g>
             ))}
@@ -341,6 +343,7 @@ export function CashFlowTimelineChart({
                 <g
                   key={`${index}-${column.label}`}
                   data-column={column.kind}
+                  className="cursor-pointer"
                   onMouseEnter={() => update({ active: index })}
                   onClick={() => update({ active: index })}
                 >
@@ -373,9 +376,9 @@ export function CashFlowTimelineChart({
                     <rect
                       data-bar="undefined"
                       x={center - barWidth}
-                      y={zero - (HEIGHT - TOP - BOTTOM) * 0.35}
+                      y={undefY}
                       width={barWidth * 2}
-                      height={(HEIGHT - TOP - BOTTOM) * 0.35}
+                      height={undefH}
                       rx="3"
                       fill="none"
                       stroke={colors.presentValue}
@@ -417,7 +420,9 @@ export function CashFlowTimelineChart({
                     : "border-transparent hover:border-[var(--line)]",
                 )}
               >
-                <span className="w-full truncate text-[11.5px] font-medium text-[var(--ink)]">{column.label}</span>
+                <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight text-[var(--ink)]">
+                  {column.label}
+                </span>
                 <span
                   className="font-mono text-[11px] tabular-nums"
                   style={{ color: finColor(TIMELINE_COLORS[column.kind].accent, "ink") }}
@@ -455,8 +460,6 @@ export function CashFlowTimelineChart({
           Reset to lesson values
         </button>
       </div>
-
-      <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
 }
@@ -517,7 +520,7 @@ function Kpi({
       <span className={sectionLabelClass()}>{label}</span>
       <div
         data-testid={testId}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[22px] font-semibold leading-tight tabular-nums"
+        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[22px] font-semibold leading-tight tabular-nums wrap-anywhere"
         style={{ color: finColor(accent, "ink") }}
       >
         {children}

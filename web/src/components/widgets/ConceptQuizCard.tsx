@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { HandHelping, Lightbulb, MessageCircleQuestion } from "lucide-react";
+import { CircleCheck, CircleX, HandHelping, Lightbulb, MessageCircleQuestion } from "lucide-react";
 import type { ConceptQuizCardProps, QuizOption } from "@/lib/a2ui/schemas";
 import {
   useWidgetInteraction,
@@ -12,6 +12,7 @@ import {
   buttonClass,
   Chip,
   cn,
+  safeHref,
   SafeLink,
   WidgetCard,
   type WidgetActionHandler,
@@ -49,14 +50,9 @@ export function quizReport(
   };
 }
 
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
 export function ConceptQuizCard({
   question,
   topicLabel,
-  difficulty,
   options,
   correctOptionId,
   explanation,
@@ -75,7 +71,9 @@ export function ConceptQuizCard({
   const locked = selected !== null;
   const isCorrect = locked && selected === correctOptionId;
   const explanationId = `${idBase}-explanation`;
-  const topicBlank = topicLabel.trim() === "";
+  const trimmedTopic = topicLabel.trim();
+  const topicBlank = trimmedTopic === "";
+  const hasSourceLink = safeHref(sourceUrl) !== undefined;
 
   const hintId = `${idBase}-hint`;
   const chosenOption = options.find((option) => option.id === selected);
@@ -95,9 +93,8 @@ export function ConceptQuizCard({
     <WidgetCard
       name="ConceptQuizCard"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
-      experimentPrompt={GUIDE.experimentPrompt}
+      chunkId={sourceChunkId}
       heading={
         <h3
           id={`${idBase}-question`}
@@ -108,19 +105,20 @@ export function ConceptQuizCard({
       }
       className="flex flex-col gap-4"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="accent" className="font-medium">
-          {topicLabel}
-        </Chip>
-        <Chip className="uppercase tracking-[0.06em]" title="Difficulty">
-          {capitalize(difficulty)}
-        </Chip>
-      </div>
+      {!topicBlank ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tone="accent" className="font-medium">
+            {trimmedTopic}
+          </Chip>
+        </div>
+      ) : null}
 
       <div role="group" aria-labelledby={`${idBase}-question`} className="flex flex-col gap-2">
         {options.map((option) => {
           const isSelected = selected === option.id;
           const isAnswer = option.id === correctOptionId;
+          const showCorrect = locked && isAnswer;
+          const showMissed = locked && isSelected && !isAnswer;
           return (
             <button
               key={option.id}
@@ -128,20 +126,37 @@ export function ConceptQuizCard({
               disabled={locked || !gradable}
               aria-pressed={isSelected}
               onClick={() => choose(option.id)}
-              data-correct={locked && isAnswer ? "true" : undefined}
+              data-correct={showCorrect ? "true" : undefined}
               className={cn(
-                "flex w-full items-start gap-3 rounded-[8px] border bg-[var(--paper)] px-3.5 py-2.5 text-left text-[14px] text-[var(--ink)] transition-colors duration-[140ms]",
+                "flex w-full items-start gap-3 rounded-[10px] border bg-[var(--paper)] px-3.5 py-2.5 text-left text-[14px] text-[var(--ink)] transition-colors duration-[140ms]",
                 !locked && "hover:border-fin-equity hover:bg-fin-equity-bg",
                 locked && "cursor-default",
-                locked && isAnswer && ACCENT_CLASS.cash.pill,
-                locked && isSelected && !isAnswer && ACCENT_CLASS.risk.pill,
-                !(locked && (isAnswer || isSelected)) && "border-[var(--line)]",
+                showCorrect && ACCENT_CLASS.cash.soft,
+                showMissed && ACCENT_CLASS.risk.soft,
+                !(showCorrect || showMissed) && "border-[var(--line)]",
               )}
             >
-              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-current/25 font-mono text-[11px] font-semibold tabular-nums">
+              <span
+                className={cn(
+                  "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border font-mono text-[11px] font-semibold tabular-nums",
+                  showCorrect
+                    ? ACCENT_CLASS.cash.pill
+                    : showMissed
+                      ? ACCENT_CLASS.risk.pill
+                      : "border-[var(--line)] text-[var(--ink)]",
+                )}
+              >
                 {option.label}
               </span>
-              <span className="min-w-0 break-words leading-relaxed">{option.text}</span>
+              <span className="min-w-0 flex-1 break-words leading-relaxed text-[var(--ink)]">
+                {option.text}
+              </span>
+              {showCorrect ? (
+                <CircleCheck aria-hidden className={cn("mt-0.5 size-4 shrink-0", ACCENT_CLASS.cash.text)} />
+              ) : null}
+              {showMissed ? (
+                <CircleX aria-hidden className={cn("mt-0.5 size-4 shrink-0", ACCENT_CLASS.risk.text)} />
+              ) : null}
             </button>
           );
         })}
@@ -157,7 +172,7 @@ export function ConceptQuizCard({
           aria-live="polite"
           data-feedback={isCorrect ? "correct" : "missed"}
           className={cn(
-            "flex flex-col gap-1 rounded-[8px] border px-3.5 py-2.5 text-[13.5px]",
+            "flex flex-col gap-1 rounded-[10px] border px-3.5 py-2.5 text-[13.5px]",
             isCorrect ? ACCENT_CLASS.cash.soft : ACCENT_CLASS.risk.soft,
           )}
         >
@@ -178,7 +193,7 @@ export function ConceptQuizCard({
       {interaction.canShare ? <WidgetInteractionBar interaction={interaction} accent="equity" /> : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        {!locked && gradable ? (
+        {!locked && gradable && !topicBlank ? (
           <button
             type="button"
             aria-expanded={hintOpen}
@@ -187,7 +202,7 @@ export function ConceptQuizCard({
             className={buttonClass("secondary", "h-8 py-1 text-[13px]")}
           >
             <HandHelping aria-hidden className="size-3.5" />
-            {hintOpen ? "Hide hint" : "Show patient hint"}
+            {hintOpen ? "Hide hint" : "Hint"}
           </button>
         ) : null}
         <button
@@ -213,14 +228,14 @@ export function ConceptQuizCard({
           className={buttonClass("primary", "h-8 py-1 text-[13px]")}
         >
           <MessageCircleQuestion aria-hidden className="size-3.5" />
-          Explain Further
+          Explain further
         </button>
       </div>
 
-      {hintOpen && !locked && gradable ? (
+      {hintOpen && !locked && gradable && !topicBlank ? (
         <p
           id={hintId}
-          className={cn("rounded-[8px] border px-3.5 py-2.5 text-[13.5px] leading-relaxed", ACCENT_CLASS.debt.pill)}
+          className={cn("rounded-[10px] border px-3.5 py-2.5 text-[13.5px] leading-relaxed", ACCENT_CLASS.debt.pill)}
         >
           {patientHint(topicLabel)}
         </p>
@@ -229,18 +244,17 @@ export function ConceptQuizCard({
       {explanationOpen ? (
         <p
           id={explanationId}
-          className="rounded-r-[8px] border-l-2 border-fin-equity bg-fin-equity-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+          className="rounded-r-[10px] border-l-2 border-fin-equity bg-fin-equity-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
         >
           {explanation || "No explanation in the course material for this item."}
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-3">
-        {sourceUrl ? <SafeLink href={sourceUrl}>Source</SafeLink> : <span />}
-        <span className="font-mono text-[11px] text-[var(--muted)]" title="Chunk id">
-          {sourceChunkId}
-        </span>
-      </div>
+      {hasSourceLink ? (
+        <div className="border-t border-[var(--rule)] pt-2.5 text-[12px] text-[var(--muted)]">
+          <SafeLink href={sourceUrl}>Source</SafeLink>
+        </div>
+      ) : null}
     </WidgetCard>
   );
 }

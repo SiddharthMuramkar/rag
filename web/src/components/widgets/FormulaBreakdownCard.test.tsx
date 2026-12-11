@@ -37,4 +37,28 @@ describe("FormulaBreakdownCard", () => {
     const { container } = render(<FormulaBreakdownCard {...props} latex="\\frac{" />);
     expect(container.querySelector("[data-latex-fallback]")).toHaveTextContent("\\frac{");
   });
+
+  it("keeps [data-latex] as the sole scroll container, [data-formula-box] min-w-0, and table free of min-w-max", () => {
+    const { container } = render(<FormulaBreakdownCard {...props} />);
+    const formulaBox = container.querySelector("[data-formula-box]");
+    expect(formulaBox).not.toBeNull();
+    expect(formulaBox!.className).toContain("min-w-0");
+
+    const latexHost = container.querySelector("[data-latex]");
+    expect(latexHost).not.toBeNull();
+    expect(latexHost!.className).toContain("overflow-x-auto");
+
+    const katexDisplay = latexHost!.querySelector(".katex-display");
+    expect(katexDisplay).not.toBeNull();
+    expect(katexDisplay!.className).not.toMatch(/overflow-(?:x-)?(?:auto|scroll|hidden)/);
+    // No competing nested overflow scroll container inside [data-latex]
+    const nestedScrollers = Array.from(latexHost!.querySelectorAll("*")).filter((el) =>
+      /overflow-(?:x-)?(?:auto|scroll)/.test(el.className?.toString() ?? ""),
+    );
+    expect(nestedScrollers).toHaveLength(0);
+
+    const table = screen.getByRole("table");
+    expect(table.className).not.toContain("min-w-max");
+    expect(table.className).toContain("w-full");
+  });
 });

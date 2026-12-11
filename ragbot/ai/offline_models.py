@@ -106,9 +106,9 @@ MAX_QUOTED_EXCERPTS = 3
 POSTCLASS_QUOTA = 2  # at most this many post-class questions per assessment
 MAX_CITED_EXCERPTS = 2
 NUMERIC_TOLERANCE_PCT = 1.0
-REFUSAL_HINT = "Ask about a concept from the course, or choose a course module to narrow the search."
-# A lesson turn's hint before the learner has used the widget, when the step's experiment is not offered.
-EXPLORE_HINT = "Explore the widget, or ask a question about this step."
+REFUSAL_HINT = "Ask about a concept from the course, or choose a course to narrow the search."
+# A lesson turn's hint before the learner has used the visual, when the step's experiment is not offered.
+EXPLORE_HINT = "Explore the interactive visual, or ask a question about this step."
 
 # ---------------------------------------------------------------------------------------------------
 # Text: terms, sentences, number formatting
@@ -1566,7 +1566,7 @@ def _quoted_answer(message: str, quoted: Sequence[Ranked]) -> TutorTurnOutput:
         used_excerpt_numbers=sorted(item.number for item in quoted),
         is_refusal=False,
         key_takeaway=takeaway,
-        next_action_hint="Open the cited sources to read each passage in full, or ask a follow-up question.",
+        next_action_hint="Open the lesson notes to read each passage in full, or ask a follow-up question.",
         ready_to_advance=False,
         recommended_widget=widget if matched else None,
     )
@@ -1635,7 +1635,7 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
         lines += [f"{index}. {item.quote}" for index, item in enumerate(quoted, start=1)]
         lines += [""]
     else:
-        lines += ["No course excerpts came back for this step, so here is the lesson's own summary.", ""]
+        lines += ["I couldn't find a matching note in this lesson for that question.", ""]
     if isinstance(preset, str) and preset in PRESETS:
         lines += [f"**Why it matters:** {PRESETS[preset].intuition}", ""]
     if prompt.interaction is not None:
@@ -1679,7 +1679,7 @@ def welcome_lines(lesson: Mapping[str, Any]) -> list[str]:
         "Here is your roadmap. No finance background needed: we start from scratch.",
         "",
         f"- **{count} short concept step{'s' if count != 1 else ''}:** {concepts}.",
-        "- **Learn by doing:** try each interactive widget, then pass the short Mastery Test to unlock the next lesson.",
+        "- **Learn by doing:** try each interactive visual, then pass the short Mastery Test to unlock the next lesson.",
         "",
     ]
 
@@ -1928,7 +1928,7 @@ def interaction_lines(event: Mapping[str, Any], preset: str | None) -> list[str]
     is the step's, or else the one its inputs belong to (a stand-in calculator). Output baselines are the
     event's ``baseline_outputs``. An input the widget also reports as an output is one line.
     """
-    widget = str(event.get("widget_name", "widget"))
+    widget = str(event.get("widget_name", "interactive visual"))
     summary = str(event.get("summary", "")).strip() or f"You changed the {widget}."
     raw_inputs, raw_outputs, baselines = (_mapping(event.get(key)) for key in ("inputs", "outputs", "baseline_outputs"))
     spec: PresetSpec | None = None
@@ -2237,8 +2237,11 @@ def _best_excerpt(request: WidgetRequest, preset: str | None, kinds: Sequence[st
 
 
 def _note(cited: Sequence[str]) -> str:
-    note = "Illustrative teaching inputs, not taken from the excerpts. Change them to see how the outputs respond."
-    return f"{note} The cited excerpts explain the concept." if cited else note
+    note = (
+        "Illustrative practice figures (not from this lesson's course notes). "
+        "Change the inputs to see how the outputs respond."
+    )
+    return f"{note} The lesson notes explain the underlying concept." if cited else note
 
 
 def _preset_or_default(preset: str | None, default: str = "wacc") -> PresetSpec:
@@ -2387,8 +2390,8 @@ def _comparison_table(request: WidgetRequest, preset: str | None) -> Component |
             ],
             "rows": [{"line": line, "amount": amount, "how": how} for line, amount, how in FCFF_BRIDGE],
             "highlightColumn": "amount",
-            "footnote": "Illustrative figures, not taken from the excerpts. Reinvestment = CapEx - D&A + change in "
-            "working capital = 40, a reinvestment rate of 26.7% of NOPAT.",
+            "footnote": "Illustrative practice figures (not from this lesson's course notes). Reinvestment = CapEx - "
+            "D&A + change in working capital = 40, a reinvestment rate of 26.7% of NOPAT.",
             "sourceChunkIds": _cited_ids(request, "fcff_reinvestment"),
         }
     return {
@@ -2404,8 +2407,8 @@ def _comparison_table(request: WidgetRequest, preset: str | None) -> Component |
         ],
         "rows": capital_structure_rows(),
         "highlightColumn": "wacc",
-        "footnote": "Illustrative: unlevered beta 0.9, risk-free rate 4%, equity risk premium 5%, tax rate 25%; "
-        "the pre-tax cost of debt rises as the rating falls. Not taken from the excerpts.",
+        "footnote": "Illustrative practice figures (not from this lesson's course notes): unlevered beta 0.9, "
+        "risk-free rate 4%, equity risk premium 5%, tax rate 25%; the pre-tax cost of debt rises as the rating falls.",
         "sourceChunkIds": _cited_ids(request, "wacc"),
     }
 
@@ -2414,7 +2417,7 @@ def _comparison_table(request: WidgetRequest, preset: str | None) -> Component |
 # Each chart has a few teaching set-ups. The first whose keywords appear in the step's experiment, key takeaway or
 # question is used; the last has no keywords and is the default. Its numbers are illustrative, and the widget says so.
 
-ILLUSTRATIVE = "Illustrative figures, not taken from the excerpts."
+ILLUSTRATIVE = "Illustrative practice figures (not from this lesson's course notes)."
 
 
 def _chart_text(request: WidgetRequest) -> str:

@@ -4,6 +4,7 @@ import type { CalculatorInput, CalculatorOutput, ValuationCalculatorProps } from
 import { evaluateOutput } from "@/lib/finance/calculators";
 import { formatNumber } from "@/lib/finance/format";
 import {
+  useLessonWidget,
   useWidgetInteraction,
   WidgetInteractionBar,
   type InteractionReport,
@@ -13,13 +14,11 @@ import { PRESET_GUIDES } from "./guides";
 import {
   ACCENT_CLASS,
   buttonClass,
-  Chip,
   cn,
   DeltaBadge,
   finColor,
   KatexFormula,
   sectionLabelClass,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -88,10 +87,10 @@ export function ValuationCalculator({
   inputs,
   outputs,
   assumptionsNote,
-  sourceChunkIds,
   onAction,
 }: Props) {
   const idBase = useId();
+  const lesson = useLessonWidget();
   const basis = basisOf(inputs);
   const [state, setState] = useState<ValueState>(() => freshState(inputs, basis));
   // Props with new course values start a fresh state. Derived during render, no effect needed.
@@ -180,42 +179,40 @@ export function ValuationCalculator({
     });
   };
 
+  const trimmedFormula = formulaLatex.trim();
+
   return (
     <WidgetCard
       name="ValuationCalculator"
       accent={accent}
-      categoryLabel={guide.categoryLabel}
       howToRead={guide.howToRead}
       experimentPrompt={guide.experimentPrompt}
-      heading={
-        <WidgetHeading
-          title={title}
-          subtitle={subtitle}
-          aside={
-            <Chip className="font-medium uppercase tracking-[0.08em]" title="Calculator preset">
-              {preset.replace(/_/g, " ")}
-            </Chip>
-          }
-        />
-      }
+      heading={<WidgetHeading title={title} subtitle={subtitle} />}
       className="flex flex-col gap-4"
     >
-      <div
-        className={cn("rounded-[8px] border border-l-[3px] px-3.5 py-2", ACCENT_CLASS[accent].soft)}
-        style={{ borderLeftColor: finColor(accent) }}
-      >
-        <KatexFormula latex={formulaLatex} displayMode />
-      </div>
+      {trimmedFormula ? (
+        <div
+          className={cn("min-w-0 rounded-[10px] border border-l-[3px] px-3.5 py-2", ACCENT_CLASS[accent].soft)}
+          style={{ borderLeftColor: finColor(accent) }}
+        >
+          <KatexFormula latex={trimmedFormula} displayMode fadeColor={finColor(accent, "bg")} />
+        </div>
+      ) : null}
 
-      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
         {inputs.map((input) => {
           const value = values[input.key] ?? input.value;
           const rangeId = `${idBase}-${input.key}-range`;
           const descriptionId = `${idBase}-${input.key}-desc`;
+          const span = input.max - input.min;
+          const sliderPct =
+            span > 0 && Number.isFinite(value)
+              ? Math.min(100, Math.max(0, ((value - input.min) / span) * 100))
+              : 0;
           return (
             <div
               key={input.key}
-              className="flex min-w-0 flex-col gap-2 rounded-[8px] border border-[var(--rule)] bg-[var(--wash)]/60 p-3"
+              className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)]/60 p-3"
             >
               <div className="flex items-baseline justify-between gap-2">
                 <label
@@ -244,8 +241,12 @@ export function ValuationCalculator({
                     const next = Number(raw);
                     if (raw !== "" && Number.isFinite(next)) setValue(input.key, next);
                   }}
-                  className="h-1.5 min-w-0 flex-1 cursor-pointer"
-                  style={{ accentColor: finColor(accent) }}
+                  className="fin-slider min-w-0 flex-1"
+                  style={{
+                    accentColor: finColor(accent),
+                    ["--slider-accent" as string]: finColor(accent),
+                    ["--slider-pct" as string]: `${sliderPct}%`,
+                  }}
                 />
                 <input
                   type="number"
@@ -256,7 +257,7 @@ export function ValuationCalculator({
                   value={drafts[input.key] ?? String(value)}
                   onChange={(event) => typeValue(input.key, event.target.value)}
                   onBlur={() => finishTyping(input.key)}
-                  className="w-24 rounded-[6px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-right font-mono text-[13px] tabular-nums text-[var(--ink)] focus:border-[var(--ink)]"
+                  className="w-20 shrink-0 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-right font-mono text-[13px] tabular-nums text-[var(--ink)] focus:border-[var(--ink)]"
                 />
               </div>
             </div>
@@ -273,7 +274,7 @@ export function ValuationCalculator({
               key={output.key}
               data-testid={`output-${output.key}`}
               data-accent={kpiAccent}
-              className="flex min-w-0 flex-col gap-1 rounded-[8px] border p-3.5"
+              className="flex min-w-0 flex-col gap-1 rounded-[10px] border p-3.5"
               style={{
                 borderColor: finColor(kpiAccent, "border"),
                 background: `linear-gradient(135deg, ${finColor(kpiAccent, "bg")}, var(--paper))`,
@@ -286,7 +287,7 @@ export function ValuationCalculator({
                 </p>
               ) : (
                 <p
-                  className="font-mono text-[26px] font-semibold leading-tight tabular-nums"
+                  className="font-mono text-[26px] font-semibold leading-tight tabular-nums wrap-anywhere"
                   style={{ color: finColor(kpiAccent, "ink") }}
                 >
                   {formatNumber(value)}
@@ -317,10 +318,12 @@ export function ValuationCalculator({
           <RotateCcw aria-hidden className="size-3.5" />
           Reset to Course Values
         </button>
-        <button type="button" className={buttonClass("primary")} onClick={ask}>
-          <Sparkles aria-hidden className="size-3.5" />
-          Ask Agent About This Scenario
-        </button>
+        {lesson === null ? (
+          <button type="button" className={buttonClass("primary")} onClick={ask}>
+            <Sparkles aria-hidden className="size-3.5" />
+            Ask Tutor about this scenario
+          </button>
+        ) : null}
       </div>
 
       {assumptionsNote ? (
@@ -329,8 +332,6 @@ export function ValuationCalculator({
           <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{assumptionsNote}</p>
         </div>
       ) : null}
-
-      <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
 }

@@ -27,7 +27,7 @@ function renderSplit(props: Partial<React.ComponentProps<typeof ResizableSplitPa
 describe("ResizableSplitPane", () => {
   it("supports keyboard resizing, clamping to [minRatio, maxRatio], and Enter reset to 50%", () => {
     renderSplit({ defaultRatio: 48, minRatio: 25, maxRatio: 75 });
-    const sep = screen.getByRole("separator", { name: /Resize tutor and widget panes/i });
+    const sep = screen.getByRole("separator", { name: /Resize tutor and visual panes/i });
 
     expect(sep).toHaveAttribute("aria-valuenow", "48");
 
@@ -105,21 +105,29 @@ describe("ResizableSplitPane", () => {
     fireEvent.click(restore);
     expect(screen.getByRole("separator")).toBeInTheDocument();
 
-    const maxRight = screen.getByRole("button", { name: "Maximize widget pane" });
+    const maxRight = screen.getByRole("button", { name: "Maximize visual pane" });
     fireEvent.click(maxRight);
     expect(screen.queryByRole("separator")).toBeNull();
   });
 
-  it("switches mobile pane tabs cleanly", () => {
-    renderSplit();
-    const tutorTab = screen.getByRole("tab", { name: "RAG Tutor" });
-    const widgetTab = screen.getByRole("tab", { name: "Widgets & Sources" });
+  it("switches mobile pane tabs cleanly with plain Tutor / Visual defaults and supports headerless panes", () => {
+    renderSplit({ leftHeader: undefined, rightHeader: undefined });
+    const tutorTab = screen.getByRole("tab", { name: "Tutor" });
+    const visualTab = screen.getByRole("tab", { name: "Visual" });
 
     expect(tutorTab).toHaveAttribute("aria-selected", "true");
-    expect(widgetTab).toHaveAttribute("aria-selected", "false");
+    expect(visualTab).toHaveAttribute("aria-selected", "false");
+    expect(screen.queryByRole("button", { name: "Maximize tutor pane" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Maximize visual pane" })).toBeNull();
 
-    fireEvent.click(widgetTab);
+    fireEvent.click(visualTab);
     expect(tutorTab).toHaveAttribute("aria-selected", "false");
-    expect(widgetTab).toHaveAttribute("aria-selected", "true");
+    expect(visualTab).toHaveAttribute("aria-selected", "true");
+
+    // Keyboard roving on mobile tabs
+    visualTab.focus();
+    fireEvent.keyDown(visualTab, { key: "ArrowLeft" });
+    expect(tutorTab).toHaveAttribute("aria-selected", "true");
+    expect(tutorTab).toHaveFocus();
   });
 });

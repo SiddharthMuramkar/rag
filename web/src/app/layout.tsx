@@ -29,21 +29,28 @@ const data = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_TITLE = "Diversified — Learn Finance, Step by Step";
+const SITE_DESCRIPTION =
+  "Understand accounting, cash flow, investing, and business valuation through 7 interactive courses and 45 guided lessons based on Prof. Aswath Damodaran's NYU Stern curriculum — with a patient personal tutor, hands-on visual models, and real exam checks.";
+
 export const metadata: Metadata = {
-  title: "Diversified — Interactive 7-Class Finance Course",
-  description:
-    "A patient, sequential 7-class interactive finance course from Accounting to Corporate Life Cycle — grounded in Professor Aswath Damodaran's archive with an adaptive AI tutor, 17 live pure-SVG widgets, and graded Mastery Tests.",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   openGraph: {
-    title: "Diversified — Interactive 7-Class Finance Course",
-    description:
-      "Learn finance from zero to valuation mastery through 7 sequential classes, 45 guided lessons, an adaptive confusion-breaking tutor, and 17 interactive pure-SVG financial laboratories.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f4" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#10120f" },
   ],
 };
@@ -61,7 +68,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh bg-[var(--paper)] font-sans text-[var(--ink)] antialiased selection:bg-[var(--color-ink)] selection:text-[var(--color-paper)]">
+      <body className="min-h-dvh bg-[var(--paper)] font-sans text-[var(--ink)] antialiased selection:bg-[var(--ink)] selection:text-[var(--paper)]">
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>

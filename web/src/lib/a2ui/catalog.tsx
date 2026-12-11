@@ -107,11 +107,13 @@ const handlersByProcessor = new WeakMap<RagProcessor, ActionHandler>();
 /** Supplies the action handler of the enclosing RagSurface to widgets. */
 const ActionHandlerContext = createContext<ActionHandler | null>(null);
 
+const WIDGET_LOAD_ERROR = "This visual couldn't load — try refreshing.";
+
 function WidgetErrorCard({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+      className="rounded-[14px] border border-fin-risk-border bg-fin-risk-bg px-4 py-3 text-[13.5px] leading-relaxed text-fin-risk-ink"
     >
       {message}
     </div>
@@ -131,9 +133,7 @@ class WidgetBoundary extends Component<
 
   render(): ReactNode {
     if (this.state.failed) {
-      return (
-        <WidgetErrorCard message={`Widget failed to render: ${this.props.name}`} />
-      );
+      return <WidgetErrorCard message={WIDGET_LOAD_ERROR} />;
     }
     return this.props.children;
   }
@@ -158,7 +158,7 @@ export function WidgetFrame({
   const parsed = ALL_WIDGET_SCHEMAS[name].safeParse(props);
 
   if (!parsed.success) {
-    return <WidgetErrorCard message={`Widget props invalid: ${name}`} />;
+    return <WidgetErrorCard message={WIDGET_LOAD_ERROR} />;
   }
 
   const Widget = WIDGET_COMPONENTS[name];
