@@ -347,6 +347,53 @@ def test_inline_citations_are_stripped(text, expected):
     assert strip_inline_citations(text) == expected
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("The cost of debt [2].", "The cost of debt."),
+        ("[Excerpt 2]", ""),
+        ("[Excerpt 7] names an excerpt in words.", "names an excerpt in words."),
+        ("see [1, 3]", "see"),
+        ("A probability lies in [0, 1].", "A probability lies in [0, 1]."),
+        ("The weights [60, 40] add up.", "The weights [60, 40] add up."),
+        ("Years [1-5] are the growth phase.", "Years [1-5] are the growth phase."),
+        ("[7]", "[7]"),
+        ("$R \\in [0, 1]$", "$R \\in [0, 1]$"),
+        ("$R \\in [1, 2]$ holds [1].", "$R \\in [1, 2]$ holds."),
+        (
+            "$$x_{[1]}$$ and \\(a [2] b\\) and \\[c [3] d\\] stay [3].",
+            "$$x_{[1]}$$ and \\(a [2] b\\) and \\[c [3] d\\] stay.",
+        ),
+        ("It costs $5 million [1] and $3 million [2].", "It costs $5 million and $3 million."),
+        ("`a [1]` is code [1].", "`a [1]` is code."),
+        ("```\nrow = table [1]\n```\nDone [1].", "```\nrow = table [1]\n```\nDone."),
+        ("See [1](http://x) there.", "See [1](http://x) there."),
+        ("See [the notes][1] there.", "See [the notes][1] there."),
+        ("See [1][notes] there.", "See [1][notes] there."),
+        ("Text.\n\n[1]: http://x", "Text.\n\n[1]: http://x"),
+        ("  [2]: http://x", "  [2]: http://x"),
+        ("Debt [1]and equity.", "Debt and equity."),
+        ("Two  spaces , kept [1].", "Two  spaces , kept."),
+    ],
+)
+def test_only_excerpt_citations_are_stripped_when_the_excerpts_are_counted(text, expected):
+    assert strip_inline_citations(text, 3) == expected
+
+
+def test_a_bracket_of_numbers_is_a_citation_only_within_the_excerpt_count():
+    assert strip_inline_citations("In [3] months [2].", 2) == "In [3] months."
+    assert strip_inline_citations("In [3] months [2].", 0) == "In [3] months [2]."
+    assert strip_inline_citations("In [3] months [2].") == "In months."
+
+
+def test_a_reply_keeps_an_interval_that_is_not_a_citation(no_network):
+    model, _ = scripted_model(valid_tutor_args(answer_markdown="Beta lies in [0, 9] here [1].\n"))
+
+    output = run_tutor_turn(tutor_deps(), "What is beta?", model=model).output
+
+    assert output.answer_markdown == "Beta lies in [0, 9] here."
+
+
 def test_the_grounding_problems_name_what_to_fix():
     ok = TutorTurnOutput(**valid_tutor_args())
 
@@ -681,7 +728,7 @@ def test_test_model_output_is_streamed_in_word_chunks(no_network):
     assert events[-1].turn.output.answer_markdown == args["answer_markdown"]
 
 
-def test_text_the_model_streams_is_passed_on_as_it_comes(no_network):
+def test_text_the_model_writes_beside_its_output_is_not_the_answer(no_network):
     async def stream(messages: list, info: AgentInfo):
         yield "Let me explain. "
         yield "WACC blends the costs."
@@ -692,8 +739,9 @@ def test_text_the_model_streams_is_passed_on_as_it_comes(no_network):
 
     events = run(collect(tutor_deps(), "What is WACC?", model=FunctionModel(unused, stream_function=stream)))
 
-    assert [event.delta for event in events[:-1]] == ["Let me explain. ", "WACC blends the costs."]
-    assert events[-1].turn.output.answer_markdown == valid_tutor_args()["answer_markdown"]
+    streamed = "".join(event.delta for event in events[:-1])
+    assert "Let me explain" not in streamed and not any(event.reset for event in events)
+    assert streamed == events[-1].turn.output.answer_markdown == valid_tutor_args()["answer_markdown"]
 
 
 @pytest.mark.parametrize(
@@ -717,8 +765,9 @@ def test_word_chunks_rejoin_exactly_and_end_at_word_boundaries(text):
         assert len(piece) <= STREAM_CHUNK_CHARS + 1 or " " not in piece.strip()
 
 
-def test_a_stream_event_holds_a_delta_or_a_turn():
-    assert TutorStreamEvent() == TutorStreamEvent(delta=None, turn=None)
+def test_a_stream_event_holds_a_delta_a_turn_or_a_reset():
+    assert TutorStreamEvent() == TutorStreamEvent(delta=None, turn=None, reset=False)
+    assert TutorStreamEvent(reset=True) != TutorStreamEvent()
 
 
 # --- Logfire -------------------------------------------------------------------------------------------

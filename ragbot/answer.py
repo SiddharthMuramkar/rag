@@ -595,13 +595,18 @@ def generate_with_agent(
     lesson_context: LessonStepContext | None = None,
     widget_interaction: WidgetInteractionEvent | None = None,
     model: Model | None = None,
+    step_interaction_count: int | None = None,
+    shown_widgets: Sequence[str] = (),
 ) -> tuple[str, tuple[int, ...], Usage]:
     """Generate with ``finance_tutor_agent``: the answer text, the 1-based excerpts it used, and the Usage
     of the run. ``model`` defaults to ``build_model(settings, role="tutor")``. A refusal uses no excerpts.
 
     ``retriever`` serves the agent's ``fetch_additional_excerpts`` tool, held to the turn's ``session_filters``
     (``ragbot.retrieval.base.scoped``): a chat filtered to one course or source kind never draws supplementary
-    excerpts from another. ``lesson_context`` and ``widget_interaction`` make it a lesson-step turn. Raises
+    excerpts from another. ``lesson_context`` and ``widget_interaction`` make it a lesson-step turn; then
+    ``step_interaction_count`` (the learner's widget interactions on the step, None when not tracked) and
+    ``shown_widgets`` (the widgets already shown on the step, least recently shown first) are the tutor's
+    (``TutorDeps``): a repeated question is noticed, and a confused learner gets a visual not seen yet. Raises
     AskError (ProviderUnavailableError when LithosAI cannot be reached) or MissingKeyError (live mode without
     LITHOSAI_API_KEY)."""
     # Imported here: ragbot.ai and ragbot.retrieval import this module, so a module-level import would be circular.
@@ -626,6 +631,8 @@ def generate_with_agent(
         lesson_context=lesson_context,
         widget_interaction=widget_interaction,
         history=tuple(history),
+        step_interaction_count=step_interaction_count,
+        shown_widgets=tuple(shown_widgets),
     )
     with logfire.span(
         "generation",
@@ -687,11 +694,12 @@ def split_declared_excerpts(content: str, excerpt_count: int) -> tuple[str, tupl
 
 
 def supporting_images(chunks: Sequence[RetrievedChunk], used: Sequence[int]) -> list[ImageRef]:
-    """ImageRefs for the image Chunks among the declared-used excerpts, in excerpt order."""
+    """ImageRefs for the Chunks with a picture among the declared-used excerpts, in excerpt order: an image
+    Chunk, or a slide Chunk linked to its page's PNG (a non-empty ``image_path``). A transcript has none."""
     return [
         ImageRef(id=chunks[number - 1].id, served_path=chunks[number - 1].image_path)
         for number in used
-        if chunks[number - 1].source_kind == "image" and chunks[number - 1].image_path
+        if chunks[number - 1].source_kind in ("slide", "image") and chunks[number - 1].image_path.strip()
     ]
 
 
