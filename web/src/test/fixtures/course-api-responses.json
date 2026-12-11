@@ -40,7 +40,7 @@
                 "order": 1,
                 "title": "Why Accounting Exists",
                 "learning_objective": "Explain why an accountant acts as a historian who checks, records and reports past transactions under consistent rules, and how the statements answer what a business owns, what it owes and how much money it made.",
-                "target_widget": "FormulaBreakdownCard",
+                "target_widget": "ConceptBreakdownMap",
                 "calculator_preset": null
               },
               {
@@ -92,7 +92,7 @@
                 "order": 1,
                 "title": "Revenue Recognition",
                 "learning_objective": "Explain how revenue recognition rules record revenue as promised goods or services are delivered, so a multi-year contract paid up front shows partly as revenue and partly as deferred revenue.",
-                "target_widget": "FormulaBreakdownCard",
+                "target_widget": "ConceptBreakdownMap",
                 "calculator_preset": null
               },
               {
@@ -180,7 +180,7 @@
           "title": "Earnings Growth & Intrinsic Value",
           "learning_objective": "Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one.",
           "retrieval_query": "earnings dividends grow growth assets excess returns value real growth rate",
-          "target_widget": "CashFlowTimelineChart",
+          "target_widget": "CompoundGrowthVisualizer",
           "calculator_preset": null,
           "guided_experiment": "Set Starting Amount to $100 of earnings and Years to 10, then compare an Annual Rate (%) of 10, a nominal growth rate, with 7.84, the real growth rate after 2% inflation, and watch Ending Value fall from about $259 to about $213 while Doubling Time (~72 / r) stretches from 7.2 to about 9.2 years.",
           "key_takeaway": "Growth adds to intrinsic value only when the investments behind it earn more than they cost, and a company growing earnings 10% a year with 2% inflation is growing only about 7.8% a year in real terms, (1.10/1.02) - 1.",
@@ -192,7 +192,7 @@
           "title": "Calls, Puts & Asymmetric Upside",
           "learning_objective": "Distinguish a call, the right to buy an asset at a fixed strike price, from a put, the right to sell at one, and explain why their limited losses make both more valuable as the asset's variance rises.",
           "retrieval_query": "call option put option strike price payoff limited losses unlimited profits variance",
-          "target_widget": "FinancialComparisonTable",
+          "target_widget": "DistributionChart",
           "calculator_preset": null,
           "guided_experiment": "Set Mean to $45 for a stock trading below a $50 strike price, then widen Spread (σ) and watch more of the curve reach past the strike, where a call pays off, and deeper into the left tail, where a put pays off more, while the most either option can lose stays the price paid for it.",
           "key_takeaway": "Options have limited downside, since the most a holder can lose is the price paid, and potentially large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.",
@@ -423,7 +423,7 @@
     "usage": {
       "input_tokens": 50,
       "cached_input_tokens": 0,
-      "output_tokens": 356,
+      "output_tokens": 385,
       "reasoning_tokens": 0,
       "cost_usd": null
     },
@@ -434,10 +434,10 @@
   },
   "adaptive_widget": {
     "triggered": true,
-    "reason": "A formula breakdown names every part of “Dividend Discount Intuition” in plain words, one ingredient at a time.",
-    "simplification_angle": "formula_parts",
+    "reason": "A growth chart shows “Dividend Discount Intuition” year by year, so you can watch money compound forward or shrink back to today's value.",
+    "simplification_angle": "growth_curve",
     "previous_widget": "CashFlowTimelineChart",
-    "widget": "FormulaBreakdownCard",
+    "widget": "CompoundGrowthVisualizer",
     "focus_concept": "Dividend Discount Intuition"
   },
   "assessment_generate": {
@@ -622,7 +622,7 @@
           "source_chunk_id": "03-Foundations-of-Finance/postclass/session10test.md#0000"
         }
       ],
-      "assessment_id": "fin-05-equity-and-option-basics-bd2f29383e8f4ec08513c684a23d8629"
+      "assessment_id": "fin-05-equity-and-option-basics-b83b29576b8f42be98ed12cdd13d4543"
     },
     "surface_messages": [
       {
@@ -640,7 +640,7 @@
             {
               "id": "root",
               "component": "LessonAssessmentCard",
-              "assessmentId": "fin-05-equity-and-option-basics-bd2f29383e8f4ec08513c684a23d8629",
+              "assessmentId": "fin-05-equity-and-option-basics-b83b29576b8f42be98ed12cdd13d4543",
               "lessonId": "fin-05-equity-and-option-basics",
               "title": "Equity Valuation & Option Thinking Basics Mastery Test",
               "passThreshold": 0.75,
@@ -860,7 +860,7 @@
   },
   "assessment_grade": {
     "result": {
-      "assessment_id": "fin-05-equity-and-option-basics-bd2f29383e8f4ec08513c684a23d8629",
+      "assessment_id": "fin-05-equity-and-option-basics-b83b29576b8f42be98ed12cdd13d4543",
       "lesson_id": "fin-05-equity-and-option-basics",
       "score": 0.4,
       "passed": false,
@@ -972,7 +972,84 @@
       "last_lesson_id": "fin-05-equity-and-option-basics",
       "unlock_all_mode": false
     },
-    "next_lesson_id": null
+    "next_lesson_id": null,
+    "journey": {
+      "learner_id": "default",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 45,
+      "completed_courses": 0,
+      "total_courses": 7,
+      "recommended_lesson_id": "fin-05-equity-and-option-basics",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": "acc-01-financial-statements-overview",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "acc-01-financial-statements-overview",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "acc-02-income-statement",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "stat-01-data-and-sampling",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "stat-02-descriptive-statistics",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Data, Samples & Bias in Financial Markets' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    },
+    "persisted": false
   },
   "progress_get": {
     "persisted": false,

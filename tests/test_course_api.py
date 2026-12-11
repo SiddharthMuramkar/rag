@@ -21,7 +21,13 @@ import pytest
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
-from pydantic_ai.exceptions import ModelAPIError, ModelConnectionError, ModelHTTPError, ModelRequestTimeout
+from pydantic_ai.exceptions import (
+    ModelAPIError,
+    ModelConnectionError,
+    ModelHTTPError,
+    ModelRequestTimeout,
+    OutputTokenLimitExceeded,
+)
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
@@ -42,6 +48,7 @@ from ragbot.ai.offline_models import streamed as stream_function
 from ragbot.ai.schemas import GeneratedAssessment
 from ragbot.answer import (
     LITHOSAI_UNAVAILABLE_MESSAGE,
+    OUT_OF_OUTPUT_TOKENS,
     PROMPT_VERSION,
     REFUSAL,
     AskError,
@@ -1494,6 +1501,7 @@ def test_a_live_course_turn_searches_pinecone_and_runs_the_injected_models(world
         (ModelRequestTimeout("m", 30.0), "provider_unavailable", LITHOSAI_UNAVAILABLE_MESSAGE),
         (ModelHTTPError(402, "m", {"error": {"code": "insufficient_quota"}}), "ask_error", "credit or quota"),
         (ModelAPIError("m", "stream ended early"), "ask_error", "LithosAI request failed: stream ended early"),
+        (OutputTokenLimitExceeded("the reply was cut off"), "ask_error", OUT_OF_OUTPUT_TOKENS),
     ],
 )
 def test_a_tutor_provider_failure_is_reported_as_the_chat_stream_reports_it(error, kind, message):

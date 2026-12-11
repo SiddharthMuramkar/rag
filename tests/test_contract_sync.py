@@ -712,7 +712,14 @@ def course_fixture(responses: dict[str, Any]) -> dict[str, Any]:
     generated["source_chunks"] = generated["source_chunks"][:1]
     for chunk in generated["source_chunks"]:
         chunk["text"] = chunk["text"][:120]
-    for name in ("lesson_state", "assessment_grade", "progress_get", "progress_post", "journey_get", "preferences_post"):
+    for name in (
+        "lesson_state",
+        "assessment_grade",
+        "progress_get",
+        "progress_post",
+        "journey_get",
+        "preferences_post",
+    ):
         journey = fixture[name]["journey"]  # every course of the journey: two courses of two lessons are kept
         journey["courses"] = journey["courses"][:2]
         for course in journey["courses"]:

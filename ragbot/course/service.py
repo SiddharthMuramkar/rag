@@ -169,6 +169,7 @@ from ragbot.ai.schemas import (
 from ragbot.answer import (
     EMPTY_LOCAL_CORPUS_MESSAGE,
     LITHOSAI_UNAVAILABLE_MESSAGE,
+    OUT_OF_OUTPUT_TOKENS,
     PROMPT_VERSION,
     REFUSAL,
     Answer,
@@ -691,7 +692,13 @@ class CourseOrchestrator:
                 },
             )
             yield "sources", sources_event(trace)
-            yield "a2ui", {"surfaceId": SOURCES_SURFACE_ID, "messages": build_sources_surface(answer, reply.used)}
+            yield (
+                "a2ui",
+                {
+                    "surfaceId": SOURCES_SURFACE_ID,
+                    "messages": build_sources_surface(answer, reply.used, corpus_root=self.corpus_root),
+                },
+            )
             yield "phase", {"phase": "composing_ui"}
             question = _widget_question(turn)
             if directive is None:
@@ -955,7 +962,7 @@ class CourseOrchestrator:
             except Exception as err:  # any failure, or a surface without the step's widget: the builder's
                 logger.info("Step %s: the widget agent's surface is not used (%s)", step.id, _reason(err))
         request = _widget_request(step, question, answer_text, chunks, experiment, target)
-        messages, names = build_widget_surface(request)
+        messages, names = build_widget_surface(request, corpus_root=self.corpus_root)
         return messages, names[0], True
 
     # -----------------------------------------------------------------------------------------------------------
@@ -1770,6 +1777,7 @@ def _agent_errors(settings: Settings, what: str) -> Iterator[None]:
         ModelConnectionError,
         ModelHTTPError,
         ModelRequestTimeout,
+        OutputTokenLimitExceeded,
     )
 
     try:
@@ -1780,6 +1788,8 @@ def _agent_errors(settings: Settings, what: str) -> Iterator[None]:
         raise _status_error(err.status_code, _error_dict(err.body), err.message, settings) from err
     except ModelAPIError as err:
         raise AskError(f"LithosAI request failed: {err.message}") from err
+    except OutputTokenLimitExceeded as err:  # a reply cut off at the token limit, mid tool call included
+        raise AskError(OUT_OF_OUTPUT_TOKENS) from err
     except AgentRunError as err:
         raise AskError(f"The {what} model did not return a valid result ({err.message}). Try again.") from err
 
