@@ -79,11 +79,13 @@ from ragbot.course.models import (
 from ragbot.course.service import (
     ASSESSMENT_CACHE_SIZE,
     CROSS_REFERENCE,
+    EVIDENCE_CANDIDATES,
     LESSON_REFUSAL_HINT,
     LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT,
     MASTERY_TEST_HINT,
     MASTERY_TEST_INVITATION,
     AssessmentCache,
+    CourseOrchestrator,
     LessonRetriever,
     exam_ready_state,
     is_keyed,
@@ -1073,24 +1075,61 @@ SLIDE_IMAGE = RetrievedChunk(
 )
 
 
-@pytest.mark.parametrize("has_image", [True, False], ids=["image found", "no image"])
-def test_a_slide_step_looks_for_a_slide_image_and_shows_it_or_its_stand_in(has_image):
+# A slide chunk whose PNG is linked: what the committed corpus holds once ``assets/`` is mounted (it has no image chunks).
+SLIDE_WITH_PNG = replace(SLIDE_IMAGE, id="04-Corporate-Finance-Online/slides/session1.md#0002", source_kind="slide")
+SLIDE_WITHOUT_PNG = replace(SLIDE_WITH_PNG, id="04-Corporate-Finance-Online/slides/session1.md#0003", image_path=None)
+
+
+@pytest.mark.parametrize(
+    ("found", "searched"),
+    [(SLIDE_WITH_PNG, ["slide"]), (SLIDE_IMAGE, ["slide", "image"]), (SLIDE_WITHOUT_PNG, ["slide", "image"])],
+    ids=["a slide with its PNG", "an image", "no PNG"],
+)
+def test_a_slide_step_looks_for_a_slide_with_its_png_and_shows_it_or_its_stand_in(found, searched):
     slug = "corporate-finance"  # the course: retrieval searches the four corpus modules it unifies
-    retriever = StubRetriever(
-        chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)], narrow=[SLIDE_IMAGE] if has_image else []
-    )
+    retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)], narrow=[found])
     lesson = SLIDE_LESSON
     body = turn_body(SLIDE_STEP.id, "start_step", started_state(lesson), lesson_id=lesson.id)
 
-    streamed = StreamedTurn(sse_frames(stub_client(retriever).post(TURN, json=body).text))
+    frames = sse_frames(stub_client(retriever).post(TURN, json=body).text)
+    streamed = StreamedTurn(frames)
 
     assert SLIDE_STEP.target_widget == "SlideDeckViewer" and SLIDE_STEP.preferred_source_kind is None
-    [search] = [call for call in retriever.calls if call["filters"].get("source_kind") == "image"]  # one more
-    assert (search["filters"]["module"], search["query"], search["top_n"]) == (slug, SLIDE_STEP.retrieval_query, 1)
+    assert "error" not in [event for event, _data in frames]
+    # One more search per evidence kind, slides first, until an excerpt with its PNG is found.
+    searches = [call for call in retriever.calls if "source_kind" in call["filters"]]
+    assert [call["filters"]["source_kind"] for call in searches] == searched
+    for call in searches:
+        assert (call["filters"]["module"], call["query"], call["top_n"]) == (
+            slug,
+            SLIDE_STEP.retrieval_query,
+            EVIDENCE_CANDIDATES,
+        )
+    has_png = found.image_path is not None
+    assert (found.id in {chunk["id"] for chunk in streamed.sources["chunks"]}) is has_png  # kept, or nothing added
     shown = shown_widget(streamed.widgets_surface)
-    assert shown["component"] == ("SlideDeckViewer" if has_image else "ExcerptComparisonPanel")
-    assert (SLIDE_IMAGE.id in {chunk["id"] for chunk in streamed.sources["chunks"]}) is has_image
-    assert_offers_experiment(streamed, SLIDE_STEP, has_image)
+    assert shown["component"] == ("SlideDeckViewer" if has_png else "ExcerptComparisonPanel")
+    assert_offers_experiment(streamed, SLIDE_STEP, has_png)
+
+
+def test_a_slide_experiment_is_hidden_only_when_the_course_cannot_feed_a_slide_viewer(monkeypatch):
+    import ragbot.ai.offline_models as offline_models
+
+    asked: list[tuple[str, tuple[str, ...], Any]] = []
+    answer = {"available": True}
+
+    def available(widget, kinds, modules=(), *, corpus_root=None):
+        asked.append((widget, tuple(modules), corpus_root))
+        return answer["available"]
+
+    monkeypatch.setattr(offline_models, "evidence_available", available)
+    course = CourseOrchestrator(OFFLINE, REPO_ROOT, retriever=StubRetriever())
+
+    assert SLIDE_STEP.id not in course.hidden_experiments(SLIDE_LESSON)
+    answer["available"] = False
+    assert SLIDE_STEP.id in course.hidden_experiments(SLIDE_LESSON)
+    modules = tuple(course_catalog.get_course(SLIDE_LESSON.course_slug).corpus_modules)
+    assert ("SlideDeckViewer", modules, course.corpus_root) in asked  # the course's modules, under this corpus root
 
 
 TRANSCRIPTS = [stub_chunk(number, "transcript") for number in (4, 5, 6)]
@@ -1636,7 +1675,11 @@ def test_a_passed_test_masters_the_lesson_and_names_the_next(client):
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"result", "updated_state", "next_lesson_id"}
+    assert set(body) == {"result", "updated_state", "next_lesson_id", "journey", "persisted"}
+    assert body["persisted"] is False  # this server has no progress store: the client keeps the state
+    assert body["journey"] == course_journey(
+        LearnerCourseState.model_validate(body["updated_state"]), course_catalog.COURSES
+    ).model_dump(mode="json")
     result = body["result"]
     assert (result["score"], result["passed"], result["correct_count"], result["total_count"]) == (1.0, True, 5, 5)
     assert result["remediation_step_ids"] == [] and all(item["explanation"] for item in result["question_results"])

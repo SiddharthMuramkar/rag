@@ -401,6 +401,19 @@ def apply_assessment_result(
     return _put(state, progress.model_copy(update=update))
 
 
+def merge_progress(stored: LearnerCourseState, incoming: LearnerCourseState) -> LearnerCourseState:
+    """``incoming`` (the state a request reached, starting from a copy of the learner's state that may be stale by
+    now) with what only ``stored`` (the state saved meanwhile) knows: a lesson ``incoming`` does not have, and a
+    lesson ``stored`` has mastered while ``incoming`` has not (a mastery test graded in the meantime). Everything
+    else is ``incoming``'s, so saving the result never erases a mastery."""
+    kept = {
+        lesson_id: progress
+        for lesson_id, progress in stored.lessons.items()
+        if lesson_id not in incoming.lessons or (progress.mastered and not incoming.lessons[lesson_id].mastered)
+    }
+    return incoming.model_copy(update={"lessons": {**incoming.lessons, **kept}}) if kept else incoming
+
+
 def remediation_summary(
     lesson: LessonSpec,
     step_ids: Iterable[str],
@@ -686,6 +699,7 @@ __all__ = [
     "lesson_requirements",
     "lesson_progress",
     "lesson_view",
+    "merge_progress",
     "pending_review_step_ids",
     "record_interaction",
     "remediate",
