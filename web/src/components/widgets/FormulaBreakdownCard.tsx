@@ -20,6 +20,7 @@ import {
   type FinAccent,
   type WidgetActionHandler,
 } from "./shared";
+import { useOverflowFocus } from "./useOverflowFocus";
 import { MarkdownAnswer } from "./MarkdownAnswer";
 
 type Props = FormulaBreakdownCardProps & { onAction?: WidgetActionHandler };
@@ -61,6 +62,8 @@ export function FormulaBreakdownCard({
   onAction,
 }: Props) {
   const [focused, setFocused] = useState<number | null>(null);
+  // A tab stop only while the variables table is wider than its pane (it holds no control of its own).
+  const { ref: variablesRef, focusProps: variablesProps } = useOverflowFocus("Variables table");
   const focusedVariable = focused !== null ? variables[focused] : undefined;
   const interaction = useWidgetInteraction(focusedVariable ? variableReport(title, focusedVariable) : null, onAction);
   return (
@@ -149,9 +152,8 @@ export function FormulaBreakdownCard({
         <div className="flex flex-col gap-2">
           <span className={sectionLabelClass()}>Variables</span>
           <div
-            role="group"
-            aria-label="Variables table"
-            tabIndex={0}
+            ref={variablesRef}
+            {...variablesProps}
             className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]"
           >
             <table className="w-full min-w-max border-collapse text-[13.5px]">

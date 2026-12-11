@@ -923,3 +923,21 @@ def test_learner_state_validates_its_keys_and_learner_id() -> None:
         LearnerCourseState(lessons={"a": LessonProgress(lesson_id="b")})
     with pytest.raises(ValidationError):
         LessonProgress(lesson_id="a", best_score=math.nan)
+
+
+def test_merge_progress_keeps_what_only_the_stored_state_knows():
+    from ragbot.course.state import merge_progress
+
+    mastered = LessonProgress(lesson_id="x", status="passed", mastered=True, best_score=1.0, attempts=1)
+    stale = LessonProgress(lesson_id="x", status="in_progress")
+    current = LessonProgress(lesson_id="y", status="in_progress")
+    elsewhere = LessonProgress(lesson_id="z", status="in_progress")
+    stored = LearnerCourseState(lessons={"x": mastered, "z": elsewhere})
+    incoming = LearnerCourseState(lessons={"x": stale, "y": current}, last_lesson_id="y", unlock_all_mode=True)
+
+    merged = merge_progress(stored, incoming)
+
+    assert merged.lessons == {"x": mastered, "y": current, "z": elsewhere}  # a mastery is never erased
+    assert (merged.last_lesson_id, merged.unlock_all_mode) == ("y", True)  # everything else is the incoming state's
+    assert merge_progress(incoming, incoming) is incoming
+    assert merge_progress(LearnerCourseState(lessons={"x": stale}), stored).lessons["x"] == mastered

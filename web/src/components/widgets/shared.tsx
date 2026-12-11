@@ -6,6 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import type { ActionName, SourceKind } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
+import { useOverflowFocus } from "./useOverflowFocus";
 
 export type WidgetActionHandler = (
   name: ActionName,
@@ -464,9 +465,6 @@ export function renderLatex(latex: string, displayMode: boolean): string | null 
   }
 }
 
-/** A long formula scrolls sideways in a narrow pane, so the keyboard has to be able to reach it. */
-const SCROLLABLE_FORMULA = { role: "group", "aria-label": "Formula", tabIndex: 0 } as const;
-
 export function KatexFormula({
   latex,
   displayMode = true,
@@ -477,10 +475,13 @@ export function KatexFormula({
   className?: string;
 }) {
   const html = useMemo(() => renderLatex(latex, displayMode), [latex, displayMode]);
+  // A long formula scrolls sideways in a narrow pane: while it does, the keyboard has to be able to reach it.
+  const { ref, focusProps } = useOverflowFocus<HTMLElement>("Formula", html ?? latex);
   if (html === null) {
     return (
       <code
-        {...SCROLLABLE_FORMULA}
+        ref={ref}
+        {...focusProps}
         className={cn(
           "block overflow-x-auto rounded-[6px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[13px] text-[var(--ink)]",
           className,
@@ -493,7 +494,8 @@ export function KatexFormula({
   }
   return (
     <div
-      {...SCROLLABLE_FORMULA}
+      ref={ref}
+      {...focusProps}
       className={cn("max-w-full overflow-x-auto py-1 text-[var(--ink)]", className)}
       data-latex
       // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.

@@ -1426,7 +1426,7 @@ def test_excerpt_tool_is_bounded_and_skips_excerpts_the_turn_has():
 @pytest.mark.parametrize(
     ("retriever", "query", "module", "expected"),
     [
-        (StubRetriever([WACC_CHUNK]), "wacc", "no-such-course", "Unknown module 'no-such-course'"),
+        (StubRetriever([WACC_CHUNK]), "wacc", "no-such-course", "Unknown course 'no-such-course'"),
         (FailingRetriever(), "wacc", None, "The course search failed (ConnectionError)"),
         (StubRetriever([WACC_CHUNK]), "   ", None, "The query was empty"),
         (StubRetriever([WACC_CHUNK]), "wacc", None, "No additional excerpts matched"),

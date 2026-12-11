@@ -41,27 +41,61 @@ from ragbot.filters import SOURCE_KINDS
 
 MAX_HISTORY_MESSAGES = 12  # the most messages a tutor request sends: the learner's prompt and the latest exchanges
 
-# An inline excerpt citation the reply should not carry: "[1]", "[1, 3]", "[Excerpt 2]", "[Excerpts 1 and 4]". Not
-# preceded by a word character or a backslash, so an index ("x[1]") and LaTeX ("\[1\]") are left alone.
+# An inline excerpt citation the reply should not carry: "[1]", "[1, 3]", "[Excerpt 2]", "[Excerpts 1 and 4]", with
+# the spaces before it (``lead``). Not preceded by a word character or a backslash, so an index ("x[1]") and LaTeX
+# ("\[1\]") are left alone.
 _CITATION = re.compile(
-    r"(?<![\w\\])\[(?:excerpts?\s*#?\s*)?\d{1,3}(?:\s*(?:,|;|&|and|-|–)\s*(?:excerpts?\s*#?\s*)?\d{1,3})*\]",
+    r"(?P<lead>[ \t]*)(?<![\w\\])"
+    r"\[(?:excerpts?\s*#?\s*)?\d{1,3}(?:\s*(?:,|;|&|and|-|–)\s*(?:excerpts?\s*#?\s*)?\d{1,3})*\]",
     re.IGNORECASE,
 )
-_SPACE_BEFORE_PUNCTUATION = re.compile(r"[ \t]+([.,;:!?])")
+# Text a bracket is never a citation in: fenced and inline code, and math ("$$..$$", "\[..\]", "\(..\)", "$..$"). A
+# "$" opens inline math only before a non-space and closes it only after one and not before a digit, so the dollar
+# amounts of a finance reply ("$5 million [1] and $3 million") are not math.
+_PROTECTED = re.compile(
+    r"```.*?(?:```|\Z)"
+    r"|`[^`\n]*`"
+    r"|\$\$.*?\$\$"
+    r"|\\\[.*?\\\]"
+    r"|\\\(.*?\\\)"
+    r"|\$(?=\S)[^$\n]*?(?<=\S)\$(?!\d)",
+    re.DOTALL,
+)
+_CITED_NUMBER = re.compile(r"\d+")
+_CLOSES_A_CITATION = frozenset(" \t\n.,;:!?")  # after a citation: the spaces before it go with it
 
 
-def strip_inline_citations(text: str) -> str:
+def strip_inline_citations(text: str, excerpt_count: int | None = None) -> str:
     """``text`` without inline excerpt citations, and without the spaces they leave before punctuation or at the
-    end of a line. Text with no citation is returned unchanged."""
+    end of a line. Text with no citation is returned unchanged.
+
+    A bracket is a citation when it names an excerpt in words ("[Excerpt 2]"), or holds only numbers; with an
+    ``excerpt_count``, only numbers from 1 to it, so an interval ("[0, 1]") or a list of weights ("[60, 40]") stays.
+    It is never one as a markdown link or reference ("[1](url)", "[text][1]", "[1]: url"), nor inside code or math.
+    """
     if not _CITATION.search(text):
         return text
-    lines = []
-    for line in text.split("\n"):
-        stripped = _CITATION.sub("", line)
-        if stripped != line:
-            stripped = _SPACE_BEFORE_PUNCTUATION.sub(r"\1", re.sub(r"(?<=\S)[ \t]{2,}", " ", stripped)).rstrip()
-        lines.append(stripped)
-    return "\n".join(lines).strip()
+    protected = [found.span() for found in _PROTECTED.finditer(text)]
+
+    def without(found: re.Match[str]) -> str:
+        start, end = found.start() + len(found["lead"]), found.end()
+        bracket = text[start:end]
+        after = text[end : end + 1]
+        numbers = [int(number) for number in _CITED_NUMBER.findall(bracket)]
+        in_range = excerpt_count is None or all(1 <= number <= excerpt_count for number in numbers)
+        kept = (
+            not ("excerpt" in bracket.lower() or in_range)
+            or after in ("(", "[")
+            or text[start - 1 : start] == "]"
+            or (after == ":" and not text[:start].rpartition("\n")[2].strip())
+            or any(left < end and start < right for left, right in protected)
+        )
+        if kept:
+            return found.group(0)
+        return "" if not after or after in _CLOSES_A_CITATION else found["lead"]
+
+    stripped = _CITATION.sub(without, text)
+    return text if stripped == text else stripped.strip()
 
 
 def grounding_problem(output: TutorTurnOutput, excerpt_count: int) -> str | None:
@@ -131,7 +165,7 @@ class GroundingGuardrailCapability(AbstractCapability[TutorDeps]):
     ) -> Any:
         if ctx.partial_output or not isinstance(output, TutorTurnOutput):
             return output
-        cleaned = strip_inline_citations(output.answer_markdown)
+        cleaned = strip_inline_citations(output.answer_markdown, len(ctx.deps.chunks))
         checked = (
             output if cleaned == output.answer_markdown else output.model_copy(update={"answer_markdown": cleaned})
         )
@@ -253,29 +287,47 @@ def select_simplifying_widget(
     *,
     preferred_angle: str | None = None,
     calculator_preset: CalculatorPreset | None = None,
+    shown_widgets: Sequence[str] = (),
 ) -> AdaptiveWidgetDirective:
     """The simpler widget a confused learner gets instead of ``current_widget``: always a different one, chosen by a
     fixed policy (SPEC 3.1). A ``preferred_angle`` whose widget is not the current one wins. A calculator, matrix or
     curve gives way to the formula card when the concept has a formula (the step's ``calculator_preset``, or one its
     title names), else to the concept map. A statistics concept gets the distribution chart; a time-value or growth
-    concept the growth chart; anything else the concept map, and the concept map itself the formula card."""
+    concept the growth chart; anything else the concept map, and the concept map itself the formula card.
+
+    ``shown_widgets`` names the widgets the learner has already been shown on the step, least recently shown
+    first: the choice is the first angle of that policy, then of the angles left, whose widget is neither the
+    current one nor one of them. So each "I don't understand" gets another visual. Once every simpler widget has
+    been shown the rotation starts again with the least recently shown one: never the current widget, and never
+    the one shown last."""
     focus = _focus(concept_title)
-    title = concept_title.lower()
     preset = calculator_preset or infer_preset(concept_title)
-    for angle, widget in ANGLE_WIDGETS.items():
-        if angle == preferred_angle and widget != current_widget:
-            return _directive(widget, angle, focus, preset if angle == "formula_parts" else None)
+    angles = _angle_order(current_widget, course_slug, concept_title.lower(), preferred_angle, preset is not None)
+    avoid = {current_widget, *shown_widgets}
+    fresh = [angle for angle in angles if ANGLE_WIDGETS[angle] not in avoid]
+    if fresh:
+        angle = fresh[0]
+    else:  # every simpler widget has been shown: each one left is in shown_widgets, so the oldest of them
+        last_shown = {name: position for position, name in enumerate(shown_widgets)}
+        again = [angle for angle in angles if ANGLE_WIDGETS[angle] != current_widget]
+        angle = min(again, key=lambda angle: last_shown[ANGLE_WIDGETS[angle]])
+    return _directive(ANGLE_WIDGETS[angle], angle, focus, preset if angle == "formula_parts" else None)
+
+
+def _angle_order(
+    current_widget: str, course_slug: str, title: str, preferred_angle: str | None, has_formula: bool
+) -> list[SimplificationAngle]:
+    """Every simplification angle once, best first for the concept: the preferred one, the fixed policy of
+    ``select_simplifying_widget``, then the angles the policy did not name."""
+    policy: list[SimplificationAngle] = [angle for angle in ANGLE_WIDGETS if angle == preferred_angle]
     if current_widget in HEAVY_WIDGETS:
-        if preset is not None:
-            return _directive("FormulaBreakdownCard", "formula_parts", focus, preset)
-        return _directive("ConceptBreakdownMap", "analogy_map", focus)
-    if course_slug == STATISTICS_COURSE and current_widget != "DistributionChart":
-        return _directive("DistributionChart", "visual_distribution", focus)
-    if any(keyword in title for keyword in GROWTH_KEYWORDS) and current_widget != "CompoundGrowthVisualizer":
-        return _directive("CompoundGrowthVisualizer", "growth_curve", focus)
-    if current_widget != "ConceptBreakdownMap":
-        return _directive("ConceptBreakdownMap", "analogy_map", focus)
-    return _directive("FormulaBreakdownCard", "formula_parts", focus, preset)
+        policy.append("formula_parts" if has_formula else "analogy_map")
+    if course_slug == STATISTICS_COURSE:
+        policy.append("visual_distribution")
+    if any(keyword in title for keyword in GROWTH_KEYWORDS):
+        policy.append("growth_curve")
+    policy += ["analogy_map", "formula_parts", "concrete_numbers", "visual_distribution", "growth_curve"]
+    return list(dict.fromkeys(policy))
 
 
 def turn_message(prompt: object) -> str | None:
@@ -295,26 +347,36 @@ def lesson_confusion(deps: TutorDeps, message: str | None) -> ConfusionSignal:
     return detect_confusion(message, lesson.action, deps.history, step_interaction_count=deps.step_interaction_count)
 
 
-def simplifying_widget_for(lesson: LessonStepContext) -> AdaptiveWidgetDirective:
-    """``select_simplifying_widget`` for a lesson step's own widget."""
+def simplifying_widget_for(lesson: LessonStepContext, shown_widgets: Sequence[str] = ()) -> AdaptiveWidgetDirective:
+    """``select_simplifying_widget`` for a lesson step's own widget, past the ``shown_widgets`` of the step."""
     return select_simplifying_widget(
-        lesson.target_widget, lesson.course_slug, lesson.step_title, calculator_preset=lesson.calculator_preset
+        lesson.target_widget,
+        lesson.course_slug,
+        lesson.step_title,
+        calculator_preset=lesson.calculator_preset,
+        shown_widgets=shown_widgets,
     )
 
 
 def adaptive_context(deps: TutorDeps, message: str | None) -> dict[str, Any] | None:
     """The adaptive context block of a confused learner's turn (``ragbot.ai.deps.ADAPTIVE_TAG``): what showed the
-    confusion, the widget the step shows, and the simpler widget chosen for them. None when they are not confused."""
+    confusion, the widget the step shows, the simpler widget chosen for them, the widgets they have already been
+    shown on the step (``shown_widgets``, least recently shown first) and which simpler explanation this is
+    (``attempt``: 1, then one more for each widget shown besides the step's own), so the tutor picks a fresh
+    analogy. None when they are not confused."""
     lesson = deps.lesson_context
     signal = lesson_confusion(deps, message)
     if lesson is None or not signal.detected:
         return None
+    shown = list(deps.shown_widgets)
     return {
         "confusion_detected": True,
         "trigger": signal.trigger,
         "reason": signal.reason,
         "current_widget": lesson.target_widget,
-        "adaptive_widget": simplifying_widget_for(lesson).model_dump(mode="json"),
+        "adaptive_widget": simplifying_widget_for(lesson, shown).model_dump(mode="json"),
+        "shown_widgets": shown,
+        "attempt": 1 + len(set(shown) - {lesson.target_widget}),
     }
 
 
@@ -322,7 +384,9 @@ CONFUSION_INSTRUCTIONS = (
     "The learner needs a simpler visual explanation. Reassure them warmly, skip dense notation first, explain the core "
     "intuition using a simple everyday business (like a coffee shop or lemonade stand), and set confusion_detected=True "
     "and adaptive_widget to the simpler visual widget. The adaptive_context block names the simpler widget chosen for "
-    "them; keep it unless another widget is clearly simpler for this concept, and never repeat the step's own widget."
+    "them; keep it unless another widget is clearly simpler for this concept, and never repeat the step's own widget "
+    "or any widget listed in adaptive_context.shown_widgets. adaptive_context.attempt counts the simpler explanations "
+    "so far: on attempt 2 or later use a different everyday analogy from the ones already in the conversation history."
 )
 
 
@@ -347,8 +411,14 @@ class AdaptiveConfusionCapability(AbstractCapability[TutorDeps]):
         if not (confused or lesson_confusion(ctx.deps, turn_message(ctx.prompt)).detected):
             return output
         directive = output.adaptive_widget
-        if directive is None or directive.widget == lesson.target_widget:  # always a fresh, simpler visual
-            directive = simplifying_widget_for(lesson)
+        shown = ctx.deps.shown_widgets
+        fresh = simplifying_widget_for(lesson, shown)
+        # Always a fresh, simpler visual: never the step's own widget, nor one the learner has already been shown
+        # (unless the rotation has come back round to it).
+        if directive is None or (
+            directive.widget in {lesson.target_widget, *shown} and directive.widget != fresh.widget
+        ):
+            directive = fresh
         return output.model_copy(update={"confusion_detected": True, "adaptive_widget": directive})
 
 

@@ -6,6 +6,7 @@ import {
   type BrowserContext,
   type Locator,
   type Page,
+  type Request,
   type Response,
 } from "@playwright/test";
 
@@ -19,6 +20,10 @@ import {
 //   5. a reload and a brand-new browser find the same, from the backend's store;
 //   6. Unlock All opens Course 7 at once, and the store keeps the preference;
 //   7. with every lesson open, a later lesson's slider updates its outputs live and reaches the tutor.
+// Throughout (the V2-A1 audit): the browser reports no error at all (console.error, an uncaught exception); the
+// journey map and the studio fit a phone (390x844) and the desktop (1440x900) without scrolling sideways, in the
+// light and in the dark theme; a second "I don't understand" brings a second, different visual; and the passed
+// test is in the backend's store the moment it is graded: a hard reload straight after finds it.
 // Lesson 1's mastery test is the same on every run and on a retake. Its answer key, from the course catalog's key
 // takeaways (q1-q4, one per concept step) and the post-class bank (q5, session 2: revenue recognised in the first
 // year of a $150 million three-year contract):
@@ -61,7 +66,12 @@ const SLIDER_STEP_TITLE = "Dividend Discount Intuition";
 const JOURNEY_API = "/api/rag/api/course/journey";
 const PROGRESS_API = "/api/rag/api/course/progress";
 const PREFERENCES_API = "/api/rag/api/course/preferences";
+const GRADE_API = "/api/rag/api/course/assessment/grade";
 const TURN_PATH = /\/api\/rag\/api\/course\/lessons\/([^/]+)\/turn$/;
+
+/** The two viewports every page of the journey has to fit: the suite's desktop, and a phone. */
+const DESKTOP = { width: 1440, height: 900 } as const;
+const MOBILE = { width: 390, height: 844 } as const;
 
 function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -99,6 +109,42 @@ function unlockAllSwitch(page: Page): Locator {
   return page.getByRole("switch", { name: "Unlock All / Jump Ahead" });
 }
 
+/** Records what the browser reports as an error on `page`: a console.error, or an exception nothing caught. */
+function watchErrors(page: Page, errors: string[]) {
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console.error: ${message.text()} (${page.url()})`);
+  });
+  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message} (${page.url()})`));
+}
+
+/** How far the page itself scrolls sideways, in pixels: 0 when it fits (a widget may still scroll in its own box). */
+function sidewaysOverflow(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    return Math.max(root.scrollWidth, document.body.scrollWidth) - root.clientWidth;
+  });
+}
+
+/** The page in view fits a phone and the desktop without scrolling sideways. Ends on the desktop viewport. */
+async function expectFitsBothViewports(page: Page, where: string) {
+  for (const [name, viewport] of [["phone", MOBILE], ["desktop", DESKTOP]] as const) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(() => sidewaysOverflow(page), { message: `${where} scrolls sideways on a ${name} (${viewport.width}px wide)` })
+      .toBeLessThanOrEqual(0);
+  }
+}
+
+/** Switches the theme with the header's switch, and waits until the document has it. */
+async function switchTheme(page: Page, theme: "light" | "dark") {
+  const toggle = page.getByRole("button", { name: "Dark mode" }).first();
+  await expect(toggle).toHaveAttribute("aria-pressed", String(theme !== "dark"));
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
+  if (theme === "dark") await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  else await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+}
+
 /** Waits until the tutor turn has finished streaming: the rail's call to action is enabled again. */
 async function settled(page: Page) {
   await expect(rail(page).locator("[data-cta]")).toBeEnabled();
@@ -126,14 +172,33 @@ function nextTurn(page: Page, action: string): Promise<Response> {
   });
 }
 
-/** The event names of an SSE stream, in order. */
-async function sseEvents(response: Response): Promise<string[]> {
+type SseFrame = { event: string; data: Record<string, unknown> };
+
+/** The frames of an SSE stream, in order: each event's name and its JSON payload. */
+async function sseFrames(response: Response): Promise<SseFrame[]> {
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("text/event-stream");
-  return (await response.text())
-    .split("\n")
-    .filter((line) => line.startsWith("event: "))
-    .map((line) => line.slice("event: ".length).trim());
+  const frames: SseFrame[] = [];
+  for (const block of (await response.text()).split(/\r?\n\r?\n/)) {
+    const lines = block.split(/\r?\n/);
+    const event = lines.find((line) => line.startsWith("event: "))?.slice("event: ".length).trim();
+    const data = lines.find((line) => line.startsWith("data: "))?.slice("data: ".length);
+    if (event) frames.push({ event, data: data ? (JSON.parse(data) as Record<string, unknown>) : {} });
+  }
+  return frames;
+}
+
+/** The event names of an SSE stream, in order. */
+async function sseEvents(response: Response): Promise<string[]> {
+  return (await sseFrames(response)).map((frame) => frame.event);
+}
+
+/** What a turn's adaptive_widget frame says: the widget the tutor swapped in, the one it replaced, and the angle. */
+function adaptation(frames: SseFrame[]): { widget: string; previous_widget: string; simplification_angle: string } {
+  const frame = frames.find((candidate) => candidate.event === "adaptive_widget");
+  expect(frame, "the turn has an adaptive_widget frame").toBeDefined();
+  expect(frame?.data).toMatchObject({ triggered: true });
+  return frame?.data as { widget: string; previous_widget: string; simplification_angle: string };
 }
 
 /** Makes the offline learner new again in the backend's store, so the suite can start over (a retry, a rerun). */
@@ -180,6 +245,8 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
   let page: Page;
   /** The action of every lesson turn the learner's page asked for, in order. */
   const turnActions: string[] = [];
+  /** Every error a page of this journey reported (`watchErrors`): there must be none. */
+  const browserErrors: string[] = [];
 
   /** A browser that has never been here: nothing in its storage, so what it shows is the backend's. */
   async function inNewBrowser(visit: (fresh: Page, turns: string[]) => Promise<void>) {
@@ -188,6 +255,7 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     const other = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 1440, height: 900 } });
     try {
       const fresh = await other.newPage();
+      watchErrors(fresh, browserErrors);
       const turns: string[] = [];
       fresh.on("request", (request) => {
         if (request.method() === "POST" && turnLesson(request.url()) !== null) turns.push(request.url());
@@ -202,11 +270,17 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     context = await browser.newContext({ ...testInfo.project.use, baseURL: testInfo.project.use.baseURL });
     await resetLearner(context.request);
     turnActions.length = 0;
+    browserErrors.length = 0;
     page = await context.newPage();
+    watchErrors(page, browserErrors);
     page.on("request", (request) => {
       if (request.method() !== "POST" || turnLesson(request.url()) === null) return;
       turnActions.push(String((request.postDataJSON() as { action?: unknown } | null)?.action));
     });
+  });
+
+  test.afterEach(() => {
+    expect(browserErrors, "the browser reported an error during the journey").toEqual([]);
   });
 
   test.afterAll(async () => {
@@ -236,6 +310,13 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     await expect(shown(page, "journey-summary")).toContainText("0 of 45 lessons mastered");
     await expect(shown(page, "journey-primary-cta")).toContainText("Start Course 1: Accounting");
     await expect(unlockAllSwitch(page)).toHaveAttribute("aria-checked", "false");
+
+    // The journey map fits a phone as well as the desktop, in the light and in the dark theme.
+    await expectFitsBothViewports(page, "the journey map");
+    await switchTheme(page, "dark");
+    await expect(courses.getByTestId(`journey-lesson-${LESSON_1}`)).toBeVisible();
+    await expectFitsBothViewports(page, "the journey map in the dark theme");
+    await switchTheme(page, "light");
 
     // A locked lesson's own URL says why it is locked, and asks nothing of the tutor.
     await inNewBrowser(async (fresh, turns) => {
@@ -290,6 +371,13 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     const roles = new Set(names.map((name) => /\(([a-z ]+)\)$/.exec(name)?.[1]));
     expect(roles.size).toBeGreaterThanOrEqual(2);
 
+    // The studio fits a phone as well as the desktop, and the map is still there in the dark theme.
+    await expectFitsBothViewports(page, "the lesson studio");
+    await switchTheme(page, "dark");
+    await expect(map.locator('[data-chart="concept-map"]')).toBeVisible();
+    await expectFitsBothViewports(page, "the lesson studio in the dark theme");
+    await switchTheme(page, "light");
+
     // Clicking a card explains it, and Share with Tutor sends what the learner found.
     await cards.first().click();
     await expect(cards.first()).toHaveAttribute("aria-pressed", "true");
@@ -305,7 +393,7 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute("data-step-status", "interacted");
   });
 
-  test("3. \"I don't understand\" makes the tutor adapt: a simpler visual under the Adapted Visual Breakdown pill", async () => {
+  test("3. \"I don't understand\" makes the tutor adapt: a simpler visual under the Adapted Visual Breakdown pill, and a different one when asked again", async () => {
     await expect(shown(page, "adaptive-widget-badge")).toHaveCount(0);
     const confused = shown(page, "still-confused-btn");
     await expect(confused).toHaveAccessibleName(/I don't understand — show a simpler visual/);
@@ -318,8 +406,11 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     expect(turnActions.at(-1)).toBe("still_confused");
 
     // The server said it adapted (adaptive_widget, before the widgets), and streamed the simpler explanation.
-    const events = await sseEvents(await turn);
+    const frames = await sseFrames(await turn);
+    const events = frames.map((frame) => frame.event);
     expect(events).toContain("adaptive_widget");
+    const first = adaptation(frames);
+    expect(first).toMatchObject({ widget: "FormulaBreakdownCard", previous_widget: "ConceptBreakdownMap" });
     expect(events.filter((event) => event === "answer_delta").length).toBeGreaterThan(10);
     expect(events.indexOf("answer")).toBeLessThan(events.indexOf("adaptive_widget"));
 
@@ -333,6 +424,30 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     await expect(simpler).toBeVisible();
     await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toHaveCount(0);
     await expect(thread(page)).toContainText("No worries");
+
+    // Still confused: the second press tells the server what the learner has already seen on this step, and the
+    // tutor brings a visual that is neither the step's own nor the one it has just tried.
+    const again = shown(page, "still-confused-btn");
+    await expect(again).toBeEnabled();
+    const secondTurn = nextTurn(page, "still_confused");
+    await again.click();
+    const secondResponse = await secondTurn;
+    await settled(page);
+    expect(turnActions.slice(-2)).toEqual(["still_confused", "still_confused"]);
+    const asked = secondResponse.request().postDataJSON() as { shown_widgets?: string[] | null };
+    expect(asked.shown_widgets).toEqual(expect.arrayContaining(["ConceptBreakdownMap", "FormulaBreakdownCard"]));
+
+    const second = adaptation(await sseFrames(secondResponse));
+    expect(["ConceptBreakdownMap", "FormulaBreakdownCard"]).not.toContain(second.widget);
+    expect(second.previous_widget).toBe("FormulaBreakdownCard");
+    expect(second.simplification_angle).not.toBe(first.simplification_angle);
+    await expect(badge).toBeVisible();
+    await expect(badge).toContainText("Adapted Visual Breakdown");
+    await expect(badge).toHaveAttribute("data-simplification-angle", second.simplification_angle);
+    await expect(seen(page, `[data-widget="${second.widget}"]`)).toBeVisible();
+    await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toHaveCount(0);
+    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toHaveCount(0);
+    await expectFitsBothViewports(page, "the adapted visual");
     // Being confused moves nothing: the step is where the experiment left it.
     await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute("data-step-status", "interacted");
     await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute("aria-current", "step");
@@ -371,14 +486,36 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     await expect(page.getByRole("form", { name: /Mastery Test$/ })).toHaveCount(0);
     await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute("aria-current", "step");
 
-    // Passed: the browser hands the mastery to the backend, which stores it.
-    const stored = page.waitForResponse(async (response) => {
-      if (response.request().method() !== "POST" || new URL(response.url()).pathname !== PROGRESS_API) return false;
-      const saved = (await response.json()) as { persisted?: boolean; state?: { lessons?: Record<string, { mastered?: boolean }> } };
-      return saved.persisted === true && saved.state?.lessons?.[LESSON_1]?.mastered === true;
-    });
+    // Passed: the grade route stores the mastery itself, before it answers. The browser saves nothing afterwards
+    // (every progress save that carries the mastery is recorded here, and there must be none).
+    const masterySaves: string[] = [];
+    const recordMasterySave = (request: Request) => {
+      if (request.method() !== "POST" || new URL(request.url()).pathname !== PROGRESS_API) return;
+      const body = request.postDataJSON() as { state?: { lessons?: Record<string, { mastered?: boolean }> } } | null;
+      if (body?.state?.lessons?.[LESSON_1]?.mastered === true) masterySaves.push(request.url());
+    };
+    page.on("request", recordMasterySave);
+    const graded = page.waitForResponse(
+      (response) => response.request().method() === "POST" && new URL(response.url()).pathname === GRADE_API,
+    );
     await rail(page).getByRole("button", { name: "Retake Mastery Test" }).click();
     await answerTest(page, RIGHT);
+    const grade = await graded;
+    expect(grade.status()).toBe(200);
+    expect(await grade.json()).toMatchObject({
+      persisted: true,
+      next_lesson_id: LESSON_2,
+      result: { passed: true, score: 1 },
+      journey: { mastered_lessons: 1 },
+      updated_state: { lessons: { [LESSON_1]: { mastered: true, best_score: 1, attempts: 2 } } },
+    });
+    // The store has it the moment the grade is answered.
+    expect(await (await context.request.get(JOURNEY_API)).json()).toMatchObject({
+      persisted: true,
+      storage_backend: "sqlite",
+      journey: { mastered_lessons: 1 },
+      state: { lessons: { [LESSON_1]: { mastered: true, best_score: 1, attempts: 2 } } },
+    });
 
     // The celebration: the score, the lesson it unlocked, and the way on under the keyboard.
     const celebration = shown(page, "course-completion-modal");
@@ -394,7 +531,17 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
     await expect(passed).toHaveAttribute("data-mastery", "passed");
     await expect(passed).toContainText("Lesson mastered");
     await expect(rail(page).getByRole("button", { name: "Mastery Test (mastered)" })).toBeVisible();
-    await stored;
+
+    // A hard reload straight away, with no wait for any save: the browser sent none, and the lesson is still
+    // mastered, with no second celebration and nothing new asked of the tutor.
+    expect(masterySaves, "the browser saved the mastery itself").toEqual([]);
+    page.off("request", recordMasterySave);
+    const turnsBeforeReload = turnActions.length;
+    await page.reload();
+    await expect(rail(page).getByRole("button", { name: "Mastery Test (mastered)" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Lesson overview" })).toContainText("Mastered 100%");
+    await expect(shown(page, "course-completion-modal")).toHaveCount(0);
+    expect(turnActions.length).toBe(turnsBeforeReload);
 
     // On the journey map: Lesson 1 mastered, Lesson 2 open, the rest as locked as before.
     await page.getByRole("link", { name: "Your course journey", exact: true }).click();
@@ -499,6 +646,8 @@ test.describe("The beginner journey: Course 1 Lesson 1 to mastery, kept by the b
 });
 
 test("8. progress exports and imports as JSON, and Open Q&A still streams grounded answers with sources", async ({ page }) => {
+  const browserErrors: string[] = [];
+  watchErrors(page, browserErrors);
   await page.goto(SLIDER_LESSON_URL);
   await expect(rail(page)).toBeVisible();
 
@@ -559,4 +708,5 @@ test("8. progress exports and imports as JSON, and Open Q&A still streams ground
   await expect(sources).toBeVisible();
   await sources.click();
   await expect(page.locator("#evidence-drawer")).toBeVisible();
+  expect(browserErrors, "the browser reported an error").toEqual([]);
 });

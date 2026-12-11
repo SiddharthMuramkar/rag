@@ -16,7 +16,16 @@ Source of truth: [SPEC.md](./SPEC.md) §10.
 | V2-M6 | A2UI v1.0 17-Widget Expansion (3 New Pure-SVG Widgets) & Real PNG `SlideDeckViewer` | `v2-m6-a2ui-17-widgets` | Lead + 3 worktrees | `done` | #36 | `e67bdfc` | yes |
 | V2-M7 | Course-First Beginner Studio UI (7-Class Journey Map, Auto-Welcome, Confusion Breakout) | `v2-m7-course-first-studio-ui` | Lead + 2 worktrees | `done` | #37 | `ef6d6d6` | yes |
 | V2-M8 | Full Playwright Offline E2E Journey Audit, Live Dry Verification & README | `v2-m8-e2e-journey-audit` | 1 agent, 0 worktrees | `done` | #38 | `3efee35` | yes |
-| V2-M9 | Final Hardening (`>= 82%` Coverage, 17-Widget Contrast/A11y Audit & Release Sign-Off) | `v2-m9-final-hardening` | 1 agent, 0 worktrees | `done` | #39 | — | yes |
+| V2-M9 | Final Hardening (`>= 82%` Coverage, 17-Widget Contrast/A11y Audit & Release Sign-Off) | `v2-m9-final-hardening` | 1 agent, 0 worktrees | `done` | #39 | `638ba68` | yes |
+
+## Post-M9 Deep Audit & Fine-Tuning
+
+One PR per audit, into `course-v2`. Each runs a read-only audit wave first, then implementation workers in isolated
+git worktrees with disjoint file ownership, then one `./scripts/verify.sh` by the lead.
+
+| Audit | Title | Branch | Agent Budget | Status | PR | Merge SHA | Verified (`./scripts/verify.sh`) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| V2-A1 | Deep Swarm Audit, Live-Path Hardening & 17-Widget UX Polish (HMAC on every route, durable grading, persisted assessments, incremental streaming, slide PNGs, multi-click adaptation, WCAG 1.4.11, E2E) | `v2-a1-deep-audit-hardening` | Lead + 4 read-only auditors + 4 worktree workers | `done` | — | — | yes |
 
 ## Update Rule
 

@@ -68,7 +68,7 @@ from ragbot.course.models import (
 )
 from ragbot.dto import split_courses
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SOURCE_KINDS
-from ragbot.retrieval.slide_linker import slide_image_index
+from ragbot.retrieval.slide_linker import SlideImageIndex, is_served_path, slide_image_index
 
 if TYPE_CHECKING:
     from ragbot.config import Settings
@@ -150,7 +150,7 @@ Beginner visuals (for a learner new to the idea):
 - ConceptBreakdownMap: 3 to 5 nodes with unique, non-blank ids and labels, each with a role (input, driver, output or pitfall) and a one-sentence plainExplanation; 2 to 6 edges, each linking two different node ids with a short relationship. plainEnglishAnalogy is an everyday comparison a beginner already knows.
 - DistributionChart: preset normal, fat_tails, skewed_right or skewed_left; a finite mean, a stdDev above 0, and a skewness from -2 to 2 when given (above 0 for skewed_right, below 0 for skewed_left).
 - CompoundGrowthVisualizer: mode future_value, present_value or compare_rates; principal above 0, annualRatePct from 0 to 40, years from 1 to 40. compare_rates also needs a compareRatePct from 0 to 40 that differs from annualRatePct.
-- SlideDeckViewer: copy its props from one image excerpt and leave slides out; the server knows which slides are on disk.
+- SlideDeckViewer: use it only for an excerpt that has an image_path attribute (its source_kind is slide or image); copy chunkId from that excerpt's chunk_id and imagePath from its image_path, and leave slides out; the server knows which slides are on disk.
 Never use LessonAssessmentCard: mastery tests come only from the course's test endpoint, which grades them."""
 
 _STOPWORDS = frozenset(
@@ -268,13 +268,57 @@ def _module_fields(chunk: RetrievedChunk) -> tuple[str, str]:
 # ---------------------------------------------------------------------------------------------------
 
 
-def _slide_frames(chunk: RetrievedChunk) -> list[dict[str, Any]]:
+SLIDE_KINDS = ("slide", "image")  # the source kinds whose Chunks can carry a slide PNG
+
+
+def slide_png_path(chunk: RetrievedChunk) -> str:
+    """The served path of the slide PNG a SlideDeckViewer shows for ``chunk``, or "" when it has none. This is the
+    one slide-evidence rule (``offline_models.shows_evidence`` and the sources surface both apply it): a ``slide`` or
+    ``image`` Chunk whose ``image_path`` is non-empty and shaped like a path the asset route serves
+    (``slide_linker.is_served_path``: ``assets/...png``, no ``..``). The disk is not read here: a retriever fills a
+    slide Chunk's ``image_path`` only with a PNG it found on disk (``attach_slide_images``), so without ``assets/``
+    no slide Chunk has one and every slide viewer gives way to its stand-in."""
+    if chunk.source_kind not in SLIDE_KINDS:
+        return ""
+    path = chunk.image_path.strip()
+    return path if is_served_path(path) else ""
+
+
+def has_slide_png(chunk: RetrievedChunk) -> bool:
+    """Whether ``chunk`` can feed a SlideDeckViewer (``slide_png_path``)."""
+    return bool(slide_png_path(chunk))
+
+
+def slide_pngs_available(modules: Iterable[str] = (), *, corpus_root: str | os.PathLike[str] | None = None) -> bool:
+    """Whether slide PNGs are on disk under ``corpus_root`` (None: the default corpus root) for at least one of
+    ``modules``: corpus module slugs, raw module names or course slugs, in any mix. No ``modules`` means any module.
+    False without ``assets/``: the index of an absent folder is empty."""
+    index = _slide_index(corpus_root)
+    if not index.assets:
+        return False
+    wanted = {
+        canonical_module(raw)
+        for name in modules
+        for raw in (COURSE_CORPUS_MODULES.get(name) or MODULE_MAP.get(name) or (name,))
+    }
+    return not wanted or any(canonical_module(module) in wanted for module in index.by_module)
+
+
+def _slide_index(corpus_root: str | os.PathLike[str] | None) -> SlideImageIndex:
+    """The slide PNGs on disk under ``corpus_root``; None is the default corpus root, the one a retriever built
+    without a root links from."""
+    return slide_image_index() if corpus_root is None else slide_image_index(corpus_root)
+
+
+def _slide_frames(chunk: RetrievedChunk, corpus_root: str | os.PathLike[str] | None = None) -> list[dict[str, Any]]:
     """The deck a SlideDeckViewer pages through (``SlideImageIndex.deck_for``, v2 SPEC 8.4): the chunk's slide and
-    the slides after it in its document, as BFF asset URLs. Empty without slide PNGs on disk."""
-    index = slide_image_index()
+    the slides after it in its document, as BFF asset URLs. Empty without slide PNGs on disk under ``corpus_root``
+    (None: the default corpus root), and when that root's deck does not open on the chunk's own slide (the chunk
+    was linked under another root): the card then shows its one image."""
+    index = _slide_index(corpus_root)
     if not index.assets:
         return []
-    return [
+    deck = [
         {
             "imagePath": slide.served_path,
             "assetUrl": asset_url(slide.served_path),
@@ -283,24 +327,33 @@ def _slide_frames(chunk: RetrievedChunk) -> list[dict[str, Any]]:
         }
         for slide in index.deck_for(chunk)
     ]
+    own = slide_png_path(chunk)
+    return deck if deck and (not own or deck[0]["imagePath"] == own) else []
 
 
-def _slide_deck(number: int, chunk: RetrievedChunk) -> dict[str, Any]:
+def _slide_deck(
+    number: int, chunk: RetrievedChunk, *, corpus_root: str | os.PathLike[str] | None = None
+) -> dict[str, Any]:
+    """The slide viewer of a Chunk with a slide PNG (``slide_png_path``): its own image, and the deck after it when
+    ``corpus_root`` (None: the default corpus root) holds more of its document's slides. A slide Chunk has no
+    ``page`` of its own, so its card takes its PNG's page, else the first page it covers."""
     module, label = _module_fields(chunk)
+    path = slide_png_path(chunk) or chunk.image_path
+    deck = _slide_frames(chunk, corpus_root)
+    lead_page = deck[0]["page"] if deck else None
     card: dict[str, Any] = {
         "id": f"card_{number}",
         "component": "SlideDeckViewer",
         "chunkId": chunk.id,
-        "imagePath": chunk.image_path,
-        "assetUrl": asset_url(chunk.image_path),
-        "page": chunk.page,
+        "imagePath": path,
+        "assetUrl": asset_url(path),
+        "page": chunk.page if chunk.page is not None else lead_page if lead_page is not None else chunk.page_start,
         "module": module,
         "moduleLabel": label,
         "sourceId": chunk.source,
         "imageDescription": chunk.text,
         "sourceUrl": chunk.source_url,
     }
-    deck = _slide_frames(chunk)
     if len(deck) > 1:  # one slide needs no deck: the card's own image is it
         card["slides"] = deck
     return card
@@ -348,12 +401,20 @@ def _citation_card(number: int, chunk: RetrievedChunk, *, used: bool) -> dict[st
     }
 
 
-def _source_card(number: int, chunk: RetrievedChunk, *, used: bool, show_image: bool) -> dict[str, Any] | None:
-    """One card per Chunk. An image Chunk gets the slide viewer only when the answer used it (or lists it
-    in ``answer.images``) and the answer is not a refusal; otherwise it gets a citation card with no image.
-    A Chunk whose source kind is not a known kind is left out, because no card can state it validly."""
-    if chunk.source_kind == "image" and show_image and chunk.image_path:
-        return _slide_deck(number, chunk)
+def _source_card(
+    number: int,
+    chunk: RetrievedChunk,
+    *,
+    used: bool,
+    show_image: bool,
+    corpus_root: str | os.PathLike[str] | None = None,
+) -> dict[str, Any] | None:
+    """One card per Chunk. A Chunk with a slide PNG (``slide_png_path``: a slide or image Chunk) gets the slide
+    viewer only when the answer used it (or lists it in ``answer.images``) and the answer is not a refusal;
+    otherwise it gets a citation card with no image. A Chunk whose source kind is not a known kind is left out,
+    because no card can state it validly."""
+    if show_image and has_slide_png(chunk):
+        return _slide_deck(number, chunk, corpus_root=corpus_root)
     if chunk.source_kind == "transcript":
         return _lecture_card(number, chunk)
     if chunk.source_kind in SOURCE_KINDS:
@@ -361,9 +422,12 @@ def _source_card(number: int, chunk: RetrievedChunk, *, used: bool, show_image: 
     return None
 
 
-def build_sources_surface(answer: Answer, used_indices: Sequence[int]) -> list[dict]:
+def build_sources_surface(
+    answer: Answer, used_indices: Sequence[int], *, corpus_root: str | os.PathLike[str] | None = None
+) -> list[dict]:
     """The sources-surface messages. Used Chunks first (in ``used_indices`` order), then the rest in rank
-    order. Always emitted: with no Chunks it shows an empty-state Text."""
+    order. Always emitted: with no Chunks it shows an empty-state Text. ``corpus_root`` is where the Chunks' slide
+    PNGs live (None: the default corpus root): a slide viewer's deck is read from it."""
     chunks = list(answer.chunks)
     used = _used_numbers(used_indices, len(chunks))
     used_set = set(used)
@@ -375,7 +439,9 @@ def build_sources_surface(answer: Answer, used_indices: Sequence[int]) -> list[d
     for number in order:
         chunk = chunks[number - 1]
         show_image = number in used_set or chunk.id in listed_images
-        card = _source_card(number, chunk, used=number in used_set, show_image=show_image and not refusal)
+        card = _source_card(
+            number, chunk, used=number in used_set, show_image=show_image and not refusal, corpus_root=corpus_root
+        )
         if card is not None:
             cards.append(card)
 
@@ -507,13 +573,20 @@ def _prompt_excerpts(chunks: Sequence[RetrievedChunk], used: Sequence[int]) -> l
 
 
 def _excerpt_block(excerpts: Sequence[RetrievedChunk]) -> str:
+    """The numbered excerpts a composing model reads. An excerpt with a slide PNG (``slide_png_path``) states its
+    ``image_path``: the only excerpts a SlideDeckViewer may be built from (WIDGET_RULES)."""
     return "\n\n".join(
         f'<excerpt n="{number}" chunk_id="{html.escape(chunk.id, quote=True)}" '
-        f'source_kind="{chunk.source_kind}" '
+        f'source_kind="{chunk.source_kind}" {_image_attribute(chunk)}'
         f'module="{html.escape(module_label(canonical_module(chunk.module)), quote=True)}">\n'
         f"{chunk.text}\n</excerpt>"
         for number, chunk in enumerate(excerpts, start=1)
     )
+
+
+def _image_attribute(chunk: RetrievedChunk) -> str:
+    path = slide_png_path(chunk)
+    return f'image_path="{html.escape(path, quote=True)}" ' if path else ""
 
 
 def _compose_messages(question: str, answer: Answer, excerpts: Sequence[RetrievedChunk]) -> list[dict[str, str]]:
@@ -1379,7 +1452,10 @@ __all__ = [
     "build_sources_surface",
     "compose_widgets_surface",
     "handle_a2ui_action",
+    "has_slide_png",
     "parse_widget_messages",
+    "slide_png_path",
+    "slide_pngs_available",
     "validate_messages",
     "widgets_surface_messages",
 ]

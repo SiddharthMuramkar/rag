@@ -81,6 +81,10 @@ export type ExamSession = {
 /** What the session reads and writes of the learner's saved progress. */
 export type LearnerStateStore = {
   get(): LearnerCourseState;
-  /** Saves a state the course API returned, and the journey that came with it (a lesson_state frame's). */
-  set(state: LearnerCourseState, journey?: CourseJourneySummary): void;
+  /**
+   * Saves a state the course API returned, and the journey that came with it (a lesson_state frame's, a grade
+   * response's). `persisted` says the server stored that state before it answered, so the browser has nothing to
+   * send back for it.
+   */
+  set(state: LearnerCourseState, journey?: CourseJourneySummary, options?: { persisted?: boolean }): void;
 };

@@ -576,3 +576,154 @@ def test_a_slide_card_without_a_deck_on_disk_has_no_slides(tmp_path, monkeypatch
     assert "slides" not in a2ui_composer._slide_deck(
         1, slide_chunk(page=4, image_path="assets/x/page-4.png", kind="image")
     )
+
+
+# --- slide chunks linked to their PNGs feed the SlideDeckViewer (V2-A1) ----------------------------------------
+
+SLIDE_ROWS = (
+    (f"{DOC}#0001", "The weighted average cost of capital blends the cost of equity and the cost of debt.", 2, 2),
+    (f"{OTHER_DOC}#0001", "A private business has a cost of capital too.", 9, 9),
+)
+
+
+def slide_corpus(make_corpus, root: Path | None = None) -> Path:
+    return make_corpus(slides=[slide_row(*row) for row in SLIDE_ROWS], root=root)
+
+
+def viewer_request(chunks, root: Path | None = None):
+    from ragbot.ai.offline_models import WidgetRequest
+
+    return WidgetRequest(
+        question="What is the cost of capital?",
+        answer="It is a weighted average [1].",
+        excerpts=tuple(chunks),
+        target_widget="SlideDeckViewer",
+        target_preset=None,
+        guided_experiment="Page through the slides.",
+        corpus_root=root,
+    )
+
+
+def widget_components(messages) -> list[dict]:
+    return [
+        component for message in messages for component in message.get("updateComponents", {}).get("components", [])
+    ]
+
+
+def test_a_slide_chunk_with_linked_pngs_renders_a_multi_slide_viewer(corpus, make_corpus):
+    from ragbot import a2ui_composer
+    from ragbot.a2ui_contract import BFF_ASSET_PREFIX
+    from ragbot.ai.offline_models import build_widget_surface, plan_widget, shows_evidence
+
+    slide_corpus(make_corpus, corpus)
+    chunks = LocalCorpusRetriever(corpus).search("weighted average cost of capital", top_n=2).chunks
+    lead = chunks[0]
+
+    assert lead.source_kind == "slide" and lead.image_path == f"{IMAGE_DIR}/{png(2)}"  # linked, still a slide chunk
+    assert shows_evidence("SlideDeckViewer", lead)
+    assert plan_widget(viewer_request(chunks, corpus)) == ("SlideDeckViewer", None, False)
+
+    for messages, names in (
+        build_widget_surface(viewer_request(chunks, corpus)),
+        build_widget_surface(viewer_request(chunks), corpus_root=corpus),  # the root as an argument instead
+    ):
+        assert names == ["SlideDeckViewer"]
+        a2ui_composer.validate_messages(messages)
+        a2ui_composer._check_slide_urls(messages)
+        [viewer] = [item for item in widget_components(messages) if item["component"] == "SlideDeckViewer"]
+        assert viewer["chunkId"] == lead.id and viewer["imagePath"] == lead.image_path
+        assert viewer["assetUrl"].startswith(BFF_ASSET_PREFIX) and viewer["page"] == 2
+        assert [slide["imagePath"] for slide in viewer["slides"]] == served(png(2), png(3), png(3, 2), png(4))
+        assert [slide["page"] for slide in viewer["slides"]] == [2, 3, 3, 4]
+        assert not [item for item in widget_components(messages) if item["component"] == "ExcerptComparisonPanel"]
+
+
+def test_the_sources_surface_gives_a_used_slide_chunk_its_deck(corpus, make_corpus):
+    from ragbot import a2ui_composer
+    from ragbot.answer import Answer
+
+    slide_corpus(make_corpus, corpus)
+    chunks = LocalCorpusRetriever(corpus).search("weighted average cost of capital", top_n=2).chunks
+    answer = Answer(text="It is a weighted average [1].", chunks=list(chunks), model="test-model")
+
+    messages = a2ui_composer.build_sources_surface(answer, [1], corpus_root=corpus)
+
+    a2ui_composer.validate_messages(messages)
+    used, unused = widget_components(messages)[1:]
+    assert used["component"] == "SlideDeckViewer" and len(used["slides"]) == MAX_SLIDES
+    assert used["page"] == 2 and used["slides"][0]["imagePath"] == used["imagePath"] == chunks[0].image_path
+    assert unused["component"] == "SourceCitationCard"  # the answer did not use it: no image
+    block = a2ui_composer._excerpt_block([*chunks, slide_chunk(kind="transcript", image_path=chunks[0].image_path)])
+    assert block.count("image_path=") == 2 and f'image_path="{chunks[0].image_path}"' in block
+    # Under a root that holds other slides the card keeps its own image and takes no foreign deck.
+    foreign = replace(chunks[0], image_path=f"assets/{MODULE}/else.png")
+    assert "slides" not in a2ui_composer._slide_deck(1, foreign, corpus_root=corpus)
+
+
+def test_the_same_corpus_without_pngs_falls_back_to_the_excerpt_panel(make_corpus):
+    from ragbot import a2ui_composer
+    from ragbot.ai.offline_models import build_widget_surface, plan_widget, shows_evidence
+    from ragbot.answer import Answer
+
+    root = slide_corpus(make_corpus)  # the same slide chunks, no assets/ folder
+    chunks = LocalCorpusRetriever(root).search("weighted average cost of capital", top_n=2).chunks
+
+    assert [chunk.image_path for chunk in chunks] == ["", ""]
+    assert not any(shows_evidence("SlideDeckViewer", chunk) for chunk in chunks)
+    assert plan_widget(viewer_request(chunks, root)) == ("ExcerptComparisonPanel", None, True)
+    messages, names = build_widget_surface(viewer_request(chunks, root))
+    a2ui_composer.validate_messages(messages)
+    assert names == ["ExcerptComparisonPanel"]
+    assert [item["component"] for item in widget_components(messages)] == ["ExcerptComparisonPanel"]
+    assert plan_widget(viewer_request((), root)) == ("FormulaBreakdownCard", None, True)  # no excerpt at all
+    sources = a2ui_composer.build_sources_surface(
+        Answer(text="It is a weighted average [1].", chunks=list(chunks), model="test-model"), [1], corpus_root=root
+    )
+    a2ui_composer.validate_messages(sources)
+    assert {item["component"] for item in widget_components(sources)[1:]} == {"SourceCitationCard"}
+
+
+@pytest.mark.parametrize(
+    ("kind", "path", "expected"),
+    [
+        ("slide", f"{IMAGE_DIR}/{png(2)}", f"{IMAGE_DIR}/{png(2)}"),
+        ("image", f"  {IMAGE_DIR}/{png(2)} ", f"{IMAGE_DIR}/{png(2)}"),
+        ("transcript", f"{IMAGE_DIR}/{png(2)}", ""),  # not a kind that carries a slide
+        ("slide", "", ""),
+        ("slide", "   ", ""),
+        ("image", "../outside.png", ""),  # not under assets/
+        ("image", "assets/../outside.png", ""),
+        ("image", "assets//double.png", ""),
+        ("image", "assets/slides/page.jpg", ""),  # the asset route serves PNGs only
+        ("image", "assets\\slides\\page.png", ""),
+        ("image", "assets/slides/pa\x00ge.png", ""),
+    ],
+)
+def test_only_a_slide_or_image_chunk_with_a_served_png_path_feeds_a_viewer(kind, path, expected):
+    from ragbot.a2ui_composer import has_slide_png, slide_png_path
+    from ragbot.ai.offline_models import shows_evidence
+
+    chunk = slide_chunk(page=2, image_path=path, kind=kind)
+
+    assert slide_png_path(chunk) == expected
+    assert has_slide_png(chunk) is shows_evidence("SlideDeckViewer", chunk) is bool(expected)
+
+
+def test_a_course_can_feed_a_slide_viewer_only_when_pngs_are_linked_for_its_modules(corpus, tmp_path):
+    from ragbot.a2ui_composer import slide_pngs_available
+    from ragbot.ai.offline_models import evidence_available
+
+    kinds = {"slide", "transcript"}  # the committed corpus: no image chunk
+
+    assert evidence_available("SlideDeckViewer", kinds, ("valuation-online",), corpus_root=corpus)
+    assert evidence_available("SlideDeckViewer", kinds, ("accounting", MODULE), corpus_root=corpus)  # a raw name
+    assert evidence_available("SlideDeckViewer", kinds, ("valuation",), corpus_root=corpus)  # the unified course
+    assert evidence_available("SlideDeckViewer", kinds, corpus_root=corpus)  # no modules: any module
+    assert not evidence_available("SlideDeckViewer", kinds, ("accounting", "statistics"), corpus_root=corpus)
+    assert not evidence_available("SlideDeckViewer", kinds, ("valuation-online",), corpus_root=tmp_path)  # no assets/
+    assert not evidence_available("SlideDeckViewer", kinds, corpus_root=tmp_path)
+    assert evidence_available("SlideDeckViewer", {"image"}, ("accounting",), corpus_root=tmp_path)  # image chunks
+    assert evidence_available("LectureVideoCard", kinds) and not evidence_available("LectureVideoCard", {"slide"})
+    assert evidence_available("ValuationCalculator", set()) and evidence_available("ExcerptComparisonPanel", set())
+    assert slide_pngs_available(("valuation-online",), corpus_root=corpus)
+    assert not slide_pngs_available(("statistics",), corpus_root=corpus)
