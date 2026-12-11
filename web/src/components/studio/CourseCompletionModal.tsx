@@ -2,7 +2,7 @@
 
 // The mastery and course progression celebration (v2 SPEC 9.3): shown over the studio after a passed Mastery Test.
 
-import { useId, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Award, GraduationCap, LockOpen, Trophy, X } from "lucide-react";
 import { cn } from "@/components/workspace/cn";
 
@@ -205,6 +205,13 @@ function CelebrationDialog({
   const copy = copyOf(celebration);
   const Icon = copy.icon;
   const percent = Math.round(Math.min(1, Math.max(0, score)) * 100);
+  const ringRadius = 17;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - percent / 100);
+  const masteryPercent =
+    totals.totalLessons > 0
+      ? Math.min(100, Math.round((totals.masteredLessons / totals.totalLessons) * 100))
+      : 0;
 
   return (
     <dialog
@@ -277,21 +284,54 @@ function CelebrationDialog({
           </p>
         </div>
 
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-stretch gap-3">
-          <div className={cn("flex flex-col justify-center rounded-[10px] border px-4 py-2.5", style.chip)}>
-            <p
-              data-testid="completion-score"
-              className="font-display text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums"
+        <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+          <div className={cn("flex items-center gap-3 rounded-[12px] border px-4 py-3", style.chip)}>
+            <svg
+              width="44"
+              height="44"
+              viewBox="0 0 44 44"
+              fill="none"
+              aria-hidden="true"
+              focusable="false"
+              className="shrink-0"
             >
-              {percent}%
-            </p>
-            <p className="mt-1 text-[12.5px] leading-snug">Mastery Test score</p>
+              <circle
+                cx="22"
+                cy="22"
+                r={ringRadius}
+                stroke="currentColor"
+                strokeOpacity={0.2}
+                strokeWidth="4"
+              />
+              <circle
+                cx="22"
+                cy="22"
+                r={ringRadius}
+                stroke="currentColor"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                transform="rotate(-90 22 22)"
+                style={{ "--ring-length": `${ringCircumference}` } as CSSProperties}
+                className="animate-ring-draw"
+              />
+            </svg>
+            <div className="flex flex-col justify-center">
+              <p
+                data-testid="completion-score"
+                className="font-display text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums"
+              >
+                {percent}%
+              </p>
+              <p className="mt-1 text-[12.5px] leading-snug">Mastery Test score</p>
+            </div>
           </div>
 
           {next && kind !== "journey" ? (
             <div
               data-testid="completion-next"
-              className="flex min-w-0 flex-col justify-center rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2.5"
+              className="flex min-w-0 flex-col justify-center rounded-[12px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2.5"
             >
               <p className="flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
                 <LockOpen aria-hidden="true" className="size-3.5 shrink-0" />
@@ -310,19 +350,38 @@ function CelebrationDialog({
           )}
         </div>
 
-        {next && kind !== "journey" ? (
-          <p data-testid="completion-totals" className="text-[13px] leading-snug text-[var(--muted)]">
-            {totals.masteredLessons} of {totals.totalLessons} lessons mastered · {totals.completedCourses} of{" "}
-            {totals.totalCourses} courses complete
-          </p>
-        ) : null}
+        <div className="flex flex-col gap-2">
+          {next && kind !== "journey" ? (
+            <p data-testid="completion-totals" className="text-[13px] leading-snug text-[var(--muted)]">
+              {totals.masteredLessons} of {totals.totalLessons} lessons mastered · {totals.completedCourses} of{" "}
+              {totals.totalCourses} courses complete
+            </p>
+          ) : null}
+          <div
+            role="progressbar"
+            aria-label="Overall mastery progress"
+            aria-valuemin={0}
+            aria-valuemax={totals.totalLessons}
+            aria-valuenow={totals.masteredLessons}
+            aria-valuetext={`${masteryPercent}% mastered`}
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--track)]"
+          >
+            <div
+              className={cn(
+                "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none",
+                style.band,
+              )}
+              style={{ width: `${masteryPercent}%` }}
+            />
+          </div>
+        </div>
 
         <button
           ref={continueRef}
           type="button"
           data-testid="completion-continue"
           onClick={onContinue}
-          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[var(--fill)] px-6 text-[15.5px] font-medium tracking-[-0.014em] text-[var(--on-fill)] transition-colors duration-200 hover:bg-[var(--fill-hover)] active:bg-[var(--fill-active)] motion-reduce:transition-none"
+          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[var(--fill)] px-6 text-[15.5px] font-medium tracking-[-0.014em] text-[var(--on-fill)] transition-[background-color,transform] duration-200 ease-[var(--ease-spring)] hover:bg-[var(--fill-hover)] active:scale-[0.985] active:bg-[var(--fill-active)] motion-reduce:transition-none motion-reduce:active:scale-100"
         >
           {copy.action}
         </button>

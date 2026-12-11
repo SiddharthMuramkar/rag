@@ -6,12 +6,21 @@
 
 import Link from "next/link";
 import { useId } from "react";
-import { ArrowRight, GraduationCap, MessagesSquare, RotateCw, TriangleAlert } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Compass,
+  GraduationCap,
+  Layers,
+  MessagesSquare,
+  RotateCw,
+  TriangleAlert,
+} from "lucide-react";
 import { OPEN_QA_HREF } from "@/lib/course/routes";
 import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { DiversifiedLogo, swissButtonClass } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import type { CourseJourneySummary } from "@/lib/a2ui/schemas";
+import { WIDGET_NAMES, type CourseJourneySummary } from "@/lib/a2ui/schemas";
 import { COURSE_MODULES, findLesson, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 import { useCourseProgress } from "@/lib/curriculum/useCourseProgress";
 import { CourseJourneyList, journeyCourseRows, lessonHref } from "./CourseJourneyList";
@@ -53,6 +62,10 @@ export function CourseJourneyView() {
   // The counts are the journey's; before it answers, the curriculum's own.
   const totalCourses = journey?.total_courses ?? COURSE_MODULES.length;
   const totalLessons = journey?.total_lessons ?? getTotalUnitCount();
+  const overallPercent =
+    journey && journey.total_lessons > 0
+      ? Math.round((journey.mastered_lessons / journey.total_lessons) * 100)
+      : 0;
   const waiting = journeyStatus === "idle" || journeyStatus === "loading";
   const firstCourse = courses[0];
   const firstLesson = firstCourse?.lessons[0];
@@ -89,94 +102,158 @@ export function CourseJourneyView() {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[960px] flex-1 px-4 pb-20 pt-10 outline-none sm:px-6">
-        <p className="font-mono text-[12px] font-medium uppercase tracking-[0.1em] text-[var(--muted)]">
-          {totalCourses} classes · {totalLessons} lessons · one path, in order
-        </p>
-        <h1 className="mt-3 font-display text-[clamp(34px,5vw,52px)] font-semibold leading-[1.02] tracking-[-0.032em]">
-          Your course journey
-        </h1>
-
-        {journey ? (
-          <p data-testid="journey-summary" className="mt-4 text-[16px] leading-[1.5] text-[var(--ink-2)]">
-            {journey.mastered_lessons} of {journey.total_lessons} lessons mastered · {journey.completed_courses} of{" "}
-            {journey.total_courses} courses complete
-          </p>
-        ) : waiting ? (
-          <p role="status" className="mt-4 text-[16px] leading-[1.5] text-[var(--muted)]">
-            Loading your progress…
-          </p>
-        ) : null}
-
-        {journeyStatus === "error" ? (
-          <div
-            role="alert"
-            className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[10px] border border-fin-debt-border bg-fin-debt-bg px-4 py-3"
-          >
-            <p className="flex min-w-0 flex-1 items-start gap-2 text-[14px] leading-snug text-[var(--ink)]">
-              <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-debt-ink" />
-              <span>
-                Your progress could not be loaded.{" "}
-                {journey
-                  ? "This is the journey as it was last loaded."
-                  : "The classes are listed below without what is open or locked."}
-              </span>
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[960px] flex-1 px-4 pb-20 pt-8 outline-none sm:px-6 sm:pt-10">
+        <section
+          aria-label="Course journey summary"
+          className="rex-pane border border-[var(--rule)] p-6 shadow-[0_1px_2px_rgba(24,29,22,0.04)] sm:p-8 dark:shadow-[0_12px_32px_-20px_rgba(0,0,0,0.6)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="font-mono text-[12px] font-medium uppercase tracking-[0.1em] text-[var(--muted)]">
+              {totalCourses} classes · {totalLessons} lessons · one path, in order
             </p>
-            <button type="button" onClick={refreshJourney} className={swissButtonClass("quiet-sm", "bg-[var(--paper)]")}>
-              <RotateCw aria-hidden="true" className="size-3.5" />
-              Try again
-            </button>
-          </div>
-        ) : null}
-
-        {cta ? (
-          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-            <Link
-              href={cta.href}
-              data-testid="journey-primary-cta"
-              aria-describedby={ctaDetailId}
-              className={swissButtonClass("primary-lg")}
-            >
-              {cta.label}
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-            <p id={ctaDetailId} className="min-w-0 text-[14px] leading-snug text-[var(--muted)]">
-              {cta.detail}
-            </p>
-          </div>
-        ) : journey?.all_courses_completed ? (
-          <section
-            aria-label="Journey complete"
-            data-testid="journey-complete"
-            className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-[12px] border border-fin-cash-border bg-fin-cash-bg px-5 py-4"
-          >
-            <GraduationCap aria-hidden="true" className="size-7 shrink-0 text-fin-cash-ink" strokeWidth={1.6} />
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-[20px] font-semibold leading-tight tracking-[-0.018em] text-[var(--ink)]">
-                All {journey.total_courses} classes complete
-              </p>
-              <p className="mt-1 text-[14px] leading-snug text-[var(--ink-2)]">
-                You mastered every one of the {journey.total_lessons} lessons. Each stays open to revisit.
-              </p>
-            </div>
-            {firstCourse && firstLesson ? (
+            <div className="flex flex-wrap items-center gap-1.5">
               <Link
-                href={firstLesson.href}
-                data-testid="journey-complete-action"
-                className={swissButtonClass("primary-sm")}
+                href="/curriculum"
+                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 text-[12px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color] duration-[180ms] ease-[var(--ease-spring)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] motion-reduce:transition-none"
               >
-                Review from Course {firstCourse.order}
+                <BookOpen aria-hidden="true" className="size-3 text-[var(--muted)]" />
+                <span>Full syllabus</span>
+              </Link>
+              <Link
+                href="/widgets"
+                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 text-[12px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color] duration-[180ms] ease-[var(--ease-spring)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] motion-reduce:transition-none"
+              >
+                <Layers aria-hidden="true" className="size-3 text-[var(--muted)]" />
+                <span>{WIDGET_NAMES.length} live widgets</span>
+              </Link>
+            </div>
+          </div>
+
+          <h1 className="mt-3 font-display text-[clamp(34px,5vw,52px)] font-semibold leading-[1.02] tracking-[-0.032em] text-[var(--ink)]">
+            Your course journey
+          </h1>
+
+          {journey ? (
+            <div className="mt-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p data-testid="journey-summary" className="text-[15.5px] leading-[1.5] text-[var(--ink-2)]">
+                  {journey.mastered_lessons} of {journey.total_lessons} lessons mastered · {journey.completed_courses} of{" "}
+                  {journey.total_courses} courses complete
+                </p>
+                <span className="font-mono text-[13px] font-semibold tabular-nums text-[var(--ink)]">
+                  {overallPercent}%
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label="Overall course journey progress"
+                aria-valuemin={0}
+                aria-valuemax={journey.total_lessons}
+                aria-valuenow={journey.mastered_lessons}
+                aria-valuetext={`${overallPercent}% complete`}
+                className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--track)]"
+              >
+                <div
+                  className={
+                    journey.all_courses_completed
+                      ? "h-full rounded-full bg-fin-cash transition-[width] duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none"
+                      : "h-full rounded-full bg-[var(--blue)] transition-[width] duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none"
+                  }
+                  style={{ width: `${overallPercent}%` }}
+                />
+              </div>
+
+              {journey.mastered_lessons === 0 ? (
+                <div className="mt-4 flex items-start gap-2.5 rounded-[12px] border border-[var(--blue)]/25 bg-[var(--blue-wash)]/75 px-3.5 py-2.5 text-[13.5px] leading-[1.5] text-[var(--ink-2)]">
+                  <Compass aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[var(--blue)]" />
+                  <p>
+                    Start at Course 01: Accounting — zero finance background required. Every lesson teaches visually and
+                    unlocks the next with a Mastery Test.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : waiting ? (
+            <div className="mt-5">
+              <p role="status" className="text-[15.5px] leading-[1.5] text-[var(--muted)]">
+                Loading your progress…
+              </p>
+              <div aria-hidden="true" className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--track)]">
+                <div className="h-full w-1/4 rounded-full bg-[var(--dim)] motion-safe:animate-pulse" />
+              </div>
+            </div>
+          ) : null}
+
+          {journeyStatus === "error" ? (
+            <div
+              role="alert"
+              className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[12px] border border-fin-debt-border bg-fin-debt-bg px-4 py-3"
+            >
+              <p className="flex min-w-0 flex-1 items-start gap-2 text-[14px] leading-snug text-[var(--ink)]">
+                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-debt-ink" />
+                <span>
+                  Your progress could not be loaded.{" "}
+                  {journey
+                    ? "This is the journey as it was last loaded."
+                    : "The classes are listed below without what is open or locked."}
+                </span>
+              </p>
+              <button type="button" onClick={refreshJourney} className={swissButtonClass("quiet-sm", "bg-[var(--paper)]")}>
+                <RotateCw aria-hidden="true" className="size-3.5" />
+                Try again
+              </button>
+            </div>
+          ) : null}
+
+          {cta ? (
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-[var(--rule)] pt-5">
+              <Link
+                href={cta.href}
+                data-testid="journey-primary-cta"
+                aria-describedby={ctaDetailId}
+                className={swissButtonClass("primary-lg")}
+              >
+                {cta.label}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
-            ) : null}
-          </section>
-        ) : null}
+              <p id={ctaDetailId} className="min-w-0 text-[14px] leading-snug text-[var(--muted)]">
+                {cta.detail}
+              </p>
+            </div>
+          ) : journey?.all_courses_completed ? (
+            <section
+              aria-label="Journey complete"
+              data-testid="journey-complete"
+              className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-[12px] border border-fin-cash-border bg-fin-cash-bg px-5 py-4"
+            >
+              <GraduationCap aria-hidden="true" className="size-7 shrink-0 text-fin-cash-ink" strokeWidth={1.6} />
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-[20px] font-semibold leading-tight tracking-[-0.018em] text-[var(--ink)]">
+                  All {journey.total_courses} classes complete
+                </p>
+                <p className="mt-1 text-[14px] leading-snug text-[var(--ink-2)]">
+                  You mastered every one of the {journey.total_lessons} lessons. Each stays open to revisit.
+                </p>
+              </div>
+              {firstCourse && firstLesson ? (
+                <Link
+                  href={firstLesson.href}
+                  data-testid="journey-complete-action"
+                  className={swissButtonClass("primary-sm")}
+                >
+                  Review from Course {firstCourse.order}
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              ) : null}
+            </section>
+          ) : null}
+        </section>
 
         <CourseJourneyList
           courses={courses}
           recommendedLessonId={journey?.recommended_lesson_id ?? null}
           busy={waiting}
-          className="mt-9"
+          className="mt-7"
         />
       </main>
     </div>

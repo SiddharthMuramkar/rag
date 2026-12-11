@@ -30,13 +30,13 @@ const data = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Diversified — Interactive Finance & Valuation Tutor",
+  title: "Diversified — Interactive 7-Class Finance Course",
   description:
-    "Systematic corporate finance and valuation courses powered by a grounded RAG tutor and live A2UI financial widgets.",
+    "A patient, sequential 7-class interactive finance course from Accounting to Corporate Life Cycle — grounded in Professor Aswath Damodaran's archive with an adaptive AI tutor, 17 live pure-SVG widgets, and graded Mastery Tests.",
   openGraph: {
-    title: "Diversified — Interactive Finance & Valuation Tutor",
+    title: "Diversified — Interactive 7-Class Finance Course",
     description:
-      "Master corporate finance and valuation with a side-by-side RAG tutor and live A2UI calculators, matrices, quizzes, and cited course slides.",
+      "Learn finance from zero to valuation mastery through 7 sequential classes, 45 guided lessons, an adaptive confusion-breaking tutor, and 17 interactive pure-SVG financial laboratories.",
     type: "website",
   },
 };
