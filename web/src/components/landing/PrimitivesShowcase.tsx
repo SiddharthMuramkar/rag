@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import {
+  ArrowRight,
   Check,
   ChevronDown,
   Eye,
   EyeOff,
   FileText,
   GitBranch,
+  HelpCircle,
   Layers,
   Search,
   ShieldCheck,
@@ -23,7 +25,7 @@ type PrimitiveId = "hybrid" | "rerank" | "grounding" | "widgets" | "chain";
 type DetailPrimitiveId = Exclude<PrimitiveId, "chain">;
 type StageView = "detail" | "chain";
 type HybridQueryId = "wacc" | "country" | "fcff";
-type GroundingMode = "on-syllabus" | "off-syllabus";
+type GroundingMode = "on-syllabus" | "confusion-breaker" | "off-syllabus";
 type WidgetPresetId = "base" | "high-leverage" | "low-tax";
 type ChainNodeId = "query" | "dense" | "bm25" | "rerank" | "tutor" | "a2ui";
 
@@ -45,13 +47,13 @@ const PRIMITIVES: readonly PrimitiveSpec[] = [
     id: "hybrid",
     index: "01",
     title: "Hybrid retrieval",
-    chip: "dense + BM25",
+    chip: "7 courses · RRF",
     accent: "#8ab0ff",
     chipBg: "rgba(138, 176, 255, 0.11)",
     chipBorder: "rgba(138, 176, 255, 0.30)",
     description:
-      "Fuses dense semantic embeddings with BM25 lexical matching via reciprocal rank fusion so conceptual questions and exact finance formulas surface together.",
-    telemetry: "Top-12 candidates · 38ms",
+      "Searches all 7 unified Damodaran courses — 10,503 chunks, 2,772 manifest slide PNGs, and 559 real Damodaran exams — fusing 1024-dim llama-text-embed-v2 dense vectors with Pinecone sparse (pinecone-sparse-english-v0) or offline Okapi BM25 (candidates: 50) via reciprocal rank fusion before cross-encoder reranking.",
+    telemetry: "10,503 chunks · 2,772 slide PNGs · 559 exams",
     linkedNode: "dense",
   },
   {
@@ -70,14 +72,14 @@ const PRIMITIVES: readonly PrimitiveSpec[] = [
   {
     id: "grounding",
     index: "03",
-    title: "Strict grounding",
-    chip: "cited spans",
+    title: "Strict grounding & Pydantic AI 2.80 Capabilities",
+    chip: "3 capabilities",
     accent: "#3dd68c",
     chipBg: "rgba(61, 214, 140, 0.11)",
     chipBorder: "rgba(61, 214, 140, 0.30)",
     description:
-      "Designed to anchor tutor answers to indexed slide numbers and lecture timestamps, declining off-syllabus prompts when evidence is missing.",
-    telemetry: "Citation-first · off-syllabus refusal",
+      "Runs GroundingGuardrailCapability (stripping inline bracket clutter while pinning verified slides to sources-surface), PedagogyHooksCapability (injecting action-tailored beginner pedagogy hooks and safe Logfire pedagogy.* span telemetry), and AdaptiveConfusionCapability (swapping dense math for visual breakdowns on demand) — while honestly refusing off-syllabus stock tips.",
+    telemetry: "Clean prose · adaptive swap · off-syllabus refusal",
     linkedNode: "tutor",
   },
   {
@@ -89,7 +91,7 @@ const PRIMITIVES: readonly PrimitiveSpec[] = [
     chipBg: "rgba(255, 139, 93, 0.11)",
     chipBorder: "rgba(255, 139, 93, 0.30)",
     description:
-      "Validates structured payloads against Zod contracts and streams live calculators, sensitivity matrices, quizzes, and slide decks into the right-hand studio stage.",
+      "Validates structured payloads against Zod contracts and streams live deterministic calculators, sensitivity matrices, quizzes, and slide decks into the right-hand studio stage.",
     telemetry: `${WIDGET_NAMES.length} typed Zod schemas · live SSE`,
     linkedNode: "a2ui",
   },
@@ -97,13 +99,13 @@ const PRIMITIVES: readonly PrimitiveSpec[] = [
     id: "chain",
     index: "05",
     title: "End-to-end chain",
-    chip: "live DAG",
+    chip: "4 stages · 6 nodes",
     accent: "#e070b4",
     chipBg: "rgba(224, 112, 180, 0.11)",
     chipBorder: "rgba(224, 112, 180, 0.30)",
     description:
-      "Inspect the full six-node execution graph from student prompt through dual retrieval, cross-encoder reranking, citation synthesis, and A2UI widget composition.",
-    telemetry: "6 nodes · ~1.4s p50 end-to-end",
+      "Inspect all 4 pipeline stages across the 6-node execution graph — from student prompt through dual semantic + BM25 retrieval, cross-encoder reranking, Pydantic AI 2.80 capabilities, and A2UI widget composition.",
+    telemetry: "4 pipeline stages · 6 nodes · ~1.4s p50",
     linkedNode: "query",
   },
 ];
@@ -154,9 +156,9 @@ const HYBRID_QUERIES: readonly HybridQueryPreset[] = [
           "Convert operating lease commitments into debt equivalents at the pre-tax cost of debt before computing D/(D+E) weights.",
       },
       {
-        id: "cf301-s05-p22",
+        id: "cf201-s05-p22",
         rank: 3,
-        courseCode: "CF-301",
+        courseCode: "CF-201",
         slideLabel: "Session 05 · Slide 22",
         denseScore: "0.87",
         bm25Score: "11.6",
@@ -182,9 +184,9 @@ const HYBRID_QUERIES: readonly HybridQueryPreset[] = [
           "Country Risk Premium = Sovereign Default Spread × (σ_equity / σ_country_bond), scaling sovereign bond risk up to equity market volatility.",
       },
       {
-        id: "cf301-s04-p27",
+        id: "cf201-s04-p27",
         rank: 2,
-        courseCode: "CF-301",
+        courseCode: "CF-201",
         slideLabel: "Session 04 · Slide 27",
         denseScore: "0.90",
         bm25Score: "12.9",
@@ -280,8 +282,8 @@ const RERANK_CANDIDATES: readonly RerankCandidate[] = [
   },
   {
     id: "rr-3",
-    courseCode: "CF-301",
-    slideLabel: "Session 05 · Slide 12",
+    courseCode: "VAL-301",
+    slideLabel: "Session 04 · Slide 12",
     title: "Why current market claims beat historical book ratios",
     beforeRank: 6,
     afterRank: 3,
@@ -302,8 +304,10 @@ const RERANK_CANDIDATES: readonly RerankCandidate[] = [
   },
 ];
 
-type GroundingCitation = {
-  id: 1 | 2;
+type GroundingSource = {
+  id: "s1" | "s2";
+  sourceTag: string;
+  courseName: string;
   courseCode: string;
   slideLabel: string;
   heading: string;
@@ -311,26 +315,51 @@ type GroundingCitation = {
   telemetry: string;
 };
 
-const GROUNDING_CITATIONS: readonly GroundingCitation[] = [
+const GROUNDING_SOURCES: readonly GroundingSource[] = [
   {
-    id: 1,
+    id: "s1",
+    sourceTag: "Slide Deck",
+    courseName: "Valuation",
     courseCode: "VAL-301",
-    slideLabel: "Session 04 · Slide 18",
+    slideLabel: "Valuation · Session 04 · Slide 18",
     heading: "Weights in Cost of Capital",
     excerpt:
       "Market value weights reflect what it costs to acquire the firm's capital claims today; book equity reflects historical retained earnings and buybacks.",
     telemetry: "Dense 0.94 · Rerank 0.98",
   },
   {
-    id: 2,
+    id: "s2",
+    sourceTag: "Slide Deck",
+    courseName: "Corporate Finance",
     courseCode: "CF-201",
-    slideLabel: "Session 05 · Slide 24",
+    slideLabel: "Corporate Finance · Session 05 · Slide 24",
     heading: "Converting Book Debt & Operating Leases",
     excerpt:
       "Treat untraded book debt as a single coupon bond using average maturity and interest expense, discounted at the synthetic-rating pre-tax cost of debt.",
     telemetry: "Dense 0.91 · Rerank 0.95",
   },
 ];
+
+const CONFUSION_BREAKDOWN_NODES = [
+  {
+    role: "INPUT",
+    title: "Today's Market Price",
+    summary: "What investors would actually pay for equity and debt right now.",
+    accent: "#8ab0ff",
+  },
+  {
+    role: "DRIVER",
+    title: "Blended Financing Rate",
+    summary: "Think of WACC like the average interest rate on a coffee shop's equity + bank loan.",
+    accent: "#3dd68c",
+  },
+  {
+    role: "PITFALL",
+    title: "Accounting Book Equity",
+    summary: "Backward-looking ledger history — never use it to weight today's cost of capital.",
+    accent: "#ff8b5d",
+  },
+] as const;
 
 type WidgetPreset = {
   id: WidgetPresetId;
@@ -432,16 +461,16 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     accent: "#e070b4",
     stageTag: "01 · Ingress",
     latency: "~18ms p50",
-    role: "Normalizes the student prompt, applies optional course/media filters, and dispatches parallel semantic and lexical searches.",
+    role: "Normalizes the student prompt, applies optional course/media filters, and dispatches parallel dense semantic and sparse/BM25 lexical searches.",
     inputContract: "question: string, moduleScope?: slug",
-    outputContract: "vector[1536] + tokenized BM25 terms",
+    outputContract: "llama-text-embed-v2[1024] + sparse / Okapi BM25 terms",
     samplePayload:
-      '{ "query": "WACC market vs book weights", "module": "valuation-online", "topK": 12 }',
+      '{ "query": "WACC market vs book weights", "course": "valuation", "candidates": 50 }',
   },
   {
     id: "dense",
     label: "Dense Vector",
-    shortMeta: "cosine · 22ms",
+    shortMeta: "1024d · 22ms",
     x: 164,
     y: 28,
     w: 132,
@@ -449,16 +478,16 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     accent: "#8ab0ff",
     stageTag: "02a · Semantic",
     latency: "~22ms p50",
-    role: "Retrieves top conceptual matches across indexed Damodaran slide decks, lecture transcripts, and chart descriptions.",
-    inputContract: "queryEmbedding: float32[1536]",
-    outputContract: "ScoredChunk[12] (cosine similarity)",
+    role: "Retrieves top conceptual matches across indexed Damodaran slide decks, lecture transcripts, and chart descriptions via 1024-dim llama-text-embed-v2 vectors.",
+    inputContract: "queryEmbedding: float32[1024] (llama-text-embed-v2)",
+    outputContract: "ScoredChunk[50] (candidates: 50 · cosine)",
     samplePayload:
-      '{ "index": "hnsw-cosine", "topHit": "val301-s04-p18", "cosine": 0.94, "candidates": 12 }',
+      '{ "model": "llama-text-embed-v2", "dims": 1024, "topHit": "val301-s04-p18", "cosine": 0.94, "candidates": 50 }',
   },
   {
     id: "bm25",
     label: "BM25 Lexical",
-    shortMeta: "tokens · 16ms",
+    shortMeta: "sparse · 16ms",
     x: 164,
     y: 164,
     w: 132,
@@ -466,11 +495,11 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     accent: "#8ab0ff",
     stageTag: "02b · Lexical",
     latency: "~16ms p50",
-    role: "Captures exact finance acronyms, equations, and slide numbers (WACC, FCFF, Hamada, λ) that dense vectors can smooth over.",
-    inputContract: "lexicalTerms: string[]",
-    outputContract: "ScoredChunk[12] (BM25 + RRF k=60)",
+    role: "Captures exact finance acronyms, equations, and slide numbers (WACC, FCFF, Hamada, λ) using Pinecone sparse (pinecone-sparse-english-v0) live or pure-Python Okapi BM25 offline.",
+    inputContract: "pinecone-sparse-english-v0 | Okapi BM25 terms",
+    outputContract: "ScoredChunk[50] (candidates: 50 + RRF k=60)",
     samplePayload:
-      '{ "index": "bm25-finance", "topHit": "val301-s04-p18", "bm25": 14.8, "fusion": "rrf-k60" }',
+      '{ "sparseModel": "pinecone-sparse-english-v0", "offline": "okapi-bm25", "topHit": "val301-s04-p18", "candidates": 50, "fusion": "rrf-k60" }',
   },
   {
     id: "rerank",
@@ -483,11 +512,11 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     accent: "#b080f6",
     stageTag: "03 · Precision Gate",
     latency: "~64ms p50",
-    role: "Runs a cross-encoder over the merged RRF pool to select the sharpest top-N lecture passages (shown with an illustrative τ = 0.80 demo cutoff).",
-    inputContract: "mergedCandidates: ScoredChunk[]",
-    outputContract: "verifiedContext: Chunk[≤4] (top-N)",
+    role: "Runs a cross-encoder over the merged RRF pool (candidates: 50) to select the top reranked lecture excerpts (shown with an illustrative τ = 0.80 demo cutoff).",
+    inputContract: "mergedCandidates: ScoredChunk[50]",
+    outputContract: "topRerankedExcerpts: Chunk[≤4] (top-N)",
     samplePayload:
-      '{ "kept": ["val301-s04-p18 (0.98)", "cf201-s05-p24 (0.95)"], "dropped": 9, "demoCutoff": 0.80 }',
+      '{ "candidates": 50, "kept": ["val301-s04-p18 (0.98)", "cf201-s05-p24 (0.95)"], "topReranked": 4, "demoCutoff": 0.80 }',
   },
   {
     id: "tutor",
@@ -500,11 +529,11 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     accent: "#3dd68c",
     stageTag: "04a · Synthesis",
     latency: "~720ms p50",
-    role: "Streams a citation-bound explanation tied directly to surviving slide chunks, or returns an honest refusal when out of syllabus.",
-    inputContract: "verifiedContext + citationGuard",
-    outputContract: "citedMarkdown + spanCitations[]",
+    role: "Streams clean prose governed by Pydantic AI 2.80 capabilities (GroundingGuardrailCapability, PedagogyHooksCapability, AdaptiveConfusionCapability) — attaching verified slides to sources-surface or returning an honest refusal when out of syllabus.",
+    inputContract: "verifiedContext + GroundingGuardrailCapability",
+    outputContract: "cleanMarkdown + sources-surface + AdaptiveWidgetDirective?",
     samplePayload:
-      '{ "citations": ["[1] VAL-301 p.18", "[2] CF-201 p.24"], "unsupportedClaims": 0, "refused": false }',
+      '{ "surfaceId": "sources-surface", "sources": ["Valuation · Session 04 · Slide 18", "Corporate Finance · Session 05 · Slide 24"], "guardrail": "GroundingGuardrailCapability", "refused": false }',
   },
   {
     id: "a2ui",
@@ -521,7 +550,7 @@ const CHAIN_NODES: readonly ChainNodeSpec[] = [
     inputContract: "tutorAnswer + trace.used_indices + damodaran_catalog",
     outputContract: "A2UISurfaceUpdate (widgets-surface)",
     samplePayload:
-      '{ "surface": "widgets-surface", "type": "ValuationCalculator", "model": "wacc", "debtWeight": 0.25 }',
+      '{ "surfaceId": "widgets-surface", "type": "ValuationCalculator", "preset": "wacc", "debtWeight": 0.25 }',
   },
 ];
 
@@ -578,7 +607,12 @@ const CHAIN_EDGES: readonly ChainEdgeSpec[] = [
   },
 ];
 
-export function PrimitivesShowcase() {
+export function PrimitivesShowcase({
+  sectionId = "how-it-works",
+}: {
+  sectionId?: string;
+} = {}) {
+  const baseId = useId();
   const [activeId, setActiveId] = useState<PrimitiveId>("hybrid");
   const [lastDetailId, setLastDetailId] = useState<DetailPrimitiveId>("hybrid");
   const [stageView, setStageView] = useState<StageView>("detail");
@@ -587,7 +621,7 @@ export function PrimitivesShowcase() {
   const [hybridQueryId, setHybridQueryId] = useState<HybridQueryId>("wacc");
   const [showDropped, setShowDropped] = useState<boolean>(true);
   const [groundingMode, setGroundingMode] = useState<GroundingMode>("on-syllabus");
-  const [activeCitation, setActiveCitation] = useState<1 | 2>(1);
+  const [activeSourceId, setActiveSourceId] = useState<"s1" | "s2">("s1");
   const [widgetPresetId, setWidgetPresetId] = useState<WidgetPresetId>("base");
   const [selectedNodeId, setSelectedNodeId] = useState<ChainNodeId>("rerank");
 
@@ -661,7 +695,7 @@ export function PrimitivesShowcase() {
 
   return (
     <section
-      id="how-it-works"
+      id={sectionId}
       aria-label="How Diversified's grounded RAG pipeline works"
       className="rex-pane scoped-dark scroll-mt-[72px] px-[var(--pane-inset)] py-[clamp(3rem,6vw,5.25rem)]"
     >
@@ -671,7 +705,7 @@ export function PrimitivesShowcase() {
           <div className="flex flex-wrap items-center gap-3">
             <VisionPill>Grounded Finance Pipeline</VisionPill>
             <span className="font-mono text-[12px] tracking-[0.01em] text-[#a4adb8]">
-              4 stages · illustrative trace
+              4 pipeline stages · 6-node DAG · illustrative trace
             </span>
           </div>
 
@@ -680,9 +714,9 @@ export function PrimitivesShowcase() {
               See how tutor answers trace back to Damodaran lectures.
             </h2>
             <p>
-              Watch each question flow through hybrid retrieval, neural
-              reranking, strict citation grounding, and interactive A2UI widget
-              composition.
+              Watch each question flow through 7-course hybrid retrieval, neural
+              reranking, Pydantic AI 2.80 capabilities, and deterministic A2UI
+              widget composition.
             </p>
           </div>
         </div>
@@ -693,6 +727,8 @@ export function PrimitivesShowcase() {
           <div className="flex flex-col" role="presentation">
             {PRIMITIVES.map((item, idx) => {
               const isOpen = activeId === item.id;
+              const triggerId = `${baseId}-primitive-trigger-${item.id}`;
+              const panelId = `${baseId}-primitive-panel-${item.id}`;
               return (
                 <div
                   key={item.id}
@@ -707,9 +743,9 @@ export function PrimitivesShowcase() {
                         triggerRefs.current[idx] = el;
                       }}
                       type="button"
-                      id={`primitive-trigger-${item.id}`}
+                      id={triggerId}
                       aria-expanded={isOpen}
-                      aria-controls={`primitive-panel-${item.id}`}
+                      aria-controls={panelId}
                       onClick={() => handleSelectPrimitive(item.id)}
                       onKeyDown={(e) => handleAccordionKeyDown(e, idx)}
                       className="group flex w-full cursor-pointer items-center justify-between gap-3 py-4 text-left transition-colors duration-[180ms]"
@@ -762,9 +798,9 @@ export function PrimitivesShowcase() {
                   </h3>
 
                   <div
-                    id={`primitive-panel-${item.id}`}
+                    id={panelId}
                     role="region"
-                    aria-labelledby={`primitive-trigger-${item.id}`}
+                    aria-labelledby={triggerId}
                     aria-hidden={!isOpen}
                     data-open={isOpen ? "true" : "false"}
                     className="rex-accordion-panel"
@@ -1153,6 +1189,24 @@ export function PrimitivesShowcase() {
                     </span>
                   </div>
 
+                  {/* Unified 7-Course Corpus Summary Strip */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#8ab0ff]/25 bg-[#0f1624] px-3.5 py-2.5 font-mono text-[11px] tabular-nums">
+                    <span className="font-medium text-[#8ab0ff]">
+                      7 unified Damodaran courses · hybrid semantic + lexical + RRF + cross-encoder
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2 text-[#c8d1dc]">
+                      <span>10,503 chunks</span>
+                      <span aria-hidden="true" className="text-white/30">
+                        ·
+                      </span>
+                      <span>2,772 manifest slide PNGs</span>
+                      <span aria-hidden="true" className="text-white/30">
+                        ·
+                      </span>
+                      <span>559 real Damodaran exams</span>
+                    </div>
+                  </div>
+
                   {/* Active Student Query Bar */}
                   <div className="flex items-start gap-2.5 rounded-[10px] border border-white/[0.09] bg-[#13161b] px-3.5 py-2.5">
                     <Search
@@ -1220,7 +1274,7 @@ export function PrimitivesShowcase() {
                     <button
                       type="button"
                       aria-pressed={showDropped}
-                      aria-controls="rerank-dropped-panel"
+                      aria-controls={`${baseId}-rerank-dropped-panel`}
                       onClick={() => setShowDropped((prev) => !prev)}
                       className={cn(
                         "inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors duration-[150ms] sm:min-h-0 sm:py-1",
@@ -1296,7 +1350,7 @@ export function PrimitivesShowcase() {
 
                     {/* Smoothly collapsible dropped candidates */}
                     <div
-                      id="rerank-dropped-panel"
+                      id={`${baseId}-rerank-dropped-panel`}
                       aria-hidden={!showDropped}
                       data-open={showDropped ? "true" : "false"}
                       className="rex-accordion-panel"
@@ -1350,13 +1404,13 @@ export function PrimitivesShowcase() {
                   </div>
                 </div>
               ) : activeId === "grounding" ? (
-                /* ── STAGE 03: STRICT GROUNDING DETAIL ── */
+                /* ── STAGE 03: STRICT GROUNDING & PYDANTIC AI 2.80 CAPABILITIES DETAIL ── */
                 <div className="flex flex-1 flex-col gap-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div
                       role="group"
                       aria-label="Grounding mode comparison"
-                      className="inline-flex flex-wrap items-center rounded-2xl border border-white/[0.10] bg-[#13161b] p-0.5 sm:rounded-full"
+                      className="inline-flex flex-wrap items-center gap-0.5 rounded-2xl border border-white/[0.10] bg-[#13161b] p-0.5 sm:rounded-full"
                     >
                       <button
                         type="button"
@@ -1373,7 +1427,24 @@ export function PrimitivesShowcase() {
                           aria-hidden="true"
                           className="h-1.5 w-1.5 rounded-full bg-[#3dd68c]"
                         />
-                        <span>On-syllabus query</span>
+                        <span>On-Syllabus Teaching</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={groundingMode === "confusion-breaker"}
+                        onClick={() => setGroundingMode("confusion-breaker")}
+                        className={cn(
+                          "inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-medium transition-colors duration-[150ms] sm:min-h-0 sm:px-3 sm:py-1",
+                          groundingMode === "confusion-breaker"
+                            ? "border-[#b080f6]/60 bg-[#b080f6]/18 text-[#e6edf3]"
+                            : "border-transparent text-[#a4adb8] hover:text-[#e6edf3]",
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-[#b080f6]"
+                        />
+                        <span>Confusion-Breaker Swap</span>
                       </button>
                       <button
                         type="button"
@@ -1390,14 +1461,17 @@ export function PrimitivesShowcase() {
                           aria-hidden="true"
                           className="h-1.5 w-1.5 rounded-full bg-[#ff6369]"
                         />
-                        <span>Off-syllabus query</span>
+                        <span>Off-Syllabus Honest Refusal</span>
+                        <span className="sr-only"> (Off-syllabus query)</span>
                       </button>
                     </div>
 
                     <span className="font-mono text-[11.5px] text-[#a4adb8]">
                       {groundingMode === "on-syllabus"
-                        ? "Click [1] or [2] to verify"
-                        : "Evidence gate active"}
+                        ? "GroundingGuardrailCapability · clean prose"
+                        : groundingMode === "confusion-breaker"
+                          ? "AdaptiveConfusionCapability · widget swap"
+                          : "Evidence gate active"}
                     </span>
                   </div>
 
@@ -1410,100 +1484,153 @@ export function PrimitivesShowcase() {
                           </span>
                           <span className="inline-flex items-center gap-1 rounded-full border border-[#3dd68c]/35 bg-[#3dd68c]/12 px-2.5 py-0.5 font-mono text-[11px] text-[#3dd68c]">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                            Illustrative trace · 2 slides cited
+                            GroundingGuardrailCapability · Pass
                           </span>
                         </div>
 
                         <p className="mt-3 text-[13.5px] leading-[1.62] text-[#e6edf3]">
                           Cost of capital measures the opportunity cost of
                           raising capital today, so equity and debt must be
-                          weighted by current market values rather than book
-                          values{" "}
-                          <button
-                            type="button"
-                            aria-label="Inspect citation [1]: VAL-301 Session 04 Slide 18"
-                            aria-pressed={activeCitation === 1}
-                            onClick={() => setActiveCitation(1)}
-                            className={cn(
-                              "inline-flex cursor-pointer items-center rounded-[5px] border px-1.5 py-0.5 align-baseline font-mono text-[11px] font-medium transition-colors duration-[150ms]",
-                              activeCitation === 1
-                                ? "border-[#3dd68c] bg-[#3dd68c]/22 text-[#3dd68c]"
-                                : "border-white/20 bg-white/[0.06] text-[#e6edf3] hover:border-[#3dd68c]/60",
-                            )}
-                          >
-                            [1]
-                          </button>
-                          . For untraded bank loans or operating leases,
-                          Damodaran converts book commitments into market-value
-                          debt by discounting payments at the synthetic-rating
-                          pre-tax cost of debt{" "}
-                          <button
-                            type="button"
-                            aria-label="Inspect citation [2]: CF-201 Session 05 Slide 24"
-                            aria-pressed={activeCitation === 2}
-                            onClick={() => setActiveCitation(2)}
-                            className={cn(
-                              "inline-flex cursor-pointer items-center rounded-[5px] border px-1.5 py-0.5 align-baseline font-mono text-[11px] font-medium transition-colors duration-[150ms]",
-                              activeCitation === 2
-                                ? "border-[#3dd68c] bg-[#3dd68c]/22 text-[#3dd68c]"
-                                : "border-white/20 bg-white/[0.06] text-[#e6edf3] hover:border-[#3dd68c]/60",
-                            )}
-                          >
-                            [2]
-                          </button>
-                          .
+                          weighted by current market values rather than
+                          accounting book values. For untraded bank loans or
+                          operating leases, Damodaran converts book commitments
+                          into market-value debt by discounting scheduled
+                          payments at the synthetic-rating pre-tax cost of debt.
+                        </p>
+
+                        <p className="mt-2.5 font-mono text-[11px] text-[#a4adb8]">
+                          Inline citation brackets stripped for natural reading · verified citations pinned below in{" "}
+                          <span className="text-[#3dd68c]">sources-surface</span>
                         </p>
                       </div>
 
-                      {/* Verified Source Slide Cards */}
-                      <div className="grid grid-cols-1 gap-2.5 @[440px]:grid-cols-2">
-                        {GROUNDING_CITATIONS.map((cite) => {
-                          const isActive = activeCitation === cite.id;
-                          return (
-                            <button
-                              key={cite.id}
-                              type="button"
-                              aria-pressed={isActive}
-                              onClick={() => setActiveCitation(cite.id)}
-                              className={cn(
-                                "min-w-0 cursor-pointer rounded-[10px] border p-3.5 text-left transition-colors duration-[160ms]",
-                                isActive
-                                  ? "border-[#3dd68c]/70 bg-[#101c17]"
-                                  : "border-white/[0.09] bg-[#13161b] hover:border-white/25",
-                              )}
+                      {/* Dedicated sources-surface Verified Slide Cards */}
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#a4adb8]">
+                          <span>sources-surface · Verified Damodaran Corpus</span>
+                          <span>2 primary slide cards attached</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2.5 @[440px]:grid-cols-2">
+                          {GROUNDING_SOURCES.map((source) => {
+                            const isActive = activeSourceId === source.id;
+                            return (
+                              <button
+                                key={source.id}
+                                type="button"
+                                aria-pressed={isActive}
+                                onClick={() => setActiveSourceId(source.id)}
+                                className={cn(
+                                  "min-w-0 cursor-pointer rounded-[10px] border p-3.5 text-left transition-colors duration-[160ms]",
+                                  isActive
+                                    ? "border-[#3dd68c]/70 bg-[#101c17]"
+                                    : "border-white/[0.09] bg-[#13161b] hover:border-white/25",
+                                )}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+                                    <span
+                                      className={cn(
+                                        "rounded-[4px] px-1.5 py-0.5 font-semibold",
+                                        isActive
+                                          ? "bg-[#3dd68c]/20 text-[#3dd68c]"
+                                          : "bg-white/[0.08] text-[#e6edf3]",
+                                      )}
+                                    >
+                                      {source.courseCode}
+                                    </span>
+                                    <span className="text-[#a4adb8]">
+                                      {source.sourceTag}
+                                    </span>
+                                  </span>
+                                  <span className="font-mono text-[10.5px] text-[#c8d1dc]">
+                                    {source.slideLabel}
+                                  </span>
+                                </div>
+                                <p className="mt-2 text-[12.5px] font-medium text-[#e6edf3]">
+                                  {source.heading}
+                                </p>
+                                <p className="mt-1 text-[12px] leading-[1.5] text-[#c8d1dc]">
+                                  “{source.excerpt}”
+                                </p>
+                                <p className="mt-2 font-mono text-[10.5px] text-[#a4adb8]">
+                                  {source.telemetry}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  ) : groundingMode === "confusion-breaker" ? (
+                    /* Confusion-Breaker Swap: AdaptiveConfusionCapability -> ConceptBreakdownMap */
+                    <div className="flex flex-1 flex-col gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#b080f6]/40 bg-[#171222] px-3.5 py-2.5">
+                        <div className="inline-flex items-center gap-2 text-[12.5px] text-[#e6edf3]">
+                          <HelpCircle
+                            className="h-4 w-4 shrink-0 text-[#b080f6]"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Learner clicked:{" "}
+                            <strong className="font-medium text-[#ececea]">
+                              &ldquo;I don&apos;t understand&rdquo;
+                            </strong>
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#b080f6]/45 bg-[#b080f6]/15 px-2.5 py-0.5 font-mono text-[11px] text-[#d4b6ff]">
+                          AdaptiveConfusionCapability · Fired
+                        </span>
+                      </div>
+
+                      {/* Emitted Directive Banner */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-white/[0.10] bg-[#13161b] px-3.5 py-2.5 font-mono text-[11.5px]">
+                        <span className="text-[#c8d1dc]">
+                          <span className="text-[#b080f6]">
+                            AdaptiveWidgetDirective(widget=&quot;ConceptBreakdownMap&quot;)
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[#a4adb8]">
+                          <span>ValuationCalculator</span>
+                          <ArrowRight className="h-3 w-3 text-[#3dd68c]" aria-hidden="true" />
+                          <span className="text-[#3dd68c]">ConceptBreakdownMap</span>
+                        </span>
+                      </div>
+
+                      {/* Plain-English Tutor Reassurance */}
+                      <div className="rounded-[10px] border border-white/[0.09] bg-[#13161b] p-3.5">
+                        <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#a4adb8]">
+                          Simplified Analogy Response · simplification_angle: analogy_map
+                        </span>
+                        <p className="mt-2 text-[13px] leading-[1.58] text-[#e6edf3]">
+                          Let&apos;s pause the formula and picture a neighborhood
+                          coffee shop funded with $75k from owners and a $25k
+                          bank loan. WACC is simply the blended annual return
+                          both funding groups expect based on what their stakes
+                          are worth today, not what an old receipt says.
+                        </p>
+                      </div>
+
+                      {/* Visual ConceptBreakdownMap Preview */}
+                      <div className="grid grid-cols-1 gap-2.5 @[440px]:grid-cols-3">
+                        {CONFUSION_BREAKDOWN_NODES.map((node) => (
+                          <div
+                            key={node.title}
+                            className="rounded-[10px] border border-white/[0.09] bg-[#13161b] p-3"
+                          >
+                            <span
+                              className="inline-block font-mono text-[10px] font-semibold tracking-[0.06em]"
+                              style={{ color: node.accent }}
                             >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
-                                  <span
-                                    className={cn(
-                                      "rounded-[4px] px-1.5 py-0.5 font-semibold",
-                                      isActive
-                                        ? "bg-[#3dd68c]/20 text-[#3dd68c]"
-                                        : "bg-white/[0.08] text-[#e6edf3]",
-                                    )}
-                                  >
-                                    [{cite.id}]
-                                  </span>
-                                  <span className="text-[#e6edf3]">
-                                    {cite.courseCode}
-                                  </span>
-                                </span>
-                                <span className="font-mono text-[10.5px] text-[#a4adb8]">
-                                  {cite.slideLabel}
-                                </span>
-                              </div>
-                              <p className="mt-2 text-[12.5px] font-medium text-[#e6edf3]">
-                                {cite.heading}
-                              </p>
-                              <p className="mt-1 text-[12px] leading-[1.5] text-[#c8d1dc]">
-                                “{cite.excerpt}”
-                              </p>
-                              <p className="mt-2 font-mono text-[10.5px] text-[#a4adb8]">
-                                {cite.telemetry}
-                              </p>
-                            </button>
-                          );
-                        })}
+                              {node.role}
+                            </span>
+                            <p className="mt-1 text-[12.5px] font-medium text-[#e6edf3]">
+                              {node.title}
+                            </p>
+                            <p className="mt-1 text-[11.5px] leading-[1.45] text-[#c8d1dc]">
+                              {node.summary}
+                            </p>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   ) : (
@@ -1515,7 +1642,7 @@ export function PrimitivesShowcase() {
                           aria-hidden="true"
                         />
                         <p className="text-[13px] text-[#e6edf3]">
-                          What will AAPL stock close at tomorrow?
+                          What will AAPL stock close at tomorrow — should I buy call options?
                         </p>
                       </div>
 
@@ -1523,10 +1650,10 @@ export function PrimitivesShowcase() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="inline-flex items-center gap-2">
                             <ShieldX
-                              className="h-4 w-4 text-[#ff6369]"
+                              className="h-4 w-4 text-[#ff7b82]"
                               aria-hidden="true"
                             />
-                            <span className="font-mono text-[11.5px] font-medium uppercase tracking-[0.05em] text-[#ff6369]">
+                            <span className="font-mono text-[11.5px] font-medium uppercase tracking-[0.05em] text-[#ff7b82]">
                               Honest Refusal · Out of Corpus
                             </span>
                           </div>
@@ -1544,15 +1671,16 @@ export function PrimitivesShowcase() {
                         <p className="mt-2 text-[13px] leading-[1.55] text-[#c8d1dc]">
                           The top candidate scored 0.14 on cross-encoder
                           grounding — well below the illustrative 0.80 demo
-                          cutoff — so Diversified declined to speculate and kept
-                          your study thread anchored to intrinsic valuation
-                          principles.
+                          cutoff — so GroundingGuardrailCapability verified an
+                          honest refusal and kept your study thread anchored to
+                          intrinsic valuation principles instead of stock picks.
                         </p>
 
                         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/[0.08] pt-3 font-mono text-[11px] text-[#a4adb8]">
                           <span>Peak score: 0.14</span>
                           <span>Demo cutoff: τ ≥ 0.80</span>
                           <span>Chunks cited: 0</span>
+                          <span>is_refusal: true</span>
                         </div>
                       </div>
                     </div>
@@ -1618,7 +1746,7 @@ export function PrimitivesShowcase() {
                           </span>
                           {",\n"}
                           {"  "}
-                          <span className="text-[#8ab0ff]">&quot;model&quot;</span>
+                          <span className="text-[#8ab0ff]">&quot;preset&quot;</span>
                           {": "}
                           <span className="text-[#c989fe]">&quot;wacc&quot;</span>
                           {",\n"}

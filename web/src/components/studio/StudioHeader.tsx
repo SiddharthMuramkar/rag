@@ -71,16 +71,17 @@ export function StudioHeader({
   onReset,
 }: Props) {
   const tracks = getTracksWithCourses();
+  const courseSwitcherId = useId();
   const filterCountId = useId();
 
   return (
-    <header className="rex-glass-nav z-30 flex min-h-[54px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-[var(--rule)] px-3 py-1.5 lg:px-4">
+    <header className="rex-glass-nav z-30 flex min-h-[54px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-[var(--rule)] px-3 py-1.5 shadow-[0_1px_0_rgba(24,29,22,0.03)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04)] lg:px-4">
       {/* Left: Brand + Syllabus + Course Switcher */}
       <div className="flex min-w-0 max-w-full items-center gap-2">
         <Link
           href="/"
           aria-label="Back to Diversified home"
-          className="inline-flex shrink-0 items-center rounded-full px-1 py-0.5"
+          className="inline-flex shrink-0 items-center rounded-full px-1 py-0.5 transition-opacity duration-[220ms] ease-[var(--ease-spring)] hover:opacity-85 motion-reduce:transition-none"
         >
           <DiversifiedLogo compact />
         </Link>
@@ -113,16 +114,16 @@ export function StudioHeader({
           <span className="hidden sm:inline">Syllabus</span>
         </button>
 
-        <label htmlFor="studio-course-switcher" className="sr-only">
+        <label htmlFor={courseSwitcherId} className="sr-only">
           Active course
         </label>
         <div className="relative inline-flex min-w-0 flex-1 items-center sm:flex-initial">
           <select
-            id="studio-course-switcher"
+            id={courseSwitcherId}
             aria-label="Active course"
             value={activeCourse?.slug ?? ""}
             onChange={(event) => onSelectCourse(event.target.value || null)}
-            className="h-9 w-full min-w-0 max-w-[184px] cursor-pointer appearance-none truncate rounded-full border border-transparent bg-[var(--fill-soft)] pl-3 pr-7 text-[16px] font-medium text-[var(--ink)] transition-[background-color,border-color,color] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] motion-reduce:transition-none sm:h-8 sm:w-auto sm:max-w-[196px] sm:text-[13px] 2xl:max-w-[236px]"
+            className="h-9 w-full min-w-0 max-w-[184px] cursor-pointer appearance-none truncate rounded-full border border-transparent bg-[var(--fill-soft)] pl-3 pr-7 text-[16px] font-medium text-[var(--ink)] transition-[background-color,border-color,color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] motion-reduce:transition-none sm:h-8 sm:w-auto sm:max-w-[196px] sm:text-[13px] 2xl:max-w-[236px]"
           >
             <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
               All 7 courses
@@ -154,7 +155,14 @@ export function StudioHeader({
 
       {/* Center: Active Lesson Unit Progress Pill */}
       {activeCourse && activeUnit ? (
-        <div className="hidden min-w-0 items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] py-1 pl-1.5 pr-2 xl:flex">
+        <div
+          className={cn(
+            "hidden min-w-0 items-center gap-2 rounded-full border bg-[var(--pane)] py-1 pl-1.5 pr-2 shadow-[0_1px_2px_rgba(24,29,22,0.05)] transition-[border-color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none dark:shadow-[0_1px_3px_rgba(0,0,0,0.35)] xl:flex",
+            activeUnitCompleted
+              ? "border-fin-cash-border/75"
+              : "border-[var(--rule)]",
+          )}
+        >
           <button
             type="button"
             onClick={onToggleActiveUnitComplete}
@@ -163,8 +171,8 @@ export function StudioHeader({
             className={cn(
               "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,color,box-shadow,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.92] motion-reduce:transition-none motion-reduce:active:scale-100",
               activeUnitCompleted
-                ? "border-[var(--positive)] bg-[var(--positive)] text-[var(--paper)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--rex-ok,#3dd68c)_22%,transparent)]"
-                : "border-[var(--muted)] bg-[var(--paper)] text-transparent hover:border-[var(--ink)]",
+                ? "border-[var(--positive)] bg-[var(--positive)] text-white shadow-[0_0_0_2px_color-mix(in_srgb,var(--positive)_22%,transparent)] dark:text-[#0b0d12]"
+                : "border-[var(--line)] bg-[var(--paper)] text-transparent hover:border-[var(--ink)]",
             )}
           >
             <Check className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
@@ -205,7 +213,7 @@ export function StudioHeader({
                 aria-pressed={active}
                 onClick={() => onSelectSplitPreset(preset.value)}
                 className={cn(
-                  "h-[24px] rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums transition-[background-color,color,box-shadow] duration-[220ms] ease-[var(--ease-spring)]",
+                  "h-[24px] rounded-full px-2.5 font-mono text-[11px] font-medium tabular-nums transition-[background-color,color,box-shadow,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100",
                   active
                     ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.08),0_0_0_1px_var(--rule)] dark:bg-[var(--raised)] dark:text-[var(--ink)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_0_0_1px_var(--rule)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",

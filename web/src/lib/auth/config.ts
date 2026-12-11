@@ -1,6 +1,6 @@
 export const DEFAULT_POST_LOGIN_PATH = "/learn";
 
-const AUTH_LOOP_PATHS = ["/login", "/sign-in", "/sign-up", "/auth/callback"] as const;
+const AUTH_LOOP_PATHS = ["/login", "/sign-in", "/sign-up", "/auth/callback", "/api/auth"] as const;
 const VERCEL_PREVIEW_HOST_RE = /^ragbot-[a-z0-9-]+\.vercel\.app$/i;
 
 export function resolvePreviewOrigin(hostHeader: string | null | undefined): string | null {
@@ -35,6 +35,14 @@ export function isWorkosAuthConfigured(): boolean {
   const cookiePassword = process.env.WORKOS_COOKIE_PASSWORD?.trim() ?? "";
   const redirectUri = process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI?.trim() ?? "";
   return Boolean(clientId && cookiePassword.length >= 32 && isHttpUrl(redirectUri));
+}
+
+export function hasWorkosApiKey(): boolean {
+  return Boolean(process.env.WORKOS_API_KEY?.trim());
+}
+
+export function isInlineMagicAuthConfigured(): boolean {
+  return isWorkosAuthConfigured() && hasWorkosApiKey();
 }
 
 export function isAuthEnforced(): boolean {

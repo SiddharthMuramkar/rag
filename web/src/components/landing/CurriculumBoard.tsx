@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { swissButtonClass } from "@/components/brand/BrandMark";
 import { CourseJourneyList, journeyCourseRows, lessonHref } from "@/components/studio/CourseJourneyList";
 import { UnlockAllToggle } from "@/components/studio/UnlockAllToggle";
@@ -31,12 +32,20 @@ export function courseEntryHref(course: CourseModule, isMastered: (lessonId: str
  * chunk total comes from /api/rag/api/corpus/facets when it answers.
  */
 export function CurriculumBoard() {
+  const headingId = useId();
+  const auth = useDiversifiedAuth();
+  // When WorkOS auth is enforced, wait until a learner is signed in before hitting protected /api/rag endpoints
+  // so signed-out landing visitors never trigger noisy 401 console errors. Offline/test mode (enabled === false)
+  // keeps syncing directly.
+  const canSyncWithServer = !auth.enabled || (!auth.loading && auth.user !== null);
+
   const [totalLiveChunks, setTotalLiveChunks] = useState<number | null>(null);
   const { journey, journeyStatus, lessonState, unlockAllMode, setUnlockAllMode } = useCourseProgress({
-    serverSync: true,
+    serverSync: canSyncWithServer,
   });
 
   useEffect(() => {
+    if (!canSyncWithServer) return;
     const controller = new AbortController();
     (async () => {
       try {
@@ -53,8 +62,9 @@ export function CurriculumBoard() {
       }
     })();
     return () => controller.abort();
-  }, []);
+  }, [canSyncWithServer]);
 
+  const visibleLiveChunks = canSyncWithServer ? totalLiveChunks : null;
   const totalCourses = journey?.total_courses ?? COURSE_MODULES.length;
   const totalLessons = journey?.total_lessons ?? getTotalUnitCount();
   const firstCourse = COURSE_MODULES[0];
@@ -62,7 +72,7 @@ export function CurriculumBoard() {
   return (
     <section
       id="curriculum"
-      aria-labelledby="curriculum-heading"
+      aria-labelledby={headingId}
       className="scroll-mt-[96px] pt-[var(--section)]"
     >
       <div className="swiss-wrap">
@@ -71,7 +81,7 @@ export function CurriculumBoard() {
         {/* Two-tone Swiss 12-col section head */}
         <div className="mt-10 grid grid-cols-1 gap-y-5 min-[1101px]:grid-cols-12 min-[1101px]:gap-x-5">
           <h2
-            id="curriculum-heading"
+            id={headingId}
             className="font-display text-[clamp(36px,5.2vw,60px)] font-semibold leading-[1.02] tracking-[-0.032em] min-[1101px]:col-span-8"
           >
             <span className="block text-[var(--faint)]">
@@ -95,8 +105,8 @@ export function CurriculumBoard() {
             </Link>
             <p className="hidden font-mono text-[12.5px] text-[var(--muted)] min-[641px]:block">
               {totalCourses} classes · {totalLessons} lessons
-              {totalLiveChunks !== null
-                ? ` · ${totalLiveChunks.toLocaleString()} indexed chunks`
+              {visibleLiveChunks !== null
+                ? ` · ${visibleLiveChunks.toLocaleString()} indexed chunks`
                 : " · Grounded Damodaran corpus"}
             </p>
           </div>
