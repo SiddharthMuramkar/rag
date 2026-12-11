@@ -860,12 +860,16 @@ describe("a graded mastery test", () => {
   });
 
   it("leaves the saving to the store when the server does not say it stored the result", async () => {
-    const { kept, result } = await readyExam(fixtures.assessment_grade);
+    // A server that predates the two fields, whatever the captured response carries.
+    const older = Object.fromEntries(
+      Object.entries(fixtures.assessment_grade).filter(([key]) => key !== "journey" && key !== "persisted"),
+    );
+    const { kept, result } = await readyExam(older);
     act(() => result.current.submitExam(ASSESSMENT_ID, []));
     await waitFor(() => expect(result.current.exam?.status).toBe("graded"));
     expect(kept).toHaveLength(1);
     expect(kept[0]?.args).toEqual([
-      AssessmentGradeResponseSchema.parse(fixtures.assessment_grade).updated_state,
+      AssessmentGradeResponseSchema.parse(older).updated_state,
       undefined,
       { persisted: false },
     ]);
