@@ -3,13 +3,12 @@ import { CurriculumExplorer } from "@/components/landing/CurriculumExplorer";
 import { PageHeroBand, type PageHeroStat } from "@/components/landing/PageHeroBand";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteHeader } from "@/components/landing/SiteHeader";
-import { WIDGET_NAMES } from "@/lib/a2ui/schemas";
 import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 
 export const metadata: Metadata = {
-  title: "Curriculum — 7-Class Finance Syllabus · Diversified",
+  title: "Curriculum — 7 Interactive Finance Courses · Diversified",
   description:
-    "Explore Diversified's 7 sequential Damodaran finance classes, 45 guided lessons, 169 interactive concept steps, and 45 graded Mastery Tests — from Accounting (ACC-101) to The Corporate Life Cycle (CLC-501).",
+    "Explore all 7 sequential finance courses and 45 guided lessons built on Prof. Aswath Damodaran's NYU Stern curriculum — from reading financial statements to valuing a business.",
 };
 
 function computeTotalHours(): number {
@@ -19,44 +18,31 @@ function computeTotalHours(): number {
   }, 0);
 }
 
-function computeTotalSteps(): number {
-  return COURSE_MODULES.reduce(
-    (sum, course) =>
-      sum + course.units.reduce((unitSum, unit) => unitSum + unit.steps.length, 0),
-    0,
-  );
-}
-
 export default function CurriculumPage() {
   const totalCourses = COURSE_MODULES.length;
   const totalLessons = getTotalUnitCount();
-  const totalSteps = computeTotalSteps();
   const totalHours = computeTotalHours();
-  const widgetCount = WIDGET_NAMES.length;
-
-  const firstCourse = COURSE_MODULES[0];
-  const lastCourse = COURSE_MODULES[COURSE_MODULES.length - 1];
 
   const stats: readonly PageHeroStat[] = [
     {
-      label: "Classes",
+      label: "Courses",
       value: String(totalCourses),
-      detail: `${firstCourse.code} to ${lastCourse.code} · ~${totalHours} hrs`,
+      detail: "From Accounting to Business Life Cycles",
     },
     {
       label: "Lessons",
       value: String(totalLessons),
-      detail: "3 tracks · sequential by default",
+      detail: "Bite-sized ~25-minute guided lessons",
     },
     {
-      label: "Concept Steps",
-      value: String(totalSteps),
-      detail: `Paired with ${widgetCount} live A2UI widgets`,
+      label: "Total Time",
+      value: `~${totalHours} hrs`,
+      detail: "Self-paced, saved across devices",
     },
     {
-      label: "Mastery Tests",
-      value: String(totalLessons),
-      detail: ">= 75% unlocks next · step remediation",
+      label: "Prerequisites",
+      value: "None",
+      detail: "Built for beginners — or jump ahead anytime",
     },
   ];
 
@@ -69,10 +55,9 @@ export default function CurriculumPage() {
           <PageHeroBand
             crumb="Curriculum"
             eyebrow="One Guided Path · Zero Prerequisites"
-            metaBadge="Damodaran Unified Archive"
-            title="Seven classes, in order."
-            titleAccent="From Balance Sheets to Real Options."
-            lead="Inspect every class, lesson, concept step, and interactive A2UI widget before you enter the Studio. Start at Accounting (ACC-101) with zero prerequisites, or toggle Unlock All inside /learn to jump straight to Valuation or The Corporate Life Cycle."
+            title="Seven courses, in order."
+            titleAccent="From reading a balance sheet to valuing a business."
+            lead="Preview every course, lesson, and hands-on topic before you begin. Start at Course 1 with zero finance background, or unlock all lessons anytime if you already know the basics."
             stats={stats}
             primaryAction={{
               label: "Start Course 1: Accounting",
@@ -80,8 +65,8 @@ export default function CurriculumPage() {
               showBars: true,
             }}
             secondaryAction={{
-              label: `Explore ${widgetCount} live widgets`,
-              href: "/widgets",
+              label: "How It Works",
+              href: "/how-it-works",
             }}
           />
 

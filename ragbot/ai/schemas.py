@@ -65,7 +65,11 @@ class TutorTurnOutput(BaseModel):
 
     answer_markdown: str = Field(
         description=(
-            "The reply shown to the learner, in Markdown. For a free-form question the excerpts cannot answer, "
+            "The reply shown to the learner, in Markdown. Write in warm, plain English like a finance professor: "
+            'never say "widget", "widgets", "chunks", "sources", "RAG", "A2UI", "breakdown card", '
+            '"confusion-breaker", PascalCase component names (e.g. ValuationCalculator, FormulaBreakdownCard), or '
+            'course codes (e.g. ACC-101, VAL-301); say "this calculator", "this chart", "this visual", or '
+            '"this model" instead. For a free-form question the excerpts cannot answer, '
             "exactly the refusal sentence from the instructions and nothing else."
         )
     )
@@ -80,11 +84,18 @@ class TutorTurnOutput(BaseModel):
     )
     key_takeaway: str = Field(
         default="",
-        description="One plain sentence the learner should remember from this reply. Empty for a refusal.",
+        description=(
+            "One plain-English sentence the learner should remember from this reply, with zero internal UI or "
+            "engineering jargon. Empty for a refusal."
+        ),
     )
     next_action_hint: str = Field(
         default="",
-        description="One short suggestion for what the learner should do next, e.g. an experiment to try.",
+        description=(
+            "One short plain-English suggestion for what the learner should do next, e.g. an experiment to try in "
+            'this calculator, chart, visual, or model. Never say "widget", "chunks", "sources", "RAG", "A2UI", '
+            '"breakdown card", "confusion-breaker", PascalCase component names, or course codes.'
+        ),
     )
     ready_to_advance: bool = Field(
         default=False,

@@ -41,15 +41,15 @@ const COMPONENTS: Components = {
   },
   table({ children }) {
     return (
-      <div className="my-3 max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]">
-        <table className="w-full min-w-max border-collapse text-[13.5px]">{children}</table>
+      <div className="studio-scroll my-3 max-w-full overflow-x-auto rounded-[10px] border border-[var(--line)]">
+        <table className="w-full border-collapse text-[13.5px]">{children}</table>
       </div>
     );
   },
 };
 
 const PROSE_CLASSES = cn(
-  "min-w-0 break-words text-[15px] leading-[1.62] text-[var(--ink-2)]",
+  "markdown-answer min-w-0 break-words text-[15px] leading-[1.62] text-[var(--ink-2)]",
   "space-y-3",
   "[&_strong]:font-semibold [&_strong]:text-[var(--ink)]",
   "[&_h1]:font-display [&_h1]:text-[21px] [&_h1]:font-semibold [&_h1]:tracking-[-0.02em] [&_h1]:text-[var(--ink)]",
@@ -58,9 +58,10 @@ const PROSE_CLASSES = cn(
   "[&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-[var(--blue)] [&_blockquote]:pl-3.5 [&_blockquote]:text-[var(--muted)]",
   "[&_code]:rounded-[4px] [&_code]:bg-[var(--wash)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.86em] [&_code]:text-[var(--ink)]",
+  "[&_pre]:studio-scroll [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-[var(--rule)] [&_pre]:bg-[var(--wash)] [&_pre]:p-3 [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0",
   "[&_th]:border-b [&_th]:border-[var(--rule)] [&_th]:bg-[var(--wash)] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11.5px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-[0.05em] [&_th]:text-[var(--muted)]",
   "[&_td]:border-t [&_td]:border-[var(--rule)] [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_td]:text-[var(--ink)]",
-  "[&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1",
+  "[&_.katex]:max-w-full [&_.katex]:whitespace-normal [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1",
 );
 
 export function MarkdownAnswer({ text }: { text: string }) {

@@ -2,25 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import { AuthNavControl, type AuthMenuItem } from "@/components/auth/AuthNavControl";
+import { useDiversifiedAuth } from "@/components/auth/authContext";
 import {
   DiversifiedLogo,
   StudioPillLink,
   swissButtonClass,
 } from "@/components/brand/BrandMark";
-import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
-import { WIDGET_NAMES } from "@/lib/a2ui/schemas";
 
 const SCROLL_THRESHOLD = 8;
 const DESKTOP_MEDIA_QUERY = "(min-width: 48rem)";
@@ -34,27 +35,13 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 
 const NAV_LINKS = [
   { href: "/curriculum", label: "Curriculum" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/widgets", label: "Widgets" },
-  { href: "/learn", label: "Studio" },
+  { href: "/how-it-works", label: "How It Works" },
 ] as const;
 
-const STUDIO_QUICK_LINKS = [
-  {
-    href: "/learn/accounting",
-    label: "Course 01 · Accounting",
-    meta: "Beginner start · statements & cash flows",
-  },
-  {
-    href: "/learn/valuation",
-    label: "Course 05 · Valuation",
-    meta: "Intrinsic DCF, WACC & multiples",
-  },
-  {
-    href: "/learn",
-    label: "7-Class Journey Map",
-    meta: "45 sequential lessons · Mastery Tests",
-  },
+const MOBILE_NAV_LINKS = [
+  { href: "/curriculum", label: "Curriculum" },
+  { href: "/how-it-works", label: "How It Works" },
+  { href: "/learn", label: "All Lessons" },
 ] as const;
 
 function isRouteActive(pathname: string, href: string): boolean {
@@ -87,11 +74,14 @@ function getServerScrollSnapshot(): boolean {
 }
 
 /**
- * Floating 54px frosted-glass navigation bar aligned to the Rex pane edge,
- * paired with a full-screen mobile slide-in navigation sheet below 768px.
+ * Floating 54px Apple Liquid Glass navigation bar with calm, minimal links,
+ * quiet signed-in account chrome, and an accessible Liquid Glass mobile drawer.
  */
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
+  const auth = useDiversifiedAuth();
+  const showStandaloneThemeToggle = !(auth.enabled && Boolean(auth.user));
+
   const scrolled = useSyncExternalStore(
     subscribeScroll,
     getScrollSnapshot,
@@ -102,6 +92,18 @@ export function SiteHeader() {
   const desktopNavFirstLinkRef = useRef<HTMLAnchorElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeReasonRef = useRef<"none" | "dismiss" | "desktop">("none");
+
+  const accountMenuItems = useMemo<AuthMenuItem[]>(
+    () => [
+      {
+        id: "lessons",
+        label: "Go to Lessons",
+        href: "/learn",
+        icon: <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />,
+      },
+    ],
+    [],
+  );
 
   const closeMenu = useCallback(() => {
     closeReasonRef.current = "none";
@@ -269,7 +271,7 @@ export function SiteHeader() {
     <>
       <header
         data-scrolled={scrolled ? "true" : "false"}
-        className="rex-glass-nav sticky top-0 z-40 h-[54px] w-full"
+        className="lg-glass rex-glass-nav sticky top-0 z-40 h-[54px] w-full"
       >
         <div className="h-full w-full px-[calc(var(--pane-gap)+var(--pane-inset))]">
           <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-4">
@@ -303,14 +305,18 @@ export function SiteHeader() {
             </nav>
 
             <div className="flex shrink-0 items-center gap-2">
-              <AuthNavControl variant="header" className="hidden md:inline-flex" />
+              <AuthNavControl
+                variant="header"
+                className="hidden md:inline-flex"
+                extraMenuItems={accountMenuItems}
+              />
               <Link
-                href="/learn"
+                href="/learn/accounting"
                 className={swissButtonClass("primary-sm", "hidden md:inline-flex")}
               >
-                Start learning
+                Start Learning
               </Link>
-              <ThemeToggle />
+              {showStandaloneThemeToggle ? <ThemeToggle /> : null}
               <button
                 ref={menuButtonRef}
                 type="button"
@@ -359,27 +365,22 @@ export function SiteHeader() {
           aria-modal="true"
           aria-label="Mobile navigation"
           tabIndex={-1}
-          className="fixed inset-0 z-50 flex flex-col justify-between gap-8 overflow-y-auto bg-[var(--paper)] px-[calc(var(--pane-gap)+var(--pane-inset))] py-6 md:hidden"
+          className="lg-glass-sheet fixed inset-0 z-50 flex flex-col justify-between gap-8 overflow-y-auto px-[calc(var(--pane-gap)+var(--pane-inset))] py-6 md:hidden"
         >
           <div className="flex flex-col gap-6">
             <div
               className="rex-stagger-in flex items-center justify-between gap-4"
               style={staggerStyle(0, "0.28s")}
             >
-              <DiversifiedLogo orientation="vertical" compact />
-              <div className="flex items-center gap-3">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-                  Navigation
-                </p>
-                <button
-                  type="button"
-                  onClick={dismissMenuAndRestoreFocus}
-                  aria-label="Dismiss menu"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] text-[var(--ink)] transition-[background-color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
-                >
-                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </div>
+              <DiversifiedLogo compact />
+              <button
+                type="button"
+                onClick={dismissMenuAndRestoreFocus}
+                aria-label="Dismiss menu"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] text-[var(--ink)] transition-[background-color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
             </div>
 
             <nav
@@ -387,7 +388,7 @@ export function SiteHeader() {
               className="rex-stagger-in flex flex-col"
               style={staggerStyle(1, "0.32s")}
             >
-              {NAV_LINKS.map((item) => {
+              {MOBILE_NAV_LINKS.map((item) => {
                 const active = isRouteActive(pathname, item.href);
                 return (
                   <Link
@@ -396,7 +397,7 @@ export function SiteHeader() {
                     aria-current={active ? "page" : undefined}
                     onClick={closeMenu}
                     className={cn(
-                      "group flex items-center justify-between border-b border-[var(--rule)] py-3 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
+                      "group flex items-center justify-between border-b border-[var(--rule)] py-3.5 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
                       active ? "text-[var(--ink)]" : "text-[var(--rex-ink-2)]",
                     )}
                   >
@@ -417,52 +418,20 @@ export function SiteHeader() {
                 );
               })}
             </nav>
-
-            <div
-              className="rex-stagger-in flex flex-col gap-2.5 pt-1"
-              style={staggerStyle(2, "0.34s")}
-            >
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-                Quick-launch studio
-              </p>
-              <div className="grid grid-cols-1 gap-2">
-                {STUDIO_QUICK_LINKS.map((course) => (
-                  <Link
-                    key={course.href}
-                    href={course.href}
-                    onClick={closeMenu}
-                    className="group flex items-center justify-between gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2.5 transition-[border-color,background-color] duration-150 hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)]"
-                  >
-                    <span className="flex flex-col gap-0.5">
-                      <span className="text-[14px] font-medium leading-[1.3] text-[var(--ink)]">
-                        {course.label}
-                      </span>
-                      <span className="text-[12.5px] leading-[1.35] text-[var(--muted)]">
-                        {course.meta}
-                      </span>
-                    </span>
-                    <ArrowUpRight
-                      className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </Link>
-                ))}
-              </div>
-            </div>
           </div>
 
           <div
             className="rex-stagger-in flex flex-col gap-3 pt-2"
-            style={staggerStyle(3, "0.36s")}
+            style={staggerStyle(2, "0.36s")}
             onClickCapture={handleSheetCtaClick}
           >
             <AuthNavControl variant="mobile" />
-            <StudioPillLink href="/learn" showBars className="w-fit">
-              Start learning
+            <StudioPillLink href="/learn/accounting" showBars className="w-fit">
+              Start Learning
             </StudioPillLink>
-            <p className="text-[12.5px] leading-[1.4] text-[var(--muted)]">
-              7 sequential Damodaran classes · {WIDGET_NAMES.length} live pure-SVG financial labs.
+            <p className="text-[13px] leading-[1.45] text-[var(--muted)]">
+              7 structured finance courses taught from Prof. Aswath Damodaran&apos;s NYU Stern
+              curriculum.
             </p>
           </div>
         </div>

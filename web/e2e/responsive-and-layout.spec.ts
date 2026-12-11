@@ -1,0 +1,248 @@
+import {
+  assertViewportFit,
+  expect,
+  journeyReady,
+  LESSON_1,
+  LESSON_1_URL,
+  rail,
+  resetOfflineLearner,
+  seen,
+  settled,
+  shown,
+  switchTheme,
+  test,
+  thread,
+  VIEWPORTS,
+} from "./fixtures";
+
+// Responsive, Layout, KaTeX & Route Redirect Regression Suite:
+// - Verifies Desktop (1440x900), Tablet (768x1024), and Mobile (390x844) in BOTH Light and Dark
+//   themes across /, /curriculum, /how-it-works, /login, /learn, and /learn/accounting?lesson=...
+// - Enforces assertViewportFit (zero horizontal overflow, zero header clipping/wrapping, zero
+//   KaTeX right-edge clipping on FormulaBreakdownCard across all 3 viewports).
+// - Verifies /widgets returns HTTP 308 Permanent Redirect -> /how-it-works and renders cleanly.
+// - Verifies /curriculum plain-English filters/search/topic preview with zero /widgets links.
+// - Verifies mobile (< lg) Tutor / Visual tab switching and floating Liquid Glass composer.
+
+const PUBLIC_AND_JOURNEY_ROUTES = [
+  { path: "/", name: "Home" },
+  { path: "/curriculum", name: "Curriculum" },
+  { path: "/how-it-works", name: "How It Works" },
+  { path: "/login", name: "Login" },
+  { path: "/learn", name: "Course Journey" },
+] as const;
+
+test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fit", () => {
+  test.beforeAll(async ({ request }) => {
+    await resetOfflineLearner(request);
+  });
+
+  test("/widgets permanently redirects (308) to /how-it-works and renders the rewritten page", async ({
+    page,
+    request,
+  }) => {
+    const res = await request.get("/widgets", { maxRedirects: 0 });
+    expect(res.status()).toBe(308);
+    expect(res.headers()["location"] ?? "").toMatch(/\/how-it-works$/);
+
+    await page.goto("/widgets");
+    await expect(page).toHaveURL(/\/how-it-works$/);
+    await expect(page).toHaveTitle(/How It Works.*Diversified/);
+    await expect(page).not.toHaveTitle(/Diversified.*Diversified/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      /A calmer way to.*truly learn finance/i,
+    );
+    await expect(page.getByText("7 Courses").first()).toBeVisible();
+    await expect(page.getByText("45 Lessons").first()).toBeVisible();
+    await expect(page.getByText("559 Exam Questions").first()).toBeVisible();
+    await expect(page.getByText("100% Grounded").first()).toBeVisible();
+    await assertViewportFit(page, { label: "/how-it-works (from /widgets redirect)" });
+  });
+
+  test("primary navigation, clean <title> tags, theme persistence, and /curriculum filtering", async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.goto("/");
+    await expect(page).not.toHaveTitle(/Diversified.*Diversified/);
+
+    const primaryNav = page.getByRole("navigation", { name: "Primary" });
+    await expect(primaryNav.getByRole("link")).toHaveCount(2);
+    await expect(primaryNav.getByRole("link", { name: "Widgets" })).toHaveCount(0);
+
+    // Navigate to Curriculum
+    await primaryNav.getByRole("link", { name: "Curriculum" }).click();
+    await expect(page).toHaveURL(/\/curriculum$/);
+    await expect(primaryNav.getByRole("link", { name: "Curriculum" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page).toHaveTitle(/Curriculum.*Diversified/);
+    await expect(page).not.toHaveTitle(/Diversified.*Diversified/);
+
+    // Verify plain-English /curriculum filtering & topic expansion (zero /widgets links).
+    await expect(page.locator('a[href="/widgets"], a[href^="/widgets?"]')).toHaveCount(0);
+    await expect(page.getByText("Showing 45 of 45 lessons across 7 courses")).toBeVisible();
+
+    const trackGroup = page.getByRole("group", { name: "Filter by curriculum track" });
+    await trackGroup.getByRole("button", { name: "Foundations" }).click();
+    await expect(page.getByText("Showing 18 of 45 lessons across 3 courses")).toBeVisible();
+
+    await trackGroup.getByRole("button", { name: "All 7 Courses" }).click();
+    await expect(page.getByText("Showing 45 of 45 lessons across 7 courses")).toBeVisible();
+
+    const search = page.getByLabel("Search courses and lesson topics");
+    await search.fill("Cash flow");
+    await expect(page.getByText(/Showing \d+ of 45 lessons/)).toBeVisible();
+    await page.getByRole("button", { name: /Clear filters/i }).click();
+    await expect(page.getByText("Showing 45 of 45 lessons across 7 courses")).toBeVisible();
+
+    const firstLesson = page.getByTestId(`syllabus-lesson-${LESSON_1}`);
+    await firstLesson.getByRole("button", { name: /Preview \d+ topics/i }).click();
+    await expect(firstLesson.getByText("Why Accounting Exists")).toBeVisible();
+    await expect(firstLesson.getByText("Visual Guide").first()).toBeVisible();
+
+    // Navigate to How It Works
+    await primaryNav.getByRole("link", { name: "How It Works" }).click();
+    await expect(page).toHaveURL(/\/how-it-works$/);
+    await expect(primaryNav.getByRole("link", { name: "How It Works" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    // Theme toggles cleanly and persists across routes.
+    await switchTheme(page, "dark");
+    await primaryNav.getByRole("link", { name: "Curriculum" }).click();
+    await expect(page).toHaveURL(/\/curriculum$/);
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await switchTheme(page, "light");
+  });
+
+  for (const [viewportName, viewport] of Object.entries(VIEWPORTS) as Array<
+    [keyof typeof VIEWPORTS, (typeof VIEWPORTS)[keyof typeof VIEWPORTS]]
+  >) {
+    test(`${viewportName} (${viewport.width}x${viewport.height}) fits all public & journey routes in Light and Dark themes`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+
+      for (const route of PUBLIC_AND_JOURNEY_ROUTES) {
+        await page.goto(route.path);
+        if (route.path === "/learn") {
+          await journeyReady(page);
+        }
+        await expect(page).not.toHaveTitle(/Diversified.*Diversified/);
+
+        await switchTheme(page, "light");
+        await assertViewportFit(page, {
+          label: `${route.name} (${viewportName} light)`,
+        });
+
+        await switchTheme(page, "dark");
+        await assertViewportFit(page, {
+          label: `${route.name} (${viewportName} dark)`,
+        });
+      }
+      await switchTheme(page, "light");
+    });
+  }
+
+  test("Lesson workspace & KaTeX FormulaBreakdownCard fit Desktop, Tablet, and Mobile in Light and Dark themes", async ({
+    page,
+    request,
+  }) => {
+    await resetOfflineLearner(request);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.goto(LESSON_1_URL);
+    await expect(rail(page)).toBeVisible();
+    await settled(page);
+
+    // Swap in FormulaBreakdownCard so real KaTeX display formulas are mounted for clipping checks.
+    await shown(page, "still-confused-btn").click();
+    await settled(page);
+    await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
+    await expect(seen(page, "[data-latex]").first()).toBeVisible();
+
+    for (const [viewportName, viewport] of Object.entries(VIEWPORTS) as Array<
+      [keyof typeof VIEWPORTS, (typeof VIEWPORTS)[keyof typeof VIEWPORTS]]
+    >) {
+      await page.setViewportSize(viewport);
+
+      for (const theme of ["light", "dark"] as const) {
+        await switchTheme(page, theme);
+
+        if (viewportName === "desktop") {
+          await assertViewportFit(page, {
+            label: `Lesson 1 FormulaBreakdownCard (${viewportName} ${theme})`,
+          });
+        } else {
+          // On Tablet (768px) and Mobile (390px) (< lg 1024px), check BOTH Tutor and Visual tabs.
+          const paneTabs = page.getByRole("tablist", { name: "Workspace panes" });
+          await expect(paneTabs).toBeVisible();
+
+          await paneTabs.getByRole("tab", { name: "Tutor" }).click();
+          await assertViewportFit(page, {
+            label: `Lesson 1 Tutor tab (${viewportName} ${theme})`,
+          });
+
+          await paneTabs.getByRole("tab", { name: "Visual" }).click();
+          await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
+          await expect(seen(page, "[data-latex]").first()).toBeVisible();
+          await assertViewportFit(page, {
+            label: `Lesson 1 Visual tab + KaTeX (${viewportName} ${theme})`,
+          });
+        }
+      }
+    }
+    await switchTheme(page, "light");
+  });
+
+  test("Mobile (390x844) lesson view switches between Tutor and Visual tabs with usable floating glass composer", async ({
+    page,
+    request,
+  }) => {
+    await resetOfflineLearner(request);
+    await page.setViewportSize(VIEWPORTS.mobile);
+    await page.goto(LESSON_1_URL);
+    await expect(rail(page)).toBeVisible();
+    await settled(page);
+
+    const paneTabs = page.getByRole("tablist", { name: "Workspace panes" });
+    const tutorTab = paneTabs.getByRole("tab", { name: "Tutor" });
+    const visualTab = paneTabs.getByRole("tab", { name: "Visual" });
+
+    await expect(tutorTab).toHaveAttribute("aria-selected", "true");
+    await expect(visualTab).toHaveAttribute("aria-selected", "false");
+
+    // Floating Liquid Glass composer stays visible and usable inside mobile viewport.
+    const composer = page.getByRole("form", { name: "Ask a question" });
+    await expect(composer).toBeVisible();
+    await expect(composer).toHaveClass(/\blg-glass\b/);
+    const composerBox = await composer.boundingBox();
+    expect(composerBox).not.toBeNull();
+    expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(VIEWPORTS.mobile.height + 2);
+
+    await composer.getByRole("textbox").fill("What is a balance sheet?");
+    await composer.getByRole("button", { name: "Send" }).click();
+    await expect(
+      thread(page).getByRole("heading", { name: "What is a balance sheet?" }),
+    ).toBeVisible();
+    await settled(page);
+
+    // Switch to Visual tab and verify visual + quiet Sources button work cleanly.
+    await visualTab.click();
+    await expect(visualTab).toHaveAttribute("aria-selected", "true");
+    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toBeVisible();
+    await assertViewportFit(page, { label: "Mobile lesson Visual tab" });
+
+    await shown(page, "sources-trigger").click();
+    await expect(page.locator("#evidence-drawer")).toBeVisible();
+    await page.getByRole("button", { name: "Close sources" }).click();
+    await expect(page.locator("#evidence-drawer")).toBeHidden();
+
+    // Switch back to Tutor tab cleanly.
+    await tutorTab.click();
+    await expect(tutorTab).toHaveAttribute("aria-selected", "true");
+    await expect(composer).toBeVisible();
+  });
+});

@@ -93,7 +93,7 @@ describe("LessonLocked", () => {
     expect(panel).toHaveTextContent("This lesson is locked");
     expect(within(panel).getByTestId("lesson-lock-reason")).toHaveTextContent(REASON);
     expect(JOURNEY_HREF).toBe("/learn");
-    expect(within(panel).getByRole("link", { name: "Back to your course journey" })).toHaveAttribute("href", "/learn");
+    expect(within(panel).getByRole("link", { name: "Back to your lessons" })).toHaveAttribute("href", "/learn");
     expect(DEFAULT_LOCK_REASON).toMatch(/Unlock All/);
   });
 
@@ -107,8 +107,8 @@ describe("LessonLocked", () => {
     );
     render(<LessonLocked course={course} unit={unit} reason={REASON} onUnlockAll={onUnlockAll} />);
     const button = screen.getByTestId("locked-lesson-unlock-all");
-    expect(button).toHaveAccessibleName("Unlock All lessons");
-    expect(button).toHaveAccessibleDescription(/opens every lesson of all 7 courses/);
+    expect(button).toHaveAccessibleName("Unlock all lessons");
+    expect(button).toHaveAccessibleDescription(/Unlocking opens every lesson across all 7 courses/i);
     // Its own control: the journey map's toggle keeps its own test id.
     expect(screen.queryByTestId("unlock-all-toggle")).toBeNull();
 
@@ -133,7 +133,9 @@ describe("LessonLocked", () => {
     const button = screen.getByTestId("locked-lesson-unlock-all");
 
     fireEvent.click(button);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Unlock All could not be saved");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Couldn't update your lesson preference right now/i,
+    );
     expect(button).toBeEnabled();
 
     fireEvent.click(button);
@@ -167,7 +169,7 @@ describe("AdaptiveWidgetBadge", () => {
     render(<AdaptiveWidgetBadge adaptive={adaptive} />);
     const badge = screen.getByTestId("adaptive-widget-badge");
     expect(badge).toHaveAttribute("role", "status");
-    expect(badge).toHaveTextContent("Adapted Visual Breakdown");
+    expect(badge).toHaveTextContent("Simpler view");
     expect(badge).toHaveTextContent(adaptive.reason);
     expect(badge).toHaveAttribute("data-simplification-angle", adaptive.simplification_angle);
   });
@@ -240,13 +242,13 @@ describe("follow-up chips", () => {
     "valuation",
     "investment-philosophies",
     "corporate-life-cycle",
-  ])("offers the %s course its own question after the two common ones", (slug) => {
+  ])("offers the %s course its own question after the common numeric chip", (slug) => {
     const onAsk = vi.fn();
     const { buttons, labels } = chipsOf(slug, onAsk);
     expect(labels).toEqual([...COMMON_FOLLOW_UP_CHIPS, COURSE_FOLLOW_UP_CHIP[slug]]);
     // Only the Valuation course asks about valuation.
     expect(labels.includes(VALUATION_CHIP)).toBe(slug === "valuation");
-    fireEvent.click(buttons[2] as HTMLElement);
+    fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
     expect(onAsk).toHaveBeenCalledWith(COURSE_FOLLOW_UP_CHIP[slug]);
   });
 

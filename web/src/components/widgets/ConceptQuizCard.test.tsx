@@ -52,10 +52,10 @@ describe("ConceptQuizCard", () => {
     expect(screen.getByText(props.explanation)).toBeInTheDocument();
   });
 
-  it("Explain Further fires explain_quiz_item with the chunk id, question and topic", () => {
+  it("Explain further fires explain_quiz_item with the chunk id, question and topic", () => {
     const onAction = vi.fn();
     render(<ConceptQuizCard {...props} onAction={onAction} />);
-    fireEvent.click(screen.getByRole("button", { name: "Explain Further" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explain further" }));
     expect(onAction).toHaveBeenCalledWith("explain_quiz_item", {
       chunkId: "chunk-quiz-9",
       question: props.question,
@@ -84,16 +84,16 @@ describe("ConceptQuizCard", () => {
     expect(screen.getByRole("button", { name: /Market risk/ })).toBeDisabled();
   });
 
-  it("disables Explain Further when the topic label is blank", () => {
+  it("disables Explain further when the topic label is blank", () => {
     const onAction = vi.fn();
     const { rerender } = render(<ConceptQuizCard {...props} topicLabel="   " onAction={onAction} />);
-    expect(screen.getByRole("button", { name: "Explain Further" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Explain further" })).toBeDisabled();
 
     rerender(<ConceptQuizCard {...props} topicLabel="" onAction={onAction} />);
-    expect(screen.getByRole("button", { name: "Explain Further" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Explain further" })).toBeDisabled();
     expect(onAction).not.toHaveBeenCalled();
 
     rerender(<ConceptQuizCard {...props} onAction={onAction} />);
-    expect(screen.getByRole("button", { name: "Explain Further" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Explain further" })).toBeEnabled();
   });
 });

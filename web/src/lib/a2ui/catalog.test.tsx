@@ -439,7 +439,7 @@ describe("WidgetFrame", () => {
       ),
     ).not.toThrow();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Widget props invalid: SourceCitationCard",
+      "This visual couldn't load — try refreshing.",
     );
   });
 });

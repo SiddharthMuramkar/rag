@@ -6,16 +6,16 @@ import { FACETS } from "./test-fixtures";
 const NO_FILTERS = { module: null, sourceKind: null };
 
 describe("FilterStrip", () => {
-  it("calls onChange with the module slug when a module pill is clicked", () => {
+  it("calls onChange with the course slug using plain-English course names", () => {
     const onChange = vi.fn();
     render(
       <FilterStrip facets={FACETS} facetsError={null} filters={NO_FILTERS} onChange={onChange} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Accounting 101/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accounting" }));
     expect(onChange).toHaveBeenCalledWith({ module: "accounting" });
   });
 
-  it("clears the module when the selected pill is clicked again", () => {
+  it("clears the course filter when the selected pill is clicked again", () => {
     const onChange = vi.fn();
     render(
       <FilterStrip
@@ -25,37 +25,39 @@ describe("FilterStrip", () => {
         onChange={onChange}
       />,
     );
-    const pill = screen.getByRole("button", { name: /Accounting 101/ });
+    const pill = screen.getByRole("button", { name: "Accounting" });
     expect(pill).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(pill);
     expect(onChange).toHaveBeenCalledWith({ module: null });
   });
 
-  it("calls onChange with the source kind for the segmented control", () => {
+  it("calls onChange with the material type for the segmented control", () => {
     const onChange = vi.fn();
     render(
       <FilterStrip facets={FACETS} facetsError={null} filters={NO_FILTERS} onChange={onChange} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Visuals" }));
     expect(onChange).toHaveBeenCalledWith({ sourceKind: "image" });
-    fireEvent.click(screen.getByRole("button", { name: "Transcript" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lectures" }));
     expect(onChange).toHaveBeenLastCalledWith({ sourceKind: "transcript" });
+    fireEvent.click(screen.getByRole("button", { name: "Slides" }));
+    expect(onChange).toHaveBeenLastCalledWith({ sourceKind: "slide" });
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect(onChange).toHaveBeenLastCalledWith({ sourceKind: null });
   });
 
-  it("narrows the module pills with the search box", () => {
+  it("narrows the course pills with the search box", () => {
     render(
       <FilterStrip facets={FACETS} facetsError={null} filters={NO_FILTERS} onChange={vi.fn()} />,
     );
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search modules" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search courses" }), {
       target: { value: "valu" },
     });
-    expect(screen.getByRole("button", { name: /Valuation \(Online\)/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Accounting 101/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Valuation/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accounting" })).toBeNull();
   });
 
-  it("shows the facets error when set", () => {
+  it("shows a calm plain-English alert when facets fail to load", () => {
     render(
       <FilterStrip
         facets={null}
@@ -64,6 +66,8 @@ describe("FilterStrip", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("Facets request failed (503).");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load the course list right now.");
+    expect(alert.textContent).not.toContain("503");
   });
 });

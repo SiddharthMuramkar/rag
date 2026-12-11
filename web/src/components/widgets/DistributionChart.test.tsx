@@ -221,11 +221,12 @@ describe("DistributionChart", () => {
   it("shows its anatomy: heading, guide, the SPEC viewBox, the three sliders, live readouts and its source", () => {
     const { container } = render(<DistributionChart {...props} />);
     expect(screen.getByRole("heading", { name: "Annual stock returns" })).toBeInTheDocument();
-    expect(screen.getByText("A 10% mean with a 20% standard deviation")).toBeInTheDocument();
-    expect(screen.getByText("Shape: Normal")).toBeInTheDocument();
+    expect(screen.getByText(/A 10% mean with a 20% standard deviation/)).toBeInTheDocument();
+    expect(screen.getByText(/Normal/)).toBeInTheDocument();
     const card = container.querySelector('[data-widget="DistributionChart"]');
     expect(card).toHaveAttribute("data-accent", "risk");
-    expect(container.querySelector("[data-category]")).toHaveTextContent("Distribution");
+    expect(container.querySelector("[data-category]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How to read this visual" }));
     expect(container.querySelector("[data-how-to-read]")).toHaveTextContent(WIDGET_GUIDES.DistributionChart.howToRead);
     expect(container.querySelector("[data-experiment]")).toHaveTextContent(
       WIDGET_GUIDES.DistributionChart.experimentPrompt,
@@ -236,10 +237,10 @@ describe("DistributionChart", () => {
     expect(svg).toHaveClass("h-auto", "w-full");
     expect(svg).toHaveAccessibleName(/68\.3% of outcomes fall within one standard deviation of the mean; 2\.3% fall below -30% \(A crash year\)\.$/);
 
-    for (const name of ["Mean", "Spread (σ)", "Skewness / Fat Tails"]) {
+    for (const name of ["Mean", "Spread (σ)", "Skewness"]) {
       expect(screen.getByRole("slider", { name })).toBeInTheDocument();
     }
-    expect(screen.getByRole("slider", { name: "Skewness / Fat Tails" })).toHaveAttribute("aria-valuetext", "0, normal");
+    expect(screen.getByRole("slider", { name: "Skewness" })).toHaveAttribute("aria-valuetext", "0, normal");
 
     expect(screen.getByTestId("distribution-mean")).toHaveTextContent("10%");
     expect(screen.getByTestId("distribution-median")).toHaveTextContent("10%");
@@ -257,7 +258,7 @@ describe("DistributionChart", () => {
     expect(legend).toHaveTextContent("±1σ band: 68.3% of outcomes");
     expect(legend).toHaveTextContent("A crash year: below -30%");
     expect(screen.getByText("Illustrative figures, not taken from the excerpts.")).toBeInTheDocument();
-    expect(screen.getByText("slide-7")).toBeInTheDocument();
+    expect(screen.queryByText("slide-7")).toBeNull();
   });
 
   it("shades the ±1σ band in emerald and the tail-risk zone in rose, with the mean and median marked", () => {
@@ -280,8 +281,7 @@ describe("DistributionChart", () => {
     expect(median).toHaveAttribute("stroke", "var(--fin-debt)");
     expect(mean?.getAttribute("x1")).toBe("340");
     expect(median?.getAttribute("x1")).toBe("340");
-    expect(container.querySelector('[data-label="mean"]')).toHaveTextContent("Mean 10%");
-    expect(container.querySelector('[data-label="median"]')).toHaveTextContent("Median 10%");
+    expect(container.querySelector('[data-label="mean-median"]')).toHaveTextContent("Mean = Median 10%");
     expect(container.querySelector('[data-label="tail"]')).toHaveTextContent("A crash year");
     // A normal curve needs no normal reference beside it.
     expect(container.querySelector('path[data-curve="normal-reference"]')).toBeNull();
@@ -334,7 +334,7 @@ describe("DistributionChart", () => {
     { preset: "skewed_left", skewness: undefined, shape: "Skewed left", gap: "above the mean", reference: true },
   ] as const)("renders the $preset preset", ({ preset, skewness, shape, gap, reference }) => {
     const { container } = render(<DistributionChart {...props} preset={preset} skewness={skewness} />);
-    expect(screen.getByText(`Shape: ${shape}`)).toBeInTheDocument();
+    expect(screen.getByText(shape)).toBeInTheDocument();
     expect(screen.getByTestId("distribution-median").parentElement).toHaveTextContent(gap);
     expect(density(container)).toMatch(/^M16,[\d.]+(L[\d.]+,[\d.]+){324}$/);
     expect(container.querySelector('path[data-curve="normal-reference"]') !== null).toBe(reference);
@@ -386,15 +386,15 @@ describe("DistributionChart", () => {
     expect(Math.min(...pathYs(density(container)))).toBeGreaterThan(peak + 40);
   });
 
-  it("bends the curve with the Skewness / Fat Tails slider, splitting the median from the mean", () => {
+  it("bends the curve with the Skewness slider, splitting the median from the mean", () => {
     const { container } = render(<DistributionChart {...props} />);
     const before = density(container);
-    const slider = screen.getByRole("slider", { name: "Skewness / Fat Tails" });
+    const slider = screen.getByRole("slider", { name: "Skewness" });
     fireEvent.change(slider, { target: { value: "1" } });
     const median = distributionCurve({ ...NORMAL, skewness: 1 }).median;
     expect(density(container)).not.toBe(before);
     expect(slider).toHaveAttribute("aria-valuetext", "+1, skewed right");
-    expect(screen.getByText("Shape: Skewed right")).toBeInTheDocument();
+    expect(screen.getByText(/Skewed right/)).toBeInTheDocument();
     expect(screen.getByTestId("distribution-mean")).toHaveTextContent("10%");
     expect(screen.getByTestId("distribution-median")).toHaveTextContent(pct(median));
     expect(screen.getByText(`${formatNumber(10 - median, 1)}% below the mean`)).toBeInTheDocument();
@@ -407,7 +407,7 @@ describe("DistributionChart", () => {
     );
 
     fireEvent.change(slider, { target: { value: "-1" } });
-    expect(screen.getByText("Shape: Skewed left")).toBeInTheDocument();
+    expect(screen.getByText(/Skewed left/)).toBeInTheDocument();
     expect(screen.getByText(`${formatNumber(10 - median, 1)}% above the mean`)).toBeInTheDocument();
   });
 
@@ -417,7 +417,7 @@ describe("DistributionChart", () => {
     fireEvent.change(spread, { target: { value: spread.getAttribute("min") } });
     expect(screen.getByTestId("distribution-sigma")).toHaveTextContent("5%");
     for (const value of ["2", "-2"]) {
-      fireEvent.change(screen.getByRole("slider", { name: "Skewness / Fat Tails" }), { target: { value } });
+      fireEvent.change(screen.getByRole("slider", { name: "Skewness" }), { target: { value } });
       expect(density(container)).toMatch(/^M16,[\d.]+(L[\d.]+,[\d.]+){324}$/);
       for (const area of ["sigma-band", "tail-risk"]) {
         expect(container.querySelector(`path[data-area="${area}"]`)?.getAttribute("d")).toMatch(/Z$/);
@@ -481,7 +481,7 @@ describe("DistributionChart", () => {
     const onAction = vi.fn();
     inLesson(<DistributionChart {...props} preset="fat_tails" skewness={0.5} onAction={onAction} />);
     fireEvent.change(screen.getByRole("slider", { name: "Spread (σ)" }), { target: { value: "30" } });
-    fireEvent.change(screen.getByRole("slider", { name: "Skewness / Fat Tails" }), { target: { value: "-0.5" } });
+    fireEvent.change(screen.getByRole("slider", { name: "Skewness" }), { target: { value: "-0.5" } });
     fireEvent.click(screen.getByRole("button", { name: "Share with Tutor" }));
 
     const context = sentReport(onAction);
@@ -530,7 +530,7 @@ describe("DistributionChart", () => {
       sourceChunkId: "",
     };
     const { container } = render(<DistributionChart {...odd} />);
-    expect(screen.getByText("Shape: Normal")).toBeInTheDocument();
+    expect(screen.getByText("Normal")).toBeInTheDocument();
     expect(screen.getByTestId("distribution-mean")).toHaveTextContent("0");
     expect(screen.getByTestId("distribution-sigma")).toHaveTextContent("1");
     expect(density(container)).toMatch(/^M16,[\d.]+(L[\d.]+,[\d.]+){324}$/);

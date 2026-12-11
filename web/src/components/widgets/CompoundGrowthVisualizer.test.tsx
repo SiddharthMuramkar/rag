@@ -178,9 +178,11 @@ describe("CompoundGrowthVisualizer", () => {
     const card = container.querySelector('[data-widget="CompoundGrowthVisualizer"]');
     expect(card).toHaveAttribute("data-accent", GUIDE.accent);
     expect(screen.getByRole("heading", { name: props.title })).toBeInTheDocument();
-    expect(screen.getByText("Twenty years of growth")).toBeInTheDocument();
-    expect(screen.getByText("Future value")).toBeInTheDocument();
-    expect(container.querySelector("[data-category]")).toHaveTextContent(GUIDE.categoryLabel);
+    expect(screen.getByText(/Twenty years of growth/)).toBeInTheDocument();
+    expect(screen.getByText(/Future value/)).toBeInTheDocument();
+    expect(container.querySelector("[data-category]")).toBeNull();
+    const helpBtn = screen.getByRole("button", { name: "How to read this visual" });
+    fireEvent.click(helpBtn);
     expect(container.querySelector("[data-how-to-read]")).toHaveTextContent(GUIDE.howToRead);
     expect(container.querySelector("[data-experiment]")).toHaveTextContent(GUIDE.experimentPrompt);
 
@@ -201,7 +203,7 @@ describe("CompoundGrowthVisualizer", () => {
     expect(legend).toHaveTextContent("Original principal");
     expect(legend).toHaveTextContent("Compounded growth");
     expect(screen.getByText(props.assumptionsNote ?? "")).toBeInTheDocument();
-    expect(screen.getByText("slide-7")).toBeInTheDocument();
+    expect(screen.queryByText("slide-7")).toBeNull();
   });
 
   it("future_value: stacks the principal under the compounded growth, year by year", () => {
@@ -263,7 +265,7 @@ describe("CompoundGrowthVisualizer", () => {
 
   it("compare_rates: draws the second rate as a dashed line and compares every badge", () => {
     const { container } = render(<CompoundGrowthVisualizer {...props} mode="compare_rates" compareRatePct={5} />);
-    expect(screen.getByText("Comparing two rates")).toBeInTheDocument();
+    expect(screen.getByText(/Comparing two rates/)).toBeInTheDocument();
     const line = container.querySelector('path[data-line="compare"]');
     expect(line).toHaveAttribute("stroke", "var(--fin-growth)");
     expect(line).toHaveAttribute("stroke-dasharray", "6 4");
@@ -280,7 +282,7 @@ describe("CompoundGrowthVisualizer", () => {
   it("compare_rates without a second rate falls back to plain compounding", () => {
     const { container } = render(<CompoundGrowthVisualizer {...props} mode="compare_rates" />);
     expect(container.querySelector('path[data-line="compare"]')).toBeNull();
-    expect(screen.getByText("Future value")).toBeInTheDocument();
+    expect(screen.getByText(/Future value/)).toBeInTheDocument();
     expect(badge("growth-value")).toHaveTextContent("$466.10");
     expect(screen.getByTestId("growth-value-caption")).not.toHaveTextContent("vs.");
   });

@@ -1,36 +1,42 @@
+"use client";
+
+import { useEffect } from "react";
 import type { ErrorEvent } from "@/lib/a2ui/schemas";
 import { errorCopy } from "./errorCopy";
 
-/** Swiss alert banner per turn error. Only provider_unavailable offers Retry. */
+/** Calm learner-facing error alert. Logs raw technical diagnostics to the console only. */
 export function ErrorBanner({
   error,
   onRetry,
 }: {
   error: ErrorEvent;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) {
   const copy = errorCopy(error);
+
+  useEffect(() => {
+    console.error("[Diversified]", error.kind, error.message);
+  }, [error.kind, error.message]);
+
   return (
     <div
       role="alert"
       data-error-kind={error.kind}
-      className="flex flex-col gap-3 rounded-[8px] border border-[var(--danger)]/45 bg-[var(--danger)]/5 p-3.5 sm:flex-row sm:items-start sm:justify-between"
+      className="flex flex-col gap-3 rounded-[14px] border border-[var(--danger)]/35 bg-[var(--danger)]/5 p-3.5 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0">
-        <p className="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--danger)]">
-          {copy.title}
-        </p>
-        <p className="mt-1 break-words text-[13.5px] leading-relaxed text-[var(--ink)]">
+        <p className="text-[13.5px] font-semibold text-[var(--danger)]">{copy.title}</p>
+        <p className="mt-0.5 break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]">
           {copy.body}
         </p>
       </div>
-      {copy.showRetry ? (
+      {copy.showRetry && onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex h-8 shrink-0 items-center rounded-[7px] border border-[var(--danger)] bg-[var(--paper)] px-3 text-[13px] font-semibold text-[var(--danger)] transition-colors duration-[140ms] hover:bg-[var(--danger)]/10"
+          className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full border border-[var(--danger)]/60 bg-[var(--paper)] px-3.5 text-[13px] font-medium text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger)]/10"
         >
-          Retry
+          Try again
         </button>
       ) : null}
     </div>

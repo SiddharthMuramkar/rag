@@ -13,5 +13,41 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary", "lcov"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.test.{ts,tsx}",
+        "src/test/**",
+        "src/**/*.d.ts",
+        "src/app/**/layout.tsx",
+        "src/app/**/loading.tsx",
+      ],
+      thresholds: {
+        lines: 75,
+        statements: 75,
+        functions: 75,
+        branches: 68,
+        "src/lib/**": {
+          lines: 85,
+          statements: 85,
+          functions: 85,
+          branches: 80,
+        },
+        "src/app/api/**": {
+          lines: 85,
+          statements: 85,
+          functions: 85,
+          branches: 80,
+        },
+        "src/proxy.ts": {
+          lines: 85,
+          statements: 85,
+          functions: 85,
+          branches: 80,
+        },
+      },
+    },
   },
 });

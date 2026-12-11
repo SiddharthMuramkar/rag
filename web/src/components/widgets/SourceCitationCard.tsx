@@ -1,9 +1,10 @@
+import { Fragment, useCallback, useState } from "react";
 import { Search } from "lucide-react";
 import type { SourceCitationCardProps } from "@/lib/a2ui/schemas";
 import {
   buttonClass,
-  Chip,
   finColor,
+  safeHref,
   SafeLink,
   SOURCE_KIND_ACCENT,
   SourceKindBadge,
@@ -11,7 +12,11 @@ import {
   type WidgetActionHandler,
 } from "./shared";
 
-type Props = SourceCitationCardProps & { onAction?: WidgetActionHandler };
+type Props = SourceCitationCardProps & {
+  onAction?: WidgetActionHandler;
+  /** Suppresses the self-referential Inspect button when already rendered inside the Sources drawer. */
+  inDrawer?: boolean;
+};
 
 export function pageRangeLabel(pageStart: number | null, pageEnd: number | null): string | null {
   if (pageStart === null) return null;
@@ -19,42 +24,68 @@ export function pageRangeLabel(pageStart: number | null, pageEnd: number | null)
   return `pp. ${pageStart}–${pageEnd}`;
 }
 
+function sessionLabel(session: string): string | null {
+  const trimmed = session.trim();
+  if (!trimmed) return null;
+  return /^session\b/i.test(trimmed)
+    ? trimmed.replace(/^session\s*/i, "Session ")
+    : `Session ${trimmed}`;
+}
+
 export function SourceCitationCard({
   chunkId,
   sourceKind,
   moduleLabel,
-  docType,
   title,
   heading,
   session,
   sourceUrl,
   pageStart,
   pageEnd,
-  videoId,
   duration,
   excerptPreview,
-  usedByAnswer,
   onAction,
+  inDrawer = false,
 }: Props) {
+  const [detectedInDrawer, setDetectedInDrawer] = useState(false);
+  const anchorRef = useCallback((node: HTMLDivElement | null) => {
+    if (node) setDetectedInDrawer(node.closest("#evidence-drawer") !== null);
+  }, []);
+  const insideDrawer = inDrawer || detectedInDrawer;
+
   const pages = pageRangeLabel(pageStart, pageEnd);
+  const metaParts = [
+    moduleLabel.trim() || null,
+    sessionLabel(session),
+    pages,
+    duration.trim() || null,
+  ].filter((part): part is string => part !== null);
+  const hasSourceLink = safeHref(sourceUrl) !== undefined;
+  const showInspect = !insideDrawer && onAction !== undefined;
+
   return (
     <WidgetCard
       name="SourceCitationCard"
       accent={SOURCE_KIND_ACCENT[sourceKind]}
-      className="flex flex-col gap-3 hover:border-[var(--ink)]"
+      chunkId={chunkId}
+      className="flex flex-col gap-3"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div ref={anchorRef} className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <SourceKindBadge kind={sourceKind} />
-        {usedByAnswer ? (
-          <Chip tone="highlight" className="font-medium" data-used="true">
-            Used by answer
-          </Chip>
+        {metaParts.length > 0 ? (
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-[var(--muted)]">
+            {metaParts.map((part, index) => (
+              <Fragment key={`${part}-${index}`}>
+                {index > 0 ? <span aria-hidden>·</span> : null}
+                <span className="tabular-nums">{part}</span>
+              </Fragment>
+            ))}
+          </p>
         ) : null}
-        <span className="font-mono text-[11px] text-[var(--muted)]">{moduleLabel}</span>
       </div>
 
       <div className="min-w-0">
-        <h3 className="break-words font-display text-[18px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
+        <h3 className="break-words font-display text-[17px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
           {title || "Untitled source"}
         </h3>
         {heading ? (
@@ -62,67 +93,30 @@ export function SourceCitationCard({
         ) : null}
       </div>
 
-      <dl className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11.5px] text-[var(--muted)]">
-        {docType ? (
-          <div className="flex gap-1.5">
-            <dt>Type</dt>
-            <dd className="text-[var(--ink)]">{docType}</dd>
-          </div>
-        ) : null}
-        {session ? (
-          <div className="flex gap-1.5">
-            <dt>Session</dt>
-            <dd className="text-[var(--ink)]">{session}</dd>
-          </div>
-        ) : null}
-        {pages ? (
-          <div className="flex gap-1.5">
-            <dt>Pages</dt>
-            <dd className="tabular-nums text-[var(--ink)]">{pages}</dd>
-          </div>
-        ) : null}
-        {duration ? (
-          <div className="flex gap-1.5">
-            <dt>Duration</dt>
-            <dd className="tabular-nums text-[var(--ink)]">{duration}</dd>
-          </div>
-        ) : null}
-        {videoId ? (
-          <div className="flex gap-1.5">
-            <dt>Video</dt>
-            <dd className="text-[var(--ink)]">{videoId}</dd>
-          </div>
-        ) : null}
-      </dl>
-
       {excerptPreview ? (
         <p
-          className="line-clamp-4 break-words rounded-r-[6px] border border-l-[3px] border-[var(--rule)] bg-[var(--wash)]/70 px-3 py-2 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+          className="line-clamp-4 break-words rounded-r-[8px] border border-l-[3px] border-[var(--rule)] bg-[var(--wash)]/70 px-3 py-2 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
           style={{ borderLeftColor: finColor(SOURCE_KIND_ACCENT[sourceKind]) }}
         >
           {excerptPreview}
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          {sourceUrl ? <SafeLink href={sourceUrl}>Open source</SafeLink> : null}
-          <span
-            className="max-w-full truncate font-mono text-[11px] text-[var(--muted)]"
-            title="Chunk id"
-          >
-            {chunkId}
-          </span>
+      {hasSourceLink || showInspect ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2.5">
+          <div>{hasSourceLink ? <SafeLink href={sourceUrl}>Open source</SafeLink> : null}</div>
+          {showInspect ? (
+            <button
+              type="button"
+              className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+              onClick={() => onAction("inspect_chunk", { chunkId })}
+            >
+              <Search aria-hidden className="size-3.5" />
+              Inspect
+            </button>
+          ) : null}
         </div>
-        <button
-          type="button"
-          className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-          onClick={() => onAction?.("inspect_chunk", { chunkId })}
-        >
-          <Search aria-hidden className="size-3.5" />
-          Inspect
-        </button>
-      </div>
+      ) : null}
     </WidgetCard>
   );
 }

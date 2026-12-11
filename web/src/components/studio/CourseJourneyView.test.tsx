@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe("CourseJourneyView", () => {
-  it("lists the 7 courses in order, numbered 01 to 07, with code, progress and the journey's totals", async () => {
+  it("lists the 7 courses in order, numbered 01 to 07, without institutional codes, with progress and totals", async () => {
     installBackend({ journey: () => journeyOf() });
     await renderReady();
 
@@ -54,7 +54,7 @@ describe("CourseJourneyView", () => {
     for (const [index, item] of COURSE_MODULES.entries()) {
       const card = within(cards[index]);
       expect(card.getByText(`0${index + 1}`)).toBeInTheDocument();
-      expect(card.getByText(item.code)).toBeInTheDocument();
+      expect(card.queryByText(item.code)).toBeNull();
       expect(card.getByRole("heading", { level: 2, name: item.title })).toBeInTheDocument();
       // The lessons sit in a native disclosure, whose summary names the course it opens.
       const toggle = card.getByTestId(`journey-toggle-${item.slug}`);
@@ -74,38 +74,35 @@ describe("CourseJourneyView", () => {
       expect(rows[0]).toHaveTextContent(item.units[0].title);
     }
     expect(screen.getAllByTestId(/^journey-lesson-/)).toHaveLength(ALL_LESSON_IDS.length);
-    expect(screen.getByTestId("journey-summary")).toHaveTextContent(
-      `0 of ${getTotalUnitCount()} lessons mastered · 0 of 7 courses complete`,
-    );
+    expect(screen.getByText(`7 courses · ${getTotalUnitCount()} lessons · step by step`)).toBeInTheDocument();
   });
 
-  it("gives a new learner one button, Start Course 1: Accounting, and says why everything else is locked", async () => {
+  it("gives a new learner one clear Start Lesson 1 button, single Up next badge, and quiet lock indicators", async () => {
     installBackend({ journey: () => journeyOf() });
     await renderReady();
 
     const first = ACC.units[0];
     const second = ACC.units[1];
     const cta = screen.getByTestId("journey-primary-cta");
-    expect(cta).toHaveTextContent(/^Start Course 1: Accounting$/);
+    expect(cta).toHaveTextContent(/^Start Lesson 1: Financial Statements$/);
     expect(cta).toHaveAttribute("href", `/learn/accounting?lesson=${first.id}`);
-    expect(cta).toHaveAccessibleDescription(`Course 1 · Accounting · Lesson 1: ${first.title}`);
     expect(screen.getAllByTestId("journey-primary-cta")).toHaveLength(1);
 
-    // Course 1 is open on its first lesson: a real link.
+    // Course 1 is open on its first lesson: a real link with merged "Up next" badge.
     expect(course("accounting")).toHaveAttribute("data-locked", "false");
     expect(course("accounting")).toHaveAttribute("data-completed", "false");
     expect(lesson(first.id)).toHaveAttribute("data-locked", "false");
     expect(lesson(first.id)).toHaveAttribute("data-mastered", "false");
-    const link = within(lesson(first.id)).getByRole("link", { name: `Lesson 1 ${first.title} Next up Not started` });
+    const link = within(lesson(first.id)).getByRole("link", { name: `Lesson 1 ${first.title} Up next` });
     expect(link).toHaveAttribute("href", `/learn/accounting?lesson=${first.id}`);
     // The recommended course starts open; the others keep their lessons in the document, collapsed.
     expect(within(course("accounting")).getByRole("group")).toHaveAttribute("open");
     expect(within(course("statistics")).getByRole("group")).not.toHaveAttribute("open");
 
-    // Lesson 2 is locked: not a link, and it says what to pass first.
+    // Lesson 2 is locked: not a link, shows subtle lock icon & prerequisite reason.
     expect(lesson(second.id)).toHaveAttribute("data-locked", "true");
     expect(within(lesson(second.id)).queryByRole("link")).toBeNull();
-    expect(lesson(second.id)).toHaveTextContent("Locked");
+    expect(within(lesson(second.id)).getByLabelText("Locked")).toBeInTheDocument();
     expect(lesson(second.id)).toHaveTextContent(
       `Pass '${first.title}' (>= 75%) or enable Unlock All to start this lesson.`,
     );
@@ -133,7 +130,6 @@ describe("CourseJourneyView", () => {
     expect(lesson(one.id)).toHaveTextContent("Mastered");
     expect(within(lesson(one.id)).getByRole("link")).toHaveAttribute("href", `/learn/accounting?lesson=${one.id}`);
     expect(lesson(three.id)).toHaveTextContent("In progress");
-    expect(lesson(three.id)).toHaveTextContent("Next up");
     expect(within(course("accounting")).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
     expect(course("accounting")).toHaveTextContent(`2 of ${ACC.units.length} lessons mastered`);
     expect(screen.getByTestId("journey-summary")).toHaveTextContent(`2 of ${getTotalUnitCount()} lessons mastered`);
@@ -146,7 +142,7 @@ describe("CourseJourneyView", () => {
     expect(cta?.href).toBe(`/learn/statistics?lesson=${STAT.units[0].id}`);
     expect(cta?.detail).toBe(`Course 2 · Statistics · Lesson 1: ${STAT.units[0].title}`);
     // Unlock All with nothing begun still starts at the lesson the journey recommends.
-    expect(journeyCta(journeyOf({ unlockAll: true }))?.label).toBe("Start Course 1: Accounting");
+    expect(journeyCta(journeyOf({ unlockAll: true }))?.label).toBe("Start Lesson 1: Financial Statements");
     expect(journeyCta(journeyOf({ mastered: ALL_LESSON_IDS }))).toBeNull();
   });
 
@@ -157,10 +153,11 @@ describe("CourseJourneyView", () => {
     });
     await renderReady();
 
-    const toggle = screen.getByRole("switch", { name: "Unlock All / Jump Ahead" });
+    const toggle = screen.getByRole("switch", {
+      name: /Already know the basics\? Unlock all lessons/i,
+    });
     expect(screen.getAllByTestId("unlock-all-toggle")).toEqual([toggle]);
     expect(toggle).toHaveAttribute("aria-checked", "false");
-    expect(toggle).toHaveAccessibleDescription("Opens every lesson now, in any order.");
     expect(screen.getAllByTestId(/^journey-lesson-/).filter((row) => row.dataset.locked === "true")).toHaveLength(
       ALL_LESSON_IDS.length - 1,
     );
@@ -203,7 +200,7 @@ describe("CourseJourneyView", () => {
     const toggle = screen.getByTestId("unlock-all-toggle");
     fireEvent.click(toggle);
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Unlock All could not be changed. Try again.");
+    expect(alert).toHaveTextContent(/Couldn't update that setting right now/i);
     expect(calls.filter((call) => call.path === "/preferences")).toHaveLength(1);
     expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(toggle).not.toHaveAttribute("aria-disabled");
@@ -236,7 +233,7 @@ describe("CourseJourneyView", () => {
     render(<CourseJourneyView />);
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Your progress could not be loaded.");
+    expect(alert).toHaveTextContent(/We couldn't load your saved progress right now\./i);
     const list = screen.getByRole("list", { name: "Courses in order" });
     expect(list).toHaveAttribute("data-journey", "static");
     expect(list).toHaveAttribute("aria-busy", "false");
@@ -250,7 +247,9 @@ describe("CourseJourneyView", () => {
     await waitFor(() => expect(list).toHaveAttribute("data-journey", "ready"));
     expect(calls.filter((call) => call.path === "/journey")).toHaveLength(2);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByTestId("journey-primary-cta")).toHaveTextContent("Start Course 1: Accounting");
+    expect(screen.getByTestId("journey-primary-cta")).toHaveTextContent(
+      "Start Lesson 1: Financial Statements",
+    );
   });
 
   it("replaces the button with a completion summary once every course is complete", async () => {
@@ -259,7 +258,7 @@ describe("CourseJourneyView", () => {
 
     expect(screen.queryByTestId("journey-primary-cta")).toBeNull();
     const done = screen.getByTestId("journey-complete");
-    expect(done).toHaveTextContent("All 7 classes complete");
+    expect(done).toHaveTextContent("All 7 courses complete");
     expect(done).toHaveTextContent(`every one of the ${getTotalUnitCount()} lessons`);
     const action = within(done).getByRole("link");
     expect(action).toHaveTextContent("Review from Course 1");
@@ -273,7 +272,7 @@ describe("CourseJourneyView", () => {
     }
   });
 
-  it("keeps the way home, the sign-in control and a quiet Free-Form Q&A link in the header", async () => {
+  it("keeps the minimal .lg-glass header with Ask a Question, Sign in, and quiet page-bottom Unlock All", async () => {
     installBackend({ journey: () => journeyOf() });
     render(
       <DiversifiedAuthContext.Provider value={{ enabled: true, loading: false, user: null }}>
@@ -282,17 +281,52 @@ describe("CourseJourneyView", () => {
     );
     await waitFor(() => expect(screen.getByTestId("journey-primary-cta")).toBeInTheDocument());
 
-    const header = within(screen.getByRole("banner"));
+    const headerEl = screen.getByRole("banner");
+    expect(headerEl.className).toContain("lg-glass");
+    const header = within(headerEl);
     expect(header.getByRole("link", { name: "Back to Diversified home" })).toHaveAttribute("href", "/");
-    // AuthNavControl, signed out: its native link to /login.
-    expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
-    expect(header.getByRole("switch", { name: "Unlock All / Jump Ahead" })).toBeInTheDocument();
+    // AuthNavControl, signed out: its native link to /login?returnTo=%2Flearn.
+    expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login?returnTo=%2Flearn",
+    );
+    // Unlock All lives quietly at page bottom + inside overflow menu, never cluttering the header.
+    expect(header.queryByRole("switch")).toBeNull();
+    expect(screen.getByTestId("unlock-all-toggle")).toBeInTheDocument();
 
-    const qa = header.getByRole("link", { name: "Free-Form Q&A" });
+    const qa = header.getByRole("link", { name: "Ask a Question" });
     expect(OPEN_QA_HREF).toBe("/learn?mode=qa");
     expect(qa).toHaveAttribute("href", OPEN_QA_HREF);
     // It does not compete with the course path: the one filled button on the page is the primary link.
     expect(qa.className).not.toContain("bg-[var(--fill)]");
     expect(screen.getByTestId("journey-primary-cta").className).toContain("bg-[var(--fill)]");
+  });
+
+  it("hides standalone ThemeToggle and renders ONLY the 30px avatar menu in the header when signed in", async () => {
+    installBackend({ journey: () => journeyOf() });
+    render(
+      <DiversifiedAuthContext.Provider
+        value={{
+          enabled: true,
+          loading: false,
+          user: {
+            id: "u-1",
+            email: "alex@example.com",
+            firstName: "Alex",
+            lastName: "Learner",
+          },
+          signOutAction: vi.fn(),
+        }}
+      >
+        <CourseJourneyView />
+      </DiversifiedAuthContext.Provider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("journey-primary-cta")).toBeInTheDocument());
+
+    const header = within(screen.getByRole("banner"));
+    expect(header.queryByRole("button", { name: "Dark mode" })).toBeNull();
+    expect(header.queryByRole("button", { name: "Journey options" })).toBeNull();
+    expect(header.queryByText("alex@example.com")).toBeNull();
+    expect(header.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
   });
 });

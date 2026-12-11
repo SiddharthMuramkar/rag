@@ -366,28 +366,48 @@ export function StudioDeviceIcon({
   );
 }
 
+export type ClosingBrandMarkSurface = "glass" | "obsidian";
+
 /**
- * Large sculptural dark-glass DiversifiedAppMark composition for closing bands,
- * framed with a subtle Rex iridescent outer halo and obsidian plinth.
+ * Large sculptural DiversifiedAppMark composition for closing bands, framed with
+ * a subtle iridescent outer halo and either a theme-adaptive frosted Liquid Glass
+ * plinth (`surface="glass"`, default) or a deep obsidian plinth (`surface="obsidian"`).
  */
-export function ClosingBrandMark({ className }: { className?: string }) {
+export function ClosingBrandMark({
+  className,
+  surface = "glass",
+}: {
+  className?: string;
+  surface?: ClosingBrandMarkSurface;
+}) {
   return (
     <div
       aria-hidden="true"
       data-brand-mark="closing-app-mark"
       data-orientation="vertical"
+      data-surface={surface}
       className={cn("group shrink-0", className)}
     >
       <div className="relative flex h-[152px] w-[152px] items-center justify-center">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-4 rounded-[40px] opacity-75 blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none"
+          className={cn(
+            "pointer-events-none absolute -inset-4 rounded-[40px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
+            surface === "glass" ? "opacity-55 dark:opacity-75" : "opacity-75",
+          )}
           style={{
             background:
               "radial-gradient(circle at 28% 24%, rgba(138, 176, 255, 0.34), transparent 58%), radial-gradient(circle at 52% 46%, rgba(176, 128, 246, 0.28), transparent 60%), radial-gradient(circle at 76% 78%, rgba(255, 139, 93, 0.24), rgba(224, 112, 180, 0.22) 48%, transparent 72%)",
           }}
         />
-        <div className="relative flex h-[144px] w-[144px] items-center justify-center rounded-[34px] border border-white/[0.14] bg-[linear-gradient(180deg,rgba(25,27,24,0.88),rgba(11,13,10,0.94))] p-3 shadow-[0_28px_60px_-20px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md">
+        <div
+          className={cn(
+            "relative flex h-[144px] w-[144px] items-center justify-center rounded-[34px] p-3",
+            surface === "glass"
+              ? "lg-glass"
+              : "border border-white/[0.14] bg-[linear-gradient(180deg,rgba(25,27,24,0.88),rgba(11,13,10,0.94))] shadow-[0_28px_60px_-20px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md",
+          )}
+        >
           <DiversifiedAppMark size={116} />
         </div>
       </div>
@@ -396,7 +416,7 @@ export function ClosingBrandMark({ className }: { className?: string }) {
 }
 
 /**
- * Rex §5.15 inline pill chip with 7px iridescent gradient dot.
+ * Inline pill chip with 7px iridescent gradient dot (geometry & hover states owned by rex-fusion.css).
  * Renders as Next.js <Link> for internal `/` routes, <a> for `#`/external URLs, or <span>.
  */
 export function VisionPill({
@@ -409,19 +429,14 @@ export function VisionPill({
   className?: string;
 }) {
   const pillClass = cn(
-    "rex-vision-pill inline-flex items-center gap-[5px] whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--ink)_18%,transparent)] pl-[6px] pr-[8px] align-[1px] text-[12px] font-normal leading-none tracking-[-0.005em] text-[var(--ink)] transition-[border-color,background-color] duration-[150ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-    href
-      ? "h-[24px] min-h-[24px] cursor-pointer hover:border-[color-mix(in_srgb,var(--ink)_45%,transparent)] hover:bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] focus-visible:border-[color-mix(in_srgb,var(--ink)_45%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--ink)_4%,transparent)]"
-      : "h-[22px]",
+    "rex-vision-pill",
+    href ? "h-[24px] min-h-[24px] cursor-pointer" : "h-[22px]",
     className,
   );
 
   const inner = (
     <>
-      <span
-        aria-hidden="true"
-        className="rex-vision-dot h-[7px] w-[7px] shrink-0 rounded-full bg-[linear-gradient(135deg,#8ab0ff,#b080f6_50%,#e070b4)]"
-      />
+      <span aria-hidden="true" className="rex-vision-dot" />
       <span>{children}</span>
     </>
   );
@@ -448,7 +463,8 @@ export function VisionPill({
 export type StudioPillVariant = "primary" | "secondary";
 
 /**
- * Rex §5.2 pill CTA link:
+ * Expanding pill CTA link (geometry, clip-path expansion, disc & single 7px label shift
+ * owned authoritatively by `.rex-cta-*` in rex-fusion.css):
  * - "primary": expanding 999px pill (.rex-cta-primary / .rex-cta-primary-mirror) with
  *   animated circular arrow disc and smooth spring label shift.
  * - "secondary": soft 5% -> 9% translucent ink pill (.rex-cta-secondary).
@@ -472,7 +488,7 @@ export function StudioPillLink({
 
   if (variant === "secondary") {
     const secondaryClass = cn(
-      "rex-cta-secondary group inline-flex h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--fill-soft,color-mix(in_srgb,var(--ink)_5%,transparent))] px-[24px] text-[15.5px] font-normal leading-none tracking-[-0.015em] text-[var(--ink-2)] transition-[background-color,color,transform] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-[var(--fill-soft-hover,color-mix(in_srgb,var(--ink)_9%,transparent))] hover:text-[var(--ink)] focus-visible:bg-[var(--fill-soft-hover,color-mix(in_srgb,var(--ink)_9%,transparent))] focus-visible:text-[var(--ink)] motion-reduce:transition-none motion-reduce:transform-none",
+      "rex-cta-secondary group h-[46px] px-[24px] text-[15.5px] leading-none tracking-[-0.015em]",
       className,
     );
 
@@ -495,10 +511,10 @@ export function StudioPillLink({
   }
 
   const primaryClass = cn(
-    "group relative z-0 inline-flex h-[46px] items-center overflow-visible whitespace-nowrap rounded-full text-[15.5px] font-medium leading-none tracking-[-0.02em] text-[var(--on-fill)]",
+    "group h-[46px] text-[15.5px] leading-none tracking-[-0.02em]",
     mirror
-      ? "rex-cta-primary-mirror pl-[22px] pr-[48px] before:pointer-events-none before:absolute before:inset-y-0 before:-left-[14px] before:right-0 before:-z-10 before:rounded-full before:bg-[var(--fill)] before:content-[''] before:[clip-path:inset(0_0_0_14px_round_999px)] before:transition-[clip-path,background-color] before:duration-[320ms] before:ease-[cubic-bezier(0.32,0.72,0,1)] hover:before:[clip-path:inset(0_round_999px)] focus-visible:before:[clip-path:inset(0_round_999px)] motion-reduce:before:transition-none motion-reduce:hover:before:[clip-path:inset(0_0_0_14px_round_999px)] motion-reduce:focus-visible:before:[clip-path:inset(0_0_0_14px_round_999px)]"
-      : "rex-cta-primary pl-[48px] pr-[22px] before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-right-[14px] before:-z-10 before:rounded-full before:bg-[var(--fill)] before:content-[''] before:[clip-path:inset(0_14px_0_0_round_999px)] before:transition-[clip-path,background-color] before:duration-[320ms] before:ease-[cubic-bezier(0.32,0.72,0,1)] hover:before:[clip-path:inset(0_round_999px)] focus-visible:before:[clip-path:inset(0_round_999px)] motion-reduce:before:transition-none motion-reduce:hover:before:[clip-path:inset(0_14px_0_0_round_999px)] motion-reduce:focus-visible:before:[clip-path:inset(0_14px_0_0_round_999px)]",
+      ? "rex-cta-primary-mirror pl-[22px] pr-[48px]"
+      : "rex-cta-primary pl-[48px] pr-[22px]",
     className,
   );
 
@@ -506,25 +522,12 @@ export function StudioPillLink({
     <>
       <span
         aria-hidden="true"
-        className={cn(
-          "rex-cta-glyph pointer-events-none absolute inset-y-0 my-auto inline-flex h-[34px] w-[34px] items-center justify-center rounded-full",
-          mirror ? "right-[6px]" : "left-[6px]",
-        )}
+        className={cn("rex-cta-glyph", mirror ? "right-[6px]" : "left-[6px]")}
       >
-        <span className="rex-cta-disc pointer-events-none absolute inset-0 rounded-full bg-[var(--on-fill)] opacity-0 [transform:scale(0.5)] transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 group-hover:[transform:scale(1)] group-focus-visible:opacity-100 group-focus-visible:[transform:scale(1)] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:group-hover:transform-none motion-reduce:group-focus-visible:transform-none" />
-        <ArrowRight
-          className="rex-cta-arrow relative z-10 h-[16px] w-[16px] text-[var(--on-fill)] transition-[color,transform] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:text-[var(--fill)] group-hover:[transform:translateX(1px)] group-focus-visible:text-[var(--fill)] group-focus-visible:[transform:translateX(1px)] motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-focus-visible:transform-none"
-          strokeWidth={2}
-        />
+        <span className="rex-cta-disc" />
+        <ArrowRight className="relative z-10 h-[16px] w-[16px]" strokeWidth={2} />
       </span>
-      <span
-        className={cn(
-          "rex-cta-label inline-flex items-center gap-2 transition-transform duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:group-hover:transform-none motion-reduce:group-focus-visible:transform-none",
-          mirror
-            ? "group-hover:[transform:translateX(-10px)] group-focus-visible:[transform:translateX(-10px)]"
-            : "group-hover:[transform:translateX(10px)] group-focus-visible:[transform:translateX(10px)]",
-        )}
-      >
+      <span className="rex-cta-label">
         {showBars ? <DiversifiedBarsIcon size={16} /> : null}
         <span>{children}</span>
       </span>

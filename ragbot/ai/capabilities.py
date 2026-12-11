@@ -234,7 +234,9 @@ def detect_confusion(
         return ConfusionSignal(True, "The learner's message says the explanation is not clear yet.", "confusion_phrase")
     if action == "user_message" and len(history) >= REPEATED_QUESTION_TURNS and step_interaction_count == 0:
         return ConfusionSignal(
-            True, "The learner keeps asking about this step without trying its widget yet.", "repeated_question"
+            True,
+            "The learner keeps asking about this step without trying its interactive visual yet.",
+            "repeated_question",
         )
     return NO_CONFUSION
 
@@ -386,7 +388,11 @@ CONFUSION_INSTRUCTIONS = (
     "and adaptive_widget to the simpler visual widget. The adaptive_context block names the simpler widget chosen for "
     "them; keep it unless another widget is clearly simpler for this concept, and never repeat the step's own widget "
     "or any widget listed in adaptive_context.shown_widgets. adaptive_context.attempt counts the simpler explanations "
-    "so far: on attempt 2 or later use a different everyday analogy from the ones already in the conversation history."
+    "so far: on attempt 2 or later use a different everyday analogy from the ones already in the conversation history. "
+    "In learner-facing prose (answer_markdown, key_takeaway, next_action_hint), speak like a warm human finance "
+    'professor: never say "widget", "widgets", "chunks", "sources", "RAG", "A2UI", "breakdown card", '
+    '"confusion-breaker", PascalCase component names (such as ValuationCalculator or FormulaBreakdownCard), or course '
+    'codes (such as ACC-101 or VAL-301); say "this calculator", "this chart", "this visual", or "this model" instead.'
 )
 
 
@@ -438,7 +444,7 @@ def pedagogy_instructions(lesson: LessonStepContext) -> str | None:
         return (
             f"Open warmly: 'Welcome to {course} — Lesson {lesson.lesson_order}: {lesson.lesson_title}.' Give a 2-bullet "
             f"roadmap of what the learner will master in this lesson, then teach {step} from scratch assuming zero "
-            "prior finance knowledge. Define every acronym on first use and invite them to try the interactive widget."
+            "prior finance knowledge. Define every acronym on first use and invite them to try the hands-on visual."
         )
     if lesson.action == "start_step":
         return (
@@ -453,7 +459,7 @@ def pedagogy_instructions(lesson: LessonStepContext) -> str | None:
     if lesson.action == "remediate":
         return (
             "The learner missed this concept on the Mastery Test. Re-teach slowly from a fresh angle, highlight the "
-            "common trap, and guide them back into the widget."
+            "common trap, and guide them back into the interactive model."
         )
     if lesson.action == "advance_step":
         return (

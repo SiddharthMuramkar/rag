@@ -630,9 +630,9 @@ function stepPill(index: number): HTMLElement {
   return rail().getByRole("button", { name: new RegExp(`^Step ${index + 1}: `) });
 }
 
-/** The right-hand pane's stage, where a turn's widget is. */
+/** The right-hand pane's stage, where a turn's visual is. */
 function stage() {
-  return within(screen.getByRole("tabpanel", { name: "Interactive widgets" }));
+  return within(screen.getByRole("region", { name: "Visual" }));
 }
 
 /** Waits until no turn is streaming: the rail's call to action is enabled again. */
@@ -738,12 +738,13 @@ describe("Lesson Flow studio", () => {
     renderLesson();
 
     // The rail lists the four concepts, then the locked Mastery Test.
-    expect(screen.getByRole("tab", { name: "Lesson Flow", selected: true })).toBeInTheDocument();
+    expect(screen.getByTestId("lesson-breadcrumb-trigger")).toHaveTextContent(
+      `Foundations of Finance · Lesson 5: ${findLesson(LESSON)?.unit.title}`,
+    );
     STEP_TITLES.forEach((title, index) => expect(stepPill(index)).toHaveAccessibleName(`Step ${index + 1}: ${title} (locked)`));
     expect(rail().getByRole("button", { name: "Mastery Test (locked)" })).toBeDisabled();
     const overview = screen.getByRole("region", { name: "Lesson overview" });
     expect(overview).toHaveTextContent(STEP_TITLES[0] ?? "");
-    await waitFor(() => expect(screen.getByTestId("lesson-coverage")).toBeInTheDocument());
 
     // Until the server's journey says the lesson is open, nothing starts it: not the studio, not a click.
     await idle();
@@ -757,14 +758,14 @@ describe("Lesson Flow studio", () => {
     await settled();
     expect(screen.queryByRole("region", { name: "Lesson overview" })).toBeNull();
 
-    // Step 1: tutor explanation, the widget on stage, the experiment banner and the objective.
+    // Step 1: tutor explanation, the visual on stage, the experiment banner, and the objective (tooltip + subtitle).
     expect(screen.getByText(`Tutor explains ${STEP_TITLES[0]}.`)).toBeInTheDocument();
     // (An A2UI surface draws its widget an effect after the turn's last frame, hence findBy for what is in it.)
     expect(await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
     expect(screen.getByTestId("experiment-banner")).toHaveTextContent(EXPERIMENT);
-    expect(screen.getByTestId("lesson-objective")).toHaveTextContent(
-      fixtures.lesson_detail.lesson.steps[0]?.learning_objective ?? "",
-    );
+    const step1Objective = fixtures.lesson_detail.lesson.steps[0]?.learning_objective ?? "";
+    expect(stepPill(0)).toHaveAttribute("title", expect.stringContaining(step1Objective));
+    expect(screen.getByText(step1Objective)).toBeInTheDocument();
     expect(screen.getByTestId("key-takeaway")).toHaveTextContent(TAKEAWAY);
     expect(stepPill(0)).toHaveAttribute("aria-current", "step");
     // The welcome goes to the lesson's own route and names no step: the server teaches the lesson's active one.
@@ -797,9 +798,8 @@ describe("Lesson Flow studio", () => {
     ]);
 
     // The last concept offers the test: advancing unlocks it, then it is generated on the stage.
-    fireEvent.click(rail().getByRole("button", { name: "Start Mastery Test" }));
+    fireEvent.click(rail().getByRole("button", { name: "Take Mastery Test" }));
     expect(await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Mastery Test" })).toBeInTheDocument();
     expect(rail().getByRole("button", { name: "Mastery Test (unlocked)" })).toHaveAttribute("aria-current", "step");
     expect(stepPill(3)).toHaveAttribute("data-step-status", "completed");
     const generate = server.calls("/course/assessment/generate");
@@ -850,9 +850,19 @@ describe("Lesson Flow studio", () => {
     expect(savedProgress().lessonStates[LESSON]?.steps[STEPS[0] ?? ""]?.interaction_count).toBe(1);
 
     // A free question goes to the same step through the composer and follow-up chips.
-    fireEvent.click(within(screen.getByRole("group", { name: "Follow-up questions" })).getByRole("button", { name: "Explain that more simply" }));
-    expect(await screen.findByText('Patient answer to "Explain that more simply".')).toBeInTheDocument();
-    expect(turnBodies(server)[2]).toMatchObject({ action: "user_message", step_id: STEPS[0], message: "Explain that more simply" });
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Follow-up questions" })).getByRole("button", {
+        name: "Walk me through a numeric example",
+      }),
+    );
+    expect(
+      await screen.findByText('Patient answer to "Walk me through a numeric example".'),
+    ).toBeInTheDocument();
+    expect(turnBodies(server)[2]).toMatchObject({
+      action: "user_message",
+      step_id: STEPS[0],
+      message: "Walk me through a numeric example",
+    });
   });
 
   it("keeps a passed test the server stored, with its journey, at once and posts nothing back for it", async () => {
@@ -869,12 +879,14 @@ describe("Lesson Flow studio", () => {
     // The save that follows the first sync goes out before the test is taken: nothing is waiting behind it.
     await waitFor(() => expect(posts()).toHaveLength(1), { timeout: 3000 });
 
-    fireEvent.click(rail().getByRole("button", { name: "Start Mastery Test" }));
+    fireEvent.click(rail().getByRole("button", { name: "Take Mastery Test" }));
     await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title });
     const timers = vi.spyOn(globalThis, "setTimeout");
     answerTest("d");
-    const passed = await screen.findByRole("region", { name: "Mastery result" });
-    await waitFor(() => expect(passed).toHaveAttribute("data-mastery", "passed"));
+    const passed = await screen.findByRole("region", { name: "Test result" });
+    await waitFor(() => expect(passed).toHaveAttribute("data-result", "passed"));
+    // Deduplicated mastery result: no duplicate LessonMasteryBanner stacked above ResultPanel.
+    expect(screen.queryByRole("region", { name: "Mastery result" })).toBeNull();
 
     // The mastery is in this browser's storage the moment the result shows: a reload right now finds it.
     expect(savedProgress().lessonStates[LESSON]).toMatchObject({ mastered: true, status: "passed", attempts: 1 });
@@ -896,21 +908,22 @@ describe("Lesson Flow studio", () => {
     renderLesson();
 
     expect(rail().getByRole("button", { name: "Mastery Test (unlocked)" })).toBeEnabled();
-    fireEvent.click(rail().getByRole("button", { name: "Start Mastery Test" }));
+    fireEvent.click(rail().getByRole("button", { name: "Take Mastery Test" }));
     await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title });
 
-    // A wrong answer: below 75%, the banner sends the learner back to the weak concept.
+    // A wrong answer: below 75%, the single ResultPanel sends the learner back to the weak concept.
     answerTest("a");
-    const review = await screen.findByRole("region", { name: "Mastery result" });
-    expect(review).toHaveAttribute("data-mastery", "review");
-    expect(review).toHaveTextContent("1 of 5 right (20%): the pass mark is 75%.");
+    const review = await screen.findByRole("region", { name: "Test result" });
+    expect(review).toHaveAttribute("data-result", "review");
+    expect(screen.queryByRole("region", { name: "Mastery result" })).toBeNull();
+    expect(review).toHaveTextContent("Not yet: 1 of 5 right (20%). You need 75% to pass.");
     expect(review).toHaveTextContent("Revisit how the discount rate must match the cash flow.");
     const grade = server.calls("/course/assessment/grade")[0]?.body ?? {};
     expect(grade).toMatchObject({ lesson_id: LESSON, assessment_id: ASSESSMENT_ID });
     expect((grade.answers as AssessmentAnswer[])[0]).toEqual({ question_id: "q1", selected_option_id: "a", numeric_value: null });
     expect(savedProgress().lessonStates[LESSON]).toMatchObject({ status: "needs_remediation", attempts: 1, mastered: false });
 
-    fireEvent.click(within(review).getByRole("button", { name: `Review concept: ${STEP_TITLES[0]}` }));
+    fireEvent.click(within(review).getByRole("button", { name: /Review weak concept/i }));
     expect(await screen.findByRole("heading", { name: `Review Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
     await settled();
     expect(turnBodies(server).at(-1)).toMatchObject({ action: "remediate", step_id: STEPS[0] });
@@ -923,25 +936,29 @@ describe("Lesson Flow studio", () => {
     await screen.findByRole("button", { name: "Submit Lesson Test" });
     expect(turnBodies(server).filter((body) => body.action === "advance_step")).toHaveLength(0);
     answerTest("d");
-    const passed = await screen.findByRole("region", { name: "Mastery result" });
-    await waitFor(() => expect(passed).toHaveAttribute("data-mastery", "passed"));
-    expect(passed).toHaveTextContent("Lesson mastered");
-    expect(passed).toHaveTextContent("5 of 5 right (100%)");
-    expect(within(passed).getByRole("img", { name: "Score 100%, pass mark 75%: passed" })).toBeInTheDocument();
+    const passed = await screen.findByRole("region", { name: "Test result" });
+    await waitFor(() => expect(passed).toHaveAttribute("data-result", "passed"));
+    expect(passed).toHaveTextContent("Mastery reached: 5 of 5 right (100%).");
+    expect(screen.getAllByRole("img", { name: "Score 100%, pass mark 75%: passed" })).toHaveLength(1);
 
     // Mastery is saved, counts as a completed lesson, and shows in the syllabus.
     const saved = savedProgress();
     expect(saved.lessonStates[LESSON]).toMatchObject({ mastered: true, status: "passed", attempts: 2, best_score: 1 });
     expect(saved.completedUnitIds).toContain(LESSON);
     expect(rail().getByRole("button", { name: "Mastery Test (mastered)" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Course syllabus" }));
+    // Dismiss celebration modal first so syllabus and stage actions are unobstructed.
+    const celebrationModal = screen.queryByTestId("course-completion-modal");
+    if (celebrationModal) {
+      fireEvent.click(within(celebrationModal).getByRole("button", { name: "Close" }));
+    }
+    fireEvent.click(screen.getByTestId("lesson-breadcrumb-trigger"));
     const syllabus = within(screen.getByRole("complementary", { name: "Course syllabus" }));
     expect(syllabus.getByText("Mastered 100%")).toBeInTheDocument();
     expect(syllabus.getByText("Review lesson")).toBeInTheDocument();
+    fireEvent.click(syllabus.getByRole("button", { name: "Close syllabus" }));
 
-    // The next lesson opens from the banner and welcomes itself. The journey the studio holds is from before the
-    // pass and still lists it as locked, so the server is asked again instead of the lock being shown.
-    fireEvent.click(within(passed).getByRole("button", { name: /Next lesson: Inflation, Interest Rates & Global Currencies/ }));
+    // The next lesson opens from ResultPanel and welcomes itself.
+    fireEvent.click(within(passed).getByRole("button", { name: /Continue to Next Lesson/i }));
     await waitFor(() => expect(turnBodies(server).at(-1)).toMatchObject({ lesson_id: NEXT_LESSON, action: "welcome_lesson" }));
     expect(stepPill(0)).toHaveAccessibleName(/^Step 1: Nominal vs\. Real Cash Flows/);
     await settled();
@@ -961,12 +978,12 @@ describe("Lesson Flow studio", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
     renderLesson();
-    fireEvent.click(screen.getByRole("button", { name: "Course syllabus" }));
-    const syllabus = within(screen.getByRole("complementary", { name: "Course syllabus" }));
+    fireEvent.click(screen.getByTestId("lesson-more-menu"));
+    const menu = within(screen.getByRole("menu", { name: "Lesson options" }));
 
-    fireEvent.click(syllabus.getByRole("button", { name: "Export progress" }));
+    fireEvent.click(menu.getByRole("button", { name: "Export progress" }));
     expect(click).toHaveBeenCalledTimes(1);
-    expect(syllabus.getByRole("status")).toHaveTextContent("Progress exported.");
+    expect(menu.getByRole("status")).toHaveTextContent("Progress exported.");
     const file = JSON.parse(await (exported as unknown as Blob).text());
     expect(file).toMatchObject({ format: "diversified-progress", version: 2 });
     expect(file.progress.completedUnitIds).toEqual([LESSON]);
@@ -976,7 +993,7 @@ describe("Lesson Flow studio", () => {
     act(() => {
       window.localStorage.clear();
     });
-    const input = syllabus.getByLabelText("Import progress") as HTMLInputElement;
+    const input = menu.getByLabelText("Import progress") as HTMLInputElement;
     const upload = async (text: string) => {
       await act(async () => {
         fireEvent.change(input, { target: { files: [new File([text], "progress.json", { type: "application/json" })] } });
@@ -984,11 +1001,15 @@ describe("Lesson Flow studio", () => {
     };
 
     await upload("{ not json");
-    expect(await syllabus.findByRole("alert")).toBeInTheDocument();
+    expect(await menu.findByRole("alert")).toBeInTheDocument();
 
     await upload(JSON.stringify(file));
-    expect(await syllabus.findByRole("status")).toHaveTextContent("Imported 1 completed lesson and 1 lesson state.");
+    expect(await menu.findByRole("status")).toHaveTextContent("Imported 1 completed lesson and 1 lesson state.");
     expect(savedProgress().lessonStates[LESSON]?.mastered).toBe(true);
+
+    // Verify imported mastery is reflected in the SyllabusDrawer.
+    fireEvent.click(screen.getByTestId("lesson-breadcrumb-trigger"));
+    const syllabus = within(screen.getByRole("complementary", { name: "Course syllabus" }));
     expect(syllabus.getByText("Mastered 90%")).toBeInTheDocument();
   });
 
@@ -999,12 +1020,10 @@ describe("Lesson Flow studio", () => {
       JSON.stringify({ completedUnitIds: ["accounting-01-identity"], lastVisited: null }),
     );
     render(<RagWorkspace initialModule="accounting" />);
-    fireEvent.click(screen.getByRole("button", { name: "Course syllabus" }));
-    expect(
-      within(screen.getByRole("complementary", { name: "Course syllabus" })).getByRole("button", {
-        name: "Mark The Balance Sheet: Assets, Debt & Equity incomplete",
-      }),
-    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("lesson-breadcrumb-trigger"));
+    const syllabus = within(screen.getByRole("complementary", { name: "Course syllabus" }));
+    expect(syllabus.getByText("1 / 45 lessons")).toBeInTheDocument();
+    expect(syllabus.getByText("1/6 mastered")).toBeInTheDocument();
   });
 
   it("hydrates from a persisted server state and saves changes back in the background", async () => {
@@ -1031,12 +1050,13 @@ describe("Lesson Flow studio", () => {
     expect(screen.getByRole("region", { name: "Lesson overview" })).toHaveTextContent("Mastered 80%");
   });
 
-  it("switches to Open Q&A, which still streams free questions through /api/chat/stream", async () => {
+  it("switches to Open Q&A via the overflow menu, streams free questions through /api/chat/stream, and returns to the lesson", async () => {
     const server = installServer();
     renderLesson();
-    fireEvent.click(screen.getByRole("tab", { name: "Open Q&A" }));
+    fireEvent.click(screen.getByTestId("lesson-more-menu"));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Ask anything \(Open Q&A\)/i }));
     expect(screen.queryByRole("navigation", { name: "Lesson steps" })).toBeNull();
-    expect(screen.getByRole("tab", { name: "Open Q&A", selected: true })).toBeInTheDocument();
+    expect(screen.getByTestId("lesson-breadcrumb-trigger")).toHaveTextContent("Open Q&A");
 
     const box = screen.getByRole("textbox");
     fireEvent.change(box, { target: { value: "What is the cost of capital?" } });
@@ -1046,10 +1066,10 @@ describe("Lesson Flow studio", () => {
     // Open Q&A shows no lesson, so none was welcomed, and "I don't understand" is a lesson's button.
     await idle();
     expect(turnBodies(server)).toHaveLength(0);
-    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
+    expect(screen.queryByTestId("still-confused-btn")).toBeNull();
 
     // And back to the lesson: it was never started, so now that Lesson Flow shows it the tutor welcomes it.
-    fireEvent.click(screen.getByRole("tab", { name: "Lesson Flow" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to lesson" }));
     expect(await screen.findByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })).toBeInTheDocument();
     await settled();
     expect(turnBodies(server).map((body) => body.action)).toEqual(["welcome_lesson"]);
@@ -1059,7 +1079,8 @@ describe("Lesson Flow studio", () => {
   it("opens Open Q&A for a ?prompt= link", () => {
     installServer();
     render(<RagWorkspace initialModule="foundations-of-finance" initialPrompt="Explain WACC" />);
-    expect(screen.getByRole("tab", { name: "Open Q&A", selected: true })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Lesson steps" })).toBeNull();
+    expect(screen.getByTestId("lesson-breadcrumb-trigger")).toHaveTextContent("Open Q&A");
     expect(screen.getByRole("textbox")).toHaveValue("Explain WACC");
   });
 });
@@ -1194,7 +1215,7 @@ describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
     const panel = await screen.findByTestId("lesson-locked");
     expect(panel).toHaveAccessibleName("Lesson locked");
     expect(within(panel).getByTestId("lesson-lock-reason")).toHaveTextContent(LOCK_REASON);
-    expect(within(panel).getByRole("link", { name: "Back to your course journey" })).toHaveAttribute("href", "/learn");
+    expect(within(panel).getByRole("link", { name: "Back to your lessons" })).toHaveAttribute("href", "/learn");
     expect(screen.queryByRole("region", { name: "Lesson overview" })).toBeNull();
 
     // Nothing around the panel starts the lesson either: no call to action, no step, no question.
@@ -1228,7 +1249,9 @@ describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
     renderLesson();
     const panel = await screen.findByTestId("lesson-locked");
     fireEvent.click(within(panel).getByTestId("locked-lesson-unlock-all"));
-    expect(await within(panel).findByRole("alert")).toHaveTextContent("Unlock All could not be saved");
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      /Couldn't update your lesson preference right now/i,
+    );
     expect(within(panel).getByTestId("locked-lesson-unlock-all")).toBeEnabled();
     await idle();
     expect(turnBodies(server)).toHaveLength(0);
@@ -1345,13 +1368,14 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     vi.restoreAllMocks();
   });
 
-  it("swaps in a simpler widget in one click under the tutor's message, with the Adapted Visual Breakdown pill", async () => {
+  it("swaps in a simpler visual in one click under the tutor's message, with the calm Simpler view note", async () => {
     const server = installServer();
     await openLesson(server);
 
     const button = screen.getByTestId("still-confused-btn");
     expect(button).toHaveAccessibleName("I don't understand — show a simpler visual");
     expect(button).toBeEnabled();
+    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
     // Directly beneath the tutor's message: after its text, before the takeaway and the follow-up chips.
     const answer = screen.getByRole("region", { name: "Answer" });
     expect(answer.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1361,12 +1385,11 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     const release = server.holdTurns();
     fireEvent.click(button);
 
-    // While the tutor composes the simpler visual: both buttons are off, and the stage keeps the widget the
+    // While the tutor composes the simpler visual: the button is disabled, and the stage keeps the visual the
     // learner was looking at instead of emptying.
     await screen.findByTestId("streaming-answer");
     expect(screen.getAllByTestId("still-confused-btn")).toHaveLength(1);
     expect(screen.getByTestId("still-confused-btn")).toBeDisabled();
-    expect(screen.getByTestId("composer-still-confused-btn")).toBeDisabled();
     expect(stage().getByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
     expect(stage().getByTestId("simpler-visual-pending")).toBeInTheDocument();
     expect(screen.queryByTestId("adaptive-widget-badge")).toBeNull();
@@ -1381,11 +1404,13 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     expect(turnBodies(server)[1]).not.toHaveProperty("focus_concept");
     expect(turnBodies(server)[1]).not.toHaveProperty("message");
     expect(stepPill(0)).toHaveAttribute("aria-current", "step");
-    expect(screen.getByRole("heading", { name: `I don't understand: ${STEP_TITLES[0]}` })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: `Can you explain ${STEP_TITLES[0]} more simply?` }),
+    ).toBeInTheDocument();
     expect(screen.getByText(`A simpler look at ${STEP_TITLES[0]}: one ingredient at a time.`)).toBeInTheDocument();
 
-    // The pill and its reason sit in the widget pane, with the simpler widget that took the timeline's place.
-    expect(badge).toHaveTextContent("Adapted Visual Breakdown");
+    // The pill and its reason sit in the visual pane, with the simpler visual that took the timeline's place.
+    expect(badge).toHaveTextContent("Simpler view");
     expect(badge).toHaveTextContent(fixtures.adaptive_widget.reason);
     expect(screen.getAllByTestId("adaptive-widget-badge")).toHaveLength(1);
     expect(stage().getByTestId("adaptive-widget-badge")).toBe(badge);
@@ -1393,26 +1418,30 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     expect(screen.queryByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeNull();
     expect(screen.queryByTestId("simpler-visual-pending")).toBeNull();
 
-    // The button moved under the latest message, and is on again.
+    // The single button moved under the latest message, and is enabled again.
     expect(screen.getAllByTestId("still-confused-btn")).toHaveLength(1);
     expect(screen.getByTestId("still-confused-btn")).toBeEnabled();
-    expect(screen.getByTestId("composer-still-confused-btn")).toBeEnabled();
 
-    // The pill belongs to the turn the pane shows: back on the first turn, the timeline has none.
-    fireEvent.click(within(screen.getByRole("group", { name: "Select turn for widget stage" })).getByRole("button", { name: "T1" }));
+    // Clicking the earlier turn restores its visual on the stage, without the newer turn's Simpler view badge.
+    const firstTurnArticle = screen
+      .getByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` })
+      .closest("article");
+    expect(firstTurnArticle).not.toBeNull();
+    fireEvent.click(firstTurnArticle!);
     expect(await stage().findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
     expect(screen.queryByTestId("adaptive-widget-badge")).toBeNull();
     expect(screen.queryByRole("heading", { name: SIMPLER_TITLE })).toBeNull();
   });
 
-  it("asks the same from the composer's button", async () => {
+  it("keeps strictly one confusion button and leaves any typed composer draft untouched", async () => {
     const server = installServer();
     await openLesson(server);
 
-    const button = screen.getByTestId("composer-still-confused-btn");
-    expect(button).toHaveAccessibleName("I don't understand — show a simpler visual");
-    expect(within(screen.getByRole("form", { name: "Ask a question" })).getByTestId("composer-still-confused-btn")).toBe(button);
-    fireEvent.click(button);
+    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
+    const box = screen.getByRole("textbox");
+    fireEvent.change(box, { target: { value: "My half-typed thought" } });
+
+    fireEvent.click(screen.getByTestId("still-confused-btn"));
 
     const badge = await screen.findByTestId("adaptive-widget-badge");
     await settled();
@@ -1421,7 +1450,7 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     expect(turnBodies(server)[1]).toMatchObject({ lesson_id: LESSON, action: "still_confused", step_id: STEPS[0] });
     expect(await stage().findByRole("heading", { name: SIMPLER_TITLE })).toBeInTheDocument();
     // The draft is the learner's own: the button sends no typed question and leaves the box alone.
-    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(box).toHaveValue("My half-typed thought");
   });
 
   it("carries a widget's own request for a simpler visual to the tutor with its focus concept", async () => {
@@ -1448,13 +1477,15 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
       step_id: STEPS[0],
       focus_concept: WIDGET_FOCUS,
     });
-    expect(await screen.findByRole("heading", { name: `I don't understand: ${WIDGET_FOCUS}` })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: `Can you explain ${WIDGET_FOCUS} more simply?` }),
+    ).toBeInTheDocument();
     expect(await screen.findByText(`A simpler look at ${WIDGET_FOCUS}: one ingredient at a time.`)).toBeInTheDocument();
     await settled();
     expect(screen.getAllByTestId("adaptive-widget-badge")).toHaveLength(1);
   });
 
-  it("shows the pill on an ordinary turn the tutor adapted, too", async () => {
+  it("shows the Simpler view note on an ordinary turn the tutor adapted, too", async () => {
     const server = installServer();
     await openLesson(server);
 
@@ -1462,12 +1493,12 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     fireEvent.submit(screen.getByRole("form", { name: "Ask a question" }));
     const badge = await screen.findByTestId("adaptive-widget-badge");
     await settled();
-    expect(badge).toHaveTextContent("Adapted Visual Breakdown");
+    expect(badge).toHaveTextContent("Simpler view");
     expect(turnBodies(server)[1]).toMatchObject({ action: "user_message", step_id: STEPS[0] });
     expect(await stage().findByRole("heading", { name: SIMPLER_TITLE })).toBeInTheDocument();
   });
 
-  it("disables both buttons while any turn streams", async () => {
+  it("disables the confusion trigger while any turn streams", async () => {
     const server = installServer();
     await openLesson(server);
 
@@ -1476,15 +1507,12 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
     await screen.findByTestId("streaming-answer");
     expect(screen.getAllByTestId("still-confused-btn")).toHaveLength(1);
     expect(screen.getByTestId("still-confused-btn")).toBeDisabled();
-    expect(screen.getByTestId("composer-still-confused-btn")).toBeDisabled();
     fireEvent.click(screen.getByTestId("still-confused-btn"));
-    fireEvent.click(screen.getByTestId("composer-still-confused-btn"));
 
     release();
     await screen.findByRole("heading", { name: `Timeline for ${STEPS[1]}` });
     await settled();
     expect(screen.getByTestId("still-confused-btn")).toBeEnabled();
-    expect(screen.getByTestId("composer-still-confused-btn")).toBeEnabled();
     expect(turnBodies(server).map((body) => body.action)).toEqual(["welcome_lesson", "advance_step"]);
   });
 
@@ -1497,10 +1525,8 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
       steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed", interaction_count: 1, visited: true }])),
     });
     renderLesson();
-    // A lesson in progress offers it from the composer, before any turn of this visit.
-    expect(screen.getByTestId("composer-still-confused-btn")).toBeInTheDocument();
 
-    fireEvent.click(rail().getByRole("button", { name: "Start Mastery Test" }));
+    fireEvent.click(rail().getByRole("button", { name: "Take Mastery Test" }));
     await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title });
     expect(screen.queryByTestId("still-confused-btn")).toBeNull();
     expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
@@ -1531,7 +1557,7 @@ describe("Mastery celebration (v2 SPEC 9.3)", () => {
 
   /** Takes the Mastery Test from the rail: question 1 decides the grade in the fake ("d" passes). */
   async function takeTest(q1: string) {
-    fireEvent.click(rail().getByRole("button", { name: /^(Start|Retake) Mastery Test$/ }));
+    fireEvent.click(rail().getByRole("button", { name: /^(Take|Retake) Mastery Test$/ }));
     await screen.findByRole("button", { name: "Submit Lesson Test" });
     answerTest(q1);
   }
@@ -1565,16 +1591,16 @@ describe("Mastery celebration (v2 SPEC 9.3)", () => {
     expect(screen.queryByTestId("course-completion-modal")).toBeNull();
   });
 
-  it("is not shown for a failed test; a passed retake is celebrated, and closing it leaves the mastery banner", async () => {
+  it("is not shown for a failed test; a passed retake is celebrated, and closing it leaves the single test result panel", async () => {
     installServer();
     seedProgress(READY_FOR_TEST);
     renderLesson();
     await takeTest("a");
-    const review = await screen.findByRole("region", { name: "Mastery result" });
-    expect(review).toHaveAttribute("data-mastery", "review");
+    const review = await screen.findByRole("region", { name: "Test result" });
+    expect(review).toHaveAttribute("data-result", "review");
     expect(screen.queryByTestId("course-completion-modal")).toBeNull();
 
-    fireEvent.click(within(review).getByRole("button", { name: "Retake Mastery Test" }));
+    fireEvent.click(within(review).getByRole("button", { name: "Retake test" }));
     await screen.findByRole("button", { name: "Submit Lesson Test" });
     answerTest("d");
     const modal = await screen.findByTestId("course-completion-modal");
@@ -1582,9 +1608,10 @@ describe("Mastery celebration (v2 SPEC 9.3)", () => {
 
     fireEvent.click(within(modal).getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("course-completion-modal")).toBeNull();
-    const passed = screen.getByRole("region", { name: "Mastery result" });
-    expect(passed).toHaveAttribute("data-mastery", "passed");
-    expect(passed).toHaveTextContent("Lesson mastered");
+    const passed = screen.getByRole("region", { name: "Test result" });
+    expect(passed).toHaveAttribute("data-result", "passed");
+    expect(passed).toHaveTextContent("Mastery reached");
+    expect(screen.queryByRole("region", { name: "Mastery result" })).toBeNull();
     // Closed is closed: the saved progress arriving afterwards does not bring it back.
     await idle();
     expect(screen.queryByTestId("course-completion-modal")).toBeNull();

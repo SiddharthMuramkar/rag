@@ -1,9 +1,25 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/finance/format";
 import type { UsageDto } from "@/lib/a2ui/schemas";
 
-/** Swiss mono token & cost chip for one answer. Renders nothing when usage is missing. */
+function subscribeDebug(): () => void {
+  return () => undefined;
+}
+
+function isDebugEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("debug") === "1";
+}
+
+/**
+ * Internal developer telemetry chip.
+ * Hidden completely from learners unless `?debug=1` is present in the URL.
+ */
 export function UsageChip({ usage }: { usage: UsageDto | null | undefined }) {
-  if (!usage) return null;
+  const debug = useSyncExternalStore(subscribeDebug, isDebugEnabled, () => false);
+  if (!debug || !usage) return null;
 
   const parts = [
     `${formatNumber(usage.input_tokens, 0)} in`,
@@ -23,7 +39,11 @@ export function UsageChip({ usage }: { usage: UsageDto | null | undefined }) {
     >
       {parts.map((part, index) => (
         <span key={part} className="inline-flex items-center gap-2">
-          {index > 0 ? <span aria-hidden="true" className="text-[var(--line)]">·</span> : null}
+          {index > 0 ? (
+            <span aria-hidden="true" className="text-[var(--line)]">
+              ·
+            </span>
+          ) : null}
           <span>{part}</span>
         </span>
       ))}

@@ -76,9 +76,12 @@ function readWorkosErrorDetails(error: unknown): {
   return { name, status, code, message };
 }
 
+export const AUTH_UNAVAILABLE_MESSAGE =
+  "Sign-in is temporarily unavailable. Please try again in a moment.";
+
 /**
  * Maps thrown WorkOS SDK exceptions into safe, consistent user-facing HTTP responses.
- * Never leaks raw stack traces, internal WorkOS fields, or whether an account already exists.
+ * Never leaks raw stack traces, internal WorkOS fields, env var names, or whether an account already exists.
  */
 export function mapMagicAuthError(error: unknown, phase: MagicAuthPhase): MappedMagicAuthError {
   const { name, status, code, message } = readWorkosErrorDetails(error);
@@ -87,10 +90,13 @@ export function mapMagicAuthError(error: unknown, phase: MagicAuthPhase): Mapped
     (name && API_KEY_ERROR_NAMES.has(name)) ||
     (message && /requires a workos api key|no api key provided/i.test(message))
   ) {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[auth] Magic Auth unavailable: missing WORKOS_API_KEY.");
+    }
     return {
       status: 503,
       code: "auth_unconfigured",
-      message: "In-app email sign-in requires WORKOS_API_KEY on the server.",
+      message: AUTH_UNAVAILABLE_MESSAGE,
     };
   }
 
@@ -106,7 +112,7 @@ export function mapMagicAuthError(error: unknown, phase: MagicAuthPhase): Mapped
     return {
       status: 403,
       code: "sign_up_disabled",
-      message: "Sign-up is currently restricted for this workspace.",
+      message: "Sign-up is currently unavailable for this account.",
     };
   }
 
@@ -136,10 +142,13 @@ export function mapMagicAuthError(error: unknown, phase: MagicAuthPhase): Mapped
 
   // phase === "send"
   if (status === 401 || name === "UnauthorizedException") {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[auth] Magic Auth send unauthorized — check server auth configuration.");
+    }
     return {
       status: 503,
       code: "auth_unconfigured",
-      message: "In-app email sign-in is temporarily unavailable. Please try again shortly.",
+      message: AUTH_UNAVAILABLE_MESSAGE,
     };
   }
 

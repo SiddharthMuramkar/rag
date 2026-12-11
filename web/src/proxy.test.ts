@@ -136,4 +136,105 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(apiRes.status).toBe(200);
     expect(handleAuthkitProxyMock).toHaveBeenCalledTimes(3);
   });
+
+  it("auto-redirects signed-in users away from /login to sanitized returnTo with loop guard and preserves ?error=", async () => {
+    configureWorkosEnv();
+    const headers = new Headers({ "x-workos-middleware": "true" });
+
+    // Signed-in visiting /login?returnTo=/learn/valuation -> redirects to /learn/valuation
+    authkitMock.mockResolvedValueOnce({
+      session: { user: { id: "user_123", email: "sid@example.com" } },
+      headers,
+    });
+    const toValuation = await proxy(
+      new NextRequest("http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation"),
+    );
+    expect(toValuation.status).toBe(307);
+    expect(toValuation.headers.get("location")).toBe("http://localhost:3000/learn/valuation");
+
+    // Loop-guard: /login?returnTo=/login -> falls back safely to /learn
+    authkitMock.mockResolvedValueOnce({
+      session: { user: { id: "user_123", email: "sid@example.com" } },
+      headers,
+    });
+    const loopGuarded = await proxy(
+      new NextRequest("http://localhost:3000/login?returnTo=%2Flogin"),
+    );
+    expect(loopGuarded.status).toBe(307);
+    expect(loopGuarded.headers.get("location")).toBe("http://localhost:3000/learn");
+
+    // /login?error=auth_unconfigured must NOT redirect even when signed in
+    authkitMock.mockResolvedValueOnce({
+      session: { user: { id: "user_123", email: "sid@example.com" } },
+      headers,
+    });
+    const withError = await proxy(
+      new NextRequest("http://localhost:3000/login?error=auth_unconfigured"),
+    );
+    expect(withError.status).toBe(200);
+  });
+
+  it("activates offline mock user ONLY when BOTH RAGBOT_OFFLINE=1 and RAGBOT_OFFLINE_MOCK_USER=1", async () => {
+    // 1. Both flags on -> /api/auth/offline-mock returns 200 + user, page sets cookie, /login redirects
+    vi.stubEnv("RAGBOT_OFFLINE", "1");
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+
+    const sessionRes = await proxy(new NextRequest("http://localhost:3000/api/auth/offline-mock"));
+    expect(sessionRes.status).toBe(200);
+    expect(sessionRes.headers.get("cache-control")).toBe("no-store");
+    await expect(sessionRes.json()).resolves.toEqual({
+      enabled: true,
+      user: {
+        id: "offline-learner",
+        email: "alex@example.com",
+        firstName: "Alex",
+        lastName: "Learner",
+      },
+    });
+
+    const pageRes = await proxy(new NextRequest("http://localhost:3000/learn"));
+    expect(pageRes.status).toBe(200);
+    expect(pageRes.cookies.get("diversified_offline_mock")?.value).toBe("1");
+
+    const loginRedirect = await proxy(
+      new NextRequest("http://localhost:3000/login?returnTo=%2Flearn%2Faccounting"),
+    );
+    expect(loginRedirect.status).toBe(307);
+    expect(loginRedirect.headers.get("location")).toBe("http://localhost:3000/learn/accounting");
+
+    const loginErrorRes = await proxy(new NextRequest("http://localhost:3000/login?error=test"));
+    expect(loginErrorRes.status).toBe(200);
+
+    // 2. RAGBOT_OFFLINE=1 without mock flag -> 404 + stale cookie cleared
+    vi.stubEnv("RAGBOT_OFFLINE", "1");
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "");
+
+    const offSessionRes = await proxy(
+      new NextRequest("http://localhost:3000/api/auth/offline-mock"),
+    );
+    expect(offSessionRes.status).toBe(404);
+    await expect(offSessionRes.json()).resolves.toEqual({ enabled: false, user: null });
+
+    const staleReq = new NextRequest("http://localhost:3000/learn", {
+      headers: { cookie: "diversified_offline_mock=1" },
+    });
+    const clearedOfflineRes = await proxy(staleReq);
+    expect(clearedOfflineRes.cookies.get("diversified_offline_mock")?.value).toBe("");
+
+    // 3. RAGBOT_OFFLINE !== "1" even if RAGBOT_OFFLINE_MOCK_USER=1 -> strictly 404 + cookie cleared
+    configureWorkosEnv();
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+
+    const prodSessionRes = await proxy(
+      new NextRequest("http://localhost:3000/api/auth/offline-mock"),
+    );
+    expect(prodSessionRes.status).toBe(404);
+
+    authkitMock.mockResolvedValueOnce({ session: { user: null }, headers: new Headers() });
+    const prodStaleReq = new NextRequest("http://localhost:3000/", {
+      headers: { cookie: "diversified_offline_mock=1" },
+    });
+    const prodClearedRes = await proxy(prodStaleReq);
+    expect(prodClearedRes.cookies.get("diversified_offline_mock")?.value).toBe("");
+  });
 });

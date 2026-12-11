@@ -34,7 +34,7 @@ describe("LessonFlowRail call to action", () => {
   it("starts, then walks the concepts, then offers the test", () => {
     expect(railCta(unit, { ...base, started: false })?.label).toBe("Start Lesson →");
     expect(railCta(unit, base)?.label).toBe("Next Concept →");
-    expect(railCta(unit, { ...base, activeStepId: s4 ?? null })?.label).toBe("Start Mastery Test →");
+    expect(railCta(unit, { ...base, activeStepId: s4 ?? null })?.label).toBe("Take Mastery Test →");
     expect(railCta(unit, { ...base, activeStepId: null })?.label).toBe("Resume Lesson →");
   });
 

@@ -83,7 +83,7 @@ from ragbot.course.models import (
 )
 
 # A remediation line's last sentence for a step whose experiment the learner is not offered (its widget stands in).
-EXPLORE_AGAIN = "Then explore the step's widget and ask the tutor about it."
+EXPLORE_AGAIN = "Then explore the step's interactive visual and ask the tutor about it."
 MIN_NUMERIC_TOLERANCE = 0.01  # the absolute band of a numeric answer (SPEC 4.3 rule 4), e.g. around an expected 0
 _ADVANCE_READY: frozenset[StepStatus] = frozenset({"interacted", "completed"})
 # A lesson in one of these statuses has been through every concept step: its mastery test is unlocked.

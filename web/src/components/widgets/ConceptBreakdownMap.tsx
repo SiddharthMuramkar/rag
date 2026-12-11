@@ -1,5 +1,5 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { Lightbulb, RotateCcw } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowDown, Lightbulb, RotateCcw } from "lucide-react";
 import {
   CONCEPT_NODE_ROLES,
   type ConceptBreakdownMapProps,
@@ -19,8 +19,8 @@ import {
   buttonClass,
   cn,
   finColor,
+  KatexFormula,
   sectionLabelClass,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -107,6 +107,8 @@ const WIDTH = 720;
 const HEIGHT = 260;
 /** The map never renders narrower than this many CSS pixels (it scrolls sideways instead), so card text fits. */
 const MAP_MIN_WIDTH = 600;
+/** Below `@sm` (384px), render a clean vertical card-flow fallback instead of a cramped diagram. */
+const NARROW_FALLBACK_PX = 384;
 const PAD_X = 8;
 const PAD_Y = 10;
 const CARD_WIDTH = 148;
@@ -122,6 +124,19 @@ const TWO_LINES_MIN_HEIGHT = 52;
 /** The flow's layers, left to right; pitfalls sit in a lane underneath it. */
 const FLOW_ROLES: readonly ConceptNodeRole[] = ["input", "driver", "output"];
 
+/** Dynamic viewBox height so stacked node cards always remain >= 56px tall with full 2-line labels. */
+export function mapHeight(nodes: readonly ConceptMapNode[]): number {
+  const maxStack = Math.max(
+    0,
+    ...FLOW_ROLES.map((role) => nodes.filter((node) => node.role === role).length),
+  );
+  const hasPitfalls = nodes.some((node) => node.role === "pitfall");
+  const flowNeeded =
+    maxStack > 0 ? maxStack * CARD_HEIGHT + Math.max(0, maxStack - 1) * ROW_GAP : 0;
+  const laneNeeded = hasPitfalls ? (maxStack > 0 ? LANE_GAP : 0) + CARD_HEIGHT : 0;
+  return Math.max(HEIGHT, flowNeeded + laneNeeded + 2 * PAD_Y);
+}
+
 /** The centers of `count` items `width` wide: one in the middle, two at the quarters, more edge to edge. */
 function spreadCenters(count: number, width: number): number[] {
   if (count <= 0) return [];
@@ -135,24 +150,27 @@ function spreadCenters(count: number, width: number): number[] {
 /**
  * The layered layout: inputs, drivers and outputs in columns from left to right (each column centered
  * vertically, cards in the order given, spaced so an arrow can pass between them), pitfalls side by side in a
- * lane along the bottom. Cards shrink to fit a crowded column or lane. Returns the cards in reading order.
+ * lane along the bottom. Expands canvas height dynamically so stacked cards never shrink below 56px.
  */
-export function layoutConceptMap(nodes: readonly ConceptMapNode[]): CardBox[] {
+export function layoutConceptMap(
+  nodes: readonly ConceptMapNode[],
+  height = mapHeight(nodes),
+): CardBox[] {
   const columns = FLOW_ROLES.map((role) => nodes.filter((node) => node.role === role)).filter(
     (column) => column.length > 0,
   );
   const pitfalls = nodes.filter((node) => node.role === "pitfall");
-  const laneY = columns.length > 0 ? HEIGHT - PAD_Y - CARD_HEIGHT : (HEIGHT - CARD_HEIGHT) / 2;
-  const flowHeight = (pitfalls.length > 0 ? laneY - LANE_GAP : HEIGHT - PAD_Y) - PAD_Y;
+  const laneY = columns.length > 0 ? height - PAD_Y - CARD_HEIGHT : (height - CARD_HEIGHT) / 2;
+  const flowHeight = (pitfalls.length > 0 ? laneY - LANE_GAP : height - PAD_Y) - PAD_Y;
   const cards: CardBox[] = [];
   const columnX = spreadCenters(columns.length, CARD_WIDTH);
   columns.forEach((column, index) => {
     const count = column.length;
-    const height = Math.min(CARD_HEIGHT, (flowHeight - (count - 1) * ROW_GAP) / count);
-    const gap = count > 1 ? Math.min(MAX_ROW_GAP, (flowHeight - count * height) / (count - 1)) : 0;
-    const top = PAD_Y + (flowHeight - count * height - (count - 1) * gap) / 2;
+    const cardH = Math.min(CARD_HEIGHT, (flowHeight - (count - 1) * ROW_GAP) / count);
+    const gap = count > 1 ? Math.min(MAX_ROW_GAP, (flowHeight - count * cardH) / (count - 1)) : 0;
+    const top = PAD_Y + (flowHeight - count * cardH - (count - 1) * gap) / 2;
     column.forEach((node, row) => {
-      cards.push({ node, x: columnX[index] - CARD_WIDTH / 2, y: top + row * (height + gap), width: CARD_WIDTH, height });
+      cards.push({ node, x: columnX[index] - CARD_WIDTH / 2, y: top + row * (cardH + gap), width: CARD_WIDTH, height: cardH });
     });
   });
   const laneWidth = Math.min(
@@ -246,9 +264,14 @@ function facingSides(a: Box, b: Box): [Side, Side] {
  * clear of every card instead, preferring sides no other arrow uses. Arrows that share a side spread out along
  * it, ordered like the places their lines head for, so they neither meet nor cross there.
  */
+function canvasHeightOf(boxes: readonly Box[]): number {
+  return Math.max(HEIGHT, ...boxes.map((box) => Math.ceil(box.y + box.height + PAD_Y)));
+}
+
 export function routeConceptMap(
   cards: readonly CardBox[],
   links: readonly ConceptLink[],
+  canvasHeight = canvasHeightOf(cards),
 ): { link: ConceptLink; route: EdgeRoute }[] {
   const entries = links.flatMap((link) => {
     const from = cards.find((card) => card.node.id === link.from.id);
@@ -260,7 +283,7 @@ export function routeConceptMap(
   });
   const othersOf = (plan: Plan) => cards.filter((card) => card !== plan.from && card !== plan.to);
   const drawAtMiddles = (plan: Plan) =>
-    drawPlan(plan, middleOf(plan.from, plan.fromSide), middleOf(plan.to, plan.toSide), othersOf(plan));
+    drawPlan(plan, middleOf(plan.from, plan.fromSide), middleOf(plan.to, plan.toSide), othersOf(plan), canvasHeight);
   /** How many other arrows end on a card's side. */
   const usage = (card: CardBox, side: Side, skip: number) =>
     entries.reduce(
@@ -274,12 +297,12 @@ export function routeConceptMap(
   const brackets: Plan[] = [];
   entries.forEach((entry, index) => {
     const direct = drawAtMiddles(entry.plan);
-    if (!direct.cramped && !blocked(direct.route.samples, entry.plan, othersOf(entry.plan))) return;
+    if (!direct.cramped && !blocked(direct.route.samples, entry.plan, othersOf(entry.plan), canvasHeight)) return;
     let best: { plan: Plan; cost: number } | null = null;
     for (const candidate of alternatives(entry.plan)) {
       const plan = candidate.shape === "bracket" ? besideBrackets(candidate, brackets) : candidate;
       const drawn = drawAtMiddles(plan);
-      if (drawn.cramped || blocked(drawn.route.samples, plan, othersOf(plan))) continue;
+      if (drawn.cramped || blocked(drawn.route.samples, plan, othersOf(plan), canvasHeight)) continue;
       const shared = usage(plan.from, plan.fromSide, index) + usage(plan.to, plan.toSide, index);
       const cost = lineLength(drawn.route.samples) + SHARED_SIDE_COST * shared;
       if (!best || cost < best.cost) best = { plan, cost };
@@ -318,7 +341,7 @@ export function routeConceptMap(
   }
 
   return entries.map(({ link, plan }, index) => {
-    const spread = drawPlan(plan, ports[index].from, ports[index].to, othersOf(plan));
+    const spread = drawPlan(plan, ports[index].from, ports[index].to, othersOf(plan), canvasHeight);
     // An elbow or a bracket with no room between its spread-out ends keeps the middles it was planned on.
     const route = plan.shape !== "curve" && spread.cramped ? drawAtMiddles(plan).route : spread.route;
     return { link, route };
@@ -386,9 +409,10 @@ function drawPlan(
   start: Point,
   tip: Point,
   others: readonly Box[],
+  canvasHeight: number,
 ): Drawn {
   const { shape, fromSide, toSide, corridor } = plan;
-  if (shape === "curve") return curveRoute(start, tip, fromSide, others);
+  if (shape === "curve") return curveRoute(start, tip, fromSide, others, canvasHeight);
   let corners: Point[];
   if (shape === "elbow") corners = [start, runsAlongX(fromSide) ? [start[0], tip[1]] : [tip[0], start[1]], tip];
   else if (runsAlongX(fromSide)) corners = [start, [start[0], corridor], [tip[0], corridor], tip];
@@ -416,11 +440,12 @@ function curveRoute(
   tip: Point,
   fromSide: Side,
   others: readonly Box[],
+  canvasHeight: number,
 ): Drawn {
   const transposed = runsAlongX(fromSide);
   const flip = (point: Point): Point => (transposed ? [point[1], point[0]] : point);
   const boxes = transposed ? others.map(transpose) : others;
-  const span = transposed ? WIDTH : HEIGHT;
+  const span = transposed ? WIDTH : canvasHeight;
   const direction = OUTWARD[fromSide][transposed ? 1 : 0];
   const from = flip(start);
   const end: Point = [flip(tip)[0] - direction * ARROW_LENGTH, flip(tip)[1]];
@@ -497,13 +522,13 @@ function arrowHead(tip: Point, toward: Point): string {
 }
 
 /** Whether a line passes too close to a card it does not join, cuts through one it joins, or leaves the map. */
-function blocked(samples: readonly Point[], plan: Plan, others: readonly Box[]): boolean {
+function blocked(samples: readonly Point[], plan: Plan, others: readonly Box[], canvasHeight: number): boolean {
   return samples.some(
     ([x, y]) =>
       x < 1 ||
       y < 1 ||
       x > WIDTH - 1 ||
-      y > HEIGHT - 1 ||
+      y > canvasHeight - 1 ||
       others.some((box) => contains(box, x, y, CLEARANCE / 2)) ||
       contains(plan.from, x, y, -1) ||
       contains(plan.to, x, y, -1),
@@ -606,7 +631,7 @@ function freeLine(boxes: readonly Box[], ideal: number, span: number): number {
 // ---------------------------------------------------------------------------
 
 const LABEL_MAX_CHARS = 20;
-const LABEL_CHAR_WIDTH = 5.6;
+const LABEL_CHAR_WIDTH = 6.5;
 const LABEL_HEIGHT = 16;
 const LABEL_GAP = 3; // the least space between a pill and a card or another pill
 
@@ -615,7 +640,7 @@ function pillText(text: string): string {
   return text.length > LABEL_MAX_CHARS ? `${text.slice(0, LABEL_MAX_CHARS - 1).trimEnd()}…` : text;
 }
 
-const pillWidth = (shown: string) => shown.length * LABEL_CHAR_WIDTH + 14;
+const pillWidth = (shown: string) => shown.length * LABEL_CHAR_WIDTH + 16;
 
 function overlaps(a: Box, b: Box, gap: number): boolean {
   return (
@@ -630,12 +655,13 @@ function overlaps(a: Box, b: Box, gap: number): boolean {
 export function placeLabels(
   lines: readonly { samples: readonly Point[]; width: number }[],
   cards: readonly Box[],
+  canvasHeight = canvasHeightOf(cards),
 ): Box[] {
   const placed: Box[] = [];
   for (const { samples, width } of lines) {
     const fit = (x: number, y: number): Box => ({
       x: Math.min(Math.max(x, 2), WIDTH - 2 - width),
-      y: Math.min(Math.max(y, 2), HEIGHT - 2 - LABEL_HEIGHT),
+      y: Math.min(Math.max(y, 2), canvasHeight - 2 - LABEL_HEIGHT),
       width,
       height: LABEL_HEIGHT,
     });
@@ -662,7 +688,7 @@ export function placeLabels(
       }
       if (chosen) break;
     }
-    const [mx, my] = nearMiddleFirst[0] ?? [WIDTH / 2, HEIGHT / 2];
+    const [mx, my] = nearMiddleFirst[0] ?? [WIDTH / 2, canvasHeight / 2];
     placed.push(chosen ?? fit(mx - width / 2, my - LABEL_HEIGHT / 2));
   }
   return placed;
@@ -716,6 +742,11 @@ export function selectionSummary(
 
 const percent = (value: number, total: number) => `${Math.round((value / total) * 100_000) / 1000}%`;
 
+/** Detects LaTeX commands or subscripts/superscripts so formulaSnippet can render via KaTeX. */
+function looksLikeLatex(snippet: string): boolean {
+  return /\\[a-zA-Z]+|[A-Za-z0-9][_^](?:\{[^}]+\}|[A-Za-z0-9])/.test(snippet);
+}
+
 /**
  * A concept broken into 3 to 5 colored cards (inputs, drivers, the output, pitfalls) linked by cause-and-effect
  * arrows, with an everyday analogy (pure SVG). Each card is a real toggle button laid over its SVG shape:
@@ -729,16 +760,35 @@ export function ConceptBreakdownMap({
   nodes,
   edges,
   tryThisPrompt,
-  sourceChunkId,
   onAction,
 }: Props) {
   const idBase = useId();
   const detailId = `${idBase}-detail`;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [narrowFlow, setNarrowFlow] = useState(false);
+  const mapHostRef = useRef<HTMLDivElement>(null);
   const cardButtons = useRef(new Map<string, HTMLButtonElement>());
 
+  useEffect(() => {
+    const node = mapHostRef.current;
+    if (!node) return;
+    const sync = () => {
+      const width = node.clientWidth;
+      setNarrowFlow(width > 0 && width < NARROW_FALLBACK_PX);
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", sync);
+      return () => window.removeEventListener("resize", sync);
+    }
+    const observer = new ResizeObserver(sync);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   const model = conceptMapModel(nodes, edges);
-  const cards = layoutConceptMap(model.nodes);
+  const svgHeight = mapHeight(model.nodes);
+  const cards = layoutConceptMap(model.nodes, svgHeight);
   const selected = cards.find((card) => card.node.id === selectedId) ?? null;
   const concept = centralConcept.trim();
   const analogy = plainEnglishAnalogy.trim();
@@ -749,7 +799,7 @@ export function ConceptBreakdownMap({
   const outgoing = model.links.filter((link) => isLinked(link) && link.from.id === selected?.node.id);
   const incoming = model.links.filter((link) => isLinked(link) && link.to.id === selected?.node.id);
   const neighbors = new Set([...outgoing.map((link) => link.to.id), ...incoming.map((link) => link.from.id)]);
-  const arrows = routeConceptMap(cards, model.links).map(({ link, route }) => ({
+  const arrows = routeConceptMap(cards, model.links, svgHeight).map(({ link, route }) => ({
     link,
     route,
     linked: isLinked(link),
@@ -759,6 +809,7 @@ export function ConceptBreakdownMap({
   const pills = placeLabels(
     labelled.map(({ route, link }) => ({ samples: route.samples, width: pillWidth(pillText(link.relationship)) })),
     cards,
+    svgHeight,
   );
 
   const toggle = (id: string) => setSelectedId((current) => (current === id ? null : id));
@@ -811,7 +862,6 @@ export function ConceptBreakdownMap({
     <WidgetCard
       name="ConceptBreakdownMap"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={tryThisPrompt?.trim() || GUIDE.experimentPrompt}
       heading={<WidgetHeading title={title} subtitle={concept || undefined} />}
@@ -820,7 +870,7 @@ export function ConceptBreakdownMap({
       {analogy ? (
         <div
           data-testid="concept-analogy"
-          className={cn("flex items-start gap-2.5 rounded-[8px] border px-3.5 py-3", ACCENT_CLASS[GUIDE.accent].soft)}
+          className={cn("flex items-start gap-2.5 rounded-[10px] border px-3.5 py-3", ACCENT_CLASS[GUIDE.accent].soft)}
         >
           <Lightbulb
             aria-hidden
@@ -834,110 +884,168 @@ export function ConceptBreakdownMap({
         </div>
       ) : null}
 
-      {cards.length === 0 ? (
-        <p className="text-[14px] text-[var(--muted)]">No concept cards to map.</p>
-      ) : (
-        <ChartScroller minWidth={MAP_MIN_WIDTH}>
-          <svg
-            role="img"
-            aria-label={mapDescription(
-              concept,
-              cards.map((card) => card.node),
-              model.links,
-            )}
-            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            className="block h-auto w-full"
-            data-chart="concept-map"
-          >
-            {arrows.filter((arrow) => !arrow.linked).map(drawArrow)}
-            {cards.map((card) => {
-              const { id, role } = card.node;
-              const dimmed = selected !== null && selected !== card && !neighbors.has(id);
-              return (
-                <rect
-                  key={id}
-                  data-card={id}
-                  data-role={role}
-                  x={round(card.x)}
-                  y={round(card.y)}
-                  width={round(card.width)}
-                  height={round(card.height)}
-                  rx="10"
-                  fill={finColor(ROLE_ACCENT[role], "bg")}
-                  stroke={finColor(ROLE_ACCENT[role])}
-                  strokeWidth={selected === card ? 3 : 1.5}
-                  strokeDasharray={role === "pitfall" ? "6 4" : undefined}
-                  opacity={dimmed ? 0.45 : 1}
-                  className="transition-opacity duration-[160ms]"
-                />
-              );
-            })}
-            {arrows.filter((arrow) => arrow.linked).map(drawArrow)}
-            {labelled.map((arrow, index) => (
-              <EdgeLabel key={arrow.key} box={pills[index]} text={arrow.link.relationship} accent={accent} />
-            ))}
-          </svg>
-          {/* The cards' text and controls: real buttons laid exactly over their SVG shapes. */}
-          <div role="group" aria-label="Concept cards" className="pointer-events-none absolute inset-0">
-            {cards.map((card) => {
+      <div ref={mapHostRef} className="min-w-0">
+        {cards.length === 0 ? (
+          <p className="text-[14px] text-[var(--muted)]">No concept cards to map.</p>
+        ) : narrowFlow ? (
+          <div role="group" aria-label="Concept cards" data-layout="vertical" className="flex flex-col gap-2">
+            {cards.map((card, index) => {
               const { id, role, label } = card.node;
               const isSelected = selected === card;
+              const roleAccent = ROLE_ACCENT[role];
+              const cardOutgoing = model.links.filter((link) => link.from.id === id);
               return (
-                <button
-                  key={id}
-                  ref={(element) => {
-                    if (!element) return;
-                    cardButtons.current.set(id, element);
-                    return () => {
-                      cardButtons.current.delete(id);
-                    };
-                  }}
-                  type="button"
-                  data-node={id}
-                  aria-pressed={isSelected}
-                  aria-controls={detailId}
-                  aria-label={`${label} (${ROLE_LABEL[role].toLowerCase()})`}
-                  onClick={() => toggle(id)}
-                  onKeyDown={(event) => onCardKeyDown(event, id)}
-                  // An unrelated card fades its SVG shape only: faded text would fall below 4.5:1.
-                  className="pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-[3px] text-left transition-colors duration-[140ms] hover:bg-[var(--ink)]/[0.04]"
-                  style={{
-                    left: percent(card.x, WIDTH),
-                    top: percent(card.y, HEIGHT),
-                    width: percent(card.width, WIDTH),
-                    height: percent(card.height, HEIGHT),
-                  }}
-                >
-                  {card.height >= TAG_MIN_HEIGHT ? (
+                <div key={id} className="flex flex-col items-stretch gap-1">
+                  <button
+                    ref={(element) => {
+                      if (!element) return;
+                      cardButtons.current.set(id, element);
+                      return () => {
+                        cardButtons.current.delete(id);
+                      };
+                    }}
+                    type="button"
+                    data-node={id}
+                    aria-pressed={isSelected}
+                    aria-controls={detailId}
+                    aria-label={`${label} (${ROLE_LABEL[role].toLowerCase()})`}
+                    onClick={() => toggle(id)}
+                    onKeyDown={(event) => onCardKeyDown(event, id)}
+                    className={cn(
+                      "flex flex-col items-start gap-1 rounded-[10px] border px-3 py-2.5 text-left transition-colors duration-[140ms]",
+                      ACCENT_CLASS[roleAccent].soft,
+                      role === "pitfall" && "border-dashed",
+                      isSelected && "ring-2 ring-offset-1 ring-offset-[var(--paper)]",
+                    )}
+                    style={isSelected ? { ["--tw-ring-color" as string]: finColor(roleAccent) } : undefined}
+                  >
                     <span
                       className={cn(
-                        "font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.08em]",
-                        ACCENT_CLASS[ROLE_ACCENT[role]].text,
+                        "font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em]",
+                        ACCENT_CLASS[roleAccent].text,
                       )}
                     >
                       {ROLE_LABEL[role]}
                     </span>
+                    <span className="w-full break-words text-[13.5px] font-semibold leading-snug text-[var(--ink)]">
+                      {label}
+                    </span>
+                    {cardOutgoing.length > 0 ? (
+                      <span className="text-[11.5px] text-[var(--muted)]">
+                        Leads to {cardOutgoing.map((link) => link.to.label).join(", ")}
+                      </span>
+                    ) : null}
+                  </button>
+                  {index < cards.length - 1 ? (
+                    <ArrowDown aria-hidden className="mx-auto size-3.5 text-[var(--muted)]" />
                   ) : null}
-                  <span
-                    className={cn(
-                      "w-full break-words text-[12px] font-semibold leading-[1.18] text-[var(--ink)]",
-                      card.height >= TWO_LINES_MIN_HEIGHT ? "line-clamp-2" : "line-clamp-1",
-                    )}
-                  >
-                    {label}
-                  </span>
-                </button>
+                </div>
               );
             })}
           </div>
-        </ChartScroller>
-      )}
+        ) : (
+          <ChartScroller minWidth={MAP_MIN_WIDTH}>
+            <svg
+              role="img"
+              aria-label={mapDescription(
+                concept,
+                cards.map((card) => card.node),
+                model.links,
+              )}
+              viewBox={`0 0 ${WIDTH} ${svgHeight}`}
+              className="block h-auto w-full"
+              data-chart="concept-map"
+            >
+              {arrows.filter((arrow) => !arrow.linked).map(drawArrow)}
+              {cards.map((card) => {
+                const { id, role } = card.node;
+                const dimmed = selected !== null && selected !== card && !neighbors.has(id);
+                return (
+                  <rect
+                    key={id}
+                    data-card={id}
+                    data-role={role}
+                    x={round(card.x)}
+                    y={round(card.y)}
+                    width={round(card.width)}
+                    height={round(card.height)}
+                    rx="10"
+                    fill={finColor(ROLE_ACCENT[role], "bg")}
+                    stroke={finColor(ROLE_ACCENT[role])}
+                    strokeWidth={selected === card ? 3 : 1.5}
+                    strokeDasharray={role === "pitfall" ? "6 4" : undefined}
+                    opacity={dimmed ? 0.45 : 1}
+                    className="transition-opacity duration-[160ms]"
+                  />
+                );
+              })}
+              {arrows.filter((arrow) => arrow.linked).map(drawArrow)}
+              {labelled.map((arrow, index) => (
+                <EdgeLabel key={arrow.key} box={pills[index]} text={arrow.link.relationship} accent={accent} />
+              ))}
+            </svg>
+            {/* The cards' text and controls: real buttons laid exactly over their SVG shapes. */}
+            <div role="group" aria-label="Concept cards" className="pointer-events-none absolute inset-0">
+              {cards.map((card) => {
+                const { id, role, label } = card.node;
+                const isSelected = selected === card;
+                return (
+                  <button
+                    key={id}
+                    ref={(element) => {
+                      if (!element) return;
+                      cardButtons.current.set(id, element);
+                      return () => {
+                        cardButtons.current.delete(id);
+                      };
+                    }}
+                    type="button"
+                    data-node={id}
+                    aria-pressed={isSelected}
+                    aria-controls={detailId}
+                    aria-label={`${label} (${ROLE_LABEL[role].toLowerCase()})`}
+                    onClick={() => toggle(id)}
+                    onKeyDown={(event) => onCardKeyDown(event, id)}
+                    // An unrelated card fades its SVG shape only: faded text would fall below 4.5:1.
+                    className="pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-[3px] text-left transition-colors duration-[140ms] hover:bg-[var(--ink)]/[0.04]"
+                    style={{
+                      left: percent(card.x, WIDTH),
+                      top: percent(card.y, svgHeight),
+                      width: percent(card.width, WIDTH),
+                      height: percent(card.height, svgHeight),
+                    }}
+                  >
+                    {card.height >= TAG_MIN_HEIGHT ? (
+                      <span
+                        className={cn(
+                          "font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.08em]",
+                          ACCENT_CLASS[ROLE_ACCENT[role]].text,
+                        )}
+                      >
+                        {ROLE_LABEL[role]}
+                      </span>
+                    ) : null}
+                    <span
+                      className={cn(
+                        "w-full break-words text-[12px] font-semibold leading-[1.18] text-[var(--ink)]",
+                        card.height >= TWO_LINES_MIN_HEIGHT ? "line-clamp-2" : "line-clamp-1",
+                      )}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </ChartScroller>
+        )}
+      </div>
 
       <div id={detailId} aria-live="polite" data-testid="concept-detail">
         {selected ? (
           <div
             data-detail={selected.node.id}
-            className={cn("flex flex-col gap-2 rounded-[8px] border px-3.5 py-3", ACCENT_CLASS[accent].soft)}
+            className={cn("flex flex-col gap-2 rounded-[10px] border px-3.5 py-3", ACCENT_CLASS[accent].soft)}
           >
             <span className={cn(sectionLabelClass(), ACCENT_CLASS[accent].text)}>
               {ROLE_LABEL[selected.node.role]}
@@ -951,15 +1059,24 @@ export function ConceptBreakdownMap({
               </p>
             ) : null}
             {formula ? (
-              <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className={sectionLabelClass()}>Formula</span>
-                <code
-                  data-formula-snippet=""
-                  className="max-w-full break-words rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[12.5px] text-[var(--ink)]"
-                >
-                  {formula}
-                </code>
-              </p>
+                {looksLikeLatex(formula) ? (
+                  <span
+                    data-formula-snippet=""
+                    className="max-w-full rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 text-[13px] text-[var(--ink)]"
+                  >
+                    <KatexFormula latex={formula.replace(/^\$+|\$+$/g, "").trim()} displayMode={false} />
+                  </span>
+                ) : (
+                  <code
+                    data-formula-snippet=""
+                    className="max-w-full break-words rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[12.5px] text-[var(--ink)]"
+                  >
+                    {formula}
+                  </code>
+                )}
+              </div>
             ) : null}
             {outgoing.length + incoming.length > 0 ? (
               <ul aria-label="Connections" className="flex flex-col gap-1 border-t border-[var(--rule)] pt-2">
@@ -981,7 +1098,7 @@ export function ConceptBreakdownMap({
             )}
           </div>
         ) : (
-          <p className="rounded-[8px] border border-dashed border-[var(--line)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--muted)]">
+          <p className="rounded-[10px] border border-dashed border-[var(--line)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--muted)]">
             Select a card to see what it means in plain English and how it connects to the others.
           </p>
         )}
@@ -989,19 +1106,18 @@ export function ConceptBreakdownMap({
 
       <WidgetInteractionBar interaction={interaction} accent={accent} />
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-          disabled={selected === null}
-          onClick={clear}
-        >
-          <RotateCcw aria-hidden className="size-3.5" />
-          Clear selection
-        </button>
-      </div>
-
-      <SourceChunkChips ids={sourceChunkId.trim() ? [sourceChunkId] : []} label="Source" />
+      {selected !== null ? (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+            onClick={clear}
+          >
+            <RotateCcw aria-hidden className="size-3.5" />
+            Clear selection
+          </button>
+        </div>
+      ) : null}
     </WidgetCard>
   );
 }

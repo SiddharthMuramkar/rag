@@ -123,7 +123,7 @@ function copyOf(celebration: MasteryCelebration): {
 
 function Stat({ value, total, label }: { value: number; total: number; label: string }) {
   return (
-    <div className="rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2.5">
+    <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-3 py-2.5">
       <p className="font-display text-[22px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-[var(--ink)]">
         {value}
         <span className="text-[15px] font-medium text-[var(--muted)]"> of {total}</span>
@@ -236,11 +236,8 @@ function CelebrationDialog({
         if (!("closedBy" in event.currentTarget) && isBackdropPress(event)) onClose();
       }}
       className={cn(
-        // Preflight takes the margin that centres a dialog, so it is put back; fixed and h-fit centre the plain one too.
-        "fixed inset-0 z-[70] m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[18px] border border-[var(--line)] bg-[var(--paper)] p-0 text-[var(--ink)] shadow-[var(--shadow-soft)]",
-        // The page behind neither shows through sharply nor scrolls under the backdrop.
-        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/55 backdrop:backdrop-blur-[2px]",
-        // Fades in, and grows a little for those who have not asked for less motion.
+        "lg-glass-sheet fixed inset-0 z-[70] m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[22px] border-0 p-0 text-[var(--ink)]",
+        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/45 backdrop:backdrop-blur-[3px]",
         "transition-[opacity,scale] duration-300 ease-out starting:open:opacity-0 motion-safe:starting:open:scale-95 motion-reduce:transition-none",
       )}
     >
@@ -278,9 +275,8 @@ function CelebrationDialog({
           <p id={summaryId} className="mt-2 text-[14.5px] leading-[1.5] text-[var(--ink-2)]">
             {copy.summary}
           </p>
-          <p className="mt-2 font-mono text-[12px] tracking-[0.04em] text-[var(--muted)]">
-            <span data-testid="completion-course-code">{course.code}</span> · Course {course.order} · Lesson{" "}
-            {lesson.order}
+          <p className="mt-2 text-[12.5px] font-medium text-[var(--muted)]">
+            Course {course.order} · {course.title} · Lesson {lesson.order}
           </p>
         </div>
 
@@ -331,11 +327,11 @@ function CelebrationDialog({
           {next && kind !== "journey" ? (
             <div
               data-testid="completion-next"
-              className="flex min-w-0 flex-col justify-center rounded-[12px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2.5"
+              className="flex min-w-0 flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2.5"
             >
-              <p className="flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
+              <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--muted)]">
                 <LockOpen aria-hidden="true" className="size-3.5 shrink-0" />
-                {kind === "course" ? `Unlocked: ${next.courseCode} ${next.courseTitle}` : "Unlocked next"}
+                {kind === "course" ? `Unlocked: ${next.courseTitle}` : "Unlocked next"}
               </p>
               <p className="mt-1 text-[14.5px] font-medium leading-snug text-[var(--ink)]">
                 Lesson {next.lessonOrder}: {next.lessonTitle}

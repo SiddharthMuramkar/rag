@@ -22,8 +22,9 @@ describe("InlineMagicAuthForm", () => {
     vi.unstubAllGlobals();
   });
 
-  it("validates email client-side before sending", async () => {
-    render(<InlineMagicAuthForm />);
+  it("validates email client-side before sending and contains zero WorkOS AuthKit copy", async () => {
+    const { container } = render(<InlineMagicAuthForm />);
+    expect(container.textContent).not.toMatch(/WorkOS AuthKit/i);
 
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "bad-email" },
@@ -81,7 +82,7 @@ describe("InlineMagicAuthForm", () => {
     await waitFor(() => {
       expect(onNavigate).toHaveBeenCalledWith("/learn/valuation");
     });
-    expect(screen.getByText(/Verified — opening Lesson Studio/i)).toBeInTheDocument();
+    expect(screen.getByText(/Verified — opening your lessons…/i)).toBeInTheDocument();
   });
 
   it("supports keyboard navigation (ArrowRight, ArrowLeft, Backspace) and inline error recovery", async () => {

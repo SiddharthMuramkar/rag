@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 import type { FacetsResponse, SourceKind } from "@/lib/a2ui/schemas";
 import type { RagChat } from "@/lib/a2ui/useRagChat";
+import { getCourseBySlug } from "@/lib/curriculum/curriculum";
 import { cn } from "./cn";
 
 type Filters = RagChat["filters"];
@@ -17,56 +18,59 @@ type Props = {
 
 const SOURCE_KIND_OPTIONS: ReadonlyArray<{ value: SourceKind | null; label: string }> = [
   { value: null, label: "All" },
-  { value: "slide", label: "Slide" },
-  { value: "transcript", label: "Transcript" },
-  { value: "image", label: "Image" },
+  { value: "slide", label: "Slides" },
+  { value: "transcript", label: "Lectures" },
+  { value: "image", label: "Visuals" },
 ];
 
 const PILL_BASE =
-  "inline-flex h-7 max-w-full shrink-0 items-center gap-1.5 rounded-[7px] border px-2.5 text-left text-[12.5px] font-medium transition-colors duration-[140ms]";
+  "inline-flex h-7 max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-left text-[12.5px] font-medium transition-colors duration-150";
 
 export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
   const [query, setQuery] = useState("");
-  const modules = facets?.modules ?? [];
+  const courses = (facets?.modules ?? []).map((item) => ({
+    ...item,
+    displayLabel: getCourseBySlug(item.slug)?.title ?? item.label,
+  }));
   const needle = query.trim().toLowerCase();
   const visible = needle
-    ? modules.filter(
-        (module) =>
-          module.label.toLowerCase().includes(needle) ||
-          module.slug.toLowerCase().includes(needle),
+    ? courses.filter(
+        (course) =>
+          course.displayLabel.toLowerCase().includes(needle) ||
+          course.slug.toLowerCase().includes(needle),
       )
-    : modules;
+    : courses;
 
   return (
     <section
-      aria-label="Filters"
+      aria-label="Topic filters"
       className="shrink-0 border-b border-[var(--rule)] bg-[var(--paper)]"
     >
       <div className="flex flex-col gap-2 px-3 py-2.5 lg:px-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative min-w-0 flex-1 sm:max-w-[230px]">
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
               aria-hidden="true"
             />
-            <label htmlFor="module-search" className="sr-only">
-              Search modules
+            <label htmlFor="course-filter-search" className="sr-only">
+              Search courses
             </label>
             <input
-              id="module-search"
+              id="course-filter-search"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search modules"
+              placeholder="Search courses"
               autoComplete="off"
-              className="h-8 w-full min-w-0 rounded-[7px] border border-[var(--line)] bg-[var(--paper)] pl-8 pr-2.5 text-[13px] text-[var(--ink)] placeholder:text-[var(--faint)] transition-colors focus:border-[var(--ink)]"
+              className="h-8 w-full min-w-0 rounded-full border border-[var(--line)] bg-[var(--paper)] pl-8 pr-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--ink)]"
             />
           </div>
 
           <div
             role="group"
-            aria-label="Source kind"
-            className="inline-flex shrink-0 rounded-[7px] border border-[var(--line)] bg-[var(--wash)] p-0.5"
+            aria-label="Material type"
+            className="inline-flex shrink-0 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] p-0.5"
           >
             {SOURCE_KIND_OPTIONS.map((option) => {
               const pressed = filters.sourceKind === option.value;
@@ -77,7 +81,7 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
                   aria-pressed={pressed}
                   onClick={() => onChange({ sourceKind: option.value })}
                   className={cn(
-                    "h-[26px] rounded-[5px] px-2.5 text-[12.5px] font-medium transition-colors duration-[140ms]",
+                    "h-[26px] cursor-pointer rounded-full px-2.5 text-[12px] font-medium transition-colors duration-150",
                     pressed
                       ? "bg-[var(--fill)] text-[var(--on-fill)]"
                       : "text-[var(--muted)] hover:text-[var(--ink)]",
@@ -93,7 +97,7 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
             <button
               type="button"
               onClick={() => onChange({ module: null, sourceKind: null })}
-              className="ml-auto font-mono text-[11.5px] text-[var(--blue)] hover:underline"
+              className="ml-auto cursor-pointer text-[12.5px] font-medium text-[var(--blue)] hover:underline"
             >
               Clear filters
             </button>
@@ -102,13 +106,13 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
 
         {facetsError ? (
           <p role="alert" className="text-[13px] text-[var(--danger)]">
-            Could not load modules: {facetsError}
+            Couldn&apos;t load the course list right now.
           </p>
         ) : null}
 
         <div
           role="group"
-          aria-label="Modules"
+          aria-label="Courses"
           className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
         >
           <button
@@ -118,52 +122,42 @@ export function FilterStrip({ facets, facetsError, filters, onChange }: Props) {
             className={cn(
               PILL_BASE,
               filters.module === null
-                ? "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]"
-                : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+                ? "border-transparent bg-[var(--fill)] text-[var(--on-fill)]"
+                : "border-[var(--rule)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]",
             )}
           >
-            All modules
+            All courses
           </button>
 
           {facets === null && facetsError === null ? (
-            <span className="inline-flex items-center font-mono text-[12px] text-[var(--muted)]">
-              Loading modules…
+            <span className="inline-flex items-center text-[12.5px] text-[var(--muted)]">
+              Loading courses…
             </span>
           ) : null}
 
-          {visible.map((module) => {
-            const selected = filters.module === module.slug;
+          {visible.map((course) => {
+            const selected = filters.module === course.slug;
             return (
               <button
-                key={module.slug}
+                key={course.slug}
                 type="button"
                 aria-pressed={selected}
-                title={`${module.total_chunks} chunks`}
-                onClick={() => onChange({ module: selected ? null : module.slug })}
+                onClick={() => onChange({ module: selected ? null : course.slug })}
                 className={cn(
                   PILL_BASE,
                   selected
-                    ? "border-[var(--ink)] bg-[var(--fill)] text-[var(--on-fill)]"
-                    : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+                    ? "border-transparent bg-[var(--fill)] text-[var(--on-fill)]"
+                    : "border-[var(--rule)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]",
                 )}
               >
-                <span className="min-w-0 whitespace-nowrap">{module.label}</span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "font-mono text-[11px] tabular-nums",
-                    selected ? "text-[var(--on-fill-muted)]" : "text-[var(--muted)]",
-                  )}
-                >
-                  {module.total_chunks}
-                </span>
+                <span className="min-w-0 whitespace-nowrap">{course.displayLabel}</span>
               </button>
             );
           })}
 
           {facets !== null && visible.length === 0 ? (
             <span className="inline-flex items-center text-[13px] text-[var(--muted)]">
-              No modules match “{query.trim()}”.
+              No courses match “{query.trim()}”.
             </span>
           ) : null}
         </div>

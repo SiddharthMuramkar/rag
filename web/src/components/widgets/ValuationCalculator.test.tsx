@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ValuationCalculatorProps } from "@/lib/a2ui/schemas";
 import { ValuationCalculator } from "./ValuationCalculator";
@@ -57,12 +57,12 @@ describe("ValuationCalculator", () => {
     expect(screen.getByRole("slider", { name: "Tax rate" })).toHaveValue("25");
   });
 
-  it("Ask Agent About This Scenario sends the live inputs and outputs", () => {
+  it("Ask Tutor about this scenario sends the live inputs and outputs", () => {
     const onAction = vi.fn();
     render(<ValuationCalculator {...waccProps} onAction={onAction} />);
     fireEvent.change(screen.getByRole("slider", { name: "Tax rate" }), { target: { value: "0" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Ask Agent About This Scenario" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Tutor about this scenario" }));
 
     expect(onAction).toHaveBeenCalledTimes(1);
     const [name, context] = onAction.mock.calls[0] as [string, { preset: string; title: string; inputs: Record<string, number>; outputs: Record<string, number | null> }];
@@ -103,17 +103,15 @@ describe("ValuationCalculator", () => {
     fireEvent.change(screen.getByRole("slider", { name: "WACC" }), { target: { value: "8" } });
     expect(screen.getByTestId("output-tv")).toHaveTextContent("not defined for these inputs");
 
-    fireEvent.click(screen.getByRole("button", { name: "Ask Agent About This Scenario" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Tutor about this scenario" }));
     const context = onAction.mock.calls[0]?.[1] as { outputs: Record<string, number | null> };
     expect(context.outputs.tv).toBeNull();
   });
 
-  it("renders the assumptions note and source chips", () => {
+  it("renders the assumptions note without exposing raw chunk IDs", () => {
     render(<ValuationCalculator {...waccProps} />);
     expect(screen.getByText("Course slide values.")).toBeInTheDocument();
-    const chips = screen.getByText("Sources").parentElement;
-    expect(chips).not.toBeNull();
-    expect(within(chips as HTMLElement).getByText("chunk-wacc-1")).toBeInTheDocument();
+    expect(screen.queryByText("chunk-wacc-1")).toBeNull();
   });
 });
 
@@ -144,7 +142,7 @@ describe("ValuationCalculator number boxes", () => {
     fireEvent.change(box, { target: { value: "-2" } });
     expect(box).toHaveValue(-2);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ask Agent About This Scenario" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Tutor about this scenario" }));
     const context = onAction.mock.calls[0]?.[1] as { inputs: Record<string, number>; outputs: Record<string, number | null> };
     expect(context.inputs.terminalGrowth).toBe(-2);
     // TV = 100 * (1 - 0.02) / (0.08 + 0.02) = 980
@@ -160,7 +158,7 @@ describe("ValuationCalculator number boxes", () => {
     fireEvent.blur(box);
     expect(box).toHaveValue(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ask Agent About This Scenario" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask Tutor about this scenario" }));
     const context = onAction.mock.calls[0]?.[1] as { inputs: Record<string, number> };
     expect(context.inputs.terminalGrowth).toBe(3);
   });

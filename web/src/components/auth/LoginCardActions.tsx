@@ -33,10 +33,8 @@ export function LoginCardActions({
             aria-hidden="true"
           />
           <span>
-            Authentication is not configured in this environment yet. Set{" "}
-            <code className="font-mono text-[12px]">WORKOS_CLIENT_ID</code>,{" "}
-            <code className="font-mono text-[12px]">WORKOS_COOKIE_PASSWORD</code>, and{" "}
-            <code className="font-mono text-[12px]">NEXT_PUBLIC_WORKOS_REDIRECT_URI</code>.
+            Sign-in is temporarily unavailable — authentication is not configured in this
+            environment yet. Please try again in a moment.
           </span>
         </div>
       ) : null}
@@ -64,7 +62,7 @@ export function LoginCardActions({
         <span>
           {returnTo !== DEFAULT_POST_LOGIN_PATH
             ? `After verifying your 6-digit code, you’ll return to ${returnTo}.`
-            : "Passwordless 6-digit code sent to your email via WorkOS AuthKit."}
+            : "We'll email you a 6-digit sign-in code — no password needed."}
         </span>
       </p>
     </>

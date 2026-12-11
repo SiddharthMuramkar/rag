@@ -1,5 +1,5 @@
-import { memo, type ReactNode } from "react";
-import { BookOpen, Sparkles } from "lucide-react";
+import { memo, type MouseEvent, type ReactNode } from "react";
+import { Sparkles } from "lucide-react";
 import { MarkdownAnswer } from "@/components/widgets";
 import { RagSurface } from "@/lib/a2ui/catalog";
 import { WIDGETS_SURFACE_ID } from "@/lib/a2ui/schemas";
@@ -9,98 +9,112 @@ import { ErrorBanner } from "./ErrorBanner";
 import { PhaseStepper } from "./PhaseStepper";
 import { UsageChip } from "./UsageChip";
 
+const COURSE_MATERIAL_SUFFIX = /\s*Answer only from the course material\.?\s*$/i;
+
+/** Strips prompt-instruction boilerplate before displaying a learner message. */
+export function cleanLearnerQuestion(question: string): string {
+  const cleaned = question.replace(COURSE_MATERIAL_SUFFIX, "").trim();
+  return cleaned || question.trim();
+}
+
 type Props = {
   turn: Turn;
   onRetry: (turnId: string) => void;
   selected?: boolean;
   onFocusWidgets?: (turnId: string) => void;
-  onFocusSources?: (turnId: string) => void;
-  /** When false (default in 2-pane studio), widgets render exclusively in the right pane. */
+  /** When false (default in 2-pane workspace), visuals render exclusively in the right pane. */
   renderWidgetsInline?: boolean;
-  /** The label above the heading: "Question", a lesson step marker, or a widget experiment. */
-  eyebrow?: string;
-  /** The heading's look: a learner question, a lesson step marker, or a widget interaction chip. */
+  /** The heading's look: a learner message bubble, a calm lesson step divider, or a visual experiment note. */
   tone?: "question" | "step" | "interaction";
+  /** Optional 1-line objective hint shown softly under a step transition heading. */
+  stepSubtitle?: string | null;
   /** Shown under the answer, e.g. the lesson's key takeaway and follow-up chips. */
   footer?: ReactNode;
   /**
-   * The answer's text so far, while the tutor writes it (a lesson turn's answer_delta frames). Shown, with a
-   * typing cursor, until `turn.answer` arrives and takes its place.
+   * The answer's text so far, while the tutor writes it (a lesson turn's answer_delta frames).
    */
   liveText?: string;
-  /** Shown directly under the tutor's text, e.g. the lesson's "I don't understand" button. */
+  /** Shown directly under the tutor's text, e.g. the single "I don't understand" button. */
   answerAction?: ReactNode;
 };
 
-// An answer is parsed (Markdown, KaTeX) once per text: a thread redraws many times a second while a later turn
-// streams, and the answers above it have not changed.
+// An answer is parsed (Markdown, KaTeX) once per text so streaming a later turn does not re-parse earlier replies.
 const AnswerMarkdown = memo(MarkdownAnswer);
 
-/** One question and its streamed tutor answer in the Left Pane. */
+/** One conversation turn in the Left Pane. */
 export function TurnView({
   turn,
   onRetry,
   selected = false,
   onFocusWidgets,
-  onFocusSources,
   renderWidgetsInline = false,
-  eyebrow = "Question",
   tone = "question",
+  stepSubtitle = null,
   footer,
   liveText = "",
   answerAction,
 }: Props) {
   const headingId = `turn-${turn.id}-question`;
   const answer = turn.answer;
-  const hasWidgets = turn.surfaceIds.includes(WIDGETS_SURFACE_ID);
-  // The text being written. A turn that failed before its answer keeps what it received, without the cursor.
+  const hasVisual = turn.surfaceIds.includes(WIDGETS_SURFACE_ID);
+  const displayQuestion = cleanLearnerQuestion(turn.question);
   const live = answer === null && liveText !== "";
   const writing = live && turn.status === "streaming";
+  const canFocusTurn = hasVisual && !renderWidgetsInline && Boolean(onFocusWidgets) && !selected;
+
+  function handleArticleClick(event: MouseEvent<HTMLElement>) {
+    if (!canFocusTurn || !onFocusWidgets) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("a, button, input, textarea, summary, [role='button']")) return;
+    const selection = typeof window !== "undefined" ? window.getSelection()?.toString() : "";
+    if (selection) return;
+    onFocusWidgets(turn.id);
+  }
 
   return (
     <article
       aria-labelledby={headingId}
       data-turn-status={turn.status}
       data-turn-tone={tone}
+      onClick={handleArticleClick}
       className={cn(
-        "flex min-w-0 flex-col gap-4 border-b border-[var(--rule)] pb-7 last:border-b-0",
+        "flex min-w-0 flex-col gap-3.5 pb-6 last:pb-2",
+        tone === "step" && "border-t border-[var(--rule)] pt-5 first:border-t-0 first:pt-0",
+        canFocusTurn && "cursor-pointer",
       )}
     >
-      {/* Question Header */}
-      <div
-        className={cn(
-          "flex min-w-0 flex-col gap-1 rounded-[8px] border px-3.5 py-3 transition-colors",
-          tone === "step"
-            ? "border-fin-equity-border border-l-[3px] border-l-fin-equity bg-fin-equity-bg"
-            : tone === "interaction"
-              ? "border-fin-structure-border border-l-[3px] border-l-fin-structure bg-fin-structure-bg"
-              : selected
-                ? "border-[var(--line)] bg-[var(--wash)]"
-                : "border-[var(--rule)] bg-[var(--wash)]/60",
-        )}
-      >
-        <p
-          className={cn(
-            "font-mono text-[10.5px] font-medium uppercase tracking-[0.08em]",
-            tone === "step"
-              ? "text-fin-equity-ink"
-              : tone === "interaction"
-                ? "text-fin-structure-ink"
-                : "text-[var(--muted)]",
-          )}
-        >
-          {eyebrow}
-        </p>
-        <h2
-          id={headingId}
-          className={cn(
-            "break-words font-display font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]",
-            tone === "interaction" ? "text-[15.5px]" : "text-[20px]",
-          )}
-        >
-          {turn.question}
-        </h2>
-      </div>
+      {/* Clean Messages-style learner bubble, understated step heading, or compact experiment note */}
+      {tone === "question" ? (
+        <div className="flex justify-end">
+          <h2
+            id={headingId}
+            className="max-w-[85%] break-words rounded-[18px] rounded-br-[6px] bg-[var(--fill)] px-4 py-2.5 text-[14.5px] font-medium leading-relaxed text-[var(--on-fill)] shadow-[0_1px_2px_rgba(24,29,22,0.08)]"
+          >
+            {displayQuestion}
+          </h2>
+        </div>
+      ) : tone === "interaction" ? (
+        <div className="flex justify-end">
+          <h2
+            id={headingId}
+            className="max-w-[88%] break-words rounded-[14px] border border-fin-structure-border bg-fin-structure-bg px-3.5 py-2 text-[13.5px] font-medium leading-snug text-fin-structure-ink"
+          >
+            {displayQuestion}
+          </h2>
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2
+            id={headingId}
+            className="break-words font-display text-[19px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]"
+          >
+            {displayQuestion}
+          </h2>
+          {stepSubtitle ? (
+            <p className="text-[13px] leading-relaxed text-[var(--muted)]">{stepSubtitle}</p>
+          ) : null}
+        </div>
+      )}
 
       <PhaseStepper phase={turn.phase} status={turn.status} />
 
@@ -111,18 +125,13 @@ export function TurnView({
       {answer?.refusal ? (
         <p
           role="note"
-          className="rounded-[8px] border border-[var(--line)] bg-[var(--wash)] px-4 py-3 text-[14px] leading-relaxed text-[var(--ink)]"
+          className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-3 text-[14px] leading-relaxed text-[var(--ink)]"
         >
-          The course material does not answer this question. Try a module or source filter, or
-          rephrase the question.
+          This question isn&apos;t covered in Prof. Damodaran&apos;s course notes. Try asking about
+          one of the 7 courses or rephrasing your question.
         </p>
       ) : null}
 
-      {/*
-        One element for the text being written and for the finished answer, so the final Markdown takes over the
-        same nodes: nothing is drawn twice and the text does not move. The live text is no live region (a screen
-        reader would read every piece); the PhaseStepper above announces the turn's progress and its end.
-      */}
       {(answer && !answer.refusal) || live ? (
         <section
           aria-label="Answer"
@@ -132,8 +141,6 @@ export function TurnView({
         >
           <AnswerMarkdown text={answer ? answer.text : liveText} />
           {writing ? (
-            // Decorative. `animate-caret` (globals.css) blinks; under prefers-reduced-motion the global rule ends
-            // every animation at once, which leaves the cursor still and visible.
             <span
               aria-hidden="true"
               data-testid="streaming-cursor"
@@ -145,50 +152,31 @@ export function TurnView({
 
       {answerAction}
 
-      {/* Turn Meta Footer: Usage + Cross-Pane Stage Triggers */}
-      {answer || hasWidgets || turn.sources ? (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          {answer ? <UsageChip usage={answer.usage} /> : null}
-
-          {hasWidgets && !renderWidgetsInline && onFocusWidgets ? (
-            <button
-              type="button"
-              onClick={() => onFocusWidgets(turn.id)}
-              className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 font-mono text-[11.5px] font-medium transition-colors duration-[140ms]",
-                selected
-                  ? "border-[var(--blue)] bg-[var(--blue-wash)] text-[var(--blue)]"
-                  : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]",
-              )}
-            >
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              <span>View widgets →</span>
-            </button>
-          ) : null}
-
-          {turn.sources && onFocusSources ? (
-            <button
-              type="button"
-              onClick={() => onFocusSources(turn.id)}
-              className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-[var(--line)] bg-[var(--paper)] px-2.5 font-mono text-[11.5px] text-[var(--ink-2)] transition-colors duration-[140ms] hover:border-[var(--ink)] hover:text-[var(--ink)]"
-            >
-              <BookOpen className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {turn.sources.used_indices.length}/{turn.sources.chunks.length} sources →
-              </span>
-            </button>
-          ) : turn.sources ? (
-            <p className="font-mono text-[11.5px] text-[var(--muted)]">
-              {turn.sources.used_indices.length} of {turn.sources.chunks.length} excerpts used
-            </p>
-          ) : null}
+      {/* Mobile-only visual tab jump + optional ?debug=1 developer telemetry */}
+      {hasVisual && !renderWidgetsInline && onFocusWidgets ? (
+        <div className="flex flex-wrap items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => onFocusWidgets(turn.id)}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors duration-150",
+              selected
+                ? "border-[var(--blue)] bg-[var(--blue-wash)] text-[var(--blue)]"
+                : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]",
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>View visual</span>
+          </button>
         </div>
       ) : null}
 
+      {answer ? <UsageChip usage={answer.usage} /> : null}
+
       {footer}
 
-      {hasWidgets && renderWidgetsInline ? (
-        <section aria-label="Interactive widgets" className="flex min-w-0 flex-col gap-4">
+      {hasVisual && renderWidgetsInline ? (
+        <section aria-label="Interactive visual" className="flex min-w-0 flex-col gap-4">
           <RagSurface processor={turn.processor} surfaceId={WIDGETS_SURFACE_ID} />
         </section>
       ) : null}

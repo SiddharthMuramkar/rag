@@ -11,6 +11,7 @@ import {
 import {
   ChartScroller,
   ChartSlider,
+  formatCompactAxis,
   linearScale,
   niceTicks,
   relativeChange,
@@ -25,7 +26,6 @@ import {
   DeltaBadge,
   finColor,
   sectionLabelClass,
-  SourceChunkChips,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -37,13 +37,13 @@ type Props = CapitalStructureCurveChartProps & { onAction?: WidgetActionHandler 
 const GUIDE = WIDGET_GUIDES.CapitalStructureCurveChart;
 
 const WIDTH = 560;
-const GUTTER = 48;
+const GUTTER = 56;
 const RIGHT = 12;
 const CURVE_HEIGHT = 220;
 const VALUE_HEIGHT = 140;
 const TOP = 14;
 const BOTTOM = 12;
-const COLUMN_MIN = 52;
+const COLUMN_MIN = 58;
 
 /** The x position of a debt ratio: each listed point sits at the centre of its column, linear in between. */
 export function debtRatioX(points: readonly CurvePoint[], debtRatio: number, band: number): number {
@@ -80,7 +80,6 @@ export function CapitalStructureCurveChart({
   unleveredValue,
   points,
   experimentPrompt,
-  sourceChunkIds,
   onAction,
 }: Props) {
   const idBase = useId();
@@ -121,12 +120,10 @@ export function CapitalStructureCurveChart({
       <WidgetCard
         name="CapitalStructureCurveChart"
         accent={GUIDE.accent}
-        categoryLabel={GUIDE.categoryLabel}
         heading={<WidgetHeading title={title} subtitle={subtitle} />}
         className="flex flex-col gap-4"
       >
         <p className="text-[14px] text-[var(--muted)]">No capital structure points to chart.</p>
-        <SourceChunkChips ids={sourceChunkIds} />
       </WidgetCard>
     );
   }
@@ -167,7 +164,6 @@ export function CapitalStructureCurveChart({
     <WidgetCard
       name="CapitalStructureCurveChart"
       accent={GUIDE.accent}
-      categoryLabel={GUIDE.categoryLabel}
       howToRead={GUIDE.howToRead}
       experimentPrompt={experimentPrompt.trim() || GUIDE.experimentPrompt}
       heading={<WidgetHeading title={title} subtitle={subtitle} />}
@@ -336,7 +332,7 @@ export function CapitalStructureCurveChart({
           ) : null}
           {optimal ? (
             <polygon
-              points={starPoints(xOf(optimal.debtRatio), yRate(optimal.wacc) - 16, 9)}
+              points={starPoints(xOf(optimal.debtRatio), Math.max(TOP + 10, yRate(optimal.wacc) - 16), 9)}
               fill="var(--fin-debt)"
               stroke="var(--paper)"
               strokeWidth="1.5"
@@ -363,7 +359,7 @@ export function CapitalStructureCurveChart({
                 fill="var(--muted)"
                 className="font-mono"
               >
-                {formatNumber(tick, 0)}
+                {formatCompactAxis(tick, 0)}
               </text>
             </g>
           ))}
@@ -485,11 +481,9 @@ export function CapitalStructureCurveChart({
           onClick={() => update({ debt: start, method: "slider_change" })}
         >
           <RotateCcw aria-hidden className="size-3.5" />
-          Back to today&apos;s mix
+          Reset
         </button>
       </div>
-
-      <SourceChunkChips ids={sourceChunkIds} />
     </WidgetCard>
   );
 }
@@ -562,7 +556,7 @@ function Readout({
       <span className={sectionLabelClass()}>{label}</span>
       <div
         data-testid={testId}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[19px] font-semibold leading-tight tabular-nums"
+        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[19px] font-semibold leading-tight tabular-nums wrap-anywhere"
         style={{ color: finColor(accent, "ink") }}
       >
         {children}

@@ -97,8 +97,9 @@ describe("CourseCompletionModal", () => {
     expect(modal).toHaveAccessibleName("Accounting Complete! Next up: Statistics");
     // 0.875 rounds up to 88%.
     expect(within(modal).getByTestId("completion-score")).toHaveTextContent(/^88%$/);
-    expect(within(modal).getByTestId("completion-course-code")).toHaveTextContent(/^ACC-101$/);
-    expect(within(modal).getByTestId("completion-next")).toHaveTextContent("Unlocked: STAT-102 Statistics");
+    expect(modal).toHaveTextContent("Course 1 · Accounting · Lesson 6");
+    expect(modal).not.toHaveTextContent("ACC-101");
+    expect(within(modal).getByTestId("completion-next")).toHaveTextContent("Unlocked: Statistics");
     expect(within(modal).getByTestId("completion-next")).toHaveTextContent(
       "Lesson 1: Data, Samples & Bias in Financial Markets",
     );

@@ -4,19 +4,15 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "==> Diversified v2 VPS Preflight Check"
+echo "==> Diversified v2 Preflight Check"
 
 # 1. Branch check
 BRANCH="$(git branch --show-current 2>/dev/null || true)"
 if [ "$BRANCH" = "main" ]; then
-  echo "FAIL: Currently on 'main'. Checkout 'course-v2' before running Claude Code!"
+  echo "FAIL: Currently on 'main'. Checkout a feature branch before running automated edits!"
   exit 1
 fi
-if [ "$BRANCH" != "course-v2" ] && [[ "$BRANCH" != v2-m* ]]; then
-  echo "WARN: Current branch is '$BRANCH' (expected 'course-v2' or 'v2-m*')."
-else
-  echo "OK: Branch is '$BRANCH'"
-fi
+echo "OK: Branch is '${BRANCH:-detached}'"
 
 # 2. Required CLI tools
 for tool in git python3 uv node pnpm gh; do
@@ -31,11 +27,11 @@ echo "OK: Required tools present (git, python3, uv, node, pnpm, gh)"
 if gh auth status >/dev/null 2>&1; then
   echo "OK: GitHub CLI authenticated"
 else
-  echo "WARN: 'gh auth status' not authenticated — run 'gh auth login' on VPS before unattended PR loop"
+  echo "WARN: 'gh auth status' not authenticated — run 'gh auth login' before unattended PR loop"
 fi
 
-# 4. Launchpad files & Vercel lock
-for req in SPEC.md CLAUDE.md PROGRESS.md vercel.json .github/workflows/ci.yml .github/workflows/live-eval.yml scripts/verify.sh; do
+# 4. Launchpad files, Vercel services & CSS accessibility guardrails
+for req in SPEC.md CLAUDE.md PROGRESS.md vercel.json .github/workflows/ci.yml .github/workflows/live-eval.yml scripts/verify.sh web/src/app/globals.css; do
   if [ ! -f "$req" ]; then
     echo "FAIL: Missing launchpad file '$req'"
     exit 1
@@ -44,9 +40,21 @@ done
 python3 - <<'PY'
 import json
 from pathlib import Path
+
 cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
-assert (cfg.get("git") or {}).get("deploymentEnabled") is False, "vercel.json must be deploy-locked on course-v2"
-print("OK: Launchpad files present & vercel.json deploy-locked")
+services = cfg.get("services")
+assert isinstance(services, dict) and "web" in services and "backend" in services, (
+    "vercel.json must define web and backend services"
+)
+
+globals_css = Path("web/src/app/globals.css").read_text(encoding="utf-8")
+assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
+    "web/src/app/globals.css must define @media (prefers-reduced-motion: reduce)"
+)
+assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
+    "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
+)
+print("OK: Launchpad files, vercel.json services & CSS accessibility guardrails verified")
 PY
 
 # 5. Committed RAG corpus & optional local slide PNGs
@@ -76,5 +84,3 @@ NEXT_MILESTONE="$(awk -F'|' '/^\| V2-M[1-9] \|/ && $6 ~ /pending/ {gsub(/^ +| +$
 echo ""
 echo "==> Preflight PASSED"
 echo "    Next pending milestone: ${NEXT_MILESTONE:-ALL DONE}"
-echo "    Suggested VPS kickoff command:"
-echo '    RAGBOT_OFFLINE=1 claude "Implement @SPEC.md following CLAUDE.md strictly from the first pending milestone in PROGRESS.md through V2-M9"'

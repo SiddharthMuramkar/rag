@@ -1,12 +1,51 @@
 "use client";
 
-import { LogIn, LogOut } from "lucide-react";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
+import { Check, LogIn, LogOut, Moon, Sun } from "lucide-react";
 import { swissButtonClass } from "@/components/brand/BrandMark";
+import { useTheme } from "@/components/theme/theme";
 import { cn } from "@/components/workspace/cn";
+import { sanitizeReturnTo } from "@/lib/auth/config";
 import { useDiversifiedAuth, type AuthUser } from "./authContext";
 
+export interface AuthMenuItem {
+  id: string;
+  label: string;
+  description?: string;
+  icon?: ReactNode;
+  href?: string;
+  onSelect?: () => void;
+  disabled?: boolean;
+  active?: boolean;
+  tone?: "default" | "danger";
+  separatorBefore?: boolean;
+}
+
+export interface AuthNavControlProps {
+  variant?: "default" | "header" | "studio" | "mobile";
+  returnTo?: string;
+  className?: string;
+  extraMenuItems?: AuthMenuItem[];
+  extraMenuContent?: ReactNode;
+}
+
+const FOCUSABLE_MENU_ITEM_SELECTOR =
+  '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemradio"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"])';
+
 function getDisplayName(user: AuthUser): string {
-  if (user.firstName?.trim()) return user.firstName.trim();
+  const first = user.firstName?.trim();
+  const last = user.lastName?.trim();
+  if (first && last) return `${first} ${last}`;
+  if (first) return first;
   const localPart = user.email.split("@")[0]?.trim();
   return localPart || "Account";
 }
@@ -16,14 +55,83 @@ function getInitial(user: AuthUser): string {
   return (source[0] ?? "U").toUpperCase();
 }
 
+function getFocusableMenuItems(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_MENU_ITEM_SELECTOR));
+}
+
+function isInternalAppHref(href: string): boolean {
+  return href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/api/");
+}
+
+function getMenuItemClassName(item: AuthMenuItem): string {
+  return cn(
+    "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none",
+    item.disabled
+      ? "cursor-not-allowed opacity-45"
+      : item.tone === "danger"
+        ? "cursor-pointer text-[var(--fin-risk-ink)] hover:bg-[var(--fin-risk-bg)] focus-visible:bg-[var(--fin-risk-bg)]"
+        : "cursor-pointer text-[var(--ink)] hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)]",
+  );
+}
+
 export function AuthNavControl({
-  variant = "header",
+  variant = "default",
+  returnTo,
   className,
-}: {
-  variant?: "header" | "studio" | "mobile";
-  className?: string;
-}) {
+  extraMenuItems,
+  extraMenuContent,
+}: AuthNavControlProps) {
   const { enabled, loading, user, signOutAction } = useDiversifiedAuth();
+  const [theme, setTheme] = useTheme();
+  const [open, setOpen] = useState(false);
+
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const focusIntentRef = useRef<"first" | "last" | null>(null);
+
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    focusIntentRef.current = null;
+    if (restoreFocus) {
+      triggerRef.current?.focus();
+    }
+  }, []);
+
+  // Move focus into the menu when opened and wire outside-click + Escape dismissal.
+  useEffect(() => {
+    if (!open) return;
+
+    const items = getFocusableMenuItems(menuRef.current);
+    if (items.length > 0) {
+      const target =
+        focusIntentRef.current === "last" ? items[items.length - 1] : items[0];
+      target?.focus();
+    }
+    focusIntentRef.current = null;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        closeMenu(false);
+      }
+    };
+
+    const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleDocumentKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleDocumentKeyDown);
+    };
+  }, [open, closeMenu]);
 
   if (!enabled) {
     return null;
@@ -34,8 +142,7 @@ export function AuthNavControl({
       <span
         aria-hidden="true"
         className={cn(
-          "inline-block animate-pulse rounded-full bg-[var(--fill-soft)]",
-          variant === "studio" ? "h-8 w-20" : "h-9 w-20",
+          "inline-block h-[30px] w-[30px] shrink-0 animate-pulse rounded-full bg-[var(--fill-soft)] motion-reduce:animate-none",
           className,
         )}
       />
@@ -43,16 +150,18 @@ export function AuthNavControl({
   }
 
   if (!user) {
+    const loginHref = returnTo
+      ? `/login?returnTo=${encodeURIComponent(sanitizeReturnTo(returnTo))}`
+      : "/login";
+
     return (
       /* Native <a> prevents Next.js Link prefetch from starting auth navigation early. */
       <a
-        href="/login"
+        href={loginHref}
         className={cn(
-          variant === "studio"
-            ? "inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-3 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] sm:h-8"
-            : variant === "mobile"
-              ? swissButtonClass("quiet-lg", "w-full justify-center")
-              : swissButtonClass("quiet-sm"),
+          variant === "mobile"
+            ? swissButtonClass("quiet-lg", "w-full justify-center")
+            : "inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-3 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25",
           className,
         )}
       >
@@ -67,26 +176,23 @@ export function AuthNavControl({
 
   if (variant === "mobile") {
     return (
-      <div
-        className={cn(
-          "flex items-center justify-between gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2.5",
-          className,
-        )}
-      >
+      <div className={cn("flex items-center justify-between gap-3 py-1", className)}>
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fill)] font-mono text-[12px] font-semibold text-[var(--on-fill)]"
+            className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] text-[12px] font-semibold text-[var(--ink)]"
           >
             {initial}
           </span>
-          <div className="min-w-0">
-            <p className="truncate text-[13.5px] font-medium text-[var(--ink)]">{displayName}</p>
-            <p className="truncate text-[12px] text-[var(--muted)]">{user.email}</p>
-          </div>
+          <span className="truncate text-[13.5px] font-medium text-[var(--ink)]">
+            {displayName}
+          </span>
         </div>
         <form action={signOutAction} className="shrink-0">
-          <button type="submit" className={swissButtonClass("quiet-sm")}>
+          <button
+            type="submit"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25"
+          >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Sign out</span>
           </button>
@@ -95,43 +201,263 @@ export function AuthNavControl({
     );
   }
 
-  const isStudio = variant === "studio";
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusIntentRef.current = "first";
+      setOpen(true);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusIntentRef.current = "last";
+      setOpen(true);
+    } else if (event.key === "Escape" && open) {
+      event.preventDefault();
+      closeMenu(true);
+    }
+  };
+
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu(true);
+      return;
+    }
+
+    if (event.key === "Tab") {
+      closeMenu(false);
+      return;
+    }
+
+    const items = getFocusableMenuItems(menuRef.current);
+    if (items.length === 0) return;
+
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      const nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+      items[nextIndex]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const prevIndex =
+        currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+      items[prevIndex]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
+
+  const hasExtraItems = Boolean(extraMenuItems && extraMenuItems.length > 0);
 
   return (
-    <div className={cn("inline-flex items-center gap-1.5", className)}>
-      <span
-        title={user.email}
+    <div ref={rootRef} className={cn("relative inline-flex items-center", className)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Account menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => {
+          if (open) {
+            closeMenu(false);
+          } else {
+            focusIntentRef.current = "first";
+            setOpen(true);
+          }
+        }}
+        onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "inline-flex max-w-[160px] items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] pr-2.5 pl-1 text-[12.5px] font-medium text-[var(--ink)]",
-          isStudio ? "hidden h-8 xl:inline-flex" : "h-9",
+          "inline-flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-full border text-[12px] font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25 active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100",
+          open
+            ? "border-[var(--line)] bg-[var(--fill)] text-[var(--on-fill)]"
+            : "border-[var(--rule)] bg-[var(--fill-soft)] text-[var(--ink)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)]",
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--fill)] font-mono text-[11px] font-semibold text-[var(--on-fill)]",
-            isStudio ? "h-6 w-6" : "h-7 w-7",
-          )}
-        >
-          {initial}
-        </span>
-        <span className="truncate">{displayName}</span>
-      </span>
+        <span aria-hidden="true">{initial}</span>
+      </button>
 
-      <form action={signOutAction} className="inline-flex">
-        <button
-          type="submit"
-          aria-label="Sign out"
-          className={cn(
-            isStudio
-              ? "inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-0 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3"
-              : swissButtonClass("quiet-sm"),
-          )}
-        >
-          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className={isStudio ? "hidden md:inline" : undefined}>Sign out</span>
-        </button>
-      </form>
+      {open ? (
+        <div className="absolute right-0 top-full z-50 mt-2">
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            aria-label="Account menu"
+            onKeyDown={handleMenuKeyDown}
+            className="lg-glass-sheet w-[264px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
+          >
+            {/* 1. Quiet identity header (visible only when menu is opened) */}
+            <div className="px-2.5 py-2">
+              <p className="truncate text-[13px] font-semibold leading-snug text-[var(--ink)]">
+                {displayName}
+              </p>
+              <p className="mt-0.5 truncate text-[12px] leading-snug text-[var(--muted)]">
+                {user.email}
+              </p>
+            </div>
+
+            {/* 2. Inline Appearance segmented control */}
+            <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+            <div className="px-2 py-1.5" role="group" aria-label="Appearance">
+              <p className="mb-1.5 px-0.5 text-[11px] font-medium text-[var(--muted)]">
+                Appearance
+              </p>
+              <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-[var(--fill-soft)] p-0.5">
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={theme === "light"}
+                  onClick={() => setTheme("light")}
+                  className={cn(
+                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25",
+                    theme === "light"
+                      ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_1px_2px_rgba(11,13,18,0.08)]"
+                      : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Light</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={theme === "dark"}
+                  onClick={() => setTheme("dark")}
+                  className={cn(
+                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25",
+                    theme === "dark"
+                      ? "bg-[var(--raised)] text-[var(--ink)] shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                      : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Dark</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Contextual items & optional custom content from host header */}
+            {hasExtraItems ? (
+              <>
+                <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                <div role="none" className="flex flex-col gap-0.5">
+                  {extraMenuItems!.map((item, idx) => {
+                    const itemBody = (
+                      <>
+                        {item.icon ? (
+                          <span
+                            aria-hidden="true"
+                            className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
+                          >
+                            {item.icon}
+                          </span>
+                        ) : null}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate leading-snug">{item.label}</span>
+                          {item.description ? (
+                            <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
+                              {item.description}
+                            </span>
+                          ) : null}
+                        </span>
+                        {item.active ? (
+                          <Check
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </>
+                    );
+
+                    const itemClass = getMenuItemClassName(item);
+
+                    return (
+                      <div key={item.id} role="none">
+                        {idx > 0 && item.separatorBefore ? (
+                          <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                        ) : null}
+                        {item.href && !item.disabled ? (
+                          isInternalAppHref(item.href) ? (
+                            <Link
+                              href={item.href}
+                              role="menuitem"
+                              aria-current={item.active ? "page" : undefined}
+                              className={itemClass}
+                              onClick={() => {
+                                item.onSelect?.();
+                                closeMenu(false);
+                              }}
+                            >
+                              {itemBody}
+                            </Link>
+                          ) : (
+                            <a
+                              href={item.href}
+                              role="menuitem"
+                              className={itemClass}
+                              onClick={() => {
+                                item.onSelect?.();
+                                closeMenu(false);
+                              }}
+                            >
+                              {itemBody}
+                            </a>
+                          )
+                        ) : (
+                          <button
+                            type="button"
+                            role={
+                              typeof item.active === "boolean" ? "menuitemcheckbox" : "menuitem"
+                            }
+                            disabled={item.disabled}
+                            aria-checked={
+                              typeof item.active === "boolean" ? item.active : undefined
+                            }
+                            className={itemClass}
+                            onClick={() => {
+                              if (item.disabled) return;
+                              closeMenu(false);
+                              item.onSelect?.();
+                            }}
+                          >
+                            {itemBody}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : null}
+
+            {extraMenuContent ? (
+              <>
+                <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                <div className="px-1 py-1">{extraMenuContent}</div>
+              </>
+            ) : null}
+
+            {/* 4. Sign out via POST Server Action (never a prefetchable GET link) */}
+            <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+            <form action={signOutAction} role="none">
+              <button
+                type="submit"
+                role="menuitem"
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:text-[var(--ink)] focus-visible:outline-none"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Sign out</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

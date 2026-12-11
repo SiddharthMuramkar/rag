@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense, useId } from "react";
 import {
   ArrowLeft,
@@ -13,12 +14,17 @@ import {
 import { LoginCardActions } from "@/components/auth/LoginCardActions";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { isAuthEnforced, isInlineMagicAuthConfigured } from "@/lib/auth/config";
+import {
+  isAuthEnforced,
+  isInlineMagicAuthConfigured,
+  sanitizeReturnTo,
+} from "@/lib/auth/config";
+import { getServerAuthSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Sign in — Diversified",
   description:
-    "Sign in to Diversified Lesson Studio with your email and a 6-digit one-time code.",
+    "Sign in to Diversified with your email and a 6-digit one-time code.",
 };
 
 type LoginSearchParams = Promise<{
@@ -29,23 +35,27 @@ type LoginSearchParams = Promise<{
 const ACCOUNT_BENEFITS = [
   {
     icon: GraduationCap,
-    title: "7 Sequential Finance Classes (45 Lessons)",
-    detail: "From Accounting through The Corporate Life Cycle, structured in order from Damodaran's corpus.",
+    title: "7 Sequential Finance Courses (45 Lessons)",
+    detail:
+      "From Accounting through The Corporate Life Cycle, built in order from Prof. Aswath Damodaran’s NYU Stern curriculum.",
   },
   {
     icon: Sparkles,
-    title: 'Adaptive "I Don\'t Understand" Visual Tutor',
-    detail: "Swaps dense models for clear step-by-step visual breakdowns whenever a concept clicks slowly.",
+    title: "A Patient Personal Finance Tutor",
+    detail:
+      "Ask questions anytime, or tap “I don’t understand” for a simpler everyday analogy and clear visual explanation.",
   },
   {
     icon: Layers,
-    title: "17 Pure-SVG Live Financial Labs",
-    detail: "Interactive WACC & DCF calculators, sensitivity heatmaps, formula ledgers, and cited course slides.",
+    title: "Interactive Visual Models",
+    detail:
+      "Explore real numbers with hands-on calculators, charts, timelines, and original NYU Stern lecture slides.",
   },
   {
     icon: CloudCheck,
-    title: "Graded Mastery Tests & Cross-Device Cloud Sync",
-    detail: "Pass >= 75% to unlock the next lesson, with progress saved securely across every device.",
+    title: "Real NYU Stern Exam Checks & Progress Sync",
+    detail:
+      "Check your understanding at the end of every lesson and pick up right where you left off on any device.",
   },
 ] as const;
 
@@ -64,11 +74,21 @@ function LoginActionsSkeleton() {
 
 async function LoginActionsResolver({ searchParams }: { searchParams: LoginSearchParams }) {
   const params = await searchParams;
+  const returnTo = firstParam(params.returnTo);
+  const hasError = params.error !== undefined;
+
+  if (!hasError) {
+    const session = await getServerAuthSession();
+    if (session.user) {
+      redirect(sanitizeReturnTo(returnTo));
+    }
+  }
+
   const mode = !isAuthEnforced() || isInlineMagicAuthConfigured() ? "inline" : "redirect";
   return (
     <LoginCardActions
       mode={mode}
-      returnTo={firstParam(params.returnTo)}
+      returnTo={returnTo}
       error={firstParam(params.error)}
     />
   );
@@ -147,8 +167,8 @@ export default function LoginPage({
                   aria-hidden="true"
                 />
                 <span>
-                  Pure Damodaran finance education — zero spam, zero stock tips, zero hallucinated
-                  advice.
+                  Prof. Aswath Damodaran’s NYU Stern finance education — no spam, no stock tips,
+                  no guesswork.
                 </span>
               </p>
 
@@ -165,7 +185,7 @@ export default function LoginPage({
                   className="inline-flex items-center gap-1.5 text-[var(--ink-2)] transition-colors duration-150 hover:text-[var(--ink)]"
                 >
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Browse syllabus first</span>
+                  <span>Browse the 7 courses</span>
                 </Link>
               </div>
             </div>
@@ -177,20 +197,20 @@ export default function LoginPage({
             className="flex flex-col justify-center bg-[var(--paper)] p-5 sm:p-9 lg:p-10"
           >
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
-              Passwordless sign-in · Email + 6-digit code
+              Email sign-in · No password needed
             </p>
 
             <h1
               id={headingId}
               className="mt-2.5 font-display text-[clamp(28px,3.2vw,34px)] font-semibold leading-[1.12] tracking-[-0.03em] text-[var(--ink)]"
             >
-              Sign in to Lesson Studio
+              Sign in to Diversified
             </h1>
 
             <p className="mt-2.5 text-[14.5px] leading-[1.55] text-[var(--ink-2)]">
-              Enter your email address and confirm the one-time code to access all 7 interactive
-              finance classes, sync Mastery Test unlocks across devices, and study with the grounded
-              RAG tutor.
+              Enter your email address and confirm the 6-digit code to access all 7 interactive
+              finance courses, save your progress across devices, and study with your personal
+              finance tutor.
             </p>
 
             <Suspense fallback={<LoginActionsSkeleton />}>
