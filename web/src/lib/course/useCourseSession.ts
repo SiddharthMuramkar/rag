@@ -247,6 +247,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   const [actionError, setActionError] = useState<ErrorEvent | null>(null);
   const [lockedReason, setLockedReason] = useState<string | null>(null);
   const controllersRef = useRef(new Map<string, AbortController>());
+  // What the learner shared with the tutor, by the turn that carried it: a failed one can be sent again.
+  const interactionsRef = useRef(new Map<string, CourseWidgetInteraction>());
   // The lesson whose blueprint is loaded or on its way, so coming back to the lesson asks at most once more.
   const detailRef = useRef<{ lessonId: string; loaded: boolean } | null>(null);
   const storeRef = useRef(store);
@@ -568,6 +570,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         focusConcept: focusConcept || null,
       };
       if (kind === "welcome_lesson") setLockedReason(null);
+      if (extra.interaction) interactionsRef.current.set(id, extra.interaction);
       commitTurns([...turnsRef.current, turn]);
       const { signal, done } = track(id);
       // The request starts on the next microtask (see the top of this file): cancelled before then, it is never
@@ -650,6 +653,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
 
   const reset = useCallback(() => {
     abortAll();
+    interactionsRef.current.clear();
     commitTurns([]);
     viewRef.current = null;
     setView(null);
@@ -817,8 +821,11 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       const turn = turnsRef.current.find((candidate) => candidate.id === turnId);
       if (!turn) return;
       if (turn.kind === "user_message") run("user_message", turn.stepId, { message: turn.question });
-      else if (turn.kind === "widget_interaction") return;
-      else run(turn.kind, turn.stepId, { focusConcept: turn.focusConcept ?? undefined });
+      else if (turn.kind === "widget_interaction") {
+        // The experiment is sent again as the learner shared it; a turn that carried none has nothing to send.
+        const interaction = interactionsRef.current.get(turn.id);
+        if (interaction) run("widget_interaction", turn.stepId, { interaction });
+      } else run(turn.kind, turn.stepId, { focusConcept: turn.focusConcept ?? undefined });
     },
     [run],
   );

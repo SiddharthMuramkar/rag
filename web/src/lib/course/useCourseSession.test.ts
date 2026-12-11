@@ -878,3 +878,49 @@ describe("a graded mastery test", () => {
     expect(kept[0]?.args.slice(1)).toEqual([JOURNEY, { persisted: false }]);
   });
 });
+
+describe("retrying a shared experiment", () => {
+  const interaction = {
+    widget_name: "CashFlowTimelineChart" as const,
+    interaction_type: "slider_change" as const,
+    summary: "Raised the discount rate to 12%.",
+    inputs: { discountRate: 12 },
+    outputs: { npv: 41.2 },
+    baseline_outputs: { npv: 58.9 },
+    lesson_id: LESSON.id,
+    step_id: STEP_1,
+  };
+
+  it("sends the same experiment again when the turn that carried it failed", async () => {
+    const api = installApi({
+      turn: (body, index) =>
+        index === 0
+          ? new Response(JSON.stringify({ detail: "The tutor is unavailable." }), { status: 503 })
+          : sse(turnFrames(`Answer to ${String(body.action)}.`)),
+    });
+    const { result } = renderSession(memoryStore(startedState()));
+    act(() => result.current.reportInteraction(STEP_1, interaction));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
+
+    act(() => result.current.retry(result.current.turns[0]?.id ?? ""));
+    await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
+    expect(result.current.turns[1]).toMatchObject({ kind: "widget_interaction", question: interaction.summary });
+    expect(api.turns()[1]?.body).toMatchObject({ action: "widget_interaction", step_id: STEP_1, widget_interaction: interaction });
+    expect(api.turns()[1]?.body?.widget_interaction).toEqual(api.turns()[0]?.body?.widget_interaction);
+  });
+
+  it("forgets the experiments of a lesson that was closed, and retries nothing for a turn it does not know", async () => {
+    const api = installApi({
+      turn: () => new Response(JSON.stringify({ detail: "The tutor is unavailable." }), { status: 503 }),
+    });
+    const { result } = renderSession(memoryStore(startedState()));
+    act(() => result.current.reportInteraction(STEP_1, interaction));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
+    const failed = result.current.turns[0]?.id ?? "";
+    act(() => result.current.close());
+    act(() => result.current.open(LESSON));
+    act(() => result.current.retry(failed));
+    expect(result.current.turns).toHaveLength(0);
+    expect(api.turns()).toHaveLength(1);
+  });
+});
