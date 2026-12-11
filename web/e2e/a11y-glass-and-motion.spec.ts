@@ -191,7 +191,9 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     });
 
     await expect(chapter1).toHaveAttribute("aria-selected", "true");
+    await expect(playbackBtn).toHaveAttribute("data-playback-control", "true");
     await expect(playbackBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(playbackBtn.locator('[data-progress-ring="true"]')).toHaveCount(1);
 
     // Move mouse away and wait past one full 6.5s interval: Hero Story must NOT auto-advance.
     await page.mouse.move(8, 8);
@@ -261,7 +263,7 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
       }
       await switchTheme(page, "light");
 
-      // 2. Lesson workspace (/learn/accounting): StudioHeader, floating Composer & SourcesSheet
+      // 2. Lesson workspace (/learn/accounting): StudioHeader, floating Composer, SourcesSheet & SyllabusDrawer
       await page.goto(LESSON_1_URL);
       await expect(rail(page)).toBeVisible();
       await settled(page);
@@ -278,15 +280,19 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
           "header.lg-glass",
           'form[aria-label="Ask a question"].lg-glass',
           "#evidence-drawer.lg-glass-sheet",
+          "#evidence-drawer .lg-glass-tile",
         ];
         return selectors.map((sel) => {
           const el = Array.from(document.querySelectorAll<HTMLElement>(sel)).find(isVisible);
-          if (!el) return { sel, found: false, backdropFilter: "", backgroundColor: "" };
+          if (!el) {
+            return { sel, found: false, backdropFilter: "", backgroundImage: "", backgroundColor: "" };
+          }
           const style = window.getComputedStyle(el);
           return {
             sel,
             found: true,
             backdropFilter: style.backdropFilter,
+            backgroundImage: style.backgroundImage,
             backgroundColor: style.backgroundColor,
           };
         });
@@ -298,11 +304,87 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
           surface.backdropFilter,
           `Expected backdropFilter === "none" on ${surface.sel}`,
         ).toBe("none");
+        expect(
+          surface.backgroundImage,
+          `Expected backgroundImage === "none" on ${surface.sel}`,
+        ).toBe("none");
         expect(surface.backgroundColor).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
       }
 
       await page.keyboard.press("Escape");
       await expect(page.locator("#evidence-drawer")).toBeHidden();
+
+      // 3. SyllabusDrawer (.lg-glass-sheet + nested .lg-glass-tile / .lg-glass-tile-active) in Light & Dark
+      for (const theme of ["light", "dark"] as const) {
+        await switchTheme(page, theme);
+        await shown(page, "lesson-breadcrumb-trigger").click();
+        const syllabus = page.getByRole("complementary", { name: "Course syllabus" });
+        await expect(syllabus).toBeVisible();
+
+        const syllabusGlass = await page.evaluate(() => {
+          const isVisible = (el: HTMLElement) => {
+            const s = window.getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0;
+          };
+          const drawer = Array.from(
+            document.querySelectorAll<HTMLElement>(
+              'aside[aria-label="Course syllabus"].lg-glass-sheet',
+            ),
+          ).find(isVisible);
+          const tiles = drawer
+            ? Array.from(drawer.querySelectorAll<HTMLElement>(".lg-glass-tile")).filter(isVisible)
+            : [];
+          const targets = [
+            ...(drawer ? [{ label: "SyllabusDrawer.lg-glass-sheet", el: drawer }] : []),
+            ...tiles.map((el, index) => ({
+              label: el.classList.contains("lg-glass-tile-active")
+                ? `SyllabusDrawer .lg-glass-tile-active[${index}]`
+                : `SyllabusDrawer .lg-glass-tile[${index}]`,
+              el,
+            })),
+          ];
+          return {
+            hasDrawer: Boolean(drawer),
+            tileCount: tiles.length,
+            surfaces: targets.map(({ label, el }) => {
+              const style = window.getComputedStyle(el);
+              return {
+                label,
+                backdropFilter: style.backdropFilter,
+                backgroundImage: style.backgroundImage,
+                backgroundColor: style.backgroundColor,
+              };
+            }),
+          };
+        });
+
+        expect(syllabusGlass.hasDrawer, `Missing SyllabusDrawer .lg-glass-sheet (${theme})`).toBe(
+          true,
+        );
+        expect(
+          syllabusGlass.tileCount,
+          `Expected visible .lg-glass-tile cards inside SyllabusDrawer (${theme})`,
+        ).toBeGreaterThan(0);
+        for (const surface of syllabusGlass.surfaces) {
+          expect(
+            surface.backdropFilter,
+            `Expected backdropFilter === "none" on ${surface.label} (${theme})`,
+          ).toBe("none");
+          expect(
+            surface.backgroundImage,
+            `Expected backgroundImage === "none" on ${surface.label} (${theme})`,
+          ).toBe("none");
+          expect(
+            surface.backgroundColor,
+            `Expected opaque rgb(...) backgroundColor on ${surface.label} (${theme})`,
+          ).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+        }
+
+        await page.keyboard.press("Escape");
+        await expect(syllabus).toBeHidden();
+      }
+      await switchTheme(page, "light");
     } finally {
       await cdp.send("Emulation.setEmulatedMedia", { features: [] }).catch(() => undefined);
       await cdp.detach().catch(() => undefined);
@@ -331,11 +413,26 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     const pauseBtn = story.getByRole("button", { name: /Pause automatic story preview/i });
 
     await expect(chapter1).toHaveAttribute("aria-selected", "true");
+    await expect(pauseBtn).toHaveAttribute("data-playback-control", "true");
     await expect(pauseBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(pauseBtn).toHaveText("");
+    await expect(pauseBtn.locator('[data-progress-ring="true"]')).toHaveCount(1);
+
+    // Clicking Pause then Play while leaving pointer & focus on the circular orb must toggle
+    // aria-pressed cleanly (true -> false) without trapping or blocking auto-advance.
+    await pauseBtn.click();
+    const resumeOrb = story.getByRole("button", { name: /Play automatic story preview/i });
+    await expect(resumeOrb).toHaveAttribute("aria-pressed", "true");
+    await expect(resumeOrb.locator('[data-progress-ring="true"]')).toHaveCount(1);
+
+    await resumeOrb.click();
+    await expect(pauseBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(pauseBtn).toBeFocused();
+    await expect(pauseBtn.locator('[data-progress-ring="true"]')).toHaveCount(1);
 
     const scrollBefore = await page.evaluate(() => window.scrollY);
 
-    // Wait for natural 6.5s auto-advance from Chapter 1 to Chapter 2.
+    // Wait for natural 6.5s auto-advance from Chapter 1 to Chapter 2 (even with focus & pointer on orb).
     await expect(chapter2).toHaveAttribute("aria-selected", "true", { timeout: 10_000 });
 
     // Auto-advance must NEVER hijack or shift window.scrollY.

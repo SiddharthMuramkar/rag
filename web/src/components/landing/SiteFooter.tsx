@@ -84,13 +84,8 @@ export function SiteFooter() {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/learn" className="transition-colors hover:text-[var(--ink)]">
-                      All Lessons
-                    </Link>
-                  </li>
-                  <li>
                     <Link
-                      href="/learn/accounting"
+                      href="/learn"
                       className="transition-colors hover:text-[var(--ink)]"
                     >
                       Start Learning

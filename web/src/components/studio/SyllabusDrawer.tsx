@@ -109,7 +109,7 @@ export function SyllabusDrawer({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px] transition-opacity duration-200 motion-reduce:transition-none"
+        className="fixed inset-0 z-40 bg-black/18 backdrop-blur-[3px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/32"
       />
 
       <aside
@@ -117,7 +117,7 @@ export function SyllabusDrawer({
         className="lg-glass-sheet fixed inset-y-2 left-2 z-50 flex w-[328px] max-w-[calc(100vw-16px)] shrink-0 flex-col overflow-hidden rounded-[20px] text-[var(--ink)]"
       >
         {/* Top bar */}
-        <div className="flex h-[50px] shrink-0 items-center justify-between border-b border-[var(--rule)] px-4">
+        <div className="lg-glass-divider flex h-[50px] shrink-0 items-center justify-between border-b px-4">
           <h2 className="font-display text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink)]">
             Syllabus
           </h2>
@@ -133,7 +133,7 @@ export function SyllabusDrawer({
         </div>
 
         {/* Overall Progress + View Switch */}
-        <div className="shrink-0 border-b border-[var(--rule)] px-4 py-3">
+        <div className="lg-glass-divider shrink-0 border-b px-4 py-3">
           <div className="flex items-center justify-between text-[12px]">
             <span className="font-medium text-[var(--muted)]">Overall progress</span>
             <span className="tabular-nums font-medium text-[var(--ink)]">
@@ -148,15 +148,15 @@ export function SyllabusDrawer({
           </div>
 
           {activeCourse ? (
-            <div className="mt-3 grid grid-cols-2 gap-0.5 rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] p-[3px]">
+            <div className="lg-glass-segment mt-3 grid grid-cols-2 gap-0.5 rounded-full p-[3px]">
               <button
                 type="button"
                 onClick={() => setView("units")}
                 className={cn(
-                  "h-7 cursor-pointer rounded-full text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150",
+                  "h-7 cursor-pointer rounded-full text-[12px] font-medium transition-[background-color,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
                   view === "units"
-                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-xs dark:bg-[var(--raised)]"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]",
+                    ? "lg-glass-segment-active text-[var(--ink)]"
+                    : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
                 This course
@@ -165,10 +165,10 @@ export function SyllabusDrawer({
                 type="button"
                 onClick={() => setView("courses")}
                 className={cn(
-                  "h-7 cursor-pointer rounded-full text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150",
+                  "h-7 cursor-pointer rounded-full text-[12px] font-medium transition-[background-color,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
                   view === "courses"
-                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-xs dark:bg-[var(--raised)]"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]",
+                    ? "lg-glass-segment-active text-[var(--ink)]"
+                    : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
                 All 7 courses
@@ -181,7 +181,7 @@ export function SyllabusDrawer({
         <div className="studio-scroll min-h-0 flex-1 overflow-y-auto p-3.5">
           {view === "units" && activeCourse ? (
             <div className="flex flex-col gap-3">
-              <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-3.5">
+              <div className="lg-glass-tile rounded-[14px] p-3.5">
                 <div className="flex items-center justify-between text-[12px] text-[var(--muted)]">
                   <span>Course {courseNumber(activeCourse.order)}</span>
                   <span className="tabular-nums">
@@ -209,12 +209,12 @@ export function SyllabusDrawer({
                         onClick={() => onSelectUnit(activeCourse.slug, unit)}
                         title={lockInfo.locked && lockInfo.reason ? lockInfo.reason : undefined}
                         className={cn(
-                          "flex w-full cursor-pointer flex-col rounded-[14px] border p-3 text-left transition-[background-color,border-color,opacity] duration-150 motion-reduce:transition-none",
+                          "lg-glass-tile flex w-full cursor-pointer flex-col rounded-[14px] p-3 text-left transition-[background-color,border-color,box-shadow,opacity] duration-150 motion-reduce:transition-none",
                           active
-                            ? "border-[var(--blue)]/55 bg-[var(--blue-wash)]/85"
+                            ? "lg-glass-tile-active"
                             : lockInfo.locked
-                              ? "border-[var(--rule)] bg-[var(--paper)]/75 opacity-75 hover:opacity-100"
-                              : "border-[var(--rule)] bg-[var(--paper)] hover:border-[var(--line-strong)] hover:bg-[var(--pane)]",
+                              ? "opacity-75 hover:opacity-100"
+                              : null,
                         )}
                       >
                         <span className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">
@@ -283,12 +283,12 @@ export function SyllabusDrawer({
                               setView("units");
                             }}
                             className={cn(
-                              "flex w-full cursor-pointer flex-col gap-1.5 rounded-[14px] border px-3.5 py-2.5 text-left transition-[background-color,border-color,opacity] duration-150 motion-reduce:transition-none",
+                              "lg-glass-tile flex w-full cursor-pointer flex-col gap-1.5 rounded-[14px] px-3.5 py-2.5 text-left transition-[background-color,border-color,box-shadow,opacity] duration-150 motion-reduce:transition-none",
                               selected
-                                ? "border-[var(--blue)]/55 bg-[var(--blue-wash)]/85"
+                                ? "lg-glass-tile-active"
                                 : locked
-                                  ? "border-[var(--rule)] bg-[var(--paper)]/75 opacity-75 hover:opacity-100"
-                                  : "border-[var(--rule)] bg-[var(--paper)] hover:border-[var(--line-strong)] hover:bg-[var(--pane)]",
+                                  ? "opacity-75 hover:opacity-100"
+                                  : null,
                             )}
                           >
                             <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">

@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   Coffee,
   HelpCircle,
-  Pause,
-  Play,
 } from "lucide-react";
 import {
   useId,
@@ -16,6 +14,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react";
 import { cn } from "@/components/workspace/cn";
 import {
@@ -34,6 +33,9 @@ type SliderStyle = CSSProperties & {
   "--slider-pct"?: string;
   "--slider-accent"?: string;
 };
+
+const ORBIT_RADIUS = 15;
+const ORBIT_CIRCUMFERENCE = 2 * Math.PI * ORBIT_RADIUS;
 
 const BRIDGE_TONE_FILL = {
   equity: "var(--fin-equity)",
@@ -475,24 +477,38 @@ export function HeroStoryShowcase() {
   const currentChapter = HERO_CHAPTERS[autoScroll.activeIndex] ?? HERO_CHAPTERS[0];
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let targetIndex: number | null = null;
     if (event.key === "ArrowRight") {
-      event.preventDefault();
-      const next = (index + 1) % HERO_CHAPTERS.length;
-      autoScroll.selectChapter(next);
-      tabRefs.current[next]?.focus();
+      targetIndex = (index + 1) % HERO_CHAPTERS.length;
     } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      const prev = (index - 1 + HERO_CHAPTERS.length) % HERO_CHAPTERS.length;
-      autoScroll.selectChapter(prev);
-      tabRefs.current[prev]?.focus();
+      targetIndex = (index - 1 + HERO_CHAPTERS.length) % HERO_CHAPTERS.length;
+    } else if (event.key === "Home") {
+      targetIndex = 0;
+    } else if (event.key === "End") {
+      targetIndex = HERO_CHAPTERS.length - 1;
     }
+
+    if (targetIndex !== null) {
+      event.preventDefault();
+      autoScroll.selectChapter(targetIndex);
+      tabRefs.current[targetIndex]?.focus();
+    }
+  };
+
+  const handleStageClick = (event: MouseEvent<HTMLDivElement>) => {
+    const target =
+      event.target && typeof (event.target as Element).closest === "function"
+        ? (event.target as Element)
+        : null;
+    if (target?.closest('a, [data-playback-control="true"]')) {
+      return;
+    }
+    autoScroll.pauseByInteraction();
   };
 
   return (
     <div
       ref={containerRef}
-      onMouseEnter={autoScroll.onMouseEnter}
-      onMouseLeave={autoScroll.onMouseLeave}
       onFocusCapture={autoScroll.onFocusCapture}
       onBlurCapture={autoScroll.onBlurCapture}
       aria-label="Interactive learning story preview"
@@ -516,6 +532,7 @@ export function HeroStoryShowcase() {
                 id={`${tabBaseId}-tab-${chapter.id}`}
                 type="button"
                 role="tab"
+                tabIndex={active ? 0 : -1}
                 aria-selected={active}
                 aria-controls={`${tabBaseId}-panel-${chapter.id}`}
                 onClick={() => autoScroll.selectChapter(index)}
@@ -534,11 +551,14 @@ export function HeroStoryShowcase() {
                     className="absolute inset-x-3 bottom-0.5 h-[2px] overflow-hidden rounded-full bg-[var(--rule)]"
                   >
                     <span
-                      className="block h-full origin-left bg-[var(--ink)] transition-[width] duration-100 ease-linear motion-reduce:transition-none"
+                      className="block h-full origin-left bg-[var(--ink)] motion-reduce:transition-none"
                       style={{
-                        width: autoScroll.prefersReducedMotion
-                          ? "100%"
-                          : `${Math.max(4, Math.round(autoScroll.progress * 100))}%`,
+                        width:
+                          autoScroll.prefersReducedMotion &&
+                          autoScroll.isPaused &&
+                          autoScroll.progress === 0
+                            ? "100%"
+                            : `${Math.max(4, autoScroll.progress * 100).toFixed(2)}%`,
                       }}
                     />
                   </span>
@@ -550,31 +570,84 @@ export function HeroStoryShowcase() {
 
         <button
           type="button"
+          data-playback-control="true"
           onClick={autoScroll.togglePlayback}
+          aria-pressed={autoScroll.isPaused}
           aria-label={
             autoScroll.isPaused
               ? "Play automatic story preview"
               : "Pause automatic story preview"
           }
-          aria-pressed={autoScroll.isPaused}
-          className="lg-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:text-[var(--ink)]"
+          title={autoScroll.isPaused ? "Resume tour" : "Pause tour"}
+          className="lg-glass-pill relative inline-flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ink)] transition-[transform,scale] duration-150 hover:scale-[1.04] active:scale-[0.93] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
         >
-          {autoScroll.isPaused ? (
-            <>
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Play</span>
-            </>
-          ) : (
-            <>
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Pause</span>
-            </>
-          )}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 34 34"
+            className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+          >
+            <circle
+              cx="17"
+              cy="17"
+              r={ORBIT_RADIUS}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.14"
+              strokeWidth="1.75"
+            />
+            <circle
+              cx="17"
+              cy="17"
+              r={ORBIT_RADIUS}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity={autoScroll.progress > 0 ? 1 : 0}
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeDasharray={ORBIT_CIRCUMFERENCE}
+              strokeDashoffset={ORBIT_CIRCUMFERENCE * (1 - autoScroll.progress)}
+              data-progress-ring="true"
+            />
+          </svg>
+          <span
+            aria-hidden="true"
+            className="relative flex h-3 w-3 items-center justify-center"
+          >
+            <svg
+              viewBox="0 0 12 12"
+              className={cn(
+                "absolute inset-0 h-3 w-3 transition-[opacity,transform,scale] duration-150 ease-out motion-reduce:transition-none",
+                autoScroll.isPaused ? "scale-100 opacity-100" : "scale-75 opacity-0",
+              )}
+              fill="currentColor"
+            >
+              <g transform="translate(0.75 0)">
+                <path d="M 2.4 2.9 V 9.1 Q 2.4 10.2 3.35 9.65 L 8.75 6.5 Q 9.6 6.0 8.75 5.5 L 3.35 2.35 Q 2.4 1.8 2.4 2.9 Z" />
+              </g>
+            </svg>
+            <svg
+              viewBox="0 0 12 12"
+              className={cn(
+                "absolute inset-0 h-3 w-3 transition-[opacity,transform,scale] duration-150 ease-out motion-reduce:transition-none",
+                autoScroll.isPaused ? "scale-75 opacity-0" : "scale-100 opacity-100",
+              )}
+              fill="currentColor"
+            >
+              <rect x="2.5" y="1.75" width="2.6" height="8.5" rx="1.15" />
+              <rect x="6.9" y="1.75" width="2.6" height="8.5" rx="1.15" />
+            </svg>
+          </span>
         </button>
       </div>
 
       {/* Smooth Horizontal Auto-Scrolling Viewport */}
-      <div className="overflow-hidden rounded-[14px]">
+      <div
+        data-showcase-stage="true"
+        onPointerEnter={autoScroll.onStagePointerEnter}
+        onPointerLeave={autoScroll.onStagePointerLeave}
+        onClick={handleStageClick}
+        className="overflow-hidden rounded-[14px]"
+      >
         <div
           className="flex transition-transform duration-[650ms] ease-[var(--ease-spring)] motion-reduce:transition-none"
           style={{
@@ -589,7 +662,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 0}
             className="w-full shrink-0"
           >
-            <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-6">
                   <div className="w-fit rounded-2xl rounded-bl-sm bg-[var(--fill)] px-4 py-2.5 text-[14.5px] font-medium leading-[1.4] text-[var(--on-fill)]">
@@ -628,7 +701,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 1}
             className="w-full shrink-0"
           >
-            <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
               <CompoundGrowthChapter onInteract={autoScroll.pauseByInteraction} />
             </div>
           </div>
@@ -641,7 +714,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 2}
             className="w-full shrink-0"
           >
-            <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-5">
                   <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-debt-border bg-fin-debt-bg px-3 py-1 text-[12.5px] font-medium text-fin-debt-ink">
@@ -709,7 +782,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 3}
             className="w-full shrink-0"
           >
-            <div className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
               <ExamCheckChapter onInteract={autoScroll.pauseByInteraction} />
             </div>
           </div>

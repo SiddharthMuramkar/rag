@@ -311,7 +311,7 @@ export function SiteHeader() {
                 extraMenuItems={accountMenuItems}
               />
               <Link
-                href="/learn/accounting"
+                href="/learn"
                 className={swissButtonClass("primary-sm", "hidden md:inline-flex")}
               >
                 Start Learning
@@ -426,7 +426,7 @@ export function SiteHeader() {
             onClickCapture={handleSheetCtaClick}
           >
             <AuthNavControl variant="mobile" />
-            <StudioPillLink href="/learn/accounting" showBars className="w-fit">
+            <StudioPillLink href="/learn" showBars className="w-fit">
               Start Learning
             </StudioPillLink>
             <p className="text-[13px] leading-[1.45] text-[var(--muted)]">

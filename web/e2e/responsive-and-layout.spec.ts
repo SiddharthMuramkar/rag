@@ -245,4 +245,116 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     await expect(tutorTab).toHaveAttribute("aria-selected", "true");
     await expect(composer).toBeVisible();
   });
+
+  test("Dark closing CTA buttons never overlap on hover/focus and stay within 320px viewport with zero horizontal overflow", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const closingBand = page.getByRole("region", { name: "Value and getting started" });
+    const closingPill = closingBand.getByRole("link", {
+      name: /Free to start · No credit card required/i,
+    });
+    const primary = closingBand.getByRole("link", { name: "Start Course 1: Accounting" });
+    const secondary = closingBand.getByRole("link", { name: "Browse the full curriculum" });
+
+    async function assertClosingButtonsClean(label: string, expectSideBySide: boolean) {
+      // Wait for expanding CTA hover/focus-visible spring transition to settle.
+      await page.waitForTimeout(350);
+      const readRect = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height };
+      };
+      const primaryRect = await primary.evaluate(readRect);
+      const primaryBeforeLeft = await primary.evaluate(
+        (el) => getComputedStyle(el, "::before").left,
+      );
+      const secondaryRect = await secondary.evaluate(readRect);
+      const { viewportWidth, scrollWidth } = await page.evaluate(() => ({
+        viewportWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      const metrics = {
+        primary: primaryRect,
+        secondary: secondaryRect,
+        viewportWidth,
+        scrollWidth,
+      };
+
+      expect(
+        primaryBeforeLeft,
+        `${label}: primary CTA ::before bled left (${primaryBeforeLeft})`,
+      ).toBe("0px");
+
+      const sameRow =
+        Math.abs(metrics.primary.top - metrics.secondary.top) <
+        Math.min(metrics.primary.height, metrics.secondary.height) / 2;
+
+      if (expectSideBySide) {
+        expect(sameRow, `${label}: expected closing CTAs to sit side-by-side`).toBe(true);
+      }
+
+      if (sameRow) {
+        expect(
+          metrics.primary.right,
+          `${label}: primary CTA (${metrics.primary.right}) overlapped secondary CTA (${metrics.secondary.left})`,
+        ).toBeLessThanOrEqual(metrics.secondary.left + 1);
+      } else {
+        expect(
+          metrics.primary.bottom,
+          `${label}: stacked primary CTA (${metrics.primary.bottom}) overlapped secondary CTA (${metrics.secondary.top})`,
+        ).toBeLessThanOrEqual(metrics.secondary.top + 1);
+      }
+
+      expect(metrics.primary.left, `${label}: primary clipped left`).toBeGreaterThanOrEqual(-0.5);
+      expect(
+        metrics.primary.right,
+        `${label}: primary overflowed viewport (${metrics.primary.right} > ${metrics.viewportWidth})`,
+      ).toBeLessThanOrEqual(metrics.viewportWidth + 0.5);
+      expect(metrics.secondary.left, `${label}: secondary clipped left`).toBeGreaterThanOrEqual(
+        -0.5,
+      );
+      expect(
+        metrics.secondary.right,
+        `${label}: secondary overflowed viewport (${metrics.secondary.right} > ${metrics.viewportWidth})`,
+      ).toBeLessThanOrEqual(metrics.viewportWidth + 0.5);
+      expect(
+        metrics.scrollWidth,
+        `${label}: page horizontal overflow (${metrics.scrollWidth} > ${metrics.viewportWidth})`,
+      ).toBeLessThanOrEqual(metrics.viewportWidth + 1);
+    }
+
+    // Desktop (1440px): verify side-by-side primary/secondary hover & keyboard :focus-visible do not overlap
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await primary.scrollIntoViewIfNeeded();
+    await primary.hover();
+    await assertClosingButtonsClean("Closing CTA desktop hover", true);
+
+    await secondary.hover();
+    await assertClosingButtonsClean("Closing CTA desktop secondary hover", true);
+
+    await page.mouse.move(4, 4);
+    await closingPill.focus();
+    await page.keyboard.press("Tab");
+    await expect(primary).toBeFocused();
+    await assertClosingButtonsClean("Closing CTA desktop focus-visible", true);
+
+    // Narrow mobile (320px): buttons stay within 320px viewport with zero horizontal page overflow
+    await page.setViewportSize({ width: 320, height: 568 });
+    await primary.scrollIntoViewIfNeeded();
+    await page.mouse.move(4, 4);
+    await assertClosingButtonsClean("Closing CTA 320px default", false);
+
+    await primary.hover();
+    await assertClosingButtonsClean("Closing CTA 320px hover", false);
+
+    await secondary.hover();
+    await assertClosingButtonsClean("Closing CTA 320px secondary hover", false);
+
+    await page.mouse.move(4, 4);
+    await closingPill.focus();
+    await page.keyboard.press("Tab");
+    await expect(primary).toBeFocused();
+    await assertClosingButtonsClean("Closing CTA 320px focus-visible", false);
+  });
 });

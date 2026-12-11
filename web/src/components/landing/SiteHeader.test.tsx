@@ -44,7 +44,7 @@ describe("SiteHeader", () => {
 
     expect(screen.getByRole("link", { name: "Start Learning" })).toHaveAttribute(
       "href",
-      "/learn/accounting",
+      "/learn",
     );
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     expect(screen.getByRole("button", { name: "Dark mode" })).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe("SiteHeader", () => {
     expect(dialog.className).toContain("lg-glass-sheet");
     expect(within(dialog).getByRole("link", { name: "Start Learning" })).toHaveAttribute(
       "href",
-      "/learn/accounting",
+      "/learn",
     );
     expect(within(dialog).getByRole("link", { name: "All Lessons" })).toHaveAttribute(
       "href",
