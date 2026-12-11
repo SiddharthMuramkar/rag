@@ -17,16 +17,29 @@ import dataclasses
 import html
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal, get_args
 
 from ragbot.a2ui_contract import CalculatorPreset, WidgetName
 from ragbot.answer import RetrievedChunk, Turn
 from ragbot.config import Settings
 from ragbot.corpus_index import module_label
-from ragbot.course.models import LessonSpec, PostClassQuestionItem, TurnAction, WidgetInteractionEvent
+from ragbot.course.models import LessonSpec, PostClassQuestionItem, WidgetInteractionEvent
 from ragbot.retrieval.base import Retriever
+
+# What a lesson turn asks of the tutor: every course TurnAction, plus the two v2 lesson actions (SPEC 7.2), the warm
+# lesson welcome and the learner's "I don't understand" button. The course API accepts those two from V2-M4 on.
+TutorAction = Literal[
+    "welcome_lesson",
+    "start_step",
+    "user_message",
+    "widget_interaction",
+    "still_confused",
+    "advance_step",
+    "remediate",
+]
+TUTOR_ACTIONS: tuple[TutorAction, ...] = get_args(TutorAction)
 
 # Block tags. One definition, shared by the renderers here and the parser in offline_models.
 MODE_TAG = "mode"
@@ -43,6 +56,7 @@ GUIDED_EXPERIMENT_TAG = "guided_experiment"
 LESSON_TAG = "lesson"
 POSTCLASS_TAG = "postclass_items"
 SUPPLEMENTARY_TAG = "supplementary_excerpt"  # the tutor tool's extra excerpts
+ADAPTIVE_TAG = "adaptive_context"  # a confused learner's signal and the simpler widget chosen for them
 
 BLOCK_TAGS: tuple[str, ...] = (
     MODE_TAG,
@@ -59,6 +73,7 @@ BLOCK_TAGS: tuple[str, ...] = (
     LESSON_TAG,
     POSTCLASS_TAG,
     SUPPLEMENTARY_TAG,
+    ADAPTIVE_TAG,
 )
 _TAG_NAMES = "|".join(sorted((re.escape(tag) for tag in BLOCK_TAGS), key=len, reverse=True))
 # "<" (or "</") right before a block tag name that ends there: "<question>" and "</excerpt" match,
@@ -105,7 +120,9 @@ _DETAIL_FIELDS = (
 
 @dataclass(frozen=True)
 class LessonStepContext:
-    """The lesson step a tutor turn is about, flattened from the lesson blueprint for the prompt."""
+    """The lesson step a tutor turn is about, flattened from the lesson blueprint for the prompt. ``course_title``,
+    ``lesson_order`` and ``step_titles`` let a welcome name the lesson and its roadmap: "Welcome to Accounting —
+    Lesson 1: ..."."""
 
     course_slug: str
     lesson_id: str
@@ -119,10 +136,21 @@ class LessonStepContext:
     key_takeaway: str
     target_widget: WidgetName
     calculator_preset: CalculatorPreset | None
-    action: TurnAction
+    action: TutorAction
+    course_title: str = ""
+    lesson_order: int = 1
+    step_titles: tuple[str, ...] = ()  # every step of the lesson, in order: a welcome's roadmap
 
 
-def lesson_step_context(lesson: LessonSpec, step_id: str, action: TurnAction = "start_step") -> LessonStepContext:
+def course_title_for(course_slug: str) -> str:
+    """The catalog title of a course, or its module label when the catalog has no such course."""
+    from ragbot.course.catalog import find_course  # the catalog loads every lesson: only when a lesson turn runs
+
+    course = find_course(course_slug)
+    return course.title if course is not None else module_label(course_slug)
+
+
+def lesson_step_context(lesson: LessonSpec, step_id: str, action: TutorAction = "start_step") -> LessonStepContext:
     """The LessonStepContext of one step of ``lesson``. Raises KeyError for a step the lesson does not have."""
     step = lesson.step(step_id)
     return LessonStepContext(
@@ -139,17 +167,27 @@ def lesson_step_context(lesson: LessonSpec, step_id: str, action: TurnAction = "
         target_widget=step.target_widget,
         calculator_preset=step.calculator_preset,
         action=action,
+        course_title=course_title_for(lesson.course_slug),
+        lesson_order=lesson.order,
+        step_titles=tuple(item.title for item in lesson.steps),
     )
 
 
 @dataclass(frozen=True)
 class TutorDeps:
+    """A tutor turn's inputs. ``step_interaction_count`` is how many widget interactions the learner has made on the
+    current lesson step, or None when the caller does not track them (a free-form question). ``shown_widgets`` names
+    the widgets the learner has already been shown on the current step, least recently shown first (the step's own,
+    then each adapted one): a confused learner's next visual avoids them."""
+
     settings: Settings
     retriever: Retriever
     chunks: tuple[RetrievedChunk, ...]
     lesson_context: LessonStepContext | None = None
     widget_interaction: WidgetInteractionEvent | None = None
     history: tuple[Turn, ...] = ()
+    step_interaction_count: int | None = None
+    shown_widgets: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -295,7 +333,9 @@ def render_excerpts(chunks: Sequence[RetrievedChunk], *, detailed: bool = False)
     return f'<{EXCERPTS_TAG} count="{len(chunks)}">\n{body}\n</{EXCERPTS_TAG}>'
 
 
-def render_tutor_context(deps: TutorDeps) -> str:
+def render_tutor_context(deps: TutorDeps, *, adaptive: Mapping[str, Any] | None = None) -> str:
+    """The tutor's context blocks. ``adaptive`` is the confused learner's signal and the simpler widget chosen for
+    them (``ragbot.ai.capabilities.adaptive_context``), rendered only when the learner is confused."""
     blocks = [text_block(MODE_TAG, LESSON_MODE if deps.lesson_context is not None else FREE_FORM_MODE)]
     if deps.lesson_context is not None:
         blocks.append(json_block(LESSON_CONTEXT_TAG, dataclasses.asdict(deps.lesson_context)))
@@ -304,6 +344,8 @@ def render_tutor_context(deps: TutorDeps) -> str:
     if deps.history:
         turns = [{"question": turn.question, "answer": turn.answer} for turn in deps.history]
         blocks.append(json_block(HISTORY_TAG, turns))
+    if adaptive:
+        blocks.append(json_block(ADAPTIVE_TAG, dict(adaptive)))
     blocks.append(render_excerpts(deps.chunks))
     return "\n\n".join(blocks)
 
@@ -374,15 +416,19 @@ def render_judge_context(deps: JudgeDeps) -> str:
 
 
 __all__ = [
+    "ADAPTIVE_TAG",
     "BLOCK_TAGS",
     "DEFAULT_LESSON_PROMPT",
     "POSTCLASS_DOC_TYPES",
     "SUPPLEMENTARY_TAG",
+    "TUTOR_ACTIONS",
     "AssessmentDeps",
     "JudgeDeps",
     "LessonStepContext",
+    "TutorAction",
     "TutorDeps",
     "WidgetDeps",
+    "course_title_for",
     "lesson_step_context",
     "neutralize",
     "postclass_excerpt",

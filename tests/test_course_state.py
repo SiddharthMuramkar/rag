@@ -43,7 +43,7 @@ from ragbot.course.state import (
     start_lesson,
 )
 
-LESSON_ID = "val-online-01-dcf-wacc"
+LESSON_ID = "val-01-dcf-wacc"
 S1, S2, S3 = (f"{LESSON_ID}--s{order}" for order in (1, 2, 3))
 EXAM = f"{LESSON_ID}--exam"
 
@@ -64,7 +64,7 @@ def _step(order: int, title: str, widget: str, preset: str | None) -> ConceptSte
 
 LESSON = LessonSpec(
     id=LESSON_ID,
-    course_slug="valuation-online",
+    course_slug="valuation",
     order=1,
     title="DCF architecture and WACC",
     summary="How a discounted cash flow valuation uses the cost of capital.",
@@ -759,7 +759,7 @@ def test_view_of_a_lesson_not_started() -> None:
 
 
 def test_other_lessons_are_left_alone() -> None:
-    other = LessonProgress(lesson_id="val-online-02-growth", status="passed", mastered=True, best_score=1.0)
+    other = LessonProgress(lesson_id="val-02-growth", status="passed", mastered=True, best_score=1.0)
     state = LearnerCourseState(lessons={other.lesson_id: other})
     state = start_lesson(state, LESSON)
     assert state.lessons[other.lesson_id] == other
@@ -781,7 +781,7 @@ def test_a_non_finite_expected_number_is_never_matched() -> None:
 # --- the models behind the state -----------------------------------------------------------------------------
 
 
-def _lesson_data(lesson_id: str = LESSON_ID, order: int = 1, course_slug: str = "valuation-online") -> dict:
+def _lesson_data(lesson_id: str = LESSON_ID, order: int = 1, course_slug: str = "valuation") -> dict:
     data = LESSON.model_dump()
     data.update(id=lesson_id, order=order, course_slug=course_slug)
     for step in data["steps"]:
@@ -794,7 +794,8 @@ def _lesson_data(lesson_id: str = LESSON_ID, order: int = 1, course_slug: str = 
     ("change", "message"),
     [
         ({"id": "Bad_Id"}, "lowercase slug"),
-        ({"course_slug": "no-such-course"}, "not a course module"),
+        ({"course_slug": "no-such-course"}, "not one of the seven courses"),
+        ({"course_slug": "valuation-online"}, "not one of the seven courses"),  # a corpus module, not a course
         ({"prerequisites": (LESSON_ID,)}, "own prerequisite"),
         ({"assessment": {"step_id": "x--exam", "title": "T", "question_count": 4}}, "assessment step_id"),
         ({"assessment": {"step_id": EXAM, "title": "T", "question_count": 3}}, "4 or 5"),
@@ -829,11 +830,17 @@ def test_lesson_spec_checks_its_steps() -> None:
         LESSON.step(EXAM)
 
 
+VALUATION_MODULES = ("valuation-online", "valuation-mba-2025", "valuation-ug-2025", "standalone-videos")
+
+
 def _course(**change: object) -> dict:
-    lessons = [LessonSpec.model_validate(_lesson_data(f"val-online-0{n}-topic", n)) for n in (1, 2, 3, 4)]
+    lessons = [LessonSpec.model_validate(_lesson_data(f"val-0{n}-topic", n)) for n in (1, 2, 3, 4, 5)]
     data: dict = {
-        "slug": "valuation-online",
+        "slug": "valuation",
         "code": "VAL",
+        "order": 5,
+        "prerequisite_course_slug": "corporate-finance",
+        "corpus_modules": VALUATION_MODULES,
         "title": "Valuation",
         "short_title": "Valuation",
         "track_id": "valuation-investing",
@@ -847,21 +854,37 @@ def _course(**change: object) -> dict:
     return data
 
 
-def test_course_spec_holds_four_ordered_lessons_of_its_own() -> None:
+def test_course_spec_holds_five_to_eight_ordered_lessons_of_its_own() -> None:
     course = CourseSpec.model_validate(_course())
-    assert course.lesson_ids == tuple(f"val-online-0{n}-topic" for n in (1, 2, 3, 4))
-    assert course.lesson("val-online-03-topic").order == 3
+    assert course.lesson_ids == tuple(f"val-0{n}-topic" for n in (1, 2, 3, 4, 5))
+    assert course.lesson("val-03-topic").order == 3
+    assert (course.order, course.prerequisite_course_slug, course.corpus_modules) == (
+        5,
+        "corporate-finance",
+        VALUATION_MODULES,
+    )
     with pytest.raises(KeyError):
         course.lesson("nope")
     lessons = _course()["lessons"]
-    other = LessonSpec.model_validate(_lesson_data("acct-01-topic", 4, course_slug="accounting"))
-    duplicate = LessonSpec.model_validate(_lesson_data("val-online-01-topic", 4))
+    eight = [*lessons, *(LessonSpec.model_validate(_lesson_data(f"val-0{n}-topic", n)) for n in (6, 7, 8))]
+    assert len(CourseSpec.model_validate(_course(lessons=eight)).lessons) == 8
+    other = LessonSpec.model_validate(_lesson_data("acct-05-topic", 5, course_slug="accounting"))
+    duplicate = LessonSpec.model_validate(_lesson_data("val-01-topic", 5))
+    nine = [*eight, LessonSpec.model_validate(_lesson_data("val-09-topic", 8))]
     for change, message in (
-        ({"slug": "no-such-course"}, "not a course module"),
-        ({"lessons": lessons[:3]}, "exactly 4 lessons"),
+        ({"slug": "no-such-course"}, "not one of the seven courses"),
+        ({"slug": "valuation-online"}, "not one of the seven courses"),  # a corpus module, not a course
+        ({"lessons": lessons[:4]}, "needs 5 to 8 lessons, got 4"),
+        ({"lessons": nine}, "needs 5 to 8 lessons, got 9"),
         ({"lessons": [lessons[1], lessons[0], *lessons[2:]]}, "lesson orders"),
-        ({"lessons": [*lessons[:3], other]}, "belong to another course"),
-        ({"lessons": [*lessons[:3], duplicate]}, "lesson ids repeat"),
+        ({"lessons": [*lessons[:4], other]}, "belong to another course"),
+        ({"lessons": [*lessons[:4], duplicate]}, "lesson ids repeat"),
+        ({"order": 0}, "greater than or equal to 1"),
+        ({"order": 8}, "less than or equal to 7"),
+        ({"prerequisite_course_slug": "valuation"}, "cannot be its own prerequisite"),
+        ({"corpus_modules": ()}, "at least 1 item"),
+        ({"corpus_modules": ("valuation-online", "nope")}, r"corpus modules \['nope'\] are not MODULE_MAP modules"),
+        ({"corpus_modules": ("valuation-online",)}, "corpus_modules must be the modules COURSE_CORPUS_MODULES unifies"),
     ):
         with pytest.raises(ValidationError, match=message):
             CourseSpec.model_validate(_course(**change))
@@ -872,7 +895,7 @@ def test_course_track_spec_names_known_courses_once() -> None:
         id="foundations", code="F", label="Foundations", description="Start here.", course_slugs=("accounting",)
     )
     assert track.course_slugs == ("accounting",)
-    with pytest.raises(ValidationError, match="not course modules"):
+    with pytest.raises(ValidationError, match="not among the seven courses"):
         CourseTrackSpec(id="foundations", code="F", label="F", description="D", course_slugs=("nope",))
     with pytest.raises(ValidationError, match="repeat"):
         CourseTrackSpec(id="foundations", code="F", label="F", description="D", course_slugs=("accounting",) * 2)
@@ -900,3 +923,21 @@ def test_learner_state_validates_its_keys_and_learner_id() -> None:
         LearnerCourseState(lessons={"a": LessonProgress(lesson_id="b")})
     with pytest.raises(ValidationError):
         LessonProgress(lesson_id="a", best_score=math.nan)
+
+
+def test_merge_progress_keeps_what_only_the_stored_state_knows():
+    from ragbot.course.state import merge_progress
+
+    mastered = LessonProgress(lesson_id="x", status="passed", mastered=True, best_score=1.0, attempts=1)
+    stale = LessonProgress(lesson_id="x", status="in_progress")
+    current = LessonProgress(lesson_id="y", status="in_progress")
+    elsewhere = LessonProgress(lesson_id="z", status="in_progress")
+    stored = LearnerCourseState(lessons={"x": mastered, "z": elsewhere})
+    incoming = LearnerCourseState(lessons={"x": stale, "y": current}, last_lesson_id="y", unlock_all_mode=True)
+
+    merged = merge_progress(stored, incoming)
+
+    assert merged.lessons == {"x": mastered, "y": current, "z": elsewhere}  # a mastery is never erased
+    assert (merged.last_lesson_id, merged.unlock_all_mode) == ("y", True)  # everything else is the incoming state's
+    assert merge_progress(incoming, incoming) is incoming
+    assert merge_progress(LearnerCourseState(lessons={"x": stale}), stored).lessons["x"] == mastered

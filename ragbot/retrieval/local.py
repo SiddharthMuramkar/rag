@@ -21,6 +21,12 @@ Chunks
   ``.ragbot-cache/image-descriptions.jsonl`` under the corpus root (IMAGE_CACHE_PATH for REPO_ROOT); a relative
   ``image_cache_path`` is read from the corpus root.
 
+Slide PNGs (v2 SPEC 4.2)
+  ``search`` gives each slide chunk it returns without an ``image_path`` the served path of its first slide PNG on
+  disk (``slide_linker.attach_slide_images`` over the corpus root's shared ``SlideImageIndex``): a PNG of its
+  document on one of its pages, else its document's first slide. ``assets/`` is an optional mount: without it the
+  index is empty and every chunk is returned as stored. Ids, scores and order never change.
+
 Analyzer (``tokenize``)
   The words of a text are its maximal runs of ASCII letters and digits, lowercased (``[a-z0-9]+``): any other
   character, accented letters included, separates words. A word in STOPWORDS (a basic English list) is dropped; a
@@ -111,6 +117,12 @@ from ragbot.corpus_index import canonical_module
 from ragbot.filters import MODULE_MAP, SOURCE_KINDS, SourceKind
 from ragbot.images import DescriptionCache, discover_slide_images
 from ragbot.retrieval.base import RetrievalResult, check_depth, module_names
+from ragbot.retrieval.slide_linker import (
+    SlideImageIndex,
+    attach_slide_images,
+    clear_slide_image_cache,
+    slide_image_index,
+)
 
 BACKEND = "local"
 K1: Final = 1.5
@@ -273,6 +285,7 @@ class LocalCorpusRetriever:
         self.image_cache_path = _resolved_cache(self.corpus_root, image_cache_path)
         self.description_model = description_model
         self._index: BM25Index | None = None
+        self._slides: SlideImageIndex | None = None
 
     def __repr__(self) -> str:
         return f"LocalCorpusRetriever(corpus_root={str(self.corpus_root)!r})"
@@ -301,7 +314,7 @@ class LocalCorpusRetriever:
             terms = _query_terms(query)
             ranked, matched = self._rank(terms, session_filters, doc_types, candidates)
             fused = tuple(item.chunk.id for item in ranked)
-            chunks = [item.chunk for item in ranked[:top_n]]
+            chunks = list(attach_slide_images([item.chunk for item in ranked[:top_n]], self._slide_images()))
             reranked = fused[:top_n]
             attributes: dict[str, Any] = {
                 "top_n": top_n,
@@ -346,6 +359,15 @@ class LocalCorpusRetriever:
         MODULE_MAP is not counted."""
         return dict(self.load().module_counts)
 
+    def _slide_images(self) -> SlideImageIndex:
+        """The slide PNGs on disk under the corpus root (``slide_linker.slide_image_index``), shared, built once."""
+        slides = self._slides
+        if slides is None:
+            slides = self._slides = slide_image_index(
+                self.corpus_root, image_cache_path=self.image_cache_path, description_model=self.description_model
+            )
+        return slides
+
     def _rank(
         self,
         terms: Sequence[str],
@@ -380,9 +402,11 @@ Descriptions = tuple[Path, str]
 
 
 def clear_index_cache() -> None:
-    """Forget the cached indexes, so the next load re-reads the corpus. A retriever that has loaded keeps its index."""
+    """Forget the cached indexes, the slide PNG index included, so the next load re-reads the corpus. A retriever
+    that has loaded keeps its index."""
     with _BUILD_LOCK:
         _cached_index.cache_clear()
+    clear_slide_image_cache()
 
 
 def _shared_index(corpus_root: Path, image_cache_path: Path, description_model: str) -> BM25Index:

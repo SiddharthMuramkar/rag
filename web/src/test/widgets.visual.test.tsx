@@ -1,11 +1,12 @@
-// M6 visual and interaction tests for all 14 widgets (SPEC 6): semantic color tokens, the patient-learner
+// M6 visual and interaction tests for all 17 widgets (SPEC 6): semantic color tokens, the patient-learner
 // anatomy, pure-SVG geometry, slider and click interactions, report_widget_interaction payloads (inside a
-// lesson), keyboard and ARIA, and the safe-link and KaTeX invariants.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+// lesson), keyboard and ARIA, and the safe-link and KaTeX invariants. The last section is the V2-M9 audit of
+// all 17: contrast in both themes, valid ARIA, and keyboard access.
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   interactionContext,
   LessonWidgetProvider,
@@ -15,8 +16,11 @@ import {
 import {
   CapitalStructureCurveChart,
   CashFlowTimelineChart,
+  CompoundGrowthVisualizer,
+  ConceptBreakdownMap,
   ConceptQuizCard,
   CorporateLifeCycleMap,
+  DistributionChart,
   ExcerptComparisonPanel,
   FinancialComparisonTable,
   FinancialStatementBridge,
@@ -65,8 +69,11 @@ import {
   type AssessmentResult,
   type CapitalStructureCurveChartProps,
   type CashFlowTimelineChartProps,
+  type CompoundGrowthVisualizerProps,
+  type ConceptBreakdownMapProps,
   type ConceptQuizCardProps,
   type CorporateLifeCycleMapProps,
+  type DistributionChartProps,
   type ExcerptComparisonPanelProps,
   type FinancialComparisonTableProps,
   type FinancialStatementBridgeProps,
@@ -87,7 +94,7 @@ import { formatNumber } from "@/lib/finance/format";
 // Samples
 // ---------------------------------------------------------------------------
 
-const LESSON = { lessonId: "val-online-01-dcf-wacc", stepId: "dcf-wacc-step-1" };
+const LESSON = { lessonId: "val-01-intrinsic-value-narrative-numbers", stepId: "dcf-wacc-step-1" };
 
 const timelineProps: CashFlowTimelineChartProps = {
   title: "Discounting a three-year plan",
@@ -369,6 +376,53 @@ const excerptProps: ExcerptComparisonPanelProps = {
   highlightTerms: ["market risk"],
 };
 
+const conceptMapProps: ConceptBreakdownMapProps = {
+  title: "What drives the cost of capital",
+  centralConcept: "Cost of capital (WACC)",
+  plainEnglishAnalogy:
+    "Think of WACC like the average interest rate on a coffee shop funded by both your savings and a bank loan.",
+  nodes: [
+    { id: "equity", label: "Cost of equity", role: "input", plainExplanation: "What your own savings must earn to be worth the risk.", formulaSnippet: "Rf + β × ERP" },
+    { id: "debt", label: "After-tax cost of debt", role: "input", plainExplanation: "The bank's rate, less the tax the interest saves.", formulaSnippet: "Kd × (1 − t)" },
+    { id: "weights", label: "Market-value weights", role: "driver", plainExplanation: "How much of the shop each source funds." },
+    { id: "wacc", label: "WACC", role: "output", plainExplanation: "The blended rate every project must beat." },
+    { id: "book", label: "Book-value weights", role: "pitfall", plainExplanation: "Accounting values misstate today's mix." },
+  ],
+  edges: [
+    { from: "equity", to: "wacc", relationship: "weighted by E/(D+E)" },
+    { from: "debt", to: "wacc", relationship: "weighted by D/(D+E)" },
+    { from: "weights", to: "wacc", relationship: "sets the blend" },
+    { from: "book", to: "weights", relationship: "distorts" },
+  ],
+  tryThisPrompt: "Click the pitfall card and see which arrow it bends.",
+  sourceChunkId: "slide-7",
+};
+
+const distributionProps: DistributionChartProps = {
+  title: "Annual stock returns",
+  subtitle: "A 10% mean with a 20% standard deviation",
+  preset: "fat_tails",
+  mean: 10,
+  stdDev: 20,
+  skewness: 0.5,
+  unit: "%",
+  highlightLabel: "A crash year",
+  assumptionsNote: "Illustrative figures, not taken from the excerpts.",
+  sourceChunkId: "slide-7",
+};
+
+const growthProps: CompoundGrowthVisualizerProps = {
+  title: "$100 compounding at 8%",
+  subtitle: "Twenty years of growth",
+  mode: "future_value",
+  principal: 100,
+  annualRatePct: 8,
+  years: 20,
+  currency: "$",
+  assumptionsNote: "Illustrative figures, not taken from the excerpts.",
+  sourceChunkId: "slide-7",
+};
+
 /** Every widget with sample props (and, for the lesson-only ones, nothing else needed to render). */
 const ALL_WIDGETS: Record<WidgetName, () => ReactElement> = {
   SourceCitationCard: () => <SourceCitationCard {...citationProps} />,
@@ -385,6 +439,9 @@ const ALL_WIDGETS: Record<WidgetName, () => ReactElement> = {
   CapitalStructureCurveChart: () => <CapitalStructureCurveChart {...curveProps} />,
   FinancialStatementBridge: () => <FinancialStatementBridge {...bridgeProps} />,
   LessonAssessmentCard: () => <LessonAssessmentCard {...assessmentProps} />,
+  ConceptBreakdownMap: () => <ConceptBreakdownMap {...conceptMapProps} />,
+  DistributionChart: () => <DistributionChart {...distributionProps} />,
+  CompoundGrowthVisualizer: () => <CompoundGrowthVisualizer {...growthProps} />,
 };
 
 /** The widgets a learner works with; each shows "How to read this" and, but the exam, an experiment. */
@@ -398,6 +455,9 @@ const INTERACTIVE: readonly WidgetName[] = [
   "CapitalStructureCurveChart",
   "FinancialStatementBridge",
   "LessonAssessmentCard",
+  "ConceptBreakdownMap",
+  "DistributionChart",
+  "CompoundGrowthVisualizer",
 ];
 
 function inLesson(ui: ReactElement, extra: Partial<LessonWidgetContextValue> = {}) {
@@ -550,7 +610,7 @@ describe("no chart library", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The patient-learner anatomy (SPEC 6.2) on all 14 widgets
+// The patient-learner anatomy (SPEC 6.2) on all 17 widgets
 // ---------------------------------------------------------------------------
 
 describe("every widget", () => {
@@ -1209,9 +1269,9 @@ describe("SensitivityMatrix upgrade", () => {
     const cell = (value: string) =>
       Array.from(container.querySelectorAll("td")).find((td) => td.textContent === value) as HTMLElement;
     expect(cell("45")).toHaveAttribute("data-tone", "up");
-    expect(cell("45").getAttribute("style")).toContain("var(--fin-cash) 55%");
+    expect(cell("45").getAttribute("style")).toContain("var(--fin-cash) 50%");
     expect(cell("25")).toHaveAttribute("data-tone", "down");
-    expect(cell("25").getAttribute("style")).toContain("var(--fin-risk) 55%");
+    expect(cell("25").getAttribute("style")).toContain("var(--fin-risk) 50%");
     expect(cell("33")).toHaveAttribute("data-tone", "base");
     expect(cell("33")).toHaveAttribute("data-base", "true");
   });
@@ -1238,7 +1298,7 @@ describe("SensitivityMatrix upgrade", () => {
     expect(divergingTone(29, 33, 25, 45)).toEqual({ tone: "down", strength: 0.5 });
     expect(divergingTone(33, 33, 25, 45)).toEqual({ tone: "base", strength: 0 });
     expect(heatColor({ tone: "base", strength: 0 })).toBe("var(--paper)");
-    expect(heatColor({ tone: "down", strength: 0.5 })).toBe("color-mix(in srgb, var(--fin-risk) 32%, var(--paper))");
+    expect(heatColor({ tone: "down", strength: 0.5 })).toBe("color-mix(in srgb, var(--fin-risk) 29%, var(--paper))");
   });
 });
 
@@ -1387,5 +1447,475 @@ describe("evidence widgets", () => {
   it("show the lecture part in violet", () => {
     render(<LectureVideoCard {...lectureProps} />);
     expect(screen.getByTestId("lecture-part").className).toContain("text-fin-growth-ink");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The V2-M9 audit (v2 SPEC 10): light and dark contrast, ARIA and keyboard access on all 17 widgets
+// ---------------------------------------------------------------------------
+
+const WIDGET_DIR = resolve(__dirname, "../components/widgets");
+
+/** Everything a widget draws with: the 17 widgets, their shared parts and the Share with Tutor bar. */
+const WIDGET_SOURCES = [
+  ...readdirSync(WIDGET_DIR)
+    .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test."))
+    .map((file) => resolve(WIDGET_DIR, file)),
+  resolve(__dirname, "../components/studio/WidgetInteractionBar.tsx"),
+].map((file) => ({ file: basename(file), text: readFileSync(file, "utf8") }));
+
+/** `top` at `alpha` over `base`, as a browser composites a translucent fill. */
+function over(top: string, base: string, alpha: number): string {
+  const channel = (hex: string, index: number) => parseInt(hex.slice(index, index + 2), 16);
+  return `#${[1, 3, 5]
+    .map((index) => Math.round(alpha * channel(top, index) + (1 - alpha) * channel(base, index)))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** Text shades that may sit on any surface a widget paints. */
+const BODY_TEXT = ["ink", "ink-2", "muted", "blue", "blue-deep", "positive", ...FIN_ACCENTS.map((a) => `fin-${a}-ink`)];
+/** Text shades that only ever sit on their own fill: the primary button and the highlighted table header. */
+const TEXT_ON_FILL: Record<string, string[]> = {
+  "on-fill": ["fill", "fill-hover", "fill-active"],
+  paper: ["fin-structure-ink"],
+};
+/** Backgrounds that never hold text: bars, dots, slider tracks and hairlines. */
+const MARKS = ["line", "track", ...FIN_ACCENTS.map((a) => `fin-${a}`)];
+/** Opaque backgrounds that do hold text. */
+const OPAQUE_SURFACES = ["paper", "wash", "blue-wash", ...FIN_ACCENTS.map((a) => `fin-${a}-bg`)];
+
+/** The text shades the widget sources use, from their `text-…` utilities. */
+function textShades(): string[] {
+  const found = new Set<string>();
+  for (const { text } of WIDGET_SOURCES) {
+    for (const match of text.matchAll(/\btext-(?:\[var\(--([a-z0-9-]+)\)\]|(fin-[a-z]+(?:-[a-z]+)?)\b)/g)) {
+      found.add(match[1] ?? match[2]);
+    }
+  }
+  return [...found].sort();
+}
+
+/** The backgrounds the widget sources paint, from their `bg-…` utilities, each with its opacity. */
+function backgrounds(): Array<{ token: string; alpha: number }> {
+  const found = new Map<string, { token: string; alpha: number }>();
+  const pattern = /\bbg-(?:\[var\(--([a-z0-9-]+)\)\]|(fin-[a-z]+(?:-[a-z]+)?))(?:\/(?:\[([0-9.]+)\]|(\d+)))?/g;
+  for (const { text } of WIDGET_SOURCES) {
+    for (const match of text.matchAll(pattern)) {
+      const token = match[1] ?? match[2];
+      const alpha = match[3] ? Number(match[3]) : match[4] ? Number(match[4]) / 100 : 1;
+      found.set(`${token}@${alpha}`, { token, alpha });
+    }
+  }
+  return [...found.values()];
+}
+
+describe("widget colors in the light and dark themes", () => {
+  const light = hexTokens(cssBlock(":root {"));
+  const themes = { light, dark: { ...light, ...hexTokens(cssBlock('html[data-theme="dark"] {')) } };
+  const fills = Object.values(TEXT_ON_FILL).flat();
+
+  it("come only from theme tokens: no color literal and no fixed palette utility", () => {
+    const literal = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i;
+    const palette =
+      /\b(?:text|bg|border|ring|fill|stroke|outline|accent|decoration|from|via|to)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})\b/;
+    const named = /\b(?:fill|stroke|color|background(?:Color)?)\s*[=:]\s*["'](?:white|black|red|green|blue|gr[ae]y)["']/;
+    for (const { file, text } of WIDGET_SOURCES) {
+      for (const [number, line] of text.split("\n").entries()) {
+        const where = `${file}:${number + 1}: ${line.trim()}`;
+        expect(literal.test(line), where).toBe(false);
+        expect(palette.test(line), where).toBe(false);
+        expect(named.test(line), where).toBe(false);
+      }
+    }
+  });
+
+  it("use only text shades and backgrounds this audit knows", () => {
+    expect(textShades().filter((shade) => !BODY_TEXT.includes(shade) && !(shade in TEXT_ON_FILL))).toEqual([]);
+    for (const { token, alpha } of backgrounds()) {
+      if (MARKS.includes(token) || fills.includes(token)) {
+        expect(alpha, token).toBe(1);
+      } else if (alpha === 1) {
+        expect(OPAQUE_SURFACES, token).toContain(token);
+      } else {
+        // A translucent wash is a faint tint of a shade the theme defines.
+        expect(alpha, token).toBeLessThanOrEqual(0.7);
+        expect(light[token], token).toMatch(/^#[0-9a-f]{6}$/);
+      }
+    }
+  });
+
+  it.each(["light", "dark"] as const)("keep every text shade at WCAG AA on every surface in the %s theme", (theme) => {
+    const tokens = themes[theme];
+    const surfaces = new Map<string, string>(OPAQUE_SURFACES.map((token) => [token, tokens[token]]));
+    for (const { token, alpha } of backgrounds()) {
+      if (alpha < 1) surfaces.set(`${token}/${alpha} on paper`, over(tokens[token], tokens.paper, alpha));
+    }
+    const failures: string[] = [];
+    for (const shade of BODY_TEXT) {
+      for (const [surface, color] of surfaces) {
+        const ratio = contrast(tokens[shade], color);
+        if (ratio < 4.5) failures.push(`${shade} on ${surface}: ${ratio.toFixed(2)}`);
+      }
+    }
+    for (const [shade, ownFills] of Object.entries(TEXT_ON_FILL)) {
+      for (const fill of ownFills) {
+        const ratio = contrast(tokens[shade], tokens[fill]);
+        if (ratio < 4.5) failures.push(`${shade} on ${fill}: ${ratio.toFixed(2)}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it.each(["light", "dark"] as const)("keep a matrix cell readable at its strongest heat in the %s theme", (theme) => {
+    const tokens = themes[theme];
+    for (const tone of ["up", "down"] as const) {
+      const mixed = /^color-mix\(in srgb, var\(--([a-z-]+)\) (\d+)%, var\(--paper\)\)$/.exec(heatColor({ tone, strength: 1 }));
+      expect(mixed).not.toBeNull();
+      const cell = over(tokens[mixed![1]], tokens.paper, Number(mixed![2]) / 100);
+      expect(contrast(tokens.ink, cell)).toBeGreaterThanOrEqual(4.5);
+      // The cell's button adds a 5% ink wash on hover.
+      expect(contrast(tokens.ink, over(tokens.ink, cell, 0.05))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(["light", "dark"] as const)("keep the focus ring at 3:1 on every surface in the %s theme", (theme) => {
+    const tokens = themes[theme];
+    expect(CSS).toMatch(/:focus-visible \{\s*outline: 2px solid var\(--blue\);/);
+    expect(CSS).toMatch(/button:focus-visible \{\s*outline: 2px solid var\(--ink\);/);
+    for (const ring of ["blue", "ink"]) {
+      for (const surface of OPAQUE_SURFACES) {
+        expect(contrast(tokens[ring], tokens[surface]), `${ring} on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it.each(["light", "dark"] as const)(
+    "draws the distribution's ±1σ band and tail-risk zone at 3:1 against the card in the %s theme (WCAG 1.4.11)",
+    (theme) => {
+      const tokens = themes[theme];
+      const { container } = render(<DistributionChart {...distributionProps} />);
+      /** The hex of the token a `var(--token)` attribute names, in this theme. */
+      const colorOf = (value: string | null | undefined, what: string): string => {
+        const token = /^var\(--([a-z0-9-]+)\)$/.exec(value ?? "")?.[1] ?? "";
+        expect(tokens[token], `${what}: ${String(value)}`).toMatch(/^#[0-9a-f]{6}$/);
+        return tokens[token];
+      };
+      const regions = [
+        { area: "sigma-band", ink: "fin-cash-ink" },
+        { area: "tail-risk", ink: "fin-risk-ink" },
+      ];
+      const leans: string[] = [];
+      for (const { area, ink } of regions) {
+        const path = container.querySelector(`path[data-area="${area}"]`);
+        // The region's edge: a solid outline, at 3:1 on the card.
+        const outline = colorOf(path?.getAttribute("stroke"), `${area} outline`);
+        expect(outline).toBe(tokens[ink]);
+        expect(Number(path?.getAttribute("stroke-width")), area).toBeGreaterThanOrEqual(1.5);
+        expect(path, area).not.toHaveAttribute("stroke-dasharray");
+        expect(contrast(outline, tokens.paper), `${area} outline on paper`).toBeGreaterThanOrEqual(3);
+
+        // Its body: a hatch of lines at 3:1 on the card and on the faint tint under them.
+        const patternId = /^url\(#(.+)\)$/.exec(path?.getAttribute("fill") ?? "")?.[1] ?? "";
+        const pattern = container.querySelector(`pattern[id="${patternId}"]`);
+        expect(pattern, `${area} pattern`).not.toBeNull();
+        const tint = pattern?.querySelector("rect");
+        const hatch = pattern?.querySelector("line");
+        const line = colorOf(hatch?.getAttribute("stroke"), `${area} hatch`);
+        const alpha = Number(tint?.getAttribute("fill-opacity"));
+        expect(alpha).toBeGreaterThan(0);
+        expect(alpha).toBeLessThan(1);
+        const ground = over(colorOf(tint?.getAttribute("fill"), `${area} tint`), tokens.paper, alpha);
+        expect(Number(hatch?.getAttribute("stroke-width")), area).toBeGreaterThanOrEqual(1.5);
+        expect(contrast(line, tokens.paper), `${area} hatch on paper`).toBeGreaterThanOrEqual(3);
+        expect(contrast(line, ground), `${area} hatch on its tint`).toBeGreaterThanOrEqual(3);
+        // The tint alone is what failed: it stays far below 3:1, which is why the marks above carry the region.
+        expect(contrast(ground, tokens.paper), `${area} tint on paper`).toBeLessThan(3);
+        leans.push(pattern?.getAttribute("patternTransform") ?? "");
+      }
+      // The two regions are told apart without color: their hatches lean opposite ways.
+      expect(new Set(leans).size).toBe(2);
+
+      // The legend shows each region by its own marks: the same ink, at full strength.
+      const swatches = Array.from(container.querySelectorAll('[data-swatch="fill"]'));
+      expect(swatches).toHaveLength(2);
+      for (const [index, swatch] of swatches.entries()) {
+        const style = swatch.getAttribute("style") ?? "";
+        expect(style, style).toContain(`border-color: var(--${regions[index]?.ink})`);
+        expect(swatch.className).not.toMatch(/opacity-/);
+      }
+      // The chart keeps its text alternative.
+      expect(container.querySelector('svg[data-chart="distribution"]')).toHaveAccessibleName();
+    },
+  );
+
+  it("keeps the tail label of the distribution readable over the shaded tail", () => {
+    const { container } = render(<DistributionChart {...distributionProps} />);
+    const label = container.querySelector('text[data-label="tail"]');
+    // A paper halo under the glyphs: the label can meet the tail when the mean is dragged to the threshold.
+    expect(label).toHaveAttribute("stroke", "var(--paper)");
+    expect(label).toHaveAttribute("paint-order", "stroke");
+    expect(Number(label?.getAttribute("stroke-width"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("dims the shape of an unrelated concept card, never its text", () => {
+    const { container } = render(<ConceptBreakdownMap {...conceptMapProps} />);
+    const cards = Array.from(container.querySelectorAll<HTMLElement>("button[data-node]"));
+    fireEvent.click(cards[0]);
+    const dimmedShapes = container.querySelectorAll('rect[data-card][opacity="0.45"]');
+    expect(dimmedShapes.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card.className).not.toMatch(/\bopacity-/);
+  });
+});
+
+/** The elements a keyboard reaches and works without any script. */
+const NATIVE_CONTROLS = "button, a[href], input, select, textarea, summary";
+const POINTER_PROPS = ["onClick", "onDoubleClick", "onMouseDown", "onMouseEnter", "onMouseOver", "onPointerDown", "onPointerEnter"];
+const TRUE_FALSE = ["true", "false"];
+/** The ARIA attributes a widget may carry and the values each takes (null: text, a number or ids). */
+const ARIA_VALUES: Record<string, readonly string[] | null> = {
+  "aria-atomic": TRUE_FALSE,
+  "aria-busy": TRUE_FALSE,
+  "aria-checked": [...TRUE_FALSE, "mixed"],
+  "aria-controls": null,
+  "aria-current": [...TRUE_FALSE, "page", "step", "location", "date", "time"],
+  "aria-describedby": null,
+  "aria-disabled": TRUE_FALSE,
+  "aria-expanded": TRUE_FALSE,
+  "aria-hidden": TRUE_FALSE,
+  "aria-invalid": TRUE_FALSE,
+  "aria-label": null,
+  "aria-labelledby": null,
+  "aria-live": ["polite", "assertive", "off"],
+  "aria-pressed": [...TRUE_FALSE, "mixed"],
+  "aria-required": TRUE_FALSE,
+  "aria-roledescription": null,
+  "aria-selected": TRUE_FALSE,
+  "aria-valuemax": null,
+  "aria-valuemin": null,
+  "aria-valuenow": null,
+  "aria-valuetext": null,
+};
+const ARIA_ID_REFS = ["aria-controls", "aria-describedby", "aria-labelledby"];
+const ARIA_ROLES = ["alert", "group", "img", "list", "listitem", "note", "presentation", "region", "status"];
+/** Roles that mean nothing to a listener without a name. */
+const NAMED_ROLES = '[role="group"], [role="img"], [role="region"]';
+
+/** The props React gave a DOM node: the only place its event handlers can be seen. */
+function reactProps(element: Element): Record<string, unknown> {
+  const key = Object.keys(element).find((name) => name.startsWith("__reactProps$"));
+  return key ? (element as unknown as Record<string, Record<string, unknown>>)[key] : {};
+}
+
+function tagOf(element: Element): string {
+  const marks = ["data-testid", "data-node", "data-label", "aria-label", "class"]
+    .map((name) => (element.hasAttribute(name) ? `${name}="${element.getAttribute(name)?.slice(0, 60)}"` : ""))
+    .filter(Boolean);
+  return `<${element.tagName.toLowerCase()} ${marks.join(" ")}>`;
+}
+
+/** A widget as it stands in chat and as it stands inside a lesson, side by side in one document. */
+function auditMount(name: WidgetName): HTMLElement {
+  return render(
+    <>
+      <div data-mount="chat">{ALL_WIDGETS[name]()}</div>
+      <LessonWidgetProvider value={LESSON}>
+        <div data-mount="lesson">{ALL_WIDGETS[name]()}</div>
+      </LessonWidgetProvider>
+    </>,
+  ).container;
+}
+
+describe("accessibility of every widget, in chat and inside a lesson", () => {
+  it.each([...WIDGET_NAMES])("%s names every control", (name) => {
+    const root = auditMount(name);
+    const controls = Array.from(root.querySelectorAll(`${NATIVE_CONTROLS}, [tabindex], [role="button"], [role="slider"]`));
+    for (const control of controls) expect(control, tagOf(control)).toHaveAccessibleName();
+    for (const named of Array.from(root.querySelectorAll(NAMED_ROLES))) expect(named, tagOf(named)).toHaveAccessibleName();
+  });
+
+  it.each([...WIDGET_NAMES])("%s keeps every control in the tab order, with its focus ring", (name) => {
+    const root = auditMount(name);
+    for (const element of Array.from(root.querySelectorAll("[tabindex]"))) {
+      expect(element.getAttribute("tabindex"), tagOf(element)).toBe("0");
+    }
+    for (const element of Array.from(root.querySelectorAll("*"))) {
+      expect(element.getAttribute("class") ?? "", tagOf(element)).not.toMatch(/(^|[\s:])outline-(none|hidden|0)(\s|$)/);
+    }
+    // Nothing a keyboard can reach is hidden from a screen reader.
+    for (const hidden of Array.from(root.querySelectorAll('[aria-hidden="true"]'))) {
+      expect(hidden.querySelector(`${NATIVE_CONTROLS}, [tabindex]`), tagOf(hidden)).toBeNull();
+    }
+  });
+
+  it.each([...WIDGET_NAMES])("%s gives every pointer target a keyboard equivalent", (name) => {
+    const root = auditMount(name);
+    const elements = Array.from(root.querySelectorAll("*"));
+    // The audit reads React's own props; if React stops exposing them, fail instead of passing blind.
+    expect(elements.some((element) => Object.keys(reactProps(element)).length > 0)).toBe(true);
+    const marks = elements.filter(
+      (element) =>
+        POINTER_PROPS.some((prop) => typeof reactProps(element)[prop] === "function") &&
+        !element.matches(NATIVE_CONTROLS),
+    );
+    // Only a chart's marks take the pointer without being controls, and a toggle button mirrors each one:
+    // clicking a mark presses a button, and different marks press different buttons.
+    for (const mount of Array.from(root.querySelectorAll("[data-mount]"))) {
+      const pressed = marks
+        .filter((mark) => mount.contains(mark))
+        .map((mark) => {
+          expect(mark.closest("svg"), tagOf(mark)).not.toBeNull();
+          fireEvent.click(mark);
+          const toggles = Array.from(mount.querySelectorAll("button[aria-pressed]"));
+          return toggles.findIndex((toggle) => toggle.getAttribute("aria-pressed") === "true");
+        });
+      expect(pressed).not.toContain(-1);
+      if (pressed.length > 1) expect(new Set(pressed).size).toBeGreaterThan(1);
+    }
+  });
+
+  // A scroller that holds no control of its own is a tab stop exactly while it has something to scroll: always
+  // reachable from the keyboard when its content overflows, and never a stop where no key does anything. jsdom
+  // lays nothing out (every width is 0), so the overflow is staged: the scrollers report `layout.content` as
+  // their scrollWidth over a pane of `layout.pane`, and `resize()` is the browser's ResizeObserver firing.
+  describe("whatever scrolls sideways", () => {
+    const SCROLLERS = ".overflow-x-auto, .overflow-auto";
+    const layout = { content: 0, pane: 0 };
+    const observers: { callback: () => void; connected: boolean }[] = [];
+
+    function stageLayout(content: number, pane: number) {
+      Object.assign(layout, { content, pane });
+      const widthOf = (element: HTMLElement, width: number) => (element.matches(SCROLLERS) ? width : 0);
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+        return widthOf(this, layout.content);
+      });
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+        return widthOf(this, layout.pane);
+      });
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          private readonly entry: (typeof observers)[number];
+          constructor(callback: () => void) {
+            this.entry = { callback, connected: true };
+            observers.push(this.entry);
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {
+            this.entry.connected = false;
+          }
+        },
+      );
+    }
+
+    function resize(content: number) {
+      layout.content = content;
+      act(() => {
+        for (const observer of observers) if (observer.connected) observer.callback();
+      });
+    }
+
+    /** The scrollers the keyboard can only reach through a tab stop of their own. */
+    function bareScrollers(root: HTMLElement): Element[] {
+      return Array.from(root.querySelectorAll(SCROLLERS)).filter((scroller) => !scroller.querySelector(NATIVE_CONTROLS));
+    }
+
+    afterEach(() => {
+      observers.length = 0;
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it.each([...WIDGET_NAMES])("%s adds no tab stop to a scroller with nothing to scroll", (name) => {
+      const root = auditMount(name);
+      for (const scroller of bareScrollers(root)) {
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("tabindex");
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("role");
+      }
+      // Nor when its content fits a pane the browser did lay out.
+      cleanup();
+      stageLayout(300, 300);
+      for (const scroller of bareScrollers(auditMount(name))) {
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("tabindex");
+        expect(scroller, tagOf(scroller)).not.toHaveAttribute("role");
+      }
+    });
+
+    it.each([...WIDGET_NAMES])("%s lets the keyboard reach a scroller that overflows, for as long as it does", (name) => {
+      stageLayout(900, 300);
+      const root = auditMount(name);
+      const scrollers = bareScrollers(root);
+      for (const scroller of scrollers) {
+        expect(scroller, tagOf(scroller)).toHaveAttribute("tabindex", "0");
+        expect(scroller, tagOf(scroller)).toHaveAttribute("role", "group");
+        expect(scroller, tagOf(scroller)).toHaveAccessibleName();
+      }
+      // The pane widens until everything fits: the stops go, and they come back when it narrows again.
+      resize(300);
+      for (const scroller of scrollers) expect(scroller, tagOf(scroller)).not.toHaveAttribute("tabindex");
+      resize(900);
+      for (const scroller of scrollers) {
+        expect(scroller, tagOf(scroller)).toHaveAttribute("tabindex", "0");
+        expect(scroller, tagOf(scroller)).toHaveAccessibleName();
+      }
+    });
+
+    it("covers the widgets that scroll with no control inside: charts, tables and formulas", () => {
+      stageLayout(900, 300);
+      const named = (name: WidgetName) =>
+        bareScrollers(auditMount(name)).map((scroller) => scroller.getAttribute("aria-label"));
+      expect(named("DistributionChart")).toContain("Distribution chart");
+      cleanup();
+      expect(named("CompoundGrowthVisualizer")).toContain("Growth chart");
+      cleanup();
+      expect(named("FinancialComparisonTable")).toContain("Comparison table");
+      cleanup();
+      expect(named("FormulaBreakdownCard")).toEqual(expect.arrayContaining(["Formula", "Variables table"]));
+    });
+  });
+
+  it.each([...WIDGET_NAMES])("%s uses valid ARIA whose references resolve", (name) => {
+    const root = auditMount(name);
+    for (const element of Array.from(root.querySelectorAll("*"))) {
+      for (const { name: attribute, value } of Array.from(element.attributes)) {
+        const where = `${tagOf(element)} ${attribute}="${value}"`;
+        if (attribute === "role") expect(ARIA_ROLES, where).toContain(value);
+        if (!attribute.startsWith("aria-")) continue;
+        expect(Object.keys(ARIA_VALUES), where).toContain(attribute);
+        const allowed = ARIA_VALUES[attribute];
+        if (allowed) expect(allowed, where).toContain(value);
+        else expect(value.trim(), where).not.toBe("");
+        if (ARIA_ID_REFS.includes(attribute)) {
+          for (const id of value.trim().split(/\s+/)) {
+            expect(root.querySelectorAll(`[id="${id}"]`).length, where).toBe(1);
+          }
+        }
+        if (attribute === "aria-pressed" || attribute === "aria-expanded") expect(element.tagName, where).toBe("BUTTON");
+      }
+    }
+    for (const label of Array.from(root.querySelectorAll("label[for]"))) {
+      expect(root.querySelectorAll(`[id="${label.getAttribute("for")}"]`).length, tagOf(label)).toBe(1);
+    }
+    // Two copies of a widget share no id.
+    const ids = Array.from(root.querySelectorAll("[id]"), (element) => element.id);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  });
+
+  it.each([...WIDGET_NAMES])("%s marks up its images, tables and sliders", (name) => {
+    const root = auditMount(name);
+    for (const image of Array.from(root.querySelectorAll("img"))) expect(image, tagOf(image)).toHaveAttribute("alt");
+    for (const table of Array.from(root.querySelectorAll("table"))) {
+      expect(table).toHaveAccessibleName();
+      for (const header of Array.from(table.querySelectorAll("th"))) {
+        expect(["col", "row"], header.textContent ?? "").toContain(header.getAttribute("scope"));
+      }
+      for (const row of Array.from(table.querySelectorAll("tbody tr"))) {
+        expect(row.querySelector('th[scope="row"]'), row.textContent ?? "").not.toBeNull();
+      }
+    }
+    for (const slider of Array.from(root.querySelectorAll('input[type="range"]'))) {
+      expect(slider.getAttribute("aria-valuetext")?.trim(), tagOf(slider)).toBeTruthy();
+    }
   });
 });

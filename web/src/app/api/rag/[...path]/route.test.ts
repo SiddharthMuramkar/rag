@@ -1,8 +1,24 @@
 // @vitest-environment node
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { withAuthMock } = vi.hoisted(() => ({
+  withAuthMock: vi.fn(),
+}));
+
+vi.mock("@workos-inc/authkit-nextjs", () => ({
+  withAuth: withAuthMock,
+}));
+
 import { GET, POST } from "@/app/api/rag/[...path]/route";
 
 const BACKEND = "http://backend.test:9000";
+// An identity header a browser might forge; the BFF must never forward it.
+const FORGED_IDENTITY = { "x-learner-id": "someone-else", "x-learner-sig": "0".repeat(64) };
+// HMAC-SHA256("bff-test-secret", "user_01HBFFTEST"), hex: tests/test_progress_store.py pins the same vector for
+// ragbot.server.learner_signature, so the BFF and FastAPI are held to one signature.
+const SIGNED_USER = "user_01HBFFTEST";
+const SIGNED_USER_SIG = "5fd5b1ca0e3c6cbb97f2ed396f9866a5c86e1566121dee94c54897b1682aaf81";
 
 function context(path: string[]) {
   return { params: Promise.resolve({ path }) };
@@ -21,6 +37,8 @@ function mockFetch(
 
 beforeEach(() => {
   vi.stubEnv("RAGBOT_API_URL", `${BACKEND}/`);
+  vi.stubEnv("RAGBOT_OFFLINE", "1");
+  withAuthMock.mockReset();
 });
 
 afterEach(() => {
@@ -203,5 +221,186 @@ describe("BFF route", () => {
     );
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/api/health");
+  });
+});
+
+describe("BFF route auth enforcement", () => {
+  const VALID_PASSWORD = "c".repeat(32);
+
+  it("returns 503 when non-offline WorkOS auth env vars are missing", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "");
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "");
+    const fetchMock = mockFetch(() => new Response("unused"));
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/api/health"),
+      context(["api", "health"]),
+    );
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      message: "Authentication is not configured.",
+    });
+    expect(withAuthMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 when non-offline request has no WorkOS user", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    withAuthMock.mockResolvedValue({ user: null });
+    const fetchMock = mockFetch(() => new Response("unused"));
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/rag/api/chat/stream", {
+        method: "POST",
+        body: JSON.stringify({ question: "WACC?" }),
+      }),
+      context(["api", "chat", "stream"]),
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({
+      message: "Authentication required.",
+    });
+    expect(withAuthMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards authenticated requests to FastAPI while stripping auth headers", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    withAuthMock.mockResolvedValue({ user: { id: "user_1", email: "sid@example.com" } });
+    const fetchMock = mockFetch(
+      () =>
+        new Response(JSON.stringify({ status: "ok" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/health", {
+        headers: { cookie: "wos-session=sealed", authorization: "Bearer secret" },
+      }),
+      context(["health"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(withAuthMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = new Headers(init.headers);
+    expect(sent.get("cookie")).toBeNull();
+    expect(sent.get("authorization")).toBeNull();
+  });
+});
+
+describe("BFF route learner identity", () => {
+  const VALID_PASSWORD = "c".repeat(32);
+
+  function enforceAuth(userId: string) {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    withAuthMock.mockResolvedValue({ user: { id: userId, email: "learner@example.com" } });
+  }
+
+  async function forwardedHeaders(
+    method: "GET" | "POST",
+    path: string[] = ["api", "course", "progress"],
+  ): Promise<Headers> {
+    const fetchMock = mockFetch(() => new Response("{}", { status: 200 }));
+    const handler = method === "GET" ? GET : POST;
+    const response = await handler(
+      new Request(`http://localhost:3000/api/rag/${path.join("/")}`, {
+        method,
+        headers: { ...FORGED_IDENTITY, "content-type": "application/json" },
+        body: method === "POST" ? JSON.stringify({ state: {} }) : undefined,
+      }),
+      context(path),
+    );
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    return new Headers(init.headers);
+  }
+
+  it("forwards the offline learner offline, without a signature, whatever the browser sent", async () => {
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    for (const method of ["GET", "POST"] as const) {
+      const sent = await forwardedHeaders(method);
+      expect(sent.get("x-learner-id")).toBe("offline-learner");
+      expect(sent.get("x-learner-sig")).toBeNull();
+    }
+    expect(withAuthMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards the signed-in user's id, signed with RAGBOT_BFF_HMAC_SECRET", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    for (const method of ["GET", "POST"] as const) {
+      const sent = await forwardedHeaders(method);
+      expect(sent.get("x-learner-id")).toBe(SIGNED_USER);
+      expect(sent.get("x-learner-sig")).toBe(SIGNED_USER_SIG);
+      expect(sent.get("x-learner-sig")).toBe(
+        createHmac("sha256", "bff-test-secret").update(SIGNED_USER).digest("hex"),
+      );
+    }
+  });
+
+  it("signs every route the backend checks: mastery tests, both turn streams, chat, actions and slides", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    const posts = [
+      ["api", "course", "assessment", "generate"],
+      ["api", "course", "assessment", "grade"],
+      ["api", "course", "turn", "stream"],
+      ["api", "course", "lessons", "acc-01-financial-statements-overview", "turn"],
+      ["api", "chat", "stream"],
+      ["api", "a2ui", "action"],
+    ];
+    for (const path of posts) {
+      const sent = await forwardedHeaders("POST", path);
+      expect(sent.get("x-learner-id"), path.join("/")).toBe(SIGNED_USER);
+      expect(sent.get("x-learner-sig"), path.join("/")).toBe(SIGNED_USER_SIG);
+    }
+    for (const path of [["api", "assets", "deck", "page-001.png"], ["api", "corpus", "facets"]]) {
+      expect((await forwardedHeaders("GET", path)).get("x-learner-sig"), path.join("/")).toBe(SIGNED_USER_SIG);
+    }
+  });
+
+  it("signs with the trimmed secret, as the backend reads it, and treats a blank one as unset", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "  bff-test-secret\n");
+    expect((await forwardedHeaders("GET")).get("x-learner-sig")).toBe(SIGNED_USER_SIG);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "   ");
+    expect((await forwardedHeaders("GET")).get("x-learner-sig")).toBeNull();
+  });
+
+  it("forwards the signed-in user's id unsigned when no secret is set", async () => {
+    enforceAuth("user_2");
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "");
+    const sent = await forwardedHeaders("GET");
+    expect(sent.get("x-learner-id")).toBe("user_2");
+    expect(sent.get("x-learner-sig")).toBeNull();
+  });
+
+  it("signs each user's own id, so one user's signature never vouches for another", async () => {
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    enforceAuth("user_a");
+    const first = await forwardedHeaders("GET");
+    enforceAuth("user_b");
+    const second = await forwardedHeaders("GET");
+    expect(first.get("x-learner-id")).toBe("user_a");
+    expect(second.get("x-learner-id")).toBe("user_b");
+    expect(first.get("x-learner-sig")).not.toBe(second.get("x-learner-sig"));
   });
 });

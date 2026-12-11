@@ -14,7 +14,7 @@ from typing import Protocol
 
 from ragbot.answer import RetrievedChunk
 from ragbot.config import MAX_RERANK_DOCUMENTS
-from ragbot.filters import MODULE_MAP
+from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP
 
 
 @dataclass(frozen=True)
@@ -41,11 +41,18 @@ class Retriever(Protocol):
 
 def module_names(value: object) -> tuple[str, ...]:
     """The stored (raw) module names a ``session_filters["module"]`` value stands for (SPEC 2.2): a canonical
-    MODULE_MAP slug stands for its raw names, any other string for itself, and a sequence for the names of each of
-    its strings, so a slug may sit among raw names. In order, without repeats. A value that is neither a string nor
-    a sequence of strings stands for no module."""
+    MODULE_MAP slug stands for its raw names, a unified course slug (COURSE_CORPUS_MODULES, v2 SPEC 4.1) for the raw
+    names of its modules, any other string for itself, and a sequence for the names of each of its strings, so a slug
+    may sit among raw names. In order, without repeats. A value that is neither a string nor a sequence of strings
+    stands for no module."""
     items: Iterable[object] = (value,) if isinstance(value, str) else value if isinstance(value, Iterable) else ()
-    return tuple(dict.fromkeys(raw for item in items if isinstance(item, str) for raw in MODULE_MAP.get(item, (item,))))
+    return tuple(dict.fromkeys(raw for item in items if isinstance(item, str) for raw in _raw_names(item)))
+
+
+def _raw_names(name: str) -> tuple[str, ...]:
+    if name in MODULE_MAP:
+        return MODULE_MAP[name]
+    return COURSE_CORPUS_MODULES.get(name, (name,))
 
 
 def check_depth(candidates: int, top_n: int) -> None:

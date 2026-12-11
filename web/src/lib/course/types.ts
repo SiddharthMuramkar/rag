@@ -2,8 +2,10 @@
 // @/lib/a2ui/schemas (snake_case, as the course API sends them); these add what the browser keeps.
 
 import type {
+  AdaptiveWidgetEvent,
   AssessmentResult,
   CourseAnswerEvent,
+  CourseJourneySummary,
   ErrorEvent,
   LearnerCourseState,
   LessonStateEvent,
@@ -14,6 +16,7 @@ import type { RagProcessor } from "@/lib/a2ui/catalog";
 import type { Turn } from "@/lib/a2ui/useRagChat";
 
 export type {
+  AdaptiveWidgetEvent,
   AssessmentGenerateResponse,
   AssessmentGradeResponse,
   AssessmentResult,
@@ -48,6 +51,18 @@ export type CourseTurn = Turn & {
   lessonState: LessonStateEvent | null;
   /** The course answer frame (the chat answer plus key takeaway, next-action hint, ready-to-advance). */
   courseAnswer: CourseAnswerEvent | null;
+  /**
+   * The answer's text so far, while the tutor writes it (the turn's answer_delta frames, joined). The thread shows
+   * it until the answer frame lands, which empties it; it stays on a turn that failed before its answer.
+   */
+  streamingText: string;
+  /**
+   * The adaptive_widget frame of a turn that adapts to a confused learner: its widgets surface shows a simpler
+   * widget than the step's own (`previous_widget`), for the reason given. Null on every other turn.
+   */
+  adaptiveWidget: AdaptiveWidgetEvent | null;
+  /** The concept a still_confused turn asked to see simpler, when it named one (a widget's own request does). */
+  focusConcept: string | null;
 };
 
 /** The mastery test of the open lesson. */
@@ -66,5 +81,10 @@ export type ExamSession = {
 /** What the session reads and writes of the learner's saved progress. */
 export type LearnerStateStore = {
   get(): LearnerCourseState;
-  set(state: LearnerCourseState): void;
+  /**
+   * Saves a state the course API returned, and the journey that came with it (a lesson_state frame's, a grade
+   * response's). `persisted` says the server stored that state before it answered, so the browser has nothing to
+   * send back for it.
+   */
+  set(state: LearnerCourseState, journey?: CourseJourneySummary, options?: { persisted?: boolean }): void;
 };

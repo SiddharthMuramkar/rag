@@ -16,6 +16,7 @@ import {
   StudioPillLink,
   swissButtonClass,
 } from "@/components/brand/BrandMark";
+import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
 
@@ -38,12 +39,12 @@ const NAV_LINKS = [
 
 const STUDIO_QUICK_LINKS = [
   {
-    href: "/learn/valuation-online",
-    label: "Valuation Online",
+    href: "/learn/valuation",
+    label: "Valuation",
     meta: "Intrinsic DCF & multiples",
   },
   {
-    href: "/learn/corporate-finance-online",
+    href: "/learn/corporate-finance",
     label: "Corporate Finance",
     meta: "Hurdle rates & capital structure",
   },
@@ -285,6 +286,7 @@ export function SiteHeader() {
             </nav>
 
             <div className="flex shrink-0 items-center gap-2">
+              <AuthNavControl variant="header" className="hidden md:inline-flex" />
               <Link
                 href="/learn"
                 className={swissButtonClass("primary-sm", "hidden md:inline-flex")}
@@ -424,6 +426,7 @@ export function SiteHeader() {
             style={staggerStyle(3, "0.36s")}
             onClickCapture={handleSheetCtaClick}
           >
+            <AuthNavControl variant="mobile" />
             <StudioPillLink href="/learn" showBars className="w-fit">
               Start learning
             </StudioPillLink>

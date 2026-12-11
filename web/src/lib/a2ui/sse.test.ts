@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseSse, type SseEvent } from "@/lib/a2ui/sse";
+import {
+  ADAPTIVE_WIDGET_EVENT,
+  ANSWER_DELTA_EVENT,
+  parseSse,
+  readAdaptiveWidget,
+  readAnswerDelta,
+  readAnswerDeltaFrame,
+  type SseEvent,
+} from "@/lib/a2ui/sse";
+import fixtures from "@/test/fixtures/course-api-responses.json";
 
 const encoder = new TextEncoder();
 
@@ -103,5 +112,82 @@ describe("parseSse", () => {
       streamOf(['event: done\ndata: {}\n\nevent: error\ndata: {"kind":"x"}\n']),
     );
     expect(events).toEqual([{ event: "done", data: {} }]);
+  });
+});
+
+describe("lesson-turn frames", () => {
+  function frame(event: string, data: unknown): string {
+    return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  }
+
+  it("reads the answer's text piece by piece from answer_delta frames", async () => {
+    const pieces = ["### Step 1 of 4 · ", "Dividend ", "Discount Intuition"];
+    const events = await collect(
+      streamOf([
+        frame("phase", { phase: "generating" }),
+        ...pieces.map((delta) => frame(ANSWER_DELTA_EVENT, { delta })),
+        frame("answer", { text: pieces.join("") }),
+      ]),
+    );
+    expect(events.map((event) => event.event)).toEqual([
+      "phase",
+      "answer_delta",
+      "answer_delta",
+      "answer_delta",
+      "answer",
+    ]);
+    const read = events.map(readAnswerDelta);
+    expect(read).toEqual([null, ...pieces, null]);
+    expect(read.join("")).toBe(pieces.join(""));
+    // The frame the server was captured sending.
+    expect(readAnswerDelta({ event: ANSWER_DELTA_EVENT, data: fixtures.answer_delta })).toBe(fixtures.answer_delta.delta);
+  });
+
+  it("reads the reset flag of a frame that takes back the text streamed so far", () => {
+    const reset = { event: ANSWER_DELTA_EVENT, data: { delta: "", reset: true } };
+    expect(readAnswerDeltaFrame(reset)).toEqual({ delta: "", reset: true });
+    expect(readAnswerDelta(reset)).toBe("");
+    // An ordinary frame has no flag, and the captured one reads as before.
+    expect(readAnswerDeltaFrame({ event: ANSWER_DELTA_EVENT, data: { delta: "word " } })).toEqual({ delta: "word " });
+    expect(readAnswerDeltaFrame({ event: ANSWER_DELTA_EVENT, data: fixtures.answer_delta })).toEqual(fixtures.answer_delta);
+    expect(readAnswerDeltaFrame({ event: ANSWER_DELTA_EVENT, data: { delta: "x", reset: "yes" } })).toBeNull();
+    expect(readAnswerDeltaFrame({ event: "answer", data: { delta: "x" } })).toBeNull();
+  });
+
+  it("keeps an empty piece and refuses a delta that is not text", () => {
+    expect(readAnswerDelta({ event: ANSWER_DELTA_EVENT, data: { delta: "" } })).toBe("");
+    expect(readAnswerDelta({ event: ANSWER_DELTA_EVENT, data: { delta: 7 } })).toBeNull();
+    expect(readAnswerDelta({ event: ANSWER_DELTA_EVENT, data: {} })).toBeNull();
+    expect(readAnswerDelta({ event: ANSWER_DELTA_EVENT, data: "text" })).toBeNull();
+    expect(readAnswerDelta({ event: "parse_error", data: "{" })).toBeNull();
+  });
+
+  it("reads the adaptive_widget frame the server sends for a simpler widget", async () => {
+    const [event] = await collect(streamOf([frame(ADAPTIVE_WIDGET_EVENT, fixtures.adaptive_widget)]));
+    if (!event) throw new Error("the frame was not parsed");
+    expect(readAdaptiveWidget(event)).toEqual(fixtures.adaptive_widget);
+    expect(readAdaptiveWidget(event)).toMatchObject({
+      triggered: true,
+      previous_widget: "CashFlowTimelineChart",
+      widget: "CompoundGrowthVisualizer",
+      simplification_angle: "growth_curve",
+    });
+  });
+
+  it("refuses an adaptive_widget frame of another shape, and every other frame", () => {
+    const withoutReason: Record<string, unknown> = { ...fixtures.adaptive_widget };
+    delete withoutReason.reason;
+    expect(readAdaptiveWidget({ event: ADAPTIVE_WIDGET_EVENT, data: withoutReason })).toBeNull();
+    expect(
+      readAdaptiveWidget({ event: ADAPTIVE_WIDGET_EVENT, data: { ...fixtures.adaptive_widget, widget: "NoSuchWidget" } }),
+    ).toBeNull();
+    expect(
+      readAdaptiveWidget({
+        event: ADAPTIVE_WIDGET_EVENT,
+        data: { ...fixtures.adaptive_widget, simplification_angle: "louder" },
+      }),
+    ).toBeNull();
+    expect(readAdaptiveWidget({ event: "answer", data: fixtures.adaptive_widget })).toBeNull();
+    expect(readAnswerDelta({ event: ADAPTIVE_WIDGET_EVENT, data: fixtures.adaptive_widget })).toBeNull();
   });
 });

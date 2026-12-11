@@ -9,15 +9,21 @@ prompt, same output: no randomness, no clock.
 - tutor: a patient explanation quoting real sentences of the most relevant excerpts (term-overlap
   ranking); a free-form answer adds no claim the excerpts do not make, and gets the exact refusal sentence
   when they do not cover the question; in a lesson, the step's goal, intuition, guided experiment and key
-  takeaway, and every changed widget input and output with baseline -> new and the signed delta.
+  takeaway, and every changed widget input and output with baseline -> new and the signed delta. A lesson's
+  welcome opens with the course, the lesson and a two-point roadmap; a confused learner (the adaptive context
+  block) gets reassurance, an everyday analogy and the simpler widget chosen for them.
 - widget: a STRICT-valid widgets surface for each catalog widget and calculator preset, chosen from the
   prompt's target or inferred from the question. ``WIDGET_BUILDERS`` is keyed by widget name; a target no builder
   makes (the LessonAssessmentCard, issued only by the course's test endpoint) gets the closest widget
-  (``WIDGET_FALLBACKS``). The chart widgets use illustrative set-ups chosen by the step's words.
+  (``WIDGET_FALLBACKS``). The chart widgets and the three beginner-first visuals (a concept map, a distribution and
+  compound growth) use illustrative set-ups chosen by the step's words.
 - assessment: 4-5 questions mixing post-class items with lesson-derived ones; numeric answers are computed
   exactly from the calculator preset formulas (``PRESETS``, which mirror web/src/lib/finance/calculators.ts).
 - judge: grounded when the answer is the refusal sentence, or when at least ``JUDGE_MIN_TERM_OVERLAP`` of
   its content terms appear in the excerpts.
+
+Every model also streams (``streamed``): its stream function sends the same response, the output tool call's
+arguments in one piece, so ``Agent.run_stream_events`` works offline.
 
 The finance inputs are illustrative teaching values; every widget built on them says so.
 """
@@ -30,12 +36,13 @@ import json
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from os import PathLike
 from typing import Any, cast
 
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, ToolCallPart, UserPromptPart
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from ragbot.a2ui_composer import (
     PRESET_INPUTS,
@@ -44,6 +51,8 @@ from ragbot.a2ui_composer import (
     _lecture_card,
     _slide_deck,
     _surface_messages,
+    has_slide_png,
+    slide_pngs_available,
 )
 from ragbot.a2ui_contract import (
     CALCULATOR_PRESET_NAMES,
@@ -54,6 +63,7 @@ from ragbot.a2ui_contract import (
     WidgetName,
 )
 from ragbot.ai.deps import (
+    ADAPTIVE_TAG,
     ANSWER_TAG,
     CALCULATOR_PRESET_TAG,
     DEFAULT_LESSON_PROMPT,
@@ -75,6 +85,7 @@ from ragbot.ai.deps import (
 from ragbot.ai.schemas import (
     MAX_ASSESSMENT_QUESTIONS,
     MIN_ASSESSMENT_QUESTIONS,
+    AdaptiveWidgetDirective,
     AssessmentOption,
     AssessmentQuestion,
     Difficulty,
@@ -82,6 +93,7 @@ from ragbot.ai.schemas import (
     GroundingVerdict,
     ModelRole,
     QuestionKind,
+    SimplificationAngle,
     TutorTurnOutput,
 )
 from ragbot.answer import REFUSAL, RetrievedChunk
@@ -1472,12 +1484,14 @@ class TutorPrompt:
     interaction: Mapping[str, Any] | None
     history: tuple[Mapping[str, Any], ...]
     excerpts: tuple[RetrievedChunk, ...]
+    adaptive: Mapping[str, Any] | None = None  # the adaptive context block: a confused learner's simpler widget
 
 
 def parse_tutor_prompt(instructions: str, message: str) -> TutorPrompt:
     lesson = json_block(instructions, LESSON_CONTEXT_TAG) if block(instructions, MODE_TAG) == LESSON_MODE else None
     interaction = json_block(instructions, WIDGET_INTERACTION_TAG)
     history = json_block(instructions, HISTORY_TAG)
+    adaptive = json_block(instructions, ADAPTIVE_TAG)
     message = message.strip()
     return TutorPrompt(
         message="" if message == DEFAULT_LESSON_PROMPT else message,
@@ -1485,6 +1499,7 @@ def parse_tutor_prompt(instructions: str, message: str) -> TutorPrompt:
         interaction=interaction if isinstance(interaction, dict) else None,
         history=tuple(turn for turn in history if isinstance(turn, dict)) if isinstance(history, list) else (),
         excerpts=tuple(parse_excerpts(instructions)),
+        adaptive=adaptive if isinstance(adaptive, dict) else None,
     )
 
 
@@ -1602,9 +1617,14 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
     query = terms(" ".join([title, objective, takeaway])) | (content_terms(asked) if asked and not off_topic else set())
     quoted = _distinct_quotes(rank_excerpts(prompt.excerpts, query), MAX_QUOTED_EXCERPTS)
 
-    lines = [f"### Step {order} of {count} · {title}", ""]
+    directive = adaptive_directive(prompt.adaptive)
+
+    lines = welcome_lines(lesson) if action == "welcome_lesson" else []
+    lines += [f"### Step {order} of {count} · {title}", ""]
     if action == "remediate":
         lines += ["Let's revisit this concept slowly: the Mastery Test showed it needs another look.", ""]
+    if directive is not None:
+        lines += confusion_lines(directive, _analogy_round(prompt.adaptive, directive))
     if off_topic:
         lines += [f"That question is outside what this course covers, so let's stay with step {order}, {title}.", ""]
     elif asked:
@@ -1640,7 +1660,108 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
         next_action_hint=hint,
         ready_to_advance=ready,
         recommended_widget=cast(WidgetName, target) if target in WIDGET_NAMES else None,
+        confusion_detected=directive is not None,
+        adaptive_widget=directive,
     )
+
+
+def welcome_lines(lesson: Mapping[str, Any]) -> list[str]:
+    """A lesson's warm opening: the course and lesson, and a two-point roadmap of what the learner will master."""
+    course = str(lesson.get("course_title") or lesson.get("course_slug") or "the course")
+    number = _int_or_none(str(lesson.get("lesson_order"))) or 1
+    lesson_title = str(lesson.get("lesson_title", "this lesson"))
+    titles = [str(title) for title in lesson.get("step_titles") or () if str(title).strip()]
+    concepts = _join(titles) if titles else str(lesson.get("step_title", "the key ideas"))
+    count = len(titles) or _int_or_none(str(lesson.get("step_count"))) or 1
+    return [
+        f"## Welcome to {course} — Lesson {number}: {lesson_title}",
+        "",
+        "Here is your roadmap. No finance background needed: we start from scratch.",
+        "",
+        f"- **{count} short concept step{'s' if count != 1 else ''}:** {concepts}.",
+        "- **Learn by doing:** try each interactive widget, then pass the short Mastery Test to unlock the next lesson.",
+        "",
+    ]
+
+
+# Everyday pictures for each way a simpler widget makes a concept clearer: the first on the learner's first pass
+# through the simpler widgets, the next when the rotation comes round to a widget again (``_analogy_round``), so a
+# repeated "I don't understand" never reads the same words twice.
+_ANALOGIES: dict[SimplificationAngle, tuple[str, ...]] = {
+    "analogy_map": (
+        "Think of “{focus}” like running a small coffee shop: each piece of the idea is one part of the "
+        "business (what you put in, what it costs, and what comes back), and we will connect the pieces one at a time.",
+        "Think of “{focus}” like a food truck's day: what goes in (ingredients and fuel), what each sale costs, and "
+        "what is left in the till at closing time. We will link those pieces one step at a time.",
+    ),
+    "formula_parts": (
+        "Think of the formula behind “{focus}” as a lemonade-stand recipe: each input is one ingredient, "
+        "and we will name every ingredient in plain words before we mix them.",
+        "Think of the formula behind “{focus}” as a household budget: each input is one line of the budget, and we "
+        "will read every line in plain words before we add them up.",
+    ),
+    "visual_distribution": (
+        "Picture a lemonade stand's daily sales: most days land near the middle, and a few are "
+        "unusually slow or busy. “{focus}” works the same way, so we will draw it as a picture of likely outcomes.",
+        "Picture a market stall's weekly takings: most weeks look alike, and a rare one is surprisingly good or bad. "
+        "“{focus}” has that same shape, so we will see where the usual weeks sit and how far the odd ones stray.",
+    ),
+    "growth_curve": (
+        "Picture a coffee shop's savings jar: money left in it earns a little more each year, and that "
+        "extra earns too. “{focus}” is that same idea, so we will watch it grow year by year.",
+        "Picture a young fruit tree: the first years give little, then every year's growth builds on all the years "
+        "before it. “{focus}” follows that pattern, so we will trace it one year at a time.",
+    ),
+    "concrete_numbers": (
+        "Picture a coffee-shop owner comparing two price lists side by side: “{focus}” gets much "
+        "easier with real numbers in front of you.",
+        "Picture two market stalls with their price tags on show: once “{focus}” is written as actual numbers in "
+        "two columns, the difference is plain to see.",
+    ),
+}
+
+
+def adaptive_directive(adaptive: Mapping[str, Any] | None) -> AdaptiveWidgetDirective | None:
+    """The simpler widget of a confused learner's adaptive context block, or None when the block is absent."""
+    if not adaptive or not adaptive.get("confusion_detected"):
+        return None
+    try:
+        return AdaptiveWidgetDirective.model_validate(adaptive.get("adaptive_widget"))
+    except ValueError:
+        return None
+
+
+def adaptive_attempt(adaptive: Mapping[str, Any] | None) -> int:
+    """Which try at a simpler visual this is on the step, from the adaptive context block's ``attempt``: 1 when the
+    block is absent or carries no whole number of 1 or more."""
+    value = adaptive.get("attempt") if adaptive else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else 1
+
+
+def _analogy_round(adaptive: Mapping[str, Any] | None, directive: AdaptiveWidgetDirective) -> int:
+    """How many times the rotation of simpler widgets has come round, 0 on the first pass: one round per
+    ``len(_ANALOGIES)`` attempts, and at least one once the directive's widget is among the block's
+    ``shown_widgets`` (a widget is shown again only when every simpler one has been)."""
+    rounds = (adaptive_attempt(adaptive) - 1) // len(_ANALOGIES)
+    shown = adaptive.get("shown_widgets") if adaptive else None
+    if isinstance(shown, (list, tuple)) and directive.widget in shown:
+        rounds = max(rounds, 1)
+    return rounds
+
+
+def confusion_lines(directive: AdaptiveWidgetDirective, analogy_round: int = 0) -> list[str]:
+    """Reassurance, an everyday analogy and the simpler visual, for a confused learner. ``analogy_round``
+    (``_analogy_round``) picks the next everyday picture of the directive's angle each time the rotation wraps."""
+    pictures = _ANALOGIES[directive.simplification_angle]
+    analogy = pictures[analogy_round % len(pictures)]
+    return [
+        "No worries: this idea trips up a lot of people at first, so let's slow down and make it simple.",
+        "",
+        f"**Everyday analogy:** {analogy.format(focus=directive.focus_concept)}",
+        "",
+        f"**A simpler visual:** {directive.reason}",
+        "",
+    ]
 
 
 def _humanize(key: str) -> str:
@@ -1857,6 +1978,32 @@ def tutor_function(messages: list[ModelMessage], info: AgentInfo) -> ModelRespon
     return respond(info, tutor_turn(prompt).model_dump(mode="json"))
 
 
+RoleFunction = Callable[[list[ModelMessage], AgentInfo], ModelResponse]
+RoleStreamFunction = Callable[[list[ModelMessage], AgentInfo], AsyncIterator[str | DeltaToolCalls]]
+
+
+OFFLINE_STREAM_PIECE_CHARS = 48  # how much of a tool call's JSON arguments one streamed piece carries
+
+
+def streamed(function: RoleFunction) -> RoleStreamFunction:
+    """A stream function sending what ``function`` responds: its text in one piece, and each tool call as a live
+    provider streams one: the call's name with no arguments yet, then its JSON arguments in pieces of
+    OFFLINE_STREAM_PIECE_CHARS characters. The pieces are cut by length alone, so a JSON escape or a word can fall
+    across two of them, as it does on the wire."""
+
+    async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str | DeltaToolCalls]:
+        for index, part in enumerate(function(messages, info).parts):
+            if isinstance(part, ToolCallPart):
+                arguments = part.args_as_json_str()
+                yield {index: DeltaToolCall(part.tool_name, "", tool_call_id=part.tool_call_id)}
+                for start in range(0, len(arguments), OFFLINE_STREAM_PIECE_CHARS):
+                    yield {index: DeltaToolCall(json_args=arguments[start : start + OFFLINE_STREAM_PIECE_CHARS])}
+            elif isinstance(part, TextPart):
+                yield part.content
+
+    return stream
+
+
 # ---------------------------------------------------------------------------------------------------
 # Widgets
 # ---------------------------------------------------------------------------------------------------
@@ -1884,7 +2031,8 @@ def catalog_presets() -> frozenset[str]:
 class WidgetRequest:
     """What a widget is built from. ``key_takeaway`` is the lesson step's key idea when the caller has one (the
     course service's builder): a quiz whose excerpts hold no whole sentence to blank asks about it instead. The
-    widget prompt carries none, so ``parse_widget_prompt`` leaves it None."""
+    widget prompt carries none, so ``parse_widget_prompt`` leaves it None. ``corpus_root`` is the corpus root the
+    excerpts were retrieved from: a slide viewer reads its deck of PNGs there (``a2ui_composer._slide_deck``)."""
 
     question: str
     answer: str
@@ -1893,6 +2041,7 @@ class WidgetRequest:
     target_preset: str | None
     guided_experiment: str | None
     key_takeaway: str | None = None
+    corpus_root: str | PathLike[str] | None = None  # where the excerpts' slide PNGs live; None: the default root
 
     @property
     def topic_text(self) -> str:
@@ -1971,8 +2120,8 @@ def infer_widget(text: str) -> tuple[WidgetName, bool]:
 
 def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
     """The catalog widget (and preset) to build: the requested target when a builder can show it, its closest
-    stand-in when not (WIDGET_FALLBACKS), else one inferred from the question and answer. The flag says the
-    widget stands in for the requested one."""
+    stand-in when not (WIDGET_FALLBACKS), else one inferred from the question and answer. The flag says the widget
+    stands in for the requested one."""
     preset: str | None = request.target_preset if request.target_preset in CALCULATOR_PRESET_NAMES else None
     widget: str
     stand_in = False
@@ -1997,6 +2146,8 @@ def resolve_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
 
 # The excerpts an evidence widget shows: a slide image, a lecture transcript, or any excerpt (None). An evidence
 # widget none of the excerpts can feed cannot be built, so the excerpt panel stands in for it (``plan_widget``).
+# "image" names the slide-PNG rule, not one source kind: a slide chunk a retriever linked to its PNG feeds a slide
+# viewer exactly as an image chunk does (``shows_evidence``, EVIDENCE_SEARCH_KINDS).
 EVIDENCE_KINDS: dict[str, SourceKind | None] = {
     "SlideDeckViewer": "image",
     "LectureVideoCard": "transcript",
@@ -2006,13 +2157,44 @@ EVIDENCE_KINDS: dict[str, SourceKind | None] = {
 }
 
 
+# The source kinds searched, in order, for the evidence a widget shows (``shows_evidence`` picks the chunk).
+EVIDENCE_SEARCH_KINDS: dict[str, tuple[SourceKind, ...]] = {
+    "SlideDeckViewer": ("slide", "image"),
+    "LectureVideoCard": ("transcript",),
+}
+
+
 def shows_evidence(widget: str, chunk: RetrievedChunk) -> bool:
-    """Whether ``widget`` can show ``chunk``: an image chunk with its PNG for a slide viewer, a transcript for a
-    lecture card, any chunk for the other widgets."""
+    """Whether ``widget`` can show ``chunk``: a slide or image chunk with its PNG for a slide viewer, a transcript
+    for a lecture card, any chunk for the other widgets. The slide rule is ``a2ui_composer.slide_png_path``: a
+    ``slide`` or ``image`` chunk whose ``image_path`` is non-empty and a path the asset route serves. A retriever
+    links a slide chunk to its PNG only when the file is on disk, so without ``assets/`` no chunk passes and the
+    slide viewer gives way to the excerpt panel (``plan_widget``)."""
     kind = EVIDENCE_KINDS.get(widget)
     if kind == "image":
-        return chunk.source_kind == "image" and bool(chunk.image_path)
+        return has_slide_png(chunk)
     return kind is None or chunk.source_kind == kind
+
+
+def evidence_available(
+    widget: str,
+    course_kinds: Collection[str],
+    modules: Iterable[str] = (),
+    *,
+    corpus_root: str | PathLike[str] | None = None,
+) -> bool:
+    """Whether a course can feed ``widget`` at all: its corpus holds ``course_kinds`` (the source kinds of the
+    course's corpus modules, ``modules``, under ``corpus_root``; None is the default corpus root). A widget that
+    shows no evidence always can; a lecture card needs transcript chunks. A slide viewer needs slide PNGs on disk
+    for at least one of ``modules`` (``a2ui_composer.slide_pngs_available``; no ``modules`` means any module), the
+    PNGs a retriever links the course's slide chunks to, or image chunks in the corpus. Without ``assets/`` there
+    is no PNG, and the committed corpus holds no image chunk: no course can then feed a slide viewer."""
+    kind = EVIDENCE_KINDS.get(widget)
+    if kind is None:
+        return True
+    if kind == "image":
+        return "image" in course_kinds or slide_pngs_available(modules, corpus_root=corpus_root)
+    return kind in course_kinds
 
 
 def plan_widget(request: WidgetRequest) -> tuple[str, str | None, bool]:
@@ -3068,7 +3250,467 @@ def _lecture_video(request: WidgetRequest, preset: str | None) -> Component | No
 def _slide_viewer(request: WidgetRequest, preset: str | None) -> Component | None:
     ranked = rank_excerpts(request.excerpts, _query(request, preset))
     images = [item for item in ranked if shows_evidence("SlideDeckViewer", item.chunk)]
-    return None if not images else _slide_deck(images[0].number, images[0].chunk)
+    return None if not images else _slide_deck(images[0].number, images[0].chunk, corpus_root=request.corpus_root)
+
+
+# --- the beginner-first visuals (SPEC 8): a concept map, a distribution and compound growth -----------------------
+
+
+def _source_id(request: WidgetRequest, preset: str | None) -> str | None:
+    """The excerpt a single-source widget cites: the most relevant one, else the first; None without excerpts."""
+    cited = _cited_ids(request, preset)
+    if cited:
+        return cited[0]
+    return request.excerpts[0].id if request.excerpts else None
+
+
+def _concept_name(request: WidgetRequest) -> str:
+    """The concept a map breaks down: the step title that opens the course's question (``title: objective``), else
+    the question itself when it is short, else "this concept"."""
+    head = request.question.split(":", 1)[0].strip() if ":" in request.question else request.question.strip()
+    return head if 0 < len(head) <= 80 else "this concept"
+
+
+@dataclass(frozen=True)
+class ConceptMapSetup:
+    analogy: str
+    nodes: tuple[tuple[str, str, str, str, str | None], ...]  # id, label, role, plain explanation, formula snippet
+    edges: tuple[tuple[str, str, str], ...]  # from id, to id, relationship
+    prompt: str
+
+
+CONCEPT_MAPS: tuple[tuple[tuple[str, ...], ConceptMapSetup], ...] = (
+    (
+        ("cost of capital", "wacc", "hurdle rate", "cost of debt", "cost of equity"),
+        ConceptMapSetup(
+            analogy="Think of the cost of capital like the average interest rate on a coffee shop funded partly by "
+            "your own savings and partly by a bank loan.",
+            nodes=(
+                (
+                    "equity",
+                    "Cost of equity",
+                    "input",
+                    "What your own money must earn to be worth the risk.",
+                    "Rf + Beta x ERP",
+                ),
+                (
+                    "debt",
+                    "After-tax cost of debt",
+                    "input",
+                    "The bank's rate, less the taxes the interest saves.",
+                    "Kd x (1 - t)",
+                ),
+                ("weights", "Market-value weights", "driver", "How much of the business each source funds.", None),
+                ("wacc", "Cost of capital", "output", "The blended rate every new project has to beat.", None),
+                ("book", "Book-value weights", "pitfall", "Accounting values misstate today's funding mix.", None),
+            ),
+            edges=(
+                ("equity", "wacc", "weighted by equity's share"),
+                ("debt", "wacc", "weighted by debt's share"),
+                ("weights", "wacc", "set the blend"),
+                ("book", "weights", "distort"),
+            ),
+            prompt="Click the pitfall card and see which link it bends.",
+        ),
+    ),
+    (
+        ("risk", "beta", "diversif", "risk premium", "capm", "volatility"),
+        ConceptMapSetup(
+            analogy="Think of risk like the weather on a road trip: you can pack for the rain you expect, but you "
+            "still ask to be paid for the storms nobody can rule out.",
+            nodes=(
+                ("riskfree", "Risk-free rate", "input", "What you earn with no chance of losing money.", None),
+                ("beta", "Market risk (beta)", "driver", "How much the investment swings with the whole market.", None),
+                (
+                    "premium",
+                    "Equity risk premium",
+                    "input",
+                    "The extra return investors demand for owning stocks.",
+                    None,
+                ),
+                (
+                    "expected",
+                    "Expected return",
+                    "output",
+                    "What the investment must earn to be worth its risk.",
+                    "Rf + Beta x ERP",
+                ),
+                (
+                    "specific",
+                    "Firm-specific risk",
+                    "pitfall",
+                    "Risk you can diversify away earns no extra return.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("riskfree", "expected", "is the floor of"),
+                ("beta", "expected", "scales the premium in"),
+                ("premium", "beta", "is multiplied by"),
+                ("specific", "beta", "is not part of"),
+            ),
+            prompt="Click the pitfall card: which kind of risk does the market not pay you for?",
+        ),
+    ),
+    (
+        ("time value", "present value", "future value", "compound", "discount", "interest rate", "annuit"),
+        ConceptMapSetup(
+            analogy="Think of a dollar like a seed: planted today it grows, so a dollar you get later is worth less "
+            "than one you hold now.",
+            nodes=(
+                ("cash", "A dollar today", "input", "Money you can spend or invest right now.", None),
+                ("rate", "The interest rate", "driver", "How fast money grows each year.", None),
+                ("time", "Time", "driver", "How many years the money grows, or waits.", None),
+                (
+                    "value",
+                    "Value later or today",
+                    "output",
+                    "What the dollar is worth at another date.",
+                    "FV = PV x (1 + r)^n",
+                ),
+                (
+                    "mix",
+                    "Adding dollars across years",
+                    "pitfall",
+                    "Dollars from different years are not the same money until you discount them.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("cash", "value", "grows into"),
+                ("rate", "value", "compounds"),
+                ("time", "value", "stretches"),
+                ("mix", "value", "distorts"),
+            ),
+            prompt="Click the rate card, then the time card: which one bends the value more?",
+        ),
+    ),
+    (
+        ("balance sheet", "income statement", "cash flow statement", "accounting", "accrual", "revenue", "earnings"),
+        ConceptMapSetup(
+            analogy="Think of accounting as a diary of the business: it records what already happened, under "
+            "consistent rules, so anyone can read it.",
+            nodes=(
+                ("transactions", "Past transactions", "input", "Sales made, bills paid and assets bought.", None),
+                ("rules", "Accounting rules", "driver", "The consistent way every transaction is recorded.", None),
+                (
+                    "statements",
+                    "Financial statements",
+                    "output",
+                    "What the business owns, what it owes and what it earned.",
+                    None,
+                ),
+                ("cash", "Profit is not cash", "pitfall", "Earnings count sales before the cash comes in.", None),
+            ),
+            edges=(
+                ("transactions", "rules", "are recorded by"),
+                ("rules", "statements", "produce"),
+                ("cash", "statements", "hides in"),
+            ),
+            prompt="Click the pitfall card and follow its arrow to the statements.",
+        ),
+    ),
+    (
+        ("valuation", "intrinsic", "dcf", "terminal value", "narrative", "growth rate", "multiple"),
+        ConceptMapSetup(
+            analogy="Think of valuing a business like pricing a fruit tree: what it is worth depends on how much fruit "
+            "it will bear, for how long, and how sure you are of the harvest.",
+            nodes=(
+                ("cashflows", "Expected cash flows", "input", "The cash the business will generate.", None),
+                ("growth", "Growth", "driver", "How fast those cash flows rise, and for how long.", None),
+                ("risk", "Risk", "driver", "The discount rate: how uncertain the cash flows are.", None),
+                (
+                    "value",
+                    "Intrinsic value",
+                    "output",
+                    "Today's worth of all the future cash flows.",
+                    "Sum of CF / (1 + r)^t",
+                ),
+                (
+                    "story",
+                    "A story with no numbers",
+                    "pitfall",
+                    "A narrative that never becomes cash flows cannot be valued.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("cashflows", "value", "add up to"),
+                ("growth", "cashflows", "lifts"),
+                ("risk", "value", "discounts"),
+                ("story", "growth", "inflates"),
+            ),
+            prompt="Click the growth card, then the risk card: which one lowers the value?",
+        ),
+    ),
+    (
+        ("investment philosophy", "market efficiency", "momentum", "value investing", "arbitrage", "trading", "index"),
+        ConceptMapSetup(
+            analogy="Think of an investment philosophy like a recipe you stick to: your beliefs about markets are the "
+            "ingredients, your strategy is the method and costs are the heat you lose along the way.",
+            nodes=(
+                ("beliefs", "Beliefs about markets", "input", "Where you think prices go wrong.", None),
+                ("strategy", "Your strategy", "driver", "The trades that act on those beliefs.", None),
+                ("returns", "Returns after costs", "output", "What you keep after trading costs and taxes.", None),
+                ("costs", "Ignoring costs", "pitfall", "Trading costs and taxes quietly eat the edge.", None),
+            ),
+            edges=(
+                ("beliefs", "strategy", "shape"),
+                ("strategy", "returns", "earns"),
+                ("costs", "returns", "drain"),
+            ),
+            prompt="Click the pitfall card: what eats the edge before you keep it?",
+        ),
+    ),
+    (
+        ("life cycle", "start-up", "startup", "young", "mature", "decline", "aging"),
+        ConceptMapSetup(
+            analogy="Think of a business like a person: what makes sense at twenty, borrowing to grow, can be a "
+            "mistake at seventy.",
+            nodes=(
+                ("stage", "Stage in the life cycle", "input", "Start-up, growth, maturity or decline.", None),
+                ("reinvest", "Growth and reinvestment", "driver", "How much the business must invest to grow.", None),
+                (
+                    "choices",
+                    "Financing and payout choices",
+                    "output",
+                    "How much to borrow and how much cash to return.",
+                    None,
+                ),
+                (
+                    "age",
+                    "Acting the wrong age",
+                    "pitfall",
+                    "A mature firm chasing start-up growth destroys value.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("stage", "reinvest", "sets"),
+                ("reinvest", "choices", "drives"),
+                ("age", "choices", "distorts"),
+            ),
+            prompt="Click the pitfall card and see which choice it distorts.",
+        ),
+    ),
+    (
+        (),
+        ConceptMapSetup(
+            analogy="Think of it like a recipe: the inputs are the ingredients, the drivers are how you cook them, and "
+            "the result is the dish.",
+            nodes=(
+                ("inputs", "What goes in", "input", "The numbers and facts the idea starts from.", None),
+                ("drivers", "What moves it", "driver", "The assumptions that change the result the most.", None),
+                ("result", "The result", "output", "The answer the idea gives you.", None),
+                (
+                    "shortcut",
+                    "Skipping a step",
+                    "pitfall",
+                    "Jumping from the inputs to the answer hides what really drives it.",
+                    None,
+                ),
+            ),
+            edges=(
+                ("inputs", "drivers", "feed"),
+                ("drivers", "result", "shape"),
+                ("shortcut", "result", "distorts"),
+            ),
+            prompt="Click each card and follow its arrows to the result.",
+        ),
+    ),
+)
+
+
+def _concept_breakdown_map(request: WidgetRequest, preset: str | None) -> Component | None:
+    source = _source_id(request, preset)
+    if source is None:
+        return None
+    setup = _picks(CONCEPT_MAPS, _chart_text(request))
+    concept = _concept_name(request)
+    nodes: list[dict[str, Any]] = []
+    for node_id, label, role, explanation, formula in setup.nodes:
+        node: dict[str, Any] = {"id": node_id, "label": label, "role": role, "plainExplanation": explanation}
+        if formula:
+            node["formulaSnippet"] = formula
+        nodes.append(node)
+    return {
+        "component": "ConceptBreakdownMap",
+        "title": f"Breaking down {concept}",
+        "centralConcept": concept,
+        "plainEnglishAnalogy": setup.analogy,
+        "nodes": nodes,
+        "edges": [{"from": start, "to": end, "relationship": label} for start, end, label in setup.edges],
+        "tryThisPrompt": setup.prompt,
+        "sourceChunkId": source,
+    }
+
+
+@dataclass(frozen=True)
+class DistributionSetup:
+    title: str
+    subtitle: str
+    preset: str
+    mean: float
+    std_dev: float
+    skewness: float
+    unit: str
+    highlight: str
+
+
+DISTRIBUTION_SETUPS: tuple[tuple[tuple[str, ...], DistributionSetup], ...] = (
+    (
+        ("fat tail", "crash", "black swan", "kurtosis", "extreme"),
+        DistributionSetup(
+            "Annual stock returns, with fat tails",
+            "Crashes happen far more often than a bell curve predicts.",
+            "fat_tails",
+            8.0,
+            18.0,
+            -0.3,
+            "%",
+            "A market crash",
+        ),
+    ),
+    (
+        ("default", "distress", "bankrupt", "survival", "truncat"),
+        DistributionSetup(
+            "Returns on a risky bond",
+            "Most years pay the coupon; a few end in default.",
+            "skewed_left",
+            6.0,
+            12.0,
+            -1.2,
+            "%",
+            "Default or distress",
+        ),
+    ),
+    (
+        ("skew", "lottery", "venture", "start-up", "startup", "option", "young", "ipo", "upside"),
+        DistributionSetup(
+            "Payoffs on young growth companies",
+            "Most lose money; a few win very big.",
+            "skewed_right",
+            10.0,
+            40.0,
+            1.2,
+            "%",
+            "The rare big winner",
+        ),
+    ),
+    (
+        ("active fund", "benchmark", "mutual fund", "index fund", "indexing"),
+        DistributionSetup(
+            "Active funds against their benchmark",
+            "Yearly return above or below the index.",
+            "normal",
+            -1.0,
+            4.0,
+            0.0,
+            "%",
+            "Beating the index",
+        ),
+    ),
+    (
+        (),
+        DistributionSetup(
+            "Annual stock returns",
+            "A bell curve around the average year.",
+            "normal",
+            8.0,
+            20.0,
+            0.0,
+            "%",
+            "A losing year",
+        ),
+    ),
+)
+
+
+def _distribution_chart(request: WidgetRequest, preset: str | None) -> Component | None:
+    source = _source_id(request, preset)
+    if source is None:
+        return None
+    setup = _picks(DISTRIBUTION_SETUPS, _chart_text(request))
+    return {
+        "component": "DistributionChart",
+        "title": setup.title,
+        "subtitle": setup.subtitle,
+        "preset": setup.preset,
+        "mean": setup.mean,
+        "stdDev": setup.std_dev,
+        "skewness": setup.skewness,
+        "unit": setup.unit,
+        "highlightLabel": setup.highlight,
+        "assumptionsNote": ILLUSTRATIVE,
+        "sourceChunkId": source,
+    }
+
+
+@dataclass(frozen=True)
+class GrowthSetup:
+    title: str
+    subtitle: str
+    mode: str
+    principal: float
+    rate: float
+    years: int
+    compare_rate: float | None
+
+
+GROWTH_SETUPS: tuple[tuple[tuple[str, ...], GrowthSetup], ...] = (
+    (
+        ("present value", "discount", "dollar today", "worth today", "tomorrow"),
+        GrowthSetup(
+            "What $1,000 in ten years is worth today",
+            "Discounting at 8% a year.",
+            "present_value",
+            1000.0,
+            8.0,
+            10,
+            None,
+        ),
+    ),
+    (
+        ("market timing", "inflation", "real", "fisher", "geometric", "arithmetic", "compare", "index"),
+        GrowthSetup(
+            "$100 at 8% against $100 at 5%",
+            "Twenty years of compounding at two rates.",
+            "compare_rates",
+            100.0,
+            8.0,
+            20,
+            5.0,
+        ),
+    ),
+    (
+        (),
+        GrowthSetup(
+            "$100 compounding at 8% a year", "Twenty years of growth on growth.", "future_value", 100.0, 8.0, 20, None
+        ),
+    ),
+)
+
+
+def _compound_growth(request: WidgetRequest, preset: str | None) -> Component | None:
+    source = _source_id(request, preset)
+    if source is None:
+        return None
+    setup = _picks(GROWTH_SETUPS, _chart_text(request))
+    component: Component = {
+        "component": "CompoundGrowthVisualizer",
+        "title": setup.title,
+        "subtitle": setup.subtitle,
+        "mode": setup.mode,
+        "principal": setup.principal,
+        "annualRatePct": setup.rate,
+        "years": setup.years,
+        "currency": "$",
+        "assumptionsNote": ILLUSTRATIVE,
+        "sourceChunkId": source,
+    }
+    if setup.compare_rate is not None:
+        component["compareRatePct"] = setup.compare_rate
+    return component
 
 
 WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
@@ -3085,13 +3727,21 @@ WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
     "CashFlowTimelineChart": _cash_flow_timeline,
     "CapitalStructureCurveChart": _capital_structure_curve,
     "FinancialStatementBridge": _statement_bridge,
+    "ConceptBreakdownMap": _concept_breakdown_map,
+    "DistributionChart": _distribution_chart,
+    "CompoundGrowthVisualizer": _compound_growth,
 }
 
 
-def build_widget_surface(request: WidgetRequest) -> tuple[list[dict[str, Any]], list[str]]:
+def build_widget_surface(
+    request: WidgetRequest, *, corpus_root: str | PathLike[str] | None = None
+) -> tuple[list[dict[str, Any]], list[str]]:
     """The widgets-surface messages and the widget used (``plan_widget``). A widget that needs evidence the prompt
     lacks (a video, a slide image, any excerpt) gives way to the excerpt panel, then to a formula card; so does a
-    quiz with nothing to blank."""
+    quiz with nothing to blank. ``corpus_root``, when given, is the request's (``WidgetRequest.corpus_root``): the
+    corpus root a slide viewer reads its deck of PNGs from."""
+    if corpus_root is not None:
+        request = replace(request, corpus_root=corpus_root)
     widget, preset, stand_in = plan_widget(request)
     # The step's experiment is written for its target widget: a stand-in cannot run it, so it is not shown.
     experiment = None if stand_in else request.guided_experiment
@@ -3468,7 +4118,7 @@ def judge_function(messages: list[ModelMessage], info: AgentInfo) -> ModelRespon
 # Registry
 # ---------------------------------------------------------------------------------------------------
 
-ROLE_FUNCTIONS: dict[str, Callable[[list[ModelMessage], AgentInfo], ModelResponse]] = {
+ROLE_FUNCTIONS: dict[str, RoleFunction] = {
     "tutor": tutor_function,
     "widget": widget_function,
     "assessment": assessment_function,
@@ -3477,12 +4127,14 @@ ROLE_FUNCTIONS: dict[str, Callable[[list[ModelMessage], AgentInfo], ModelRespons
 
 
 class OfflineModelRegistry:
-    """One deterministic FunctionModel per agent role. The models hold no state, so one registry serves
-    every thread."""
+    """One deterministic FunctionModel per agent role, which can also stream (``streamed``). The models hold no
+    state, so one registry serves every thread."""
 
     def __init__(self) -> None:
         self._models: dict[str, FunctionModel] = {
-            role: FunctionModel(function, model_name=f"{OFFLINE_MODEL_PREFIX}-{role}")
+            role: FunctionModel(
+                function, stream_function=streamed(function), model_name=f"{OFFLINE_MODEL_PREFIX}-{role}"
+            )
             for role, function in ROLE_FUNCTIONS.items()
         }
 
@@ -3502,6 +4154,7 @@ def offline_model(role: ModelRole) -> FunctionModel:
 
 __all__ = [
     "EVIDENCE_KINDS",
+    "EVIDENCE_SEARCH_KINDS",
     "EXPLORE_HINT",
     "JUDGE_MIN_TERM_OVERLAP",
     "PRESETS",
@@ -3510,14 +4163,19 @@ __all__ = [
     "WIDGET_FALLBACKS",
     "OfflineModelRegistry",
     "WidgetRequest",
+    "adaptive_attempt",
+    "adaptive_directive",
     "build_assessment",
     "build_widget_surface",
     "default_registry",
+    "evidence_available",
     "judge_verdict",
     "offline_model",
     "parse_excerpts",
     "plan_widget",
     "resolve_widget",
     "shows_evidence",
+    "streamed",
     "tutor_turn",
+    "welcome_lines",
 ]

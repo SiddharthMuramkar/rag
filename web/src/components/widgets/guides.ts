@@ -97,6 +97,27 @@ export const WIDGET_GUIDES: Record<Exclude<WidgetName, "ValuationCalculator">, W
     howToRead: "Answer every question, then submit; you need the pass mark to unlock the next lesson.",
     experimentPrompt: "",
   },
+  ConceptBreakdownMap: {
+    accent: "structure",
+    categoryLabel: "Concept map",
+    howToRead:
+      "Green cards are inputs, amber cards drive the result, the blue card is the output and rose cards are pitfalls; arrows show what feeds what.",
+    experimentPrompt: "Click a driver card and follow its arrows to the output.",
+  },
+  DistributionChart: {
+    accent: "risk",
+    categoryLabel: "Distribution",
+    howToRead:
+      "The curve shows how likely each outcome is: the green band spans one standard deviation either side of the mean, and the rose zone is the tail risk.",
+    experimentPrompt: "Widen the spread and watch the rose tail zone grow.",
+  },
+  CompoundGrowthVisualizer: {
+    accent: "growth",
+    categoryLabel: "Time value of money",
+    howToRead:
+      "Blue is the money you start with; green is what compounding adds, or amber what discounting takes away. The badges show the ending value, the growth multiple and the doubling time.",
+    experimentPrompt: "Raise the annual rate by two points and watch the doubling time shrink.",
+  },
 };
 
 /** The calculator's domain, pill and guidance per preset. */

@@ -2,14 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, MessageCircleQuestion } from "lucide-react";
+import { CourseCompletionModal, type MasteryCelebration } from "@/components/studio/CourseCompletionModal";
 import { LessonFlowRail, type RailCta } from "@/components/studio/LessonFlowRail";
 import { LessonMasteryBanner } from "@/components/studio/LessonMasteryBanner";
 import {
+  AdaptiveWidgetBadge,
   CourseTurnFooter,
+  DEFAULT_LOCK_REASON,
   ExamStage,
   ExperimentBanner,
   LessonIntro,
+  LessonLocked,
   LessonStageEmpty,
+  SimplerVisualPending,
+  StillConfusedButton,
 } from "@/components/studio/LessonStage";
 import {
   ResizableSplitPane,
@@ -25,8 +31,10 @@ import {
   WidgetStageHeader,
   type RightPaneTab,
 } from "@/components/studio/WidgetStagePane";
-import { WIDGETS_SURFACE_ID } from "@/lib/a2ui/schemas";
+import { WIDGETS_SURFACE_ID, type CourseJourneySummary, type LessonUnlockStatus } from "@/lib/a2ui/schemas";
 import { useRagChat } from "@/lib/a2ui/useRagChat";
+import { masteryCelebrationOf } from "@/lib/course/celebration";
+import { JOURNEY_HREF } from "@/lib/course/routes";
 import type { CourseTurn, LearnerStateStore, StudioMode } from "@/lib/course/types";
 import { useCourseSession, type SessionLesson } from "@/lib/course/useCourseSession";
 import {
@@ -60,6 +68,8 @@ type Props = {
    * open it (another course's page), so the studio does not start a step it is about to leave.
    */
   onLessonChange?: (courseSlug: string, lessonId: string) => boolean | void;
+  /** Back to the 7-class journey map (a celebration with nothing after it); by default a full navigation there. */
+  onOpenJourney?: () => void;
 };
 
 /** The session's view of a syllabus lesson. */
@@ -71,9 +81,31 @@ export function sessionLessonOf(unit: LessonUnit): SessionLesson {
     title: unit.title,
     stepIds: unit.steps.map((step) => step.id),
     stepTitles: Object.fromEntries(unit.steps.map((step) => [step.id, step.title])),
+    stepWidgets: Object.fromEntries(unit.steps.map((step) => [step.id, step.widget])),
     examStepId: unit.examStepId,
   };
 }
+
+/**
+ * What the server's journey says of one lesson (open or locked, and why), or null when the journey has not
+ * arrived or does not list it. The journey is the only source of lock state: nothing here works a lock out.
+ */
+export function journeyLessonOf(journey: CourseJourneySummary | null, lessonId: string): LessonUnlockStatus | null {
+  for (const course of journey?.courses ?? []) {
+    const lesson = course.lessons.find((item) => item.lesson_id === lessonId);
+    if (lesson) return lesson;
+  }
+  return null;
+}
+
+/**
+ * Where a lesson with nothing in its thread stands (v2 SPEC 9.2):
+ * - `open`: the lesson can be worked on. A lesson not started yet is welcomed by itself.
+ * - `pending`: a lesson not started yet whose lock state is not known (the journey is on its way), or that this
+ *   page is navigating away from: nothing that would start it may be sent yet.
+ * - `locked`: the journey, or the server's refusal of the welcome, keeps the lesson locked: no turn is sent.
+ */
+export type LessonGate = "open" | "pending" | "locked";
 
 /** The lesson to open for a course: the first one not yet mastered, else the first. */
 export function nextLessonToLearn(
@@ -84,15 +116,18 @@ export function nextLessonToLearn(
 }
 
 const TURN_EYEBROW: Record<CourseTurn["kind"], string> = {
+  welcome_lesson: "Welcome",
   start_step: "Lesson step",
   advance_step: "Next concept",
   remediate: "Review",
   user_message: "Question",
   widget_interaction: "Widget experiment",
+  still_confused: "Simpler visual",
 };
 
 function turnTone(turn: CourseTurn): "question" | "step" | "interaction" {
-  if (turn.kind === "user_message") return "question";
+  // "I don't understand" is the learner speaking, as a question is.
+  if (turn.kind === "user_message" || turn.kind === "still_confused") return "question";
   if (turn.kind === "widget_interaction") return "interaction";
   return "step";
 }
@@ -116,6 +151,7 @@ export function RagWorkspace({
   initialMode = null,
   onNavigateCourse,
   onLessonChange,
+  onOpenJourney,
 }: Props) {
   const chat = useRagChat({ initialModule });
   const { turns: chatTurns, busy: chatBusy, inspect: chatInspect, facets, facetsError, filters, setFilters } =
@@ -138,6 +174,8 @@ export function RagWorkspace({
     return course ? (nextLessonToLearn(course, () => false)?.id ?? null) : null;
   });
   const [examOpen, setExamOpen] = useState(false);
+  // The lesson this page is navigating away for (it lives on another course's page): not started from here.
+  const [leavingFor, setLeavingFor] = useState<string | null>(null);
 
   const activeCourse = getCourseBySlug(filters.module);
   const lessonFound = findLesson(lessonId);
@@ -159,6 +197,9 @@ export function RagWorkspace({
   useEffect(() => {
     if (inCourse && lessonUnit) openLesson(sessionLessonOf(lessonUnit));
   }, [inCourse, lessonUnit, openLesson]);
+
+  // A page Next hid and shows again (cacheComponents) is no longer on its way elsewhere.
+  useEffect(() => () => setLeavingFor(null), []);
 
   const turns: readonly CourseTurn[] | ReturnType<typeof useRagChat>["turns"] = inCourse
     ? session.turns
@@ -194,13 +235,26 @@ export function RagWorkspace({
     }
   }
 
+  // While the tutor composes a simpler visual ("I don't understand"), the stage keeps the widget the learner is
+  // looking at. The simpler one takes its place when it arrives: no skeleton in between, nothing jumps.
+  const latestCourseTurn = inCourse ? (session.turns.at(-1) ?? null) : null;
+  const composingSimpler =
+    latestCourseTurn !== null &&
+    latestCourseTurn.kind === "still_confused" &&
+    latestCourseTurn.status === "streaming" &&
+    !latestCourseTurn.surfaceIds.includes(WIDGETS_SURFACE_ID);
+  const heldTurn = composingSimpler ? (widgetTurns.at(-1) ?? null) : null;
+
   const selectedTurn =
-    (selectedTurnId ? turns.find((t) => t.id === selectedTurnId) : null) ?? latestTurn;
+    (selectedTurnId ? turns.find((t) => t.id === selectedTurnId) : null) ?? heldTurn ?? latestTurn;
   const turnKey = turnKeyOf(selectedTurn);
   const selectedHasWidgets = Boolean(selectedTurn?.surfaceIds.includes(WIDGETS_SURFACE_ID));
   const selectedHasSources = Boolean(selectedTurn?.sources);
+  // A lesson turn always ends with a widget, so the stage waits for it on the Widgets tab instead of showing the
+  // turn's sources for the moment between the two frames (the pane would flip back and forth).
+  const awaitingWidget = inCourse && selectedTurn?.status === "streaming";
   const defaultRightTab: RightPaneTab =
-    selectedHasWidgets || !selectedHasSources || (inCourse && examOpen) ? "widgets" : "sources";
+    selectedHasWidgets || !selectedHasSources || (inCourse && examOpen) || awaitingWidget ? "widgets" : "sources";
   const rightTab: RightPaneTab =
     tabChoice !== null && tabChoice.turnKey === turnKey ? tabChoice.tab : defaultRightTab;
 
@@ -233,6 +287,32 @@ export function RagWorkspace({
 
   // ── Lesson Flow actions ─────────────────────────────────────────────────
 
+  /** Whether the saved progress says the lesson was started (or mastered) before. */
+  function wasStarted(unitId: string): boolean {
+    const lesson = progress.lessonState(unitId);
+    return lesson !== null && lesson.status !== "not_started";
+  }
+
+  /**
+   * Tells the page which lesson is shown (the URL follows). True when the page navigates away for it: the lesson
+   * then starts on the page it lives on, not here.
+   */
+  function announceLesson(courseSlug: string, unitId: string): boolean {
+    const leaving = onLessonChange?.(courseSlug, unitId) === true;
+    setLeavingFor(leaving ? unitId : null);
+    return leaving;
+  }
+
+  /**
+   * Before a lesson the journey lists as locked is shown as locked, the server is asked again. The journey can
+   * be a moment behind the learner: a passed Mastery Test reaches it with the next save, and "Next lesson" is
+   * often clicked sooner than that.
+   */
+  function recheckLock(unitId: string) {
+    if (wasStarted(unitId) || progress.journeyStatus !== "ready") return;
+    if (journeyLessonOf(progress.journey, unitId)?.unlocked === false) progress.refreshJourney();
+  }
+
   function showLesson(courseSlug: string, unit: LessonUnit, start: boolean) {
     const course = getCourseBySlug(courseSlug);
     if (!course) return;
@@ -243,9 +323,12 @@ export function RagWorkspace({
     setSelectedTurnId(null);
     setTabChoice(null);
     progress.recordVisit(course.slug, unit.id);
-    const leaving = onLessonChange?.(course.slug, unit.id) === true;
+    const leaving = announceLesson(course.slug, unit.id);
     session.open(sessionLessonOf(unit));
-    if (start && !leaving) session.startStep();
+    // A lesson started before resumes at once. One not started yet is welcomed by the gate below, once the
+    // journey says it is open.
+    if (start && !leaving && wasStarted(unit.id)) session.startStep();
+    if (!leaving) recheckLock(unit.id);
     setSyllabusOpen(false);
     setMobilePane("left");
   }
@@ -265,7 +348,7 @@ export function RagWorkspace({
         // In Lesson Flow the course's next lesson opens, and the URL names it.
         setLessonId(unit.id);
         setExamOpen(false);
-        onLessonChange?.(course.slug, unit.id);
+        if (!announceLesson(course.slug, unit.id)) recheckLock(unit.id);
         return;
       }
     }
@@ -307,10 +390,18 @@ export function RagWorkspace({
   // ── Shared actions ──────────────────────────────────────────────────────
 
   function handleSend(question: string) {
+    if (inCourse && gate !== "open") return;
     setSelectedTurnId(null);
     setTabChoice(null);
     if (inCourse) session.ask(question);
     else chat.send(question);
+  }
+
+  /** Unlock All from a locked lesson's panel: the preference is saved, then the lesson starts. */
+  async function handleUnlockAll(unitId: string) {
+    await progress.setUnlockAllMode(true);
+    // Also for a lesson the server refused: its refusal stands until the lesson is welcomed anew.
+    session.welcome(unitId);
   }
 
   function handleRetry(turnId: string) {
@@ -345,7 +436,7 @@ export function RagWorkspace({
       if (course && unit) {
         if (filters.module !== course.slug) setFilters({ module: course.slug });
         setLessonId(unit.id);
-        onLessonChange?.(course.slug, unit.id);
+        if (!announceLesson(course.slug, unit.id)) recheckLock(unit.id);
       }
     }
     setMode(next);
@@ -363,7 +454,43 @@ export function RagWorkspace({
   // ── Lesson state for the rail and the stage ─────────────────────────────
 
   const saved = lessonUnit ? progress.lessonState(lessonUnit.id) : null;
-  const view = inCourse ? session.view : null;
+  // The session follows the lesson shown one effect later: until then its view is another lesson's.
+  const sessionOpen = lessonUnit !== null && session.lesson?.id === lessonUnit.id;
+  const view = inCourse && sessionOpen ? session.view : null;
+  const lessonStarted = view !== null || (saved !== null && saved.status !== "not_started");
+  const examOnStage = examOpen && session.exam !== null;
+
+  // ── The lesson's gate (v2 SPEC 9.2) ──────────────────────────────────────
+  // A lesson not started yet, with nothing in its thread, starts by itself: the tutor's welcome is sent as soon
+  // as the server's journey says the lesson is open. Until the journey has answered nothing is sent: this
+  // browser's saved state may be empty while the server holds the learner's real progress and Unlock All
+  // preference, and the server would refuse the welcome of the wrong state. When the journey cannot be had
+  // (`error`) the welcome is sent anyway, and the server's refusal of a locked lesson is shown as the same lock.
+  const atGate = inCourse && lessonUnit !== null && !lessonStarted && session.turns.length === 0;
+  const journeySettled = progress.journeyStatus === "ready" || progress.journeyStatus === "error";
+  const journeyLesson =
+    lessonUnit && progress.journeyStatus === "ready" ? journeyLessonOf(progress.journey, lessonUnit.id) : null;
+  const lockReason =
+    journeyLesson && !journeyLesson.unlocked
+      ? (journeyLesson.lock_reason ?? DEFAULT_LOCK_REASON)
+      : session.lockedReason;
+  const gate: LessonGate = !atGate
+    ? "open"
+    : !sessionOpen || !journeySettled || leavingFor === lessonUnit?.id
+      ? "pending"
+      : lockReason !== null
+        ? "locked"
+        : "open";
+  const welcomeDue = atGate && gate === "open" && lessonUnit !== null ? lessonUnit.id : null;
+  // The lesson is about to start by itself (its journey is on its way, or its welcome is due): the controls that
+  // would start it wait, so nothing is asked for twice.
+  const opening = atGate && gate !== "locked";
+  const welcomeLesson = session.welcome;
+  useEffect(() => {
+    // Exactly once: the session welcomes only an empty thread, and is written for effects that React or Next
+    // tear down and set up again (see the top of useCourseSession.ts).
+    if (welcomeDue !== null) welcomeLesson(welcomeDue);
+  }, [welcomeDue, welcomeLesson]);
   const stepIds = lessonUnit?.steps.map((step) => step.id) ?? [];
   const rawActive = view?.active_step_id ?? saved?.active_step_id ?? null;
   const activeStepId = rawActive && stepIds.includes(rawActive) ? rawActive : null;
@@ -382,9 +509,37 @@ export function RagWorkspace({
   const showExperiment =
     inCourse && !examOpen && Boolean(experiment) && stageStatus === "active" && selectedHasWidgets;
 
+  // "I don't understand" needs a concept step the tutor has opened, and is no part of the Mastery Test.
+  const canBeConfused = inCourse && lessonStarted && !examOnStage;
+  // The simpler widget the tutor swapped in on the turn the stage shows, if it did.
+  const adaptive = selectedCourseTurn?.adaptiveWidget ?? null;
+
   const exam = session.exam;
   const examResults = exam?.result && exam.assessment ? { [exam.assessment.assessment_id]: exam.result } : {};
   const nextLesson = exam?.nextLessonId ? findLesson(exam.nextLessonId) : null;
+
+  // ── The celebration of a passed Mastery Test (v2 SPEC 9.3) ───────────────
+  // A pass is an event: its celebration is worked out once, when the graded test arrives, and shown until the
+  // learner moves on or closes it. Keyed on the test's id, so a later render or a reload never shows it again,
+  // and a retake that passes (a new id) is celebrated in its own right.
+  const passedExamId = inCourse && exam?.result?.passed ? exam.id : null;
+  const [celebratedExamId, setCelebratedExamId] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<MasteryCelebration | null>(null);
+  if (passedExamId !== null && passedExamId !== celebratedExamId) {
+    setCelebratedExamId(passedExamId);
+    setCelebration(
+      lessonUnit && exam?.result ? masteryCelebrationOf(lessonUnit.id, exam.result.score, isMastered) : null,
+    );
+  }
+
+  /** The celebration's primary button: on to what follows, or back to the journey map when nothing does. */
+  function handleCelebrationContinue() {
+    const next = celebration?.next ?? null;
+    setCelebration(null);
+    if (next) handleContinue(next.lessonId);
+    else if (onOpenJourney) onOpenJourney();
+    else window.location.assign(JOURNEY_HREF);
+  }
   const lessonContext: LessonWidgetContextValue | null =
     inCourse && lessonUnit && stageStepId
       ? {
@@ -425,7 +580,7 @@ export function RagWorkspace({
 
   const scopeParts: string[] = [];
   scopeParts.push(
-    inCourse && lessonCourse ? `${lessonCourse.title} · ${lessonUnit?.title}` : activeCourse ? activeCourse.title : "All 13 courses",
+    inCourse && lessonCourse ? `${lessonCourse.title} · ${lessonUnit?.title}` : activeCourse ? activeCourse.title : "All 7 courses",
   );
   if (!inCourse && filters.sourceKind) scopeParts.push(`${filters.sourceKind}s only`);
   const scopeSummary = `${inCourse ? "Lesson" : "Scope"}: ${scopeParts.join(" · ")}`;
@@ -489,8 +644,9 @@ export function RagWorkspace({
           saved={saved}
           activeStepId={activeStepId}
           objective={objective}
-          examOpen={examOpen && exam !== null}
-          busy={busy}
+          examOpen={examOnStage}
+          busy={busy || opening}
+          locked={gate === "locked"}
           onSelectStep={handleSelectStep}
           onCta={handleRailCta}
           onOpenExam={() => (exam ? setExamOpen(true) : startExam())}
@@ -571,37 +727,56 @@ export function RagWorkspace({
               <div className="studio-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5 @md:px-5">
                 {inCourse && lessonUnit && lessonCourse ? (
                   <div className="flex min-w-0 flex-col gap-7">
-                    {session.turns.length === 0 ? (
+                    {gate === "locked" && lockReason !== null ? (
+                      <LessonLocked
+                        key={lessonUnit.id}
+                        course={lessonCourse}
+                        unit={lessonUnit}
+                        reason={lockReason}
+                        onUnlockAll={() => handleUnlockAll(lessonUnit.id)}
+                      />
+                    ) : session.turns.length === 0 ? (
                       <LessonIntro
                         course={lessonCourse}
                         unit={lessonUnit}
                         saved={saved}
                         detail={session.detail?.lesson.id === lessonUnit.id ? session.detail : null}
                         busy={busy}
+                        opening={opening}
                         onStart={() => session.startStep()}
                         onOpenQa={() => switchMode("qa")}
                       />
                     ) : (
-                      session.turns.map((turn, index) => (
-                        <TurnView
-                          key={turn.id}
-                          turn={turn}
-                          onRetry={handleRetry}
-                          selected={turn.id === selectedTurn?.id}
-                          onFocusWidgets={(id) => focusTurn(id, "widgets")}
-                          onFocusSources={(id) => focusTurn(id, "sources")}
-                          eyebrow={TURN_EYEBROW[turn.kind]}
-                          tone={turnTone(turn)}
-                          footer={
-                            <CourseTurnFooter
-                              turn={turn}
-                              latest={index === session.turns.length - 1}
-                              busy={busy}
-                              onAsk={handleSend}
-                            />
-                          }
-                        />
-                      ))
+                      session.turns.map((turn, index) => {
+                        const latest = index === session.turns.length - 1;
+                        return (
+                          <TurnView
+                            key={turn.id}
+                            turn={turn}
+                            onRetry={handleRetry}
+                            selected={turn.id === selectedTurn?.id}
+                            onFocusWidgets={(id) => focusTurn(id, "widgets")}
+                            onFocusSources={(id) => focusTurn(id, "sources")}
+                            eyebrow={TURN_EYEBROW[turn.kind]}
+                            tone={turnTone(turn)}
+                            liveText={turn.streamingText}
+                            answerAction={
+                              latest && canBeConfused ? (
+                                <StillConfusedButton busy={busy} onClick={() => session.stillConfused()} />
+                              ) : null
+                            }
+                            footer={
+                              <CourseTurnFooter
+                                turn={turn}
+                                latest={latest}
+                                busy={busy}
+                                courseSlug={lessonCourse.slug}
+                                onAsk={handleSend}
+                              />
+                            }
+                          />
+                        );
+                      })
                     )}
                     {session.actionError ? (
                       <ErrorBanner error={session.actionError} onRetry={() => undefined} />
@@ -637,6 +812,14 @@ export function RagWorkspace({
                 scopeSummary={scopeSummary}
                 initialDraft={initialPrompt}
                 busy={busy}
+                onStillConfused={canBeConfused ? () => session.stillConfused() : undefined}
+                sendBlocked={
+                  !inCourse || gate === "open"
+                    ? null
+                    : gate === "locked"
+                      ? "This lesson is locked"
+                      : "Opening the lesson…"
+                }
               />
             </main>
           }
@@ -651,12 +834,24 @@ export function RagWorkspace({
               onTriggerPrompt={handleSend}
               lessonContext={lessonContext}
               stageTop={showExperiment && experiment ? <ExperimentBanner experiment={experiment} /> : null}
+              widgetNote={
+                <>
+                  {adaptive?.triggered ? <AdaptiveWidgetBadge adaptive={adaptive} /> : null}
+                  {heldTurn !== null && selectedTurn?.id === heldTurn.id ? <SimplerVisualPending /> : null}
+                </>
+              }
               stageOverride={stageOverride}
               emptyState={inCourse && lessonUnit ? <LessonStageEmpty unit={lessonUnit} /> : undefined}
             />
           }
         />
       </div>
+
+      <CourseCompletionModal
+        celebration={celebration}
+        onContinue={handleCelebrationContinue}
+        onClose={() => setCelebration(null)}
+      />
     </div>
   );
 }

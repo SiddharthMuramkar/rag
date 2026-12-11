@@ -6,6 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import type { ActionName, SourceKind } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
+import { useOverflowFocus } from "./useOverflowFocus";
 
 export type WidgetActionHandler = (
   name: ActionName,
@@ -336,8 +337,9 @@ export function Chip({
     neutral: "border-[var(--rule)] bg-[var(--wash)] text-[var(--muted)]",
     accent: "border-[var(--blue)]/35 bg-[var(--blue-wash)] text-[var(--blue)]",
     highlight: "border-[var(--blue)]/45 bg-[var(--blue-wash)] text-[var(--ink)]",
-    positive: "border-[var(--positive)]/45 bg-[var(--positive)]/10 text-[var(--positive)]",
-    negative: "border-[var(--danger)]/45 bg-[var(--danger)]/10 text-[var(--danger)]",
+    // The domain pills: their text shades hold 4.5:1 on their tints in both themes.
+    positive: ACCENT_CLASS.cash.pill,
+    negative: ACCENT_CLASS.risk.pill,
   }[tone];
   return (
     <span
@@ -473,9 +475,13 @@ export function KatexFormula({
   className?: string;
 }) {
   const html = useMemo(() => renderLatex(latex, displayMode), [latex, displayMode]);
+  // A long formula scrolls sideways in a narrow pane: while it does, the keyboard has to be able to reach it.
+  const { ref, focusProps } = useOverflowFocus<HTMLElement>("Formula", html ?? latex);
   if (html === null) {
     return (
       <code
+        ref={ref}
+        {...focusProps}
         className={cn(
           "block overflow-x-auto rounded-[6px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[13px] text-[var(--ink)]",
           className,
@@ -488,6 +494,8 @@ export function KatexFormula({
   }
   return (
     <div
+      ref={ref}
+      {...focusProps}
       className={cn("max-w-full overflow-x-auto py-1 text-[var(--ink)]", className)}
       data-latex
       // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.

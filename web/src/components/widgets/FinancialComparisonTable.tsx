@@ -9,6 +9,7 @@ import {
   WidgetHeading,
   type WidgetActionHandler,
 } from "./shared";
+import { useOverflowFocus } from "./useOverflowFocus";
 
 const GUIDE = WIDGET_GUIDES.FinancialComparisonTable;
 
@@ -59,6 +60,8 @@ export function FinancialComparisonTable({
   sourceChunkIds,
 }: Props) {
   const maxima = columnMaxima(columns, rows);
+  // A tab stop only while the table is wider than its pane (it holds no control of its own).
+  const { ref: scrollerRef, focusProps: scrollerProps } = useOverflowFocus("Comparison table");
   return (
     <WidgetCard
       name="FinancialComparisonTable"
@@ -72,8 +75,13 @@ export function FinancialComparisonTable({
       {columns.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No columns to show.</p>
       ) : (
-        <div className="studio-scroll max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)] border-t-[3px] border-t-[var(--fin-structure)]">
+        <div
+          ref={scrollerRef}
+          {...scrollerProps}
+          className="studio-scroll max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)] border-t-[3px] border-t-[var(--fin-structure)]"
+        >
           <table className="w-full min-w-max border-collapse text-[13.5px]">
+            <caption className="sr-only">{title || "Comparison table"}</caption>
             <thead>
               <tr>
                 {columns.map((column) => {
@@ -106,19 +114,22 @@ export function FinancialComparisonTable({
                   key={`row-${rowIndex}`}
                   className="transition-colors duration-[120ms] hover:bg-[var(--wash)]/70"
                 >
-                  {columns.map((column) => {
+                  {columns.map((column, columnIndex) => {
                     const highlighted = column.key === highlightColumn;
                     const raw = row[column.key];
                     const isNumber = typeof raw === "number";
                     const align = alignOf(column.align);
+                    // The first column names the row, so its cell is the row's header.
+                    const Cell = columnIndex === 0 ? "th" : "td";
                     return (
-                      <td
+                      <Cell
                         key={column.key}
+                        scope={columnIndex === 0 ? "row" : undefined}
                         className={cn(
                           "border-t border-[var(--rule)] px-3 py-2.5 align-top text-[var(--ink)]",
                           ALIGN_CLASS[align],
                           isNumber && "font-mono tabular-nums",
-                          highlighted && cn("font-medium", ACCENT_CLASS.structure.soft),
+                          highlighted ? cn("font-medium", ACCENT_CLASS.structure.soft) : "font-normal",
                         )}
                       >
                         {isNumber ? formatNumber(raw) : raw ?? "—"}
@@ -145,7 +156,7 @@ export function FinancialComparisonTable({
                             />
                           </span>
                         ) : null}
-                      </td>
+                      </Cell>
                     );
                   })}
                 </tr>

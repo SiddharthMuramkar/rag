@@ -33,7 +33,7 @@ from ragbot.a2ui_composer import BRIDGE_STEP_KINDS, PRESET_FORMULAS, PRESET_INPU
 from ragbot.a2ui_contract import CALCULATOR_PRESET_NAMES, WIDGET_NAMES
 from ragbot.ai import offline_models
 from ragbot.ai.offline_models import PRESETS, WidgetRequest, build_widget_surface
-from ragbot.ai.schemas import Difficulty, QuestionKind
+from ragbot.ai.schemas import Difficulty, QuestionKind, SimplificationAngle
 from ragbot.answer import RetrievedChunk
 from ragbot.config import REPO_ROOT, Settings
 from ragbot.course import catalog as course_catalog
@@ -306,15 +306,16 @@ def preset_enum() -> list[str]:
 # --- names, presets, actions, ids ------------------------------------------------------------------------------
 
 
-def test_the_14_widget_names_agree_in_order_across_catalog_python_and_web():
-    assert len(WIDGET_NAMES) == 14
+def test_the_17_widget_names_agree_in_order_across_catalog_python_and_web():
+    assert len(WIDGET_NAMES) == 17
+    assert WIDGET_NAMES[-3:] == ("ConceptBreakdownMap", "DistributionChart", "CompoundGrowthVisualizer")  # SPEC 8
     assert custom_components() == list(WIDGET_NAMES)
     assert ts_list("WIDGET_NAMES") == list(WIDGET_NAMES)
     one_of = [ref["$ref"].removeprefix("#/components/") for ref in catalog()["$defs"]["anyComponent"]["oneOf"]]
     assert [name for name in one_of if name in WIDGET_NAMES] == list(WIDGET_NAMES)
     registered = ts_definition("ALL_WIDGET_SCHEMAS")
     assert re.findall(r"(\w+): \w+Schema", registered) == list(WIDGET_NAMES)
-    assert "fourteen Damodaran components" in catalog()["$comment"]
+    assert "seventeen Damodaran components" in catalog()["$comment"]
 
 
 def test_the_9_preset_names_agree_in_order_across_catalog_python_and_web():
@@ -344,10 +345,11 @@ def test_the_composer_and_the_web_name_the_same_presets():
         assert f"- {preset}: inputs " in a2ui_composer.WIDGET_RULES, preset
 
 
-def test_the_9_action_names_agree():
+def test_the_10_action_names_agree():
     assert ts_list("ACTION_NAMES") == list(a2ui_contract.ACTION_NAMES)
     assert ts_list("COURSE_ACTION_NAMES") == list(a2ui_contract.COURSE_ACTION_NAMES)
-    assert len(a2ui_contract.ACTION_NAMES) == 9 and len(a2ui_contract.COURSE_ACTION_NAMES) == 5
+    assert len(a2ui_contract.ACTION_NAMES) == 10 and len(a2ui_contract.COURSE_ACTION_NAMES) == 6
+    assert a2ui_contract.ACTION_NAMES[-1] == "request_simpler_widget"  # v2 SPEC 7.3
 
 
 def test_protocol_catalog_and_surface_ids_agree():
@@ -378,7 +380,11 @@ def test_protocol_catalog_and_surface_ids_agree():
         ("STEP_STATUSES", get_args(course_models.StepStatus)),
         ("LESSON_STATUSES", get_args(course_models.LessonStatus)),
         ("TURN_ACTIONS", get_args(course_models.TurnAction)),
+        ("SIMPLIFICATION_ANGLES", get_args(SimplificationAngle)),
         ("BACKEND_MODES", get_args(BackendMode)),
+        ("CONCEPT_NODE_ROLES", a2ui_contract.CONCEPT_NODE_ROLES),
+        ("DISTRIBUTION_PRESETS", a2ui_contract.DISTRIBUTION_PRESETS),
+        ("GROWTH_MODES", a2ui_contract.GROWTH_MODES),
     ],
 )
 def test_shared_enums_agree(ts_name, python_values):
@@ -396,6 +402,7 @@ def test_shared_enums_agree(ts_name, python_values):
         ("TURN_MESSAGE_MAX_CHARS", QUESTION_MAX_CHARS),
         ("INTERACTION_SUMMARY_MAX_CHARS", INTERACTION_SUMMARY_MAX_CHARS),
         ("REPORT_SUMMARY_MAX_CHARS", a2ui_composer.SUMMARY_MAX_CHARS),
+        ("FOCUS_CONCEPT_MAX_CHARS", a2ui_composer.FOCUS_CONCEPT_MAX_CHARS),
     ],
 )
 def test_request_bounds_agree(ts_name, python_value):
@@ -628,11 +635,13 @@ def _sse_frames(text: str) -> dict[str, Any]:
     return frames
 
 
-LESSON_ID = "val-online-01-dcf-wacc"
+# The lesson web/src/test/course-flow.test.tsx drives: Course 3, Lesson 5, opened by a CashFlowTimelineChart.
+LESSON_ID = "fin-05-equity-and-option-basics"
 
 
 def capture_course_responses() -> dict[str, Any]:
-    """One response of each course endpoint (and the two course frames of a turn), from the offline server."""
+    """One response of each course endpoint (and the course frames of a turn: those of a still_confused turn for
+    adaptive_widget), from the offline server."""
     with TestClient(create_app(Settings.from_env({"RAGBOT_OFFLINE": "1"}), REPO_ROOT)) as client:
         for thread in threading.enumerate():
             if thread.name == "ragbot-index-warmup":
@@ -644,6 +653,15 @@ def capture_course_responses() -> dict[str, Any]:
             json={"lesson_id": LESSON_ID, "step_id": f"{LESSON_ID}--s1", "action": "start_step"},
         )
         frames = _sse_frames(turn.text)
+        confused = client.post(
+            f"/api/course/lessons/{LESSON_ID}/turn",
+            json={
+                "step_id": f"{LESSON_ID}--s1",
+                "action": "still_confused",
+                "session_state": frames["lesson_state"]["state"],
+            },
+        )
+        adaptive = _sse_frames(confused.text)["adaptive_widget"]
         generated = client.post("/api/course/assessment/generate", json={"lesson_id": LESSON_ID}).json()
         questions = generated["assessment"]["questions"]
         answers = [
@@ -664,15 +682,21 @@ def capture_course_responses() -> dict[str, Any]:
         ).json()
         progress = client.get("/api/course/progress", params={"learner_id": "fixture"}).json()
         saved = client.post("/api/course/progress", json={"learner_id": "fixture", "state": graded["updated_state"]})
+        journey = client.get("/api/course/journey", params={"learner_id": "fixture"}).json()
+        preferences = client.post("/api/course/preferences", json={"unlock_all_mode": True}).json()
     return {
         "catalog": catalog_response,
         "lesson_detail": detail,
+        "answer_delta": frames["answer_delta"],
         "lesson_state": frames["lesson_state"],
         "answer": frames["answer"],
+        "adaptive_widget": adaptive,
         "assessment_generate": generated,
         "assessment_grade": graded,
         "progress_get": progress,
         "progress_post": saved.json(),
+        "journey_get": journey,
+        "preferences_post": preferences,
     }
 
 
@@ -688,6 +712,18 @@ def course_fixture(responses: dict[str, Any]) -> dict[str, Any]:
     generated["source_chunks"] = generated["source_chunks"][:1]
     for chunk in generated["source_chunks"]:
         chunk["text"] = chunk["text"][:120]
+    for name in (
+        "lesson_state",
+        "assessment_grade",
+        "progress_get",
+        "progress_post",
+        "journey_get",
+        "preferences_post",
+    ):
+        journey = fixture[name]["journey"]  # every course of the journey: two courses of two lessons are kept
+        journey["courses"] = journey["courses"][:2]
+        for course in journey["courses"]:
+            course["lessons"] = course["lessons"][:2]
     return fixture
 
 
@@ -780,6 +816,12 @@ def ts_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
                 courses.append({"slug": value, "lessons": []})
             else:
                 courses[-1][key] = value
+        elif match := re.fullmatch(r" {4}order: (\d+),", line):
+            courses[-1]["order"] = int(match.group(1))
+        elif match := re.fullmatch(rf" {{4}}prerequisiteSlug: (?:null|{_TS_STRING}),", line):
+            courses[-1]["prerequisiteSlug"] = None if match.group(1) is None else _ts_text(match.group(1))
+        elif match := re.fullmatch(r" {4}corpusModules: \[(.*)\],", line):
+            courses[-1]["corpusModules"] = [_ts_text(module) for module in re.findall(_TS_STRING, match.group(1))]
         elif match := re.fullmatch(rf" {{8}}(id|title|level|duration|examStepId): {_TS_STRING},", line):
             key, value = match.group(1), _ts_text(match.group(2))
             if key == "id":
@@ -788,6 +830,9 @@ def ts_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
                 courses[-1]["lessons"][-1][key] = value
         elif match := re.fullmatch(r" {8}order: (\d+),", line):
             courses[-1]["lessons"][-1]["order"] = int(match.group(1))
+        elif match := re.fullmatch(r" {8}postclassSessions: \[(.*)\],", line):
+            sessions = re.findall(_TS_STRING, match.group(1))
+            courses[-1]["lessons"][-1]["postclassSessions"] = [_ts_text(session) for session in sessions]
         elif match := re.fullmatch(
             rf" {{10}}\{{ id: {_TS_STRING}, order: (\d+), title: {_TS_STRING}, widget: {_TS_STRING} \}},", line
         ):
@@ -810,6 +855,9 @@ def python_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
         {
             "slug": course.slug,
             "code": course.code,
+            "order": course.order,
+            "prerequisiteSlug": course.prerequisite_course_slug,
+            "corpusModules": list(course.corpus_modules),
             "title": course.title,
             "trackId": course.track_id,
             "level": course.level,
@@ -822,6 +870,7 @@ def python_curriculum() -> tuple[list[str], list[dict[str, Any]]]:
                     "level": lesson.level,
                     "duration": f"{lesson.estimated_minutes} min",
                     "examStepId": course_models.exam_step_id_for(lesson.id),
+                    "postclassSessions": list(lesson.assessment.postclass_sessions),
                     "steps": [
                         {"id": step.id, "order": step.order, "title": step.title, "widget": step.target_widget}
                         for step in lesson.steps
@@ -848,15 +897,13 @@ def test_the_web_syllabus_lists_the_catalog_tracks_courses_lessons_and_steps_1_t
         assert ts_course == py_course, f"curriculum.ts course {ts_course['slug']} differs from catalog.py"
 
 
-def test_the_web_syllabus_covers_13_courses_52_lessons_and_every_step():
+def test_the_web_syllabus_covers_7_courses_45_lessons_and_every_step():
     _, courses = ts_curriculum()
     lessons = [lesson for course in courses for lesson in course["lessons"]]
     steps = [step for lesson in lessons for step in lesson["steps"]]
-    assert (len(courses), len(lessons), len(steps)) == (
-        13,
-        course_catalog.total_lessons(),
-        course_catalog.total_steps(),
-    )
+    assert (len(courses), len(lessons), len(steps)) == (7, 45, course_catalog.total_steps())
+    assert [course["order"] for course in courses] == list(range(1, 8))
+    assert [course["prerequisiteSlug"] for course in courses] == [None, *(course["slug"] for course in courses[:-1])]
     assert len({step["id"] for step in steps}) == len(steps)
     for lesson in lessons:
         assert [step["id"] for step in lesson["steps"]] == [
@@ -868,10 +915,13 @@ def test_the_syllabus_parse_notices_a_drifted_step(tmp_path, monkeypatch):
     original = CURRICULUM_TS.read_text(encoding="utf-8")
     drifted = tmp_path / "curriculum.ts"
     drifted.write_text(
-        original.replace('"val-online-01-dcf-wacc--s2"', '"val-online-01-dcf-wacc--s9"', 1), encoding="utf-8"
+        original.replace(
+            '"val-01-intrinsic-value-narrative-numbers--s2"', '"val-01-intrinsic-value-narrative-numbers--s9"', 1
+        ),
+        encoding="utf-8",
     )
     monkeypatch.setattr(sys.modules[__name__], "CURRICULUM_TS", drifted)
     _, courses = ts_curriculum()
-    valuation = next(course for course in courses if course["slug"] == "valuation-online")
-    assert valuation["lessons"][0]["steps"][1]["id"] == "val-online-01-dcf-wacc--s9"
+    valuation = next(course for course in courses if course["slug"] == "valuation")
+    assert valuation["lessons"][0]["steps"][1]["id"] == "val-01-intrinsic-value-narrative-numbers--s9"
     assert courses != python_curriculum()[1]

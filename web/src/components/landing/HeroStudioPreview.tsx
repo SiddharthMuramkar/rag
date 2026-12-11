@@ -41,7 +41,7 @@ const DEMO_TABS: readonly DemoTab[] = [
     dockAriaLabel: "Switch preview to WACC Calculator",
     accent: "#8ab0ff",
     accentText: "#8ab0ff",
-    courseSlug: "valuation-online",
+    courseSlug: "valuation",
     courseCode: "VAL-301",
     question: "How do I compute WACC and test how leverage shifts enterprise value?",
     answerLead:
@@ -85,7 +85,7 @@ const DEMO_TABS: readonly DemoTab[] = [
     dockAriaLabel: "Switch preview to Post-Class Quiz",
     accent: "#ff8b5d",
     accentText: "#ff8b5d",
-    courseSlug: "corporate-finance-online",
+    courseSlug: "corporate-finance",
     courseCode: "CF-201",
     question: "Quiz me on cost of capital from the post-class quizzes.",
     answerLead:

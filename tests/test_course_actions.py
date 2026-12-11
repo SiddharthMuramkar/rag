@@ -1,9 +1,9 @@
-"""The five course-flow A2UI actions (SPEC 5.3) and the action bridge's backward compatibility.
+"""The six course-flow A2UI actions (SPEC 5.3, v2 SPEC 7.3) and the action bridge's backward compatibility.
 
 ``handle_a2ui_action`` validates a course-flow action's camelCase context strictly (every required key, the right
 types, no unknown key, a catalog lesson and a concept step of it) and returns ``course_action``: the course API
 request the action stands for, in the snake_case keys of the HTTP bodies. The four chat actions keep their exact
-three-key responses. Through the server, ``POST /api/a2ui/action`` answers 200 for valid envelopes of all nine
+three-key responses. Through the server, ``POST /api/a2ui/action`` answers 200 for valid envelopes of all ten
 actions and 422 for invalid ones. The handler reads only the course catalog: no model, retriever or network.
 
 web/src/test/fixtures/a2ui-action-responses.json holds the WEB_FIXTURE_CASES envelopes with the handler's exact
@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from ragbot.a2ui_composer import SUMMARY_MAX_CHARS, handle_a2ui_action
+from ragbot.a2ui_composer import FOCUS_CONCEPT_MAX_CHARS, SUMMARY_MAX_CHARS, handle_a2ui_action
 from ragbot.a2ui_contract import ACTION_NAMES, COURSE_ACTION_NAMES, PROTOCOL_VERSION, WIDGET_NAMES, WIDGETS_SURFACE_ID
 from ragbot.config import REPO_ROOT, Settings
 from ragbot.course.catalog import LESSONS, get_lesson
@@ -37,12 +37,12 @@ from ragbot.course.models import (
 )
 from ragbot.server import QUESTION_MAX_CHARS, create_app
 
-LESSON_ID = "val-online-01-dcf-wacc"
-COURSE_SLUG = "valuation-online"
-CALCULATOR_STEP_ID = f"{LESSON_ID}--s4"  # ValuationCalculator (wacc): "Cost of Debt and WACC at Market Value Weights"
+LESSON_ID = "cf-04-cost-of-debt-and-wacc"
+COURSE_SLUG = "corporate-finance"
+CALCULATOR_STEP_ID = f"{LESSON_ID}--s3"  # ValuationCalculator (wacc): "Market Value Weights & WACC"
 REVIEW_STEP_ID = f"{LESSON_ID}--s2"
 EXAM_STEP_ID = f"{LESSON_ID}--exam"
-FOREIGN_STEP_ID = "val-online-02-cash-flows--s1"  # a concept step of the next lesson
+FOREIGN_STEP_ID = "cf-05-investment-returns-npv-irr--s1"  # a concept step of the next lesson
 ASSESSMENT_ID = f"{LESSON_ID}-0123456789ab"
 SUMMARY = "You adjusted Debt Ratio to 45% → WACC dropped to 7.82%"
 CHAT_ACTIONS = ("ask_scenario_followup", "explain_quiz_item", "inspect_chunk", "apply_module_filter")
@@ -56,8 +56,10 @@ REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
     "start_lesson_assessment": ("lessonId",),
     "submit_lesson_assessment": ("lessonId", "assessmentId", "answers"),
     "remediate_concept": ("lessonId", "stepId"),
+    "request_simpler_widget": ("lessonId", "stepId"),
 }
-STEP_ACTIONS = ("report_widget_interaction", "advance_lesson_step", "remediate_concept")
+STEP_ACTIONS = ("report_widget_interaction", "advance_lesson_step", "remediate_concept", "request_simpler_widget")
+FOCUS_CONCEPT = "Equity risk premium, in plain words"
 
 
 def envelope(name: str, context: Any) -> dict[str, Any]:
@@ -93,6 +95,7 @@ def valid_context(name: str) -> dict[str, Any]:
             "answers": [{"questionId": "q1", "selectedOptionId": "b"}, {"questionId": "q2", "numericValue": 7.82}],
         },
         "remediate_concept": {"lessonId": LESSON_ID, "stepId": REVIEW_STEP_ID},
+        "request_simpler_widget": {"lessonId": LESSON_ID, "stepId": REVIEW_STEP_ID, "focusConcept": FOCUS_CONCEPT},
     }
     return contexts[name]
 
@@ -138,9 +141,16 @@ EXPECTED_COURSE_ACTIONS: dict[str, dict[str, Any]] = {
         ],
     },
     "remediate_concept": {"type": "remediate_concept", "lesson_id": LESSON_ID, "step_id": REVIEW_STEP_ID},
+    # v2 SPEC 7.3: the "I don't understand" action is the still_confused turn, which reads the focus concept.
+    "request_simpler_widget": {
+        "type": "still_confused",
+        "lesson_id": LESSON_ID,
+        "step_id": REVIEW_STEP_ID,
+        "focus_concept": FOCUS_CONCEPT,
+    },
 }
 REPORT_FOLLOW_UP = (
-    'I just tried the valuation calculator in "Cost of Debt and WACC at Market Value Weights": '
+    'I just tried the valuation calculator in "Market Value Weights & WACC": '
     "You adjusted Debt Ratio to 45% → WACC dropped to 7.82%. "
     "What does this result show, and why? Answer only from the course material."
 )
@@ -153,7 +163,7 @@ def handle(name: str, context: Any) -> dict[str, Any]:
 # --- the contract ------------------------------------------------------------------------
 
 
-def test_the_action_names_are_the_nine_of_spec_5_3_in_order():
+def test_the_action_names_are_the_ten_of_spec_5_3_and_v2_spec_7_3_in_order():
     assert ACTION_NAMES == (
         "ask_scenario_followup",
         "explain_quiz_item",
@@ -164,6 +174,7 @@ def test_the_action_names_are_the_nine_of_spec_5_3_in_order():
         "start_lesson_assessment",
         "submit_lesson_assessment",
         "remediate_concept",
+        "request_simpler_widget",
     )
     assert COURSE_ACTION_NAMES == (
         "report_widget_interaction",
@@ -171,6 +182,7 @@ def test_the_action_names_are_the_nine_of_spec_5_3_in_order():
         "start_lesson_assessment",
         "submit_lesson_assessment",
         "remediate_concept",
+        "request_simpler_widget",
     )
     assert set(REQUIRED_KEYS) == set(COURSE_ACTION_NAMES)
 
@@ -243,6 +255,13 @@ def test_every_lesson_and_concept_step_of_the_catalog_is_accepted():
             for name in ("advance_lesson_step", "remediate_concept"):
                 result = handle(name, {"lessonId": lesson.id, "stepId": step.id})
                 assert result["course_action"] == {"type": name, "lesson_id": lesson.id, "step_id": step.id}
+            simpler = handle("request_simpler_widget", {"lessonId": lesson.id, "stepId": step.id})["course_action"]
+            assert simpler == {
+                "type": "still_confused",
+                "lesson_id": lesson.id,
+                "step_id": step.id,
+                "focus_concept": " ".join(step.title.split()),
+            }
             report = with_context(
                 "report_widget_interaction", lessonId=lesson.id, stepId=step.id, widget=step.target_widget
             )
@@ -273,7 +292,7 @@ def test_the_follow_up_quotes_the_summary_as_one_sentence_in_the_learners_voice(
     result = handle("report_widget_interaction", context)
 
     assert result["follow_up_question"] == (
-        f'I just tried the valuation calculator in "Cost of Debt and WACC at Market Value Weights": '
+        f'I just tried the valuation calculator in "Market Value Weights & WACC": '
         f"{follow_up_summary} What does this result show, and why? Answer only from the course material."
     )
     assert result["course_action"]["widget_interaction"]["summary"] == summary.strip()
@@ -309,7 +328,7 @@ def test_a_missing_or_null_required_field_is_a_value_error(name, key):
 
 
 @pytest.mark.parametrize("name", COURSE_ACTION_NAMES)
-@pytest.mark.parametrize("context", [[], "lessonId=val-online-01-dcf-wacc", 7, None], ids=repr)
+@pytest.mark.parametrize("context", [[], "lessonId=cf-04-cost-of-debt-and-wacc", 7, None], ids=repr)
 def test_a_context_that_is_not_an_object_is_a_value_error(name, context):
     with pytest.raises(ValueError, match="the action context must be a JSON object"):
         handle(name, context)
@@ -370,6 +389,9 @@ def test_an_unknown_context_key_is_a_value_error(name):
         ("submit_lesson_assessment", "answers", {"questionId": "q1"}, "'answers' must be a non-empty list"),
         ("submit_lesson_assessment", "answers", "q1=b", "'answers' must be a non-empty list"),
         ("submit_lesson_assessment", "answers", ["q1"], "answers[0] must be a JSON object"),
+        ("request_simpler_widget", "focusConcept", 7, "'focusConcept' must be a non-empty string"),
+        ("request_simpler_widget", "focusConcept", " \n ", "'focusConcept' must be a non-empty string"),
+        ("request_simpler_widget", "focusConcept", ["WACC"], "'focusConcept' must be a non-empty string"),
     ],
 )
 def test_a_field_of_the_wrong_type_is_a_value_error(name, key, value, message):
@@ -480,6 +502,25 @@ def test_a_non_finite_number_is_a_value_error_wherever_it_appears(number):
         context = with_context("report_widget_interaction", **{key: {"wacc": number}})
         with pytest.raises(ValueError, match=re.escape(f"{key}['wacc'] must be a finite number")):
             handle("report_widget_interaction", context)
+
+
+def test_the_simpler_widget_is_asked_for_the_steps_own_concept_unless_the_action_names_one():
+    default = handle("request_simpler_widget", with_context("request_simpler_widget", focusConcept=...))
+    absent = handle("request_simpler_widget", with_context("request_simpler_widget", focusConcept=None))
+    spaced = handle("request_simpler_widget", with_context("request_simpler_widget", focusConcept="  the\n beta  "))
+
+    title = get_lesson(LESSON_ID).step(REVIEW_STEP_ID).title
+    assert default["course_action"]["focus_concept"] == absent["course_action"]["focus_concept"] == title
+    assert spaced["course_action"]["focus_concept"] == "the beta"
+
+
+def test_a_focus_concept_may_be_200_characters_but_not_201():
+    longest = with_context("request_simpler_widget", focusConcept="x" * FOCUS_CONCEPT_MAX_CHARS)
+    assert handle("request_simpler_widget", longest)["course_action"]["focus_concept"] == "x" * FOCUS_CONCEPT_MAX_CHARS
+
+    too_long = with_context("request_simpler_widget", focusConcept="x" * (FOCUS_CONCEPT_MAX_CHARS + 1))
+    with pytest.raises(ValueError, match=re.escape("'focusConcept' must be at most 200 characters, got 201")):
+        handle("request_simpler_widget", too_long)
 
 
 def test_a_summary_may_be_500_characters_but_not_501():
@@ -642,6 +683,7 @@ WEB_FIXTURE_CASES: tuple[tuple[str, str, dict[str, Any]], ...] = (
         },
     ),
     ("remediate_concept", "remediate_concept", {"lessonId": LESSON_ID, "stepId": REVIEW_STEP_ID}),
+    ("request_simpler_widget", "request_simpler_widget", {"lessonId": LESSON_ID, "stepId": REVIEW_STEP_ID}),
     (
         "apply_module_filter (chat action)",
         "apply_module_filter",
@@ -730,7 +772,7 @@ def _no_surface(name: str, context: Any) -> dict[str, Any]:
 
 
 def _invalid_envelopes() -> list[Any]:
-    """Invalid envelopes as pytest params: envelope errors for all nine actions, then each action's context errors
+    """Invalid envelopes as pytest params: envelope errors for all ten actions, then each action's context errors
     (every action but ask_scenario_followup, whose context has no required field)."""
     contexts = {name: valid_context(name) for name in COURSE_ACTION_NAMES} | {
         "ask_scenario_followup": {"preset": "wacc"},
@@ -828,12 +870,13 @@ def test_a_422_names_the_action_and_the_field(client):
     assert response.json() == {"detail": "advance_lesson_step: the action context needs 'stepId'"}
 
 
-def test_the_catalog_lesson_used_here_is_a_valuation_online_lesson_with_four_steps():
+def test_the_catalog_lesson_used_here_is_a_corporate_finance_lesson_with_four_steps():
     lesson = get_lesson(LESSON_ID)
 
     assert lesson.course_slug == COURSE_SLUG
     assert lesson.step_ids == tuple(f"{LESSON_ID}--s{n}" for n in range(1, 5))
     assert lesson.assessment.step_id == EXAM_STEP_ID
     assert lesson.step(CALCULATOR_STEP_ID).target_widget == "ValuationCalculator"
-    assert lesson.step(CALCULATOR_STEP_ID).title == "Cost of Debt and WACC at Market Value Weights"
-    assert FOREIGN_STEP_ID in get_lesson("val-online-02-cash-flows").step_ids
+    assert lesson.step(CALCULATOR_STEP_ID).calculator_preset == "wacc"
+    assert lesson.step(CALCULATOR_STEP_ID).title == "Market Value Weights & WACC"
+    assert FOREIGN_STEP_ID in get_lesson("cf-05-investment-returns-npv-irr").step_ids

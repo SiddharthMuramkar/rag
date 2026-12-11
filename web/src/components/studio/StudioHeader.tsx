@@ -6,11 +6,13 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  Map as MapIcon,
   PanelLeft,
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
+import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
 import {
@@ -85,6 +87,16 @@ export function StudioHeader({
 
         <span className="hidden h-4 w-px bg-[var(--rule)] sm:inline-block" aria-hidden="true" />
 
+        {/* The way back to the 7-class journey map (v2 SPEC 9.1): the studio is one lesson of that path. */}
+        <Link
+          href="/learn"
+          aria-label="Your course journey"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-0 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-8 sm:w-auto sm:px-3"
+        >
+          <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Journey</span>
+        </Link>
+
         <button
           type="button"
           aria-label="Course syllabus"
@@ -113,7 +125,7 @@ export function StudioHeader({
             className="h-9 w-full min-w-0 max-w-[184px] cursor-pointer appearance-none truncate rounded-full border border-transparent bg-[var(--fill-soft)] pl-3 pr-7 text-[16px] font-medium text-[var(--ink)] transition-[background-color,border-color,color] duration-[220ms] ease-[var(--ease-spring)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] motion-reduce:transition-none sm:h-8 sm:w-auto sm:max-w-[196px] sm:text-[13px] 2xl:max-w-[236px]"
           >
             <option value="" className="bg-[var(--paper)] text-[var(--ink)]">
-              All 13 courses
+              All 7 courses
             </option>
             {tracks.map(({ track, courses }) => (
               <optgroup
@@ -244,6 +256,8 @@ export function StudioHeader({
             New Session
           </span>
         </button>
+
+        <AuthNavControl variant="studio" />
 
         <ThemeToggle className="h-9 w-9 sm:h-8 sm:w-8" />
       </div>

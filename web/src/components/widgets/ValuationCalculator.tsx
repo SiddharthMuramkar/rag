@@ -237,6 +237,7 @@ export function ValuationCalculator({
                   max={input.max}
                   step={input.step}
                   value={value}
+                  aria-valuetext={[formatNumber(value), input.unit].filter(Boolean).join(" ")}
                   aria-describedby={descriptionId}
                   onChange={(event) => {
                     const raw = event.target.value;
@@ -280,7 +281,7 @@ export function ValuationCalculator({
             >
               <span className={sectionLabelClass()}>{output.label}</span>
               {value === null ? (
-                <p className="text-[13.5px] font-medium text-[var(--danger)]">
+                <p className="text-[13.5px] font-medium text-fin-risk-ink">
                   not defined for these inputs
                 </p>
               ) : (

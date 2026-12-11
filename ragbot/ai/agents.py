@@ -1,7 +1,9 @@
 """The four Pydantic AI agents of SPEC 3.3, and typed runners for them.
 
 - ``finance_tutor_agent``: grounded answers to free-form questions, and patient lesson-step teaching
-  that reacts to the learner's widget experiments. Its one tool fetches up to four extra excerpts a turn.
+  that reacts to the learner's widget experiments. Its one tool fetches up to four extra excerpts a turn. Three
+  capabilities (``ragbot.ai.capabilities``) keep it grounded, tailor its pedagogy to the lesson action, and swap in
+  a simpler widget when the learner is confused. ``stream_tutor_turn`` streams its reply as it is written.
 - ``a2ui_widget_composer_agent``: the widgets surface (A2UI v1.0 messages), checked by the composer's
   full STRICT pipeline before it is accepted.
 - ``lesson_assessment_agent``: a 4-5 question mastery test mixing real post-class items with grounded
@@ -28,14 +30,32 @@ import html
 import json
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
 import pydantic_ai
-from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai import (
+    Agent,
+    AgentRunResultEvent,
+    ModelRetry,
+    PartDeltaEvent,
+    PartStartEvent,
+    RunContext,
+    TextPart,
+    TextPartDelta,
+)
 from pydantic_ai.agent import AgentRunResult
-from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    ModelResponseRejectedEvent,
+    OutputToolResultEvent,
+    ToolCallPart,
+    ToolCallPartDelta,
+    ToolReturnPart,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.usage import RunUsage, UsageLimits
 
@@ -53,6 +73,13 @@ from ragbot.a2ui_composer import (
     validate_messages,
 )
 from ragbot.a2ui_contract import CUSTOM_CATALOG_ID, PROTOCOL_VERSION, WIDGET_NAMES, WIDGETS_SURFACE_ID
+from ragbot.ai.capabilities import (
+    adaptive_context,
+    grounding_problem,
+    strip_inline_citations,
+    turn_message,
+    tutor_capabilities,
+)
 from ragbot.ai.deps import (
     DEFAULT_LESSON_PROMPT,
     SUPPLEMENTARY_TAG,
@@ -81,7 +108,7 @@ from ragbot.ai.schemas import (
 from ragbot.answer import REFUSAL, RetrievedChunk
 from ragbot.config import DEFAULT_CANDIDATES, MAX_RERANK_DOCUMENTS, Settings
 from ragbot.corpus_index import module_label
-from ragbot.filters import MODULE_MAP, session_filters
+from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, session_filters
 
 # The CLI and the server own their output: no first-run banner from Pydantic AI on stdout.
 pydantic_ai.BANNER_ENABLED = False
@@ -92,6 +119,11 @@ FETCH_TOOL_NAME = "fetch_additional_excerpts"
 # A tutor turn makes at most this many model requests: the answer, a lookup or two, and the validator's
 # retries. A model that keeps calling the tool past its budget ends the run instead of looping.
 TUTOR_REQUEST_LIMIT = 8
+STREAM_CHUNK_CHARS = 24  # the size of the word-boundary chunks a reply's text is streamed in
+ANSWER_FIELD = "answer_markdown"  # the field of the tutor's output that is streamed as it is written
+# A "[" this close to the end of a partly written answer may still become a citation, which the final answer drops:
+# it is held back until it closes and the text goes on.
+CITATION_HOLD_CHARS = 48
 RETRY_REASON_CHARS = 600
 MAX_LISTED_PROBLEMS = 8
 
@@ -116,7 +148,7 @@ Grounding rules (strict):
 2. Free-form questions (the mode block says free_form): if the excerpts do not answer the question, set answer_markdown to exactly this sentence and nothing else: "{REFUSAL}". Then set is_refusal to true and used_excerpt_numbers to [].
 3. used_excerpt_numbers lists the n attribute of every numbered excerpt your reply relies on. Supplementary excerpts have no number: never list them.
 4. Do not put citation markers, footnotes, excerpt numbers or a source list in answer_markdown. The app shows the sources itself.
-5. When the numbered excerpts are close but incomplete, call fetch_additional_excerpts with a short, focused query (and a course module slug when you know it) before you answer or refuse. A turn gets at most {MAX_EXTRA_EXCERPTS} supplementary excerpts in all, so make one focused call.
+5. When the numbered excerpts are close but incomplete, call fetch_additional_excerpts with a short, focused query (and the course when you know it: {", ".join(COURSE_CORPUS_MODULES)}) before you answer or refuse. A turn gets at most {MAX_EXTRA_EXCERPTS} supplementary excerpts in all, so make one focused call.
 6. An excerpt whose doc_type is test or postclass is a post-class test: its questions and lettered options are not course teaching (most options are wrong on purpose). Never present them as what the course says.
 
 Teaching a lesson step (the mode block says lesson):
@@ -133,7 +165,8 @@ Output fields:
 - key_takeaway: one plain sentence to remember. In a lesson, the step's key takeaway, in your words if you like. Empty for a refusal.
 - next_action_hint: one short suggestion: try the experiment, continue to the next step, or, after the last step, take the Mastery Test.
 - ready_to_advance: true only in a lesson, when the learner has engaged with the step: a widget interaction was reported (including experiment_complete), or the action is advance_step. Otherwise false.
-- recommended_widget: in a lesson, the step's target widget; for a free-form question, the widget that would best illustrate the answer, or null."""
+- recommended_widget: in a lesson, the step's target widget; for a free-form question, the widget that would best illustrate the answer, or null.
+- confusion_detected and adaptive_widget: false and null, unless this turn's instructions say the learner needs a simpler visual explanation."""
 
 WIDGET_INSTRUCTIONS = f"""You design the widgets surface for one answer from a finance course, as A2UI v1.0 messages.
 
@@ -186,6 +219,7 @@ finance_tutor_agent: Agent[TutorDeps, TutorTurnOutput] = Agent(
     name="finance_tutor_agent",
     retries=AGENT_RETRIES,
     defer_model_check=True,
+    capabilities=tutor_capabilities(),
 )
 
 a2ui_widget_composer_agent: Agent[WidgetDeps, WidgetSurfaceOutput] = Agent(
@@ -226,7 +260,8 @@ eval_grounding_judge_agent: Agent[JudgeDeps, GroundingVerdict] = Agent(
 
 @finance_tutor_agent.instructions
 def _tutor_context(ctx: RunContext[TutorDeps]) -> str:
-    return _context(render_tutor_context(ctx.deps))
+    adaptive = adaptive_context(ctx.deps, turn_message(ctx.prompt))
+    return _context(render_tutor_context(ctx.deps, adaptive=adaptive))
 
 
 @finance_tutor_agent.tool
@@ -236,7 +271,9 @@ def fetch_additional_excerpts(ctx: RunContext[TutorDeps], query: str, module: st
 
     Args:
         query: A short, focused search query, for example "after-tax cost of debt".
-        module: Optional course module slug to search in, for example "valuation-online". Leave it empty to
+        module: Optional course to search in, one of "accounting", "statistics", "foundations-of-finance",
+            "corporate-finance", "valuation", "investment-philosophies", "corporate-life-cycle": every offering of
+            that course. One offering's module slug, for example "valuation-online", also works. Leave it empty to
             search every course.
     """
     if _earlier_lookup_in_reply(ctx.messages, ctx.tool_call_id):
@@ -285,11 +322,12 @@ def additional_excerpts(
     if not cleaned:
         return "The query was empty. Call fetch_additional_excerpts again with a few focused search words."
     try:
-        filters = session_filters(module=module.strip()) if module and module.strip() else None
+        filters = module_filters(module)
     except ValueError:
         return (
-            f"Unknown module {module!r}. Use one of: {', '.join(MODULE_MAP)}; or leave module empty to search "
-            "every course."
+            f"Unknown course {module!r}. Use one of the courses: {', '.join(COURSE_CORPUS_MODULES)}; or one "
+            f"offering of a course: {', '.join(name for name in MODULE_MAP if name not in COURSE_CORPUS_MODULES)}; "
+            "or leave module empty to search every course."
         )
     known = {chunk.id for chunk in deps.chunks} | set(delivered)
     # A refining query ranks the turn's own excerpts first, so fetch past them to reach unseen ones. Fetching that
@@ -316,6 +354,20 @@ def additional_excerpts(
     )
 
 
+def module_filters(module: str | None) -> dict[str, str | tuple[str, ...]] | None:
+    """The session filters of the course the tutor's tool was asked to search: one of the seven unified courses
+    (COURSE_CORPUS_MODULES), a canonical module or a raw module name, however the model spelled it ("Corporate
+    Finance", "valuation_online"). None for no course; ValueError for a name that is none of them."""
+    name = (module or "").strip()
+    if not name:
+        return None
+    slug = "-".join(name.lower().replace("_", " ").split())
+    try:
+        return session_filters(module=slug)
+    except ValueError:
+        return session_filters(module=name)
+
+
 def _supplementary_block(chunk: RetrievedChunk) -> str:
     attributes = [
         f'chunk_id="{html.escape(chunk.id, quote=True)}"',
@@ -334,28 +386,13 @@ def _validate_tutor_output(ctx: RunContext[TutorDeps], output: TutorTurnOutput) 
 
 def check_tutor_output(output: TutorTurnOutput, deps: TutorDeps) -> TutorTurnOutput:
     """The tutor output, normalized, or ModelRetry naming what to fix: a blank answer, an excerpt number
-    out of range, or a refusal flag that does not match the refusal sentence."""
-    text = output.answer_markdown.strip()
-    if not text:
-        raise ModelRetry("answer_markdown is empty. Write the reply to the learner, or the exact refusal sentence.")
-    count = len(deps.chunks)
-    wrong = [number for number in output.used_excerpt_numbers if not 1 <= number <= count]
-    if wrong:
-        allowed = f"numbers from 1 to {count}" if count else "[] (there are no numbered excerpts)"
-        raise ModelRetry(
-            f"used_excerpt_numbers {wrong} are not excerpt numbers. Use only {allowed}; supplementary excerpts "
-            "have no number."
-        )
-    refusal = text == REFUSAL
-    if output.is_refusal and not refusal:
-        raise ModelRetry(f'is_refusal is true, so answer_markdown must be exactly "{REFUSAL}" and nothing else.')
-    if refusal and not output.is_refusal:
-        raise ModelRetry("answer_markdown is the refusal sentence, so is_refusal must be true.")
-    if refusal and output.used_excerpt_numbers:
-        raise ModelRetry("A refusal relies on no excerpts: set used_excerpt_numbers to [].")
+    out of range, or a refusal flag that does not match the refusal sentence (``grounding_problem``)."""
+    problem = grounding_problem(output, len(deps.chunks))
+    if problem is not None:
+        raise ModelRetry(problem)
     return output.model_copy(
         update={
-            "answer_markdown": text,
+            "answer_markdown": output.answer_markdown.strip(),
             "used_excerpt_numbers": sorted(set(output.used_excerpt_numbers)),
             "ready_to_advance": output.ready_to_advance and deps.lesson_context is not None,
         }
@@ -378,6 +415,296 @@ def run_tutor_turn(deps: TutorDeps, message: str, *, model: Model | None = None)
     limits = UsageLimits(request_limit=TUTOR_REQUEST_LIMIT)
     result = _run(finance_tutor_agent, prompt, deps=deps, model=chosen, usage_limits=limits)
     return TutorTurn(output=result.output, usage=result.usage, model_name=chosen.model_name)
+
+
+@dataclass(frozen=True)
+class TutorStreamEvent:
+    """One event of a streamed tutor turn: a piece of the reply as it is written (``delta``), or, last, the whole
+    validated turn (``turn``). ``reset`` voids everything streamed so far in this turn (a rejected attempt): the
+    consumer clears it, and the deltas after the last reset join to the final answer."""
+
+    delta: str | None = None
+    turn: TutorTurn | None = None
+    reset: bool = False
+
+
+def word_chunks(text: str, size: int = STREAM_CHUNK_CHARS) -> list[str]:
+    """``text`` in pieces of about ``size`` characters that end at a word boundary, which join back to ``text``
+    exactly. A word longer than ``size`` is one piece of its own."""
+    pieces: list[str] = []
+    start = 0
+    while start < len(text):
+        end = start + size
+        if end >= len(text):
+            pieces.append(text[start:])
+            break
+        cut = max(text.rfind(" ", start, end + 1), text.rfind("\n", start, end + 1))
+        if cut <= start:  # one long word: cut after it
+            spaces = [found for found in (text.find(" ", end), text.find("\n", end)) if found != -1]
+            cut = min(spaces) if spaces else len(text)
+        pieces.append(text[start : cut + 1])
+        start = cut + 1
+    return [piece for piece in pieces if piece]
+
+
+_SIMPLE_ESCAPES = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
+_HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+_REPLACEMENT = "�"  # what an unpaired UTF-16 surrogate decodes to
+
+
+class PartialJsonStringField:
+    """The string value of one top-level key of a JSON object that arrives in pieces cut anywhere: the tutor's
+    ``answer_markdown`` inside the arguments of its output tool call, as the model writes them.
+
+    ``feed`` takes the next piece and returns the characters it adds to the value, decoded: every JSON escape,
+    with a UTF-16 surrogate pair as its one character. An escape or a pair cut by the end of a piece is held back
+    until the rest arrives, never returned broken. The key may come after other keys, whose values (strings that
+    quote the key, nested objects, arrays) are skipped. ``value`` is the value so far and ``complete`` whether its
+    closing quote has come. Text that is not a JSON object, or a value that is not a string, adds nothing; no input
+    raises."""
+
+    def __init__(self, field: str = ANSWER_FIELD) -> None:
+        self.field = field
+        self.value = ""
+        self.complete = False
+        self._closed = False  # nothing more can come: the value ended or is no string, or the text is no object
+        self._nesting: list[str] = []
+        self._in_string = False
+        self._role = "other"  # of the string being read: a top-level "key", the field's "value", or any "other"
+        self._key: list[str] = []
+        self._last_key: str | None = None  # the top-level key whose value comes next
+        self._expects_key = False
+        self._after_colon = False
+        self._escape: str | None = None  # the characters of an unfinished escape, after its backslash
+        self._high: int | None = None  # a high surrogate waiting for its pair
+
+    def feed(self, piece: str) -> str:
+        """The characters ``piece`` adds to the field's value: "" when it adds none (yet)."""
+        added: list[str] = []
+        for char in piece:
+            if self._closed:
+                break
+            if self._in_string:
+                self._inside(char, added)
+            else:
+                self._outside(char)
+        text = "".join(added)
+        self.value += text
+        return text
+
+    def replace(self, value: str) -> None:
+        """Take the whole ``value`` at once: arguments that arrive as a mapping are not written piece by piece."""
+        self.value = value
+        self.complete = self._closed = True
+
+    def _outside(self, char: str) -> None:
+        if char.isspace():
+            return
+        if not self._nesting:
+            self._closed = char != "{"
+            self._nesting, self._expects_key = ["{"], True
+            return
+        top = len(self._nesting) == 1
+        wanted = top and self._after_colon and self._last_key == self.field
+        if char == '"':
+            self._in_string, self._escape, self._high = True, None, None
+            if top and self._expects_key:
+                self._role, self._key, self._expects_key = "key", [], False
+            else:
+                self._role = "value" if wanted else "other"
+        elif wanted:  # null, a number, an object: the field holds no string
+            self._closed = True
+        elif char in "{[":
+            self._nesting.append(char)
+        elif char in "}]":
+            self._nesting.pop()
+            self._closed = not self._nesting  # the object ended without the field
+        elif top and char == ":":
+            self._after_colon = True
+            return
+        elif top and char == ",":
+            self._expects_key, self._last_key = True, None
+        self._after_colon = False
+
+    def _inside(self, char: str, added: list[str]) -> None:
+        decoded = self._decode(char)
+        if decoded is None:  # the closing quote
+            self._in_string = False
+            decoded = self._unpaired()
+            if self._role == "key":
+                self._last_key = "".join(self._key) + decoded
+            elif self._role == "value":
+                self.complete = self._closed = True
+        if self._role == "key":
+            self._key.append(decoded)
+        elif self._role == "value":
+            added.append(decoded)
+
+    def _decode(self, char: str) -> str | None:
+        """What one character inside a string adds to it: "" while an escape or a surrogate pair is unfinished,
+        None for the closing quote."""
+        if self._escape is None:
+            if char == "\\":
+                self._escape = ""
+                return ""
+            return None if char == '"' else self._unpaired() + char
+        self._escape += char
+        if self._escape[0] != "u":
+            self._escape = None
+            return self._unpaired() + _SIMPLE_ESCAPES.get(char, char)
+        if len(self._escape) < 5:
+            return ""
+        digits, self._escape = self._escape[1:], None
+        if not _HEX_DIGITS.issuperset(digits):
+            return self._unpaired() + _REPLACEMENT
+        code = int(digits, 16)
+        if 0xD800 <= code <= 0xDBFF:  # a high surrogate: wait for the low one
+            before = self._unpaired()
+            self._high = code
+            return before
+        if 0xDC00 <= code <= 0xDFFF:
+            if self._high is None:
+                return _REPLACEMENT
+            high, self._high = self._high, None
+            return chr(0x10000 + ((high - 0xD800) << 10) + (code - 0xDC00))
+        return self._unpaired() + chr(code)
+
+    def _unpaired(self) -> str:
+        """The replacement character for a high surrogate whose pair never came, "" when none is waiting."""
+        if self._high is None:
+            return ""
+        self._high = None
+        return _REPLACEMENT
+
+
+def stable_answer_prefix(written: str, excerpt_count: int) -> str:
+    """What a partly ``written`` answer already shows of the final one: the text as the reply will keep it (inline
+    citations stripped, as ``GroundingGuardrailCapability`` strips them; no space at either end, as the validator
+    trims it), without a last "[" that may still become a citation: one not yet closed, or closed by the very last
+    character, so what follows it (a link's "(", more text) is not known yet."""
+    start = written.rfind("[")
+    if start != -1 and len(written) - start <= CITATION_HOLD_CHARS:
+        tail = written[start:]
+        if "\n" not in tail and ("]" not in tail or tail.endswith("]")):
+            written = written[:start]
+    return strip_inline_citations(written, excerpt_count).strip()
+
+
+def _answer_events(sent: str, text: str, *, final: bool) -> tuple[list[TutorStreamEvent], str]:
+    """The events that take a learner who was sent ``sent`` to ``text``, and what they have been sent after them:
+    the rest of ``text`` in word-boundary pieces when it continues ``sent``, else a reset and the whole of it.
+    Before the answer is ``final``, text that stops short of ``sent`` (more is held back) adds nothing."""
+    if text.startswith(sent):
+        return [TutorStreamEvent(delta=piece) for piece in word_chunks(text[len(sent) :])], text
+    if not final and sent.startswith(text):
+        return [], sent
+    return [TutorStreamEvent(reset=True), *(TutorStreamEvent(delta=piece) for piece in word_chunks(text))], text
+
+
+def _answer_field(
+    event: PartStartEvent | PartDeltaEvent, writing: dict[int, PartialJsonStringField]
+) -> PartialJsonStringField | None:
+    """The answer that a model-stream event writes to, after reading the event into it; None when it writes to
+    none. An answer is written by the output tool call's arguments, or by a text part that holds the output as a
+    JSON object. Any other text (a preamble before a tool call), a thinking part and the lookup tool's arguments
+    are never the answer. ``writing`` holds the answers of the response being streamed, by part index."""
+    if isinstance(event, PartStartEvent):
+        part = event.part
+        writing.pop(event.index, None)
+        if isinstance(part, ToolCallPart) and part.tool_name != FETCH_TOOL_NAME:
+            field = writing[event.index] = PartialJsonStringField()
+            _feed_arguments(field, part.args)
+            return field
+        if isinstance(part, TextPart):
+            field = writing[event.index] = PartialJsonStringField()
+            field.feed(part.content)
+            return field
+        return None
+    known = writing.get(event.index)
+    if known is not None and isinstance(event.delta, ToolCallPartDelta):
+        _feed_arguments(known, event.delta.args_delta)
+    elif known is not None and isinstance(event.delta, TextPartDelta):
+        known.feed(event.delta.content_delta)
+    else:
+        return None
+    return known
+
+
+def _feed_arguments(field: PartialJsonStringField, arguments: object) -> None:
+    """Read a tool call's arguments, or the next piece of them, into ``field``: JSON text is parsed as it comes; a
+    mapping holds the whole value."""
+    if isinstance(arguments, str):
+        field.feed(arguments)
+    elif isinstance(arguments, Mapping):
+        value = arguments.get(field.field)
+        if isinstance(value, str):
+            field.replace(value)
+
+
+async def stream_tutor_turn(
+    deps: TutorDeps,
+    message: str,
+    *,
+    model: Model | None = None,
+) -> AsyncIterator[TutorStreamEvent]:
+    """Run the tutor on ``message`` and stream its reply: a ``delta`` event for each piece of the answer as the
+    model writes it, then one last event carrying the validated ``TutorTurn``.
+
+    The model writes its reply as the arguments of the output tool call, so the answer is read out of that partial
+    JSON as it grows (``PartialJsonStringField``) and sent on as the final answer will keep it
+    (``stable_answer_prefix``); text the model writes beside the tool call, and its thinking, are never sent. A
+    ``reset`` event voids what was sent: when the attempt that wrote it is rejected (a model retry, an output
+    retry), when the text being written stops continuing it, and before the error of a run that fails. So the
+    deltas after the last reset always join to exactly the turn's ``answer_markdown``; an answer that was not
+    streamed as it was written is sent in word-boundary pieces once it is validated. ``model`` overrides
+    build_model; the run's limits, capabilities and validator are those of ``run_tutor_turn``."""
+    chosen = _model_for(deps.settings, "tutor", model)
+    prompt = message.strip() or DEFAULT_LESSON_PROMPT
+    limits = UsageLimits(request_limit=TUTOR_REQUEST_LIMIT)
+    sent = ""  # the answer text sent since the last reset
+    writing: dict[int, PartialJsonStringField] = {}
+    attempt: tuple[int, int, int] | None = None  # the model response being streamed
+    finished = False
+    try:
+        async with chosen:
+            async with finance_tutor_agent.run_stream_events(
+                prompt, deps=deps, model=chosen, usage_limits=limits
+            ) as events:
+                async for event in events:
+                    pending: list[TutorStreamEvent] = []
+                    if isinstance(event, AgentRunResultEvent):
+                        result = event.result
+                        pending, sent = _answer_events(sent, result.output.answer_markdown, final=True)
+                        turn = TutorTurn(output=result.output, usage=result.usage, model_name=chosen.model_name)
+                        pending.append(TutorStreamEvent(turn=turn))
+                        finished = True
+                    elif _rejected(event):
+                        writing = {}
+                        pending, sent = _answer_events(sent, "", final=True)
+                    elif isinstance(event, PartStartEvent | PartDeltaEvent):
+                        origin = event.origin
+                        response = (origin.run_step, origin.attempt, origin.execution_attempt) if origin else None
+                        if response != attempt:  # another response: what the last one wrote is not the answer
+                            attempt, writing = response, {}
+                            pending, sent = _answer_events(sent, "", final=True)
+                        field = _answer_field(event, writing)
+                        if field is not None and field.value:
+                            stable = stable_answer_prefix(field.value, len(deps.chunks))
+                            more, sent = _answer_events(sent, stable, final=False)
+                            pending += more
+                    for item in pending:
+                        yield item
+    except Exception:
+        if sent and not finished:  # a failed run leaves no void, partial answer behind
+            yield TutorStreamEvent(reset=True)
+        raise
+
+
+def _rejected(event: object) -> bool:
+    """Whether a stream event says the response just streamed is not the run's answer: the model is asked again."""
+    if isinstance(event, ModelResponseRejectedEvent):
+        return True
+    return isinstance(event, OutputToolResultEvent) and getattr(event.part, "outcome", "success") == "retried"
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -591,7 +918,10 @@ __all__ = [
     "AGENT_RETRIES",
     "FETCH_TOOL_NAME",
     "MAX_EXTRA_EXCERPTS",
+    "PartialJsonStringField",
+    "STREAM_CHUNK_CHARS",
     "TUTOR_REQUEST_LIMIT",
+    "TutorStreamEvent",
     "TutorTurn",
     "a2ui_widget_composer_agent",
     "additional_excerpts",
@@ -605,9 +935,13 @@ __all__ = [
     "fetch_additional_excerpts",
     "finance_tutor_agent",
     "lesson_assessment_agent",
+    "module_filters",
     "run_assessment_generation",
     "run_grounding_judge",
     "run_tutor_turn",
     "run_widget_composition",
+    "stable_answer_prefix",
+    "stream_tutor_turn",
     "widget_names",
+    "word_chunks",
 ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,9 +13,9 @@ import pytest
 
 from ragbot.config import Settings
 from ragbot.course.models import LearnerCourseState, LessonProgress, StepProgress
-from ragbot.course.storage import TABLE, SQLiteStateStore, learner_key, open_state_store
+from ragbot.course.storage import ASSESSMENTS_TABLE, TABLE, SQLiteStateStore, learner_key, open_state_store
 
-LESSON_ID = "val-online-01-dcf-wacc"
+LESSON_ID = "val-01-intrinsic-value-narrative-numbers"
 
 
 def _progressed(learner_id: str = "default", score: float = 0.5) -> LearnerCourseState:
@@ -37,12 +38,12 @@ def _progressed(learner_id: str = "default", score: float = 0.5) -> LearnerCours
 
 
 def _rows(path: Path) -> list[tuple[str, str, str]]:
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         return connection.execute(f"SELECT learner_id, state_json, updated_at FROM {TABLE} ORDER BY 1").fetchall()
 
 
 def _write_raw(path: Path, learner_id: str, payload: object) -> None:
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute(
             f"INSERT INTO {TABLE} (learner_id, state_json, updated_at) VALUES (?, ?, ?)",
             (learner_id, payload, "2026-01-01T00:00:00+00:00"),
@@ -60,8 +61,9 @@ def test_the_file_and_table_are_created_on_first_use(tmp_path: Path) -> None:
 def test_the_table_has_exactly_the_specified_schema(tmp_path: Path) -> None:
     path = tmp_path / "state.db"
     SQLiteStateStore(path).load()
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection, connection:
         columns = connection.execute(f"PRAGMA table_info({TABLE})").fetchall()
+        tests = connection.execute(f"PRAGMA table_info({ASSESSMENTS_TABLE})").fetchall()
         tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     # (cid, name, type, notnull, default, pk)
     assert columns == [
@@ -69,7 +71,15 @@ def test_the_table_has_exactly_the_specified_schema(tmp_path: Path) -> None:
         (1, "state_json", "TEXT", 1, None, 0),
         (2, "updated_at", "TEXT", 1, None, 0),
     ]
-    assert tables == [(TABLE,)]
+    assert tables == [(TABLE,), (ASSESSMENTS_TABLE,)]  # learner progress, and the generated mastery tests
+    assert [(name, kind, notnull, key) for _cid, name, kind, notnull, _default, key in tests] == [
+        ("assessment_id", "TEXT", 0, 1),
+        ("learner_id", "TEXT", 1, 0),
+        ("lesson_id", "TEXT", 1, 0),
+        ("assessment_json", "TEXT", 1, 0),
+        ("graded_digest", "TEXT", 0, 0),
+        ("created_at", "TEXT", 1, 0),
+    ]
 
 
 def test_a_missing_row_is_a_fresh_default_for_that_learner(tmp_path: Path) -> None:
@@ -158,7 +168,7 @@ def test_a_row_whose_text_is_not_utf8_is_a_fresh_default_and_a_warning(tmp_path:
     # What a bit flipped on disk leaves behind (SQLite keeps no checksums): TEXT that is not valid UTF-8.
     store = SQLiteStateStore(tmp_path / "state.db")
     store.load()
-    with sqlite3.connect(store.path) as connection:
+    with closing(sqlite3.connect(store.path)) as connection, connection:
         connection.execute(
             f"INSERT INTO {TABLE} (learner_id, state_json, updated_at) VALUES (?, CAST(x'7b22ff' AS TEXT), ?)",
             ("ada", "2026-01-01T00:00:00+00:00"),
@@ -182,7 +192,7 @@ def test_a_lesson_saved_without_its_lesson_id_keeps_every_lesson(tmp_path: Path)
     # learner's other lessons are lost.
     store = SQLiteStateStore(tmp_path / "state.db")
     store.load()
-    other = "accounting-01-balance-sheet-views"
+    other = "acc-01-financial-statements-overview"
     lessons = {
         other: {"lesson_id": other, "status": "passed", "mastered": True, "best_score": 1.0},
         LESSON_ID: {"status": "passed", "mastered": True},
@@ -286,3 +296,73 @@ def test_open_state_store_follows_the_settings(tmp_path: Path) -> None:
     env_store = open_state_store(Settings.from_env({"RAGBOT_STATE_DB": str(tmp_path / "env.db")}))
     assert env_store is not None and env_store.path == tmp_path / "env.db"
     assert open_state_store(Settings.from_env({})) is None
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# V2-A1: the tables are made once per store, the file uses WAL
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def traced_connections(monkeypatch: pytest.MonkeyPatch, factory: type[sqlite3.Connection] = sqlite3.Connection):
+    """Every statement the store's connections run from now on."""
+    statements: list[str] = []
+    real = sqlite3.connect
+
+    def connect(*args, **kwargs):
+        connection = real(*args, factory=factory, **kwargs)
+        connection.set_trace_callback(statements.append)
+        return connection
+
+    monkeypatch.setattr(sqlite3, "connect", connect)
+    return statements, real
+
+
+def test_the_tables_are_made_once_per_store_and_the_file_uses_wal(tmp_path: Path, monkeypatch) -> None:
+    path = tmp_path / "state.db"
+    statements, real = traced_connections(monkeypatch)
+    store = SQLiteStateStore(path)
+    assert not path.exists() and statements == []  # nothing happens before the first operation
+
+    store.load()
+    store.save("ada", _progressed("ada"))
+    assert store.load("ada") == _progressed("ada")
+
+    assert sum("CREATE TABLE" in statement for statement in statements) == 2  # learner_state, course_assessments
+    assert sum("journal_mode" in statement for statement in statements) == 1
+    assert sum("synchronous" in statement for statement in statements) == 3  # a connection's setting: each one
+    with closing(real(path)) as connection:
+        assert connection.execute("PRAGMA journal_mode").fetchone() == ("wal",)  # kept by the file
+
+
+def test_concurrent_first_use_makes_the_tables_once(tmp_path: Path, monkeypatch) -> None:
+    statements, _real = traced_connections(monkeypatch)
+    store = SQLiteStateStore(tmp_path / "state.db")
+    threads = [
+        threading.Thread(target=store.save, args=(f"learner-{n}", _progressed(f"learner-{n}"))) for n in range(8)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert sum("CREATE TABLE" in statement for statement in statements) == 2
+    assert all(store.load(f"learner-{n}") == _progressed(f"learner-{n}") for n in range(8))
+
+
+def test_a_filesystem_without_wal_is_used_as_it_is(tmp_path: Path, monkeypatch) -> None:
+    class NoWal(sqlite3.Connection):
+        def execute(self, sql, *args):  # type: ignore[override]
+            if "journal_mode" in sql:
+                raise sqlite3.OperationalError("cannot change into wal mode")
+            return super().execute(sql, *args)
+
+    traced_connections(monkeypatch, NoWal)
+    store = SQLiteStateStore(tmp_path / "state.db")
+    store.save("ada", _progressed("ada"))  # silently, on the rollback journal
+    assert store.load("ada") == _progressed("ada")
+
+
+def test_a_refused_learner_id_is_not_echoed_whole() -> None:
+    with pytest.raises(ValueError, match="learner id must be 1-128 characters") as refused:
+        learner_key("x" * 100_000)
+    assert len(str(refused.value)) < 120

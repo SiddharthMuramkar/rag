@@ -47,7 +47,7 @@ export function lessonActionLabel(state: LessonProgress | null): string {
 /**
  * Collapsible left-edge Course Syllabus drawer.
  * Displays sequential lesson units for the active course (with checkboxes & 1-click launch)
- * plus a full 3-track / 13-course directory.
+ * plus a full 3-track / 7-course directory.
  */
 export function SyllabusDrawer({
   open,
@@ -169,7 +169,7 @@ export function SyllabusDrawer({
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
-                All 13 Courses
+                All 7 Courses
               </button>
             </div>
           ) : null}

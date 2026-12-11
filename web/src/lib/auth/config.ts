@@ -1,0 +1,75 @@
+export const DEFAULT_POST_LOGIN_PATH = "/learn";
+
+const AUTH_LOOP_PATHS = ["/login", "/sign-in", "/sign-up", "/auth/callback"] as const;
+const VERCEL_PREVIEW_HOST_RE = /^ragbot-[a-z0-9-]+\.vercel\.app$/i;
+
+export function resolvePreviewOrigin(hostHeader: string | null | undefined): string | null {
+  if (process.env.VERCEL_ENV !== "preview" || !hostHeader) return null;
+  const host = hostHeader.split(",")[0]?.trim().toLowerCase() ?? "";
+  if (!VERCEL_PREVIEW_HOST_RE.test(host)) return null;
+  return `https://${host}`;
+}
+
+export function resolvePreviewRedirectUri(
+  hostHeader: string | null | undefined,
+): string | undefined {
+  const origin = resolvePreviewOrigin(hostHeader);
+  return origin ? `${origin}/auth/callback` : undefined;
+}
+
+export function isOfflineAuthBypassEnabled(): boolean {
+  return process.env.RAGBOT_OFFLINE === "1";
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function isWorkosAuthConfigured(): boolean {
+  const clientId = process.env.WORKOS_CLIENT_ID?.trim() ?? "";
+  const cookiePassword = process.env.WORKOS_COOKIE_PASSWORD?.trim() ?? "";
+  const redirectUri = process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI?.trim() ?? "";
+  return Boolean(clientId && cookiePassword.length >= 32 && isHttpUrl(redirectUri));
+}
+
+export function isAuthEnforced(): boolean {
+  return !isOfflineAuthBypassEnabled();
+}
+
+function isAuthLoopPath(pathname: string): boolean {
+  return AUTH_LOOP_PATHS.some(
+    (blocked) => pathname === blocked || pathname.startsWith(`${blocked}/`),
+  );
+}
+
+/**
+ * Accepts only same-origin relative paths and blocks redirect loops into auth routes.
+ * Rejects protocol-relative URLs (//evil.com), backslashes (/\evil), and control chars.
+ */
+export function sanitizeReturnTo(raw: string | null | undefined): string {
+  if (!raw) return DEFAULT_POST_LOGIN_PATH;
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    /[\r\n\0]/.test(trimmed)
+  ) {
+    return DEFAULT_POST_LOGIN_PATH;
+  }
+
+  try {
+    const parsed = new URL(trimmed, "http://diversified.local");
+    if (parsed.origin !== "http://diversified.local" || isAuthLoopPath(parsed.pathname)) {
+      return DEFAULT_POST_LOGIN_PATH;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return DEFAULT_POST_LOGIN_PATH;
+  }
+}

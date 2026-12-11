@@ -20,6 +20,7 @@ import {
   type FinAccent,
   type WidgetActionHandler,
 } from "./shared";
+import { useOverflowFocus } from "./useOverflowFocus";
 import { MarkdownAnswer } from "./MarkdownAnswer";
 
 type Props = FormulaBreakdownCardProps & { onAction?: WidgetActionHandler };
@@ -61,6 +62,8 @@ export function FormulaBreakdownCard({
   onAction,
 }: Props) {
   const [focused, setFocused] = useState<number | null>(null);
+  // A tab stop only while the variables table is wider than its pane (it holds no control of its own).
+  const { ref: variablesRef, focusProps: variablesProps } = useOverflowFocus("Variables table");
   const focusedVariable = focused !== null ? variables[focused] : undefined;
   const interaction = useWidgetInteraction(focusedVariable ? variableReport(title, focusedVariable) : null, onAction);
   return (
@@ -148,8 +151,13 @@ export function FormulaBreakdownCard({
       {variables.length > 0 ? (
         <div className="flex flex-col gap-2">
           <span className={sectionLabelClass()}>Variables</span>
-          <div className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]">
+          <div
+            ref={variablesRef}
+            {...variablesProps}
+            className="max-w-full overflow-x-auto rounded-[8px] border border-[var(--line)]"
+          >
             <table className="w-full min-w-max border-collapse text-[13.5px]">
+              <caption className="sr-only">The variables of this formula</caption>
               <thead>
                 <tr>
                   <th
@@ -191,12 +199,13 @@ export function FormulaBreakdownCard({
                     data-focused={focused === index ? "true" : undefined}
                     className={cn("hover:bg-[var(--wash)]/60", focused === index && ACCENT_CLASS[variableAccent(index)].soft)}
                   >
-                    <td
-                      className="border-t border-[var(--rule)] px-3 py-2 align-top font-mono font-semibold"
+                    <th
+                      scope="row"
+                      className="border-t border-[var(--rule)] px-3 py-2 text-left align-top font-mono font-semibold"
                       style={{ color: finColor(variableAccent(index), "ink") }}
                     >
                       {variable.symbol}
-                    </td>
+                    </th>
                     <td className="border-t border-[var(--rule)] px-3 py-2 align-top font-medium text-[var(--ink)]">
                       {variable.name}
                     </td>

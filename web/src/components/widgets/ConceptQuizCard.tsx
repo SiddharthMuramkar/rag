@@ -182,7 +182,7 @@ export function ConceptQuizCard({
           <button
             type="button"
             aria-expanded={hintOpen}
-            aria-controls={hintId}
+            aria-controls={hintOpen ? hintId : undefined}
             onClick={() => setHintOpen((open) => !open)}
             className={buttonClass("secondary", "h-8 py-1 text-[13px]")}
           >
@@ -193,7 +193,7 @@ export function ConceptQuizCard({
         <button
           type="button"
           aria-expanded={explanationOpen}
-          aria-controls={explanationId}
+          aria-controls={explanationOpen ? explanationId : undefined}
           onClick={() => setExplanationOpen((open) => !open)}
           className={buttonClass("secondary", "h-8 py-1 text-[13px]")}
         >

@@ -248,7 +248,7 @@ LIFECYCLE_CHUNK = RetrievedChunk(
 EXCERPTS = (WACC_CHUNK, CAPM_CHUNK, TV_CHUNK, VIDEO_CHUNK, IMAGE_CHUNK, LIFECYCLE_CHUNK)
 EXCERPT_IDS = frozenset(chunk.id for chunk in EXCERPTS)
 
-LESSON_ID = "val-online-01-dcf-wacc"
+LESSON_ID = "val-01-dcf-wacc"
 
 
 def _step(order, title, objective, widget, preset, experiment, takeaway) -> ConceptStepSpec:
@@ -267,7 +267,7 @@ def _step(order, title, objective, widget, preset, experiment, takeaway) -> Conc
 
 LESSON = LessonSpec(
     id=LESSON_ID,
-    course_slug="valuation-online",
+    course_slug="valuation",
     order=1,
     title="DCF architecture and WACC",
     summary="How a discounted cash flow valuation uses the cost of capital.",
@@ -830,8 +830,9 @@ def test_the_example_lesson_is_valid_and_frozen():
     ("data", "reason"),
     [
         (lesson_data(id="Bad Lesson"), "must be a lowercase slug"),
-        (lesson_data(course_slug="no-such-course"), "is not a course module"),
-        (lesson_data(order=5), "less than or equal to 4"),
+        (lesson_data(course_slug="no-such-course"), "is not one of the seven courses"),
+        (lesson_data(course_slug="valuation-online"), "is not one of the seven courses"),  # a corpus module
+        (lesson_data(order=9), "less than or equal to 8"),
         (lesson_data(steps=LESSON.model_dump(mode="json")["steps"][:2]), "at least 3 items"),
         (lesson_data(steps=steps_with(2, order=4, id=f"{LESSON_ID}--s4")[:3]), "step orders must be 1..3"),
         (lesson_data(steps=steps_with(0, id="step-one")), "step 1 id must be"),
@@ -1425,7 +1426,7 @@ def test_excerpt_tool_is_bounded_and_skips_excerpts_the_turn_has():
 @pytest.mark.parametrize(
     ("retriever", "query", "module", "expected"),
     [
-        (StubRetriever([WACC_CHUNK]), "wacc", "no-such-course", "Unknown module 'no-such-course'"),
+        (StubRetriever([WACC_CHUNK]), "wacc", "no-such-course", "Unknown course 'no-such-course'"),
         (FailingRetriever(), "wacc", None, "The course search failed (ConnectionError)"),
         (StubRetriever([WACC_CHUNK]), "   ", None, "The query was empty"),
         (StubRetriever([WACC_CHUNK]), "wacc", None, "No additional excerpts matched"),
@@ -2004,6 +2005,26 @@ def bridge(*steps: tuple[str, float, str]) -> list[dict]:
     return chart("FinancialStatementBridge", steps=rows)
 
 
+def concept_map(*edges: tuple[str, str], **overrides) -> list[dict]:
+    nodes = [
+        {"id": node_id, "label": node_id.title(), "role": role, "plainExplanation": f"What {node_id} is."}
+        for node_id, role in (("equity", "input"), ("weights", "driver"), ("wacc", "output"))
+    ]
+    links = [{"from": start, "to": end, "relationship": "feeds"} for start, end in edges or (("equity", "wacc"),)]
+    return chart("ConceptBreakdownMap", **{"nodes": nodes, "edges": links, **overrides})
+
+
+def distribution(**overrides) -> list[dict]:
+    return chart("DistributionChart", **{"preset": "normal", "mean": 8, "stdDev": 20, **overrides})
+
+
+def growth(**overrides) -> list[dict]:
+    return chart(
+        "CompoundGrowthVisualizer",
+        **{"mode": "future_value", "principal": 100, "annualRatePct": 8, "years": 20, **overrides},
+    )
+
+
 GOOD_BRIDGE = (
     ("revenue", 1000, "start"),
     ("costs", 800, "subtract"),
@@ -2024,8 +2045,27 @@ GOOD_BRIDGE = (
         curve(),
         bridge(*GOOD_BRIDGE),
         bridge(("ni", 500, "start"), ("capex", -70, "subtract"), ("fcfe", 430.4, "total")),  # a sign is ignored
+        concept_map(("equity", "weights"), ("weights", "wacc")),
+        distribution(skewness=-2),
+        distribution(),  # no skewness: a symmetric curve
+        growth(),
+        growth(mode="compare_rates", compareRatePct=5),
+        growth(annualRatePct=0, years=1),
     ],
-    ids=["timeline", "no terminal", "no terminal, g above r", "curve", "bridge", "rounded bridge"],
+    ids=[
+        "timeline",
+        "no terminal",
+        "no terminal, g above r",
+        "curve",
+        "bridge",
+        "rounded bridge",
+        "concept map",
+        "skewed distribution",
+        "symmetric distribution",
+        "growth",
+        "two rates",
+        "zero rate, one year",
+    ],
 )
 def test_chart_check_accepts_drawable_charts(messages):
     _check_course_widgets(messages)
@@ -2086,6 +2126,36 @@ def test_chart_check_accepts_drawable_charts(messages):
             "'ebit'",
         ),
         (bridge(("revenue", 1000, "start"), ("fcff", float("nan"), "total")), "no finite amount"),
+        (concept_map(("equity", "ghost")), "must link two different node ids"),
+        (concept_map(("wacc", "wacc")), "must link two different node ids"),
+        (
+            concept_map(
+                nodes=[
+                    {"id": "a", "label": "A", "role": "input", "plainExplanation": "x"},
+                    {"id": "a", "label": "B", "role": "output", "plainExplanation": "y"},
+                    {"id": "c", "label": "C", "role": "pitfall", "plainExplanation": "z"},
+                ]
+            ),
+            "unique and non-blank",
+        ),
+        (
+            concept_map(
+                nodes=[
+                    {"id": "equity", "label": " ", "role": "input", "plainExplanation": "x"},
+                    {"id": "wacc", "label": "WACC", "role": "output", "plainExplanation": "y"},
+                    {"id": "book", "label": "Book", "role": "pitfall", "plainExplanation": "z"},
+                ]
+            ),
+            "blank label",
+        ),
+        (distribution(stdDev=0), "stdDev above 0"),
+        (distribution(mean=float("nan")), "finite mean"),
+        (distribution(skewness=2.5), "between -2 and 2"),
+        (growth(principal=0), "principal above 0"),
+        (growth(annualRatePct=41), "annualRatePct from 0 to 40"),
+        (growth(years=0.5), "years must be from 1 to 40"),
+        (growth(mode="compare_rates"), "different compareRatePct"),
+        (growth(mode="compare_rates", compareRatePct=8), "different compareRatePct"),
         (chart("LessonAssessmentCard"), "only from the course test endpoint"),
     ],
 )
@@ -2763,7 +2833,7 @@ def test_course_span_helpers_give_the_spec_attribute_names():
         "course.assessment.grade",
     )
     turn = course_turn_attributes(
-        course_slug="valuation-online",
+        course_slug="valuation",
         lesson_id=LESSON_ID,
         step_id=f"{LESSON_ID}--s2",
         action="widget_interaction",
@@ -2771,10 +2841,10 @@ def test_course_span_helpers_give_the_spec_attribute_names():
         has_widget_interaction=True,
     )
     generate = assessment_generate_attributes(
-        course_slug="valuation-online", lesson_id=LESSON_ID, question_count=5, postclass_sourced_count=1, mode="live"
+        course_slug="valuation", lesson_id=LESSON_ID, question_count=5, postclass_sourced_count=1, mode="live"
     )
     grade = assessment_grade_attributes(
-        course_slug="valuation-online", lesson_id=LESSON_ID, score=0.8, passed=True, remediation_step_count=1
+        course_slug="valuation", lesson_id=LESSON_ID, score=0.8, passed=True, remediation_step_count=1
     )
 
     assert set(turn) == {"course.slug", "lesson.id", "step.id", "turn.action", "backend.mode", "has_widget_interaction"}
@@ -2833,9 +2903,9 @@ def test_agent_runs_emit_pydantic_ai_spans_and_keep_session_chunk_ids(capfire, i
     with logfire.span("probe", source_chunk_ids=[session_chunk.id], note="a Session transcript"):
         pass
     turn = course_turn_attributes(
-        course_slug="valuation-online",
-        lesson_id="val-online-session4-dcf",
-        step_id="val-online-session4-dcf--s2",
+        course_slug="valuation",
+        lesson_id="val-session4-dcf",
+        step_id="val-session4-dcf--s2",
         action="user_message",
         mode="offline",
         has_widget_interaction=False,

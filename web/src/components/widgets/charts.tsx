@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/finance/format";
 import { cn, finColor, type FinAccent } from "./shared";
+import { useOverflowFocus } from "./useOverflowFocus";
 
 export type Scale = (value: number) => number;
 
@@ -122,19 +123,23 @@ export function starPoints(cx: number, cy: number, outer: number, inner = outer 
 
 /**
  * A chart that keeps its drawing at least `minWidth` CSS pixels wide (so SVG text never shrinks below its
- * size) and scrolls sideways in a narrow pane instead.
+ * size) and scrolls sideways in a narrow pane instead. A chart with no control inside passes `label`: while the
+ * drawing is wider than the pane, the scroller is a named tab stop, so the keyboard can scroll it too.
  */
 export function ChartScroller({
   minWidth,
   children,
   className,
+  label,
 }: {
   minWidth: number;
   children: ReactNode;
   className?: string;
+  label?: string;
 }) {
+  const { ref, focusProps } = useOverflowFocus(label);
   return (
-    <div className={cn("studio-scroll max-w-full overflow-x-auto", className)}>
+    <div ref={ref} {...focusProps} className={cn("studio-scroll max-w-full overflow-x-auto", className)}>
       <div className="relative" style={{ minWidth }}>
         {children}
       </div>

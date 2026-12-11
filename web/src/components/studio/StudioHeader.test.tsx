@@ -12,13 +12,13 @@ import { StudioHeader } from "./StudioHeader";
 type StudioHeaderProps = ComponentProps<typeof StudioHeader>;
 
 function getValuationFixture() {
-  const course = getCourseBySlug("valuation-online");
+  const course = getCourseBySlug("valuation");
   if (!course) {
-    throw new Error("Expected valuation-online course fixture in curriculum catalog");
+    throw new Error("Expected valuation course fixture in curriculum catalog");
   }
   const firstUnit = course.units[0];
   if (!firstUnit) {
-    throw new Error("Expected valuation-online course fixture to contain units");
+    throw new Error("Expected valuation course fixture to contain units");
   }
   return { course, firstUnit };
 }
@@ -72,6 +72,14 @@ describe("StudioHeader", () => {
     expect(barsSvg?.querySelectorAll("rect")).toHaveLength(3);
   });
 
+  it("links back to the 7-class journey map at /learn", () => {
+    renderHeader();
+
+    const journeyLink = screen.getByRole("link", { name: "Your course journey" });
+    expect(journeyLink).toHaveAttribute("href", "/learn");
+    expect(journeyLink).toHaveTextContent("Journey");
+  });
+
   it("reflects aria-expanded on the Course syllabus button and invokes onToggleSyllabus", () => {
     const { props, rerender } = renderHeader({ syllabusOpen: false });
 
@@ -88,7 +96,7 @@ describe("StudioHeader", () => {
     expect(props.onToggleSyllabus).toHaveBeenCalledTimes(2);
   });
 
-  it("lists courses grouped by track and calls onSelectCourse with slug or null for All 13 courses", () => {
+  it("lists courses grouped by track and calls onSelectCourse with slug or null for All 7 courses", () => {
     const { course } = getValuationFixture();
     const { props, rerender } = renderHeader({ activeCourse: null });
 
@@ -103,7 +111,7 @@ describe("StudioHeader", () => {
     const options = Array.from(select.querySelectorAll("option"));
     expect(options).toHaveLength(COURSE_MODULES.length + 1);
     expect(options[0]).toHaveAttribute("value", "");
-    expect(options[0]).toHaveTextContent("All 13 courses");
+    expect(options[0]).toHaveTextContent("All 7 courses");
     expect(options.slice(1).map((option) => option.value)).toEqual(
       COURSE_MODULES.map((courseItem) => courseItem.slug),
     );
@@ -113,11 +121,11 @@ describe("StudioHeader", () => {
       "accounting",
     );
     expect(
-      within(select).getByRole("option", { name: "CF-201 — Corp Fin Online" }),
-    ).toHaveAttribute("value", "corporate-finance-online");
+      within(select).getByRole("option", { name: "CF-201 — Corporate Finance" }),
+    ).toHaveAttribute("value", "corporate-finance");
     expect(
-      within(select).getByRole("option", { name: "VAL-301 — Valuation Online" }),
-    ).toHaveAttribute("value", "valuation-online");
+      within(select).getByRole("option", { name: "VAL-301 — Valuation" }),
+    ).toHaveAttribute("value", "valuation");
 
     fireEvent.change(select, { target: { value: course.slug } });
     expect(props.onSelectCourse).toHaveBeenCalledTimes(1);

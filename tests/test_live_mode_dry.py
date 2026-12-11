@@ -1,19 +1,25 @@
-"""Live-mode configuration dry test (SPEC M8): with live settings (``RAGBOT_OFFLINE`` unset, both keys set to
-placeholder values), every live component is built and wired, and nothing opens a network connection.
+"""Live-mode configuration dry test (SPEC M8; v2 SPEC V2-M8): with live settings (``RAGBOT_OFFLINE`` unset, both
+keys set to placeholder values), every live component is built and wired, and nothing opens a network connection.
 
-- every agent role gets an ``OpenAIChatModel`` on the ``OpenAICompatibleProvider('lithosai')`` endpoint;
+- every agent role gets an ``OpenAIChatModel`` on the ``OpenAICompatibleProvider('lithosai')`` endpoint, named
+  ``deepseek-ai/DeepSeek-V4.1-Flash`` unless ``RAGBOT_ANSWER_MODEL`` says otherwise;
 - ``build_retriever`` and the course orchestrator of ``create_app`` get a ``PineconeRetriever``;
+- a ``DATABASE_URL`` selects the ``PostgresStateStore`` (it wins over ``RAGBOT_STATE_DB``, and never offline), and
+  the app's journey and preferences routes read and write through it;
 - the app answers ``/health`` in live mode, and the course catalog and lesson routes, which read only the
   committed corpus, still answer.
 
-Building is lazy everywhere (clients are made on first use), so any import error, missing name or wrong wiring
-fails here, while a real request would be refused by the socket guard below.
+Building is lazy everywhere (clients and database connections are made on first use), so any import error, missing
+name or wrong wiring fails here, while a real request would be refused by the guards below: Python's sockets, and
+``psycopg.connect`` (libpq connects below the ``socket`` module). The Postgres routes run on the fake driver of
+``tests/test_progress_store.py``, put in at the store's one driver seam.
 """
 
 from __future__ import annotations
 
 import socket
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from pydantic_ai import Agent
@@ -24,10 +30,14 @@ from ragbot.ai import agents
 from ragbot.ai.provider import LITHOSAI_PROVIDER_NAME, build_model
 from ragbot.ai.schemas import MODEL_ROLES
 from ragbot.config import LITHOSAI_BASE_URL, Settings
+from ragbot.course import storage
+from ragbot.course.storage import PG_SCHEMA, PG_SELECT, PG_UPSERT, PostgresStateStore, SQLiteStateStore
 from ragbot.retrieval import PineconeRetriever, build_retriever
 from ragbot.server import create_app
+from tests.test_progress_store import DSN, PASSWORD, FakePostgres
 
 LIVE_ENV = {"LITHOSAI_API_KEY": "li-dry-run", "PINECONE_API_KEY": "pc-dry-run"}
+DEEPSEEK_V4_1_FLASH = "deepseek-ai/DeepSeek-V4.1-Flash"
 
 
 @pytest.fixture
@@ -46,6 +56,7 @@ def no_network(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect_ex", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    monkeypatch.setattr(psycopg, "connect", refuse)  # libpq opens its own sockets
 
 
 def test_live_env_selects_the_live_mode(live_settings):
@@ -67,6 +78,19 @@ def test_every_role_gets_an_openai_chat_model_on_the_lithosai_provider(live_sett
     assert isinstance(model._provider, OpenAICompatibleProvider)
     assert model._provider.name == LITHOSAI_PROVIDER_NAME
     assert model.client.api_key == "li-dry-run"
+
+
+def test_the_live_answer_model_is_deepseek_v4_1_flash_on_lithosai_unless_overridden(live_settings):
+    assert live_settings.answer_model == DEEPSEEK_V4_1_FLASH
+    assert LITHOSAI_BASE_URL.startswith("https://")
+    for role in MODEL_ROLES:
+        model = build_model(live_settings, role=role)
+        assert (model.model_name, model.system) == (DEEPSEEK_V4_1_FLASH, "lithosai")
+
+    other = Settings.from_env({**LIVE_ENV, "RAGBOT_ANSWER_MODEL": " deepseek-ai/DeepSeek-V4.1-Pro "})
+    assert other.answer_model == "deepseek-ai/DeepSeek-V4.1-Pro"
+    assert {build_model(other, role=role).model_name for role in MODEL_ROLES} == {"deepseek-ai/DeepSeek-V4.1-Pro"}
+    assert Settings.from_env({**LIVE_ENV, "RAGBOT_ANSWER_MODEL": "  "}).answer_model == DEEPSEEK_V4_1_FLASH
 
 
 def test_the_four_named_agents_take_the_live_models(live_settings):
@@ -99,8 +123,61 @@ def test_the_live_app_wires_pinecone_into_the_course_routes_and_answers_without_
 
         catalog = client.get("/api/course/catalog")
         assert catalog.status_code == 200
-        assert len(catalog.json()["courses"]) == 13
+        assert len(catalog.json()["courses"]) == 7
+        assert catalog.json()["total_lessons"] == 45
 
-        lesson = client.get("/api/course/lessons/val-online-01-dcf-wacc")
+        lesson = client.get("/api/course/lessons/acc-01-financial-statements-overview")
         assert lesson.status_code == 200
-        assert lesson.json()["lesson"]["id"] == "val-online-01-dcf-wacc"
+        assert lesson.json()["lesson"]["id"] == "acc-01-financial-statements-overview"
+
+
+def test_a_live_database_url_selects_the_postgres_store_and_connects_to_nothing(tmp_path):
+    sqlite_file = tmp_path / "progress.db"
+    env = {**LIVE_ENV, "DATABASE_URL": DSN, "RAGBOT_STATE_DB": str(sqlite_file)}
+    settings = Settings.from_env(env)
+
+    store = storage.open_state_store(settings)  # psycopg.connect is refused above: nothing is opened here
+
+    assert isinstance(store, PostgresStateStore)
+    assert store.backend_name == "postgres"
+    assert PASSWORD not in repr(store) and PASSWORD not in repr(settings)
+    assert not sqlite_file.exists()  # DATABASE_URL wins: the SQLite file is never made
+    # The same environment offline never selects Postgres, and without DATABASE_URL live mode keeps to SQLite.
+    assert isinstance(storage.open_state_store(Settings.from_env({**env, "RAGBOT_OFFLINE": "1"})), SQLiteStateStore)
+    assert isinstance(storage.open_state_store(Settings.from_env({**env, "DATABASE_URL": ""})), SQLiteStateStore)
+    assert storage.open_state_store(Settings.from_env(LIVE_ENV)) is None
+
+
+def test_the_live_app_keeps_the_journey_and_unlock_all_in_postgres_without_a_network(monkeypatch):
+    postgres = FakePostgres()
+    monkeypatch.setattr(storage, "_psycopg_connect", postgres.connect)
+    app = create_app(Settings.from_env({**LIVE_ENV, "DATABASE_URL": DSN}))
+    assert isinstance(app.state.course.retriever, PineconeRetriever)
+    assert postgres.dsns == []  # building the live app connects to no database
+
+    with TestClient(app) as client:
+        assert client.get("/health").json()["mode"] == "live"
+
+        first = client.get("/api/course/journey", params={"learner_id": "ada"})
+        assert first.status_code == 200
+        body = first.json()
+        assert (body["persisted"], body["storage_backend"]) == (True, "postgres")
+        journey = body["journey"]
+        assert (journey["total_courses"], journey["total_lessons"], journey["unlock_all_mode"]) == (7, 45, False)
+        assert [course["unlocked"] for course in journey["courses"]] == [True] + [False] * 6
+        assert postgres.statements == [*PG_SCHEMA, PG_SELECT]  # its tables, once; a read stores nothing
+        assert postgres.rows == {}
+
+        unlocked = client.post("/api/course/preferences", params={"learner_id": "ada"}, json={"unlock_all_mode": True})
+        assert unlocked.status_code == 200
+        assert unlocked.json()["persisted"] is True
+        assert unlocked.json()["journey"]["unlock_all_mode"] is True
+        assert all(course["unlocked"] for course in unlocked.json()["journey"]["courses"])
+
+        again = client.get("/api/course/journey", params={"learner_id": "ada"}).json()
+        assert again["journey"]["unlock_all_mode"] is True and again["state"]["unlock_all_mode"] is True
+
+    assert PG_UPSERT in postgres.statements
+    assert postgres.rows["ada"][0]["unlock_all_mode"] is True
+    assert set(postgres.dsns) == {DSN}
+    assert all(connection.closed for connection in postgres.connections)

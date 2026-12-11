@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { BookOpen, Sparkles } from "lucide-react";
 import { MarkdownAnswer } from "@/components/widgets";
 import { RagSurface } from "@/lib/a2ui/catalog";
@@ -23,7 +23,18 @@ type Props = {
   tone?: "question" | "step" | "interaction";
   /** Shown under the answer, e.g. the lesson's key takeaway and follow-up chips. */
   footer?: ReactNode;
+  /**
+   * The answer's text so far, while the tutor writes it (a lesson turn's answer_delta frames). Shown, with a
+   * typing cursor, until `turn.answer` arrives and takes its place.
+   */
+  liveText?: string;
+  /** Shown directly under the tutor's text, e.g. the lesson's "I don't understand" button. */
+  answerAction?: ReactNode;
 };
+
+// An answer is parsed (Markdown, KaTeX) once per text: a thread redraws many times a second while a later turn
+// streams, and the answers above it have not changed.
+const AnswerMarkdown = memo(MarkdownAnswer);
 
 /** One question and its streamed tutor answer in the Left Pane. */
 export function TurnView({
@@ -36,10 +47,15 @@ export function TurnView({
   eyebrow = "Question",
   tone = "question",
   footer,
+  liveText = "",
+  answerAction,
 }: Props) {
   const headingId = `turn-${turn.id}-question`;
   const answer = turn.answer;
   const hasWidgets = turn.surfaceIds.includes(WIDGETS_SURFACE_ID);
+  // The text being written. A turn that failed before its answer keeps what it received, without the cursor.
+  const live = answer === null && liveText !== "";
+  const writing = live && turn.status === "streaming";
 
   return (
     <article
@@ -102,11 +118,32 @@ export function TurnView({
         </p>
       ) : null}
 
-      {answer && !answer.refusal ? (
-        <section aria-label="Answer" className="min-w-0">
-          <MarkdownAnswer text={answer.text} />
+      {/*
+        One element for the text being written and for the finished answer, so the final Markdown takes over the
+        same nodes: nothing is drawn twice and the text does not move. The live text is no live region (a screen
+        reader would read every piece); the PhaseStepper above announces the turn's progress and its end.
+      */}
+      {(answer && !answer.refusal) || live ? (
+        <section
+          aria-label="Answer"
+          aria-busy={writing || undefined}
+          data-testid={live ? "streaming-answer" : undefined}
+          className="min-w-0"
+        >
+          <AnswerMarkdown text={answer ? answer.text : liveText} />
+          {writing ? (
+            // Decorative. `animate-caret` (globals.css) blinks; under prefers-reduced-motion the global rule ends
+            // every animation at once, which leaves the cursor still and visible.
+            <span
+              aria-hidden="true"
+              data-testid="streaming-cursor"
+              className="animate-caret mt-1.5 block h-[18px] w-[2px] rounded-full bg-[var(--ink)]"
+            />
+          ) : null}
         </section>
       ) : null}
+
+      {answerAction}
 
       {/* Turn Meta Footer: Usage + Cross-Pane Stage Triggers */}
       {answer || hasWidgets || turn.sources ? (

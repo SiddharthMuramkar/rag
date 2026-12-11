@@ -16,7 +16,7 @@ from typing import Annotated, Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from ragbot.a2ui_contract import CalculatorPreset, WidgetName
-from ragbot.filters import MODULE_MAP, SourceKind
+from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SourceKind
 
 LessonLevel = Literal["Introductory", "Core", "Advanced", "Seminar"]
 InteractionType = Literal[
@@ -27,17 +27,30 @@ InteractionType = Literal[
     "quiz_answer",
     "experiment_complete",
 ]
-# What a learner's turn asks of the tutor inside a lesson.
-TurnAction = Literal["start_step", "user_message", "widget_interaction", "advance_step", "remediate"]
+# What a learner's turn asks of the tutor inside a lesson: the v1 actions, plus the warm lesson welcome and the
+# "I don't understand" button (v2 SPEC 7.1), in the order of ragbot.ai.deps.TutorAction.
+TurnAction = Literal[
+    "welcome_lesson",
+    "start_step",
+    "user_message",
+    "widget_interaction",
+    "still_confused",
+    "advance_step",
+    "remediate",
+]
 
 MIN_LESSON_STEPS = 3
 MAX_LESSON_STEPS = 4
-MAX_LESSON_ORDER = 4  # four lessons per course
+# The seven unified courses (v2 SPEC 5.1): five to eight lessons each, in course order 1..7.
+MIN_LESSONS_PER_COURSE = 5
+MAX_LESSONS_PER_COURSE = 8
+MAX_LESSON_ORDER = 8
+COURSE_COUNT = 7
 ASSESSMENT_QUESTION_COUNTS = (4, 5)
 DEFAULT_PASS_THRESHOLD = 0.75
 CALCULATOR_WIDGET: WidgetName = "ValuationCalculator"
 
-# A lesson id is a lowercase slug ("val-online-01-dcf-wacc"). "--" is reserved: it joins step ids.
+# A lesson id is a lowercase slug ("acc-01-financial-statements-overview"). "--" is reserved: it joins step ids.
 _LESSON_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _OPTION_ID = re.compile(r"^[a-z]$")
 
@@ -137,9 +150,11 @@ class LessonSpec(_Frozen):
     @model_validator(mode="after")
     def _check_structure(self) -> LessonSpec:
         if not _LESSON_ID.match(self.id):
-            raise ValueError(f"lesson id {self.id!r} must be a lowercase slug such as 'val-online-01-dcf-wacc'")
-        if self.course_slug not in MODULE_MAP:
-            raise ValueError(f"lesson {self.id}: course_slug {self.course_slug!r} is not a course module")
+            raise ValueError(
+                f"lesson id {self.id!r} must be a lowercase slug such as 'acc-01-financial-statements-overview'"
+            )
+        if self.course_slug not in COURSE_CORPUS_MODULES:
+            raise ValueError(f"lesson {self.id}: course_slug {self.course_slug!r} is not one of the seven courses")
         orders = [step.order for step in self.steps]
         if orders != list(range(1, len(self.steps) + 1)):
             raise ValueError(f"lesson {self.id}: step orders must be 1..{len(self.steps)} in order, got {orders}")
@@ -220,13 +235,12 @@ class PostClassQuestionItem(_Frozen):
 
 
 # ---------------------------------------------------------------------------------------------------
-# Curriculum: tracks and courses (SPEC 4.1)
+# Curriculum: tracks and the seven courses (v2 SPEC 5.1)
 # ---------------------------------------------------------------------------------------------------
 
 TrackId = Literal["foundations", "corporate-finance", "valuation-investing"]  # the web TrackId
 TRACK_IDS: tuple[TrackId, ...] = get_args(TrackId)
 CourseLevel = LessonLevel  # the web CourseLevel: a course uses the same four levels as its lessons
-LESSONS_PER_COURSE = 4
 
 # prepared/*.jsonl doc_type values (ARCHITECTURE §10). A lesson step retrieves teaching material only, so the
 # company annual reports (case data) and the post-class tests never crowd it out. A mastery test draws on the
@@ -254,19 +268,24 @@ class CourseTrackSpec(_Frozen):
 
     @model_validator(mode="after")
     def _known_courses(self) -> CourseTrackSpec:
-        unknown = [slug for slug in self.course_slugs if slug not in MODULE_MAP]
+        unknown = [slug for slug in self.course_slugs if slug not in COURSE_CORPUS_MODULES]
         if unknown:
-            raise ValueError(f"track {self.id}: {unknown} are not course modules")
+            raise ValueError(f"track {self.id}: {unknown} are not among the seven courses")
         if len(set(self.course_slugs)) != len(self.course_slugs):
             raise ValueError(f"track {self.id}: course slugs repeat")
         return self
 
 
 class CourseSpec(_Frozen):
-    """One course (a MODULE_MAP module): its catalog copy and its four lessons in order."""
+    """One of the seven unified courses (v2 SPEC 5.1): its catalog copy, its place in the 1..7 sequence (each course
+    after the first requires the one before it), the MODULE_MAP modules whose corpus it teaches from
+    (``COURSE_CORPUS_MODULES``), and its five to eight lessons in order."""
 
     slug: Text
     code: Text
+    order: int = Field(ge=1, le=COURSE_COUNT)
+    prerequisite_course_slug: str | None = None
+    corpus_modules: tuple[str, ...] = Field(min_length=1)
     title: Text
     short_title: Text
     track_id: TrackId
@@ -278,15 +297,26 @@ class CourseSpec(_Frozen):
 
     @model_validator(mode="after")
     def _check_lessons(self) -> CourseSpec:
-        if self.slug not in MODULE_MAP:
-            raise ValueError(f"course slug {self.slug!r} is not a course module")
-        if len(self.lessons) != LESSONS_PER_COURSE:
-            raise ValueError(f"course {self.slug}: needs exactly {LESSONS_PER_COURSE} lessons, got {len(self.lessons)}")
-        orders = [lesson.order for lesson in self.lessons]
-        if orders != list(range(1, LESSONS_PER_COURSE + 1)):
+        if self.slug not in COURSE_CORPUS_MODULES:
             raise ValueError(
-                f"course {self.slug}: lesson orders must be 1..{LESSONS_PER_COURSE} in order, got {orders}"
+                f"course slug {self.slug!r} is not one of the seven courses: {list(COURSE_CORPUS_MODULES)}"
             )
+        unknown = [module for module in self.corpus_modules if module not in MODULE_MAP]
+        if unknown:
+            raise ValueError(f"course {self.slug}: corpus modules {unknown} are not MODULE_MAP modules")
+        raw = [name for module in self.corpus_modules for name in MODULE_MAP[module]]
+        if sorted(raw) != sorted(COURSE_CORPUS_MODULES[self.slug]):
+            raise ValueError(f"course {self.slug}: corpus_modules must be the modules COURSE_CORPUS_MODULES unifies")
+        if self.prerequisite_course_slug == self.slug:
+            raise ValueError(f"course {self.slug} cannot be its own prerequisite")
+        if not MIN_LESSONS_PER_COURSE <= len(self.lessons) <= MAX_LESSONS_PER_COURSE:
+            raise ValueError(
+                f"course {self.slug}: needs {MIN_LESSONS_PER_COURSE} to {MAX_LESSONS_PER_COURSE} lessons, "
+                f"got {len(self.lessons)}"
+            )
+        orders = [lesson.order for lesson in self.lessons]
+        if orders != list(range(1, len(self.lessons) + 1)):
+            raise ValueError(f"course {self.slug}: lesson orders must be 1..{len(self.lessons)} in order, got {orders}")
         foreign = [lesson.id for lesson in self.lessons if lesson.course_slug != self.slug]
         if foreign:
             raise ValueError(f"course {self.slug}: lessons {foreign} belong to another course")
@@ -374,6 +404,7 @@ class LearnerCourseState(_State):
     learner_id: LearnerId = DEFAULT_LEARNER_ID
     lessons: dict[str, LessonProgress] = Field(default_factory=dict)
     last_lesson_id: str | None = None
+    unlock_all_mode: bool = False  # v2 SPEC 6.3: every lesson open instead of the sequential Course 1 -> N order
 
     @model_validator(mode="before")
     @classmethod
@@ -395,6 +426,53 @@ class LearnerCourseState(_State):
             if progress.lesson_id != key:
                 raise ValueError(f"lessons[{key!r}] holds the progress of lesson {progress.lesson_id!r}")
         return self
+
+
+# ---------------------------------------------------------------------------------------------------
+# The course journey (v2 SPEC 6.3): what is unlocked, mastered and next (``ragbot.course.state.course_journey``)
+# ---------------------------------------------------------------------------------------------------
+
+
+class LessonUnlockStatus(_Frozen):
+    """One lesson of the journey: whether the learner may start it, and why not when locked."""
+
+    lesson_id: Text
+    course_slug: Text
+    order: int = Field(ge=1)
+    unlocked: bool
+    mastered: bool
+    status: LessonStatus
+    lock_reason: str | None = None
+
+
+class CourseUnlockStatus(_Frozen):
+    """One course of the journey, in course order: open when any of its lessons is, complete when all are mastered."""
+
+    slug: Text
+    code: Text
+    title: Text
+    order: int = Field(ge=1)
+    unlocked: bool
+    completed: bool
+    mastered_lessons: int = Field(ge=0)
+    total_lessons: int = Field(ge=0)
+    next_lesson_id: str | None
+    lock_reason: str | None = None
+    lessons: tuple[LessonUnlockStatus, ...]
+
+
+class CourseJourneySummary(_Frozen):
+    """The learner's whole journey: every course and lesson in order, the counts, and the lesson to take next."""
+
+    learner_id: Text
+    unlock_all_mode: bool
+    mastered_lessons: int = Field(ge=0)
+    total_lessons: int = Field(ge=0)
+    completed_courses: int = Field(ge=0)
+    total_courses: int = Field(ge=0)
+    recommended_lesson_id: str | None
+    all_courses_completed: bool
+    courses: tuple[CourseUnlockStatus, ...]
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -477,11 +555,14 @@ __all__ = [
     "INTERACTION_MAX_ENTRIES",
     "INTERACTION_TEXT_MAX_CHARS",
     "LEARNER_STATE_SCHEMA_VERSION",
-    "LESSONS_PER_COURSE",
+    "COURSE_COUNT",
     "LESSON_DOC_TYPES",
     "LESSON_STATUSES",
     "MAX_LEARNER_ID_LENGTH",
+    "MAX_LESSONS_PER_COURSE",
+    "MAX_LESSON_ORDER",
     "MAX_LESSON_STEPS",
+    "MIN_LESSONS_PER_COURSE",
     "MIN_LESSON_STEPS",
     "STEP_STATUSES",
     "TRACK_IDS",
@@ -490,15 +571,18 @@ __all__ = [
     "AssessmentResult",
     "AssessmentSubmission",
     "ConceptStepSpec",
+    "CourseJourneySummary",
     "CourseLevel",
     "CourseSpec",
     "CourseTrackSpec",
+    "CourseUnlockStatus",
     "InteractionType",
     "LearnerCourseState",
     "LessonLevel",
     "LessonProgress",
     "LessonSpec",
     "LessonStatus",
+    "LessonUnlockStatus",
     "LessonView",
     "PostClassOption",
     "PostClassQuestionItem",

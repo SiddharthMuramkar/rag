@@ -11,8 +11,8 @@
           "sourceComponentId": "btn_0",
           "timestamp": "2026-12-09T10:00:00Z",
           "context": {
-            "lessonId": "val-online-01-dcf-wacc",
-            "stepId": "val-online-01-dcf-wacc--s1",
+            "lessonId": "cf-04-cost-of-debt-and-wacc",
+            "stepId": "cf-04-cost-of-debt-and-wacc--s1",
             "widget": "CashFlowTimelineChart",
             "interactionType": "slider_change",
             "summary": "You raised the discount rate to 9.5% → enterprise value fell to $1,284.6M",
@@ -33,14 +33,14 @@
       },
       "response": {
         "messages": [],
-        "follow_up_question": "I just tried the cash flow timeline chart in \"The DCF Blueprint: Matching Cash Flows to Discount Rates\": You raised the discount rate to 9.5% → enterprise value fell to $1,284.6M. What does this result show, and why? Answer only from the course material.",
+        "follow_up_question": "I just tried the cash flow timeline chart in \"Synthetic Ratings from Interest Coverage\": You raised the discount rate to 9.5% → enterprise value fell to $1,284.6M. What does this result show, and why? Answer only from the course material.",
         "filter": {
-          "module": "valuation-online"
+          "module": "corporate-finance"
         },
         "course_action": {
           "type": "report_widget_interaction",
-          "lesson_id": "val-online-01-dcf-wacc",
-          "step_id": "val-online-01-dcf-wacc--s1",
+          "lesson_id": "cf-04-cost-of-debt-and-wacc",
+          "step_id": "cf-04-cost-of-debt-and-wacc--s1",
           "widget_interaction": {
             "widget_name": "CashFlowTimelineChart",
             "interaction_type": "slider_change",
@@ -71,8 +71,8 @@
           "sourceComponentId": "btn_0",
           "timestamp": "2026-12-09T10:00:00Z",
           "context": {
-            "lessonId": "val-online-01-dcf-wacc",
-            "stepId": "val-online-01-dcf-wacc--s1"
+            "lessonId": "cf-04-cost-of-debt-and-wacc",
+            "stepId": "cf-04-cost-of-debt-and-wacc--s1"
           }
         }
       },
@@ -80,12 +80,12 @@
         "messages": [],
         "follow_up_question": null,
         "filter": {
-          "module": "valuation-online"
+          "module": "corporate-finance"
         },
         "course_action": {
           "type": "advance_lesson_step",
-          "lesson_id": "val-online-01-dcf-wacc",
-          "step_id": "val-online-01-dcf-wacc--s1"
+          "lesson_id": "cf-04-cost-of-debt-and-wacc",
+          "step_id": "cf-04-cost-of-debt-and-wacc--s1"
         }
       }
     },
@@ -99,7 +99,7 @@
           "sourceComponentId": "btn_0",
           "timestamp": "2026-12-09T10:00:00Z",
           "context": {
-            "lessonId": "val-online-01-dcf-wacc"
+            "lessonId": "cf-04-cost-of-debt-and-wacc"
           }
         }
       },
@@ -107,11 +107,11 @@
         "messages": [],
         "follow_up_question": null,
         "filter": {
-          "module": "valuation-online"
+          "module": "corporate-finance"
         },
         "course_action": {
           "type": "start_lesson_assessment",
-          "lesson_id": "val-online-01-dcf-wacc"
+          "lesson_id": "cf-04-cost-of-debt-and-wacc"
         }
       }
     },
@@ -125,8 +125,8 @@
           "sourceComponentId": "btn_0",
           "timestamp": "2026-12-09T10:00:00Z",
           "context": {
-            "lessonId": "val-online-01-dcf-wacc",
-            "assessmentId": "val-online-01-dcf-wacc-0123456789ab",
+            "lessonId": "cf-04-cost-of-debt-and-wacc",
+            "assessmentId": "cf-04-cost-of-debt-and-wacc-0123456789ab",
             "answers": [
               {
                 "questionId": "q1",
@@ -144,12 +144,12 @@
         "messages": [],
         "follow_up_question": null,
         "filter": {
-          "module": "valuation-online"
+          "module": "corporate-finance"
         },
         "course_action": {
           "type": "submit_lesson_assessment",
-          "lesson_id": "val-online-01-dcf-wacc",
-          "assessment_id": "val-online-01-dcf-wacc-0123456789ab",
+          "lesson_id": "cf-04-cost-of-debt-and-wacc",
+          "assessment_id": "cf-04-cost-of-debt-and-wacc-0123456789ab",
           "answers": [
             {
               "question_id": "q1",
@@ -175,8 +175,8 @@
           "sourceComponentId": "btn_0",
           "timestamp": "2026-12-09T10:00:00Z",
           "context": {
-            "lessonId": "val-online-01-dcf-wacc",
-            "stepId": "val-online-01-dcf-wacc--s2"
+            "lessonId": "cf-04-cost-of-debt-and-wacc",
+            "stepId": "cf-04-cost-of-debt-and-wacc--s2"
           }
         }
       },
@@ -184,12 +184,41 @@
         "messages": [],
         "follow_up_question": null,
         "filter": {
-          "module": "valuation-online"
+          "module": "corporate-finance"
         },
         "course_action": {
           "type": "remediate_concept",
-          "lesson_id": "val-online-01-dcf-wacc",
-          "step_id": "val-online-01-dcf-wacc--s2"
+          "lesson_id": "cf-04-cost-of-debt-and-wacc",
+          "step_id": "cf-04-cost-of-debt-and-wacc--s2"
+        }
+      }
+    },
+    {
+      "name": "request_simpler_widget",
+      "envelope": {
+        "version": "1.0",
+        "action": {
+          "name": "request_simpler_widget",
+          "surfaceId": "widgets-surface",
+          "sourceComponentId": "btn_0",
+          "timestamp": "2026-12-09T10:00:00Z",
+          "context": {
+            "lessonId": "cf-04-cost-of-debt-and-wacc",
+            "stepId": "cf-04-cost-of-debt-and-wacc--s2"
+          }
+        }
+      },
+      "response": {
+        "messages": [],
+        "follow_up_question": null,
+        "filter": {
+          "module": "corporate-finance"
+        },
+        "course_action": {
+          "type": "still_confused",
+          "lesson_id": "cf-04-cost-of-debt-and-wacc",
+          "step_id": "cf-04-cost-of-debt-and-wacc--s2",
+          "focus_concept": "Pre-Tax vs. After-Tax Cost of Debt"
         }
       }
     },
@@ -203,7 +232,7 @@
           "sourceComponentId": "btn_0",
           "timestamp": "2026-12-09T10:00:00Z",
           "context": {
-            "module": "valuation-online",
+            "module": "corporate-finance",
             "question": "What is a terminal value?"
           }
         }
@@ -212,7 +241,7 @@
         "messages": [],
         "follow_up_question": "What is a terminal value?",
         "filter": {
-          "module": "valuation-online"
+          "module": "corporate-finance"
         }
       }
     }

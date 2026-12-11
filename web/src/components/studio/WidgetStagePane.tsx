@@ -176,6 +176,11 @@ type BodyProps = {
   lessonContext?: LessonWidgetContextValue | null;
   /** Shown above the widgets, e.g. the "Try this experiment" banner or the mastery result. */
   stageTop?: ReactNode;
+  /**
+   * Shown with the selected turn's widgets, directly over them, and only while they are what the stage shows:
+   * the "Adapted Visual Breakdown" pill of a widget the tutor swapped in for a confused learner.
+   */
+  widgetNote?: ReactNode;
   /** Shown instead of the selected turn's widgets, e.g. the mastery test. */
   stageOverride?: ReactNode;
   /** Shown instead of the default empty stage when there is no turn yet. */
@@ -197,6 +202,7 @@ export function WidgetStageBody({
   onTriggerPrompt,
   lessonContext = null,
   stageTop,
+  widgetNote,
   stageOverride,
   emptyState,
 }: BodyProps) {
@@ -314,15 +320,26 @@ export function WidgetStageBody({
               ) : null}
             </div>
 
-            <section aria-label="Rendered A2UI widgets" className="flex min-w-0 flex-col gap-4">
-              {lessonContext ? (
-                <LessonWidgetProvider value={lessonContext}>
+            {/*
+              Keyed by the turn, so a turn's widgets (a simpler one swapped in for a confused learner, the next
+              concept's) enter with a short fade instead of popping in. The fade is the element's own first frame
+              (@starting-style), so nothing moves; under prefers-reduced-motion there is no transition at all.
+            */}
+            <div
+              key={selectedTurn.id}
+              className="flex min-w-0 flex-col gap-4 transition-opacity duration-300 ease-out motion-reduce:transition-none starting:opacity-0"
+            >
+              {widgetNote}
+              <section aria-label="Rendered A2UI widgets" className="flex min-w-0 flex-col gap-4">
+                {lessonContext ? (
+                  <LessonWidgetProvider value={lessonContext}>
+                    <RagSurface processor={selectedTurn.processor} surfaceId={WIDGETS_SURFACE_ID} />
+                  </LessonWidgetProvider>
+                ) : (
                   <RagSurface processor={selectedTurn.processor} surfaceId={WIDGETS_SURFACE_ID} />
-                </LessonWidgetProvider>
-              ) : (
-                <RagSurface processor={selectedTurn.processor} surfaceId={WIDGETS_SURFACE_ID} />
-              )}
-            </section>
+                )}
+              </section>
+            </div>
           </>
         ) : selectedTurn.status === "streaming" ? (
           <div className="flex flex-col gap-4 rounded-[10px] border border-[var(--line)] bg-[var(--wash)] p-5">

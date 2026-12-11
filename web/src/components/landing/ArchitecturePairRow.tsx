@@ -625,7 +625,7 @@ export function ArchitecturePairRow() {
             </p>
             <p className="rex-lead-coda text-[14.5px]">
               <Link
-                href="/learn/valuation-online"
+                href="/learn/valuation"
                 className="font-medium text-[var(--ink)] underline decoration-[var(--rule)] underline-offset-4 transition-colors hover:decoration-[var(--ink)]"
               >
                 Open Valuation Studio →
@@ -679,7 +679,7 @@ export function ArchitecturePairRow() {
                   <span>PDF · MP4</span>
                 </div>
                 <p className="mt-1 text-[13px] font-medium leading-snug text-[var(--ink)]">
-                  13 Courses · 400+ Lectures &amp; Slides
+                  7 Courses · 400+ Lectures &amp; Slides
                 </p>
               </div>
             </div>
@@ -752,7 +752,7 @@ export function ArchitecturePairRow() {
             </h2>
             <p>
               Professor Damodaran&apos;s raw syllabus archive feeds a hybrid citation index,
-              driving live <VisionPill href="/learn/valuation-online">A2UI v1.0</VisionPill> models
+              driving live <VisionPill href="/learn/valuation">A2UI v1.0</VisionPill> models
               whenever a tutor answer calls for one — grounded citations, no static PDF walls.
             </p>
             <p className="rex-lead-coda text-[14.5px]">
@@ -760,7 +760,7 @@ export function ArchitecturePairRow() {
                 href="#curriculum"
                 className="font-medium text-[var(--ink)] underline decoration-[var(--rule)] underline-offset-4 transition-colors hover:decoration-[var(--ink)]"
               >
-                Explore all 13 courses →
+                See the 7-class path →
               </a>
             </p>
           </div>

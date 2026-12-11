@@ -18,6 +18,11 @@ function isCourseAction(name: ActionName): name is CourseActionName {
   return (COURSE_ACTION_NAMES as readonly ActionName[]).includes(name);
 }
 
+// v2 SPEC §7.3: the "I don't understand" action comes back as the turn action it is.
+const COURSE_ACTION_TYPES: Partial<Record<CourseActionName, string>> = {
+  request_simpler_widget: "still_confused",
+};
+
 describe("action responses captured from the Python handler", () => {
   it("cover every course-flow action and a chat action", () => {
     const names = cases.map(
@@ -35,7 +40,7 @@ describe("action responses captured from the Python handler", () => {
       const { action } = ActionEnvelopeSchema.parse(item.envelope);
       const response = ActionResponseSchema.parse(item.response);
       if (isCourseAction(action.name)) {
-        expect(response.course_action?.type).toBe(action.name);
+        expect(response.course_action?.type).toBe(COURSE_ACTION_TYPES[action.name] ?? action.name);
         expect(response.course_action?.lesson_id).toBe(action.context.lessonId);
       } else {
         expect(item.response).not.toHaveProperty("course_action");
@@ -43,6 +48,16 @@ describe("action responses captured from the Python handler", () => {
       }
     },
   );
+
+  it("ask for a simpler widget as a still_confused turn on the step's own concept", () => {
+    const simpler = cases.find((item) => item.name === "request_simpler_widget");
+    const action = ActionResponseSchema.parse(simpler?.response).course_action;
+    if (action?.type !== "still_confused") {
+      throw new Error("expected a still_confused course action");
+    }
+    expect(action.step_id).toBe("cf-04-cost-of-debt-and-wacc--s2");
+    expect(action.focus_concept).toBe("Pre-Tax vs. After-Tax Cost of Debt");
+  });
 
   it("narrow course_action by its type", () => {
     const report = cases.find((item) => item.name === "report_widget_interaction");
@@ -65,6 +80,8 @@ describe("CourseActionSchema", () => {
       { type: "advance_lesson_step", lesson_id: "l" },
       { type: "submit_lesson_assessment", lesson_id: "l", assessment_id: "a" },
       { type: "report_widget_interaction", lesson_id: "l", step_id: "s" },
+      { type: "still_confused", lesson_id: "l", step_id: "s" },
+      { type: "request_simpler_widget", lesson_id: "l", step_id: "s", focus_concept: "c" },
     ];
     for (const value of invalid) {
       expect(CourseActionSchema.safeParse(value).success).toBe(false);

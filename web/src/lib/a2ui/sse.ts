@@ -19,7 +19,18 @@
  * Cancellation: if the consumer stops early (break, return or throw), the
  * underlying stream is cancelled. Aborting the fetch also makes `read()`
  * reject, and that rejection propagates to the caller.
+ *
+ * The parser stays generic: it knows no event names. The two frames a lesson
+ * turn adds to the chat stream (v2 SPEC 7.2) have their names and
+ * schema-checked readers at the end of this file.
  */
+
+import {
+  AdaptiveWidgetEventSchema,
+  AnswerDeltaEventSchema,
+  type AdaptiveWidgetEvent,
+  type AnswerDeltaEvent,
+} from "@/lib/a2ui/schemas";
 
 export type SseEvent = { event: string; data: unknown };
 
@@ -141,4 +152,45 @@ export async function* parseSse(
       await reader.cancel().catch(() => undefined);
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Lesson-turn frames (v2 SPEC 7.2)
+// ---------------------------------------------------------------------------
+
+/** One or more per turn, before `answer`: the next piece of the answer's text. */
+export const ANSWER_DELTA_EVENT = "answer_delta";
+/** Before the widgets surface of a turn that swaps the step's widget for a simpler one. */
+export const ADAPTIVE_WIDGET_EVENT = "adaptive_widget";
+
+/**
+ * The text an `answer_delta` frame adds, or null when `event` is another frame
+ * or its data is not `{ delta: string }`. The pieces of one turn, joined in
+ * order, are the text of its `answer` frame, so a caller may skip a null: the
+ * whole text still arrives.
+ */
+export function readAnswerDelta(event: SseEvent): string | null {
+  return readAnswerDeltaFrame(event)?.delta ?? null;
+}
+
+/**
+ * An `answer_delta` frame's data (`delta`, and `reset` when the frame voids the text streamed so far), or null
+ * when `event` is another frame or its data does not match the schema. A caller that joins the pieces must
+ * start again from `delta` on a frame with `reset: true`.
+ */
+export function readAnswerDeltaFrame(event: SseEvent): AnswerDeltaEvent | null {
+  if (event.event !== ANSWER_DELTA_EVENT) return null;
+  const parsed = AnswerDeltaEventSchema.safeParse(event.data);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The `adaptive_widget` frame's data, or null when `event` is another frame or
+ * its data does not match the schema. The frame only describes the swap (which
+ * widget, why); the widgets surface that follows it carries the widget itself.
+ */
+export function readAdaptiveWidget(event: SseEvent): AdaptiveWidgetEvent | null {
+  if (event.event !== ADAPTIVE_WIDGET_EVENT) return null;
+  const parsed = AdaptiveWidgetEventSchema.safeParse(event.data);
+  return parsed.success ? parsed.data : null;
 }

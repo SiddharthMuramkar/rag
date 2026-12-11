@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { useRagChat } from "@/lib/a2ui/useRagChat";
 import type { RagChat } from "@/lib/a2ui/useRagChat";
-import { SOURCES_SURFACE_ID, WIDGETS_SURFACE_ID } from "@/lib/a2ui/schemas";
+import { SOURCES_SURFACE_ID, WIDGETS_SURFACE_ID, type CourseJourneySummary } from "@/lib/a2ui/schemas";
 import { resetSplitRatioMemoryCache } from "@/components/studio/ResizableSplitPane";
-import { RagWorkspace } from "./RagWorkspace";
+import { resetProgressMemoryCache } from "@/lib/curriculum/useCourseProgress";
+import fixtures from "@/test/fixtures/course-api-responses.json";
+import { RagWorkspace, journeyLessonOf } from "./RagWorkspace";
 import { STARTER_PROMPTS } from "./prompts";
 import { makeChat, makeTurn, SOURCES } from "./test-fixtures";
 
@@ -56,11 +58,17 @@ function drawerEl(): HTMLElement {
 
 describe("RagWorkspace", () => {
   let scrollSpy: ReturnType<typeof vi.fn>;
+  let fetchSpy: MockInstance<typeof fetch>;
   const originalScrollIntoView = Element.prototype.scrollIntoView;
 
   beforeEach(() => {
     scrollSpy = vi.fn();
     Element.prototype.scrollIntoView = scrollSpy as unknown as typeof originalScrollIntoView;
+    // The studio asks the course API for the learner's journey when it mounts, and starts a lesson not started
+    // yet once that answers. These tests are about the workspace's own controls: the course API never answers
+    // here, so no lesson starts and nothing reaches for a network. (src/test/course-flow.test.tsx covers both.)
+    resetProgressMemoryCache();
+    fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>(() => undefined));
   });
 
   afterEach(() => {
@@ -68,6 +76,8 @@ describe("RagWorkspace", () => {
     document.documentElement.classList.remove("dark");
     window.localStorage.clear();
     resetSplitRatioMemoryCache();
+    resetProgressMemoryCache();
+    fetchSpy.mockRestore();
     vi.clearAllMocks();
   });
 
@@ -232,8 +242,8 @@ describe("RagWorkspace", () => {
   });
 
   it("updates split ratio when preset buttons are clicked and opens syllabus drawer", () => {
-    setChat({ turns: [], filters: { module: "valuation-online", sourceKind: null } });
-    render(<RagWorkspace initialModule="valuation-online" />);
+    setChat({ turns: [], filters: { module: "valuation", sourceKind: null } });
+    render(<RagWorkspace initialModule="valuation" />);
 
     const sep = screen.getByRole("separator", { name: /Resize tutor and widget panes/i });
     fireEvent.click(screen.getByRole("button", { name: "60/40" }));
@@ -241,5 +251,41 @@ describe("RagWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Course syllabus" }));
     expect(screen.getByRole("complementary", { name: "Course syllabus" })).toBeInTheDocument();
+  });
+
+  it("starts nothing in a lesson while the journey is on its way: the overview waits, and so does the composer", () => {
+    setChat({ turns: [], filters: { module: "valuation", sourceKind: null } });
+    render(<RagWorkspace initialModule="valuation" />);
+
+    const requested = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(requested).toContain("/api/rag/api/course/journey");
+    expect(requested.some((url) => url.endsWith("/turn"))).toBe(false);
+
+    const overview = screen.getByRole("region", { name: "Lesson overview" });
+    expect(within(overview).getByRole("button", { name: "Opening your lesson…" })).toBeDisabled();
+    expect(within(screen.getByRole("navigation", { name: "Lesson steps" })).getByRole("button", { name: "Start Lesson" })).toBeDisabled();
+    expect(screen.queryByTestId("lesson-locked")).toBeNull();
+    // A question typed now is kept, not sent: the lesson's lock state is not known yet.
+    fireEvent.change(screen.getByLabelText("Ask the course"), { target: { value: "What is value?" } });
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(screen.getByLabelText("Ask the course")).toHaveAccessibleDescription("Opening the lesson…");
+    expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
+    expect(screen.queryByTestId("still-confused-btn")).toBeNull();
+  });
+});
+
+describe("journeyLessonOf", () => {
+  const journey = fixtures.journey_get.journey as CourseJourneySummary;
+
+  it("finds what the server's journey says of a lesson, in whichever course lists it", () => {
+    expect(journeyLessonOf(journey, "acc-01-financial-statements-overview")).toMatchObject({ unlocked: true, lock_reason: null });
+    const locked = journeyLessonOf(journey, "stat-01-data-and-sampling");
+    expect(locked?.unlocked).toBe(false);
+    expect(locked?.lock_reason).toMatch(/Unlock All/);
+  });
+
+  it("knows nothing of a lesson the journey does not list, or before the journey arrives", () => {
+    expect(journeyLessonOf(journey, "no-such-lesson")).toBeNull();
+    expect(journeyLessonOf(null, "acc-01-financial-statements-overview")).toBeNull();
   });
 });
