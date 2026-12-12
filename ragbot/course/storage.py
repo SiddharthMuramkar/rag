@@ -225,6 +225,7 @@ PG_HISTORY_SCHEMA = (
     "CREATE INDEX IF NOT EXISTS test_attempts_user_submitted ON test_attempts (workos_user_id, submitted_at DESC)",
 )
 PG_SCHEMA = (PG_CREATE_TABLE, PG_CREATE_ASSESSMENTS, PG_CREATE_ASSESSMENTS_INDEX, *PG_HISTORY_SCHEMA)
+PG_SCHEMA_LOCK = "SELECT pg_advisory_xact_lock(hashtextextended('ragbot.course.storage.schema', 0))"
 PG_INSERT_ASSESSMENT = f"""
 INSERT INTO {ASSESSMENTS_TABLE} (assessment_id, learner_id, lesson_id, assessment_json, graded_digest, created_at)
 VALUES (%s, %s, %s, %s::jsonb, NULL, %s)
@@ -640,6 +641,8 @@ class PostgresStateStore:
         with self._ready_lock:
             if not self._ready:
                 with connect(self._dsn) as connection, connection.cursor() as cursor:
+                    # The process-local lock cannot serialize schema creation across workers.
+                    cursor.execute(PG_SCHEMA_LOCK)
                     for statement in PG_SCHEMA:
                         cursor.execute(statement)
                     result = work(cursor)

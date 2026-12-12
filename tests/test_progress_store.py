@@ -137,6 +137,8 @@ class FakeCursor:
         database.statements.append(sql)
         if database.fail_on is not None and database.fail_on in sql:
             raise psycopg.OperationalError("server closed the connection unexpectedly")
+        if sql == storage.PG_SCHEMA_LOCK:
+            return
         if sql in PG_SCHEMA:
             self.connection.recreated = True
             return
@@ -286,7 +288,7 @@ def test_a_learner_state_without_unlock_all_mode_reads_as_sequential():
 
 def test_postgres_makes_its_table_then_reads_in_one_committed_transaction(postgres):
     assert pg_store(postgres).load("ada") == LearnerCourseState(learner_id="ada")
-    assert postgres.statements == [*PG_SCHEMA, PG_SELECT]  # the store's first transaction makes its tables
+    assert postgres.statements == [storage.PG_SCHEMA_LOCK, *PG_SCHEMA, PG_SELECT]
     assert postgres.dsns == [DSN]
     (connection,) = postgres.connections
     assert connection.committed and connection.closed and not connection.rolled_back
@@ -761,6 +763,7 @@ def test_postgres_makes_its_tables_once_per_store_and_again_when_they_are_gone(p
     postgres.dropped = True  # the tables are dropped under the running server
     assert store.load("ada") == progressed("ada")  # made again, and the read tried once more
     assert all(postgres.statements.count(ddl) == 2 for ddl in PG_SCHEMA)
+    assert postgres.statements[-len(PG_SCHEMA) - 2 :] == [storage.PG_SCHEMA_LOCK, *PG_SCHEMA, PG_SELECT]
     failed, retried = postgres.connections[-2:]
     assert failed.rolled_back and failed.closed and retried.committed and retried.closed
     store.load("ada")
@@ -769,7 +772,7 @@ def test_postgres_makes_its_tables_once_per_store_and_again_when_they_are_gone(p
 
 def test_postgres_that_fails_in_its_first_transaction_makes_its_tables_in_the_next(postgres):
     store = pg_store(postgres)
-    postgres.fail_on = "SELECT"
+    postgres.fail_on = PG_SELECT
     with pytest.raises(ProgressStoreUnavailable):
         store.load("ada")
     postgres.fail_on = None

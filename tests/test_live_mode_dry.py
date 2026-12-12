@@ -31,7 +31,7 @@ from ragbot.ai.provider import LITHOSAI_PROVIDER_NAME, build_model
 from ragbot.ai.schemas import MODEL_ROLES
 from ragbot.config import LITHOSAI_BASE_URL, Settings
 from ragbot.course import storage
-from ragbot.course.storage import PG_SCHEMA, PG_SELECT, PG_UPSERT, PostgresStateStore, SQLiteStateStore
+from ragbot.course.storage import PG_SCHEMA, PG_SCHEMA_LOCK, PG_SELECT, PG_UPSERT, PostgresStateStore, SQLiteStateStore
 from ragbot.retrieval import PineconeRetriever, build_retriever
 from ragbot.server import create_app
 from tests.test_progress_store import DSN, PASSWORD, FakePostgres
@@ -165,7 +165,7 @@ def test_the_live_app_keeps_the_journey_and_unlock_all_in_postgres_without_a_net
         journey = body["journey"]
         assert (journey["total_courses"], journey["total_lessons"], journey["unlock_all_mode"]) == (7, 45, False)
         assert [course["unlocked"] for course in journey["courses"]] == [True] + [False] * 6
-        assert postgres.statements == [*PG_SCHEMA, PG_SELECT]  # its tables, once; a read stores nothing
+        assert postgres.statements == [PG_SCHEMA_LOCK, *PG_SCHEMA, PG_SELECT]
         assert postgres.rows == {}
 
         unlocked = client.post("/api/course/preferences", params={"learner_id": "ada"}, json={"unlock_all_mode": True})
