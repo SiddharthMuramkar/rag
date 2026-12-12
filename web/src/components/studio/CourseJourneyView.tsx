@@ -21,6 +21,7 @@ import {
   Check,
   Clock,
   GraduationCap,
+  History,
   LockOpen,
   MessagesSquare,
   MoreHorizontal,
@@ -417,6 +418,16 @@ export function CourseJourneyView() {
                 Ask<span className="hidden min-[420px]:inline"> a Question</span>
               </span>
             </Link>
+
+            {signedIn && (
+              <Link
+                href="/history"
+                className="lg-btn-glass h-8 gap-1.5 px-2.5 text-[12.5px] font-medium sm:px-3 sm:text-[13px]"
+              >
+                <History aria-hidden="true" className="size-3.5 shrink-0" />
+                History
+              </Link>
+            )}
 
             {signedIn ? (
               <AuthNavControl
