@@ -6,6 +6,7 @@ SQLite runs on a file under tmp_path; Postgres on FakePostgres (tests/test_progr
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import closing
 from dataclasses import replace
@@ -20,7 +21,7 @@ from ragbot.ai.schemas import GeneratedAssessment
 from ragbot.answer import AskError
 from ragbot.config import REPO_ROOT
 from ragbot.course import service, storage
-from ragbot.course.models import AssessmentAnswer, LearnerCourseState
+from ragbot.course.models import AssessmentAnswer, AssessmentResult, LearnerCourseState, LearnerProfile
 from ragbot.course.service import CourseOrchestrator, CourseRequestError, exam_ready_state
 from ragbot.course.storage import (
     ASSESSMENT_TTL_SECONDS,
@@ -115,6 +116,12 @@ def test_a_test_written_by_one_instance_is_graded_and_stored_by_a_brand_new_one(
     again = third.post(GRADE, json=grade_body(assessment_id, answers, session_state=body["updated_state"]), headers=ADA)
     assert again.status_code == 200 and again.json() == body  # the stored result
     assert SQLiteStateStore(path).load("ada").lessons[LESSON_ID].attempts == 1  # no second attempt
+    with closing(sqlite3.connect(path)) as connection:
+        attempts = connection.execute(
+            "SELECT assessment_id, workos_user_id, passed, details FROM test_attempts"
+        ).fetchall()
+        assert len(attempts) == 1 and attempts[0][:3] == (assessment_id, "ada", 1)
+        assert json.loads(attempts[0][3]) == body["result"]["question_results"]
     other_answers = third.post(GRADE, json=grade_body(assessment_id, NOTHING_RIGHT), headers=ADA)
     assert other_answers.status_code == 409  # graded once: its keys are known
 
@@ -219,6 +226,7 @@ def test_postgres_keeps_a_test_between_instances_too(monkeypatch):
     assert postgres.tests[assessment_id]["graded_digest"] is not None
     assert cold_start().grade(LESSON_ID, assessment_id, answers, None, "ada") == graded  # a retry: the stored result
     assert postgres.rows["ada"][0]["lessons"][LESSON_ID]["attempts"] == 1
+    assert list(postgres.attempts) == [assessment_id]
     assert all(connection.closed for connection in postgres.connections)
 
 
@@ -272,18 +280,21 @@ def test_a_stored_test_belongs_to_its_learner_and_is_graded_once(backend):
     store, _rows = backend
     store.save_assessment(" ada ", "t-1", LESSON_ID, '{"a": 1}')
     state = exam_ready_state(LESSON)
+    result = sample_grade("t-1")
 
     assert store.load_assessment("ada", "t-1") == ('{"a": 1}', None)
     assert store.load_assessment("eve", "t-1") is None and store.load_assessment("ada", "t-2") is None
-    assert store.record_grade("eve", "t-1", "d1", state) == (None, None)  # not hers: exactly as an unknown id
+    assert store.record_grade("eve", "t-1", "d1", state, LESSON, result) == (None, None)
     assert store.load("eve") == LearnerCourseState(learner_id="eve")
-    saved = state.model_copy(update={"learner_id": "ada"})
-    assert store.record_grade("ada", "t-1", "d1", state) == ("d1", saved)
+    digest, saved = store.record_grade("ada", "t-1", "d1", state, LESSON, result)
+    assert digest == "d1" and saved is not None
+    assert saved.learner_id == "ada" and saved.lessons[LESSON_ID].attempts == 1
     assert store.load("ada") == saved and store.load_assessment("ada", "t-1") == ('{"a": 1}', "d1")
     later = LearnerCourseState(learner_id="ada", unlock_all_mode=True)
-    assert store.record_grade("ada", "t-1", "d2", later) == ("d1", None)  # the first digest stays
-    assert store.record_grade("ada", "t-1", "d1", later) == ("d1", None)  # the same one again writes nothing
+    assert store.record_grade("ada", "t-1", "d2", later, LESSON, result) == ("d1", None)  # the first digest stays
+    assert store.record_grade("ada", "t-1", "d1", later, LESSON, result) == ("d1", None)  # same retry writes nothing
     assert store.load("ada") == saved
+    assert [attempt["assessment_id"] for attempt in store.history("ada", 20, 0)[1]] == ["t-1"]
     for bad in ("", "x" * 129):
         with pytest.raises(ValueError, match="learner id"):
             store.save_assessment(bad, "t-3", LESSON_ID, "{}")
@@ -306,9 +317,74 @@ def test_cleanup_is_bounded_by_a_ttl_and_a_cap_per_learner(backend, monkeypatch)
 
     clock["now"] = start + timedelta(seconds=ASSESSMENT_TTL_SECONDS + total + 1)
     assert store.load_assessment("eve", "e-1") is None  # expired: never read, even before it is deleted
-    assert store.record_grade("eve", "e-1", "d", LearnerCourseState()) == (None, None)
+    assert store.record_grade("eve", "e-1", "d", LearnerCourseState(), LESSON, sample_grade("e-1")) == (None, None)
     store.save_assessment("eve", "e-2", LESSON_ID, "{}")  # an insert deletes what expired, whoever owns it
     assert rows() == 1
+
+
+def sample_grade(assessment_id: str, *, correct_count: int = 4) -> AssessmentResult:
+    return AssessmentResult(
+        assessment_id=assessment_id,
+        lesson_id=LESSON_ID,
+        score=correct_count / 4,
+        passed=correct_count >= 3,
+        correct_count=correct_count,
+        total_count=4,
+        pass_threshold=0.75,
+    )
+
+
+def test_distinct_grades_merge_under_lock_and_outlive_generated_tests(backend, monkeypatch):
+    store, rows = backend
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    clock = {"now": start}
+    monkeypatch.setattr(storage, "_now", lambda: clock["now"])
+    stale = exam_ready_state(LESSON)
+    for number in range(2):
+        assessment_id = f"test-{number}"
+        store.save_assessment("ada", assessment_id, LESSON_ID, "{}")
+        clock["now"] += timedelta(seconds=1)
+        store.record_grade(
+            "ada",
+            assessment_id,
+            f"digest-{number}",
+            stale,
+            LESSON,
+            sample_grade(assessment_id, correct_count=4 - number),
+            LearnerProfile(email="ada@example.com", first_name="Ada"),
+        )
+
+    progress = store.load("ada").lessons[LESSON_ID]
+    assert (progress.attempts, progress.best_score, progress.last_score, progress.last_attempt_at) == (
+        2,
+        1.0,
+        0.75,
+        clock["now"],
+    )
+    clock["now"] += timedelta(seconds=ASSESSMENT_TTL_SECONDS + 1)
+    store.save_assessment("eve", "another-test", LESSON_ID, "{}")
+
+    assert rows() == 1
+    assert store.history("eve", 10, 0)[1] == []
+    assert [attempt["assessment_id"] for attempt in store.history("ada", 1, 0)[1]] == ["test-1"]
+    assert [attempt["assessment_id"] for attempt in store.history("ada", 1, 1)[1]] == ["test-0"]
+
+
+def test_an_old_tab_cannot_overwrite_a_grade_even_with_a_future_client_timestamp(tmp_path):
+    path = tmp_path / "progress.db"
+    store = ready(path)
+    client = instance(path)
+    generated = client.post(GENERATE, json={"lesson_id": LESSON_ID}, headers=ADA).json()
+    assessment_id = generated["assessment"]["assessment_id"]
+    graded = client.post(GRADE, json=grade_body(assessment_id, right_answers(store, "ada", assessment_id)), headers=ADA)
+    assert graded.status_code == 200
+
+    stale = exam_ready_state(LESSON).model_dump(mode="json")
+    stale["lessons"][LESSON_ID].update(last_score=0.25, last_attempt_at="2099-01-01T00:00:00Z")
+    saved = client.post("/api/course/progress", json={"state": stale}, headers=ADA)
+
+    assert saved.status_code == 200
+    assert saved.json()["state"] == graded.json()["updated_state"]
 
 
 # ---------------------------------------------------------------------------------------------------------------

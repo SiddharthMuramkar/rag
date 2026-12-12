@@ -23,13 +23,13 @@ layer); ``graded_digest`` is the digest of the submission it was graded with (NU
 the learner it was written for: another learner's assessment id reads exactly as an unknown one. Cleanup is bounded
 and needs no background work: each insert also deletes the tests older than ASSESSMENT_TTL_SECONDS and this
 learner's tests beyond the newest ASSESSMENTS_PER_LEARNER_MAX; an expired test is never read either.
-``record_grade`` marks a test graded and saves the learner's graded state in one transaction, once: the first
-digest wins, as in the in-memory cache.
+``record_grade`` marks a test graded, saves progress, and inserts a permanent attempt in one transaction. The
+first digest wins. A profile holds the signed-in user's WorkOS details and last seen date.
 
 - Every operation opens its own connection (safe from any FastAPI worker thread). The tables are made once per
   store object, by its first operation (idempotent ``CREATE TABLE IF NOT EXISTS``, behind a lock), and made again
   when an operation finds one missing (the database was replaced while the server ran): the operation is then
-  tried once more. A save is one atomic upsert (``INSERT ... ON CONFLICT (learner_id) DO UPDATE``). Nothing is
+  tried once more. A save merges the stored row under a lock and upserts the result. Nothing is
   created before the first operation.
 - ``load`` never fails on what a row holds: a missing row is a fresh default state, and a row that is not valid
   JSON (text that is not even valid UTF-8 included) or not a valid state is a fresh default state plus a Logfire
@@ -66,13 +66,22 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from os import PathLike
 from pathlib import Path
-from typing import Any, Literal, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
+from uuid import uuid4
 
 import logfire
 from pydantic import ValidationError
 
 from ragbot.config import Settings
-from ragbot.course.models import DEFAULT_LEARNER_ID, MAX_LEARNER_ID_LENGTH, LearnerCourseState
+from ragbot.course.models import (
+    DEFAULT_LEARNER_ID,
+    MAX_LEARNER_ID_LENGTH,
+    AssessmentResult,
+    LearnerCourseState,
+    LearnerProfile,
+    LessonSpec,
+)
+from ragbot.course.state import apply_assessment_result, merge_progress
 
 BUSY_TIMEOUT_SECONDS = 5.0
 CONNECT_TIMEOUT_SECONDS = 5  # psycopg's connect_timeout: an unreachable Postgres fails fast instead of hanging
@@ -102,7 +111,34 @@ CREATE TABLE IF NOT EXISTS {ASSESSMENTS_TABLE} (
 _CREATE_ASSESSMENTS_INDEX = (
     f"CREATE INDEX IF NOT EXISTS {ASSESSMENTS_TABLE}_learner ON {ASSESSMENTS_TABLE} (learner_id, created_at)"
 )
-_SCHEMA = (_CREATE_TABLE, _CREATE_ASSESSMENTS, _CREATE_ASSESSMENTS_INDEX)
+_SQLITE_HISTORY_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS user_profiles (
+        workos_user_id TEXT PRIMARY KEY,
+        email TEXT,
+        first_name TEXT,
+        last_name TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS test_attempts (
+        id TEXT PRIMARY KEY,
+        workos_user_id TEXT NOT NULL REFERENCES user_profiles(workos_user_id),
+        lesson_id TEXT NOT NULL,
+        assessment_id TEXT NOT NULL UNIQUE,
+        score NUMERIC,
+        max_score NUMERIC,
+        passed BOOLEAN,
+        started_at TEXT,
+        submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        details TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS test_attempts_user_submitted ON test_attempts (workos_user_id, submitted_at DESC)",
+)
+_SCHEMA = (_CREATE_TABLE, _CREATE_ASSESSMENTS, _CREATE_ASSESSMENTS_INDEX, *_SQLITE_HISTORY_SCHEMA)
 _INSERT_ASSESSMENT = f"""
 INSERT INTO {ASSESSMENTS_TABLE} (assessment_id, learner_id, lesson_id, assessment_json, graded_digest, created_at)
 VALUES (?, ?, ?, ?, NULL, ?)
@@ -115,7 +151,7 @@ DELETE FROM {ASSESSMENTS_TABLE} WHERE learner_id = ? AND assessment_id NOT IN (
 )
 """
 _SELECT_ASSESSMENT = f"""
-SELECT assessment_json, graded_digest FROM {ASSESSMENTS_TABLE}
+SELECT assessment_json, graded_digest, created_at FROM {ASSESSMENTS_TABLE}
 WHERE assessment_id = ? AND learner_id = ? AND created_at >= ?
 """
 _MARK_GRADED = f"""
@@ -138,6 +174,11 @@ CREATE TABLE IF NOT EXISTS {TABLE} (
 )
 """
 PG_SELECT = f"SELECT state_json FROM {TABLE} WHERE learner_id = %s"
+PG_LOCK_STATE = f"{PG_SELECT} FOR UPDATE"
+PG_SEED_STATE = f"""
+INSERT INTO {TABLE} (learner_id, state_json, updated_at) VALUES (%s, '{{}}'::jsonb, %s)
+ON CONFLICT (learner_id) DO NOTHING
+"""
 PG_UPSERT = f"""
 INSERT INTO {TABLE} (learner_id, state_json, updated_at) VALUES (%s, %s::jsonb, %s)
 ON CONFLICT (learner_id) DO UPDATE SET state_json = EXCLUDED.state_json, updated_at = EXCLUDED.updated_at
@@ -156,7 +197,34 @@ CREATE TABLE IF NOT EXISTS {ASSESSMENTS_TABLE} (
 PG_CREATE_ASSESSMENTS_INDEX = (
     f"CREATE INDEX IF NOT EXISTS {ASSESSMENTS_TABLE}_learner ON {ASSESSMENTS_TABLE} (learner_id, created_at)"
 )
-PG_SCHEMA = (PG_CREATE_TABLE, PG_CREATE_ASSESSMENTS, PG_CREATE_ASSESSMENTS_INDEX)
+PG_HISTORY_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS user_profiles (
+        workos_user_id TEXT PRIMARY KEY,
+        email TEXT,
+        first_name TEXT,
+        last_name TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS test_attempts (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        workos_user_id TEXT NOT NULL REFERENCES user_profiles(workos_user_id),
+        lesson_id TEXT NOT NULL,
+        assessment_id TEXT NOT NULL UNIQUE,
+        score NUMERIC,
+        max_score NUMERIC,
+        passed BOOLEAN,
+        started_at TIMESTAMPTZ,
+        submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        details JSONB
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS test_attempts_user_submitted ON test_attempts (workos_user_id, submitted_at DESC)",
+)
+PG_SCHEMA = (PG_CREATE_TABLE, PG_CREATE_ASSESSMENTS, PG_CREATE_ASSESSMENTS_INDEX, *PG_HISTORY_SCHEMA)
 PG_INSERT_ASSESSMENT = f"""
 INSERT INTO {ASSESSMENTS_TABLE} (assessment_id, learner_id, lesson_id, assessment_json, graded_digest, created_at)
 VALUES (%s, %s, %s, %s::jsonb, NULL, %s)
@@ -169,7 +237,7 @@ DELETE FROM {ASSESSMENTS_TABLE} WHERE learner_id = %s AND assessment_id NOT IN (
 )
 """
 PG_SELECT_ASSESSMENT = f"""
-SELECT assessment_json, graded_digest FROM {ASSESSMENTS_TABLE}
+SELECT assessment_json, graded_digest, created_at FROM {ASSESSMENTS_TABLE}
 WHERE assessment_id = %s AND learner_id = %s AND created_at >= %s
 """
 PG_LOCK_ASSESSMENT = f"{PG_SELECT_ASSESSMENT.rstrip()} FOR UPDATE\n"  # a concurrent grade of the test waits here
@@ -177,6 +245,45 @@ PG_MARK_GRADED = f"""
 UPDATE {ASSESSMENTS_TABLE} SET graded_digest = %s
 WHERE assessment_id = %s AND learner_id = %s AND graded_digest IS NULL
 """
+
+_UPSERT_PROFILE = """
+INSERT INTO user_profiles (workos_user_id, email, first_name, last_name, created_at, last_seen_at)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (workos_user_id) DO UPDATE SET
+    email = COALESCE(excluded.email, user_profiles.email),
+    first_name = CASE WHEN excluded.email IS NULL THEN user_profiles.first_name ELSE excluded.first_name END,
+    last_name = CASE WHEN excluded.email IS NULL THEN user_profiles.last_name ELSE excluded.last_name END,
+    last_seen_at = CASE WHEN excluded.last_seen_at > user_profiles.last_seen_at
+        THEN excluded.last_seen_at ELSE user_profiles.last_seen_at END
+"""
+PG_UPSERT_PROFILE = _UPSERT_PROFILE.replace("?", "%s")
+_INSERT_ATTEMPT = """
+INSERT INTO test_attempts
+    (id, workos_user_id, lesson_id, assessment_id, score, max_score, passed, started_at, submitted_at, details)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (assessment_id) DO NOTHING
+"""
+PG_INSERT_ATTEMPT = """
+INSERT INTO test_attempts
+    (workos_user_id, lesson_id, assessment_id, score, max_score, passed, started_at, submitted_at, details)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+ON CONFLICT (assessment_id) DO NOTHING
+"""
+_SELECT_ATTEMPTS = """
+SELECT lesson_id, assessment_id, score, max_score, passed, submitted_at FROM test_attempts
+WHERE workos_user_id = ? ORDER BY submitted_at DESC, assessment_id DESC LIMIT ? OFFSET ?
+"""
+PG_SELECT_ATTEMPTS = _SELECT_ATTEMPTS.replace("?", "%s")
+
+
+class TestAttempt(TypedDict):
+    lesson_id: str
+    assessment_id: str
+    score: float | None
+    max_score: float | None
+    passed: bool | None
+    submitted_at: str
+
 
 StoreBackend = Literal["sqlite", "postgres"]
 ConnectFn = Callable[[str], Any]  # a DSN to an open psycopg-style connection (a context manager with ``cursor()``)
@@ -189,9 +296,17 @@ class ProgressStore(Protocol):
     @property
     def backend_name(self) -> StoreBackend: ...
 
-    def load(self, learner_id: str = DEFAULT_LEARNER_ID) -> LearnerCourseState: ...
+    def load(
+        self, learner_id: str = DEFAULT_LEARNER_ID, profile: LearnerProfile | None = None
+    ) -> LearnerCourseState: ...
 
-    def save(self, learner_id: str, state: LearnerCourseState) -> LearnerCourseState: ...
+    def save(
+        self, learner_id: str, state: LearnerCourseState, unlock_all_mode: bool | None = None
+    ) -> LearnerCourseState: ...
+
+    def history(
+        self, learner_id: str, limit: int, offset: int, profile: LearnerProfile | None = None
+    ) -> tuple[LearnerCourseState, list[TestAttempt]]: ...
 
     def save_assessment(self, learner_id: str, assessment_id: str, lesson_id: str, assessment_json: str) -> None:
         """Keep a generated mastery test (its JSON, answer key included) for ``learner_id``, and drop the expired
@@ -204,10 +319,17 @@ class ProgressStore(Protocol):
         ...
 
     def record_grade(
-        self, learner_id: str, assessment_id: str, digest: str, state: LearnerCourseState
+        self,
+        learner_id: str,
+        assessment_id: str,
+        digest: str,
+        state: LearnerCourseState | None,
+        lesson: LessonSpec,
+        result: AssessmentResult,
+        profile: LearnerProfile | None = None,
     ) -> tuple[str | None, LearnerCourseState | None]:
-        """Mark the learner's test graded with ``digest`` and save ``state`` (the graded state), in one
-        transaction, unless it was graded already. Returns the digest the test is graded with (None when the
+        """Mark the test graded, apply the grade to the merged state and insert the attempt in one transaction.
+        Returns the digest the test is graded with (None when the
         learner has no such test) and the state stored by this call (None when nothing was written: no such test,
         or one graded before, with this digest or another)."""
         ...
@@ -237,33 +359,48 @@ class SQLiteStateStore:
     def path(self) -> Path:
         return self._path
 
-    def load(self, learner_id: str = DEFAULT_LEARNER_ID) -> LearnerCourseState:
+    def load(self, learner_id: str = DEFAULT_LEARNER_ID, profile: LearnerProfile | None = None) -> LearnerCourseState:
         """The learner's saved state; a fresh default state when there is none or the saved one is unreadable."""
         key = learner_key(learner_id)
 
-        def read(connection: sqlite3.Connection) -> Any:
-            # Read the text as bytes and let pydantic decode it: text that is not valid UTF-8 (a bit flipped on disk;
-            # SQLite keeps no checksums) is then an unreadable row, not a sqlite3 decoding error on every load.
-            connection.text_factory = bytes
-            return connection.execute(_SELECT, (key,)).fetchone()
-
-        row = self._run(read)
-        if row is None:
-            return LearnerCourseState(learner_id=key)
-        return _stored_state(row[0], key)
-
-    def save(self, learner_id: str, state: LearnerCourseState) -> LearnerCourseState:
-        """Save the learner's state in one atomic upsert and return what was stored (carrying ``learner_id``)."""
-        key = learner_key(learner_id)
-        stored = _owned_by(state, key)
-        updated_at = datetime.now(UTC).isoformat()
-
-        def write(connection: sqlite3.Connection) -> None:
+        def read(connection: sqlite3.Connection) -> LearnerCourseState:
             with connection:
-                connection.execute(_UPSERT, (key, stored.model_dump_json(), updated_at))
+                if profile is not None:
+                    connection.execute(_UPSERT_PROFILE, _profile_fields(key, profile, _stamp(_now())))
+                return _stored_state(_sqlite_state(connection, key), key)
 
-        self._run(write)
-        return stored
+        return self._run(read)
+
+    def save(
+        self, learner_id: str, state: LearnerCourseState, unlock_all_mode: bool | None = None
+    ) -> LearnerCourseState:
+        """Merge the state under a SQLite write lock and return what was stored."""
+        key = learner_key(learner_id)
+
+        def write(connection: sqlite3.Connection) -> LearnerCourseState:
+            with connection:
+                connection.execute("BEGIN IMMEDIATE")
+                current, raw = _state_snapshot(_sqlite_state(connection, key), key)
+                merged = _merged_state(current, raw, state, unlock_all_mode)
+                connection.execute(_UPSERT, (key, _merged_json(raw, merged), _stamp(_now())))
+                return merged
+
+        return self._run(write)
+
+    def history(
+        self, learner_id: str, limit: int, offset: int, profile: LearnerProfile | None = None
+    ) -> tuple[LearnerCourseState, list[TestAttempt]]:
+        key = learner_key(learner_id)
+
+        def read(connection: sqlite3.Connection) -> tuple[LearnerCourseState, list[TestAttempt]]:
+            with connection:
+                if profile is not None:
+                    connection.execute(_UPSERT_PROFILE, _profile_fields(key, profile, _stamp(_now())))
+                state = _stored_state(_sqlite_state(connection, key), key)
+                attempts = connection.execute(_SELECT_ATTEMPTS, (key, limit, offset)).fetchall()
+                return state, [_attempt_row(row) for row in attempts]
+
+        return self._run(read)
 
     def save_assessment(self, learner_id: str, assessment_id: str, lesson_id: str, assessment_json: str) -> None:
         """Keep a generated mastery test for ``learner_id`` and apply the bounded cleanup, in one transaction."""
@@ -288,23 +425,33 @@ class SQLiteStateStore:
         return None if row is None else (_json_text(row[0]), row[1])
 
     def record_grade(
-        self, learner_id: str, assessment_id: str, digest: str, state: LearnerCourseState
+        self,
+        learner_id: str,
+        assessment_id: str,
+        digest: str,
+        state: LearnerCourseState | None,
+        lesson: LessonSpec,
+        result: AssessmentResult,
+        profile: LearnerProfile | None = None,
     ) -> tuple[str | None, LearnerCourseState | None]:
-        """Mark the learner's test graded with ``digest`` and save the graded ``state``, in one transaction (the
-        write lock is taken first, so two grades of one test never both win); see ``ProgressStore.record_grade``."""
+        """Save the grade and history with the SQLite write lock held."""
         key = learner_key(learner_id)
-        stored = _owned_by(state, key)
-        now = _now()
 
         def write(connection: sqlite3.Connection) -> tuple[str | None, LearnerCourseState | None]:
             with connection:
                 connection.execute("BEGIN IMMEDIATE")
+                now = _now()
                 row = connection.execute(_SELECT_ASSESSMENT, (assessment_id, key, _stamp(_expiry(now)))).fetchone()
                 if row is None or row[1] is not None:
                     return (None if row is None else row[1]), None
+                current, raw = _state_snapshot(_sqlite_state(connection, key), key)
+                graded = _graded_state(current, raw, state, lesson, result, now)
+                timestamp = _stamp(now)
+                connection.execute(_UPSERT_PROFILE, _profile_fields(key, profile, timestamp))
+                connection.execute(_INSERT_ATTEMPT, (str(uuid4()), *_attempt_fields(key, result, row[2], timestamp)))
                 connection.execute(_MARK_GRADED, (digest, assessment_id, key))
-                connection.execute(_UPSERT, (key, stored.model_dump_json(), now.isoformat()))
-                return digest, stored
+                connection.execute(_UPSERT, (key, _merged_json(raw, graded), timestamp))
+                return digest, graded
 
         return self._run(write)
 
@@ -332,6 +479,7 @@ class SQLiteStateStore:
         # ``timeout`` is SQLite's busy timeout: a writer waits this long for another one's lock.
         connection = sqlite3.connect(self._path, timeout=self._timeout)
         try:
+            connection.execute("PRAGMA foreign_keys=ON")
             self._prepare(connection)
         except BaseException:
             connection.close()
@@ -374,25 +522,48 @@ class PostgresStateStore:
     def backend_name(self) -> Literal["postgres"]:
         return "postgres"
 
-    def load(self, learner_id: str = DEFAULT_LEARNER_ID) -> LearnerCourseState:
+    def load(self, learner_id: str = DEFAULT_LEARNER_ID, profile: LearnerProfile | None = None) -> LearnerCourseState:
         """The learner's saved state; a fresh default state when there is none or the saved one is unreadable."""
         key = learner_key(learner_id)
 
-        def read(cursor: Any) -> Any:
+        def read(cursor: Any) -> LearnerCourseState:
+            if profile is not None:
+                cursor.execute(PG_UPSERT_PROFILE, _profile_fields(key, profile, _now()))
             cursor.execute(PG_SELECT, (key,))
-            return cursor.fetchone()
+            row = cursor.fetchone()
+            return _stored_state(None if row is None else row[0], key)
 
-        row = self._run(read)
-        if row is None:
-            return LearnerCourseState(learner_id=key)
-        return _stored_state(row[0], key)
+        return self._run(read)
 
-    def save(self, learner_id: str, state: LearnerCourseState) -> LearnerCourseState:
-        """Save the learner's state in one atomic upsert and return what was stored (carrying ``learner_id``)."""
+    def save(
+        self, learner_id: str, state: LearnerCourseState, unlock_all_mode: bool | None = None
+    ) -> LearnerCourseState:
+        """Merge the state under its row lock and return what was stored."""
         key = learner_key(learner_id)
-        stored = _owned_by(state, key)
-        self._run(lambda cursor: cursor.execute(PG_UPSERT, (key, stored.model_dump_json(), datetime.now(UTC))))
-        return stored
+
+        def write(cursor: Any) -> LearnerCourseState:
+            current, raw = _state_snapshot(_postgres_locked_state(cursor, key), key)
+            merged = _merged_state(current, raw, state, unlock_all_mode)
+            cursor.execute(PG_UPSERT, (key, _merged_json(raw, merged), _now()))
+            return merged
+
+        return self._run(write)
+
+    def history(
+        self, learner_id: str, limit: int, offset: int, profile: LearnerProfile | None = None
+    ) -> tuple[LearnerCourseState, list[TestAttempt]]:
+        key = learner_key(learner_id)
+
+        def read(cursor: Any) -> tuple[LearnerCourseState, list[TestAttempt]]:
+            if profile is not None:
+                cursor.execute(PG_UPSERT_PROFILE, _profile_fields(key, profile, _now()))
+            cursor.execute(PG_SELECT, (key,))
+            row = cursor.fetchone()
+            state = _stored_state(None if row is None else row[0], key)
+            cursor.execute(PG_SELECT_ATTEMPTS, (key, limit, offset))
+            return state, [_attempt_row(row) for row in cursor.fetchall()]
+
+        return self._run(read)
 
     def save_assessment(self, learner_id: str, assessment_id: str, lesson_id: str, assessment_json: str) -> None:
         """Keep a generated mastery test for ``learner_id`` and apply the bounded cleanup, in one transaction."""
@@ -419,22 +590,31 @@ class PostgresStateStore:
         return None if row is None else (_json_text(row[0]), row[1])
 
     def record_grade(
-        self, learner_id: str, assessment_id: str, digest: str, state: LearnerCourseState
+        self,
+        learner_id: str,
+        assessment_id: str,
+        digest: str,
+        state: LearnerCourseState | None,
+        lesson: LessonSpec,
+        result: AssessmentResult,
+        profile: LearnerProfile | None = None,
     ) -> tuple[str | None, LearnerCourseState | None]:
-        """Mark the learner's test graded with ``digest`` and save the graded ``state``, in one transaction (the
-        test's row is locked first, so two grades of one test never both win); see ``ProgressStore.record_grade``."""
+        """Save the grade and history while holding the assessment and learner row locks."""
         key = learner_key(learner_id)
-        stored = _owned_by(state, key)
-        now = _now()
 
         def write(cursor: Any) -> tuple[str | None, LearnerCourseState | None]:
-            cursor.execute(PG_LOCK_ASSESSMENT, (assessment_id, key, _expiry(now)))
+            cursor.execute(PG_LOCK_ASSESSMENT, (assessment_id, key, _expiry(_now())))
             row = cursor.fetchone()
             if row is None or row[1] is not None:
                 return (None if row is None else row[1]), None
+            current, raw = _state_snapshot(_postgres_locked_state(cursor, key), key)
+            now = _now()
+            graded = _graded_state(current, raw, state, lesson, result, now)
+            cursor.execute(PG_UPSERT_PROFILE, _profile_fields(key, profile, now))
+            cursor.execute(PG_INSERT_ATTEMPT, _attempt_fields(key, result, row[2], now))
             cursor.execute(PG_MARK_GRADED, (digest, assessment_id, key))
-            cursor.execute(PG_UPSERT, (key, stored.model_dump_json(), now))
-            return digest, stored
+            cursor.execute(PG_UPSERT, (key, _merged_json(raw, graded), now))
+            return digest, graded
 
         return self._run(write)
 
@@ -516,21 +696,125 @@ def _psycopg_connect(dsn: str) -> Any:
 
 
 def _stored_state(raw: object, key: str) -> LearnerCourseState:
+    return _state_snapshot(raw, key)[0]
+
+
+def _state_snapshot(raw: object, key: str) -> tuple[LearnerCourseState, dict[str, Any] | None]:
     """The state a row holds (JSON text or bytes; Postgres JSONB arrives already decoded), owned by ``key``; a
-    fresh state plus a warning when it is unreadable."""
+    fresh state plus a warning when it is unreadable. The raw value is kept only for a valid row."""
+    if raw is None:
+        return LearnerCourseState(learner_id=key), None
     try:
-        if isinstance(raw, str | bytes | bytearray):
-            state = LearnerCourseState.model_validate_json(raw)
-        else:
-            state = LearnerCourseState.model_validate(raw)
+        if isinstance(raw, bytes | bytearray):
+            raw = raw.decode("utf-8")
+        decoded = json.loads(raw) if isinstance(raw, str) else raw
+        state = LearnerCourseState.model_validate(decoded)
     except (ValidationError, ValueError, TypeError) as error:
         logfire.warn(
             "Unreadable course progress for learner {learner_id}; starting fresh: {reason}",
             learner_id=key,
             reason=_reason(error),
         )
-        return LearnerCourseState(learner_id=key)
-    return _owned_by(state, key)
+        return LearnerCourseState(learner_id=key), None
+    return _owned_by(state, key), decoded if isinstance(decoded, dict) else None
+
+
+def _sqlite_state(connection: sqlite3.Connection, key: str) -> object:
+    # Let Pydantic report an unreadable row even when the stored text has invalid UTF-8.
+    connection.text_factory = bytes
+    try:
+        row = connection.execute(_SELECT, (key,)).fetchone()
+    finally:
+        connection.text_factory = str
+    return None if row is None else row[0]
+
+
+def _postgres_locked_state(cursor: Any, key: str) -> object:
+    cursor.execute(PG_LOCK_STATE, (key,))
+    row = cursor.fetchone()
+    if row is None:
+        # A concurrent first save waits at the unique key, then reads the winner's row under the same lock.
+        cursor.execute(PG_SEED_STATE, (key, _now()))
+        cursor.execute(PG_LOCK_STATE, (key,))
+        row = cursor.fetchone()
+    return row[0]
+
+
+def _merged_state(
+    current: LearnerCourseState,
+    raw: dict[str, Any] | None,
+    incoming: LearnerCourseState,
+    unlock_all_mode: bool | None = None,
+) -> LearnerCourseState:
+    merged = merge_progress(current, incoming, trust_attempt_times=False)
+    preference = current.unlock_all_mode if raw else incoming.unlock_all_mode
+    return merged.model_copy(
+        update={
+            "learner_id": current.learner_id,
+            "unlock_all_mode": preference if unlock_all_mode is None else unlock_all_mode,
+        }
+    )
+
+
+def _graded_state(
+    current: LearnerCourseState,
+    raw: dict[str, Any] | None,
+    incoming: LearnerCourseState | None,
+    lesson: LessonSpec,
+    result: AssessmentResult,
+    submitted_at: datetime,
+) -> LearnerCourseState:
+    state = current if incoming is None else _merged_state(current, raw, incoming)
+    graded = apply_assessment_result(state, lesson, result)
+    progress = graded.lessons[lesson.id].model_copy(update={"last_attempt_at": submitted_at})
+    return graded.model_copy(update={"lessons": {**graded.lessons, lesson.id: progress}})
+
+
+def _merged_json(previous: dict[str, Any] | None, state: LearnerCourseState) -> str:
+    """Keep the extra keys in the stored JSON. Request models discard unknown user input."""
+    serialized = state.model_dump(mode="json")
+    if previous is not None:
+        _keep_stored_fields(previous, serialized)
+    return json.dumps(serialized)
+
+
+def _keep_stored_fields(previous: dict[str, Any], updated: dict[str, Any]) -> None:
+    for key, value in previous.items():
+        if key not in updated:
+            updated[key] = value
+        elif isinstance(value, dict) and isinstance(updated[key], dict):
+            _keep_stored_fields(value, updated[key])
+
+
+def _profile_fields(key: str, profile: LearnerProfile | None, now: object) -> tuple[Any, ...]:
+    details = profile if profile is not None else LearnerProfile()
+    return key, details.email, details.first_name, details.last_name, now, now
+
+
+def _attempt_fields(key: str, result: AssessmentResult, started_at: object, submitted_at: object) -> tuple[Any, ...]:
+    return (
+        key,
+        result.lesson_id,
+        result.assessment_id,
+        result.correct_count,
+        result.total_count,
+        result.passed,
+        started_at,
+        submitted_at,
+        json.dumps([question.model_dump(mode="json") for question in result.question_results]),
+    )
+
+
+def _attempt_row(row: tuple[Any, ...]) -> TestAttempt:
+    lesson_id, assessment_id, score, max_score, passed, submitted_at = row
+    return {
+        "lesson_id": lesson_id,
+        "assessment_id": assessment_id,
+        "score": None if score is None else float(score),
+        "max_score": None if max_score is None else float(max_score),
+        "passed": None if passed is None else bool(passed),
+        "submitted_at": submitted_at.isoformat() if isinstance(submitted_at, datetime) else submitted_at,
+    }
 
 
 def _reason(error: Exception) -> str:

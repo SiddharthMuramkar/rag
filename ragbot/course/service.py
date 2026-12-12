@@ -19,7 +19,7 @@ Decisions (the contract the web app builds on)
   ``POST /api/course/lessons/{lesson_id}/turn`` and by a grade. A lesson turn starts from the request's
   ``session_state``, else from the learner's stored state (a fresh one without a store), and saves the state it
   reaches under that learner once the answer is ready (``ragbot.server.resolve_request_learner_id``): the stored
-  state is read again first, so a mastery graded while the tutor wrote is kept (``state.merge_progress``), and a
+  state is merged under a lock, so progress made while the tutor wrote is kept, and a
   store that fails then costs the save, not the answer (the turn goes on with the unsaved state). The orchestrator
   opens its store once and reuses it.
 - HTTP status of a refused request (``CourseRequestError``): 404 for an unknown lesson or an unknown or expired
@@ -105,9 +105,9 @@ Decisions (the contract the web app builds on)
   graded once: the same request again (a retry: the same answers and state) gets the same response, and any other
   submission for that assessment_id is a 409, since its keys are known by then: a retake needs a new test. A
   refused grade (404, 409, 422) does not use the test up. With a progress store the graded state is saved under the
-  request's learner, in one transaction with marking the test graded, before the response (``persisted`` true; a
-  store failure is a 503 and saves nothing); the attempt is recorded on ``session_state``, else on the stored
-  state; and the same answers again get the stored result without a second attempt, whatever state they post. The
+  request's learner in one transaction with marking the test graded and recording permanent history, before the
+  response (``persisted`` true; a store failure is a 503 and saves nothing). The same answers again get the stored
+  result without a second attempt, whatever state they post. The
   response also carries the state's ``journey``. A failed test's remediation summary asks the learner to
   redo a step's experiment only when its turns offer it (``hidden_experiments``): for a stand-in it points to the
   step's widget instead.
@@ -190,6 +190,7 @@ from ragbot.corpus_index import ModuleFacet, load_corpus_index
 from ragbot.course import catalog, postclass_loader
 from ragbot.course.models import (
     CALCULATOR_WIDGET,
+    DEFAULT_LEARNER_ID,
     LESSON_DOC_TYPES,
     AssessmentAnswer,
     AssessmentResult,
@@ -198,6 +199,7 @@ from ragbot.course.models import (
     CourseSpec,
     CourseTrackSpec,
     LearnerCourseState,
+    LearnerProfile,
     LessonSpec,
     PostClassQuestionItem,
     TurnAction,
@@ -214,7 +216,6 @@ from ragbot.course.state import (
     is_lesson_unlocked,
     lesson_progress,
     lesson_view,
-    merge_progress,
     record_interaction,
     remediate,
     set_unlock_all_mode,
@@ -597,7 +598,7 @@ class CourseOrchestrator:
         if state is None and store is not None and key is not None:
             with _store_errors():
                 state = store.load(key)
-        state = state if state is not None else LearnerCourseState()
+        state = state if state is not None else LearnerCourseState(learner_id=key or DEFAULT_LEARNER_ID)
         if welcome:
             unlocked, reason = is_lesson_unlocked(state, lesson, catalog.COURSES)
             if not unlocked:
@@ -914,14 +915,11 @@ class CourseOrchestrator:
 
     def _saved_state(self, turn: PreparedTurn) -> LearnerCourseState:
         """The state the turn reached, saved under its learner when the turn has a progress store (the v2 lesson
-        route): then the stored state, which carries that learner id. The turn started from a state read before the
-        tutor wrote its answer, so the stored state is read again first and what only it knows is kept
-        (``state.merge_progress``): a mastery test graded in the meantime keeps its mastery."""
+        route): the store merges it with any changes made while the tutor generated its reply."""
         if turn.store is None or turn.learner_id is None:
             return turn.state
         with _store_errors():
-            current = turn.store.load(turn.learner_id)
-            return turn.store.save(turn.learner_id, merge_progress(current, turn.state))
+            return turn.store.save(turn.learner_id, turn.state)
 
     def _step_widget(
         self,
@@ -1044,11 +1042,12 @@ class CourseOrchestrator:
         answers: Sequence[AssessmentAnswer],
         session_state: LearnerCourseState | None = None,
         learner_id: str | None = None,
+        profile: LearnerProfile | None = None,
     ) -> dict[str, Any]:
         """``POST /api/course/assessment/grade``: grade the answers against the kept test and record the attempt
         (module docstring). With a ``learner_id`` and a progress store the test is the store's, the attempt is
-        recorded on ``session_state``, else on the learner's stored state, and the graded state is saved before this
-        returns (``persisted``): the same answers again get the stored result, and no second attempt is counted."""
+        recorded on the learner's merged state, and saved with that state before this returns (``persisted``).
+        Retrying the same answers fetches the result without adding an attempt."""
         lesson = _lesson(lesson_id)
         kept = self._learner_store(learner_id)
         if kept is None:
@@ -1075,6 +1074,8 @@ class CourseOrchestrator:
                 )
             if kept is None:
                 state = session_state if session_state is not None else exam_ready_state(lesson)
+                if learner_id is not None and state.learner_id != learner_id:
+                    state = state.model_copy(update={"learner_id": _learner(learner_id)})
                 with _transition_errors():
                     updated = apply_assessment_result(state, lesson, result)
                 recorded = self.assessments.mark_graded(assessment_id, digest)  # a concurrent grade may come first
@@ -1086,7 +1087,15 @@ class CourseOrchestrator:
                 key, store = kept
                 with _store_errors():
                     updated = _recorded_grade(
-                        store, key, lesson, assessment_id, digest, result, session_state, retry=graded_with == digest
+                        store,
+                        key,
+                        lesson,
+                        assessment_id,
+                        digest,
+                        result,
+                        session_state,
+                        profile,
+                        retry=graded_with == digest,
                     )
             span.set_attributes(
                 assessment_grade_attributes(
@@ -1109,11 +1118,11 @@ class CourseOrchestrator:
     # Progress
     # -----------------------------------------------------------------------------------------------------------
 
-    def journey(self, learner_id: str) -> dict[str, Any]:
+    def journey(self, learner_id: str, profile: LearnerProfile | None = None) -> dict[str, Any]:
         """``GET /api/course/journey``: the learner's journey (``journey_payload``) and state, the stored one
         (``persisted`` true) or a fresh one without a store, and the store's backend."""
         key = _learner(learner_id)
-        state, store = self._loaded_state(key)
+        state, store = self._loaded_state(key, profile)
         journey = journey_payload(state)
         attributes = {
             "storage.backend": storage_backend(store),
@@ -1136,18 +1145,15 @@ class CourseOrchestrator:
         once; turning it off brings back the sequential locks) on ``session_state``, else on the stored state, else on
         a fresh one; then store the state when a store is configured (``persisted``), as ``save_progress`` does."""
         key = _learner(learner_id)
-        if session_state is None:
-            state, _store = self._loaded_state(key)
-        else:
-            state = session_state
-        saved = self.save_progress(key, set_unlock_all_mode(state, unlock_all_mode))
+        state = session_state if session_state is not None else LearnerCourseState(learner_id=key)
+        saved = self.save_progress(key, state, unlock_all_mode=unlock_all_mode)
         return {"state": saved["state"], "journey": saved["journey"], "persisted": saved["persisted"]}
 
-    def load_progress(self, learner_id: str) -> dict[str, Any]:
+    def load_progress(self, learner_id: str, profile: LearnerProfile | None = None) -> dict[str, Any]:
         """``GET /api/course/progress``: the stored state (``persisted`` true), or a fresh one without a store; with
         the learner's journey and the store's backend."""
         key = _learner(learner_id)
-        state, store = self._loaded_state(key)
+        state, store = self._loaded_state(key, profile)
         return {
             "persisted": store is not None,
             "state": state.model_dump(mode="json"),
@@ -1155,25 +1161,60 @@ class CourseOrchestrator:
             "storage_backend": storage_backend(store),
         }
 
-    def save_progress(self, learner_id: str | None, state: LearnerCourseState) -> dict[str, Any]:
+    def history(
+        self, learner_id: str, limit: int = 20, offset: int = 0, profile: LearnerProfile | None = None
+    ) -> dict[str, Any]:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return {"lessons": [], "attempts": [], "next_offset": None}
+        with _store_errors():
+            state, attempts = store.history(key, limit + 1, offset, profile)
+        return {
+            "lessons": [
+                {
+                    "lesson_id": lesson_id,
+                    "title": _history_lesson_title(lesson_id),
+                    "started": progress.started,
+                    "finished": progress.finished,
+                    "mastered": progress.mastered,
+                    "attempts": progress.attempts,
+                    "best_score": progress.best_score,
+                    "last_score": progress.last_score,
+                }
+                for lesson_id, progress in sorted(state.lessons.items())
+            ],
+            "attempts": [
+                {**attempt, "title": _history_lesson_title(attempt["lesson_id"])} for attempt in attempts[:limit]
+            ],
+            "next_offset": offset + limit if len(attempts) > limit else None,
+        }
+
+    def save_progress(
+        self, learner_id: str | None, state: LearnerCourseState, *, unlock_all_mode: bool | None = None
+    ) -> dict[str, Any]:
         """``POST /api/course/progress``: store the state under the learner id (default: the state's) when a store
         is configured; else echo it. The state returned carries that learner id; the journey is the state's."""
         key = _learner(learner_id if learner_id is not None else state.learner_id)
         store = self._store()
         if store is None:
             owned = state if state.learner_id == key else state.model_copy(update={"learner_id": key})
+            if unlock_all_mode is not None:
+                owned = set_unlock_all_mode(owned, unlock_all_mode)
             return {"persisted": False, "state": owned.model_dump(mode="json"), "journey": journey_payload(owned)}
         with _store_errors():
-            stored = store.save(key, state)
+            stored = store.save(key, state, unlock_all_mode)
         return {"persisted": True, "state": stored.model_dump(mode="json"), "journey": journey_payload(stored)}
 
-    def _loaded_state(self, key: str) -> tuple[LearnerCourseState, ProgressStore | None]:
+    def _loaded_state(
+        self, key: str, profile: LearnerProfile | None = None
+    ) -> tuple[LearnerCourseState, ProgressStore | None]:
         """The learner's stored state and the store, or a fresh state (carrying ``key``) and None without a store."""
         store = self._store()
         if store is None:
             return LearnerCourseState(learner_id=key), None
         with _store_errors():
-            return store.load(key), store
+            return store.load(key, profile), store
 
     def _store(self) -> ProgressStore | None:
         """The progress store the settings name (``open_state_store``), opened once and reused by every request (a
@@ -1699,20 +1740,17 @@ def _recorded_grade(
     digest: str,
     result: AssessmentResult,
     session_state: LearnerCourseState | None,
+    profile: LearnerProfile | None,
     *,
     retry: bool,
 ) -> LearnerCourseState:
-    """The learner's stored state with the graded attempt. The first grade of a test records the attempt on
-    ``session_state``, else on the stored state, and saves it with the test's digest in one transaction
-    (``ProgressStore.record_grade``). A ``retry`` (the test is graded with this digest already), or a grade that
+    """Record a first grade against the latest state under lock. A ``retry`` (the test was graded with this digest), or a grade that
     loses a race to its twin, changes nothing and gets the stored state: no attempt is counted twice. Raises
     CourseRequestError: 409 for a state whose exam is locked or a test graded with other answers meanwhile, 404 for
     a test that is gone."""
     if not retry:
-        base = session_state if session_state is not None else store.load(key)
         with _transition_errors():
-            updated = apply_assessment_result(base, lesson, result)
-        recorded, saved = store.record_grade(key, assessment_id, digest, updated)
+            recorded, saved = store.record_grade(key, assessment_id, digest, session_state, lesson, result, profile)
         if recorded is None:
             raise CourseRequestError(404, _unknown_assessment(assessment_id))
         if recorded != digest:
@@ -1720,6 +1758,11 @@ def _recorded_grade(
         if saved is not None:
             return saved
     return store.load(key)
+
+
+def _history_lesson_title(lesson_id: str) -> str:
+    lesson = catalog.find_lesson(lesson_id)
+    return lesson_id if lesson is None else lesson.title
 
 
 def _unknown_assessment(assessment_id: str) -> str:

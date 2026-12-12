@@ -1135,6 +1135,7 @@ export const LessonProgressSchema = z.object({
   attempts: z.number().int().nonnegative().default(0),
   best_score: ScoreSchema.default(0),
   last_score: ScoreSchema.nullable().default(null),
+  last_attempt_at: z.string().datetime({ offset: true }).nullable().optional(),
   mastered: z.boolean().default(false),
   remediation_step_ids: z.array(z.string()).default([]),
   remediation_summary: z.string().default(""),

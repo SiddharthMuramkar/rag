@@ -401,17 +401,88 @@ def apply_assessment_result(
     return _put(state, progress.model_copy(update=update))
 
 
-def merge_progress(stored: LearnerCourseState, incoming: LearnerCourseState) -> LearnerCourseState:
-    """``incoming`` (the state a request reached, starting from a copy of the learner's state that may be stale by
-    now) with what only ``stored`` (the state saved meanwhile) knows: a lesson ``incoming`` does not have, and a
-    lesson ``stored`` has mastered while ``incoming`` has not (a mastery test graded in the meantime). Everything
-    else is ``incoming``'s, so saving the result never erases a mastery."""
-    kept = {
-        lesson_id: progress
-        for lesson_id, progress in stored.lessons.items()
-        if lesson_id not in incoming.lessons or (progress.mastered and not incoming.lessons[lesson_id].mastered)
-    }
-    return incoming.model_copy(update={"lessons": {**incoming.lessons, **kept}}) if kept else incoming
+_LESSON_PROGRESS_ORDER = {
+    name: rank
+    for rank, name in enumerate(("not_started", "in_progress", "needs_remediation", "ready_for_exam", "passed"))
+}
+_STEP_PROGRESS_ORDER = {
+    name: rank for rank, name in enumerate(("locked", "active", "needs_review", "interacted", "completed"))
+}
+
+
+def merge_progress(
+    stored: LearnerCourseState, incoming: LearnerCourseState, *, trust_attempt_times: bool = True
+) -> LearnerCourseState:
+    """Merge two snapshots. Only a server-authored snapshot may advance the clock used to order grades."""
+    if not incoming.lessons and incoming.last_lesson_id is None and not incoming.unlock_all_mode:
+        return stored
+    if trust_attempt_times and stored == incoming:
+        return incoming
+    lessons = dict(stored.lessons)
+    for lesson_id, next_lesson in incoming.lessons.items():
+        current = lessons.get(lesson_id)
+        if current is None:
+            lessons[lesson_id] = (
+                next_lesson if trust_attempt_times else next_lesson.model_copy(update={"last_attempt_at": None})
+            )
+        else:
+            lessons[lesson_id] = _merge_lesson(current, next_lesson, trust_attempt_times)
+    return incoming.model_copy(
+        update={
+            "lessons": lessons,
+            "last_lesson_id": incoming.last_lesson_id or stored.last_lesson_id,
+            "schema_version": max(stored.schema_version, incoming.schema_version),
+        }
+    )
+
+
+def _merge_lesson(stored: LessonProgress, incoming: LessonProgress, trust_attempt_times: bool) -> LessonProgress:
+    stored_at, claimed_at = stored.last_attempt_at, incoming.last_attempt_at
+    incoming_at = claimed_at if trust_attempt_times else None
+    newer_grade = incoming_at is not None and (stored_at is None or incoming_at > stored_at)
+    older_grade = stored_at is not None and claimed_at != stored_at and not newer_grade
+    legacy_newer = (
+        stored_at is None and incoming_at is None and (incoming.attempts > stored.attempts or stored.last_score is None)
+    )
+    score_source = incoming if newer_grade or (legacy_newer and incoming.last_score is not None) else stored
+    stored_ahead = (
+        older_grade
+        or stored.attempts > incoming.attempts
+        or _LESSON_PROGRESS_ORDER[stored.status] > _LESSON_PROGRESS_ORDER[incoming.status]
+    )
+    progress = incoming if newer_grade or not stored_ahead else stored
+    if not progress.started:
+        progress = stored if stored.started else incoming
+    steps = dict(stored.steps)
+    for step_id, next_step in incoming.steps.items():
+        current = steps.get(step_id)
+        if current is None:
+            steps[step_id] = next_step
+            continue
+        if newer_grade or (
+            not older_grade and _STEP_PROGRESS_ORDER[next_step.status] >= _STEP_PROGRESS_ORDER[current.status]
+        ):
+            step = next_step
+        else:
+            step = current
+        steps[step_id] = step.model_copy(
+            update={
+                "interaction_count": max(current.interaction_count, next_step.interaction_count),
+                "visited": current.visited or next_step.visited,
+            }
+        )
+    finished = stored.finished or incoming.finished
+    return progress.model_copy(
+        update={
+            "steps": steps,
+            "exam_unlocked": (stored.exam_unlocked or incoming.exam_unlocked or (finished and not progress.finished)),
+            "mastered": stored.mastered or incoming.mastered,
+            "attempts": max(stored.attempts, incoming.attempts),
+            "best_score": max(stored.best_score, incoming.best_score),
+            "last_score": score_source.last_score,
+            "last_attempt_at": incoming_at if newer_grade else stored_at,
+        }
+    )
 
 
 def remediation_summary(
