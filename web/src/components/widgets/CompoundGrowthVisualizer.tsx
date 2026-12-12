@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { GROWTH_MODES, type CompoundGrowthVisualizerProps, type GrowthMode } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
@@ -11,8 +11,10 @@ import { ChartScroller, ChartSlider, linearScale, niceTicks, relativeChange, smo
 import { WIDGET_GUIDES } from "./guides";
 import {
   buttonClass,
+  cn,
   DeltaBadge,
   finColor,
+  MetricTile,
   sectionLabelClass,
   signedNumber,
   WidgetCard,
@@ -351,6 +353,8 @@ export function CompoundGrowthVisualizer({
     years: lesson.years,
   });
   const [state, setState] = useState<VisualizerState>(fresh);
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [hoveredYear, setHoveredYear] = useState<number | null>(null);
   const current = state.basis === basis ? state : fresh();
   const update = (patch: Partial<Omit<VisualizerState, "basis">>) =>
     setState((previous) => ({ ...(previous.basis === basis ? previous : fresh()), ...patch }));
@@ -425,6 +429,22 @@ export function CompoundGrowthVisualizer({
       ];
 
   const subtitleText = typeof subtitle === "string" ? subtitle.trim() : "";
+  const validSelectedYear = selectedYear !== null && selectedYear <= inputs.years ? selectedYear : null;
+  const inspectedYear =
+    hoveredYear !== null && hoveredYear <= inputs.years ? hoveredYear : validSelectedYear;
+  const inspectedBar = inspectedYear !== null ? bars[inspectedYear] ?? null : null;
+
+  const resetAction = (
+    <button
+      type="button"
+      className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+      disabled={!changed}
+      onClick={() => update({ principal: lesson.principal, ratePct: lesson.ratePct, years: lesson.years })}
+    >
+      <RotateCcw aria-hidden className="size-3.5" />
+      Reset to lesson values
+    </button>
+  );
 
   return (
     <WidgetCard
@@ -435,6 +455,7 @@ export function CompoundGrowthVisualizer({
       heading={
         <WidgetHeading
           title={title}
+          accent={GUIDE.accent}
           subtitle={
             <>
               {subtitleText ? (
@@ -448,7 +469,6 @@ export function CompoundGrowthVisualizer({
           }
         />
       }
-      className="flex flex-col gap-4"
     >
       <div className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
         <ChartSlider
@@ -460,6 +480,8 @@ export function CompoundGrowthVisualizer({
           step={amount.step}
           unit=""
           accent={GROWTH_ACCENT.principal}
+          baselineValue={lesson.principal}
+          formatValue={money}
           valueText={money(inputs.principal)}
           onChange={(next) => update({ principal: clamp(next, amount.min, amount.max) })}
         />
@@ -472,6 +494,7 @@ export function CompoundGrowthVisualizer({
           step={RATE_STEP}
           unit="%"
           accent={discounting ? GROWTH_ACCENT.erosion : GROWTH_ACCENT.compounded}
+          baselineValue={lesson.ratePct}
           onChange={(next) => update({ ratePct: clamp(next, MIN_RATE, MAX_RATE) })}
         />
         <ChartSlider
@@ -483,16 +506,19 @@ export function CompoundGrowthVisualizer({
           step={1}
           unit=""
           accent="structure"
+          baselineValue={lesson.years}
+          formatValue={yearsText}
           valueText={yearsText(inputs.years)}
           onChange={(next) => update({ years: clamp(Math.round(next), MIN_YEARS, MAX_YEARS) })}
         />
       </div>
 
       <div aria-live="polite" className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
-        <GrowthBadge
+        <MetricTile
           label={discounting ? "Present Value" : "Ending Value"}
           accent={discounting ? GROWTH_ACCENT.principal : GROWTH_ACCENT.compounded}
           testId="growth-value"
+          captionTestId="growth-value-caption"
           caption={
             compareRate !== null && outputs.compareValue !== null
               ? `vs. ${money(outputs.compareValue)} at ${pct(compareRate)}`
@@ -503,11 +529,12 @@ export function CompoundGrowthVisualizer({
         >
           {money(outputs.value)}
           <DeltaBadge delta={relativeChange(outputs.value, baseline.value)} unit="%" label="vs. lesson" digits={1} />
-        </GrowthBadge>
-        <GrowthBadge
+        </MetricTile>
+        <MetricTile
           label="Total Growth Multiple"
           accent="growth"
           testId="growth-multiple"
+          captionTestId="growth-multiple-caption"
           caption={
             compareRate !== null && outputs.compareMultiple !== null
               ? `vs. ${formatNumber(outputs.compareMultiple, 2)}× at ${pct(compareRate)}`
@@ -517,11 +544,12 @@ export function CompoundGrowthVisualizer({
           }
         >
           {`${formatNumber(outputs.multiple, 2)}×`}
-        </GrowthBadge>
-        <GrowthBadge
+        </MetricTile>
+        <MetricTile
           label="Doubling Time (~72 / r)"
           accent="structure"
           testId="growth-doubling"
+          captionTestId="growth-doubling-caption"
           caption={doublingCaption(inputs, outputs)}
         >
           {outputs.doublingYears === null ? (
@@ -532,7 +560,7 @@ export function CompoundGrowthVisualizer({
               <span className="text-[12px] font-normal text-[var(--muted)]">years</span>
             </>
           )}
-        </GrowthBadge>
+        </MetricTile>
       </div>
 
       <ChartScroller minWidth={MIN_WIDTH} label="Growth chart">
@@ -543,6 +571,7 @@ export function CompoundGrowthVisualizer({
           className="block h-auto w-full"
           data-chart="compound-growth"
           data-mode={inputs.mode}
+          onMouseLeave={() => setHoveredYear(null)}
         >
           {ticks.map((tick) => (
             <g key={tick}>
@@ -565,9 +594,24 @@ export function CompoundGrowthVisualizer({
             const x = centerX(index) - barWidth / 2;
             const baseTop = y(bar.base);
             const totalTop = y(bar.base + bar.top);
+            const isInspected = inspectedYear === bar.year;
             return (
-              <g key={bar.year} data-year={bar.year}>
+              <g
+                key={bar.year}
+                data-year={bar.year}
+                className="cursor-pointer"
+                onMouseEnter={() => setHoveredYear(bar.year)}
+                onClick={() => setSelectedYear(bar.year)}
+              >
                 <title>{barTitle(bar, inputs, unit)}</title>
+                <rect
+                  x={centerX(index) - band / 2 + 1}
+                  y={TOP}
+                  width={Math.max(4, band - 2)}
+                  height={floor - TOP}
+                  rx="4"
+                  fill={isInspected ? "var(--wash)" : "transparent"}
+                />
                 <rect
                   data-bar={discounting ? "present-value" : "principal"}
                   className="fin-geometry"
@@ -637,28 +681,58 @@ export function CompoundGrowthVisualizer({
         </p>
       </ChartScroller>
 
+      <div
+        role="group"
+        aria-label="Inspect year"
+        className="lg-glass-segment studio-scroll flex items-center gap-1 overflow-x-auto rounded-[10px] p-1"
+      >
+        {bars.map((bar) => {
+          const active = validSelectedYear === bar.year;
+          return (
+            <button
+              key={bar.year}
+              type="button"
+              aria-pressed={active}
+              aria-label={barTitle(bar, inputs, unit)}
+              onClick={() => setSelectedYear((cur) => (cur === bar.year ? null : bar.year))}
+              onMouseEnter={() => setHoveredYear(bar.year)}
+              onMouseLeave={() => setHoveredYear(null)}
+              className={cn(
+                "shrink-0 rounded-[7px] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-[140ms]",
+                active
+                  ? "lg-glass-segment-active font-semibold"
+                  : "text-[var(--muted)] hover:text-[var(--ink)]",
+              )}
+            >
+              Y{bar.year}
+            </button>
+          );
+        })}
+      </div>
+
+      {inspectedBar ? (
+        <p
+          aria-live="polite"
+          className="fin-metric-tile px-3.5 py-2 font-mono text-[12px] leading-relaxed text-[var(--ink)]"
+        >
+          {barTitle(inspectedBar, inputs, unit)}
+        </p>
+      ) : null}
+
       <Legend items={legend} />
 
       <p
         data-testid="growth-formula"
-        className="rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[12px] leading-relaxed text-[var(--ink-2)]"
+        className="fin-metric-tile px-3.5 py-2 font-mono text-[12px] leading-relaxed text-[var(--ink-2)]"
       >
         {formulaText(inputs, outputs, unit)}
       </p>
 
-      <WidgetInteractionBar interaction={interaction} accent={GUIDE.accent} />
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-          disabled={!changed}
-          onClick={() => update({ principal: lesson.principal, ratePct: lesson.ratePct, years: lesson.years })}
-        >
-          <RotateCcw aria-hidden className="size-3.5" />
-          Reset to lesson values
-        </button>
-      </div>
+      <WidgetInteractionBar
+        interaction={interaction}
+        accent={GUIDE.accent}
+        secondaryAction={resetAction}
+      />
 
       {typeof assumptionsNote === "string" && assumptionsNote.trim() ? (
         <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">
@@ -667,43 +741,6 @@ export function CompoundGrowthVisualizer({
         </div>
       ) : null}
     </WidgetCard>
-  );
-}
-
-/** A live headline number in its domain tint, with a caption under it. */
-function GrowthBadge({
-  label,
-  accent,
-  testId,
-  caption,
-  children,
-}: {
-  label: string;
-  accent: FinAccent;
-  testId: string;
-  caption: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="flex min-w-0 flex-col gap-1 rounded-[8px] border p-3"
-      style={{
-        borderColor: finColor(accent, "border"),
-        background: `linear-gradient(135deg, ${finColor(accent, "bg")}, var(--paper))`,
-      }}
-    >
-      <span className={sectionLabelClass()}>{label}</span>
-      <div
-        data-testid={testId}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[20px] font-semibold leading-tight tabular-nums wrap-anywhere"
-        style={{ color: finColor(accent, "ink") }}
-      >
-        {children}
-      </div>
-      <p data-testid={`${testId}-caption`} className="text-[12px] leading-snug text-[var(--muted)]">
-        {caption}
-      </p>
-    </div>
   );
 }
 

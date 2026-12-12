@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertCircle } from "lucide-react";
 import { useEffect } from "react";
 import type { ErrorEvent } from "@/lib/a2ui/schemas";
 import { errorCopy } from "./errorCopy";
@@ -24,17 +25,23 @@ export function ErrorBanner({
       data-error-kind={error.kind}
       className="flex flex-col gap-3 rounded-[14px] border border-[var(--danger)]/35 bg-[var(--danger)]/5 p-3.5 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="min-w-0">
-        <p className="text-[13.5px] font-semibold text-[var(--danger)]">{copy.title}</p>
-        <p className="mt-0.5 break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]">
-          {copy.body}
-        </p>
+      <div className="flex min-w-0 items-start gap-2.5">
+        <AlertCircle
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger)]"
+        />
+        <div className="min-w-0">
+          <p className="text-[13.5px] font-semibold text-[var(--danger)]">{copy.title}</p>
+          <p className="mt-0.5 break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]">
+            {copy.body}
+          </p>
+        </div>
       </div>
       {copy.showRetry && onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full border border-[var(--danger)]/60 bg-[var(--paper)] px-3.5 text-[13px] font-medium text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger)]/10"
+          className="lg-btn-glass h-8 shrink-0 border-[var(--danger)]/40 px-3.5 text-[13px] font-medium text-[var(--danger)] hover:bg-[var(--danger)]/10"
         >
           Try again
         </button>

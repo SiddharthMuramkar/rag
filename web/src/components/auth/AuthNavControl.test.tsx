@@ -99,12 +99,14 @@ describe("AuthNavControl", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveTextContent("S");
 
-    // Click avatar -> opens .lg-glass-sheet menu popover
+    // Click avatar -> opens .lg-glass-popover menu
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     const menu = screen.getByRole("menu", { name: "Account menu" });
-    expect(menu.className).toContain("lg-glass-sheet");
+    expect(menu.className).toContain("lg-glass-popover");
+    expect(menu.querySelector(".lg-glass-divider")).not.toBeNull();
+    expect(menu.querySelector(".lg-glass-segment")).not.toBeNull();
     expect(within(menu).getByText("Siddharth M")).toBeInTheDocument();
     expect(within(menu).getByText("siddharth@example.com")).toBeInTheDocument();
 
@@ -152,6 +154,8 @@ describe("AuthNavControl", () => {
     );
 
     const trigger = screen.getByRole("button", { name: "Account menu" });
+    expect(trigger.className).toContain("h-9");
+    expect(trigger.className).toContain("w-9");
     trigger.focus();
 
     // ArrowDown on trigger opens menu and focuses first menu item (Light radio)

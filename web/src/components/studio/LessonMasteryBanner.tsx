@@ -40,22 +40,22 @@ export function LessonMasteryBanner({
       aria-label="Mastery result"
       data-mastery={result.passed ? "passed" : "review"}
       className={cn(
-        "relative flex flex-col gap-4 overflow-hidden rounded-[14px] border p-4 @md:flex-row @md:items-center",
+        "relative flex flex-col gap-4 overflow-hidden rounded-[16px] border bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.04)] @md:flex-row @md:items-center",
         result.passed
-          ? "border-fin-cash-border bg-fin-cash-bg"
-          : "border-fin-debt-border bg-fin-debt-bg",
+          ? "border-fin-cash-border/60 ring-1 ring-fin-cash-border/35"
+          : "border-fin-debt-border/60 ring-1 ring-fin-debt-border/35",
       )}
     >
       <ScoreRing score={result.score} passThreshold={result.pass_threshold} size={104} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {result.passed ? (
-          <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-cash-border bg-[var(--paper)] px-2.5 py-0.5 text-[12px] font-semibold text-fin-cash-ink">
-            <Award aria-hidden className="size-3.5" />
+          <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-cash-border/70 bg-fin-cash-bg px-2.5 py-0.5 text-[12px] font-semibold text-fin-cash-ink">
+            <Award aria-hidden="true" className="size-3.5" />
             Lesson mastered
           </p>
         ) : (
-          <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-debt-border bg-[var(--paper)] px-2.5 py-0.5 text-[12px] font-semibold text-fin-debt-ink">
-            <Wrench aria-hidden className="size-3.5" />
+          <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-debt-border/70 bg-fin-debt-bg px-2.5 py-0.5 text-[12px] font-semibold text-fin-debt-ink">
+            <Wrench aria-hidden="true" className="size-3.5" />
             Review before retaking
           </p>
         )}
@@ -75,10 +75,10 @@ export function LessonMasteryBanner({
               <button
                 type="button"
                 onClick={onContinue}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--fill)] px-4 text-[13.5px] font-semibold text-[var(--on-fill)] hover:bg-[var(--fill-hover)]"
+                className="lg-btn-primary h-9 gap-1.5 px-4 text-[13.5px] font-semibold"
               >
-                Next lesson: {nextLesson.title}
-                <ArrowRight aria-hidden className="size-4" />
+                <span>Next lesson: {nextLesson.title}</span>
+                <ArrowRight aria-hidden="true" className="size-4" />
               </button>
             ) : (
               <p className="text-[13.5px] font-medium text-fin-cash-ink">
@@ -87,24 +87,32 @@ export function LessonMasteryBanner({
             )
           ) : (
             <>
-              {reviewIds.map((stepId) => (
+              {reviewIds.map((stepId, index) => (
                 <button
                   key={stepId}
                   type="button"
                   onClick={() => onRemediate(stepId)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--fill)] px-4 text-[13.5px] font-semibold text-[var(--on-fill)] hover:bg-[var(--fill-hover)]"
+                  className={cn(
+                    "h-9 gap-1.5 px-4 text-[13.5px]",
+                    index === 0 ? "lg-btn-primary font-semibold" : "lg-btn-glass font-medium",
+                  )}
                 >
-                  Review concept: {stepTitle(stepId)}
-                  <ArrowRight aria-hidden className="size-4" />
+                  <span>Review concept: {stepTitle(stepId)}</span>
+                  <ArrowRight aria-hidden="true" className="size-4" />
                 </button>
               ))}
               <button
                 type="button"
                 onClick={onRetake}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 text-[13.5px] font-medium text-[var(--ink)] hover:border-[var(--ink)]"
+                className={cn(
+                  "h-9 gap-1.5 px-4 text-[13.5px]",
+                  reviewIds.length === 0
+                    ? "lg-btn-primary font-semibold"
+                    : "lg-btn-glass font-medium",
+                )}
               >
-                <RotateCcw aria-hidden className="size-3.5" />
-                Retake Mastery Test
+                <RotateCcw aria-hidden="true" className="size-3.5" />
+                <span>Retake Mastery Test</span>
               </button>
             </>
           )}

@@ -11,10 +11,12 @@ import type { RagChat, Turn } from "@/lib/a2ui/useRagChat";
 export const EVIDENCE_DRAWER_ID = "evidence-drawer";
 
 const COURSE_MATERIAL_SUFFIX = /\s*Answer only from the course material\.?\s*$/i;
+const STEP_PREFIX_PATTERN = /^(?:Review\s+)?Step\s+\d+\s+of\s+\d+\s*:\s*/i;
 
 function cleanSourceHeading(question: string): string {
-  const cleaned = question.replace(COURSE_MATERIAL_SUFFIX, "").trim();
-  return cleaned || question.trim();
+  const withoutBoilerplate = question.replace(COURSE_MATERIAL_SUFFIX, "").trim();
+  const normalized = withoutBoilerplate.replace(STEP_PREFIX_PATTERN, "").trim();
+  return normalized || withoutBoilerplate || question.trim();
 }
 
 type Props = {
@@ -48,7 +50,7 @@ export function SourcesSheet({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Manage Escape dismissal and restore focus when closing.
+  // Manage Escape dismissal and restore opener focus when closing.
   useEffect(() => {
     if (!open) return;
 
@@ -108,7 +110,7 @@ export function SourcesSheet({
         <div
           aria-hidden="true"
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/18 backdrop-blur-[3px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/32"
+          className="fixed inset-0 z-40 bg-black/22 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:bg-black/38"
         />
       ) : null}
 
@@ -119,7 +121,7 @@ export function SourcesSheet({
         aria-label="Lesson sources"
         className={cn(
           open
-            ? "lg-glass-sheet fixed inset-y-2 right-2 z-50 flex w-[min(440px,calc(100vw-16px))] max-w-full flex-col overflow-hidden rounded-[20px] text-[var(--ink)]"
+            ? "lg-glass-sheet fixed inset-y-2 right-2 z-50 flex w-[min(440px,calc(100vw-16px))] max-w-full flex-col overflow-hidden rounded-[20px] text-[var(--ink)] starting:translate-x-4 starting:opacity-0"
             : "hidden",
         )}
       >
@@ -141,13 +143,13 @@ export function SourcesSheet({
             type="button"
             aria-label="Close sources"
             onClick={onClose}
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="lg-btn-icon h-8 w-8 shrink-0"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="studio-scroll min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="studio-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {orderedTurns.length === 0 ? (
             <div className="lg-glass-tile rounded-[14px] p-4">
               <p className="text-[14px] leading-relaxed text-[var(--muted)]">
@@ -156,16 +158,19 @@ export function SourcesSheet({
               </p>
             </div>
           ) : (
-            <div className="flex min-w-0 flex-col gap-3.5">
-              {orderedTurns.map((turn) => {
+            <div className="flex min-w-0 flex-col gap-5">
+              {orderedTurns.map((turn, index) => {
                 const heading = cleanSourceHeading(turn.question);
                 return (
                   <section
                     key={turn.id}
                     aria-label={`Sources for ${heading}`}
-                    className="lg-glass-tile flex min-w-0 flex-col gap-3 rounded-[14px] p-3.5"
+                    className={cn(
+                      "flex min-w-0 flex-col gap-3",
+                      index > 0 && "lg-glass-divider border-t pt-5",
+                    )}
                   >
-                    <div className="lg-glass-divider flex items-baseline justify-between gap-2 border-b pb-2.5">
+                    <div className="flex items-baseline justify-between gap-2">
                       <h3 className="line-clamp-2 break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]">
                         {heading}
                       </h3>

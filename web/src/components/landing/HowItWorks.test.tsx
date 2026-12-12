@@ -32,10 +32,14 @@ describe("HowItWorksPage (/how-it-works)", () => {
     ).toBeInTheDocument();
 
     const hero = within(screen.getByRole("region", { name: "How It Works overview" }));
-    expect(hero.getByText("7 Courses")).toBeInTheDocument();
-    expect(hero.getByText("45 Lessons")).toBeInTheDocument();
-    expect(hero.getByText("559 Exam Questions")).toBeInTheDocument();
-    expect(hero.getByText("100% Grounded")).toBeInTheDocument();
+    expect(hero.getByText("Courses")).toBeInTheDocument();
+    expect(hero.getByText("7")).toBeInTheDocument();
+    expect(hero.getByText("Guided Lessons")).toBeInTheDocument();
+    expect(hero.getByText("45")).toBeInTheDocument();
+    expect(hero.getByText("Exam Questions")).toBeInTheDocument();
+    expect(hero.getByText("559")).toBeInTheDocument();
+    expect(hero.getByText("Course Grounding")).toBeInTheDocument();
+    expect(hero.getByText("100%")).toBeInTheDocument();
     expect(hero.getByRole("link", { name: "Start Course 1: Accounting" })).toHaveAttribute(
       "href",
       "/learn/accounting",
@@ -58,17 +62,18 @@ describe("HowItWorksPage (/how-it-works)", () => {
     ).toBeInTheDocument();
     expect(walkthrough.getByText("Real exam check with instant feedback")).toBeInTheDocument();
 
-    // Section 3: Comparison + Interactive Honesty Demo (without redundant self-link)
-    const manifesto = within(
+    // Section 3: Deduplicated standalone Interactive Honesty Demo (without redundant self-link or comparison table)
+    expect(screen.queryByText("Generic AI Chat")).toBeNull();
+    const honesty = within(
       screen.getByRole("region", {
-        name: /Not a generic chatbot\. Not 200 hours of passive videos\./i,
+        name: "The Honesty Promise",
       }),
     );
-    const promptGroup = within(manifesto.getByRole("group", { name: "Compare tutor answers" }));
+    const promptGroup = within(honesty.getByRole("group", { name: "Compare tutor answers" }));
     const stockTipBtn = promptGroup.getByRole("button", {
       name: /Should I buy Nvidia before earnings\?/i,
     });
-    const output = manifesto.getByRole("status");
+    const output = honesty.getByRole("status");
     expect(output).toHaveTextContent("Grounded in NYU Stern lectures");
 
     fireEvent.click(stockTipBtn);
@@ -76,13 +81,14 @@ describe("HowItWorksPage (/how-it-works)", () => {
     expect(within(output).queryByRole("link", { name: /See how lessons work/i })).toBeNull();
     expect(output.textContent).not.toMatch(/\[\d+\]/);
 
-    // Section 4: About Prof. Damodaran & NYU Stern + CTAs
+    // Section 4: About Prof. Damodaran & NYU Stern + Shared ClosingCtaBand
     const about = within(
       screen.getByRole("region", {
         name: /Built on Prof\. Aswath Damodaran's NYU Stern teaching\./i,
       }),
     );
     expect(about.getByText(/Dean of Valuation/i)).toBeInTheDocument();
+    expect(about.getByText(/Free to start · Sign in with Google\./i)).toBeInTheDocument();
     expect(about.getByRole("link", { name: "Start Course 1: Accounting" })).toHaveAttribute(
       "href",
       "/learn/accounting",

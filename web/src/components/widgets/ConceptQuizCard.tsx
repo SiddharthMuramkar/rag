@@ -15,6 +15,7 @@ import {
   safeHref,
   SafeLink,
   WidgetCard,
+  WidgetHeading,
   type WidgetActionHandler,
 } from "./shared";
 
@@ -96,23 +97,21 @@ export function ConceptQuizCard({
       howToRead={GUIDE.howToRead}
       chunkId={sourceChunkId}
       heading={
-        <h3
+        <WidgetHeading
           id={`${idBase}-question`}
-          className="break-words font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]"
-        >
-          {question}
-        </h3>
+          title={question}
+          accent={GUIDE.accent}
+          compact
+          eyebrow={
+            !topicBlank ? (
+              <Chip tone="accent" className="font-medium">
+                {trimmedTopic}
+              </Chip>
+            ) : undefined
+          }
+        />
       }
-      className="flex flex-col gap-4"
     >
-      {!topicBlank ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip tone="accent" className="font-medium">
-            {trimmedTopic}
-          </Chip>
-        </div>
-      ) : null}
-
       <div role="group" aria-labelledby={`${idBase}-question`} className="flex flex-col gap-2">
         {options.map((option) => {
           const isSelected = selected === option.id;
@@ -128,22 +127,21 @@ export function ConceptQuizCard({
               onClick={() => choose(option.id)}
               data-correct={showCorrect ? "true" : undefined}
               className={cn(
-                "flex w-full items-start gap-3 rounded-[10px] border bg-[var(--paper)] px-3.5 py-2.5 text-left text-[14px] text-[var(--ink)] transition-colors duration-[140ms]",
-                !locked && "hover:border-fin-equity hover:bg-fin-equity-bg",
-                locked && "cursor-default",
+                "fin-option-card flex w-full items-start gap-3 px-3.5 py-2.5 text-left text-[14px] text-[var(--ink)]",
+                showCorrect && "fin-option-card-correct",
                 showCorrect && ACCENT_CLASS.cash.soft,
+                showMissed && "fin-option-card-wrong",
                 showMissed && ACCENT_CLASS.risk.soft,
-                !(showCorrect || showMissed) && "border-[var(--line)]",
               )}
             >
               <span
                 className={cn(
-                  "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border font-mono text-[11px] font-semibold tabular-nums",
+                  "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[6px] border font-mono text-[11px] font-semibold tabular-nums",
                   showCorrect
                     ? ACCENT_CLASS.cash.pill
                     : showMissed
                       ? ACCENT_CLASS.risk.pill
-                      : "border-[var(--line)] text-[var(--ink)]",
+                      : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]",
                 )}
               >
                 {option.label}
@@ -172,7 +170,7 @@ export function ConceptQuizCard({
           aria-live="polite"
           data-feedback={isCorrect ? "correct" : "missed"}
           className={cn(
-            "flex flex-col gap-1 rounded-[10px] border px-3.5 py-2.5 text-[13.5px]",
+            "flex flex-col gap-1 rounded-[12px] border px-3.5 py-2.5 text-[13.5px]",
             isCorrect ? ACCENT_CLASS.cash.soft : ACCENT_CLASS.risk.soft,
           )}
         >
@@ -199,7 +197,7 @@ export function ConceptQuizCard({
             aria-expanded={hintOpen}
             aria-controls={hintOpen ? hintId : undefined}
             onClick={() => setHintOpen((open) => !open)}
-            className={buttonClass("secondary", "h-8 py-1 text-[13px]")}
+            className={buttonClass("ghost", "h-8 px-2.5 py-1 text-[12.5px]")}
           >
             <HandHelping aria-hidden className="size-3.5" />
             {hintOpen ? "Hide hint" : "Hint"}
@@ -210,7 +208,7 @@ export function ConceptQuizCard({
           aria-expanded={explanationOpen}
           aria-controls={explanationOpen ? explanationId : undefined}
           onClick={() => setExplanationOpen((open) => !open)}
-          className={buttonClass("secondary", "h-8 py-1 text-[13px]")}
+          className={buttonClass(locked ? "secondary" : "ghost", "h-8 px-2.5 py-1 text-[12.5px]")}
         >
           <Lightbulb aria-hidden className="size-3.5" />
           {explanationOpen ? "Hide explanation" : "Show explanation"}
@@ -225,7 +223,7 @@ export function ConceptQuizCard({
               topicLabel,
             })
           }
-          className={buttonClass("primary", "h-8 py-1 text-[13px]")}
+          className={buttonClass(locked ? "primary" : "secondary", "h-8 py-1 text-[12.5px]")}
         >
           <MessageCircleQuestion aria-hidden className="size-3.5" />
           Explain further
@@ -235,7 +233,10 @@ export function ConceptQuizCard({
       {hintOpen && !locked && gradable && !topicBlank ? (
         <p
           id={hintId}
-          className={cn("rounded-[10px] border px-3.5 py-2.5 text-[13.5px] leading-relaxed", ACCENT_CLASS.debt.pill)}
+          className={cn(
+            "rounded-[12px] border px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink)]",
+            ACCENT_CLASS.debt.soft,
+          )}
         >
           {patientHint(topicLabel)}
         </p>
@@ -244,7 +245,7 @@ export function ConceptQuizCard({
       {explanationOpen ? (
         <p
           id={explanationId}
-          className="rounded-r-[10px] border-l-2 border-fin-equity bg-fin-equity-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
+          className="rounded-[12px] border border-fin-equity-border bg-fin-equity-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
         >
           {explanation || "No explanation in the course material for this item."}
         </p>

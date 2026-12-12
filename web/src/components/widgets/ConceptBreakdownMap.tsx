@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowDown, Lightbulb, RotateCcw } from "lucide-react";
+import { ArrowDown, Lightbulb, X } from "lucide-react";
 import {
   CONCEPT_NODE_ROLES,
   type ConceptBreakdownMapProps,
@@ -16,7 +16,6 @@ import { ChartScroller } from "./charts";
 import { WIDGET_GUIDES } from "./guides";
 import {
   ACCENT_CLASS,
-  buttonClass,
   cn,
   finColor,
   KatexFormula,
@@ -864,13 +863,12 @@ export function ConceptBreakdownMap({
       accent={GUIDE.accent}
       howToRead={GUIDE.howToRead}
       experimentPrompt={tryThisPrompt?.trim() || GUIDE.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={concept || undefined} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} subtitle={concept || undefined} accent={GUIDE.accent} />}
     >
       {analogy ? (
         <div
           data-testid="concept-analogy"
-          className={cn("flex items-start gap-2.5 rounded-[10px] border px-3.5 py-3", ACCENT_CLASS[GUIDE.accent].soft)}
+          className={cn("flex items-start gap-2.5 rounded-[12px] border px-3.5 py-3", ACCENT_CLASS[GUIDE.accent].soft)}
         >
           <Lightbulb
             aria-hidden
@@ -912,7 +910,7 @@ export function ConceptBreakdownMap({
                     onClick={() => toggle(id)}
                     onKeyDown={(event) => onCardKeyDown(event, id)}
                     className={cn(
-                      "flex flex-col items-start gap-1 rounded-[10px] border px-3 py-2.5 text-left transition-colors duration-[140ms]",
+                      "fin-option-card flex flex-col items-start gap-1 px-3.5 py-2.5 text-left",
                       ACCENT_CLASS[roleAccent].soft,
                       role === "pitfall" && "border-dashed",
                       isSelected && "ring-2 ring-offset-1 ring-offset-[var(--paper)]",
@@ -1007,7 +1005,7 @@ export function ConceptBreakdownMap({
                     onClick={() => toggle(id)}
                     onKeyDown={(event) => onCardKeyDown(event, id)}
                     // An unrelated card fades its SVG shape only: faded text would fall below 4.5:1.
-                    className="pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-[3px] text-left transition-colors duration-[140ms] hover:bg-[var(--ink)]/[0.04]"
+                    className="pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-1 text-left transition-shadow duration-[160ms] hover:shadow-sm hover:ring-1 hover:ring-[var(--line-strong)]"
                     style={{
                       left: percent(card.x, WIDTH),
                       top: percent(card.y, svgHeight),
@@ -1018,7 +1016,7 @@ export function ConceptBreakdownMap({
                     {card.height >= TAG_MIN_HEIGHT ? (
                       <span
                         className={cn(
-                          "font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.08em]",
+                          "font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em]",
                           ACCENT_CLASS[ROLE_ACCENT[role]].text,
                         )}
                       >
@@ -1027,7 +1025,7 @@ export function ConceptBreakdownMap({
                     ) : null}
                     <span
                       className={cn(
-                        "w-full break-words text-[12px] font-semibold leading-[1.18] text-[var(--ink)]",
+                        "w-full break-words text-[12.5px] font-semibold leading-[1.18] text-[var(--ink)]",
                         card.height >= TWO_LINES_MIN_HEIGHT ? "line-clamp-2" : "line-clamp-1",
                       )}
                     >
@@ -1045,14 +1043,26 @@ export function ConceptBreakdownMap({
         {selected ? (
           <div
             data-detail={selected.node.id}
-            className={cn("flex flex-col gap-2 rounded-[10px] border px-3.5 py-3", ACCENT_CLASS[accent].soft)}
+            className={cn("flex flex-col gap-2 rounded-[12px] border px-3.5 py-3", ACCENT_CLASS[accent].soft)}
           >
-            <span className={cn(sectionLabelClass(), ACCENT_CLASS[accent].text)}>
-              {ROLE_LABEL[selected.node.role]}
-            </span>
-            <p className="break-words text-[15px] font-semibold leading-snug text-[var(--ink)]">
-              {selected.node.label}
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className={cn(sectionLabelClass(), ACCENT_CLASS[accent].text)}>
+                  {ROLE_LABEL[selected.node.role]}
+                </span>
+                <p className="break-words text-[15px] font-semibold leading-snug text-[var(--ink)]">
+                  {selected.node.label}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Clear selection"
+                onClick={clear}
+                className="lg-btn-icon size-7 shrink-0"
+              >
+                <X aria-hidden className="size-3.5" />
+              </button>
+            </div>
             {selected.node.plainExplanation.trim() ? (
               <p className="break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]">
                 {selected.node.plainExplanation}
@@ -1098,26 +1108,13 @@ export function ConceptBreakdownMap({
             )}
           </div>
         ) : (
-          <p className="rounded-[10px] border border-dashed border-[var(--line)] px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--muted)]">
+          <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
             Select a card to see what it means in plain English and how it connects to the others.
           </p>
         )}
       </div>
 
       <WidgetInteractionBar interaction={interaction} accent={accent} />
-
-      {selected !== null ? (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-            onClick={clear}
-          >
-            <RotateCcw aria-hidden className="size-3.5" />
-            Clear selection
-          </button>
-        </div>
-      ) : null}
     </WidgetCard>
   );
 }

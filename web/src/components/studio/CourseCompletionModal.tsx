@@ -57,24 +57,24 @@ function isBackdropPress(event: MouseEvent<HTMLDialogElement>): boolean {
 }
 
 /**
- * The accent of each kind: mastery green, graduation violet, and the brand's three colours for the whole journey.
- * `glow` is a still wash behind the heading: the celebration moves only as the dialog arrives.
+ * The ambient glass glow and progress bar fill of each celebration tier:
+ * mastery green, graduation violet, and the brand's spectrum for the complete journey.
  */
-const KIND_STYLE: Record<MasteryCelebration["kind"], { band: string; glow: string; chip: string }> = {
+const KIND_STYLE: Record<MasteryCelebration["kind"], { bar: string; glow: string; chip: string }> = {
   lesson: {
-    band: "bg-fin-cash",
-    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-cash)_16%,transparent),transparent_72%)]",
-    chip: "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
+    bar: "bg-fin-cash",
+    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-cash)_18%,transparent),transparent_72%)]",
+    chip: "border-fin-cash-border/70 bg-fin-cash-bg text-fin-cash-ink",
   },
   course: {
-    band: "bg-fin-growth",
-    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-growth)_16%,transparent),transparent_72%)]",
-    chip: "border-fin-growth-border bg-fin-growth-bg text-fin-growth-ink",
+    bar: "bg-fin-growth",
+    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-growth)_18%,transparent),transparent_72%)]",
+    chip: "border-fin-growth-border/70 bg-fin-growth-bg text-fin-growth-ink",
   },
   journey: {
-    band: "bg-[linear-gradient(90deg,#8ab0ff,#b080f6_50%,#e070b4)]",
+    bar: "bg-[linear-gradient(90deg,#8ab0ff,#b080f6_50%,#e070b4)]",
     glow: "bg-[radial-gradient(70%_100%_at_18%_0%,rgba(138,176,255,0.26),transparent_70%),radial-gradient(70%_100%_at_52%_0%,rgba(176,128,246,0.22),transparent_70%),radial-gradient(70%_100%_at_86%_0%,rgba(224,112,180,0.22),transparent_70%)]",
-    chip: "border-fin-growth-border bg-fin-growth-bg text-fin-growth-ink",
+    chip: "border-fin-growth-border/70 bg-fin-growth-bg text-fin-growth-ink",
   },
 };
 
@@ -123,7 +123,7 @@ function copyOf(celebration: MasteryCelebration): {
 
 function Stat({ value, total, label }: { value: number; total: number; label: string }) {
   return (
-    <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-3 py-2.5">
+    <div className="lg-glass-tile rounded-[14px] px-3.5 py-2.5">
       <p className="font-display text-[22px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-[var(--ink)]">
         {value}
         <span className="text-[15px] font-medium text-[var(--muted)]"> of {total}</span>
@@ -152,18 +152,13 @@ function CelebrationDialog({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Opened as a modal for as long as it is mounted. showModal() makes the page behind inert, keeps Tab inside,
-  // closes on Escape and gives focus back to where it was. Where it does not exist (jsdom, which the unit tests
-  // run in, and browsers from before 2022) the dialog is opened as a plain one and the same is done by hand.
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (typeof dialog.showModal === "function") {
       dialog.showModal();
-      // The way on is the first thing a keyboard reaches, not the close button.
       continueRef.current?.focus();
       return () => {
-        // close() is what returns focus; a dialog only taken out of the document would leave it on the body.
         if (dialog.open) dialog.close();
       };
     }
@@ -220,45 +215,44 @@ function CelebrationDialog({
       data-kind={kind}
       aria-labelledby={titleId}
       aria-describedby={summaryId}
-      // Escape and, where the browser knows `closedby`, a press on the backdrop ask to close through `cancel`.
       closedby="any"
       onCancel={(event) => {
-        // Open for as long as there is a celebration: the studio closes it by clearing that.
         event.preventDefault();
         onClose();
       }}
       onClose={(event) => {
-        // The browser closed it anyway (a second Escape cannot be refused). A dialog open again is a stale event.
         if (!event.currentTarget.open) onClose();
       }}
       onClick={(event) => {
-        // The backdrop where `closedby` is unknown (Safari); elsewhere `cancel` has already said so.
         if (!("closedBy" in event.currentTarget) && isBackdropPress(event)) onClose();
       }}
       className={cn(
         "lg-glass-sheet fixed inset-0 z-[70] m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[22px] border-0 p-0 text-[var(--ink)]",
-        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/45 backdrop:backdrop-blur-[3px]",
+        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/28 backdrop:backdrop-blur-[4px] dark:backdrop:bg-black/48",
         "transition-[opacity,scale] duration-300 ease-out starting:open:opacity-0 motion-safe:starting:open:scale-95 motion-reduce:transition-none",
       )}
     >
-      <div aria-hidden="true" className={cn("h-1.5 w-full", style.band)} />
-      <div aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 top-1.5 h-40", style.glow)} />
+      {/* Ambient top radial refraction glow illuminating the curved Liquid Glass rim organically */}
+      <div
+        aria-hidden="true"
+        className={cn("pointer-events-none absolute inset-x-0 top-0 h-44 rounded-t-[22px]", style.glow)}
+      />
 
       <button
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="absolute right-3 top-4 z-10 inline-flex size-9 items-center justify-center rounded-full text-[var(--muted)] transition-colors duration-150 hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none"
+        className="lg-btn-icon absolute right-3.5 top-3.5 z-10 size-9 cursor-pointer"
       >
         <X aria-hidden="true" className="size-4" />
       </button>
 
       <div className="relative flex flex-col gap-5 px-6 pb-6 pt-6 sm:px-7">
         {/* Clear of the close button. */}
-        <div className="pr-9">
+        <div className="pr-10">
           <p
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em]",
+              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold",
               style.chip,
             )}
           >
@@ -275,13 +269,15 @@ function CelebrationDialog({
           <p id={summaryId} className="mt-2 text-[14.5px] leading-[1.5] text-[var(--ink-2)]">
             {copy.summary}
           </p>
-          <p className="mt-2 text-[12.5px] font-medium text-[var(--muted)]">
-            Course {course.order} · {course.title} · Lesson {lesson.order}
-          </p>
+          {kind !== "lesson" ? (
+            <p className="mt-2 text-[12.5px] font-medium text-[var(--muted)]">
+              Course {course.order} · {course.title} · Lesson {lesson.order}
+            </p>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
-          <div className={cn("flex items-center gap-3 rounded-[12px] border px-4 py-3", style.chip)}>
+          <div className={cn("flex items-center gap-3 rounded-[14px] border px-4 py-3", style.chip)}>
             <svg
               width="44"
               height="44"
@@ -327,7 +323,7 @@ function CelebrationDialog({
           {next && kind !== "journey" ? (
             <div
               data-testid="completion-next"
-              className="flex min-w-0 flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2.5"
+              className="lg-glass-tile flex min-w-0 flex-col justify-center rounded-[14px] px-3.5 py-2.5"
             >
               <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--muted)]">
                 <LockOpen aria-hidden="true" className="size-3.5 shrink-0" />
@@ -338,7 +334,6 @@ function CelebrationDialog({
               </p>
             </div>
           ) : (
-            // Nothing to preview: the whole journey (or a pass with nothing after it) shows the totals instead.
             <div data-testid="completion-totals" className="grid grid-cols-2 gap-3">
               <Stat value={totals.masteredLessons} total={totals.totalLessons} label="lessons mastered" />
               <Stat value={totals.completedCourses} total={totals.totalCourses} label="courses complete" />
@@ -360,12 +355,12 @@ function CelebrationDialog({
             aria-valuemax={totals.totalLessons}
             aria-valuenow={totals.masteredLessons}
             aria-valuetext={`${masteryPercent}% mastered`}
-            className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--track)]"
+            className="lg-glass-progress-track h-1.5 w-full"
           >
             <div
               className={cn(
                 "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none",
-                style.band,
+                style.bar,
               )}
               style={{ width: `${masteryPercent}%` }}
             />
@@ -377,7 +372,7 @@ function CelebrationDialog({
           type="button"
           data-testid="completion-continue"
           onClick={onContinue}
-          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[var(--fill)] px-6 text-[15.5px] font-medium tracking-[-0.014em] text-[var(--on-fill)] transition-[background-color,transform] duration-200 ease-[var(--ease-spring)] hover:bg-[var(--fill-hover)] active:scale-[0.985] active:bg-[var(--fill-active)] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="lg-btn-primary h-12 w-full cursor-pointer px-6 text-[15.5px] font-medium tracking-[-0.014em]"
         >
           {copy.action}
         </button>
@@ -394,7 +389,6 @@ function CelebrationDialog({
 export function CourseCompletionModal({ celebration, onContinue, onClose }: Props) {
   if (!celebration) return null;
   return (
-    // A new celebration is a new dialog: it opens, and takes focus, again.
     <CelebrationDialog
       key={`${celebration.kind}:${celebration.lesson.id}`}
       celebration={celebration}

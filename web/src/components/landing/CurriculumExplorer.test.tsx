@@ -26,11 +26,8 @@ describe("CurriculumExplorer", () => {
     expect(
       screen.getByText("Showing 45 of 45 lessons across 7 courses"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/7 courses · 45 lessons · 169 guided topics · ~22 hours total/i),
-    ).toBeInTheDocument();
 
-    // Course 1 -> 7 jump rail renders every course in canonical order with plain labels
+    // Course 1 -> 7 sequence stepper renders every course in canonical order with plain labels
     const rail = screen.getByRole("list", {
       name: "Course sequence from Course 1 to Course 7",
     });
@@ -42,20 +39,40 @@ describe("CurriculumExplorer", () => {
       expect(railButtons[index]).toHaveTextContent(`${course.units.length} lessons`);
     }
 
-    // All 7 course cards and 45 lesson rows render in the syllabus section
+    // All 7 course cards and 45 lesson rows render in the syllabus section.
+    // Course 1 starts expanded; Courses 2–7 start collapsed by default with read-only progress CTAs.
     const courseCards = screen.getAllByTestId(/^syllabus-course-/);
     expect(courseCards).toHaveLength(7);
     expect(screen.getAllByTestId(/^syllabus-lesson-/)).toHaveLength(45);
 
-    for (const course of COURSE_MODULES) {
+    for (const [index, course] of COURSE_MODULES.entries()) {
       const card = screen.getByTestId(`syllabus-course-${course.slug}`);
-      expect(within(card).getByText(`Course ${course.order} · ${course.title}`)).toBeInTheDocument();
+      expect(within(card).getByText(String(course.order).padStart(2, "0"))).toBeInTheDocument();
       expect(within(card).getByRole("heading", { level: 3, name: course.title })).toBeInTheDocument();
-      expect(within(card).getByRole("link", { name: /Start course/i })).toHaveAttribute(
-        "href",
-        courseEntryHref(course, () => false),
-      );
+      if (index === 0) {
+        expect(within(card).getByRole("link", { name: /Start course/i })).toHaveAttribute(
+          "href",
+          courseEntryHref(course, () => false),
+        );
+        expect(within(card).getByRole("button", { name: /Hide lessons/i })).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        );
+      } else {
+        expect(
+          within(card).getByRole("button", { name: new RegExp(`Preview ${course.units.length} lessons`, "i") }),
+        ).toHaveAttribute("aria-expanded", "false");
+      }
     }
+
+    // Expanding a collapsed course flips aria-expanded cleanly
+    const statsCard = screen.getByTestId("syllabus-course-statistics");
+    const previewStatsBtn = within(statsCard).getByRole("button", { name: /Preview 6 lessons/i });
+    fireEvent.click(previewStatsBtn);
+    expect(within(statsCard).getByRole("button", { name: /Hide lessons/i })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
 
     // Zero institutional course codes, zero /widgets links, zero engineering jargon
     const text = container.textContent ?? "";

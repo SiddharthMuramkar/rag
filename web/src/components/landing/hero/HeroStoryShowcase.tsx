@@ -60,7 +60,7 @@ function ProfitToCashChart() {
   const zeroY = yOf(0);
 
   return (
-    <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] p-4">
+    <div className="lg-glass-tile rounded-[12px] p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-semibold text-[var(--ink)]">
           From Reported Profit to Cash in the Bank
@@ -103,13 +103,13 @@ function ProfitToCashChart() {
 
           return (
             <g key={bar.label}>
-              {next && index < PROFIT_TO_CASH_BRIDGE.length - 2 ? (
+              {next ? (
                 <line
                   x1={x + width}
                   y1={connectorY}
                   x2={x + 94}
                   y2={connectorY}
-                  stroke="var(--line)"
+                  stroke="var(--line-strong)"
                   strokeDasharray="3 3"
                   strokeWidth="1"
                 />
@@ -149,7 +149,7 @@ function ProfitToCashChart() {
         })}
       </svg>
 
-      <p className="mt-2 border-t border-[var(--rule)] pt-2.5 text-[13px] font-medium text-[var(--ink-2)]">
+      <p className="mt-2 border-t lg-glass-divider pt-2.5 text-[13px] font-medium text-[var(--ink-2)]">
         Profit is an accounting estimate. Cash in the bank is a fact.
       </p>
     </div>
@@ -206,7 +206,7 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
           </h3>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] p-4">
+        <div className="lg-glass-tile flex flex-col gap-3 rounded-[12px] p-4">
           <label className="flex flex-col gap-1">
             <span className="flex items-center justify-between text-[13px] font-medium text-[var(--ink)]">
               <span>Annual return</span>
@@ -275,7 +275,7 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
         </p>
       </div>
 
-      <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] p-4 lg:col-span-7">
+      <div className="lg-glass-tile rounded-[12px] p-4 lg:col-span-7">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <p className="text-[11.5px] font-medium text-[var(--muted)]">Ending value</p>
@@ -287,7 +287,7 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
             <span className="rounded-full border border-fin-cash-border bg-fin-cash-bg px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-fin-cash-ink">
               +{formatWholeUsd(summary.growthAdded)} compounded
             </span>
-            <span className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink-2)]">
+            <span className="lg-glass-pill px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink-2)]">
               {summary.multiple.toFixed(1)}×
             </span>
           </div>
@@ -401,12 +401,12 @@ function ExamCheckChapter({ onInteract }: { onInteract: () => void }) {
                 setSelectedId(choice.id);
               }}
               className={cn(
-                "flex w-full cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3 text-left transition-[background-color,border-color] duration-150 motion-reduce:transition-none",
+                "flex w-full cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3 text-left transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
                 isSelected
                   ? choice.correct
                     ? "border-fin-cash-border bg-fin-cash-bg"
                     : "border-fin-debt-border bg-fin-debt-bg"
-                  : "border-[var(--rule)] bg-[var(--pane)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)]",
+                  : "lg-glass-tile",
               )}
             >
               <span
@@ -437,7 +437,7 @@ function ExamCheckChapter({ onInteract }: { onInteract: () => void }) {
               ? selectedChoice.correct
                 ? "border-fin-cash-border bg-fin-cash-bg text-[var(--ink)]"
                 : "border-fin-debt-border bg-fin-debt-bg text-[var(--ink)]"
-              : "border-dashed border-[var(--rule)] bg-[var(--pane)] text-[var(--muted)]",
+              : "lg-glass-tile border-dashed text-[var(--muted)]",
           )}
         >
           {selectedChoice ? (
@@ -512,14 +512,14 @@ export function HeroStoryShowcase() {
       onFocusCapture={autoScroll.onFocusCapture}
       onBlurCapture={autoScroll.onBlurCapture}
       aria-label="Interactive learning story preview"
-      className="lg-glass mx-auto w-full max-w-[1160px] rounded-[20px] p-3 sm:p-4 lg:p-5"
+      className="lg-glass mx-auto w-full max-w-[1160px] rounded-[22px] p-3 sm:p-4 lg:p-5"
     >
-      {/* Top Minimal Liquid Glass Chapter Progress Pill Bar */}
+      {/* Top Minimal Liquid Glass Segmented Chapter Switcher + Orbital Playback Control */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 sm:pb-4">
         <div
           role="tablist"
           aria-label="Preview chapters"
-          className="lg-glass-pill no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto p-1"
+          className="lg-glass-segment no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1"
         >
           {HERO_CHAPTERS.map((chapter, index) => {
             const active = index === autoScroll.activeIndex;
@@ -538,31 +538,13 @@ export function HeroStoryShowcase() {
                 onClick={() => autoScroll.selectChapter(index)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "relative shrink-0 cursor-pointer overflow-hidden rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-[background-color,color] duration-200 motion-reduce:transition-none",
+                  "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none",
                   active
-                    ? "bg-[var(--paper)] text-[var(--ink)] shadow-xs"
-                    : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                    ? "lg-glass-segment-active text-[var(--ink)]"
+                    : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
                 )}
               >
-                <span>{chapter.shortLabel}</span>
-                {active ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-3 bottom-0.5 h-[2px] overflow-hidden rounded-full bg-[var(--rule)]"
-                  >
-                    <span
-                      className="block h-full origin-left bg-[var(--ink)] motion-reduce:transition-none"
-                      style={{
-                        width:
-                          autoScroll.prefersReducedMotion &&
-                          autoScroll.isPaused &&
-                          autoScroll.progress === 0
-                            ? "100%"
-                            : `${Math.max(4, autoScroll.progress * 100).toFixed(2)}%`,
-                      }}
-                    />
-                  </span>
-                ) : null}
+                {chapter.shortLabel}
               </button>
             );
           })}
@@ -579,7 +561,7 @@ export function HeroStoryShowcase() {
               : "Pause automatic story preview"
           }
           title={autoScroll.isPaused ? "Resume tour" : "Pause tour"}
-          className="lg-glass-pill relative inline-flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ink)] transition-[transform,scale] duration-150 hover:scale-[1.04] active:scale-[0.93] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
+          className="lg-btn-icon relative h-[34px] w-[34px] shrink-0 text-[var(--ink)]"
         >
           <svg
             aria-hidden="true"
@@ -646,7 +628,7 @@ export function HeroStoryShowcase() {
         onPointerEnter={autoScroll.onStagePointerEnter}
         onPointerLeave={autoScroll.onStagePointerLeave}
         onClick={handleStageClick}
-        className="overflow-hidden rounded-[14px]"
+        className="overflow-hidden rounded-[16px]"
       >
         <div
           className="flex transition-transform duration-[650ms] ease-[var(--ease-spring)] motion-reduce:transition-none"
@@ -654,7 +636,7 @@ export function HeroStoryShowcase() {
             transform: `translate3d(-${autoScroll.activeIndex * 100}%, 0, 0)`,
           }}
         >
-          {/* CHAPTER 1: Plain-English Start */}
+          {/* CHAPTER 1: Plain English */}
           <div
             id={`${tabBaseId}-panel-plain-english`}
             role="tabpanel"
@@ -662,10 +644,10 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 0}
             className="w-full shrink-0"
           >
-            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-6">
-                  <div className="w-fit rounded-2xl rounded-bl-sm bg-[var(--fill)] px-4 py-2.5 text-[14.5px] font-medium leading-[1.4] text-[var(--on-fill)]">
+                  <div className="lg-glass-tint w-fit rounded-2xl rounded-bl-sm px-4 py-2.5 text-[14.5px] font-medium leading-[1.4] text-[var(--ink)]">
                     &ldquo;Why can a profitable business still run out of cash?&rdquo;
                   </div>
 
@@ -681,7 +663,7 @@ export function HeroStoryShowcase() {
                     </p>
                   </div>
 
-                  <p className="border-t border-[var(--rule)] pt-3 text-[12.5px] text-[var(--muted)]">
+                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--muted)]">
                     Grounded in Prof. Aswath Damodaran · Accounting, Lesson 1
                   </p>
                 </div>
@@ -693,7 +675,7 @@ export function HeroStoryShowcase() {
             </div>
           </div>
 
-          {/* CHAPTER 2: See Numbers Live */}
+          {/* CHAPTER 2: Live Models */}
           <div
             id={`${tabBaseId}-panel-live-numbers`}
             role="tabpanel"
@@ -701,12 +683,12 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 1}
             className="w-full shrink-0"
           >
-            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
               <CompoundGrowthChapter onInteract={autoScroll.pauseByInteraction} />
             </div>
           </div>
 
-          {/* CHAPTER 3: Tap "Explain Simpler" */}
+          {/* CHAPTER 3: Simpler View */}
           <div
             id={`${tabBaseId}-panel-explain-simpler`}
             role="tabpanel"
@@ -714,7 +696,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 2}
             className="w-full shrink-0"
           >
-            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-5">
                   <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-debt-border bg-fin-debt-bg px-3 py-1 text-[12.5px] font-medium text-fin-debt-ink">
@@ -739,7 +721,7 @@ export function HeroStoryShowcase() {
                   </p>
                 </div>
 
-                <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] p-4 lg:col-span-7">
+                <div className="lg-glass-tile rounded-[12px] p-4 lg:col-span-7">
                   <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[var(--ink)]">
                     <Coffee className="h-4 w-4 text-fin-debt-ink" aria-hidden="true" />
                     <span>Simpler view · Return on your business</span>
@@ -748,7 +730,7 @@ export function HeroStoryShowcase() {
                     {COFFEE_SHOP_STEPS.map((item) => (
                       <li
                         key={item.step}
-                        className="flex flex-col justify-between gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--paper)] p-3.5"
+                        className="flex flex-col justify-between gap-2 rounded-[10px] border border-[var(--glass-border)] bg-[var(--paper)]/65 p-3.5 dark:bg-white/[0.04]"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[12.5px] font-medium text-[var(--muted)]">
@@ -774,7 +756,7 @@ export function HeroStoryShowcase() {
             </div>
           </div>
 
-          {/* CHAPTER 4: Real Exam Check */}
+          {/* CHAPTER 4: Exam Check */}
           <div
             id={`${tabBaseId}-panel-exam-check`}
             role="tabpanel"
@@ -782,7 +764,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 3}
             className="w-full shrink-0"
           >
-            <div className="flex h-full flex-col justify-center rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 sm:p-7">
+            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
               <ExamCheckChapter onInteract={autoScroll.pauseByInteraction} />
             </div>
           </div>
@@ -790,7 +772,7 @@ export function HeroStoryShowcase() {
       </div>
 
       {/* Single Quiet Footer Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 sm:pt-3.5">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t lg-glass-divider pt-3 sm:mt-3.5 sm:pt-3.5">
         <p className="text-[12.5px] font-medium text-[var(--ink-2)]">
           Chapter {currentChapter.number} of {HERO_CHAPTERS.length} · {currentChapter.eyebrow}
         </p>

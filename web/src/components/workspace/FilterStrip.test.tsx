@@ -46,15 +46,32 @@ describe("FilterStrip", () => {
     expect(onChange).toHaveBeenLastCalledWith({ sourceKind: null });
   });
 
-  it("narrows the course pills with the search box", () => {
-    render(
-      <FilterStrip facets={FACETS} facetsError={null} filters={NO_FILTERS} onChange={vi.fn()} />,
+  it("renders direct course pills inside a floating .lg-glass-popover without a search box and offers Clear filters when active", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <FilterStrip facets={FACETS} facetsError={null} filters={NO_FILTERS} onChange={onChange} />,
     );
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search courses" }), {
-      target: { value: "valu" },
-    });
+    const region = screen.getByRole("region", { name: "Topic filters" });
+    expect(region.className).toContain("lg-glass-popover");
+    expect(screen.getByRole("group", { name: "Material type" }).className).toContain(
+      "lg-glass-segment",
+    );
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Accounting" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Valuation/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Accounting" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Investment Philosophies" })).toBeInTheDocument();
+
+    rerender(
+      <FilterStrip
+        facets={FACETS}
+        facetsError={null}
+        filters={{ module: "valuation", sourceKind: "slide" }}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onChange).toHaveBeenCalledWith({ module: null, sourceKind: null });
   });
 
   it("shows a calm plain-English alert when facets fail to load", () => {

@@ -1,4 +1,5 @@
-import { ArrowUpRight, Check, Play } from "lucide-react";
+import { ArrowUpRight, Check, Lock, Play } from "lucide-react";
+import type { CourseJourneySummary } from "@/lib/a2ui/schemas";
 import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
 import { cn } from "./cn";
 import { STARTER_PROMPTS } from "./prompts";
@@ -6,15 +7,34 @@ import { STARTER_PROMPTS } from "./prompts";
 type Props = {
   onPick: (prompt: string) => void;
   course?: CourseModule | null;
+  journey?: CourseJourneySummary | null;
   isUnitCompleted?: (unitId: string) => boolean;
   onPickUnit?: (courseSlug: string, unit: LessonUnit) => void;
 };
+
+function isUnitLocked(
+  journey: CourseJourneySummary | null | undefined,
+  unitId: string,
+): boolean {
+  if (!journey) return false;
+  for (const course of journey.courses) {
+    const match = course.lessons.find((entry) => entry.lesson_id === unitId);
+    if (match) return !match.unlocked;
+  }
+  return false;
+}
 
 /**
  * Empty-thread gallery inside Open Q&A mode.
  * Leads with course lessons when a course is selected, plus popular finance questions to explore.
  */
-export function StarterGallery({ onPick, course, isUnitCompleted, onPickUnit }: Props) {
+export function StarterGallery({
+  onPick,
+  course,
+  journey = null,
+  isUnitCompleted,
+  onPickUnit,
+}: Props) {
   return (
     <section aria-labelledby="starter-heading" className="flex flex-col gap-6">
       <div className="flex flex-col gap-1.5">
@@ -46,6 +66,7 @@ export function StarterGallery({ onPick, course, isUnitCompleted, onPickUnit }: 
           <ol className="flex flex-col gap-2">
             {course.units.map((unit) => {
               const done = isUnitCompleted?.(unit.id) ?? false;
+              const locked = isUnitLocked(journey, unit.id);
               return (
                 <li key={unit.id}>
                   <button
@@ -54,23 +75,26 @@ export function StarterGallery({ onPick, course, isUnitCompleted, onPickUnit }: 
                       onPickUnit ? onPickUnit(course.slug, unit) : onPick(unit.prompt)
                     }
                     className={cn(
-                      "group flex w-full cursor-pointer items-start justify-between gap-3 rounded-[14px] border bg-[var(--paper)] p-3.5 text-left transition-colors duration-150 hover:border-[var(--line-strong)] hover:bg-[var(--wash)]",
+                      "group flex w-full cursor-pointer items-start justify-between gap-3 rounded-[14px] border bg-[var(--raised)] p-3.5 text-left transition-[background-color,border-color,opacity] duration-150 hover:border-[var(--line-strong)] hover:bg-[var(--wash)]",
                       done ? "border-[var(--rule)]" : "border-[var(--line)]",
+                      locked && "opacity-75 hover:opacity-100",
                     )}
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <span
                         className={cn(
-                          "mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-medium",
+                          "mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-medium tabular-nums",
                           done
                             ? "bg-fin-cash-bg text-fin-cash-ink"
-                            : "border border-[var(--line)] bg-[var(--wash)] text-[var(--ink)]",
+                            : "border border-[var(--line)] bg-[var(--pane)] text-[var(--ink)]",
                         )}
                       >
                         {done ? (
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : locked ? (
+                          <Lock className="h-3 w-3 text-[var(--faint)]" aria-label="Locked" />
                         ) : (
-                          `0${unit.order}`
+                          String(unit.order).padStart(2, "0")
                         )}
                       </span>
                       <div className="min-w-0">
@@ -83,7 +107,9 @@ export function StarterGallery({ onPick, course, isUnitCompleted, onPickUnit }: 
                       </div>
                     </div>
                     <span className="mt-1 inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--blue)]">
-                      <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                      {!locked ? (
+                        <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                      ) : null}
                       <span className="hidden @sm:inline">{unit.duration}</span>
                     </span>
                   </button>
@@ -108,7 +134,7 @@ export function StarterGallery({ onPick, course, isUnitCompleted, onPickUnit }: 
               <button
                 type="button"
                 onClick={() => onPick(starter.prompt)}
-                className="group flex h-full w-full min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-3.5 text-left transition-colors duration-150 hover:border-[var(--line-strong)] hover:bg-[var(--wash)]"
+                className="group flex h-full w-full min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] p-3.5 text-left transition-[background-color,border-color] duration-150 hover:border-[var(--line-strong)] hover:bg-[var(--wash)]"
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-[12px] font-medium text-[var(--blue)]">
@@ -119,10 +145,10 @@ export function StarterGallery({ onPick, course, isUnitCompleted, onPickUnit }: 
                     aria-hidden="true"
                   />
                 </div>
-                <span className="font-display text-[16px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
+                <span className="font-display text-[15.5px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
                   {starter.title}
                 </span>
-                <span className="break-words text-[13px] leading-relaxed text-[var(--muted)]">
+                <span className="line-clamp-2 break-words text-[13px] leading-relaxed text-[var(--muted)]">
                   {starter.prompt}
                 </span>
               </button>

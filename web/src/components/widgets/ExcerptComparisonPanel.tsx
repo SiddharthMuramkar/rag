@@ -1,14 +1,16 @@
 import type { ExcerptComparisonPanelProps } from "@/lib/a2ui/schemas";
 import { WIDGET_GUIDES } from "./guides";
 import {
+  Chip,
+  cn,
   finColor,
   safeHref,
   SafeLink,
   SOURCE_KIND_ACCENT,
   SourceKindBadge,
   WidgetCard,
+  WidgetHeading,
   type WidgetActionHandler,
-  cn,
 } from "./shared";
 
 const GUIDE = WIDGET_GUIDES.ExcerptComparisonPanel;
@@ -45,18 +47,33 @@ export function splitHighlight(text: string, terms: readonly string[]): Highligh
 }
 
 export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) {
+  const cleanedTerms = [...new Set(highlightTerms.map((term) => term.trim()).filter(Boolean))];
   return (
     <WidgetCard
       name="ExcerptComparisonPanel"
       accent={GUIDE.accent}
-      howToRead={items.length > 1 && highlightTerms.some((term) => term.trim()) ? GUIDE.howToRead : undefined}
+      howToRead={items.length > 1 && cleanedTerms.length > 0 ? GUIDE.howToRead : undefined}
       heading={
-        <h3 className="font-display text-[19px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-          {title || "Excerpts"}
-        </h3>
+        <WidgetHeading
+          title={title || "Excerpts"}
+          accent={GUIDE.accent}
+          compact
+        />
       }
-      className="flex flex-col gap-3.5"
+      className="gap-3.5"
     >
+      {cleanedTerms.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
+            Shared terms
+          </span>
+          {cleanedTerms.map((term) => (
+            <Chip key={term} tone="neutral">
+              {term}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
 
       {items.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No excerpts to compare.</p>
@@ -69,7 +86,7 @@ export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) 
                 key={`${item.chunkId}-${index}`}
                 data-chunk-id={item.chunkId}
                 data-excerpt-kind={item.sourceKind}
-                className="flex min-w-0 flex-col gap-2.5 rounded-[10px] border border-l-[3px] border-[var(--rule)] bg-[var(--wash)]/60 p-3.5"
+                className="fin-metric-tile flex min-w-0 flex-col gap-2.5 border-l-2 p-3.5"
                 style={{ borderLeftColor: finColor(SOURCE_KIND_ACCENT[item.sourceKind]) }}
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +107,7 @@ export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) 
                     part.highlighted ? (
                       <mark
                         key={partIndex}
-                        className="rounded-[3px] bg-fin-debt-bg px-1 font-medium text-[var(--ink)] ring-1 ring-fin-debt-border"
+                        className="rounded-[4px] bg-fin-debt-bg px-1 font-medium text-[var(--ink)]"
                       >
                         {part.text}
                       </mark>

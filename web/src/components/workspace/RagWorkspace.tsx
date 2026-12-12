@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GraduationCap, SlidersHorizontal } from "lucide-react";
 import {
   CourseCompletionModal,
   type MasteryCelebration,
 } from "@/components/studio/CourseCompletionModal";
-import { LessonFlowRail, type RailCta } from "@/components/studio/LessonFlowRail";
 import { LessonMasteryBanner } from "@/components/studio/LessonMasteryBanner";
 import {
   AdaptiveWidgetBadge,
@@ -18,7 +16,6 @@ import {
   LessonLocked,
   LessonStageEmpty,
   SimplerVisualPending,
-  StillConfusedButton,
 } from "@/components/studio/LessonStage";
 import {
   ResizableSplitPane,
@@ -38,6 +35,7 @@ import {
 } from "@/lib/a2ui/schemas";
 import { useRagChat } from "@/lib/a2ui/useRagChat";
 import { masteryCelebrationOf } from "@/lib/course/celebration";
+import { railCta, type LessonCta } from "@/lib/course/lessonFlow";
 import { JOURNEY_HREF } from "@/lib/course/routes";
 import type { CourseTurn, LearnerStateStore, StudioMode } from "@/lib/course/types";
 import { useCourseSession, type SessionLesson } from "@/lib/course/useCourseSession";
@@ -50,10 +48,8 @@ import {
   type LessonUnit,
 } from "@/lib/curriculum/curriculum";
 import { useCourseProgress } from "@/lib/curriculum/useCourseProgress";
-import { cn } from "./cn";
 import { Composer } from "./Composer";
 import { ErrorBanner } from "./ErrorBanner";
-import { FilterStrip } from "./FilterStrip";
 import { StarterGallery } from "./StarterGallery";
 import { TurnView } from "./TurnView";
 
@@ -126,11 +122,11 @@ function turnTone(turn: CourseTurn): "question" | "step" | "interaction" {
 }
 
 /**
- * Calm 2-row Liquid Glass lesson workspace:
- * - Row 1 (52px): StudioHeader (.lg-glass) with Back, Lesson breadcrumb, and quiet Account / More menu.
- * - Row 2 (36px): LessonFlowRail in Lesson Flow, or compact inline Filter toggle in Open Q&A.
- * - Below: Headerless ResizableSplitPane (Tutor chat + floating glass Composer on left; solid Visual stage
- *   + whisper-quiet Sources trigger opening Liquid Glass SourcesSheet on right).
+ * Single-row 52px Liquid Glass Lesson Studio:
+ * - Top bar (52px): StudioHeader (.lg-glass-bar) with Back, split-typography Lesson breadcrumb,
+ *   ambient LessonStepPopover + 2px hairline progress (or floating Q&A Filters popover), and quiet Account/More menu.
+ * - Below: Headerless ResizableSplitPane (Tutor chat + overlaid floating glass Composer on left;
+ *   elevated Visual stage + floating expand orb + sticky Sources pill opening SourcesSheet on right).
  */
 export function RagWorkspace({
   initialModule = null,
@@ -180,8 +176,6 @@ export function RagWorkspace({
   const inCourse = mode === "course" && lessonUnit !== null && lessonCourse !== null;
 
   const [syllabusOpen, setSyllabusOpen] = useState(false);
-  // Filters only mount in Open Q&A mode, defaulting closed so there is zero chrome clutter.
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [splitRatio, setSplitRatio] = useSplitRatio();
   const [maximize, setMaximize] = useState<PaneMaximize>("split");
@@ -241,6 +235,20 @@ export function RagWorkspace({
   const selectedTurn =
     (selectedTurnId ? turns.find((t) => t.id === selectedTurnId) : null) ?? heldTurn ?? latestTurn;
   const selectedHasWidgets = Boolean(selectedTurn?.surfaceIds.includes(WIDGETS_SURFACE_ID));
+
+  // Mobile Visual-tab readiness dot: lights up when a new visual or mastery test arrives while on Tutor.
+  const latestVisualKey =
+    examOpen && session.exam !== null
+      ? `exam:${examId}`
+      : widgetTurns.length > 0
+        ? `turn:${widgetTurns.at(-1)?.id}`
+        : null;
+  const [seenVisualKey, setSeenVisualKey] = useState<string | null>(latestVisualKey);
+  if (mobilePane === "right" && latestVisualKey !== seenVisualKey) {
+    setSeenVisualKey(latestVisualKey);
+  }
+  const hasUnseenVisual =
+    mobilePane === "left" && latestVisualKey !== null && latestVisualKey !== seenVisualKey;
 
   // Clicking an inline citation `[1]` or source link opens the Liquid Glass SourcesSheet immediately.
   const inspectKey = inspect ? `${inCourse ? "c" : "q"}${inspect.nonce}` : null;
@@ -341,13 +349,13 @@ export function RagWorkspace({
     session.startExam();
   }
 
-  function handleRailCta(cta: NonNullable<RailCta>) {
-    if (cta.kind === "next_lesson") {
+  function handleLessonCta(ctaChoice: NonNullable<LessonCta>) {
+    if (ctaChoice.kind === "next_lesson") {
       handleNextUnit();
       return;
     }
-    if (cta.kind === "start" || cta.kind === "resume") session.startStep();
-    else if (cta.kind === "next") session.advance();
+    if (ctaChoice.kind === "start" || ctaChoice.kind === "resume") session.startStep();
+    else if (ctaChoice.kind === "next") session.advance();
     else if (!examUnlocked && activeStepId) {
       session.advance({ thenStartExam: true });
     } else startExam();
@@ -425,7 +433,7 @@ export function RagWorkspace({
     setMobilePane("right");
   }
 
-  // ── Lesson state for the rail and the stage ─────────────────────────────
+  // ── Lesson state for the header step popover, syllabus & stage ──────────
 
   const saved = lessonUnit ? progress.lessonState(lessonUnit.id) : null;
   const sessionOpen = lessonUnit !== null && session.lesson?.id === lessonUnit.id;
@@ -462,8 +470,24 @@ export function RagWorkspace({
   const rawActive = view?.active_step_id ?? saved?.active_step_id ?? null;
   const activeStepId = rawActive && stepIds.includes(rawActive) ? rawActive : null;
   const examUnlocked = view?.exam_unlocked ?? saved?.exam_unlocked ?? false;
+  const mastered = saved?.mastered ?? false;
+  const attempted = (saved?.attempts ?? 0) > 0;
   const selectedCourseTurn = inCourse ? (selectedTurn as CourseTurn | null) : null;
   const stageStepId = selectedCourseTurn?.focusStepId ?? activeStepId ?? stepIds[0] ?? null;
+
+  const cta: LessonCta =
+    inCourse && lessonUnit
+      ? railCta(lessonUnit, {
+          started: lessonStarted,
+          activeStepId: view ? activeStepId : null,
+          examUnlocked,
+          attempted,
+          examOpen: examOnStage,
+          mastered,
+          hasNextLesson: nextUnitTarget !== null,
+          locked: gate === "locked",
+        })
+      : null;
 
   const objectiveForStep = (stepId: string | null): string | null => {
     if (!stepId || session.detail?.lesson.id !== lessonUnit?.id) return null;
@@ -511,6 +535,7 @@ export function RagWorkspace({
     else window.location.assign(JOURNEY_HREF);
   }
 
+  const isBusy = busy || opening;
   const lessonContext: LessonWidgetContextValue | null =
     inCourse && lessonUnit && stageStepId
       ? {
@@ -518,6 +543,7 @@ export function RagWorkspace({
           stepId: stageStepId,
           assessmentResults: examResults,
           onContinue: exam?.result?.passed ? () => handleContinue(exam.nextLessonId) : undefined,
+          busy: isBusy,
         }
       : null;
 
@@ -577,9 +603,14 @@ export function RagWorkspace({
         ? `/learn/${headerCourse.slug}`
         : "/learn";
 
+  const openExamStage = () => {
+    if (exam) setExamOpen(true);
+    else startExam();
+  };
+
   return (
     <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--paper)] text-[var(--ink)]">
-      {/* Row 1: Single 52px Apple Liquid Glass bar */}
+      {/* Single 52px macOS Tahoe Liquid Glass bar (zero Row 2 rail in both modes) */}
       <StudioHeader
         activeCourse={headerCourse}
         activeUnit={headerUnit}
@@ -594,76 +625,38 @@ export function RagWorkspace({
         exportProgressJson={progress.exportProgressJson}
         importProgressJson={progress.importProgressJson}
         returnTo={returnToPath}
+        stepProgress={
+          inCourse && lessonUnit
+            ? {
+                unit: lessonUnit,
+                view,
+                saved,
+                activeStepId,
+                objective,
+                examOpen: examOnStage,
+                busy: isBusy,
+                hasNextLesson: nextUnitTarget !== null,
+                locked: gate === "locked",
+                cta,
+                onSelectStep: handleSelectStep,
+                onCta: handleLessonCta,
+                onOpenExam: openExamStage,
+              }
+            : null
+        }
+        qaFilters={
+          !inCourse
+            ? {
+                facets,
+                facetsError,
+                filters,
+                activeFilterCount,
+                onChange: (patch) => setFilters(patch),
+                canReturnToLesson: Boolean(lessonUnit || activeCourse),
+              }
+            : null
+        }
       />
-
-      {/* Row 2: Compact 36px LessonFlowRail (Lesson Flow) OR inline Filter toggle bar (Open Q&A) */}
-      {inCourse && lessonUnit ? (
-        <LessonFlowRail
-          unit={lessonUnit}
-          view={view}
-          saved={saved}
-          activeStepId={activeStepId}
-          objective={objective}
-          examOpen={examOnStage}
-          busy={busy || opening}
-          hasNextLesson={nextUnitTarget !== null}
-          locked={gate === "locked"}
-          onSelectStep={handleSelectStep}
-          onCta={handleRailCta}
-          onOpenExam={() => (exam ? setExamOpen(true) : startExam())}
-        />
-      ) : (
-        <>
-          <div className="flex min-h-[36px] shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--paper)] px-3 py-1.5 lg:px-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <button
-                type="button"
-                aria-expanded={filtersOpen}
-                onClick={() => setFiltersOpen((open) => !open)}
-                className={cn(
-                  "lg-glass-pill inline-flex h-7 cursor-pointer items-center gap-1.5 px-3 text-[12px] font-medium transition-colors duration-150",
-                  filtersOpen
-                    ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
-                    : "text-[var(--ink-2)] hover:text-[var(--ink)]",
-                )}
-              >
-                <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-                <span>Filters</span>
-                {activeFilterCount > 0 ? (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--blue)] px-1 font-mono text-[10px] font-semibold tabular-nums text-[var(--on-blue)]">
-                    {activeFilterCount}
-                  </span>
-                ) : null}
-              </button>
-              {qaScopeSummary ? (
-                <span className="truncate text-[12px] text-[var(--muted)]">{qaScopeSummary}</span>
-              ) : null}
-            </div>
-
-            {lessonUnit || activeCourse ? (
-              <button
-                type="button"
-                onClick={() => switchMode("course")}
-                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-3 text-[12px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
-              >
-                <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Back to lesson</span>
-              </button>
-            ) : null}
-          </div>
-
-          {filtersOpen ? (
-            <FilterStrip
-              facets={facets}
-              facetsError={facetsError}
-              filters={filters}
-              onChange={(patch) => {
-                setFilters(patch);
-              }}
-            />
-          ) : null}
-        </>
-      )}
 
       <div
         id="main-content"
@@ -681,6 +674,12 @@ export function RagWorkspace({
           onSelectCourse={(slug) => handleSelectCourse(slug)}
           onClose={() => setSyllabusOpen(false)}
           lessonState={progress.lessonState}
+          activeLessonView={view}
+          activeStepId={activeStepId}
+          examOpen={examOnStage}
+          busy={isBusy}
+          onSelectStep={handleSelectStep}
+          onOpenExam={openExamStage}
         />
 
         {/* Headerless 2-Pane Split Workspace */}
@@ -693,96 +692,137 @@ export function RagWorkspace({
           onMobilePaneChange={setMobilePane}
           leftLabel="Tutor"
           rightLabel="Visual"
+          rightBadge={hasUnseenVisual}
           left={
-            <main
-              aria-label="Conversation"
-              className="studio-scroll relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
-            >
-              <div className="flex flex-1 flex-col px-4 pb-6 pt-5 @md:px-6">
-                {inCourse && lessonUnit && lessonCourse ? (
-                  <div className="flex min-w-0 flex-col">
-                    {gate === "locked" && lockReason !== null ? (
-                      <LessonLocked
-                        key={lessonUnit.id}
-                        course={lessonCourse}
-                        unit={lessonUnit}
-                        reason={lockReason}
-                        onUnlockAll={() => handleUnlockAll(lessonUnit.id)}
-                      />
-                    ) : session.turns.length === 0 ? (
-                      <LessonIntro
-                        course={lessonCourse}
-                        unit={lessonUnit}
-                        saved={saved}
-                        detail={session.detail?.lesson.id === lessonUnit.id ? session.detail : null}
-                        busy={busy}
-                        opening={opening}
-                        onStart={() => session.startStep()}
-                      />
-                    ) : (
-                      session.turns.map((turn, index) => {
-                        const latest = index === session.turns.length - 1;
-                        const tone = turnTone(turn);
-                        const stepObjective =
-                          tone === "step" ? objectiveForStep(turn.focusStepId) : null;
-                        return (
-                          <TurnView
-                            key={turn.id}
-                            turn={turn}
-                            onRetry={handleRetry}
-                            selected={turn.id === selectedTurn?.id}
-                            onFocusWidgets={focusTurn}
-                            tone={tone}
-                            stepSubtitle={stepObjective}
-                            liveText={turn.streamingText}
-                            answerAction={
-                              latest && canBeConfused ? (
-                                <StillConfusedButton
-                                  busy={busy}
-                                  onClick={() => session.stillConfused()}
-                                />
-                              ) : null
-                            }
-                            footer={
-                              <CourseTurnFooter
-                                turn={turn}
-                                latest={latest}
-                                busy={busy}
-                                courseSlug={lessonCourse.slug}
-                                onAsk={handleSend}
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              <main
+                aria-label="Conversation"
+                data-busy={isBusy ? "true" : "false"}
+                className="studio-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
+              >
+                <div className="flex flex-1 flex-col px-4 pb-28 pt-5 @md:px-6">
+                  {inCourse && lessonUnit && lessonCourse ? (
+                    <div className="flex min-w-0 flex-col">
+                      {gate === "locked" && lockReason !== null ? (
+                        <LessonLocked
+                          key={lessonUnit.id}
+                          course={lessonCourse}
+                          unit={lessonUnit}
+                          reason={lockReason}
+                          onUnlockAll={() => handleUnlockAll(lessonUnit.id)}
+                        />
+                      ) : session.turns.length === 0 ? (
+                        opening ? (
+                          /* Suppress single-tick LessonIntro flash while auto-welcome prepares */
+                          <section
+                            role="status"
+                            aria-live="polite"
+                            aria-label="Opening lesson"
+                            className="flex flex-col gap-4 py-3"
+                          >
+                            <div className="flex flex-col gap-1.5">
+                              <p className="text-[12.5px] font-medium text-[var(--blue)]">
+                                {lessonCourse.title} · Lesson {lessonUnit.order} of{" "}
+                                {lessonCourse.units.length}
+                              </p>
+                              <h2 className="font-display text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)]">
+                                {lessonUnit.title}
+                              </h2>
+                            </div>
+                            <p className="inline-flex items-center gap-2 text-[13.5px] font-medium text-[var(--muted)]">
+                              <span
+                                aria-hidden="true"
+                                className="h-2 w-2 shrink-0 rounded-full bg-[var(--blue)] motion-safe:animate-pulse"
                               />
-                            }
+                              Opening your lesson…
+                            </p>
+                            <div aria-hidden="true" className="flex flex-col gap-2.5 pt-1">
+                              <div className="h-3.5 w-11/12 rounded-full bg-[var(--rule)]/70 motion-safe:animate-pulse" />
+                              <div className="h-3.5 w-4/5 rounded-full bg-[var(--rule)]/55 motion-safe:animate-pulse" />
+                              <div className="h-3.5 w-2/3 rounded-full bg-[var(--rule)]/45 motion-safe:animate-pulse" />
+                            </div>
+                          </section>
+                        ) : (
+                          <LessonIntro
+                            course={lessonCourse}
+                            unit={lessonUnit}
+                            saved={saved}
+                            busy={busy}
+                            cta={cta}
+                            onStart={() => session.startStep()}
+                            onCta={handleLessonCta}
                           />
-                        );
-                      })
-                    )}
-                    {session.actionError ? <ErrorBanner error={session.actionError} /> : null}
-                  </div>
-                ) : chatTurns.length === 0 ? (
-                  <StarterGallery
-                    onPick={handleSend}
-                    course={activeCourse}
-                    isUnitCompleted={progress.isCompleted}
-                    onPickUnit={handleLaunchUnit}
-                  />
-                ) : (
-                  <div className="flex min-w-0 flex-col">
-                    {chatTurns.map((turn) => (
-                      <TurnView
-                        key={turn.id}
-                        turn={turn}
-                        onRetry={handleRetry}
-                        selected={turn.id === selectedTurn?.id}
-                        onFocusWidgets={focusTurn}
-                      />
-                    ))}
-                  </div>
-                )}
-                <div ref={threadEndRef} className="scroll-mb-24" />
-              </div>
+                        )
+                      ) : (
+                        session.turns.map((turn, index) => {
+                          const latest = index === session.turns.length - 1;
+                          const tone = turnTone(turn);
+                          const stepObjective =
+                            tone === "step" ? objectiveForStep(turn.focusStepId) : null;
+                          return (
+                            <TurnView
+                              key={turn.id}
+                              turn={turn}
+                              onRetry={handleRetry}
+                              selected={turn.id === selectedTurn?.id}
+                              onFocusWidgets={focusTurn}
+                              tone={tone}
+                              stepSubtitle={stepObjective}
+                              liveText={turn.streamingText}
+                              footer={
+                                <CourseTurnFooter
+                                  turn={turn}
+                                  latest={latest}
+                                  busy={busy}
+                                  courseSlug={lessonCourse.slug}
+                                  onAsk={handleSend}
+                                  unit={lessonUnit}
+                                  activeStepId={activeStepId}
+                                  cta={latest ? cta : null}
+                                  onCta={handleLessonCta}
+                                  canBeConfused={latest && canBeConfused}
+                                  onStillConfused={() => session.stillConfused()}
+                                />
+                              }
+                            />
+                          );
+                        })
+                      )}
+                      {session.actionError ? <ErrorBanner error={session.actionError} /> : null}
+                    </div>
+                  ) : chatTurns.length === 0 ? (
+                    <StarterGallery
+                      onPick={handleSend}
+                      course={activeCourse}
+                      journey={progress.journey}
+                      isUnitCompleted={progress.isCompleted}
+                      onPickUnit={handleLaunchUnit}
+                    />
+                  ) : (
+                    <div className="flex min-w-0 flex-col">
+                      {chatTurns.map((turn) => (
+                        <TurnView
+                          key={turn.id}
+                          turn={turn}
+                          onRetry={handleRetry}
+                          selected={turn.id === selectedTurn?.id}
+                          onFocusWidgets={focusTurn}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <div ref={threadEndRef} className="scroll-mb-28" />
+                </div>
+              </main>
 
-              {/* Floating Liquid Glass Composer anchored over bottom of chat pane */}
-              <div className="sticky bottom-3 z-10 mx-3 mb-3 shrink-0">
+              {/* Soft gradient scrim so scrolling prose refracts softly and never peeks under the dock */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-[var(--pane)] via-[var(--pane)]/85 to-transparent"
+              />
+
+              {/* Overlaid Floating Liquid Glass Composer */}
+              <div className="absolute inset-x-3 bottom-3 z-20">
                 <Composer
                   key={initialPrompt ?? "default-composer"}
                   onSend={handleSend}
@@ -803,7 +843,7 @@ export function RagWorkspace({
                   }
                 />
               </div>
-            </main>
+            </div>
           }
           right={
             <WidgetStageBody
@@ -814,6 +854,11 @@ export function RagWorkspace({
               activeCourse={headerCourse}
               onTriggerPrompt={handleSend}
               lessonContext={lessonContext}
+              hideInternalExperiment={inCourse}
+              maximized={maximize === "right"}
+              onToggleMaximize={() =>
+                setMaximize((current) => (current === "right" ? "split" : "right"))
+              }
               stageTop={
                 showExperiment && experiment ? <ExperimentBanner experiment={experiment} /> : null
               }
@@ -826,7 +871,21 @@ export function RagWorkspace({
                 </>
               }
               stageOverride={stageOverride}
-              emptyState={inCourse && lessonUnit ? <LessonStageEmpty unit={lessonUnit} /> : undefined}
+              emptyState={
+                inCourse && lessonUnit ? (
+                  opening ? (
+                    <div
+                      aria-hidden="true"
+                      className="flex flex-1 flex-col rounded-[16px] border border-[var(--rule)] bg-[var(--raised)]/65 p-5"
+                    >
+                      <div className="h-4 w-40 rounded-full bg-[var(--rule)]/70 motion-safe:animate-pulse" />
+                      <div className="mt-3 h-3 w-3/4 rounded-full bg-[var(--rule)]/50 motion-safe:animate-pulse" />
+                    </div>
+                  ) : (
+                    <LessonStageEmpty unit={lessonUnit} />
+                  )
+                ) : undefined
+              }
             />
           }
         />

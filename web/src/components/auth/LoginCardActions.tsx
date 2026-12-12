@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { swissButtonClass } from "@/components/brand/BrandMark";
 import { sanitizeReturnTo } from "@/lib/auth/config";
 import {
   FRIENDLY_LOGIN_ERRORS,
@@ -148,10 +147,7 @@ export function LoginCardActions({
         onClick={() => void handleGoogleSignIn()}
         disabled={isRedirecting}
         aria-busy={isRedirecting}
-        className={swissButtonClass(
-          "quiet-lg",
-          "w-full cursor-pointer border-[var(--line)] bg-[var(--raised)] font-medium text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.06)] hover:border-[var(--line-strong)] hover:bg-[var(--wash)] hover:text-[var(--ink)] active:scale-[0.99] dark:border-[var(--line)] dark:bg-[var(--raised)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)] dark:hover:border-[var(--line-strong)] dark:hover:bg-[var(--chosen)] motion-reduce:active:scale-100",
-        )}
+        className="lg-btn-glass h-[46px] w-full gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink)]"
       >
         {isRedirecting ? (
           <>

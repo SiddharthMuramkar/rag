@@ -1,32 +1,351 @@
+import type { Page } from "@playwright/test";
 import {
+  assertNoOverlap,
+  assertSingleRowChrome,
+  assertViewportFit,
   BACKEND_URL,
+  closeLessonSteps,
+  cta,
   expect,
   journeyReady,
   LESSON_1_URL,
-  rail,
+  lessonStepsNav,
+  lessonWorkspaceReady,
+  openLessonSteps,
   resetOfflineLearner,
   settled,
   shown,
   SIGNED_IN_URL,
   switchTheme,
   test,
+  thread,
   VIEWPORTS,
 } from "./fixtures";
 
-// Accessibility, Liquid Glass Fallbacks & Auto-Scrolling Motion E2E Suite:
-// 1. Keyboard-only navigation & focus hygiene:
+// Accessibility, Liquid Glass Optical/Fallback Gates & Motion Discipline E2E Suite:
+// 1. Keyboard-only navigation & focus restoration:
 //    - Skip-to-content link -> #main-content on / and /learn.
 //    - Mobile drawer (390x844) Tab/Shift+Tab focus trap + Escape restoration.
-//    - SyllabusDrawer, SourcesSheet, Lesson options (•••) popover, Signed-in Account popover,
-//      and ResizableSplitPane keyboard resizing (ArrowLeft/ArrowRight/Home/End/Enter + dblclick).
-// 2. prefers-reduced-motion: reduce on /, /learn, and /learn/accounting (Hero does NOT advance).
-// 3. prefers-reduced-transparency: reduce via Chromium CDP Emulation.setEmulatedMedia on / and
-//    /learn/accounting verifying .lg-glass / .rex-glass-nav / .lg-glass-sheet opaque fallback
-//    (`backdropFilter === "none"`).
-// 4. Auto-scrolling Hero Story: smooth chapter progression without shifting window.scrollY,
-//    IntersectionObserver off-screen pause, and immediate pause on hover/click/slider interaction.
+//    - SyllabusDrawer Escape -> restores focus to lesson-breadcrumb-trigger.
+//    - LessonStepPopover Escape -> restores focus to lesson-step-trigger.
+//    - SourcesSheet, Lesson options (•••), Signed-in Account menu, and ResizableSplitPane keyboard.
+// 2. Positive default Liquid Glass verification (Light & Dark):
+//    - Active backdropFilter contains BOTH blur( and saturate( (never none) + ::before specular rim
+//      on .lg-glass-bar, .lg-glass-pill, .lg-glass-popover, .rex-glass-nav, .lg-glass-sheet, .lg-glass, .lg-btn-glass.
+// 3. Light + Dark prefers-reduced-transparency: reduce across ALL 9 Liquid Glass primitives:
+//    - backdropFilter === "none", ::before suppressed, opaque alpha >= 0.99, and
+//      .lg-glass-segment-active background differs from .lg-glass-segment track (never #fff-on-#fff).
+// 4. CDP prefers-contrast: more in Light & Dark modes:
+//    - opaque fallback, crisp borders (borderTopWidth >= 1px), and distinct active segments.
+// 5. Runtime WCAG AA (>= 4.5:1) contrast verification across key Liquid Glass controls in Light & Dark.
+// 6. Reduced-motion enforcement (transitionDuration / animationDuration <= 0.001s, scrollBehavior === "auto",
+//    Hero Story paused), mobile (390x844) touch-target ergonomics, and Hero auto-scroll hygiene.
 
-test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Hero motion discipline", () => {
+interface GlassSurfaceSpec {
+  label: string;
+  selector: string;
+  /** True when globals.css / rex-fusion.css defines a `::before` specular rim for this surface. */
+  hasRim: boolean;
+}
+
+interface GlassSurfaceReport {
+  label: string;
+  selector: string;
+  hasRim: boolean;
+  found: boolean;
+  backdropFilter: string;
+  backgroundImage: string;
+  backgroundColor: string;
+  bgAlpha: number;
+  borderTopWidth: number;
+  beforeDisplay: string;
+  beforeContent: string;
+}
+
+async function inspectGlassSurfaces(
+  page: Page,
+  specs: readonly GlassSurfaceSpec[],
+): Promise<GlassSurfaceReport[]> {
+  return page.evaluate((items) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    const parseAlpha = (raw: string): number => {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed === "transparent" || trimmed === "none") return 0;
+      const rgbMatch =
+        /^rgba?\(\s*[-+\d.]+%?\s*[,\s]\s*[-+\d.]+%?\s*[,\s]\s*[-+\d.]+%?(?:\s*[,/]\s*([-+\d.]+)(%?))?\s*\)$/i.exec(
+          trimmed,
+        );
+      if (rgbMatch) {
+        if (rgbMatch[1] === undefined) return 1;
+        const val = Number.parseFloat(rgbMatch[1]);
+        return rgbMatch[2] === "%" ? val / 100 : val;
+      }
+      const colorFnMatch = /^color\([^/]+(?:\/\s*([-+\d.]+)(%?))?\s*\)$/i.exec(trimmed);
+      if (colorFnMatch) {
+        if (colorFnMatch[1] === undefined) return 1;
+        const val = Number.parseFloat(colorFnMatch[1]);
+        return colorFnMatch[2] === "%" ? val / 100 : val;
+      }
+      if (!ctx) return 0;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "rgba(0, 0, 0, 0)";
+      ctx.fillStyle = trimmed;
+      ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3] / 255;
+    };
+
+    const isVisible = (el: HTMLElement) => {
+      const s = window.getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0;
+    };
+
+    return items.map((item) => {
+      const el = Array.from(document.querySelectorAll<HTMLElement>(item.selector)).find(isVisible);
+      if (!el) {
+        return {
+          ...item,
+          found: false,
+          backdropFilter: "",
+          backgroundImage: "",
+          backgroundColor: "",
+          bgAlpha: 0,
+          borderTopWidth: 0,
+          beforeDisplay: "",
+          beforeContent: "",
+        };
+      }
+      const style = window.getComputedStyle(el);
+      const beforeStyle = window.getComputedStyle(el, "::before");
+      const backdropFilter =
+        style.backdropFilter ||
+        style.getPropertyValue("-webkit-backdrop-filter") ||
+        "none";
+      return {
+        ...item,
+        found: true,
+        backdropFilter,
+        backgroundImage: style.backgroundImage,
+        backgroundColor: style.backgroundColor,
+        bgAlpha: parseAlpha(style.backgroundColor),
+        borderTopWidth: Number.parseFloat(style.borderTopWidth) || 0,
+        beforeDisplay: beforeStyle.display,
+        beforeContent: beforeStyle.content,
+      };
+    });
+  }, specs);
+}
+
+interface ContrastTarget {
+  label: string;
+  selector: string;
+}
+
+interface ContrastReport {
+  label: string;
+  selector: string;
+  found: boolean;
+  ratio: number;
+  foreground: string;
+  background: string;
+}
+
+/**
+ * In-browser WCAG 2.1 luminance contrast measurement for translucent Liquid Glass controls.
+ * Walks DOM ancestry from `html` down to the target element, Porter-Duff compositing solid fills
+ * and gradient stops (evaluating the strictest/minimum contrast across any linear-gradient stops).
+ */
+async function measureGlassContrast(
+  page: Page,
+  targets: readonly ContrastTarget[],
+): Promise<ContrastReport[]> {
+  return page.evaluate((items) => {
+    type Rgba = { r: number; g: number; b: number; a: number };
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    const parseCssColor = (raw: string): Rgba | null => {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed === "none" || trimmed === "transparent") {
+        return { r: 0, g: 0, b: 0, a: 0 };
+      }
+      const rgbMatch =
+        /^rgba?\(\s*([-+\d.]+)(%?)\s*[,\s]\s*([-+\d.]+)(%?)\s*[,\s]\s*([-+\d.]+)(%?)(?:\s*[,/]\s*([-+\d.]+)(%?))?\s*\)$/i.exec(
+          trimmed,
+        );
+      if (rgbMatch) {
+        const ch = (v: string, pct: string) =>
+          pct === "%" ? (Number.parseFloat(v) / 100) * 255 : Number.parseFloat(v);
+        const aRaw = rgbMatch[7];
+        const a =
+          aRaw === undefined
+            ? 1
+            : rgbMatch[8] === "%"
+              ? Number.parseFloat(aRaw) / 100
+              : Number.parseFloat(aRaw);
+        return {
+          r: ch(rgbMatch[1], rgbMatch[2]),
+          g: ch(rgbMatch[3], rgbMatch[4]),
+          b: ch(rgbMatch[5], rgbMatch[6]),
+          a: Math.max(0, Math.min(1, a)),
+        };
+      }
+      const srgbMatch =
+        /^color\(\s*srgb\s+([-+\d.]+)\s+([-+\d.]+)\s+([-+\d.]+)(?:\s*\/\s*([-+\d.]+)(%?))?\s*\)$/i.exec(
+          trimmed,
+        );
+      if (srgbMatch) {
+        const aRaw = srgbMatch[4];
+        const a =
+          aRaw === undefined
+            ? 1
+            : srgbMatch[5] === "%"
+              ? Number.parseFloat(aRaw) / 100
+              : Number.parseFloat(aRaw);
+        return {
+          r: Number.parseFloat(srgbMatch[1]) * 255,
+          g: Number.parseFloat(srgbMatch[2]) * 255,
+          b: Number.parseFloat(srgbMatch[3]) * 255,
+          a: Math.max(0, Math.min(1, a)),
+        };
+      }
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "rgba(0, 0, 0, 0)";
+      ctx.fillStyle = trimmed;
+      ctx.fillRect(0, 0, 1, 1);
+      const data = ctx.getImageData(0, 0, 1, 1).data;
+      return { r: data[0], g: data[1], b: data[2], a: data[3] / 255 };
+    };
+
+    const extractGradientColors = (bgImage: string): Rgba[] => {
+      if (!bgImage || bgImage === "none" || !bgImage.includes("gradient(")) return [];
+      const matches = bgImage.match(/(?:rgba?|hsla?|oklch|oklab|color)\([^()]+\)/gi);
+      if (!matches) return [];
+      return matches
+        .map((token) => parseCssColor(token))
+        .filter((c): c is Rgba => c !== null && c.a > 0);
+    };
+
+    const compositeOver = (fg: Rgba, bg: Rgba): Rgba => {
+      const a = fg.a + bg.a * (1 - fg.a);
+      if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+      return {
+        r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+        g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+        b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+        a,
+      };
+    };
+
+    const averageRgba = (colors: Rgba[]): Rgba => ({
+      r: colors.reduce((sum, c) => sum + c.r, 0) / colors.length,
+      g: colors.reduce((sum, c) => sum + c.g, 0) / colors.length,
+      b: colors.reduce((sum, c) => sum + c.b, 0) / colors.length,
+      a: colors.reduce((sum, c) => sum + c.a, 0) / colors.length,
+    });
+
+    const channelLum = (v255: number): number => {
+      const s = v255 / 255;
+      return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+
+    const luminance = (c: Rgba): number =>
+      0.2126 * channelLum(c.r) + 0.7152 * channelLum(c.g) + 0.0722 * channelLum(c.b);
+
+    const contrastRatio = (a: Rgba, b: Rgba): number => {
+      const l1 = luminance(a);
+      const l2 = luminance(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    const fmt = (c: Rgba) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
+
+    const isVisible = (el: HTMLElement) => {
+      const s = window.getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0;
+    };
+
+    const rootPaper =
+      parseCssColor(window.getComputedStyle(document.documentElement).backgroundColor) ?? {
+        r: 255,
+        g: 255,
+        b: 255,
+        a: 1,
+      };
+    const opaqueBase: Rgba = rootPaper.a >= 0.99 ? rootPaper : { r: 255, g: 255, b: 255, a: 1 };
+
+    return items.map((item) => {
+      const el = Array.from(document.querySelectorAll<HTMLElement>(item.selector)).find(isVisible);
+      if (!el) {
+        return { ...item, found: false, ratio: 0, foreground: "", background: "" };
+      }
+
+      const chain: HTMLElement[] = [];
+      let cursor: HTMLElement | null = el;
+      while (cursor) {
+        chain.unshift(cursor);
+        cursor = cursor.parentElement;
+      }
+
+      let backdrop: Rgba = opaqueBase;
+      let candidateBackgrounds: Rgba[] = [backdrop];
+
+      for (let i = 0; i < chain.length; i += 1) {
+        const node = chain[i];
+        const style = window.getComputedStyle(node);
+        const solid = parseCssColor(style.backgroundColor);
+        const gradientStops = extractGradientColors(style.backgroundImage);
+
+        if (solid && solid.a > 0) {
+          candidateBackgrounds = candidateBackgrounds.map((bg) => compositeOver(solid, bg));
+          backdrop = compositeOver(solid, backdrop);
+        }
+        if (gradientStops.length > 0) {
+          candidateBackgrounds = gradientStops.map((stop) => compositeOver(stop, backdrop));
+          backdrop = compositeOver(averageRgba(gradientStops), backdrop);
+        }
+      }
+
+      const targetStyle = window.getComputedStyle(el);
+      const rawFg = parseCssColor(targetStyle.color) ?? { r: 0, g: 0, b: 0, a: 1 };
+      const opacity = Number.parseFloat(targetStyle.opacity);
+      const fgWithOpacity: Rgba = {
+        ...rawFg,
+        a: rawFg.a * (Number.isFinite(opacity) ? opacity : 1),
+      };
+
+      let worstRatio = Number.POSITIVE_INFINITY;
+      let worstBg = backdrop;
+      for (const bg of candidateBackgrounds) {
+        const effFg = compositeOver(fgWithOpacity, bg);
+        const r = contrastRatio(effFg, bg);
+        if (r < worstRatio) {
+          worstRatio = r;
+          worstBg = bg;
+        }
+      }
+
+      return {
+        ...item,
+        found: true,
+        ratio: Number(worstRatio.toFixed(2)),
+        foreground: fmt(compositeOver(fgWithOpacity, worstBg)),
+        background: fmt(worstBg),
+      };
+    });
+  }, targets);
+}
+
+test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Hero motion discipline", () => {
   test.beforeAll(async ({ request }) => {
     await resetOfflineLearner(request, BACKEND_URL);
   });
@@ -61,8 +380,8 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
 
     const dialog = page.getByRole("dialog", { name: "Mobile navigation" });
     await expect(dialog).toBeVisible();
-    const dismissBtn = dialog.getByRole("button", { name: "Dismiss menu" });
-    await expect(dismissBtn).toBeFocused();
+    const firstFocusable = dialog.getByRole("link", { name: "Diversified home" });
+    await expect(firstFocusable).toBeFocused();
 
     // Shift+Tab from first focusable wraps to the last focusable inside the dialog.
     await page.keyboard.press("Shift+Tab");
@@ -72,9 +391,9 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     });
     expect(insideAfterShiftTab, "Shift+Tab must stay trapped inside mobile drawer").toBe(true);
 
-    // Tab from the last focusable wraps back to the first focusable ("Dismiss menu").
+    // Tab from the last focusable wraps back to the first focusable inside the drawer.
     await page.keyboard.press("Tab");
-    await expect(dismissBtn).toBeFocused();
+    await expect(firstFocusable).toBeFocused();
 
     // Escape closes drawer and restores focus to opener button.
     await page.keyboard.press("Escape");
@@ -82,17 +401,18 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await expect(menuBtn).toBeFocused();
   });
 
-  test("lesson workspace keyboard flows: SyllabusDrawer, SourcesSheet, overflow/account menus, and ResizableSplitPane", async ({
+  test("lesson workspace keyboard flows & Escape focus restoration: SyllabusDrawer, LessonStepPopover, SourcesSheet, menus & ResizableSplitPane", async ({
     page,
     request,
   }) => {
     await resetOfflineLearner(request, BACKEND_URL);
     await page.setViewportSize(VIEWPORTS.desktop);
     await page.goto(LESSON_1_URL);
-    await expect(rail(page)).toBeVisible();
+    await lessonWorkspaceReady(page);
+    await assertSingleRowChrome(page, "keyboard flows");
     await settled(page);
 
-    // 1. SyllabusDrawer keyboard open & Escape close
+    // 1. SyllabusDrawer keyboard open, Escape close & focus restoration to lesson-breadcrumb-trigger
     const breadcrumb = shown(page, "lesson-breadcrumb-trigger");
     await breadcrumb.focus();
     await page.keyboard.press("Enter");
@@ -101,8 +421,21 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await expect(syllabus.getByRole("button", { name: "Close syllabus" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(syllabus).toBeHidden();
+    await expect(breadcrumb).toBeFocused();
 
-    // 2. SourcesSheet keyboard open, focus management & Escape focus restoration
+    // 2. LessonStepPopover keyboard open, step focus, Escape close & focus restoration to lesson-step-trigger
+    const stepTrigger = shown(page, "lesson-step-trigger");
+    await stepTrigger.focus();
+    await page.keyboard.press("Enter");
+    const stepsNav = lessonStepsNav(page);
+    await expect(stepsNav).toBeVisible();
+    await expect(stepsNav.getByRole("button", { name: /^Step 1: / })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(stepsNav).toHaveCount(0);
+    await expect(stepTrigger).toHaveAttribute("aria-expanded", "false");
+    await expect(stepTrigger).toBeFocused();
+
+    // 3. SourcesSheet keyboard open, focus management & Escape focus restoration
     const sourcesTrigger = shown(page, "sources-trigger");
     await sourcesTrigger.focus();
     await page.keyboard.press("Enter");
@@ -113,7 +446,7 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await expect(sourcesDrawer).toBeHidden();
     await expect(sourcesTrigger).toBeFocused();
 
-    // 3. Lesson options (•••) menu keyboard roving focus & Escape restoration
+    // 4. Lesson options (•••) menu keyboard roving focus & Escape restoration
     const moreBtn = shown(page, "lesson-more-menu");
     await moreBtn.focus();
     await page.keyboard.press("ArrowDown");
@@ -131,13 +464,12 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await expect(moreMenu).toBeHidden();
     await expect(moreBtn).toBeFocused();
 
-    // 4. ResizableSplitPane keyboard resizing (ArrowRight, ArrowLeft, Home, End, Enter, dblclick)
+    // 5. ResizableSplitPane keyboard resizing (ArrowRight, ArrowLeft, Home, End, Enter, dblclick)
     const separator = page.getByRole("separator", { name: "Resize tutor and visual panes" });
     await expect(separator).toBeVisible();
     await separator.focus();
     await expect(separator).toBeFocused();
 
-    // Normalize to 50 via Enter, then verify exact nudges & bounds.
     await page.keyboard.press("Enter");
     await expect(separator).toHaveAttribute("aria-valuenow", "50");
 
@@ -153,11 +485,10 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await page.keyboard.press("End");
     await expect(separator).toHaveAttribute("aria-valuenow", "75");
 
-    // Double-click resets cleanly back to 50/50.
     await separator.dblclick();
     await expect(separator).toHaveAttribute("aria-valuenow", "50");
 
-    // 5. Signed-in Account menu popover keyboard roving focus & Escape restoration
+    // 6. Signed-in Account menu popover keyboard roving focus & Escape restoration
     await page.goto(`${SIGNED_IN_URL}/learn`);
     await journeyReady(page);
     const avatarBtn = page.getByRole("button", { name: "Account menu" });
@@ -173,7 +504,516 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await expect(avatarBtn).toBeFocused();
   });
 
-  test("prefers-reduced-motion: reduce disables Hero Story auto-advance and keeps /learn + lesson workspace clean", async ({
+  test("default Liquid Glass renders backdropFilter blur+saturate and ::before specular rim in Light and Dark modes", async ({
+    page,
+    request,
+  }) => {
+    await resetOfflineLearner(request, BACKEND_URL);
+    await page.setViewportSize(VIEWPORTS.desktop);
+
+    const assertPositiveGlass = (reports: GlassSurfaceReport[], contextLabel: string) => {
+      for (const report of reports) {
+        expect(report.found, `Missing glass surface "${report.label}" (${contextLabel})`).toBe(
+          true,
+        );
+        expect(
+          report.backdropFilter,
+          `Expected active backdropFilter (not "none") on "${report.label}" (${contextLabel})`,
+        ).not.toBe("none");
+        expect(
+          report.backdropFilter,
+          `Expected blur() in backdropFilter on "${report.label}" (${contextLabel}): ${report.backdropFilter}`,
+        ).toMatch(/blur\(/);
+        expect(
+          report.backdropFilter,
+          `Expected saturate() in backdropFilter on "${report.label}" (${contextLabel}): ${report.backdropFilter}`,
+        ).toMatch(/saturate\(/);
+        if (report.hasRim) {
+          expect(
+            report.beforeDisplay,
+            `Expected visible ::before specular rim on "${report.label}" (${contextLabel})`,
+          ).not.toBe("none");
+          expect(
+            report.beforeContent,
+            `Expected non-none ::before content on "${report.label}" (${contextLabel})`,
+          ).not.toBe("none");
+        }
+      }
+    };
+
+    // 1. Homepage (/): .rex-glass-nav + Hero Story .lg-glass
+    await page.goto("/");
+    for (const theme of ["light", "dark"] as const) {
+      await switchTheme(page, theme);
+      const reports = await inspectGlassSurfaces(page, [
+        { label: "SiteHeader .rex-glass-nav", selector: "header.rex-glass-nav", hasRim: true },
+        {
+          label: "HeroStory .lg-glass",
+          selector: '[aria-label="Interactive learning story preview"].lg-glass',
+          hasRim: true,
+        },
+      ]);
+      assertPositiveGlass(reports, `/ ${theme}`);
+    }
+    await switchTheme(page, "light");
+
+    // 2. /login: .lg-glass-bar + SignInCard .lg-glass-sheet + Continue with Google .lg-btn-glass
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    for (const theme of ["light", "dark"] as const) {
+      await switchTheme(page, theme);
+      const reports = await inspectGlassSurfaces(page, [
+        { label: "Login header .lg-glass-bar", selector: "header.lg-glass-bar", hasRim: true },
+        { label: "SignInCard .lg-glass-sheet", selector: "section.lg-glass-sheet", hasRim: true },
+        { label: "Login CTA .lg-btn-glass", selector: "button.lg-btn-glass", hasRim: true },
+      ]);
+      assertPositiveGlass(reports, `/login ${theme}`);
+    }
+    await switchTheme(page, "light");
+
+    // 3. Lesson Studio (/learn/accounting): .lg-glass-bar, .lg-glass-pill, .lg-glass, .lg-btn-glass, .lg-glass-popover
+    await page.goto(LESSON_1_URL);
+    await lessonWorkspaceReady(page);
+    await settled(page);
+
+    for (const theme of ["light", "dark"] as const) {
+      await switchTheme(page, theme);
+      await openLessonSteps(page);
+      const reports = await inspectGlassSurfaces(page, [
+        { label: "StudioHeader .lg-glass-bar", selector: "header.lg-glass-bar", hasRim: true },
+        {
+          label: "Breadcrumb .lg-glass-pill",
+          selector: '[data-testid="lesson-breadcrumb-trigger"].lg-glass-pill',
+          hasRim: true,
+        },
+        {
+          label: "Step trigger .lg-glass-pill",
+          selector: '[data-testid="lesson-step-trigger"].lg-glass-pill',
+          hasRim: true,
+        },
+        {
+          label: "LessonStepPopover .lg-glass-popover",
+          selector: '[role="dialog"].lg-glass-popover',
+          hasRim: true,
+        },
+        {
+          label: "Composer .lg-glass",
+          selector: 'form[aria-label="Ask a question"].lg-glass',
+          hasRim: true,
+        },
+        {
+          label: "Simpler visual .lg-btn-glass",
+          selector: '[data-testid="still-confused-btn"].lg-btn-glass',
+          hasRim: true,
+        },
+        {
+          label: "Sources trigger .lg-glass-pill",
+          selector: '[data-testid="sources-trigger"].lg-glass-pill',
+          hasRim: true,
+        },
+      ]);
+      assertPositiveGlass(reports, `Lesson 1 ${theme}`);
+      await closeLessonSteps(page);
+    }
+    await switchTheme(page, "light");
+  });
+
+  test("prefers-reduced-transparency: reduce switches all Liquid Glass primitives to opaque fallbacks in Light and Dark modes", async ({
+    page,
+    request,
+  }) => {
+    await resetOfflineLearner(request, BACKEND_URL);
+    await page.setViewportSize(VIEWPORTS.desktop);
+
+    const assertOpaqueFallbacks = (reports: GlassSurfaceReport[], contextLabel: string) => {
+      for (const surface of reports) {
+        expect(surface.found, `Missing glass element "${surface.label}" (${contextLabel})`).toBe(
+          true,
+        );
+        expect(
+          surface.backdropFilter,
+          `Expected backdropFilter === "none" on "${surface.label}" (${contextLabel})`,
+        ).toBe("none");
+        expect(
+          surface.backgroundImage,
+          `Expected backgroundImage === "none" on "${surface.label}" (${contextLabel})`,
+        ).toBe("none");
+        expect(
+          surface.bgAlpha,
+          `Expected opaque background alpha >= 0.99 on "${surface.label}" (${contextLabel}), got ${surface.backgroundColor}`,
+        ).toBeGreaterThanOrEqual(0.99);
+        if (surface.hasRim) {
+          expect(
+            surface.beforeDisplay,
+            `Expected ::before display === "none" on "${surface.label}" (${contextLabel})`,
+          ).toBe("none");
+        } else {
+          expect(
+            surface.beforeDisplay === "none" || surface.beforeContent === "none",
+            `Expected no ::before rim on "${surface.label}" (${contextLabel})`,
+          ).toBe(true);
+        }
+      }
+    };
+
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+      });
+
+      // 1. Homepage (/) in Light & Dark modes (.rex-glass-nav, .lg-glass, .lg-glass-segment / active)
+      await page.goto("/");
+      for (const theme of ["light", "dark"] as const) {
+        await switchTheme(page, theme);
+        const homeReports = await inspectGlassSurfaces(page, [
+          { label: "SiteHeader .rex-glass-nav", selector: "header.rex-glass-nav", hasRim: true },
+          {
+            label: "HeroStory .lg-glass",
+            selector: '[aria-label="Interactive learning story preview"].lg-glass',
+            hasRim: true,
+          },
+          {
+            label: "HeroStory .lg-glass-segment",
+            selector: '[aria-label="Preview chapters"].lg-glass-segment',
+            hasRim: false,
+          },
+          {
+            label: "HeroStory .lg-glass-segment-active",
+            selector: '[aria-label="Preview chapters"] .lg-glass-segment-active',
+            hasRim: false,
+          },
+        ]);
+        assertOpaqueFallbacks(homeReports, `/ ${theme}`);
+        const trackBg = homeReports[2]?.backgroundColor;
+        const activeBg = homeReports[3]?.backgroundColor;
+        expect(
+          activeBg,
+          `Expected distinct .lg-glass-segment-active vs .lg-glass-segment on / (${theme}): active=${activeBg}, track=${trackBg}`,
+        ).not.toBe(trackBg);
+      }
+      await switchTheme(page, "light");
+
+      // 2. /login in Light & Dark modes (.lg-glass-bar, .lg-glass-sheet, .lg-btn-glass)
+      await page.goto("/login");
+      await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+      for (const theme of ["light", "dark"] as const) {
+        await switchTheme(page, theme);
+        const loginReports = await inspectGlassSurfaces(page, [
+          { label: "Login header .lg-glass-bar", selector: "header.lg-glass-bar", hasRim: true },
+          { label: "SignInCard .lg-glass-sheet", selector: "section.lg-glass-sheet", hasRim: true },
+          { label: "Login CTA .lg-btn-glass", selector: "button.lg-btn-glass", hasRim: true },
+        ]);
+        assertOpaqueFallbacks(loginReports, `/login ${theme}`);
+      }
+      await switchTheme(page, "light");
+
+      // 3. Lesson Studio (/learn/accounting) in BOTH Light & Dark modes across all glass primitives
+      await page.goto(LESSON_1_URL);
+      await lessonWorkspaceReady(page);
+      await settled(page);
+
+      for (const theme of ["light", "dark"] as const) {
+        await switchTheme(page, theme);
+
+        // Open LessonStepPopover -> verify bar, pills, composer, popover & glass button
+        await openLessonSteps(page);
+        const studioReports = await inspectGlassSurfaces(page, [
+          { label: "StudioHeader .lg-glass-bar", selector: "header.lg-glass-bar", hasRim: true },
+          {
+            label: "Breadcrumb .lg-glass-pill",
+            selector: '[data-testid="lesson-breadcrumb-trigger"].lg-glass-pill',
+            hasRim: true,
+          },
+          {
+            label: "Step trigger .lg-glass-pill",
+            selector: '[data-testid="lesson-step-trigger"].lg-glass-pill',
+            hasRim: true,
+          },
+          {
+            label: "LessonStepPopover .lg-glass-popover",
+            selector: '[role="dialog"].lg-glass-popover',
+            hasRim: true,
+          },
+          {
+            label: "Composer .lg-glass",
+            selector: 'form[aria-label="Ask a question"].lg-glass',
+            hasRim: true,
+          },
+          {
+            label: "Simpler visual .lg-btn-glass",
+            selector: '[data-testid="still-confused-btn"].lg-btn-glass',
+            hasRim: true,
+          },
+          {
+            label: "Sources pill .lg-glass-pill",
+            selector: '[data-testid="sources-trigger"].lg-glass-pill',
+            hasRim: true,
+          },
+        ]);
+        assertOpaqueFallbacks(studioReports, `Lesson 1 ${theme}`);
+        await closeLessonSteps(page);
+
+        // SourcesSheet (.lg-glass-sheet)
+        await shown(page, "sources-trigger").click();
+        await expect(page.locator("#evidence-drawer")).toBeVisible();
+        const sourcesReports = await inspectGlassSurfaces(page, [
+          {
+            label: "SourcesSheet .lg-glass-sheet",
+            selector: "#evidence-drawer.lg-glass-sheet",
+            hasRim: true,
+          },
+        ]);
+        assertOpaqueFallbacks(sourcesReports, `SourcesSheet ${theme}`);
+        await page.keyboard.press("Escape");
+        await expect(page.locator("#evidence-drawer")).toBeHidden();
+
+        // SyllabusDrawer (.lg-glass-sheet, .lg-glass-tile, .lg-glass-tile-active, .lg-glass-segment, .lg-glass-segment-active)
+        await shown(page, "lesson-breadcrumb-trigger").click();
+        const syllabus = page.getByRole("complementary", { name: "Course syllabus" });
+        await expect(syllabus).toBeVisible();
+
+        const syllabusReports = await inspectGlassSurfaces(page, [
+          {
+            label: "SyllabusDrawer .lg-glass-sheet",
+            selector: 'aside[aria-label="Course syllabus"].lg-glass-sheet',
+            hasRim: true,
+          },
+          {
+            label: "SyllabusDrawer .lg-glass-tile",
+            selector:
+              'aside[aria-label="Course syllabus"] .lg-glass-tile:not(.lg-glass-tile-active)',
+            hasRim: false,
+          },
+          {
+            label: "SyllabusDrawer .lg-glass-tile-active",
+            selector: 'aside[aria-label="Course syllabus"] .lg-glass-tile-active',
+            hasRim: false,
+          },
+          {
+            label: "SyllabusDrawer .lg-glass-segment",
+            selector: 'aside[aria-label="Course syllabus"] .lg-glass-segment',
+            hasRim: false,
+          },
+          {
+            label: "SyllabusDrawer .lg-glass-segment-active",
+            selector: 'aside[aria-label="Course syllabus"] .lg-glass-segment-active',
+            hasRim: false,
+          },
+        ]);
+        assertOpaqueFallbacks(syllabusReports, `SyllabusDrawer ${theme}`);
+        const syllabusTrackBg = syllabusReports[3]?.backgroundColor;
+        const syllabusActiveBg = syllabusReports[4]?.backgroundColor;
+        expect(
+          syllabusActiveBg,
+          `Expected distinct .lg-glass-segment-active vs .lg-glass-segment in SyllabusDrawer (${theme}): active=${syllabusActiveBg}, track=${syllabusTrackBg}`,
+        ).not.toBe(syllabusTrackBg);
+
+        await page.keyboard.press("Escape");
+        await expect(syllabus).toBeHidden();
+      }
+      await switchTheme(page, "light");
+    } finally {
+      await cdp.send("Emulation.setEmulatedMedia", { features: [] }).catch(() => undefined);
+      await cdp.detach().catch(() => undefined);
+    }
+  });
+
+  test("prefers-contrast: more enforces opaque fallbacks, crisp >= 1px borders, and distinct active segments in Light and Dark modes", async ({
+    page,
+    request,
+  }) => {
+    await resetOfflineLearner(request, BACKEND_URL);
+    await page.setViewportSize(VIEWPORTS.desktop);
+
+    const assertHighContrast = (reports: GlassSurfaceReport[], contextLabel: string) => {
+      for (const surface of reports) {
+        expect(surface.found, `Missing glass element "${surface.label}" (${contextLabel})`).toBe(
+          true,
+        );
+        expect(
+          surface.backdropFilter,
+          `Expected backdropFilter === "none" under prefers-contrast: more on "${surface.label}" (${contextLabel})`,
+        ).toBe("none");
+        expect(
+          surface.bgAlpha,
+          `Expected opaque alpha >= 0.99 under prefers-contrast: more on "${surface.label}" (${contextLabel}), got ${surface.backgroundColor}`,
+        ).toBeGreaterThanOrEqual(0.99);
+        expect(
+          surface.borderTopWidth,
+          `Expected crisp borderTopWidth >= 1px under prefers-contrast: more on "${surface.label}" (${contextLabel}), got ${surface.borderTopWidth}px`,
+        ).toBeGreaterThanOrEqual(1);
+        if (surface.hasRim) {
+          expect(
+            surface.beforeDisplay,
+            `Expected ::before suppressed under prefers-contrast: more on "${surface.label}" (${contextLabel})`,
+          ).toBe("none");
+        }
+      }
+    };
+
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-contrast", value: "more" }],
+      });
+
+      await page.goto(LESSON_1_URL);
+      await lessonWorkspaceReady(page);
+      await settled(page);
+
+      for (const theme of ["light", "dark"] as const) {
+        await switchTheme(page, theme);
+
+        await openLessonSteps(page);
+        const studioReports = await inspectGlassSurfaces(page, [
+          { label: "StudioHeader .lg-glass-bar", selector: "header.lg-glass-bar", hasRim: true },
+          {
+            label: "Breadcrumb .lg-glass-pill",
+            selector: '[data-testid="lesson-breadcrumb-trigger"].lg-glass-pill',
+            hasRim: true,
+          },
+          {
+            label: "LessonStepPopover .lg-glass-popover",
+            selector: '[role="dialog"].lg-glass-popover',
+            hasRim: true,
+          },
+          {
+            label: "Composer .lg-glass",
+            selector: 'form[aria-label="Ask a question"].lg-glass',
+            hasRim: true,
+          },
+          {
+            label: "Simpler visual .lg-btn-glass",
+            selector: '[data-testid="still-confused-btn"].lg-btn-glass',
+            hasRim: true,
+          },
+        ]);
+        assertHighContrast(studioReports, `Lesson 1 ${theme}`);
+        await closeLessonSteps(page);
+
+        await shown(page, "lesson-breadcrumb-trigger").click();
+        const syllabus = page.getByRole("complementary", { name: "Course syllabus" });
+        await expect(syllabus).toBeVisible();
+        const syllabusReports = await inspectGlassSurfaces(page, [
+          {
+            label: "SyllabusDrawer .lg-glass-sheet",
+            selector: 'aside[aria-label="Course syllabus"].lg-glass-sheet',
+            hasRim: true,
+          },
+          {
+            label: "SyllabusDrawer .lg-glass-tile",
+            selector:
+              'aside[aria-label="Course syllabus"] .lg-glass-tile:not(.lg-glass-tile-active)',
+            hasRim: false,
+          },
+          {
+            label: "SyllabusDrawer .lg-glass-segment",
+            selector: 'aside[aria-label="Course syllabus"] .lg-glass-segment',
+            hasRim: false,
+          },
+          {
+            label: "SyllabusDrawer .lg-glass-segment-active",
+            selector: 'aside[aria-label="Course syllabus"] .lg-glass-segment-active',
+            hasRim: false,
+          },
+        ]);
+        assertHighContrast(syllabusReports, `SyllabusDrawer ${theme}`);
+        expect(
+          syllabusReports[3]?.backgroundColor,
+          `Expected distinct active segment under prefers-contrast: more (${theme})`,
+        ).not.toBe(syllabusReports[2]?.backgroundColor);
+
+        await page.keyboard.press("Escape");
+        await expect(syllabus).toBeHidden();
+      }
+      await switchTheme(page, "light");
+    } finally {
+      await cdp.send("Emulation.setEmulatedMedia", { features: [] }).catch(() => undefined);
+      await cdp.detach().catch(() => undefined);
+    }
+  });
+
+  test("key Liquid Glass controls achieve WCAG AA >= 4.5:1 runtime text contrast in Light and Dark themes", async ({
+    page,
+    request,
+  }) => {
+    await resetOfflineLearner(request, BACKEND_URL);
+    await page.setViewportSize(VIEWPORTS.desktop);
+
+    const assertAaContrast = (reports: ContrastReport[], contextLabel: string) => {
+      for (const report of reports) {
+        expect(report.found, `Missing contrast target "${report.label}" (${contextLabel})`).toBe(
+          true,
+        );
+        expect(
+          report.ratio,
+          `WCAG AA contrast failure on "${report.label}" (${contextLabel}): ${report.ratio}:1 < 4.5:1 (fg=${report.foreground} on bg=${report.background})`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    };
+
+    // 1. Lesson Studio controls: breadcrumb pill, lesson-step-trigger, .lg-btn-primary CTA,
+    //    .lg-btn-glass (Simpler visual), and SyllabusDrawer .lg-glass-segment-active
+    await page.goto(LESSON_1_URL);
+    await lessonWorkspaceReady(page);
+    await settled(page);
+
+    for (const theme of ["light", "dark"] as const) {
+      await switchTheme(page, theme);
+
+      const studioContrasts = await measureGlassContrast(page, [
+        {
+          label: "Header breadcrumb pill",
+          selector: '[data-testid="lesson-breadcrumb-trigger"]',
+        },
+        {
+          label: "Header lesson-step-trigger",
+          selector: '[data-testid="lesson-step-trigger"]',
+        },
+        {
+          label: "Conversational .lg-btn-primary CTA",
+          selector: 'main[aria-label="Conversation"] [data-cta].lg-btn-primary',
+        },
+        {
+          label: "Simpler visual .lg-btn-glass",
+          selector: '[data-testid="still-confused-btn"].lg-btn-glass',
+        },
+      ]);
+      assertAaContrast(studioContrasts, `Lesson 1 ${theme}`);
+
+      await shown(page, "lesson-breadcrumb-trigger").click();
+      const syllabus = page.getByRole("complementary", { name: "Course syllabus" });
+      await expect(syllabus).toBeVisible();
+      const segmentContrasts = await measureGlassContrast(page, [
+        {
+          label: "SyllabusDrawer .lg-glass-segment-active",
+          selector: 'aside[aria-label="Course syllabus"] .lg-glass-segment-active',
+        },
+      ]);
+      assertAaContrast(segmentContrasts, `SyllabusDrawer ${theme}`);
+      await page.keyboard.press("Escape");
+      await expect(syllabus).toBeHidden();
+    }
+    await switchTheme(page, "light");
+
+    // 2. /login SignInCard text (heading, body copy, footer text) + Continue with Google .lg-btn-glass
+    await page.goto("/login");
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    for (const theme of ["light", "dark"] as const) {
+      await switchTheme(page, theme);
+      const loginContrasts = await measureGlassContrast(page, [
+        { label: "SignInCard heading", selector: "section.lg-glass-sheet h1" },
+        { label: "SignInCard subtitle", selector: "section.lg-glass-sheet p" },
+        { label: "SignInCard legal footer", selector: "section.lg-glass-sheet > p" },
+        { label: "SignInCard Continue with Google .lg-btn-glass", selector: "button.lg-btn-glass" },
+      ]);
+      assertAaContrast(loginContrasts, `/login ${theme}`);
+    }
+    await switchTheme(page, "light");
+  });
+
+  test("prefers-reduced-motion: reduce collapses durations <= 0.001s, forces scrollBehavior auto, and pauses Hero Story", async ({
     page,
     request,
   }) => {
@@ -182,10 +1022,15 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     await page.goto("/");
+    const rootScrollHome = await page.evaluate(
+      () => window.getComputedStyle(document.documentElement).scrollBehavior,
+    );
+    expect(rootScrollHome).toBe("auto");
+
     const story = page.locator('[aria-label="Interactive learning story preview"]');
     await story.scrollIntoViewIfNeeded();
     const tabs = story.getByRole("tablist", { name: "Preview chapters" });
-    const chapter1 = tabs.getByRole("tab", { name: /1\. Plain-English Start/i });
+    const chapter1 = tabs.getByRole("tab", { name: "Plain English" });
     const playbackBtn = story.getByRole("button", {
       name: /Play automatic story preview|Pause automatic story preview/i,
     });
@@ -200,195 +1045,171 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     await page.waitForTimeout(7_000);
     await expect(chapter1).toHaveAttribute("aria-selected", "true");
 
-    // /learn and Lesson 1 run cleanly with zero runtime errors under reduced motion.
+    // /learn and Lesson 1 enforce scrollBehavior: auto and computed durations <= 0.001s.
     await page.goto("/learn");
     await journeyReady(page);
     await page.goto(LESSON_1_URL);
-    await expect(rail(page)).toBeVisible();
+    await lessonWorkspaceReady(page);
     await settled(page);
-  });
 
-  test("prefers-reduced-transparency: reduce switches Liquid Glass chrome to opaque fallbacks (backdropFilter === none)", async ({
-    page,
-    request,
-  }) => {
-    await resetOfflineLearner(request, BACKEND_URL);
-    await page.setViewportSize(VIEWPORTS.desktop);
+    await openLessonSteps(page);
+    const motionReport = await page.evaluate(() => {
+      const parseMaxSeconds = (raw: string): number =>
+        Math.max(
+          0,
+          ...raw.split(",").map((part) => {
+            const trimmed = part.trim();
+            if (trimmed.endsWith("ms")) return Number.parseFloat(trimmed) / 1000;
+            if (trimmed.endsWith("s")) return Number.parseFloat(trimmed);
+            return Number.parseFloat(trimmed) || 0;
+          }),
+        );
 
-    const cdp = await page.context().newCDPSession(page);
-    try {
-      await cdp.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
-      });
+      const isVisible = (el: HTMLElement) => {
+        const s = window.getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0;
+      };
 
-      // 1. Homepage (/) in Light & Dark modes
-      await page.goto("/");
-      for (const theme of ["light", "dark"] as const) {
-        await switchTheme(page, theme);
-        const homeGlass = await page.evaluate(() => {
-          const isVisible = (el: HTMLElement) => {
-            const s = window.getComputedStyle(el);
-            const r = el.getBoundingClientRect();
-            return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0;
-          };
-          const header = Array.from(document.querySelectorAll<HTMLElement>("header.lg-glass")).find(
-            isVisible,
-          );
-          const story = Array.from(
-            document.querySelectorAll<HTMLElement>(
-              '[aria-label="Interactive learning story preview"]',
-            ),
-          ).find(isVisible);
-          const targets = [header, story].filter((el): el is HTMLElement => el !== undefined);
-          return targets.map((el) => {
-            const style = window.getComputedStyle(el);
-            return {
-              tag: el.tagName,
-              backdropFilter: style.backdropFilter,
-              backgroundColor: style.backgroundColor,
-              backgroundImage: style.backgroundImage,
-            };
-          });
-        });
-        expect(homeGlass.length).toBe(2);
-        for (const surface of homeGlass) {
-          expect(
-            surface.backdropFilter,
-            `Expected opaque fallback on / (${theme}) for ${surface.tag}`,
-          ).toBe("none");
-          expect(surface.backgroundImage).toBe("none");
-          // Concrete opaque rgb(...) rather than translucent rgba(..., 0.x)
-          expect(surface.backgroundColor).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
-        }
-      }
-      await switchTheme(page, "light");
+      const selectors = [
+        "header.lg-glass-bar",
+        '[data-testid="lesson-breadcrumb-trigger"]',
+        '[data-testid="lesson-step-trigger"]',
+        '[role="dialog"].lg-glass-popover',
+        '[data-testid="still-confused-btn"]',
+        'main[aria-label="Conversation"] [data-cta]',
+        'form[aria-label="Ask a question"].lg-glass',
+        '[data-testid="sources-trigger"]',
+      ];
 
-      // 2. Lesson workspace (/learn/accounting): StudioHeader, floating Composer, SourcesSheet & SyllabusDrawer
-      await page.goto(LESSON_1_URL);
-      await expect(rail(page)).toBeVisible();
-      await settled(page);
-      await shown(page, "sources-trigger").click();
-      await expect(page.locator("#evidence-drawer")).toBeVisible();
-
-      const studioGlass = await page.evaluate(() => {
-        const isVisible = (el: HTMLElement) => {
-          const s = window.getComputedStyle(el);
-          const r = el.getBoundingClientRect();
-          return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0;
-        };
-        const selectors = [
-          "header.lg-glass",
-          'form[aria-label="Ask a question"].lg-glass',
-          "#evidence-drawer.lg-glass-sheet",
-          "#evidence-drawer .lg-glass-tile",
-        ];
-        return selectors.map((sel) => {
+      return {
+        scrollBehavior: window.getComputedStyle(document.documentElement).scrollBehavior,
+        controls: selectors.map((sel) => {
           const el = Array.from(document.querySelectorAll<HTMLElement>(sel)).find(isVisible);
-          if (!el) {
-            return { sel, found: false, backdropFilter: "", backgroundImage: "", backgroundColor: "" };
-          }
+          if (!el) return { sel, found: false, maxTransition: 0, maxAnimation: 0 };
           const style = window.getComputedStyle(el);
           return {
             sel,
             found: true,
-            backdropFilter: style.backdropFilter,
-            backgroundImage: style.backgroundImage,
-            backgroundColor: style.backgroundColor,
+            maxTransition: parseMaxSeconds(style.transitionDuration),
+            maxAnimation: parseMaxSeconds(style.animationDuration),
           };
-        });
-      });
+        }),
+      };
+    });
 
-      for (const surface of studioGlass) {
-        expect(surface.found, `Missing glass element ${surface.sel}`).toBe(true);
-        expect(
-          surface.backdropFilter,
-          `Expected backdropFilter === "none" on ${surface.sel}`,
-        ).toBe("none");
-        expect(
-          surface.backgroundImage,
-          `Expected backgroundImage === "none" on ${surface.sel}`,
-        ).toBe("none");
-        expect(surface.backgroundColor).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
-      }
-
-      await page.keyboard.press("Escape");
-      await expect(page.locator("#evidence-drawer")).toBeHidden();
-
-      // 3. SyllabusDrawer (.lg-glass-sheet + nested .lg-glass-tile / .lg-glass-tile-active) in Light & Dark
-      for (const theme of ["light", "dark"] as const) {
-        await switchTheme(page, theme);
-        await shown(page, "lesson-breadcrumb-trigger").click();
-        const syllabus = page.getByRole("complementary", { name: "Course syllabus" });
-        await expect(syllabus).toBeVisible();
-
-        const syllabusGlass = await page.evaluate(() => {
-          const isVisible = (el: HTMLElement) => {
-            const s = window.getComputedStyle(el);
-            const r = el.getBoundingClientRect();
-            return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0;
-          };
-          const drawer = Array.from(
-            document.querySelectorAll<HTMLElement>(
-              'aside[aria-label="Course syllabus"].lg-glass-sheet',
-            ),
-          ).find(isVisible);
-          const tiles = drawer
-            ? Array.from(drawer.querySelectorAll<HTMLElement>(".lg-glass-tile")).filter(isVisible)
-            : [];
-          const targets = [
-            ...(drawer ? [{ label: "SyllabusDrawer.lg-glass-sheet", el: drawer }] : []),
-            ...tiles.map((el, index) => ({
-              label: el.classList.contains("lg-glass-tile-active")
-                ? `SyllabusDrawer .lg-glass-tile-active[${index}]`
-                : `SyllabusDrawer .lg-glass-tile[${index}]`,
-              el,
-            })),
-          ];
-          return {
-            hasDrawer: Boolean(drawer),
-            tileCount: tiles.length,
-            surfaces: targets.map(({ label, el }) => {
-              const style = window.getComputedStyle(el);
-              return {
-                label,
-                backdropFilter: style.backdropFilter,
-                backgroundImage: style.backgroundImage,
-                backgroundColor: style.backgroundColor,
-              };
-            }),
-          };
-        });
-
-        expect(syllabusGlass.hasDrawer, `Missing SyllabusDrawer .lg-glass-sheet (${theme})`).toBe(
-          true,
-        );
-        expect(
-          syllabusGlass.tileCount,
-          `Expected visible .lg-glass-tile cards inside SyllabusDrawer (${theme})`,
-        ).toBeGreaterThan(0);
-        for (const surface of syllabusGlass.surfaces) {
-          expect(
-            surface.backdropFilter,
-            `Expected backdropFilter === "none" on ${surface.label} (${theme})`,
-          ).toBe("none");
-          expect(
-            surface.backgroundImage,
-            `Expected backgroundImage === "none" on ${surface.label} (${theme})`,
-          ).toBe("none");
-          expect(
-            surface.backgroundColor,
-            `Expected opaque rgb(...) backgroundColor on ${surface.label} (${theme})`,
-          ).toMatch(/^rgb\(\d+,\s*\d+,\s*\d+\)$/);
-        }
-
-        await page.keyboard.press("Escape");
-        await expect(syllabus).toBeHidden();
-      }
-      await switchTheme(page, "light");
-    } finally {
-      await cdp.send("Emulation.setEmulatedMedia", { features: [] }).catch(() => undefined);
-      await cdp.detach().catch(() => undefined);
+    expect(motionReport.scrollBehavior).toBe("auto");
+    for (const control of motionReport.controls) {
+      expect(control.found, `Missing control ${control.sel} under reducedMotion`).toBe(true);
+      expect(
+        control.maxTransition,
+        `Expected transitionDuration <= 0.001s on ${control.sel}, got ${control.maxTransition}s`,
+      ).toBeLessThanOrEqual(0.001);
+      expect(
+        control.maxAnimation,
+        `Expected animationDuration <= 0.001s on ${control.sel}, got ${control.maxAnimation}s`,
+      ).toBeLessThanOrEqual(0.001);
     }
+    await closeLessonSteps(page);
+  });
+
+  test("Mobile (390x844) interactive controls satisfy touch-target ergonomics without crowding or overflow", async ({
+    page,
+    request,
+  }) => {
+    await resetOfflineLearner(request, BACKEND_URL);
+    await page.setViewportSize(VIEWPORTS.mobile);
+
+    // 1. Lesson Studio mobile controls (signed-out)
+    await page.goto(LESSON_1_URL);
+    await lessonWorkspaceReady(page);
+    await assertSingleRowChrome(page, "Mobile touch targets");
+    await settled(page);
+    await assertViewportFit(page, { label: "Mobile touch targets (Lesson 1)" });
+
+    const backLink = page.getByRole("link", { name: "Back to lessons" });
+    const breadcrumb = shown(page, "lesson-breadcrumb-trigger");
+    const stepTrigger = shown(page, "lesson-step-trigger");
+    const themeToggle = page.getByRole("button", { name: "Dark mode" }).first();
+    const moreBtn = shown(page, "lesson-more-menu");
+
+    const headerBoxes = await Promise.all([
+      backLink.boundingBox(),
+      breadcrumb.boundingBox(),
+      stepTrigger.boundingBox(),
+      themeToggle.boundingBox(),
+      moreBtn.boundingBox(),
+    ]);
+    const headerLabels = ["Back to lessons", "Breadcrumb", "Step trigger", "Dark mode", "More menu"];
+
+    for (const [index, box] of headerBoxes.entries()) {
+      expect(box, `Missing mobile box for ${headerLabels[index]}`).not.toBeNull();
+      expect(
+        box!.width,
+        `${headerLabels[index]} width ${box!.width} < 24px WCAG 2.5.8 AA`,
+      ).toBeGreaterThanOrEqual(24);
+      expect(
+        box!.height,
+        `${headerLabels[index]} height ${box!.height} < 30px mobile touch ergonomics`,
+      ).toBeGreaterThanOrEqual(30);
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
+    }
+    for (let i = 0; i < headerBoxes.length - 1; i += 1) {
+      assertNoOverlap(
+        headerBoxes[i],
+        headerBoxes[i + 1],
+        `Mobile header ${headerLabels[i]} vs ${headerLabels[i + 1]}`,
+      );
+    }
+
+    // Tutor tab primary action controls + pane tabs + Send button
+    await thread(page).evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const paneTabs = page.getByRole("tablist", { name: "Workspace panes" });
+    const mobileControls = [
+      { label: "Tutor tab", locator: paneTabs.getByRole("tab", { name: "Tutor" }) },
+      { label: "Visual tab", locator: paneTabs.getByRole("tab", { name: "Visual" }) },
+      { label: "Conversational [data-cta]", locator: cta(page) },
+      { label: "Simpler visual button", locator: shown(page, "still-confused-btn") },
+      { label: "Composer Send", locator: page.getByRole("button", { name: "Send" }) },
+    ];
+    for (const { label, locator } of mobileControls) {
+      await expect(locator).toBeVisible();
+      const box = await locator.boundingBox();
+      expect(box, `Missing mobile box for ${label}`).not.toBeNull();
+      expect(box!.width, `${label} width ${box!.width} < 24px`).toBeGreaterThanOrEqual(24);
+      expect(box!.height, `${label} height ${box!.height} < 30px`).toBeGreaterThanOrEqual(30);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
+    }
+
+    // LessonStepPopover rows fit inside 390px viewport with comfortable touch height
+    const stepsNav = await openLessonSteps(page);
+    const step1Box = await stepsNav.getByRole("button", { name: /^Step 1: / }).boundingBox();
+    expect(step1Box).not.toBeNull();
+    expect(step1Box!.height).toBeGreaterThanOrEqual(32);
+    expect(step1Box!.x).toBeGreaterThanOrEqual(-1);
+    expect(step1Box!.x + step1Box!.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
+    await closeLessonSteps(page);
+
+    // Visual tab floating Sources pill
+    await paneTabs.getByRole("tab", { name: "Visual" }).click();
+    const sourcesBox = await shown(page, "sources-trigger").boundingBox();
+    expect(sourcesBox).not.toBeNull();
+    expect(sourcesBox!.height).toBeGreaterThanOrEqual(30);
+    expect(sourcesBox!.x + sourcesBox!.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
+
+    // 2. Signed-in mobile studio header avatar (>= 24x24 WCAG 2.5.8 AA, zero overlap with step trigger)
+    await page.goto(`${SIGNED_IN_URL}${LESSON_1_URL}`);
+    await lessonWorkspaceReady(page);
+    await settled(page);
+    const signedInStepBox = await shown(page, "lesson-step-trigger").boundingBox();
+    const avatarBox = await page.getByRole("button", { name: "Account menu" }).boundingBox();
+    expect(avatarBox).not.toBeNull();
+    expect(avatarBox!.width).toBeGreaterThanOrEqual(24);
+    expect(avatarBox!.height).toBeGreaterThanOrEqual(24);
+    assertNoOverlap(signedInStepBox, avatarBox, "Mobile signed-in step trigger vs Account avatar");
   });
 
   test("Hero Story auto-advances without shifting scrollY, pauses off-screen via IntersectionObserver, and yields instantly to interaction", async ({
@@ -408,8 +1229,8 @@ test.describe("Keyboard accessibility, Liquid Glass transparency fallbacks & Her
     });
 
     const tabs = story.getByRole("tablist", { name: "Preview chapters" });
-    const chapter1 = tabs.getByRole("tab", { name: /1\. Plain-English Start/i });
-    const chapter2 = tabs.getByRole("tab", { name: /2\. See Numbers Live/i });
+    const chapter1 = tabs.getByRole("tab", { name: "Plain English" });
+    const chapter2 = tabs.getByRole("tab", { name: "Live Models" });
     const pauseBtn = story.getByRole("button", { name: /Pause automatic story preview/i });
 
     await expect(chapter1).toHaveAttribute("aria-selected", "true");

@@ -68,8 +68,8 @@ export function FinancialComparisonTable({
       name="FinancialComparisonTable"
       accent={GUIDE.accent}
       howToRead={columns.length > 0 ? GUIDE.howToRead : undefined}
-      heading={<WidgetHeading title={title} subtitle={subtitle} />}
-      className="flex flex-col gap-3.5"
+      heading={<WidgetHeading title={title} subtitle={subtitle} accent={GUIDE.accent} />}
+      className="gap-3.5"
     >
       {columns.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No columns to show.</p>
@@ -78,7 +78,7 @@ export function FinancialComparisonTable({
           <div
             ref={scrollerRef}
             {...scrollerProps}
-            className="studio-scroll max-w-full overflow-x-auto rounded-[10px] border border-[var(--line)]"
+            className="studio-scroll max-w-full overflow-x-auto rounded-[12px] border border-[var(--line)]"
           >
             <table className="w-full border-collapse text-[13.5px]">
               <caption className="sr-only">{title || "Comparison table"}</caption>
@@ -92,16 +92,33 @@ export function FinancialComparisonTable({
                         scope="col"
                         data-highlight={highlighted ? "true" : undefined}
                         className={cn(
-                          "border-b border-[var(--rule)] px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em]",
+                          "border-b border-[var(--rule)] px-3 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em]",
                           ALIGN_CLASS[alignOf(column.align)],
                           highlighted
-                            ? "bg-fin-structure-ink text-[var(--paper)]"
-                            : "bg-fin-structure-bg text-fin-structure-ink",
+                            ? "bg-fin-structure-ink text-fin-structure-ink"
+                            : "bg-[var(--wash)] text-[var(--muted)]",
                         )}
+                        style={
+                          highlighted
+                            ? {
+                                backgroundColor: "var(--fin-structure-bg)",
+                                boxShadow: "inset 0 2px 0 var(--fin-structure)",
+                              }
+                            : undefined
+                        }
                       >
-                        {column.label}
-                        {column.unit ? (
-                          <span className="ml-1 normal-case tracking-normal">({column.unit})</span>
+                        <span>
+                          {column.label}
+                          {column.unit ? (
+                            <span className="ml-1 font-normal normal-case tracking-normal">
+                              ({column.unit})
+                            </span>
+                          ) : null}
+                        </span>
+                        {highlighted ? (
+                          <span className="fin-pill-glass ml-1.5 border border-fin-structure-border bg-fin-structure-bg px-1.5 py-0 font-mono text-[9.5px] font-semibold uppercase tracking-[0.06em] text-fin-structure-ink">
+                            Focus
+                          </span>
                         ) : null}
                       </th>
                     );
@@ -140,7 +157,7 @@ export function FinancialComparisonTable({
                               aria-hidden
                               data-micro-bar={microBarWidth(raw, maxima[column.key])}
                               className={cn(
-                                "mt-1 flex h-1 w-full rounded-full bg-[var(--track)]",
+                                "mt-1.5 flex h-[3px] w-full overflow-hidden rounded-full bg-[var(--track)]",
                                 align === "right"
                                   ? "justify-end"
                                   : align === "center"
@@ -149,7 +166,7 @@ export function FinancialComparisonTable({
                               )}
                             >
                               <span
-                                className="h-1 rounded-full"
+                                className="h-full rounded-full transition-all duration-[180ms]"
                                 style={{
                                   width: `${microBarWidth(raw, maxima[column.key])}%`,
                                   backgroundColor:
@@ -174,7 +191,7 @@ export function FinancialComparisonTable({
             <span
               aria-hidden
               data-scroll-fade="right"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[10px]"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[12px]"
               style={{ background: "linear-gradient(to right, transparent, var(--paper))" }}
             />
           ) : null}

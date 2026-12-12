@@ -1,10 +1,14 @@
+import type { Page } from "@playwright/test";
 import {
+  assertNoOverlap,
+  assertSingleRowChrome,
   assertViewportFit,
+  cta,
   expect,
   journeyReady,
   LESSON_1,
   LESSON_1_URL,
-  rail,
+  lessonWorkspaceReady,
   resetOfflineLearner,
   seen,
   settled,
@@ -18,11 +22,13 @@ import {
 // Responsive, Layout, KaTeX & Route Redirect Regression Suite:
 // - Verifies Desktop (1440x900), Tablet (768x1024), and Mobile (390x844) in BOTH Light and Dark
 //   themes across /, /curriculum, /how-it-works, /login, /learn, and /learn/accounting?lesson=...
-// - Enforces assertViewportFit (zero horizontal overflow, zero header clipping/wrapping, zero
-//   KaTeX right-edge clipping on FormulaBreakdownCard across all 3 viewports).
+// - Enforces single-row 52px chrome, assertViewportFit (zero horizontal overflow, zero header
+//   clipping/wrapping, zero KaTeX right-edge clipping on FormulaBreakdownCard), and zero overlap
+//   between conversational [data-cta], [data-testid="still-confused-btn"], floating Sources pill,
+//   and floating Composer across all 3 viewports.
 // - Verifies /widgets returns HTTP 308 Permanent Redirect -> /how-it-works and renders cleanly.
 // - Verifies /curriculum plain-English filters/search/topic preview with zero /widgets links.
-// - Verifies mobile (< lg) Tutor / Visual tab switching and floating Liquid Glass composer.
+// - Verifies mobile marketing drawer Appearance Light/Dark switcher and mobile lesson Tutor/Visual tabs.
 
 const PUBLIC_AND_JOURNEY_ROUTES = [
   { path: "/", name: "Home" },
@@ -31,6 +37,45 @@ const PUBLIC_AND_JOURNEY_ROUTES = [
   { path: "/login", name: "Login" },
   { path: "/learn", name: "Course Journey" },
 ] as const;
+
+async function scrollConversationToBottom(page: Page) {
+  await thread(page).evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+}
+
+async function assertTutorActionRowNoOverlap(
+  page: Page,
+  label: string,
+  includeSourcesPill: boolean,
+) {
+  await scrollConversationToBottom(page);
+
+  const primaryCta = cta(page);
+  const confusedBtn = shown(page, "still-confused-btn");
+  const composer = page.getByRole("form", { name: "Ask a question" });
+
+  await expect(primaryCta, `Expected visible [data-cta] (${label})`).toBeVisible();
+  await expect(confusedBtn, `Expected visible still-confused-btn (${label})`).toBeVisible();
+  await expect(composer, `Expected visible Composer (${label})`).toBeVisible();
+
+  const ctaBox = await primaryCta.boundingBox();
+  const confusedBox = await confusedBtn.boundingBox();
+  const composerBox = await composer.boundingBox();
+
+  assertNoOverlap(ctaBox, confusedBox, `[data-cta] vs still-confused-btn (${label})`);
+  assertNoOverlap(ctaBox, composerBox, `[data-cta] vs Composer (${label})`);
+  assertNoOverlap(confusedBox, composerBox, `still-confused-btn vs Composer (${label})`);
+
+  if (includeSourcesPill) {
+    const sourcesPill = shown(page, "sources-trigger");
+    await expect(sourcesPill, `Expected visible Sources pill (${label})`).toBeVisible();
+    const sourcesBox = await sourcesPill.boundingBox();
+    assertNoOverlap(ctaBox, sourcesBox, `[data-cta] vs Sources pill (${label})`);
+    assertNoOverlap(confusedBox, sourcesBox, `still-confused-btn vs Sources pill (${label})`);
+    assertNoOverlap(composerBox, sourcesBox, `Composer vs Sources pill (${label})`);
+  }
+}
 
 test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fit", () => {
   test.beforeAll(async ({ request }) => {
@@ -52,10 +97,16 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       /A calmer way to.*truly learn finance/i,
     );
-    await expect(page.getByText("7 Courses").first()).toBeVisible();
-    await expect(page.getByText("45 Lessons").first()).toBeVisible();
-    await expect(page.getByText("559 Exam Questions").first()).toBeVisible();
-    await expect(page.getByText("100% Grounded").first()).toBeVisible();
+
+    const overview = page.getByRole("region", { name: "How It Works overview" });
+    await expect(overview.getByText("Courses", { exact: true })).toBeVisible();
+    await expect(overview.getByText("7", { exact: true })).toBeVisible();
+    await expect(overview.getByText("Guided Lessons", { exact: true })).toBeVisible();
+    await expect(overview.getByText("45", { exact: true })).toBeVisible();
+    await expect(overview.getByText("Exam Questions", { exact: true })).toBeVisible();
+    await expect(overview.getByText("559", { exact: true })).toBeVisible();
+    await expect(overview.getByText("Course Grounding", { exact: true })).toBeVisible();
+    await expect(overview.getByText("100%", { exact: true })).toBeVisible();
     await assertViewportFit(page, { label: "/how-it-works (from /widgets redirect)" });
   });
 
@@ -118,6 +169,36 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     await switchTheme(page, "light");
   });
 
+  test("Mobile (390x844) signed-out navigation drawer has Appearance Light/Dark switcher on marketing pages", async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS.mobile);
+    for (const path of ["/", "/curriculum", "/how-it-works"] as const) {
+      await page.goto(path);
+      const menuBtn = page.getByRole("button", { name: "Open navigation menu" });
+      await expect(menuBtn).toBeVisible();
+      await menuBtn.click();
+
+      const dialog = page.getByRole("dialog", { name: "Mobile navigation" });
+      await expect(dialog).toBeVisible();
+      const appearance = dialog.getByRole("group", { name: "Appearance" });
+      await expect(appearance).toBeVisible();
+
+      const lightBtn = appearance.getByRole("button", { name: "Light" });
+      const darkBtn = appearance.getByRole("button", { name: "Dark" });
+      await darkBtn.click();
+      await expect(darkBtn).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+
+      await lightBtn.click();
+      await expect(lightBtn).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  });
+
   for (const [viewportName, viewport] of Object.entries(VIEWPORTS) as Array<
     [keyof typeof VIEWPORTS, (typeof VIEWPORTS)[keyof typeof VIEWPORTS]]
   >) {
@@ -147,20 +228,21 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     });
   }
 
-  test("Lesson workspace & KaTeX FormulaBreakdownCard fit Desktop, Tablet, and Mobile in Light and Dark themes", async ({
+  test("Lesson workspace, single-row chrome, zero action-row overlap & KaTeX fit Desktop, Tablet, and Mobile in Light and Dark themes", async ({
     page,
     request,
   }) => {
     await resetOfflineLearner(request);
     await page.setViewportSize(VIEWPORTS.desktop);
     await page.goto(LESSON_1_URL);
-    await expect(rail(page)).toBeVisible();
+    await lessonWorkspaceReady(page);
+    await assertSingleRowChrome(page, "Lesson 1 desktop");
     await settled(page);
 
     // Swap in FormulaBreakdownCard so real KaTeX display formulas are mounted for clipping checks.
     await shown(page, "still-confused-btn").click();
-    await settled(page);
     await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
+    await settled(page);
     await expect(seen(page, "[data-latex]").first()).toBeVisible();
 
     for (const [viewportName, viewport] of Object.entries(VIEWPORTS) as Array<
@@ -170,11 +252,17 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
 
       for (const theme of ["light", "dark"] as const) {
         await switchTheme(page, theme);
+        await assertSingleRowChrome(page, `Lesson 1 (${viewportName} ${theme})`);
 
         if (viewportName === "desktop") {
           await assertViewportFit(page, {
             label: `Lesson 1 FormulaBreakdownCard (${viewportName} ${theme})`,
           });
+          await assertTutorActionRowNoOverlap(
+            page,
+            `Lesson 1 (${viewportName} ${theme})`,
+            true,
+          );
         } else {
           // On Tablet (768px) and Mobile (390px) (< lg 1024px), check BOTH Tutor and Visual tabs.
           const paneTabs = page.getByRole("tablist", { name: "Workspace panes" });
@@ -184,6 +272,11 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
           await assertViewportFit(page, {
             label: `Lesson 1 Tutor tab (${viewportName} ${theme})`,
           });
+          await assertTutorActionRowNoOverlap(
+            page,
+            `Lesson 1 Tutor tab (${viewportName} ${theme})`,
+            false,
+          );
 
           await paneTabs.getByRole("tab", { name: "Visual" }).click();
           await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
@@ -191,6 +284,14 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
           await assertViewportFit(page, {
             label: `Lesson 1 Visual tab + KaTeX (${viewportName} ${theme})`,
           });
+
+          const sourcesPill = shown(page, "sources-trigger");
+          await expect(sourcesPill).toBeVisible();
+          const sourcesBox = await sourcesPill.boundingBox();
+          expect(sourcesBox).not.toBeNull();
+          expect(sourcesBox!.x).toBeGreaterThanOrEqual(-1);
+          expect(sourcesBox!.x + sourcesBox!.width).toBeLessThanOrEqual(viewport.width + 1);
+          expect(sourcesBox!.y + sourcesBox!.height).toBeLessThanOrEqual(viewport.height + 2);
         }
       }
     }
@@ -204,7 +305,8 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     await resetOfflineLearner(request);
     await page.setViewportSize(VIEWPORTS.mobile);
     await page.goto(LESSON_1_URL);
-    await expect(rail(page)).toBeVisible();
+    await lessonWorkspaceReady(page);
+    await assertSingleRowChrome(page, "Lesson 1 mobile");
     await settled(page);
 
     const paneTabs = page.getByRole("tablist", { name: "Workspace panes" });
@@ -214,13 +316,14 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     await expect(tutorTab).toHaveAttribute("aria-selected", "true");
     await expect(visualTab).toHaveAttribute("aria-selected", "false");
 
-    // Floating Liquid Glass composer stays visible and usable inside mobile viewport.
+    // Floating Liquid Glass composer stays visible, usable, and clear of post-reply actions.
     const composer = page.getByRole("form", { name: "Ask a question" });
     await expect(composer).toBeVisible();
     await expect(composer).toHaveClass(/\blg-glass\b/);
     const composerBox = await composer.boundingBox();
     expect(composerBox).not.toBeNull();
     expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(VIEWPORTS.mobile.height + 2);
+    await assertTutorActionRowNoOverlap(page, "Mobile initial Tutor tab", false);
 
     await composer.getByRole("textbox").fill("What is a balance sheet?");
     await composer.getByRole("button", { name: "Send" }).click();
@@ -228,6 +331,7 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
       thread(page).getByRole("heading", { name: "What is a balance sheet?" }),
     ).toBeVisible();
     await settled(page);
+    await assertTutorActionRowNoOverlap(page, "Mobile after composer reply", false);
 
     // Switch to Visual tab and verify visual + quiet Sources button work cleanly.
     await visualTab.click();
@@ -253,22 +357,23 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
 
     const closingBand = page.getByRole("region", { name: "Value and getting started" });
     const closingPill = closingBand.getByRole("link", {
-      name: /Free to start · No credit card required/i,
+      name: /Free to start · Sign in with Google/i,
     });
     const primary = closingBand.getByRole("link", { name: "Start Course 1: Accounting" });
     const secondary = closingBand.getByRole("link", { name: "Browse the full curriculum" });
 
     async function assertClosingButtonsClean(label: string, expectSideBySide: boolean) {
-      // Wait for expanding CTA hover/focus-visible spring transition to settle.
+      // Wait for hover/focus-visible spring transition to settle.
       await page.waitForTimeout(350);
       const readRect = (el: Element) => {
         const r = el.getBoundingClientRect();
         return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height };
       };
       const primaryRect = await primary.evaluate(readRect);
-      const primaryBeforeLeft = await primary.evaluate(
-        (el) => getComputedStyle(el, "::before").left,
-      );
+      const primaryBefore = await primary.evaluate((el) => {
+        const s = getComputedStyle(el, "::before");
+        return { content: s.content, left: s.left };
+      });
       const secondaryRect = await secondary.evaluate(readRect);
       const { viewportWidth, scrollWidth } = await page.evaluate(() => ({
         viewportWidth: window.innerWidth,
@@ -282,9 +387,9 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
       };
 
       expect(
-        primaryBeforeLeft,
-        `${label}: primary CTA ::before bled left (${primaryBeforeLeft})`,
-      ).toBe("0px");
+        primaryBefore.content === "none" || primaryBefore.left === "0px",
+        `${label}: primary CTA ::before bled left (${JSON.stringify(primaryBefore)})`,
+      ).toBe(true);
 
       const sameRow =
         Math.abs(metrics.primary.top - metrics.secondary.top) <

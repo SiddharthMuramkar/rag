@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { ArrowRight, CircleCheck, CircleX, Lightbulb, RotateCcw, Target } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, CircleCheck, CircleX, Lightbulb, RotateCcw, Target } from "lucide-react";
 import type {
   AssessmentCardQuestion,
   AssessmentResult,
@@ -84,6 +84,7 @@ export function LessonAssessmentCard({
   const result = lesson?.assessmentResults?.[assessmentId] ?? null;
   const [values, setValues] = useState<Record<string, string>>({});
   const [hints, setHints] = useState<Record<string, boolean>>({});
+  const [collapsedCorrect, setCollapsedCorrect] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
 
   const graded = result !== null;
@@ -122,6 +123,8 @@ export function LessonAssessmentCard({
   const threshold = result?.pass_threshold ?? passThreshold;
   const thresholdPercent = formatNumber(threshold * 100, 0);
   const answeredCount = questions.filter((question) => statusOf(question) !== "open").length;
+  const correctIds = graded ? questions.filter((q) => resultFor(q.id)?.correct).map((q) => q.id) : [];
+  const allCorrectCollapsed = correctIds.length > 0 && correctIds.every((id) => collapsedCorrect[id]);
 
   return (
     <WidgetCard
@@ -131,6 +134,7 @@ export function LessonAssessmentCard({
       heading={
         <WidgetHeading
           title={title}
+          accent={GUIDE.accent}
           subtitle={
             questions.length > 0
               ? `${questions.length} question${questions.length === 1 ? "" : "s"} · pass at ${thresholdPercent}%`
@@ -138,39 +142,67 @@ export function LessonAssessmentCard({
           }
         />
       }
-      className="flex flex-col gap-4"
     >
       {questions.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No questions are available for this check yet.</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Question progress">
-            {questions.map((question, index) => {
-              const status = statusOf(question);
-              return (
-                <button
-                  key={question.id}
-                  type="button"
-                  data-progress={status}
-                  aria-label={`Question ${index + 1}: ${STATUS_LABEL[status]}`}
-                  onClick={() =>
-                    document.getElementById(`${idBase}-${question.id}-prompt`)?.scrollIntoView?.({ block: "nearest" })
-                  }
-                  className={cn(
-                    "inline-flex size-7 items-center justify-center rounded-full border font-mono text-[12px] font-semibold tabular-nums transition-colors duration-[140ms]",
-                    status === "open" && "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)]",
-                    status === "answered" && ACCENT_CLASS.growth.pill,
-                    status === "correct" && ACCENT_CLASS.cash.pill,
-                    status === "missed" && ACCENT_CLASS.risk.pill,
-                  )}
-                >
-                  {index + 1}
-                </button>
-              );
-            })}
-            <span className="ml-1 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
-              {answeredCount}/{questions.length} answered
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Question progress">
+              {questions.map((question, index) => {
+                const status = statusOf(question);
+                return (
+                  <button
+                    key={question.id}
+                    type="button"
+                    data-progress={status}
+                    aria-label={`Question ${index + 1}: ${STATUS_LABEL[status]}`}
+                    onClick={() => {
+                      if (collapsedCorrect[question.id]) {
+                        setCollapsedCorrect((current) => ({ ...current, [question.id]: false }));
+                      }
+                      document.getElementById(`${idBase}-${question.id}-prompt`)?.scrollIntoView?.({ block: "nearest" });
+                    }}
+                    className={cn(
+                      "fin-pill-glass size-7 justify-center border font-mono text-[12px] font-semibold tabular-nums transition-colors duration-[140ms]",
+                      status === "open" && "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]",
+                      status === "answered" && ACCENT_CLASS.growth.pill,
+                      status === "correct" && ACCENT_CLASS.cash.pill,
+                      status === "missed" && ACCENT_CLASS.risk.pill,
+                    )}
+                  >
+                    {index + 1}
+                  </button>
+                );
+              })}
+              <span className="ml-1 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
+                {answeredCount}/{questions.length} answered
+              </span>
+            </div>
+            {graded && correctIds.length > 0 && !result?.passed ? (
+              <button
+                type="button"
+                aria-pressed={allCorrectCollapsed}
+                onClick={() =>
+                  setCollapsedCorrect(
+                    Object.fromEntries(correctIds.map((id) => [id, !allCorrectCollapsed])),
+                  )
+                }
+                className={buttonClass("ghost", "h-7 px-2.5 py-0.5 text-[12px]")}
+              >
+                {allCorrectCollapsed ? (
+                  <>
+                    <ChevronDown aria-hidden className="size-3.5" />
+                    Show passed ({correctIds.length})
+                  </>
+                ) : (
+                  <>
+                    <ChevronUp aria-hidden className="size-3.5" />
+                    Collapse passed ({correctIds.length})
+                  </>
+                )}
+              </button>
+            ) : null}
           </div>
 
           {result ? (
@@ -183,125 +215,165 @@ export function LessonAssessmentCard({
             />
           ) : null}
 
-          <form className="flex flex-col gap-4" onSubmit={submit} aria-label={title}>
+          <form className="flex flex-col gap-3.5" onSubmit={submit} aria-label={title}>
             {questions.map((question, index) => {
               const name = `${idBase}-${question.id}`;
               const value = shownValue(question);
               const item = resultFor(question.id);
+              const status = statusOf(question);
               const hintText = question.hint.trim();
               const hintOpen = hints[question.id] === true;
               const hintId = `${name}-hint`;
+              const isCollapsed = item?.correct === true && collapsedCorrect[question.id] === true;
               return (
-                <fieldset
+                <div
                   key={question.id}
-                  disabled={locked}
-                  data-question={statusOf(question)}
-                  className="min-w-0 rounded-[10px] border border-[var(--rule)] p-3.5"
+                  data-question={status}
+                  className="fin-metric-tile flex min-w-0 flex-col gap-3 p-3.5 @md:p-4"
                 >
-                  <legend id={`${name}-legend`} className="sr-only">
-                    {index + 1}. {question.prompt}
-                  </legend>
-                  <div className="flex min-w-0 flex-col gap-2.5">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
                     <h4
                       id={`${name}-prompt`}
-                      className="min-w-0 break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]"
+                      className="min-w-0 flex-1 break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]"
                     >
                       {index + 1}. {question.prompt}
                     </h4>
-                    {question.options.length > 0 ? (
-                      <div className="flex flex-col gap-2">
-                        {question.options.map((option) => {
-                          const chosen = value === option.id;
-                          const isAnswer = item?.correct_option_id === option.id;
-                          return (
-                            <label
-                              key={option.id}
-                              data-option-state={
-                                item ? (isAnswer ? "answer" : chosen ? "missed" : "other") : chosen ? "chosen" : "other"
-                              }
+                    {item?.correct ? (
+                      <button
+                        type="button"
+                        aria-expanded={!isCollapsed}
+                        onClick={() =>
+                          setCollapsedCorrect((current) => ({ ...current, [question.id]: !isCollapsed }))
+                        }
+                        className={buttonClass("ghost", "h-7 shrink-0 px-2 py-0.5 text-[11.5px]")}
+                      >
+                        <CircleCheck aria-hidden className={cn("size-3.5", ACCENT_CLASS.cash.text)} />
+                        {isCollapsed ? "Expand" : "Collapse"}
+                      </button>
+                    ) : null}
+                  </div>
+                  {isCollapsed ? null : (
+                    <>
+                      <fieldset disabled={locked} className="min-w-0 border-0 p-0">
+                        <legend id={`${name}-legend`} className="sr-only">
+                          {index + 1}. {question.prompt}
+                        </legend>
+                        {question.options.length > 0 ? (
+                          <div className="flex flex-col gap-2">
+                            {question.options.map((option) => {
+                              const chosen = value === option.id;
+                              const isAnswer = item?.correct_option_id === option.id;
+                              const showCorrect = Boolean(item && isAnswer);
+                              const showWrong = Boolean(item && chosen && !isAnswer);
+                              const showSelected = !item && chosen;
+                              return (
+                                <label
+                                  key={option.id}
+                                  data-option-state={
+                                    item ? (isAnswer ? "answer" : chosen ? "missed" : "other") : chosen ? "chosen" : "other"
+                                  }
+                                  className={cn(
+                                    "fin-option-card relative flex items-start gap-3 px-3.5 py-2.5 text-[14px] text-[var(--ink)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ink)]",
+                                    showSelected && "fin-option-card-selected",
+                                    showCorrect && "fin-option-card-correct",
+                                    showWrong && "fin-option-card-wrong",
+                                    item && !isAnswer && !chosen && "border-[var(--rule)] text-[var(--muted)]",
+                                    locked && "cursor-default",
+                                  )}
+                                >
+                                  <input
+                                    type="radio"
+                                    name={name}
+                                    value={option.id}
+                                    checked={chosen}
+                                    onChange={() => set(question.id, option.id)}
+                                    className="absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+                                  />
+                                  <span
+                                    aria-hidden
+                                    className={cn(
+                                      "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[6px] border font-mono text-[11px] font-semibold tabular-nums",
+                                      showCorrect
+                                        ? ACCENT_CLASS.cash.pill
+                                        : showWrong
+                                          ? ACCENT_CLASS.risk.pill
+                                          : showSelected
+                                            ? ACCENT_CLASS.equity.pill
+                                            : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]",
+                                    )}
+                                  >
+                                    {option.label}
+                                  </span>
+                                  <span className="min-w-0 flex-1 break-words leading-relaxed text-[var(--ink)]">
+                                    <span className="sr-only">{option.label}. </span>
+                                    {option.text}
+                                  </span>
+                                  {showCorrect ? (
+                                    <CircleCheck aria-hidden className={cn("mt-0.5 size-4 shrink-0", ACCENT_CLASS.cash.text)} />
+                                  ) : null}
+                                  {showWrong ? (
+                                    <CircleX aria-hidden className={cn("mt-0.5 size-4 shrink-0", ACCENT_CLASS.risk.text)} />
+                                  ) : null}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <label className="lg-glass-input inline-flex w-fit max-w-full items-center gap-1.5 px-3 py-1.5 text-[14px]">
+                            <span className="sr-only">Answer to question {index + 1}</span>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              step="any"
+                              value={value}
+                              onChange={(event) => set(question.id, event.target.value)}
+                              className="w-36 bg-transparent text-right font-mono text-[14.5px] font-medium tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            />
+                            {question.expectedUnit ? (
+                              <span
+                                data-unit=""
+                                className="fin-pill-glass border border-[var(--rule)] bg-[var(--wash)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--muted)]"
+                              >
+                                {question.expectedUnit}
+                              </span>
+                            ) : null}
+                          </label>
+                        )}
+                      </fieldset>
+                      {/* Hint stays outside the disabled fieldset so learners can review hints after grading. */}
+                      {hintText ? (
+                        <div className="flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            aria-expanded={hintOpen}
+                            aria-controls={hintOpen ? hintId : undefined}
+                            onClick={() => setHints((current) => ({ ...current, [question.id]: !hintOpen }))}
+                            className={buttonClass("ghost", "h-7 w-fit px-2.5 py-0.5 text-[12px]")}
+                          >
+                            <Lightbulb aria-hidden className="size-3.5" />
+                            {hintOpen ? "Hide hint" : "Hint"}
+                          </button>
+                          {hintOpen ? (
+                            <p
+                              id={hintId}
                               className={cn(
-                                "flex cursor-pointer items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-[14px] transition-colors duration-[140ms] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ink)]",
-                                !item && !chosen && "border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink)]",
-                                !item && chosen && ACCENT_CLASS.growth.pill,
-                                item && isAnswer && ACCENT_CLASS.cash.pill,
-                                item && chosen && !isAnswer && ACCENT_CLASS.risk.pill,
-                                item && !isAnswer && !chosen && "border-[var(--rule)] text-[var(--muted)]",
-                                locked && "cursor-default",
+                                "rounded-[10px] border px-3 py-2 text-[13px] leading-relaxed text-[var(--ink)]",
+                                ACCENT_CLASS.debt.soft,
                               )}
                             >
-                              <input
-                                type="radio"
-                                name={name}
-                                value={option.id}
-                                checked={chosen}
-                                onChange={() => set(question.id, option.id)}
-                                className="mt-1 shrink-0"
-                                style={{ accentColor: finColor("growth") }}
-                              />
-                              <span className="min-w-0 break-words">
-                                <span className="font-mono text-[12px] font-semibold">{option.label}.</span>{" "}
-                                {option.text}
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <label className="flex flex-wrap items-center gap-2 text-[14px]">
-                        <span className="sr-only">Answer to question {index + 1}</span>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          value={value}
-                          onChange={(event) => set(question.id, event.target.value)}
-                          className="w-40 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5 text-right font-mono tabular-nums"
-                        />
-                        {question.expectedUnit ? (
-                          <span
-                            data-unit=""
-                            className={cn(
-                              "rounded-full border px-2 py-0.5 font-mono text-[11.5px] font-semibold",
-                              ACCENT_CLASS.growth.pill,
-                            )}
-                          >
-                            {question.expectedUnit}
-                          </span>
-                        ) : null}
-                      </label>
-                    )}
-                    {hintText ? (
-                      <div className="flex flex-col gap-1.5">
-                        <button
-                          type="button"
-                          aria-expanded={hintOpen}
-                          aria-controls={hintOpen ? hintId : undefined}
-                          onClick={() => setHints((current) => ({ ...current, [question.id]: !hintOpen }))}
-                          className={buttonClass("secondary", "h-7 w-fit py-0.5 text-[12px]")}
-                        >
-                          <Lightbulb aria-hidden className="size-3.5" />
-                          {hintOpen ? "Hide hint" : "Hint"}
-                        </button>
-                        {hintOpen ? (
-                          <p
-                            id={hintId}
-                            className={cn(
-                              "rounded-[10px] border px-3 py-2 text-[13px] leading-relaxed",
-                              ACCENT_CLASS.debt.pill,
-                            )}
-                          >
-                            {hintText}
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    {item ? <QuestionFeedback question={question} graded={item} /> : null}
-                  </div>
-                </fieldset>
+                              {hintText}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {item ? <QuestionFeedback question={question} graded={item} /> : null}
+                    </>
+                  )}
+                </div>
               );
             })}
             {graded ? null : (
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="submit"
                   className={buttonClass("primary")}
@@ -387,10 +459,13 @@ function ResultPanel({
     <section
       aria-label="Test result"
       data-result={result.passed ? "passed" : "review"}
-      className={cn("flex flex-col gap-3 rounded-[10px] border p-4 @md:flex-row @md:items-center", ACCENT_CLASS[accent].soft)}
+      className={cn(
+        "lg-glass-card flex flex-col gap-4 rounded-[14px] border p-4 @md:flex-row @md:items-center",
+        ACCENT_CLASS[accent].soft,
+      )}
     >
       <ScoreRing score={result.score} passThreshold={result.pass_threshold} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <p className="font-display text-[18px] font-semibold leading-snug" style={{ color: finColor(accent, "ink") }}>
           {result.passed
             ? `Mastery reached: ${result.correct_count} of ${result.total_count} right (${percent}%).`
@@ -400,13 +475,13 @@ function ResultPanel({
           <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">{result.remediation_summary}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          {steps.map((step) => (
+          {steps.map((step, index) => (
             <button
               key={step.stepId}
               type="button"
               disabled={!onAction}
               onClick={() => onAction?.("remediate_concept", { lessonId, stepId: step.stepId })}
-              className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+              className={buttonClass(index === 0 ? "primary" : "secondary", "h-8 py-1 text-[12.5px]")}
             >
               <RotateCcw aria-hidden className="size-3.5" />
               Review weak concept{step.topic ? `: ${step.topic}` : ""}
@@ -417,7 +492,7 @@ function ResultPanel({
               type="button"
               disabled={!onAction}
               onClick={() => onAction?.("start_lesson_assessment", { lessonId })}
-              className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+              className={buttonClass(steps.length === 0 ? "primary" : "secondary", "h-8 py-1 text-[12.5px]")}
             >
               Retake test
             </button>

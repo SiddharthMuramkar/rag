@@ -1239,6 +1239,14 @@ export function getTotalUnitCount(): number {
   return COURSE_MODULES.reduce((sum, course) => sum + course.units.length, 0);
 }
 
+export function getTotalEstimatedHours(): number {
+  const total = COURSE_MODULES.reduce((sum, course) => {
+    const match = course.estimatedHours.match(/\d+(?:\.\d+)?/);
+    return sum + (match ? Number(match[0]) : 0);
+  }, 0);
+  return Math.round(total);
+}
+
 export function getUnitById(
   courseSlug: string,
   unitId: string | null | undefined,

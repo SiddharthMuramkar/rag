@@ -1,7 +1,16 @@
 import { Fragment } from "react";
-import { Video } from "lucide-react";
+import { Play } from "lucide-react";
 import type { LectureVideoCardProps } from "@/lib/a2ui/schemas";
-import { ACCENT_CLASS, Chip, cn, SafeLink, WidgetCard, type WidgetActionHandler } from "./shared";
+import {
+  ACCENT_CLASS,
+  buttonClass,
+  Chip,
+  cn,
+  SafeLink,
+  WidgetCard,
+  WidgetHeading,
+  type WidgetActionHandler,
+} from "./shared";
 
 type Props = LectureVideoCardProps & { onAction?: WidgetActionHandler };
 
@@ -51,25 +60,31 @@ export function LectureVideoCard({
       name="LectureVideoCard"
       accent="growth"
       chunkId={chunkId}
-      className="flex flex-col gap-3"
+      className="gap-3"
     >
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex items-start gap-2">
-          <Video aria-hidden className={cn("mt-1 size-4 shrink-0", ACCENT_CLASS.growth.text)} />
-          <h3 className="min-w-0 break-words font-display text-[18px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-            {title || "Untitled lecture"}
-          </h3>
+      <div className="flex min-w-0 items-start gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "fin-score-medallion mt-0.5 size-10 shrink-0 border",
+            ACCENT_CLASS.growth.soft,
+          )}
+        >
+          <Play aria-hidden className={cn("ml-0.5 size-4", ACCENT_CLASS.growth.text)} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <WidgetHeading title={title || "Untitled lecture"} compact />
+          {metaItems.length > 0 ? (
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[var(--muted)]">
+              {metaItems.map((item, index) => (
+                <Fragment key={item.key}>
+                  {index > 0 ? <span aria-hidden>·</span> : null}
+                  {item.node}
+                </Fragment>
+              ))}
+            </p>
+          ) : null}
         </div>
-        {metaItems.length > 0 ? (
-          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[var(--muted)]">
-            {metaItems.map((item, index) => (
-              <Fragment key={item.key}>
-                {index > 0 ? <span aria-hidden>·</span> : null}
-                {item.node}
-              </Fragment>
-            ))}
-          </p>
-        ) : null}
       </div>
 
       {courses.length > 0 ? (
@@ -84,7 +99,15 @@ export function LectureVideoCard({
 
       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-2.5">
         {sourceUrl ? (
-          <SafeLink href={sourceUrl}>Watch lecture</SafeLink>
+          <SafeLink
+            href={sourceUrl}
+            className={buttonClass(
+              "secondary",
+              "h-8 py-1 text-[12.5px] text-[var(--ink)] hover:text-[var(--ink)] hover:no-underline",
+            )}
+          >
+            Watch lecture
+          </SafeLink>
         ) : (
           <span className="text-[13px] text-[var(--muted)]">No video link</span>
         )}

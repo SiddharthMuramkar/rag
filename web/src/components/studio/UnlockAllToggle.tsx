@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { cn } from "@/components/workspace/cn";
+import { getTotalUnitCount } from "@/lib/curriculum/curriculum";
 
 type Props = {
   /** Unlock All is on (`unlockAllMode` of useCourseProgress). */
@@ -9,78 +10,111 @@ type Props = {
   /** `setUnlockAllMode` of useCourseProgress: resolves once the server answered, rejects when it could not. */
   onChange: (on: boolean) => Promise<void>;
   className?: string;
+  /** Total lessons count interpolated into the plain-English helper caption. */
+  totalLessons?: number;
+  /** External pending state when coordinated with other Unlock All triggers on the page. */
+  pending?: boolean;
+  /** Hide inline error text when the host surface shows a page-level alert instead. */
+  showInlineError?: boolean;
+  /** Hide helper caption below the switch capsule when used in compact layouts. */
+  showHint?: boolean;
 };
 
 /**
- * The "Unlock All / Jump Ahead" switch (v2 SPEC 6.3, 9.1): on, every class and lesson is open whatever the learner
- * has mastered; off, they open in order. A page shows it once (`data-testid="unlock-all-toggle"`). The preference
- * is the learner's saved one, so the switch follows `checked` and keeps no state of its own but the request.
+ * macOS Tahoe / iOS 26 Liquid Glass capsule switch for Unlock All mode:
+ * on, every course and lesson opens regardless of prerequisites; off, courses open in guided order.
  */
-export function UnlockAllToggle({ checked, onChange, className }: Props) {
-  const [pending, setPending] = useState(false);
+export function UnlockAllToggle({
+  checked,
+  onChange,
+  className,
+  totalLessons,
+  pending: externalPending = false,
+  showInlineError = true,
+  showHint = true,
+}: Props) {
+  const [localPending, setLocalPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  // A second click before the first render after a click must not send a second request.
+  // Prevent a second click before the first render after activation from firing a duplicate request.
   const inFlight = useRef(false);
   const hintId = useId();
   const errorId = useId();
 
+  const lessonCount = totalLessons ?? getTotalUnitCount();
+  const isPending = localPending || externalPending;
+
   const toggle = () => {
-    if (inFlight.current) return;
+    if (inFlight.current || externalPending) return;
     inFlight.current = true;
-    setPending(true);
+    setLocalPending(true);
     setFailed(false);
     onChange(!checked)
-      // The preference is already back where it was (the hook reverts it): only say so.
       .catch(() => setFailed(true))
       .finally(() => {
         inFlight.current = false;
-        setPending(false);
+        setLocalPending(false);
       });
   };
 
+  const describedBy =
+    [showHint ? hintId : null, showInlineError && failed ? errorId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
   return (
-    <div className={cn("flex min-w-0 flex-col items-start gap-0.5", className)}>
+    <div className={cn("flex min-w-0 flex-col items-center gap-1.5", className)}>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-describedby={failed ? `${hintId} ${errorId}` : hintId}
-        // Not `disabled`: that would drop keyboard focus from the switch while the request is on its way.
-        aria-disabled={pending || undefined}
+        aria-describedby={describedBy}
+        // Keep keyboard focus on the switch while saving rather than using native `disabled`.
+        aria-disabled={isPending || undefined}
         data-testid="unlock-all-toggle"
-        data-pending={pending || undefined}
+        data-pending={isPending || undefined}
         onClick={toggle}
         className={cn(
-          "group inline-flex h-8 items-center gap-2 rounded-full pl-1 pr-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--fill-soft)] motion-reduce:transition-none",
-          pending && "cursor-progress",
+          "lg-glass-pill group inline-flex h-10 cursor-pointer items-center gap-3 pl-2 pr-4 text-[13.5px] font-medium text-[var(--ink)] transition-[background,border-color,box-shadow,transform,opacity] duration-180 ease-[var(--ease-spring)] hover:bg-[var(--glass-bg-hover)] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100",
+          checked && "lg-glass-tint",
+          isPending && "cursor-progress opacity-75",
         )}
       >
+        {/* Recessed translucent capsule track + specular liquid-lens thumb */}
         <span
           aria-hidden="true"
           className={cn(
-            "relative inline-block h-[20px] w-[36px] shrink-0 rounded-full border transition-colors duration-200 motion-reduce:transition-none",
-            checked ? "border-[var(--fill)] bg-[var(--fill)]" : "border-[var(--line)] bg-[var(--track)]",
+            "relative inline-flex h-[24px] w-[44px] shrink-0 items-center rounded-full border transition-[background,border-color,box-shadow] duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none",
+            checked
+              ? "border-[var(--blue)]/55 bg-[var(--blue)] shadow-[inset_0_1px_2px_rgb(15_40_112_/_0.26),0_0_12px_-3px_color-mix(in_srgb,var(--blue)_55%,transparent)]"
+              : "lg-glass-segment",
           )}
         >
           <span
             className={cn(
-              "absolute left-[2px] top-[2px] size-[14px] rounded-full transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-              checked ? "translate-x-[16px] bg-[var(--on-fill)]" : "translate-x-0 bg-[var(--ink)]",
+              "pointer-events-none block size-[18px] rounded-full bg-gradient-to-b from-white via-[#fcfcfa] to-[#eff1ee] shadow-[inset_0_1px_0_rgb(255_255_255_/_0.98),0_1px_3px_rgb(15_23_42_/_0.28),0_2px_6px_-1px_rgb(15_23_42_/_0.18)] ring-[0.5px] ring-black/10 transition-transform duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none",
+              checked ? "translate-x-[22px]" : "translate-x-[2px]",
             )}
           />
         </span>
-        <span>Unlock All / Jump Ahead</span>
-        {/* The state in words, beside the knob's position; the switch role already tells assistive technology. */}
-        <span aria-hidden="true" className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-          {checked ? "On" : "Off"}
-        </span>
+
+        <span className="leading-none tracking-[-0.01em]">Unlock all lessons</span>
       </button>
-      <p id={hintId} className="pl-1 text-[12px] leading-snug text-[var(--muted)]">
-        {checked ? "Every lesson is open. Turn off to take them in order." : "Opens every lesson now, in any order."}
-      </p>
-      {failed ? (
-        <p id={errorId} role="alert" className="pl-1 text-[12px] font-medium leading-snug text-[var(--danger)]">
-          Unlock All could not be changed. Try again.
+
+      {showHint ? (
+        <p id={hintId} className="text-center text-[12.5px] leading-snug text-[var(--muted)]">
+          {checked
+            ? `All ${lessonCount} lessons are open. Turn off anytime to return to guided order.`
+            : `Already know the basics? Open all ${lessonCount} lessons in any order.`}
+        </p>
+      ) : null}
+
+      {showInlineError && failed ? (
+        <p
+          id={errorId}
+          role="alert"
+          className="text-center text-[12.5px] font-medium leading-snug text-[var(--danger)]"
+        >
+          Couldn&apos;t update that setting right now. Please try again.
         </p>
       ) : null}
     </div>

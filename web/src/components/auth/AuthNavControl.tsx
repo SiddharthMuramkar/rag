@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import { Check, LogIn, LogOut, Moon, Sun } from "lucide-react";
-import { swissButtonClass } from "@/components/brand/BrandMark";
 import { useTheme } from "@/components/theme/theme";
 import { cn } from "@/components/workspace/cn";
 import { sanitizeReturnTo } from "@/lib/auth/config";
@@ -71,7 +70,7 @@ function getMenuItemClassName(item: AuthMenuItem): string {
       ? "cursor-not-allowed opacity-45"
       : item.tone === "danger"
         ? "cursor-pointer text-[var(--fin-risk-ink)] hover:bg-[var(--fin-risk-bg)] focus-visible:bg-[var(--fin-risk-bg)]"
-        : "cursor-pointer text-[var(--ink)] hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)]",
+        : "cursor-pointer text-[var(--ink)] hover:bg-[var(--glass-tile-hover)] focus-visible:bg-[var(--glass-tile-hover)]",
   );
 }
 
@@ -142,7 +141,12 @@ export function AuthNavControl({
       <span
         aria-hidden="true"
         className={cn(
-          "inline-block h-[30px] w-[30px] shrink-0 animate-pulse rounded-full bg-[var(--fill-soft)] motion-reduce:animate-none",
+          "inline-block shrink-0 animate-pulse rounded-full bg-[var(--fill-soft)] motion-reduce:animate-none",
+          variant === "mobile"
+            ? "h-[44px] w-full"
+            : variant === "header"
+              ? "h-9 w-9"
+              : "h-[30px] w-[30px]",
           className,
         )}
       />
@@ -160,12 +164,14 @@ export function AuthNavControl({
         href={loginHref}
         className={cn(
           variant === "mobile"
-            ? swissButtonClass("quiet-lg", "w-full justify-center")
-            : "inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-transparent bg-[var(--fill-soft)] px-3 text-[13px] font-medium text-[var(--ink-2)] transition-[background-color,border-color,color] duration-150 hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25",
+            ? "lg-btn-glass h-[44px] w-full gap-2 px-5 text-[14.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+            : variant === "header"
+              ? "lg-btn-glass h-9 gap-1.5 px-3.5 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+              : "lg-btn-glass h-8 gap-1.5 px-3 text-[13px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]",
           className,
         )}
       >
-        <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+        <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Sign in</span>
       </a>
     );
@@ -176,11 +182,16 @@ export function AuthNavControl({
 
   if (variant === "mobile") {
     return (
-      <div className={cn("flex items-center justify-between gap-3 py-1", className)}>
+      <div
+        className={cn(
+          "lg-glass-tile flex items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5",
+          className,
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--fill-soft)] text-[12px] font-semibold text-[var(--ink)]"
+            className="lg-glass-pill inline-flex h-8 w-8 shrink-0 items-center justify-center text-[12.5px] font-semibold text-[var(--ink)]"
           >
             {initial}
           </span>
@@ -191,7 +202,7 @@ export function AuthNavControl({
         <form action={signOutAction} className="shrink-0">
           <button
             type="submit"
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25"
+            className="lg-btn-ghost h-8 gap-1.5 px-3 text-[12.5px] font-medium"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Sign out</span>
@@ -253,6 +264,7 @@ export function AuthNavControl({
   };
 
   const hasExtraItems = Boolean(extraMenuItems && extraMenuItems.length > 0);
+  const isHeaderTrigger = variant === "header";
 
   return (
     <div ref={rootRef} className={cn("relative inline-flex items-center", className)}>
@@ -273,10 +285,11 @@ export function AuthNavControl({
         }}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "inline-flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-full border text-[12px] font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25 active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100",
-          open
-            ? "border-[var(--line)] bg-[var(--fill)] text-[var(--on-fill)]"
-            : "border-[var(--rule)] bg-[var(--fill-soft)] text-[var(--ink)] hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)]",
+          "shrink-0 rounded-full font-semibold tracking-[-0.01em]",
+          isHeaderTrigger
+            ? "h-9 w-9 text-[13px]"
+            : "h-[30px] w-[30px] text-[12px] after:absolute after:-inset-[3px] after:rounded-full after:content-['']",
+          open ? "lg-btn-ink" : "lg-btn-icon text-[var(--ink)]",
         )}
       >
         <span aria-hidden="true">{initial}</span>
@@ -290,7 +303,7 @@ export function AuthNavControl({
             role="menu"
             aria-label="Account menu"
             onKeyDown={handleMenuKeyDown}
-            className="lg-glass-sheet w-[264px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
+            className="lg-glass-popover w-[264px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
           >
             {/* 1. Quiet identity header (visible only when menu is opened) */}
             <div className="px-2.5 py-2">
@@ -303,21 +316,21 @@ export function AuthNavControl({
             </div>
 
             {/* 2. Inline Appearance segmented control */}
-            <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+            <div role="separator" className="my-1.5 border-t lg-glass-divider" />
             <div className="px-2 py-1.5" role="group" aria-label="Appearance">
               <p className="mb-1.5 px-0.5 text-[11px] font-medium text-[var(--muted)]">
                 Appearance
               </p>
-              <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-[var(--fill-soft)] p-0.5">
+              <div className="lg-glass-segment grid grid-cols-2 gap-0.5 rounded-[10px] p-0.5">
                 <button
                   type="button"
                   role="menuitemradio"
                   aria-checked={theme === "light"}
                   onClick={() => setTheme("light")}
                   className={cn(
-                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25",
+                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)]/35",
                     theme === "light"
-                      ? "bg-[var(--paper)] text-[var(--ink)] shadow-[0_1px_2px_rgba(11,13,18,0.08)]"
+                      ? "lg-glass-segment-active text-[var(--ink)]"
                       : "text-[var(--ink-2)] hover:text-[var(--ink)]",
                   )}
                 >
@@ -330,9 +343,9 @@ export function AuthNavControl({
                   aria-checked={theme === "dark"}
                   onClick={() => setTheme("dark")}
                   className={cn(
-                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/25",
+                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)]/35",
                     theme === "dark"
-                      ? "bg-[var(--raised)] text-[var(--ink)] shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                      ? "lg-glass-segment-active text-[var(--ink)]"
                       : "text-[var(--ink-2)] hover:text-[var(--ink)]",
                   )}
                 >
@@ -345,7 +358,7 @@ export function AuthNavControl({
             {/* 3. Contextual items & optional custom content from host header */}
             {hasExtraItems ? (
               <>
-                <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                <div role="separator" className="my-1.5 border-t lg-glass-divider" />
                 <div role="none" className="flex flex-col gap-0.5">
                   {extraMenuItems!.map((item, idx) => {
                     const itemBody = (
@@ -380,7 +393,7 @@ export function AuthNavControl({
                     return (
                       <div key={item.id} role="none">
                         {idx > 0 && item.separatorBefore ? (
-                          <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                          <div role="separator" className="my-1.5 border-t lg-glass-divider" />
                         ) : null}
                         {item.href && !item.disabled ? (
                           isInternalAppHref(item.href) ? (
@@ -438,18 +451,18 @@ export function AuthNavControl({
 
             {extraMenuContent ? (
               <>
-                <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+                <div role="separator" className="my-1.5 border-t lg-glass-divider" />
                 <div className="px-1 py-1">{extraMenuContent}</div>
               </>
             ) : null}
 
             {/* 4. Sign out via POST Server Action (never a prefetchable GET link) */}
-            <div role="separator" className="my-1 h-px bg-[var(--rule)]" />
+            <div role="separator" className="my-1.5 border-t lg-glass-divider" />
             <form action={signOutAction} role="none">
               <button
                 type="submit"
                 role="menuitem"
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:text-[var(--ink)] focus-visible:outline-none"
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)] focus-visible:bg-[var(--glass-tile-hover)] focus-visible:text-[var(--ink)] focus-visible:outline-none"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign out</span>

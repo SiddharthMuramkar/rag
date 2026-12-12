@@ -1,13 +1,30 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/components/workspace/cn";
 import { useTheme } from "./theme";
 
-/** Rex circular 36×36 tactile theme switch. Flips html.dark + data-theme and stores choice safely. */
+/** Circular Liquid Glass theme orb. Flips html.dark + data-theme + theme-color safely. */
 export function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useTheme();
+  const [transitionsReady, setTransitionsReady] = useState(false);
   const dark = theme === "dark";
+
+  // Enable Sun/Moon spring rotation only after first hydrated paint so dark-mode loads never flash-spin.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (typeof window.requestAnimationFrame === "function") {
+      const frame = window.requestAnimationFrame(() => setTransitionsReady(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+    const timer = window.setTimeout(() => setTransitionsReady(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const iconMotionClass = transitionsReady
+    ? "transition-[transform,opacity,color] duration-[320ms] ease-[var(--ease-spring)] motion-reduce:transition-none motion-reduce:transform-none"
+    : "transition-none";
 
   return (
     <button
@@ -17,14 +34,15 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => setTheme(dark ? "light" : "dark")}
       className={cn(
-        "group relative inline-flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full border border-transparent bg-[var(--fill-soft,color-mix(in_srgb,var(--ink)_5%,transparent))] text-[var(--ink-2)] transition-[background-color,border-color,color,scale,transform] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover,color-mix(in_srgb,var(--ink)_9%,transparent))] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100",
+        "lg-btn-icon group h-[36px] w-[36px] shrink-0",
         className,
       )}
     >
       <span className="relative h-[17px] w-[17px]" aria-hidden="true">
         <Sun
           className={cn(
-            "pointer-events-none absolute inset-0 h-[17px] w-[17px] transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:transform-none",
+            "pointer-events-none absolute inset-0 h-[17px] w-[17px] group-hover:text-[var(--fin-debt)]",
+            iconMotionClass,
             dark
               ? "opacity-100 [transform:rotate(0deg)_scale(1)]"
               : "opacity-0 [transform:rotate(-45deg)_scale(0.75)]",
@@ -34,7 +52,8 @@ export function ThemeToggle({ className }: { className?: string }) {
         />
         <Moon
           className={cn(
-            "pointer-events-none absolute inset-0 h-[17px] w-[17px] transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:transform-none",
+            "pointer-events-none absolute inset-0 h-[17px] w-[17px] group-hover:text-[var(--blue)]",
+            iconMotionClass,
             dark
               ? "opacity-0 [transform:rotate(45deg)_scale(0.75)]"
               : "opacity-100 [transform:rotate(0deg)_scale(1)]",

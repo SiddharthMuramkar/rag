@@ -64,7 +64,7 @@ afterEach(() => {
 });
 
 describe("StudioHeader", () => {
-  it("renders a calm 52px .lg-glass bar with Lessons link, clickable syllabus breadcrumb, and zero cluttered presets", () => {
+  it("renders a calm 52px .lg-glass-bar header with Lessons link, clickable syllabus breadcrumb, and zero cluttered presets", () => {
     const { course, firstUnit } = getValuationFixture();
     const { container, props, rerender } = renderHeader({
       activeCourse: course,
@@ -73,7 +73,7 @@ describe("StudioHeader", () => {
     });
 
     const header = container.querySelector("header")!;
-    expect(header.className).toContain("lg-glass");
+    expect(header.className).toContain("lg-glass-bar");
     expect(header.className).toContain("h-[52px]");
 
     const backLink = screen.getByRole("link", { name: "Back to lessons" });
@@ -197,7 +197,7 @@ describe("StudioHeader", () => {
 
     fireEvent.click(avatarBtn);
     const menu = screen.getByRole("menu", { name: "Account menu" });
-    expect(menu.className).toContain("lg-glass-sheet");
+    expect(menu.className).toContain("lg-glass-popover");
     expect(within(menu).getByText("Maya Patel")).toBeInTheDocument();
     expect(within(menu).getByText("maya@example.com")).toBeInTheDocument();
     expect(within(menu).getByRole("menuitemradio", { name: "Light" })).toBeInTheDocument();
@@ -239,5 +239,56 @@ describe("StudioHeader", () => {
     fireEvent.keyDown(menu, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     expect(moreBtn).toHaveFocus();
+  });
+
+  it("hosts the compact LessonStepPopover trigger in Lesson Flow and restores focus on Escape", () => {
+    const { course, firstUnit } = getValuationFixture();
+    const firstStepId = firstUnit.steps[0]?.id ?? null;
+    const onSelectStep = vi.fn();
+    renderHeader({
+      activeCourse: course,
+      activeUnit: firstUnit,
+      mode: "course",
+      stepProgress: {
+        unit: firstUnit,
+        view: {
+          lesson_id: firstUnit.id,
+          active_step_id: firstStepId,
+          lesson_status: "in_progress",
+          step_statuses: firstStepId ? { [firstStepId]: "active" } : {},
+          can_advance: true,
+          exam_unlocked: false,
+          next_step_id: firstUnit.steps[1]?.id ?? null,
+          guided_experiment: null,
+          key_takeaway: null,
+        },
+        saved: null,
+        activeStepId: firstStepId,
+        objective: "Separate intrinsic value from price.",
+        examOpen: false,
+        busy: false,
+        locked: false,
+        cta: { kind: "next", label: "Next Concept →" },
+        onSelectStep,
+        onCta: vi.fn(),
+        onOpenExam: vi.fn(),
+      },
+    });
+
+    const trigger = screen.getByTestId("lesson-step-trigger");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveTextContent(`1 / ${firstUnit.steps.length}`);
+
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    const dialog = screen.getByRole("dialog", { name: firstUnit.title });
+    expect(dialog.className).toContain("lg-glass-popover");
+    expect(within(dialog).getByRole("navigation", { name: "Lesson steps" })).toBeInTheDocument();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveFocus();
   });
 });

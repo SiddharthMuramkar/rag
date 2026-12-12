@@ -1,14 +1,15 @@
 import { Fragment, useCallback, useState } from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import type { SourceCitationCardProps } from "@/lib/a2ui/schemas";
 import {
   buttonClass,
-  finColor,
+  cn,
   safeHref,
   SafeLink,
   SOURCE_KIND_ACCENT,
   SourceKindBadge,
   WidgetCard,
+  WidgetHeading,
   type WidgetActionHandler,
 } from "./shared";
 
@@ -48,6 +49,7 @@ export function SourceCitationCard({
   inDrawer = false,
 }: Props) {
   const [detectedInDrawer, setDetectedInDrawer] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const anchorRef = useCallback((node: HTMLDivElement | null) => {
     if (node) setDetectedInDrawer(node.closest("#evidence-drawer") !== null);
   }, []);
@@ -62,49 +64,86 @@ export function SourceCitationCard({
   ].filter((part): part is string => part !== null);
   const hasSourceLink = safeHref(sourceUrl) !== undefined;
   const showInspect = !insideDrawer && onAction !== undefined;
+  const accent = SOURCE_KIND_ACCENT[sourceKind];
+  const isLongExcerpt = excerptPreview.trim().length > 240;
 
   return (
     <WidgetCard
       name="SourceCitationCard"
-      accent={SOURCE_KIND_ACCENT[sourceKind]}
+      accent={accent}
       chunkId={chunkId}
-      className="flex flex-col gap-3"
+      className="gap-3"
+      heading={
+        <div ref={anchorRef} className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <SourceKindBadge kind={sourceKind} />
+            {metaParts.length > 0 ? (
+              <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-[var(--muted)]">
+                {metaParts.map((part, index) => (
+                  <Fragment key={`${part}-${index}`}>
+                    {index > 0 ? <span aria-hidden>·</span> : null}
+                    <span className="tabular-nums">{part}</span>
+                  </Fragment>
+                ))}
+              </p>
+            ) : null}
+          </div>
+          <WidgetHeading
+            title={title || "Untitled source"}
+            subtitle={heading || undefined}
+            compact
+          />
+        </div>
+      }
     >
-      <div ref={anchorRef} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <SourceKindBadge kind={sourceKind} />
-        {metaParts.length > 0 ? (
-          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-[var(--muted)]">
-            {metaParts.map((part, index) => (
-              <Fragment key={`${part}-${index}`}>
-                {index > 0 ? <span aria-hidden>·</span> : null}
-                <span className="tabular-nums">{part}</span>
-              </Fragment>
-            ))}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="min-w-0">
-        <h3 className="break-words font-display text-[17px] font-semibold leading-snug tracking-[-0.015em] text-[var(--ink)]">
-          {title || "Untitled source"}
-        </h3>
-        {heading ? (
-          <p className="mt-0.5 break-words text-[13.5px] text-[var(--muted)]">{heading}</p>
-        ) : null}
-      </div>
-
       {excerptPreview ? (
-        <p
-          className="line-clamp-4 break-words rounded-r-[8px] border border-l-[3px] border-[var(--rule)] bg-[var(--wash)]/70 px-3 py-2 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
-          style={{ borderLeftColor: finColor(SOURCE_KIND_ACCENT[sourceKind]) }}
-        >
-          {excerptPreview}
-        </p>
+        <div className="fin-metric-tile flex min-w-0 flex-col gap-1.5 px-3.5 py-2.5">
+          <p
+            className={cn(
+              "break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]",
+              !expanded && "line-clamp-4",
+            )}
+          >
+            {excerptPreview}
+          </p>
+          {isLongExcerpt ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((open) => !open)}
+              className={buttonClass("ghost", "h-7 w-fit px-2 py-0.5 text-[12px]")}
+            >
+              {expanded ? (
+                <>
+                  <ChevronUp aria-hidden className="size-3.5" />
+                  Show less
+                </>
+              ) : (
+                <>
+                  <ChevronDown aria-hidden className="size-3.5" />
+                  Show full excerpt
+                </>
+              )}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {hasSourceLink || showInspect ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2.5">
-          <div>{hasSourceLink ? <SafeLink href={sourceUrl}>Open source</SafeLink> : null}</div>
+          <div>
+            {hasSourceLink ? (
+              <SafeLink
+                href={sourceUrl}
+                className={buttonClass(
+                  "secondary",
+                  "h-8 py-1 text-[12.5px] text-[var(--ink)] hover:text-[var(--ink)] hover:no-underline",
+                )}
+              >
+                Open source
+              </SafeLink>
+            ) : null}
+          </div>
           {showInspect ? (
             <button
               type="button"

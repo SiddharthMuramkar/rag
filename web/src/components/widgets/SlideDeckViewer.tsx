@@ -12,6 +12,7 @@ import {
   sectionLabelClass,
   type WidgetActionHandler,
 } from "./shared";
+import { useOverflowFocus } from "./useOverflowFocus";
 
 type Props = SlideDeckViewerProps & { onAction?: WidgetActionHandler };
 
@@ -41,6 +42,7 @@ export function SlideDeckViewer(props: Props) {
   const [failedUrls, setFailedUrls] = useState<readonly string[]>([]);
   const [notesOpen, setNotesOpen] = useState(false);
   const notesId = useId();
+  const { ref: thumbsRef, overflowing: thumbsOverflowing } = useOverflowFocus<HTMLOListElement>();
 
   const index = position.deckKey === deckKey ? Math.min(position.index, deck.length - 1) : 0;
   const active = deck[index];
@@ -78,7 +80,7 @@ export function SlideDeckViewer(props: Props) {
   }
 
   return (
-    <WidgetCard name="SlideDeckViewer" accent="equity" chunkId={chunkId} className="flex flex-col gap-3">
+    <WidgetCard name="SlideDeckViewer" accent="equity" chunkId={chunkId} className="gap-3">
       <section
         aria-roledescription="carousel"
         aria-label={`Slides from ${moduleLabel}`}
@@ -89,7 +91,7 @@ export function SlideDeckViewer(props: Props) {
           {failed ? (
             <div
               data-testid="slide-placeholder"
-              className="flex min-h-40 flex-col gap-3 rounded-[10px] border border-dashed border-[var(--line)] bg-[var(--wash)] p-4"
+              className="flex min-h-40 flex-col gap-3 rounded-[12px] border border-dashed border-[var(--line)] bg-[var(--wash)] p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Chip className={cn("font-medium uppercase tracking-[0.06em]", ACCENT_CLASS.equity.pill)}>
@@ -112,7 +114,7 @@ export function SlideDeckViewer(props: Props) {
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-center overflow-hidden rounded-[8px] border border-[var(--rule)] bg-[var(--wash)]">
+            <div className="flex items-center justify-center overflow-hidden rounded-[12px] border border-[var(--rule)] bg-[var(--wash)]">
               {/* Slide PNGs come from our own BFF (servable, checked above), so alt and lazy loading are set by hand. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -127,36 +129,72 @@ export function SlideDeckViewer(props: Props) {
           )}
         </div>
 
-        {many ? (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                aria-label="Previous slide"
-                disabled={index === 0}
-                onClick={() => show(index - 1)}
-                className={buttonClass("secondary", "h-8 px-2 py-1 text-[13px]")}
-              >
-                <ChevronLeft aria-hidden className="size-4" />
-              </button>
-              <p
-                data-testid="slide-counter"
-                aria-live="polite"
-                className="font-mono text-[12px] tabular-nums text-[var(--ink-2)]"
-              >
-                Slide {index + 1} of {deck.length}
-              </p>
-              <button
-                type="button"
-                aria-label="Next slide"
-                disabled={index === deck.length - 1}
-                onClick={() => show(index + 1)}
-                className={buttonClass("secondary", "h-8 px-2 py-1 text-[13px]")}
-              >
-                <ChevronRight aria-hidden className="size-4" />
-              </button>
+        {/* Unified Liquid Glass HUD bar: navigation, counter, notes toggle & page badge */}
+        {many || !failed ? (
+          <div className="lg-glass-pill flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {many ? (
+                <div className="lg-glass-segment inline-flex items-center gap-1 rounded-full p-0.5">
+                  <button
+                    type="button"
+                    aria-label="Previous slide"
+                    disabled={index === 0}
+                    onClick={() => show(index - 1)}
+                    className="lg-btn-icon size-7"
+                  >
+                    <ChevronLeft aria-hidden className="size-4" />
+                  </button>
+                  <p
+                    data-testid="slide-counter"
+                    aria-live="polite"
+                    className="px-2 font-mono text-[12px] font-medium tabular-nums text-[var(--ink)]"
+                  >
+                    Slide {index + 1} of {deck.length}
+                  </p>
+                  <button
+                    type="button"
+                    aria-label="Next slide"
+                    disabled={index === deck.length - 1}
+                    onClick={() => show(index + 1)}
+                    className="lg-btn-icon size-7"
+                  >
+                    <ChevronRight aria-hidden className="size-4" />
+                  </button>
+                </div>
+              ) : null}
+              {!failed ? (
+                <span className="px-1.5 font-mono text-[11px] text-[var(--muted)]">
+                  {moduleLabel} · p. <span className="tabular-nums text-[var(--ink)]">{pageLabel}</span>
+                </span>
+              ) : null}
             </div>
+            {!failed && notes ? (
+              <button
+                type="button"
+                aria-expanded={notesOpen}
+                aria-controls={notesId}
+                onClick={() => setNotesOpen((open) => !open)}
+                className={buttonClass(notesOpen ? "secondary" : "ghost", "h-7 px-2.5 py-0.5 text-[12px]")}
+              >
+                <NotebookText aria-hidden className="size-3.5" />
+                {notesOpen ? "Hide slide notes" : "Show slide notes"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!failed && notes ? (
+          <div id={notesId} hidden={!notesOpen} data-testid="slide-notes">
+            <p className="fin-metric-tile p-3 text-[13.5px] leading-relaxed text-[var(--ink-2)]">
+              {notes}
+            </p>
+          </div>
+        ) : null}
+
+        {many ? (
+          <div className="relative min-w-0 max-w-full">
             <ol
+              ref={thumbsRef}
               aria-label="Slides in this deck"
               data-testid="slide-thumbnails"
               className="no-scrollbar flex gap-2 overflow-x-auto pb-1"
@@ -171,10 +209,10 @@ export function SlideDeckViewer(props: Props) {
                       aria-current={current ? "true" : undefined}
                       onClick={() => show(slideIndex)}
                       className={cn(
-                        "flex h-14 w-20 items-center justify-center overflow-hidden rounded-[6px] border bg-[var(--wash)] transition-colors duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)]",
+                        "flex h-14 w-20 items-center justify-center overflow-hidden rounded-[8px] border bg-[var(--wash)] transition-all duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fin-equity)]",
                         current
                           ? "border-[var(--fin-equity)] ring-2 ring-[var(--fin-equity-border)]"
-                          : "border-[var(--rule)] hover:border-[var(--line)]",
+                          : "border-[var(--rule)] hover:border-[var(--line-strong)]",
                       )}
                     >
                       {isFailed(slide.assetUrl) ? (
@@ -198,37 +236,17 @@ export function SlideDeckViewer(props: Props) {
                 );
               })}
             </ol>
-          </div>
-        ) : null}
-
-        {!failed && notes ? (
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              aria-expanded={notesOpen}
-              aria-controls={notesId}
-              onClick={() => setNotesOpen((open) => !open)}
-              className={buttonClass("secondary", "h-8 self-start py-1 text-[13px]")}
-            >
-              <NotebookText aria-hidden className="size-3.5" />
-              {notesOpen ? "Hide slide notes" : "Show slide notes"}
-            </button>
-            <div id={notesId} hidden={!notesOpen} data-testid="slide-notes">
-              <p className="rounded-[6px] bg-[var(--wash)] p-3 text-[13.5px] leading-relaxed text-[var(--ink-2)]">
-                {notes}
-              </p>
-            </div>
+            {thumbsOverflowing ? (
+              <span
+                aria-hidden
+                data-scroll-fade="right"
+                className="pointer-events-none absolute inset-y-0 right-0 w-10"
+                style={{ background: "linear-gradient(to right, transparent, var(--paper))" }}
+              />
+            ) : null}
           </div>
         ) : null}
       </section>
-
-      {!failed ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2.5 font-mono text-[11px] text-[var(--muted)]">
-          <span>
-            {moduleLabel} · p. <span className="tabular-nums text-[var(--ink)]">{pageLabel}</span>
-          </span>
-        </div>
-      ) : null}
     </WidgetCard>
   );
 }

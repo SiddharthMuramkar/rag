@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 
@@ -16,11 +16,11 @@ const TERMS_SECTIONS = [
   },
   {
     title: "Your account",
-    body: "You sign in with your Google account so we can sync your course progress and lesson checks across sessions. Please keep your account credentials secure and do not attempt to disrupt, scrape, or abuse the service.",
+    body: "You sign in with your Google account so we can save your course progress and lesson checks across sessions. Please keep your account secure and do not attempt to disrupt, scrape, or abuse the service.",
   },
   {
     title: "Course content & attribution",
-    body: "Original NYU Stern lecture materials remain the intellectual property of Prof. Aswath Damodaran and their respective owners. Interactive lesson tooling, progress tracking, and interface design are provided for your personal, non-commercial study.",
+    body: "Original NYU Stern lecture materials remain the intellectual property of Prof. Aswath Damodaran and their respective owners. Interactive lesson visuals, progress tracking, and interface design are provided for your personal, non-commercial study.",
   },
   {
     title: "Service availability",
@@ -37,19 +37,25 @@ export default function TermsPage() {
         <div className="rex-pane-stack">
           <section className="rex-pane px-[var(--pane-inset)] py-10 sm:py-14">
             <div className="mx-auto w-full max-w-[740px]">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:text-[var(--ink)]"
+              <nav
+                aria-label="Breadcrumb"
+                className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--muted)]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Back to sign in</span>
-              </Link>
+                <Link href="/" className="transition-colors hover:text-[var(--ink)]">
+                  Home
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-[var(--faint)]" aria-hidden="true" />
+                <span className="font-medium text-[var(--ink)]">Terms of Use</span>
+              </nav>
 
               <h1 className="mt-5 font-display text-[clamp(28px,4vw,40px)] font-semibold leading-[1.08] tracking-[-0.032em] text-[var(--ink)]">
                 Terms of Use
               </h1>
               <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-2)]">
                 Plain-English terms for studying with Diversified.
+              </p>
+              <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                Last updated December 2026
               </p>
 
               <div className="mt-8 space-y-6 border-t border-[var(--rule)] pt-7">

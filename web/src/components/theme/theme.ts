@@ -1,26 +1,38 @@
 import { useSyncExternalStore } from "react";
-import { THEME_STORAGE_KEY } from "./themeScript";
+import { THEME_COLOR_DARK, THEME_COLOR_LIGHT, THEME_STORAGE_KEY } from "./themeScript";
 
 export type Theme = "light" | "dark";
 
-// The html element's dark class is the source of truth. Listeners are notified
-// after each change so every useTheme() subscriber re-reads it.
+// The html element's dark class and data-theme attribute are the source of truth.
+// Listeners are notified after each change so every useTheme() subscriber re-reads it.
 const listeners = new Set<() => void>();
 
 function domTheme(): Theme {
   if (typeof document === "undefined") return "light";
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+  const root = document.documentElement;
+  return root.classList.contains("dark") || root.dataset.theme === "dark"
+    ? "dark"
+    : "light";
+}
+
+function syncThemeColor(theme: Theme): void {
+  if (typeof document === "undefined") return;
+  const color = theme === "dark" ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head?.appendChild(meta);
+  }
+  meta.setAttribute("content", color);
 }
 
 function setDomTheme(theme: Theme): void {
   if (typeof document === "undefined") return;
   const isDark = theme === "dark";
   document.documentElement.classList.toggle("dark", isDark);
-  if (isDark) {
-    document.documentElement.setAttribute("data-theme", "dark");
-  } else {
-    document.documentElement.removeAttribute("data-theme");
-  }
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  syncThemeColor(theme);
 }
 
 function notifyListeners(): void {

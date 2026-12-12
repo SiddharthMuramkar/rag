@@ -134,8 +134,7 @@ export function SensitivityMatrix({
       accent={GUIDE.accent}
       howToRead={GUIDE.howToRead}
       experimentPrompt={GUIDE.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={subtitle} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} subtitle={subtitle} accent={GUIDE.accent} />}
     >
       {rowValues.length === 0 || colValues.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No grid values to show.</p>
@@ -143,7 +142,7 @@ export function SensitivityMatrix({
         <div className="relative min-w-0 max-w-full">
           <div
             ref={scrollerRef}
-            className="studio-scroll max-w-full overflow-x-auto rounded-[10px] border border-[var(--line)]"
+            className="studio-scroll max-w-full overflow-x-auto rounded-[12px] border border-[var(--line)]"
           >
             <table className="w-full min-w-max border-collapse text-[13.5px]">
               <caption className="sr-only">
@@ -153,7 +152,7 @@ export function SensitivityMatrix({
                 <tr>
                   <th
                     scope="col"
-                    className="max-w-[160px] whitespace-normal border-b border-r border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-left font-mono text-[11px] font-medium leading-snug text-[var(--muted)]"
+                    className="max-w-[180px] whitespace-normal border-b border-r border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-left font-mono text-[11px] font-medium leading-snug text-[var(--muted)]"
                   >
                     <span className="block">{withUnit(rowAxisLabel, rowUnit)} ↓</span>
                     <span className="block text-[var(--ink-2)]">{withUnit(colAxisLabel, colUnit)} →</span>
@@ -192,12 +191,16 @@ export function SensitivityMatrix({
                           data-tone={heat?.tone}
                           data-intensity={value === null ? undefined : intensityIndex(value, min, max)}
                           title={isBase ? "Base case" : undefined}
-                          style={heat ? { backgroundColor: heatColor(heat) } : undefined}
+                          style={{
+                            ...(heat ? { backgroundColor: heatColor(heat) } : {}),
+                            ...(isBase && !isSelected
+                              ? { boxShadow: "inset 0 0 0 1.5px var(--fin-structure)" }
+                              : {}),
+                          }}
                           className={cn(
                             "relative border-t border-[var(--rule)] p-0 text-center font-mono text-[13px] tabular-nums text-[var(--ink)]",
                             value === null && "px-3 py-2 text-[var(--muted)]",
                             isBase && "font-semibold",
-                            isBase && !isSelected && "ring-2 ring-inset ring-[var(--ink)]",
                             isSelected && "ring-2 ring-inset ring-[var(--fin-equity)]",
                           )}
                         >
@@ -218,7 +221,7 @@ export function SensitivityMatrix({
                             <span
                               aria-hidden
                               data-base-indicator=""
-                              className="pointer-events-none absolute right-1 top-1 size-1.5 rounded-full bg-[var(--fill)]"
+                              className="pointer-events-none absolute right-1.5 top-1.5 size-1.5 rounded-full bg-fin-structure"
                             />
                           ) : null}
                         </td>
@@ -233,15 +236,33 @@ export function SensitivityMatrix({
             <span
               aria-hidden
               data-scroll-fade="right"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[10px]"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[12px]"
               style={{ background: "linear-gradient(to right, transparent, var(--paper))" }}
             />
           ) : null}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[12px] text-[var(--muted)]">
-        <span className="font-medium text-[var(--ink)]">{withUnit(metricLabel, metricUnit)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[12px] text-[var(--muted)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-[var(--ink)]">{withUnit(metricLabel, metricUnit)}</span>
+          {selected && selectedValue !== null ? (
+            <span
+              aria-live="polite"
+              data-testid="matrix-selection"
+              className="inline-flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink)]"
+            >
+              <span className="fin-pill-glass px-2 py-0.5 font-mono font-semibold tabular-nums">
+                {formatNumber(selectedValue)}
+              </span>
+              <DeltaBadge
+                delta={baseValue === null ? null : selectedValue - baseValue}
+                unit={metricUnit ? ` ${metricUnit}` : ""}
+                label="vs. base case"
+              />
+            </span>
+          ) : null}
+        </div>
         {numeric.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
             <span>{formatNumber(min)}</span>
@@ -255,31 +276,12 @@ export function SensitivityMatrix({
             />
             <span>{formatNumber(max)}</span>
             <span className="inline-flex items-center gap-1 text-[var(--muted)]">
-              <span aria-hidden className="size-1.5 rounded-full bg-[var(--fill)]" />
+              <span aria-hidden className="size-1.5 rounded-full bg-fin-structure" />
               Base
             </span>
           </div>
         ) : null}
       </div>
-
-      {selected && selectedValue !== null ? (
-        <div
-          aria-live="polite"
-          data-testid="matrix-selection"
-          className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-[13px]"
-        >
-          <span className="text-[var(--muted)]">
-            {withUnit(rowAxisLabel, rowUnit)} {formatNumber(rowValues[selected.row])} ·{" "}
-            {withUnit(colAxisLabel, colUnit)} {formatNumber(colValues[selected.col])}
-          </span>
-          <span className="font-mono font-semibold tabular-nums">{formatNumber(selectedValue)}</span>
-          <DeltaBadge
-            delta={baseValue === null ? null : selectedValue - baseValue}
-            unit={metricUnit ? ` ${metricUnit}` : ""}
-            label="vs. base case"
-          />
-        </div>
-      ) : null}
 
       <WidgetInteractionBar interaction={interaction} accent="structure" />
     </WidgetCard>

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — Diversified",
-  description: "How Diversified handles your sign-in details and course progress.",
+  description: "How Diversified handles your Google sign-in details and saved course progress.",
 };
 
 const PRIVACY_SECTIONS = [
@@ -20,11 +20,11 @@ const PRIVACY_SECTIONS = [
   },
   {
     title: "Session cookies",
-    body: "Diversified uses essential encrypted cookies to keep you signed in and protect sign-in redirects against tampering. These cookies are strictly required for authentication and are cleared when you sign out.",
+    body: "Diversified uses essential encrypted cookies to keep you signed in and protect Google sign-in redirects against tampering. These cookies are strictly required for authentication and are cleared when you sign out.",
   },
   {
     title: "Your choices",
-    body: "You can sign out at any time from your account menu. If you want your saved course progress removed, reach out through the support channel for your Diversified workspace.",
+    body: "You can sign out at any time from your account menu, or revoke Diversified’s access directly in your Google Account security settings. If you want your saved account and course progress deleted, please contact the Diversified team.",
   },
 ] as const;
 
@@ -37,19 +37,25 @@ export default function PrivacyPage() {
         <div className="rex-pane-stack">
           <section className="rex-pane px-[var(--pane-inset)] py-10 sm:py-14">
             <div className="mx-auto w-full max-w-[740px]">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:text-[var(--ink)]"
+              <nav
+                aria-label="Breadcrumb"
+                className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--muted)]"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Back to sign in</span>
-              </Link>
+                <Link href="/" className="transition-colors hover:text-[var(--ink)]">
+                  Home
+                </Link>
+                <ChevronRight className="h-3.5 w-3.5 text-[var(--faint)]" aria-hidden="true" />
+                <span className="font-medium text-[var(--ink)]">Privacy Policy</span>
+              </nav>
 
               <h1 className="mt-5 font-display text-[clamp(28px,4vw,40px)] font-semibold leading-[1.08] tracking-[-0.032em] text-[var(--ink)]">
                 Privacy Policy
               </h1>
               <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-2)]">
-                How Diversified handles your account details and learning progress.
+                How Diversified handles your Google sign-in details and learning progress.
+              </p>
+              <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                Last updated December 2026
               </p>
 
               <div className="mt-8 space-y-6 border-t border-[var(--rule)] pt-7">
