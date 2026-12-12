@@ -46,6 +46,11 @@ const STATE_DB = stateDbPath();
 /** The provider credentials, emptied for every server whatever the shell exports. */
 const NO_KEYS = {
   LITHOSAI_API_KEY: "",
+  AI_GATEWAY_API_KEY: "",
+  VERCEL_AI_GATEWAY_API_KEY: "",
+  VERCEL_OIDC_TOKEN: "",
+  RAGBOT_PROVIDER: "",
+  RAGBOT_PARALLEL_WIDGETS: "",
   PINECONE_API_KEY: "",
   LOGFIRE_TOKEN: "",
   LOGFIRE_API_KEY: "",

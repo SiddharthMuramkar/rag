@@ -143,6 +143,34 @@ DOCUMENTS = [
 ]
 
 
+@pytest.mark.parametrize(
+    "fenced",
+    [
+        '```json\n{"answer_markdown": "Prompted output streams too.", "is_refusal": false}\n```',
+        '  ```\n{"answer_markdown": "Bare fence works."}\n```',
+    ],
+)
+def test_the_reader_decodes_prompted_json_inside_an_opening_code_fence(fenced):
+    inner = fenced.strip().split("\n", 1)[1].rsplit("\n```", 1)[0]
+    expected = json.loads(inner)["answer_markdown"]
+    for size in (1, 2, 5, len(fenced)):
+        text, reader = read(pieces(fenced, size))
+        assert (text, reader.complete) == (expected, True)
+
+
+@pytest.mark.parametrize(
+    "bad_fence",
+    [
+        '``not_a_fence\n{"answer_markdown": "ignored"}',
+        '`inline` {"answer_markdown": "ignored"}',
+        '```json extra words!\n{"answer_markdown": "ignored"}',
+    ],
+)
+def test_the_reader_rejects_malformed_leading_backticks(bad_fence):
+    text, reader = read(pieces(bad_fence, 2))
+    assert (text, reader.value, reader.complete) == ("", "", False)
+
+
 @pytest.mark.parametrize("document", DOCUMENTS)
 def test_the_reader_decodes_the_field_whatever_way_the_json_is_cut(document):
     expected = json.loads(document)["answer_markdown"]

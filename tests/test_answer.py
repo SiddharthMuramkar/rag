@@ -1,10 +1,12 @@
 """ask(): hybrid retrieval, grounded text-only answer, owner-facing errors.
 
 Pinecone is faked at the SDK boundary (the ``Pinecone`` constructor in
-``ragbot.answer``). LithosAI is stubbed one layer lower: the real ``openai``
-client is built, and its HTTP transport is an ``httpx.MockTransport``. So the
-request bodies, status codes and error classes are the SDK's own, and the
-client is a real client for ``logfire.instrument_openai``.
+``ragbot.answer``). Live generation routes through ``finance_tutor_agent``
+(Pydantic AI), stubbed at the HTTP transport boundary
+(``httpx2.AsyncHTTPTransport.handle_async_request`` returning ``final_result``
+tool calls, with ``AsyncOpenAI`` wrapped to record init args and set
+``max_retries=0``). The legacy ``ragbot.llm.OpenAI`` constructor is also
+stubbed so backwards-compatible helpers can be tested without network calls.
 """
 
 import dataclasses
@@ -14,6 +16,7 @@ from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 
 import httpx
+import httpx2
 import openai
 import pytest
 from pinecone import (
@@ -31,8 +34,18 @@ from pinecone import (
 from pinecone.models.documents.document import Document
 from pinecone.models.inference.rerank import RankedDocument, RerankResult, RerankUsage
 
-from ragbot.answer import REFUSAL, AskError, ImageRef, IndexNotReadyError, RerankError, Turn, ask
-from ragbot.config import MissingKeyError, Settings
+from ragbot.answer import (
+    REFUSAL,
+    AskError,
+    ImageRef,
+    IndexNotReadyError,
+    RerankError,
+    Turn,
+    ask,
+    split_declared_excerpts,
+)
+from ragbot.config import VERCEL_DEFAULT_MODEL, MissingKeyError, Settings
+from ragbot.observability import instrument_pydantic_ai
 
 KEYS = {"PINECONE_API_KEY": "pc-test", "LITHOSAI_API_KEY": "li-test"}
 
@@ -114,6 +127,8 @@ class World:
     # error body) to return as an error response.
     llm_error: BaseException | tuple[int, dict] | None = None
     llm_content: str | None = "A grounded answer from the excerpts."
+    llm_used_excerpts: list[int] | None = None
+    llm_is_refusal: bool | None = None
     llm_reasoning: str | None = "private chain of thought"
     llm_finish: str = "stop"
     llm_usage: dict = field(
@@ -239,6 +254,51 @@ def lithosai_transport(world: World) -> httpx.MockTransport:
     return httpx.MockTransport(reply)
 
 
+def _completion_for_agent(world: World, body: dict) -> dict:
+    """Build an OpenAI chat completion carrying ``finance_tutor_agent``'s ``final_result`` tool call."""
+    if world.llm_finish == "length":
+        message: dict = {
+            "role": "assistant",
+            "content": world.llm_content or "",
+            "reasoning_content": world.llm_reasoning,
+        }
+        finish_reason = "length"
+    else:
+        content = world.llm_content or ""
+        used = list(world.llm_used_excerpts) if world.llm_used_excerpts is not None else []
+        is_refusal = (content.strip() == REFUSAL) if world.llm_is_refusal is None else world.llm_is_refusal
+        tool_args = {
+            "answer_markdown": content,
+            "used_excerpt_numbers": used,
+            "is_refusal": is_refusal,
+            "key_takeaway": "",
+            "next_action_hint": "",
+            "ready_to_advance": False,
+            "confusion_detected": False,
+        }
+        message = {
+            "role": "assistant",
+            "content": None,
+            "reasoning_content": world.llm_reasoning,
+            "tool_calls": [
+                {
+                    "id": "call_final_1",
+                    "type": "function",
+                    "function": {"name": "final_result", "arguments": json.dumps(tool_args)},
+                }
+            ],
+        }
+        finish_reason = "tool_calls" if world.llm_finish == "stop" else world.llm_finish
+    return {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": body["model"],
+        "choices": [{"index": 0, "finish_reason": finish_reason, "message": message}],
+        "usage": world.llm_usage,
+    }
+
+
 @pytest.fixture
 def world(monkeypatch) -> World:
     state = World()
@@ -257,8 +317,39 @@ def world(monkeypatch) -> World:
             http_client=httpx.Client(transport=lithosai_transport(state)),
         )
 
+    real_async_openai = openai.AsyncOpenAI
+
+    def make_async_openai(*args, api_key=None, base_url=None, **kwargs):
+        state.llm_inits.append(
+            {"api_key": api_key, "base_url": str(base_url).rstrip("/") if base_url is not None else None}
+        )
+        kwargs.setdefault("max_retries", 0)
+        return real_async_openai(*args, api_key=api_key, base_url=base_url, **kwargs)
+
+    prev_async_handle = httpx2.AsyncHTTPTransport.handle_async_request
+
+    async def fake_async_handle(self, request: httpx2.Request) -> httpx2.Response:
+        if request.url.host in ("api.lithosai.cloud", "ai-gateway.vercel.sh") and request.url.path.endswith(
+            "/chat/completions"
+        ):
+            body = json.loads(request.content)
+            state.llm_calls.append(body)
+            if isinstance(state.llm_error, BaseException):
+                if isinstance(state.llm_error, httpx.TimeoutException):
+                    raise httpx2.ReadTimeout(str(state.llm_error))
+                if isinstance(state.llm_error, httpx.ConnectError):
+                    raise httpx2.ConnectError(str(state.llm_error))
+                raise state.llm_error
+            if state.llm_error is not None:
+                status, error_body = state.llm_error
+                return httpx2.Response(status, json=error_body, headers={"x-should-retry": "false"})
+            return httpx2.Response(200, json=_completion_for_agent(state, body))
+        return await prev_async_handle(self, request)
+
     monkeypatch.setattr("ragbot.answer.Pinecone", make_pinecone)
     monkeypatch.setattr("ragbot.llm.OpenAI", make_openai)
+    monkeypatch.setattr("pydantic_ai.providers._openai_compatible.AsyncOpenAI", make_async_openai)
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", fake_async_handle)
     return state
 
 
@@ -267,7 +358,7 @@ def user_message(world: World) -> str:
 
 
 def excerpt_texts(world: World) -> list[str]:
-    return re.findall(r"<excerpt[^>]*>\n(.*?)\n</excerpt>", user_message(world), flags=re.DOTALL)
+    return re.findall(r"<excerpt [^>]*>\n(.*?)\n</excerpt>", user_message(world), flags=re.DOTALL)
 
 
 def slide_and_transcript_index(world: World) -> None:
@@ -312,7 +403,7 @@ def test_off_corpus_refusal_from_the_model_passes_through(world):
 
     assert answer.text == REFUSAL
     assert "does not contain the answer" in answer.text
-    assert user_message(world).count("<excerpt") == 2
+    assert user_message(world).count("<excerpt ") == 2
 
 
 def test_prompt_version_and_model_are_recorded_on_the_answer(world):
@@ -327,14 +418,34 @@ def test_prompt_version_and_model_are_recorded_on_the_answer(world):
 def test_answer_model_name_comes_from_config_and_thinking_is_on(world):
     slide_and_transcript_index(world)
 
-    answer = ask("What is survivor bias?", settings=settings(answer_model="some/other-model"))
+    default_answer = ask("What is survivor bias?", settings=settings())
+    custom_answer = ask("What is survivor bias?", settings=settings(answer_model="some/other-model"))
 
-    call = world.llm_calls[0]
-    assert call["model"] == "some/other-model"
-    assert call["thinking"] == {"type": "enabled"}  # extra_body is merged into the JSON body
-    assert call["max_tokens"] > 0
-    assert answer.model == "some/other-model"
-    assert world.llm_inits == [{"api_key": "li-test", "base_url": "https://api.lithosai.cloud/v1"}]
+    default_call, custom_call = world.llm_calls[0], world.llm_calls[1]
+    assert default_call["thinking"] == {"type": "enabled"}  # DeepSeek on LithosAI enables thinking
+    assert default_call["max_tokens"] > 0
+    assert default_answer.model == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert custom_call["model"] == "some/other-model"
+    assert "thinking" not in custom_call  # non-DeepSeek models omit DeepSeek extra_body
+    assert custom_call["max_tokens"] > 0
+    assert custom_answer.model == "some/other-model"
+    assert world.llm_inits[-1] == {"api_key": "li-test", "base_url": "https://api.lithosai.cloud/v1"}
+
+
+def test_vercel_ai_gateway_provider_routing_and_error_labels(world):
+    slide_and_transcript_index(world)
+    vercel = Settings.from_env({"PINECONE_API_KEY": "pc-test", "AI_GATEWAY_API_KEY": "vg-test"})
+
+    answer = ask("What is survivor bias?", settings=vercel)
+
+    assert answer.model == VERCEL_DEFAULT_MODEL
+    assert world.llm_calls[0]["model"] == VERCEL_DEFAULT_MODEL
+    assert "thinking" not in world.llm_calls[0]
+    assert world.llm_inits == [{"api_key": "vg-test", "base_url": "https://ai-gateway.vercel.sh/v1"}]
+
+    world.llm_error = (401, {"error": {"code": "invalid_api_key"}})
+    with pytest.raises(AskError, match="Vercel AI Gateway rejected AI_GATEWAY_API_KEY"):
+        ask("What is survivor bias?", settings=vercel)
 
 
 def test_hybrid_search_runs_dense_and_sparse_with_same_filter_and_depth(world):
@@ -453,7 +564,8 @@ def test_slide_image_the_answer_used_is_listed_with_its_stable_id_and_served_pat
     world.dense = ranked(SLIDE_ID, IMAGE_ID)
     world.sparse = ranked(IMAGE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
-    world.llm_content = "The delisted company is the one marked in the diagram.\nUsed excerpts: 2"
+    world.llm_content = "The delisted company is the one marked in the diagram."
+    world.llm_used_excerpts = [2]
 
     answer = ask("Which company was delisted?", settings=settings(top_n=2))
 
@@ -489,8 +601,10 @@ def test_system_prompt_is_sent_as_the_system_message(world):
     ask("What is survivor bias?", settings=settings())
 
     roles = [message["role"] for message in world.llm_calls[0]["messages"]]
-    assert roles == ["system", "user"]
+    assert roles == ["system", "system", "user"]
     assert world.llm_calls[0]["messages"][0]["content"].strip()
+    assert world.llm_calls[0]["messages"][1]["content"].strip()
+    assert world.llm_calls[0]["messages"][2]["content"] == "What is survivor bias?"
 
 
 def test_filter_that_matches_nothing_refuses_without_calling_the_model(world):
@@ -619,7 +733,7 @@ def test_pinecone_connection_timeout_or_server_error_in_retrieval_is_an_ask_erro
     assert world.llm_calls == []
 
 
-@pytest.mark.parametrize("error", [httpx.ConnectError("connection refused"), httpx.ReadTimeout("read timed out")])
+@pytest.mark.parametrize("error", [httpx2.ConnectError("connection refused"), httpx2.ReadTimeout("read timed out")])
 def test_lithosai_connection_failure_or_timeout_is_an_ask_error_not_a_traceback(world, error):
     slide_and_transcript_index(world)
     world.llm_error = error
@@ -647,12 +761,12 @@ def test_prior_turns_are_sent_as_plain_question_and_answer_before_the_grounded_q
     ask("Give me an example of it.", settings=settings(), history=history)
 
     messages = world.llm_calls[0]["messages"]
-    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
-    assert messages[1]["content"] == "What is survivor bias?"
-    assert messages[2]["content"] == "Survivor bias is a sampling error."
-    grounded = messages[3]["content"]
-    assert grounded.startswith("Course excerpts:")
-    assert grounded.endswith("Question: Give me an example of it.")
+    assert [m["role"] for m in messages] == ["system", "system", "user", "assistant", "user"]
+    assert "<excerpts" in messages[1]["content"]
+    assert "<conversation_history>" not in messages[1]["content"]
+    assert messages[2]["content"] == "What is survivor bias?"
+    assert messages[3]["content"] == "Survivor bias is a sampling error."
+    assert messages[4]["content"] == "Give me an example of it."
 
 
 def test_follow_up_retrieval_query_carries_the_previous_question_so_pronouns_resolve(world):
@@ -824,6 +938,7 @@ def test_generation_span_has_model_token_usage_and_cost(world, capfire):
 
 def test_the_lithosai_request_is_traced_inside_the_generation_span(world, capfire):
     slide_and_transcript_index(world)
+    instrument_pydantic_ai()
 
     ask("What is survivor bias?", settings=settings())
 
@@ -832,7 +947,7 @@ def test_the_lithosai_request_is_traced_inside_the_generation_span(world, capfir
     children = [
         span for span in exported if span["parent"] and span["parent"]["span_id"] == generation["context"]["span_id"]
     ]
-    assert children, "logfire.instrument_openai should add the HTTP call span under generation"
+    assert children, "instrument_pydantic_ai should add the agent run span under generation"
 
 
 def test_a_failed_lithosai_call_marks_the_generation_and_ask_spans_as_errors(world, capfire):
@@ -852,19 +967,23 @@ def test_used_excerpts_line_is_removed_from_the_answer_text(world):
     world.dense = ranked(SLIDE_ID, IMAGE_ID)
     world.sparse = ranked(IMAGE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
-    world.llm_content = "The delisted company is the one marked in the diagram.\nUsed excerpts: 2"
+    world.llm_content = "The delisted company is the one marked in the diagram [2]."
+    world.llm_used_excerpts = [2]
 
     answer = ask("Which company was delisted?", settings=settings(top_n=2))
 
     assert answer.text == "The delisted company is the one marked in the diagram."
-    assert "Used excerpts" not in answer.text
+    assert "[2]" not in answer.text
+    # Legacy helper remains backwards compatible.
+    assert split_declared_excerpts("Answer.\nUsed excerpts: 2", 2) == ("Answer.", (2,))
 
 
 def test_image_in_context_that_the_answer_did_not_use_is_not_listed(world):
     world.dense = ranked(SLIDE_ID, IMAGE_ID)
     world.sparse = ranked(IMAGE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
-    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: 1"
+    world.llm_content = "Survivor bias is a sampling error."
+    world.llm_used_excerpts = [1]
 
     answer = ask("What is survivor bias?", settings=settings(top_n=2))
 
@@ -877,13 +996,14 @@ def test_answer_with_no_declared_image_has_empty_images(world):
     world.sparse = ranked(IMAGE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
 
-    without_line = ask("What is survivor bias?", settings=settings(top_n=2))
-    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: none"
-    with_none = ask("What is survivor bias?", settings=settings(top_n=2))
+    without_used = ask("What is survivor bias?", settings=settings(top_n=2))
+    world.llm_content = "Survivor bias is a sampling error."
+    world.llm_used_excerpts = []
+    with_empty = ask("What is survivor bias?", settings=settings(top_n=2))
 
-    assert without_line.images == []
-    assert with_none.images == []
-    assert with_none.text == "Survivor bias is a sampling error."
+    assert without_used.images == []
+    assert with_empty.images == []
+    assert with_empty.text == "Survivor bias is a sampling error."
 
 
 def test_reasoning_cannot_put_an_image_in_the_output(world):
@@ -891,7 +1011,8 @@ def test_reasoning_cannot_put_an_image_in_the_output(world):
     world.sparse = ranked(IMAGE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
     world.llm_reasoning = "I will rely on excerpt 2, the diagram. Used excerpts: 2"
-    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: none"
+    world.llm_content = "Survivor bias is a sampling error."
+    world.llm_used_excerpts = []
 
     answer = ask("What is survivor bias?", settings=settings(top_n=2))
 
@@ -903,30 +1024,48 @@ def test_refusal_lists_no_images_even_when_a_line_names_one(world):
     world.dense = ranked(SLIDE_ID, IMAGE_ID)
     world.sparse = ranked(IMAGE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT]
-    world.llm_content = f"{REFUSAL}\nUsed excerpts: 2"
+    world.llm_content = REFUSAL
+    world.llm_is_refusal = True
+    world.llm_used_excerpts = []
 
     answer = ask("What is the capital of France?", settings=settings(top_n=2))
 
     assert answer.text == REFUSAL
     assert answer.images == []
 
+    # If a model refuses while claiming used excerpts, GroundingGuardrailCapability rejects it.
+    world.llm_used_excerpts = [2]
+    with pytest.raises(AskError, match="did not return a valid answer"):
+        ask("What is the capital of France?", settings=settings(top_n=2))
+
 
 def test_excerpt_numbers_outside_the_excerpts_and_text_excerpts_are_ignored(world):
     world.dense = ranked(SLIDE_ID, IMAGE_ID)
     world.sparse = ranked(IMAGE_ID, SLIDE_ID)
     world.rerank_order = [IMAGE_TEXT, SLIDE_TEXT]
-    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: 2, 9"
+    world.llm_content = "Survivor bias is a sampling error."
+    world.llm_used_excerpts = [2]
 
     answer = ask("What is survivor bias?", settings=settings(top_n=2))
 
     assert answer.images == []
+    # Out-of-range excerpt numbers are rejected by GroundingGuardrailCapability on the agent path.
+    world.llm_used_excerpts = [2, 9]
+    with pytest.raises(AskError, match="did not return a valid answer"):
+        ask("What is survivor bias?", settings=settings(top_n=2))
+    # Legacy parser ignores out-of-range numbers.
+    assert split_declared_excerpts("Survivor bias is a sampling error.\nUsed excerpts: 2, 9", 2) == (
+        "Survivor bias is a sampling error.",
+        (2,),
+    )
 
 
 def test_several_declared_images_are_listed_once_each_in_excerpt_order(world):
     world.dense = ranked(SLIDE_ID, IMAGE_ID, OTHER_IMAGE_ID)
     world.sparse = ranked(OTHER_IMAGE_ID, IMAGE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, IMAGE_TEXT, OTHER_IMAGE_TEXT]
-    world.llm_content = "Both diagrams support this.\nUsed excerpts: 3, 2, 3"
+    world.llm_content = "Both diagrams support this."
+    world.llm_used_excerpts = [3, 2, 3]
 
     answer = ask("What is survivor bias?", settings=settings(top_n=3))
 

@@ -26,6 +26,7 @@ from ragbot.answer import RetrievedChunk, Turn
 from ragbot.config import Settings
 from ragbot.corpus_index import module_label
 from ragbot.course.models import LessonSpec, PostClassQuestionItem, WidgetInteractionEvent
+from ragbot.filters import SourceKind
 from ragbot.retrieval.base import Retriever
 
 # What a lesson turn asks of the tutor: every course TurnAction, plus the two v2 lesson actions (SPEC 7.2), the warm
@@ -53,6 +54,8 @@ ANSWER_TAG = "answer"
 TARGET_WIDGET_TAG = "target_widget"
 CALCULATOR_PRESET_TAG = "calculator_preset"
 GUIDED_EXPERIMENT_TAG = "guided_experiment"
+STEP_ID_TAG = "step_id"
+STEP_TITLE_TAG = "step_title"
 LESSON_TAG = "lesson"
 POSTCLASS_TAG = "postclass_items"
 SUPPLEMENTARY_TAG = "supplementary_excerpt"  # the tutor tool's extra excerpts
@@ -70,6 +73,8 @@ BLOCK_TAGS: tuple[str, ...] = (
     TARGET_WIDGET_TAG,
     CALCULATOR_PRESET_TAG,
     GUIDED_EXPERIMENT_TAG,
+    STEP_ID_TAG,
+    STEP_TITLE_TAG,
     LESSON_TAG,
     POSTCLASS_TAG,
     SUPPLEMENTARY_TAG,
@@ -90,8 +95,72 @@ LESSON_MODE = "lesson"
 FREE_FORM_MODE = "free_form"
 
 # The user prompt of a tutor turn without a learner message (a lesson turn's optional message left blank).
-# The offline tutor reads it as "the learner said nothing", never as a question.
+# The offline tutor and capabilities read it as "the learner said nothing", never as a question.
 DEFAULT_LESSON_PROMPT = "Teach me the current lesson step."
+
+# Action-specific synthetic prompts sent when a lesson turn has no learner message.
+ACTION_LESSON_PROMPT_TEMPLATES: dict[TutorAction, str] = {
+    "welcome_lesson": 'Start the lesson "{lesson_title}" by introducing "{step_title}".',
+    "start_step": 'Introduce the current concept: "{step_title}".',
+    "user_message": DEFAULT_LESSON_PROMPT,
+    "widget_interaction": 'Respond to my update on the interactive visual for "{step_title}".',
+    "still_confused": 'Explain "{step_title}" from a simpler angle.',
+    "advance_step": 'Wrap up "{step_title}" and briefly preview what comes next.',
+    "remediate": 'Re-teach "{step_title}" from a fresh angle after the mastery test.',
+}
+
+_PROMPT_SLOT = re.compile(r"\{([a-z_]+)\}")
+_NUMERIC_PROMPT_SLOTS = frozenset({"step_order", "step_count"})
+
+
+def _compile_lesson_prompt_pattern(template: str) -> re.Pattern[str]:
+    """Compile an exact full-string matcher for one ``ACTION_LESSON_PROMPT_TEMPLATES`` entry."""
+    parts: list[str] = []
+    cursor = 0
+    for match in _PROMPT_SLOT.finditer(template):
+        parts.append(re.escape(template[cursor : match.start()]))
+        slot = match.group(1)
+        parts.append(r"\d+" if slot in _NUMERIC_PROMPT_SLOTS else r'[^"\n]+')
+        cursor = match.end()
+    parts.append(re.escape(template[cursor:]))
+    return re.compile("".join(parts))
+
+
+_DEFAULT_LESSON_PROMPT_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    _compile_lesson_prompt_pattern(template)
+    for template in dict.fromkeys((DEFAULT_LESSON_PROMPT, *ACTION_LESSON_PROMPT_TEMPLATES.values()))
+)
+
+
+def _clean_prompt_slot(value: str, fallback: str) -> str:
+    cleaned = " ".join(value.replace('"', "'").split())
+    return cleaned or fallback
+
+
+def default_lesson_prompt(lesson: LessonStepContext | None) -> str:
+    """Synthetic user prompt for a lesson turn with no learner message, tailored to ``lesson.action``."""
+    if lesson is None:
+        return DEFAULT_LESSON_PROMPT
+    template = ACTION_LESSON_PROMPT_TEMPLATES.get(lesson.action, DEFAULT_LESSON_PROMPT)
+    if template == DEFAULT_LESSON_PROMPT:
+        return DEFAULT_LESSON_PROMPT
+    return template.format(
+        lesson_title=_clean_prompt_slot(lesson.lesson_title, lesson.lesson_id or "this lesson"),
+        step_title=_clean_prompt_slot(lesson.step_title, lesson.step_id or "this step"),
+        step_order=lesson.step_order,
+        step_count=lesson.step_count,
+    )
+
+
+def is_default_lesson_prompt(text: str) -> bool:
+    """Whether ``text`` is ``DEFAULT_LESSON_PROMPT`` or one of the synthetic ``ACTION_LESSON_PROMPT_TEMPLATES``."""
+    stripped = text.strip()
+    if not stripped:
+        return False
+    if stripped == DEFAULT_LESSON_PROMPT:
+        return True
+    return any(pattern.fullmatch(stripped) is not None for pattern in _DEFAULT_LESSON_PROMPT_PATTERNS)
+
 
 # A widget target may name a ValuationCalculator preset after a colon: "ValuationCalculator:wacc".
 TARGET_PRESET_SEPARATOR = ":"
@@ -200,6 +269,8 @@ class WidgetDeps:
     excerpts: tuple[RetrievedChunk, ...]
     target_widget: str | None = None
     guided_experiment: str | None = None
+    step_id: str | None = None
+    step_title: str | None = None
 
 
 @dataclass(frozen=True)
@@ -275,6 +346,113 @@ def split_widget_target(target: str | None) -> tuple[str | None, str | None]:
 
 
 # ---------------------------------------------------------------------------------------------------
+# Excerpt cleaning (before neutralize)
+# ---------------------------------------------------------------------------------------------------
+
+_PICTURE_START_RE = re.compile(r"<!--\s*Start\s+of\s+picture\s+text\s*(?:-->|\Z)", re.IGNORECASE)
+_PICTURE_END_RE = re.compile(r"<!--\s*End\s+of\s+picture\s+text\s*(?:-->|\Z)", re.IGNORECASE)
+_PICTURE_BLOCK_RE = re.compile(
+    r"<!--\s*Start\s+of\s+picture\s+text\s*-->.*?(?:<!--\s*End\s+of\s+picture\s+text\s*-->|\Z)",
+    re.DOTALL | re.IGNORECASE,
+)
+# Only known formatting HTML tags — NEVER BLOCK_TAGS (<excerpt>, <question>, etc.) or math inequalities.
+_INLINE_HTML_TAG_RE = re.compile(
+    r"</?(?:u|mark|sup|sub|b|i|em|strong|span|font)(?:\s[^>]*)?/?>",
+    re.IGNORECASE,
+)
+_BREAK_HTML_TAG_RE = re.compile(
+    r"</?(?:br|div|p|center)(?:\s[^>]*)?/?>",
+    re.IGNORECASE,
+)
+_PUA_AND_BAD_CHARS_RE = re.compile(r"[\ue000-\uf8ff\ufffd\xad]")
+# PDF extraction turned "ti" ligatures into "=" inside words (e.g. Ini=al, Defini=on), never touching A = L + E.
+_PDF_TI_LIGATURE_RE = re.compile(r"(?<=[A-Za-z])=(?=[a-z]{2})")
+_PDF_COL_WRAP_RE = re.compile(r"\n  +(?=[A-Za-z0-9($])")
+_CODE_BULLET_RE = re.compile(r"`[oq]`")
+_GLYPH_BULLETS = "¨¤•▪◦"
+_LINE_GLYPH_BULLET_RE = re.compile(rf"^[ \t]*(?:[{_GLYPH_BULLETS}]+|§(?=\s))\s*")
+_INLINE_GLYPH_BULLET_RE = re.compile(rf"[ \t]*[{_GLYPH_BULLETS}]+[ \t]*")
+_LINE_LETTER_BULLET_RE = re.compile(r'^[ \t]*[qo]\s+(?=[A-Z"“(])')
+_INLINE_Q_BULLET_RE = re.compile(r"(?<=[a-z,:;.!?)])[ \t]+q[ \t]+(?=[A-Z])")
+_FOOTER_LINE_RE = re.compile(r"^\s*(?:#{1,6}\s*)?[_*]*Aswath\s+Damodaran[_*\s\d]*$", re.IGNORECASE)
+_TRAILING_FOOTER_RE = re.compile(
+    r"(?<!\bby)(?<!\bfrom)(?<!\bProfessor)[ \t]+[_*]*Aswath\s+Damodaran[_*\s\d]*$",
+    re.IGNORECASE,
+)
+_STANDALONE_PAGE_NUM_RE = re.compile(r"^\s*(?:#{1,6}\s*)?(?:[*_]{1,3})?\d{1,3}(?:[*_]{1,3})?\s*$")
+_TRANSCRIPT_ARTIFACT_RE = re.compile(
+    r"\[\s*(?:music|applause|laughter|inaudible|crosstalk)\s*\]",
+    re.IGNORECASE,
+)
+_MULTI_SPACE_RE = re.compile(r"[ \t]{2,}")
+_MULTI_BLANK_RE = re.compile(r"\n{3,}")
+
+
+def _strip_picture_comments(text: str) -> str:
+    """Remove full and half-open ``<!-- Start/End of picture text -->`` blocks."""
+    cleaned = text
+    end_match = _PICTURE_END_RE.search(cleaned)
+    if end_match is not None:
+        start_before = _PICTURE_START_RE.search(cleaned, 0, end_match.start())
+        if start_before is None:
+            cleaned = cleaned[end_match.end() :]
+    cleaned = _PICTURE_BLOCK_RE.sub(" ", cleaned)
+    cleaned = _PICTURE_START_RE.sub(" ", cleaned)
+    return _PICTURE_END_RE.sub(" ", cleaned)
+
+
+def _normalize_bullets(line: str) -> str:
+    """Normalize slide glyph, code-marked, and ``o``/``q`` bullets to clean markdown bullets."""
+    # Replace backticked `o` / `q` bullets: line-leading becomes "- ", inline becomes "\n- ".
+    if "`" in line:
+        line = re.sub(r"^[ \t]*`[oq]`[ \t]*", "- ", line)
+        line = _CODE_BULLET_RE.sub("\n- ", line)
+    parts: list[str] = []
+    for piece in line.splitlines():
+        piece = _LINE_GLYPH_BULLET_RE.sub("- ", piece)
+        piece = _LINE_LETTER_BULLET_RE.sub("- ", piece)
+        piece = _INLINE_GLYPH_BULLET_RE.sub("\n- ", piece)
+        piece = _INLINE_Q_BULLET_RE.sub("\n- ", piece)
+        parts.append(piece)
+    return "\n".join(parts)
+
+
+def clean_excerpt_text(text: str, *, source_kind: SourceKind = "slide") -> str:
+    """Scrub PDF, slide-HTML, footer, ligature, and transcript noise from an excerpt before ``neutralize``.
+
+    Strips only known formatting HTML tags (never ``BLOCK_TAGS``) and repairs PDF ``ti`` ligatures without
+    altering mathematical equations such as ``A = L + E``.
+    """
+    if not text:
+        return ""
+    cleaned = text.replace("\r\n", "\n").replace("\r", "\n")
+    cleaned = _strip_picture_comments(cleaned)
+    cleaned = _INLINE_HTML_TAG_RE.sub("", cleaned)
+    cleaned = _BREAK_HTML_TAG_RE.sub(" ", cleaned)
+    cleaned = _PUA_AND_BAD_CHARS_RE.sub("", cleaned)
+    cleaned = _PDF_COL_WRAP_RE.sub(" ", cleaned)
+    cleaned = _PDF_TI_LIGATURE_RE.sub("ti", cleaned)
+    cleaned = _TRANSCRIPT_ARTIFACT_RE.sub(" ", cleaned)
+
+    kept_lines: list[str] = []
+    for raw_line in cleaned.splitlines():
+        if source_kind != "transcript":
+            if _FOOTER_LINE_RE.fullmatch(raw_line):
+                continue
+            raw_line = _TRAILING_FOOTER_RE.sub("", raw_line)
+            if _STANDALONE_PAGE_NUM_RE.fullmatch(raw_line):
+                continue
+            raw_line = _normalize_bullets(raw_line)
+        for sub_line in raw_line.splitlines():
+            compact = _MULTI_SPACE_RE.sub(" ", sub_line).strip()
+            if not compact and (not kept_lines or kept_lines[-1] == ""):
+                continue
+            kept_lines.append(compact)
+
+    return _MULTI_BLANK_RE.sub("\n\n", "\n".join(kept_lines)).strip()
+
+
+# ---------------------------------------------------------------------------------------------------
 # Rendering
 # ---------------------------------------------------------------------------------------------------
 
@@ -328,20 +506,24 @@ def render_excerpts(chunks: Sequence[RetrievedChunk], *, detailed: bool = False)
                 value = getattr(chunk, name)
                 if value is not None and value != "":
                     attributes.append(_attribute(name, value))
-        parts.append(f"<{EXCERPT_TAG} {' '.join(attributes)}>\n{neutralize(chunk.text)}\n</{EXCERPT_TAG}>")
+        cleaned = clean_excerpt_text(chunk.text, source_kind=chunk.source_kind)
+        parts.append(f"<{EXCERPT_TAG} {' '.join(attributes)}>\n{neutralize(cleaned)}\n</{EXCERPT_TAG}>")
     body = "\n\n".join(parts)
     return f'<{EXCERPTS_TAG} count="{len(chunks)}">\n{body}\n</{EXCERPTS_TAG}>'
 
 
-def render_tutor_context(deps: TutorDeps, *, adaptive: Mapping[str, Any] | None = None) -> str:
+def render_tutor_context(
+    deps: TutorDeps, *, adaptive: Mapping[str, Any] | None = None, include_history: bool = True
+) -> str:
     """The tutor's context blocks. ``adaptive`` is the confused learner's signal and the simpler widget chosen for
-    them (``ragbot.ai.capabilities.adaptive_context``), rendered only when the learner is confused."""
+    them (``ragbot.ai.capabilities.adaptive_context``), rendered only when the learner is confused. Set
+    ``include_history=False`` when conversation history is passed via native ``message_history``."""
     blocks = [text_block(MODE_TAG, LESSON_MODE if deps.lesson_context is not None else FREE_FORM_MODE)]
     if deps.lesson_context is not None:
         blocks.append(json_block(LESSON_CONTEXT_TAG, dataclasses.asdict(deps.lesson_context)))
     if deps.widget_interaction is not None:
         blocks.append(json_block(WIDGET_INTERACTION_TAG, deps.widget_interaction.model_dump(mode="json")))
-    if deps.history:
+    if include_history and deps.history:
         turns = [{"question": turn.question, "answer": turn.answer} for turn in deps.history]
         blocks.append(json_block(HISTORY_TAG, turns))
     if adaptive:
@@ -359,6 +541,10 @@ def render_widget_context(deps: WidgetDeps) -> str:
         blocks.append(text_block(CALCULATOR_PRESET_TAG, preset))
     if deps.guided_experiment and deps.guided_experiment.strip():
         blocks.append(text_block(GUIDED_EXPERIMENT_TAG, deps.guided_experiment))
+    if deps.step_id and deps.step_id.strip():
+        blocks.append(text_block(STEP_ID_TAG, deps.step_id))
+    if deps.step_title and deps.step_title.strip():
+        blocks.append(text_block(STEP_TITLE_TAG, deps.step_title))
     blocks.append(render_excerpts(deps.excerpts, detailed=True))
     return "\n\n".join(blocks)
 
@@ -416,10 +602,13 @@ def render_judge_context(deps: JudgeDeps) -> str:
 
 
 __all__ = [
+    "ACTION_LESSON_PROMPT_TEMPLATES",
     "ADAPTIVE_TAG",
     "BLOCK_TAGS",
     "DEFAULT_LESSON_PROMPT",
     "POSTCLASS_DOC_TYPES",
+    "STEP_ID_TAG",
+    "STEP_TITLE_TAG",
     "SUPPLEMENTARY_TAG",
     "TUTOR_ACTIONS",
     "AssessmentDeps",
@@ -428,7 +617,10 @@ __all__ = [
     "TutorAction",
     "TutorDeps",
     "WidgetDeps",
+    "clean_excerpt_text",
     "course_title_for",
+    "default_lesson_prompt",
+    "is_default_lesson_prompt",
     "lesson_step_context",
     "neutralize",
     "postclass_excerpt",

@@ -34,5 +34,8 @@ web/test-results/
 # no trailing slash so the local assets symlink in git worktrees is ignored too
 assets
 
-# eval harness output (eval.py writes it by default; a local run result, not committed)
-eval/summary.json
+# eval harness output (local run results, not committed)
+eval/*.json
+!eval/golden_set.json
+eval/*.md
+eval/live-pytest-junit.xml

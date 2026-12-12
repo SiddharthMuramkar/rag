@@ -32,6 +32,8 @@ blueprints stay open. Otherwise the header is used when it is a valid learner id
 ``learner_id``, else "default".
 """
 
+from __future__ import annotations
+
 import asyncio
 import base64
 import hashlib
@@ -42,10 +44,9 @@ import logging
 import math
 import os
 import threading
-from collections.abc import AsyncIterator, Callable, Generator, Mapping, Sequence
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Self
 
@@ -58,24 +59,23 @@ from pydantic_core import PydanticSerializationError
 
 from ragbot.a2ui_composer import (
     FOCUS_CONCEPT_MAX_CHARS,
+    acompose_widgets_surface,
     build_sources_surface,
     handle_a2ui_action,
-    widgets_surface_messages,
 )
 from ragbot.a2ui_contract import SOURCES_SURFACE_ID, WIDGET_NAMES, WIDGETS_SURFACE_ID
 from ragbot.answer import (
     PROMPT_VERSION,
-    Answer,
+    REFUSAL,
     AnswerTrace,
     AskError,
     IndexNotReadyError,
     ProviderUnavailableError,
     RerankError,
     Turn,
-    ask_with_metadata,
 )
 from ragbot.chat import HISTORY_TURNS
-from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file
+from ragbot.config import REPO_ROOT, MissingKeyError, Settings, load_env_file, resolve_provider
 from ragbot.corpus_index import ModuleFacet, load_corpus_index, resolve_asset_path
 from ragbot.course.models import (
     ASSESSMENT_ANSWERS_MAX_ITEMS,
@@ -97,18 +97,19 @@ from ragbot.course.storage import learner_key
 from ragbot.dto import answer_event, sources_event
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SOURCE_KINDS, SourceKind
 from ragbot.filters import session_filters as build_session_filters
-from ragbot.llm import lithosai_client
 from ragbot.observability import backend_mode, configure_logfire
 from ragbot.retrieval import LocalCorpusRetriever, Retriever, build_retriever
 
 if TYPE_CHECKING:
     from pydantic_ai.models import Model
 
+    from ragbot.ai.provider import ModelPool
+
 INTERNAL_ERROR_MESSAGE = "Unexpected error. Check the server log."
 # The client message for a missing key. The exception text names an absolute path to .env, which never leaves the server.
 MISSING_KEY_MESSAGE = (
-    "Missing API key. Set PINECONE_API_KEY and LITHOSAI_API_KEY in the .env file at the repo root, "
-    "or in the environment, then restart the server."
+    "Missing API key. Set PINECONE_API_KEY and AI_GATEWAY_API_KEY (or LITHOSAI_API_KEY) in the .env.local/.env "
+    "file at the repo root, or in the environment, then restart the server."
 )
 FIXED_ERROR_MESSAGES: dict[str, str] = {"missing_key": MISSING_KEY_MESSAGE}
 QUESTION_MAX_CHARS = 2000
@@ -338,21 +339,19 @@ class PreferencesRequest(_CourseBody):
 
 @dataclass(frozen=True)
 class _Services:
-    """What a chat request needs from outside: the settings, the pipeline, and the LLM client the widget
-    composer calls. ``make_llm`` runs in a worker thread, once per chat turn; when it gives None, the composer
-    runs its agent on ``build_model(settings, role="widget")``."""
+    """What a chat request needs from outside: the settings, an optional injected sync pipeline (None runs native
+    async ``aask_with_metadata``), the LLM client factory (defaults to ``_no_llm_client`` so composition routes
+    through ``a2ui_widget_composer_agent``), the shared retriever, and the lifespan ``ModelPool``."""
 
     settings: Settings
-    pipeline: Callable[..., AnswerTrace]
+    pipeline: Callable[..., AnswerTrace] | None
     make_llm: Callable[[Settings], Any]
-
-
-def _lithosai_client_for(settings: Settings) -> Any:
-    return lithosai_client(settings.lithosai_api_key)
+    retriever: Retriever | None = None
+    model_pool: ModelPool | None = None
 
 
 def _no_llm_client(settings: Settings) -> None:
-    """Offline: no client, so the widget composer takes its agent path on the offline model."""
+    """Default: no raw client, so the widget composer runs its Pydantic AI agent (live and offline)."""
     return None
 
 
@@ -442,30 +441,15 @@ def _error_payload(err: Exception, *, stream: str = "Chat stream") -> dict[str, 
     return {"kind": "internal", "message": INTERNAL_ERROR_MESSAGE, "retryable": True}
 
 
-def _widget_messages(
-    services: _Services, question: str, answer: Answer, used_indices: tuple[int, ...]
-) -> list[dict[str, Any]]:
-    """The widgets surface. Blocking: it calls the LLM, so the caller runs it in a worker thread."""
-    llm = services.make_llm(services.settings)
-    return widgets_surface_messages(
-        llm=llm,
-        model=_widget_model_name(services.settings, llm),
-        question=question,
-        answer=answer,
-        used_indices=used_indices,
-        settings=services.settings,
-    )
-
-
 def _widget_model_name(settings: Settings, llm: Any) -> str:
     """The model the widget composer runs, as its span names it: offline without a client, the offline widget
-    model its agent runs on; otherwise the answer model (the client's, or the live agent's)."""
+    model its agent runs on; otherwise the resolved widget model for the active provider."""
     if llm is None and settings.offline:
         # Imported here, as the composer imports it: importing ragbot.server loads no Pydantic AI.
         from ragbot.ai.provider import build_model
 
         return build_model(settings, role="widget").model_name
-    return settings.answer_model
+    return settings.model_for_role("widget")
 
 
 async def _answer_frames(
@@ -473,24 +457,59 @@ async def _answer_frames(
     question: str,
     filters: dict[str, Any] | None,
     history: tuple[Turn, ...],
-) -> AsyncIterator[str]:
+) -> AsyncGenerator[str, None]:
     """The success path: phases from the pipeline as they happen, then the answer, sources, surfaces.
     Raises whatever the pipeline or the composer raises; the caller turns that into an error event."""
     loop = asyncio.get_running_loop()
+    loop_thread = threading.get_ident()
     phases: asyncio.Queue[str | None] = asyncio.Queue()
 
-    def on_phase(phase: str) -> None:  # called in the worker thread
-        loop.call_soon_threadsafe(phases.put_nowait, phase)
+    def on_phase(phase: str) -> None:  # called on the event loop or in a worker thread
+        if threading.get_ident() == loop_thread:
+            phases.put_nowait(phase)
+        else:
+            loop.call_soon_threadsafe(phases.put_nowait, phase)
 
-    def run_pipeline() -> AnswerTrace:
-        return services.pipeline(question, filters, settings=services.settings, history=history, on_phase=on_phase)
+    if services.pipeline is not None:
+        custom_pipeline = services.pipeline
 
-    pipeline_task = asyncio.create_task(asyncio.to_thread(run_pipeline))
-    # Runs after the last phase callback: the worker's phases are queued before the task completes.
+        def run_custom_pipeline() -> AnswerTrace:
+            return custom_pipeline(question, filters, settings=services.settings, history=history, on_phase=on_phase)
+
+        pipeline_task: asyncio.Task[AnswerTrace] = asyncio.create_task(asyncio.to_thread(run_custom_pipeline))
+    else:
+
+        async def run_default_pipeline() -> AnswerTrace:
+            from ragbot.answer import aask_with_metadata
+
+            tutor_model = (
+                services.model_pool.model("tutor")
+                if services.model_pool is not None and not services.settings.offline
+                else None
+            )
+            return await aask_with_metadata(
+                question,
+                filters,
+                settings=services.settings,
+                history=history,
+                on_phase=on_phase,
+                retriever=services.retriever,
+                model=tutor_model,
+            )
+
+        pipeline_task = asyncio.create_task(run_default_pipeline())
+
+    # Runs after the last phase callback: queued phases arrive before the task completes.
     pipeline_task.add_done_callback(lambda _task: phases.put_nowait(None))
-    while (phase := await phases.get()) is not None:
-        yield _frame("phase", {"phase": phase})
-    trace = pipeline_task.result()  # re-raises the pipeline's error
+    try:
+        while (phase := await phases.get()) is not None:
+            yield _frame("phase", {"phase": phase})
+        trace = pipeline_task.result()  # re-raises the pipeline's error
+    finally:
+        if not pipeline_task.done():
+            pipeline_task.cancel()
+            with suppress(asyncio.CancelledError, Exception):
+                await pipeline_task
 
     answer = trace.answer
     yield _frame("answer", answer_event(trace))
@@ -500,7 +519,22 @@ async def _answer_frames(
         {"surfaceId": SOURCES_SURFACE_ID, "messages": build_sources_surface(answer, trace.used_indices)},
     )
     yield _frame("phase", {"phase": "composing_ui"})
-    messages = await asyncio.to_thread(_widget_messages, services, question, answer, trace.used_indices)
+    llm = services.make_llm(services.settings)
+    widget_model: Model | None = None
+    if llm is None and services.model_pool is not None and not services.settings.offline and answer.text != REFUSAL:
+        try:
+            widget_model = services.model_pool.model("widget")
+        except Exception:
+            widget_model = None
+    messages = await acompose_widgets_surface(
+        llm=llm,
+        model=_widget_model_name(services.settings, llm),
+        question=question,
+        answer=answer,
+        used_indices=trace.used_indices,
+        settings=services.settings,
+        model_override=widget_model,
+    )
     yield _frame("a2ui", {"surfaceId": WIDGETS_SURFACE_ID, "messages": messages})
 
 
@@ -512,8 +546,9 @@ async def _chat_frames(
 ) -> AsyncIterator[str]:
     """The whole stream. A failure becomes one ``error`` event and nothing after it but ``done``."""
     try:
-        async for frame in _answer_frames(services, question, filters, history):
-            yield frame
+        async with aclosing(_answer_frames(services, question, filters, history)) as frames:
+            async for frame in frames:
+                yield frame
     except Exception as err:
         yield _frame("error", _error_payload(err))
     yield _frame("done", {})
@@ -559,44 +594,24 @@ def _own_learner(state: LearnerCourseState | None) -> str | None:
 
 def _turn_stream(course: CourseOrchestrator, prepared: PreparedTurn) -> StreamingResponse:
     return StreamingResponse(
-        _event_frames(partial(course.turn_events, prepared), "Course turn stream"),
+        _async_event_frames(course.aturn_events(prepared), "Course turn stream"),
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )
 
 
-async def _event_frames(
-    events: Callable[[], Generator[tuple[str, dict[str, Any]], None, None]], stream: str
+async def _async_event_frames(
+    events: AsyncGenerator[tuple[str, dict[str, Any]], None], stream: str
 ) -> AsyncIterator[str]:
-    """The frames of a blocking event generator, then ``done``. The generator runs whole in one worker thread: a
-    span it holds open across its yields must end in the thread and context it began in. A failure becomes one
-    ``error`` event and nothing after it but ``done``. Once the stream is dropped (the client went away), the
-    generator is closed at its next frame, so the work after it (a model run) is never started."""
-    loop = asyncio.get_running_loop()
-    queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
-    stop = threading.Event()
-
-    def drain() -> None:  # in the worker thread
-        generator = events()
-        try:
-            for item in generator:
-                if stop.is_set():
-                    break
-                loop.call_soon_threadsafe(queue.put_nowait, item)
-        finally:
-            generator.close()  # ends its span here, in its own thread
-
-    task = asyncio.create_task(asyncio.to_thread(drain))
-    # Runs after the last item is queued: the worker queues its items before the task completes.
-    task.add_done_callback(lambda _task: queue.put_nowait(None))
+    """Stream an async event iterator directly on the event loop as SSE frames, then ``done``. A failure becomes one
+    ``error`` event and nothing after it but ``done``. When the client disconnects, ``aclosing`` closes the inner
+    async generator immediately so downstream model runs and speculative tasks stop cleanly."""
     try:
-        while (item := await queue.get()) is not None:
-            yield _frame(*item)
-        task.result()  # re-raises the generator's error
+        async with aclosing(events) as active:
+            async for event, data in active:
+                yield _frame(event, data)
     except Exception as err:
         yield _frame("error", _error_payload(err, stream=stream))
-    finally:
-        stop.set()  # a cancelled or closed stream stops the generator too
     yield _frame("done", {})
 
 
@@ -649,6 +664,18 @@ def _course_call[T](call: Callable[..., T], *args: Any) -> T:
         raise HTTPException(status_code=ERROR_STATUS[payload["kind"]], detail=payload["message"]) from err
 
 
+async def _acourse_call[T](call: Callable[..., Awaitable[T]], *args: Any) -> T:
+    """Async counterpart to ``_course_call``: awaits ``call(*args)``, mapping refusals and provider failures to HTTP
+    errors with a string ``detail``."""
+    try:
+        return await call(*args)
+    except CourseRequestError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.detail) from err
+    except (AskError, MissingKeyError) as err:
+        payload = _error_payload(err)
+        raise HTTPException(status_code=ERROR_STATUS[payload["kind"]], detail=payload["message"]) from err
+
+
 # ---------------------------------------------------------------------------------------------------
 # App
 # ---------------------------------------------------------------------------------------------------
@@ -686,17 +713,20 @@ def _import_agents() -> None:
         logger.exception("Importing the agents failed; the first turn will report the error")
 
 
-def _warming_lifespan(retriever: Retriever) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
-    """A lifespan that starts ``_warm_index`` in a daemon thread at startup, so startup never waits for the index,
-    and imports the agents before the app serves its first request. Pydantic AI's package imports form a cycle:
-    imported in a background thread while a request imports it too, one of the two can get a partially initialized
-    module and fail."""
+def _app_lifespan(
+    retriever: Retriever | None, model_pool: ModelPool
+) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+    """App lifespan: warms a ``LocalCorpusRetriever`` in a daemon thread (never for Pinecone or None), imports the
+    agents before serving the first request (avoiding Pydantic AI's concurrent import cycle), and enters/exits the
+    shared ``ModelPool`` cleanly across the server lifetime."""
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        threading.Thread(target=_warm_index, args=(retriever,), name="ragbot-index-warmup", daemon=True).start()
+        if isinstance(retriever, LocalCorpusRetriever):
+            threading.Thread(target=_warm_index, args=(retriever,), name="ragbot-index-warmup", daemon=True).start()
         await asyncio.to_thread(_import_agents)
-        yield
+        async with model_pool:
+            yield
 
     return lifespan
 
@@ -708,32 +738,41 @@ def create_app(
     pipeline: Callable[..., AnswerTrace] | None = None,
     llm_factory: Callable[[Settings], Any] | None = None,
     course_retriever: Retriever | None = None,
-    course_models: "Mapping[str, Model] | None" = None,
+    course_models: Mapping[str, Model] | None = None,
 ) -> FastAPI:
-    """The FastAPI app. ``settings=None`` reads ``os.environ``. ``pipeline`` defaults to ``ask_with_metadata``,
-    which offline answers from the corpus under ``corpus_root``; ``llm_factory`` defaults to a LithosAI client
-    built from the settings, or offline to no client (the widget composer's agent). An explicit ``pipeline`` or
+    """The FastAPI app. ``settings=None`` reads ``os.environ``. ``pipeline=None`` runs native async
+    ``aask_with_metadata``, which offline answers from the corpus under ``corpus_root``; ``llm_factory`` defaults to
+    no raw client so the widget composer runs its Pydantic AI agent (live and offline). An explicit ``pipeline`` or
     ``llm_factory`` is used as given. Logfire is not configured here: ``ragbot serve`` does that before it starts.
 
     The course routes search ``course_retriever``, by default the offline pipeline's retriever, else their own
     (``build_retriever``: Pinecone live; offline beside an explicit pipeline, a local index loaded on first use).
     ``course_models`` maps an agent role ("tutor", "widget", "assessment") to the model the course runs it on
-    instead of ``build_model``."""
+    instead of ``ModelPool`` / ``build_model``."""
+    from ragbot.ai.provider import ModelPool  # deferred: importing ragbot.server loads no Pydantic AI
+
     resolved = settings if settings is not None else Settings.from_env(os.environ)
+    model_pool = ModelPool(resolved)
     # Offline, the default pipeline searches the corpus under corpus_root; the startup lifespan warms its index.
     retriever = build_retriever(resolved, corpus_root) if resolved.offline and not pipeline else None
-    default_pipeline = ask_with_metadata if retriever is None else partial(ask_with_metadata, retriever=retriever)
     services = _Services(
         settings=resolved,
-        pipeline=pipeline or default_pipeline,
-        make_llm=llm_factory or (_no_llm_client if resolved.offline else _lithosai_client_for),
+        pipeline=pipeline,
+        make_llm=llm_factory or _no_llm_client,
+        retriever=retriever,
+        model_pool=model_pool,
     )
     course = CourseOrchestrator(
-        resolved, corpus_root, retriever=course_retriever or retriever, model_overrides=course_models
+        resolved,
+        corpus_root,
+        retriever=course_retriever or retriever,
+        model_overrides=course_models,
+        model_pool=model_pool,
     )
-    app = FastAPI(title="ragbot", lifespan=None if retriever is None else _warming_lifespan(retriever))
+    app = FastAPI(title="ragbot", lifespan=_app_lifespan(retriever, model_pool))
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.state.course = course  # the course routes' orchestrator (tests read its assessment cache)
+    app.state.model_pool = model_pool
 
     @app.get("/health")
     def health() -> dict[str, Any]:
@@ -741,13 +780,15 @@ def create_app(
             "status": "ok",
             "index_name": resolved.index_name,
             "namespace": resolved.namespace,
-            "answer_model": resolved.answer_model,
+            "answer_model": resolved.model_for_role("tutor"),
             "prompt_version": PROMPT_VERSION,
             "keys_configured": {
                 "pinecone": bool(resolved.pinecone_api_key),
                 "lithosai": bool(resolved.lithosai_api_key),
+                "vercel": bool(resolved.ai_gateway_api_key),
             },
             "mode": backend_mode(resolved),
+            "provider": "offline" if resolved.offline else resolve_provider(resolved),
         }
 
     @app.get("/api/corpus/facets")
@@ -815,9 +856,9 @@ def create_app(
     # The mastery-test routes act for the request's learner as the lesson route does: the test is kept for that
     # learner, and the graded state is saved under it (with a progress store) before the grade answers.
     @app.post("/api/course/assessment/generate", max_body_size=COURSE_BODY_MAX_BYTES)
-    def course_assessment_generate(request: Request, body: AssessmentGenerateRequest) -> dict[str, Any]:
+    async def course_assessment_generate(request: Request, body: AssessmentGenerateRequest) -> dict[str, Any]:
         learner = resolve_request_learner_id(request, resolved, _own_learner(body.session_state))
-        return _course_call(course.generate_assessment, body.lesson_id, body.session_state, learner)
+        return await _acourse_call(course.agenerate_assessment, body.lesson_id, body.session_state, learner)
 
     @app.post("/api/course/assessment/grade", max_body_size=COURSE_BODY_MAX_BYTES)
     def course_assessment_grade(request: Request, body: AssessmentGradeRequest) -> dict[str, Any]:

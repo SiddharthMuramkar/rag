@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, get_args
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic.json_schema import SkipJsonSchema
 
 from ragbot.a2ui_contract import CalculatorPreset, WidgetName
@@ -60,60 +60,48 @@ class AdaptiveWidgetDirective(BaseModel):
     focus_concept: str = Field(description="Short concept label the simplified widget breaks down.")
 
 
+def _require_visible_fields(schema: dict[str, Any]) -> None:
+    """Mark every visible property required in JSON Schema so live models never silently omit key_takeaway,
+    next_action_hint, ready_to_advance, or confusion_detected while Python defaults stay backward-compatible."""
+    props = schema.get("properties")
+    if isinstance(props, dict):
+        schema["required"] = list(props.keys())
+        for prop in props.values():
+            if isinstance(prop, dict):
+                prop.pop("default", None)
+
+
 class TutorTurnOutput(BaseModel):
     """One tutor reply, for a free-form question or a lesson step."""
 
+    model_config = ConfigDict(json_schema_extra=_require_visible_fields)
+
     answer_markdown: str = Field(
         description=(
-            "The reply shown to the learner, in Markdown. Write in warm, plain English like a finance professor: "
-            'never say "widget", "widgets", "chunks", "sources", "RAG", "A2UI", "breakdown card", '
-            '"confusion-breaker", PascalCase component names (e.g. ValuationCalculator, FormulaBreakdownCard), or '
-            'course codes (e.g. ACC-101, VAL-301); say "this calculator", "this chart", "this visual", or '
-            '"this model" instead. For a free-form question the excerpts cannot answer, '
-            "exactly the refusal sentence from the instructions and nothing else."
+            "Emit first to stream immediately. Warm plain-English Markdown: 2-3 short paragraphs "
+            "(blank line between, <=50 words each), no headers/jargon; exact refusal only if unanswerable."
         )
     )
-    used_excerpt_numbers: list[int] = Field(
-        description=(
-            "The n attribute of every numbered excerpt the reply relies on, e.g. [1, 3]. "
-            "Only numbers of excerpts shown in the instructions. [] for a refusal."
-        )
-    )
-    is_refusal: bool = Field(
-        description="True only when answer_markdown is exactly the refusal sentence; otherwise false."
-    )
+    used_excerpt_numbers: list[int] = Field(description="Shown excerpt n numbers used, e.g. [1, 3]; [] if refusal.")
+    is_refusal: bool = Field(description="True only if answer_markdown is the exact refusal.")
     key_takeaway: str = Field(
         default="",
-        description=(
-            "One plain-English sentence the learner should remember from this reply, with zero internal UI or "
-            "engineering jargon. Empty for a refusal."
-        ),
+        description="One plain-English takeaway sentence (<=20 words) in your own words; '' if refusal.",
     )
     next_action_hint: str = Field(
         default="",
-        description=(
-            "One short plain-English suggestion for what the learner should do next, e.g. an experiment to try in "
-            'this calculator, chart, visual, or model. Never say "widget", "chunks", "sources", "RAG", "A2UI", '
-            '"breakdown card", "confusion-breaker", PascalCase component names, or course codes.'
-        ),
+        description="6-12 word plain-English next step for the visual on screen; '' if refusal.",
     )
     ready_to_advance: bool = Field(
         default=False,
-        description=(
-            "True when the learner has engaged with the current lesson step (reported a widget interaction, "
-            "completed the guided experiment, or asked to advance). Always false outside a lesson."
-        ),
+        description="True in a lesson after widget_interaction or advance_step; false otherwise.",
     )
-    recommended_widget: WidgetName | None = Field(
-        default=None,
-        description="The interactive widget that would best illustrate this reply, or null.",
-    )
+    recommended_widget: SkipJsonSchema[WidgetName | None] = None
     confusion_detected: bool = Field(
-        default=False, description="True when the learner signaled confusion or needs a simpler visual."
+        default=False,
+        description="True if learner is confused or needs a simpler visual.",
     )
-    adaptive_widget: AdaptiveWidgetDirective | None = Field(
-        default=None, description="Optional dynamically chosen simpler widget when confusion_detected is true."
-    )
+    adaptive_widget: SkipJsonSchema[AdaptiveWidgetDirective | None] = None
 
 
 class WidgetSurfaceOutput(BaseModel):

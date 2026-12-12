@@ -768,8 +768,6 @@ function Workspace({
                         session.turns.map((turn, index) => {
                           const latest = index === session.turns.length - 1;
                           const tone = turnTone(turn);
-                          const stepObjective =
-                            tone === "step" ? objectiveForStep(turn.focusStepId) : null;
                           return (
                             <TurnView
                               key={turn.id}
@@ -778,7 +776,6 @@ function Workspace({
                               selected={turn.id === selectedTurn?.id}
                               onFocusWidgets={focusTurn}
                               tone={tone}
-                              stepSubtitle={stepObjective}
                               liveText={turn.streamingText}
                               footer={
                                 <CourseTurnFooter

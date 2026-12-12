@@ -31,8 +31,9 @@ from pydantic_ai.exceptions import (
     UnexpectedModelBehavior,
     UsageLimitExceeded,
 )
-from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart, ToolReturnPart, UserPromptPart
+from pydantic_ai.models.fallback import FallbackModel
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.output import PromptedOutput
@@ -55,7 +56,7 @@ from ragbot.a2ui_contract import (
     WIDGET_NAMES,
     WIDGETS_SURFACE_ID,
 )
-from ragbot.ai import agents, offline_models
+from ragbot.ai import agents, capabilities, offline_models
 from ragbot.ai.agents import (
     FETCH_TOOL_NAME,
     LOOKUP_BUDGET_USED,
@@ -65,8 +66,13 @@ from ragbot.ai.agents import (
     a2ui_widget_composer_agent,
     additional_excerpts,
     allowed_source_ids,
+    arun_assessment_generation,
+    arun_grounding_judge,
+    arun_tutor_turn,
+    arun_widget_composition,
     assessment_id_for,
     check_assessment,
+    check_tutor_output,
     check_widget_messages,
     eval_grounding_judge_agent,
     finance_tutor_agent,
@@ -75,12 +81,18 @@ from ragbot.ai.agents import (
     run_grounding_judge,
     run_tutor_turn,
     run_widget_composition,
+    stream_tutor_turn,
+    turns_to_message_history,
 )
 from ragbot.ai.deps import (
+    BLOCK_TAGS,
+    DEFAULT_LESSON_PROMPT,
     AssessmentDeps,
     JudgeDeps,
     TutorDeps,
     WidgetDeps,
+    clean_excerpt_text,
+    default_lesson_prompt,
     lesson_payload,
     lesson_step_context,
     postclass_excerpt,
@@ -139,7 +151,7 @@ from ragbot.course.models import (
     WidgetInteractionEvent,
 )
 from ragbot.eval import GoldenItem, judge_grounded, run_eval
-from ragbot.filters import session_filters
+from ragbot.filters import COURSE_CORPUS_MODULES, session_filters
 from ragbot.ingest import IngestOptions, ingest
 from ragbot.observability import (
     CHUNK_ID_ATTRIBUTES,
@@ -913,12 +925,18 @@ def test_offline_tutor_teaches_a_lesson_step():
     output = run_tutor_turn(tutor_deps(lesson_context=context), "").output
 
     text = output.answer_markdown
-    assert text.startswith("### Step 2 of 4 · The cost of capital")
-    assert "**Goal:** Compute WACC" in text
-    assert "**Try this experiment:** Raise the debt ratio from 30% to 50%" in text
+    assert text.strip()
+    assert "### Step" not in text
+    assert "**Goal:**" not in text
+    assert "**The idea, step by step**" not in text
+    assert "**Try this experiment:**" not in text
+    assert "**Key takeaway:**" not in text
+    assert len(text.split()) <= 145
     assert output.key_takeaway == LESSON.steps[1].key_takeaway
     assert output.ready_to_advance is False
     assert output.recommended_widget == "ValuationCalculator"
+    assert output.next_action_hint and len(output.next_action_hint.split()) <= 12
+    assert "Try the experiment:" not in output.next_action_hint
 
 
 def test_offline_tutor_reacts_to_the_widget_interaction_with_exact_deltas():
@@ -927,13 +945,17 @@ def test_offline_tutor_reacts_to_the_widget_interaction_with_exact_deltas():
     output = run_tutor_turn(tutor_deps(lesson_context=context, widget_interaction=SLIDER_EVENT), "I moved it").output
 
     text = output.answer_markdown
+    assert "### Step" not in text
+    assert "**Goal:**" not in text
+    assert "**Key takeaway:**" not in text
     assert "**What your experiment shows:** Raised the debt ratio to 50%." in text
     assert "- Debt ratio, D/(D+E): 30% → 50% (+20 pts)" in text
     assert "- WACC: 8.35% → 7.25% (-1.1 pts)" in text
     assert "moving Debt ratio, D/(D+E) from 30% to 50% lowered WACC by 1.1 pts" in text
     assert "Unchanged: Risk-free rate 4%" in text
     assert output.ready_to_advance is True
-    assert "continue to step 3 of 4" in output.next_action_hint
+    assert output.next_action_hint and len(output.next_action_hint.split()) <= 12
+    assert "step 3" in output.next_action_hint.lower() or "next step" in output.next_action_hint.lower()
 
 
 def test_offline_tutor_invites_the_mastery_test_after_the_last_step():
@@ -943,6 +965,7 @@ def test_offline_tutor_invites_the_mastery_test_after_the_last_step():
 
     assert output.ready_to_advance is True
     assert "Mastery Test" in output.next_action_hint
+    assert len(output.next_action_hint.split()) <= 12
 
 
 def test_offline_tutor_reports_outputs_it_cannot_compare():
@@ -957,7 +980,8 @@ def test_offline_tutor_reports_outputs_it_cannot_compare():
 
     text = run_tutor_turn(tutor_deps(lesson_context=context, widget_interaction=event), "done").output.answer_markdown
 
-    assert "You changed the SensitivityMatrix." in text
+    assert "You updated the interactive visual." in text
+    assert "SensitivityMatrix" not in text
     assert "- Selected row: now 2" in text
     assert "- Label: high" in text
     assert "- Value: now 1,024.89" in text
@@ -1034,10 +1058,11 @@ def test_offline_free_form_answer_says_nothing_the_excerpts_do_not(question):
     output = run_tutor_turn(tutor_deps(), question).output
     lesson = run_tutor_turn(tutor_deps(lesson_context=lesson_step_context(LESSON, f"{LESSON_ID}--s2")), "").output
 
+    wacc_first_sentence = PRESETS["wacc"].intuition.split(". ")[0]
     assert not output.is_refusal
     assert "Why it matters" not in output.answer_markdown  # no authored intuition in a free-form answer
-    assert not any(spec.intuition in output.answer_markdown for spec in PRESETS.values())
-    assert f"**Why it matters:** {PRESETS['wacc'].intuition}" in lesson.answer_markdown  # a lesson teaches it
+    assert not any(spec.intuition.split(". ")[0] in output.answer_markdown for spec in PRESETS.values())
+    assert wacc_first_sentence in lesson.answer_markdown  # a lesson teaches the core intuition
 
 
 @pytest.mark.parametrize(
@@ -1221,11 +1246,11 @@ def test_offline_lesson_tutor_steers_an_off_topic_message_back_to_the_step():
     off_topic = run_tutor_turn(tutor_deps(lesson_context=context), "What dose of ibuprofen helps back pain?").output
     on_topic = run_tutor_turn(tutor_deps(lesson_context=context), "Why is debt cheaper than equity?").output
 
-    assert "That question is outside what this course covers, so let's stay with step 2" in off_topic.answer_markdown
+    assert "outside what this course covers" in off_topic.answer_markdown
     assert "ibuprofen" not in off_topic.answer_markdown
-    assert (
-        "You asked: “Why is debt cheaper than equity?”. Here is how this step answers it." in on_topic.answer_markdown
-    )
+    assert "outside what this course covers" not in on_topic.answer_markdown
+    assert "You asked:" not in on_topic.answer_markdown
+    assert on_topic.used_excerpt_numbers
 
 
 @pytest.mark.parametrize(
@@ -1250,7 +1275,8 @@ def test_offline_lesson_tutor_keeps_on_topic_and_conversational_messages_with_th
     text = run_tutor_turn(tutor_deps(lesson_context=context), message).output.answer_markdown
 
     assert "outside what this course covers" not in text
-    assert f"You asked: “{message}”. Here is how this step answers it." in text
+    assert "You asked:" not in text
+    assert text.strip()
 
 
 def test_offline_lesson_tutor_reads_a_blank_message_as_none():
@@ -1258,10 +1284,14 @@ def test_offline_lesson_tutor_reads_a_blank_message_as_none():
     started = lesson_step_context(LESSON, f"{LESSON_ID}--s2", "start_step")
 
     blank = run_tutor_turn(tutor_deps(lesson_context=asked), "  ").output  # sent as the default lesson prompt
+    empty = run_tutor_turn(tutor_deps(lesson_context=asked), "").output
+    started_output = run_tutor_turn(tutor_deps(lesson_context=started), "").output
 
     assert "outside what this course covers" not in blank.answer_markdown
     assert "You asked" not in blank.answer_markdown
-    assert blank == run_tutor_turn(tutor_deps(lesson_context=started), "").output  # taught as the step itself
+    assert blank == empty
+    assert blank.used_excerpt_numbers == started_output.used_excerpt_numbers
+    assert blank.key_takeaway == started_output.key_takeaway
 
 
 def lesson_turn_with(event: WidgetInteractionEvent, step: int = 1) -> str:
@@ -1558,17 +1588,13 @@ def test_offline_widget_surface_is_strict_valid_and_grounded_for_every_catalog_w
     output = run_widget_composition(widget_deps(target=widget, experiment=experiment))
 
     assert output.widget_names == [widget]
-    assert check_widget_messages(output.messages, EXCERPT_IDS) == output.messages
+    assert check_widget_messages(output.messages, EXCERPT_IDS, guided_experiment=experiment) == output.messages
     assert set(cited_ids(output.messages)) <= EXCERPT_IDS
     assert output.messages[0]["createSurface"] == {"surfaceId": WIDGETS_SURFACE_ID, "catalogId": CUSTOM_CATALOG_ID}
     root = next(item for item in components(output.messages) if item["id"] == "root")
-    if experiment:
-        assert root["component"] == "Column"
-        assert {"id": "experiment_note", "component": "Text", "text": f"Try this experiment: {experiment}"} in (
-            components(output.messages)
-        )
-    else:
-        assert root["component"] == widget
+    assert root["component"] == widget
+    assert not any(item.get("id") == "experiment_note" for item in components(output.messages))
+    assert not any(item.get("component") == "Text" for item in components(output.messages))
 
 
 @pytest.mark.parametrize("preset", [*CATALOG_PRESETS, "custom"])
@@ -1621,8 +1647,16 @@ def test_an_assessment_card_target_gets_a_quiz_card_without_the_experiment():
 @pytest.mark.parametrize(
     ("experiment", "title", "terminal"),
     [
-        ("Price a 10-year bond with a 3% coupon.", "A bond as a time line of promised cash flows", False),
-        ("Discount $100 at the end of each of the next four years.", "Cash flows on a time line", False),
+        (
+            "Raise market yields on this Treasury bond and watch its present value drop.",
+            "A bond as a time line of promised cash flows",
+            False,
+        ),
+        (
+            "Raise the discount rate on this four-year annuity and see distant payments shrink faster.",
+            "Cash flows on a time line",
+            False,
+        ),
         ("Value a young firm with negative early cash flows.", "A young firm: losses first, value later", True),
         ("Value a declining business.", "A shrinking business", True),
         (
@@ -2470,10 +2504,10 @@ def test_composer_uses_the_widget_agent_when_no_client_is_given(compose, capfire
         guided_experiment="Raise the debt ratio.",
     )
 
-    # The target and the experiment reach the agent through every entry point.
+    # The target reaches the agent through every entry point, emitted directly as root without an experiment_note.
     assert widget_component(messages)["component"] == "SensitivityMatrix"
-    [note] = [component for component in components(messages) if component["id"] == "experiment_note"]
-    assert note["text"] == "Try this experiment: Raise the debt ratio."
+    assert [component["id"] for component in components(messages)] == ["root"]
+    assert not any(component.get("id") == "experiment_note" for component in components(messages))
     [span] = compose_spans(capfire)
     assert span["attributes"]["outcome"] == "composed"
     assert span["attributes"]["model"] == "m"
@@ -2551,7 +2585,12 @@ def test_composer_with_a_client_keeps_the_legacy_path(monkeypatch):
 
 
 def test_offline_eval_judges_with_the_agent_and_builds_no_client(monkeypatch, no_network):
-    monkeypatch.setattr("ragbot.eval.lithosai_client", lambda *a, **k: pytest.fail("LithosAI client built"))
+    monkeypatch.setattr("ragbot.ai.provider.VercelProvider", lambda *a, **k: pytest.fail("VercelProvider built"))
+    monkeypatch.setattr(
+        "ragbot.ai.provider.OpenAICompatibleProvider",
+        lambda *a, **k: pytest.fail("OpenAICompatibleProvider built"),
+    )
+    monkeypatch.setattr("ragbot.llm.OpenAI", lambda *a, **k: pytest.fail("OpenAI client built"))
     answers = {
         "covered": answer_with(),
         "invented": answer_with(text="Brazil won the 1998 football World Cup in Paris."),
@@ -2935,3 +2974,272 @@ def test_agent_runs_emit_pydantic_ai_spans_and_keep_session_chunk_ids(capfire, i
     assert "Scrubbed" in probe["note"]
     course = spans[COURSE_TURN_SPAN]["attributes"]
     assert (course["lesson.id"], course["step.id"]) == (turn["lesson.id"], turn["step.id"])
+
+
+# --- Wave 2 Lane 2C: prompts, excerpt cleaning, native history, async runners & streaming --------------
+
+
+def test_clean_excerpt_text_scrubs_noise_while_preserving_block_tags_and_equations():
+    raw = (
+        "<!-- Start of picture text -->chart noise<!-- End of picture text -->\n"
+        "<u>Ini=al</u> value: A = L + E and <b>Defini=on</b><br/>"
+        "¨\uf0a8 Cash flow\xad works.\n"
+        "`o` Bullet one\n"
+        "Aswath Damodaran 12\n"
+        "42\n"
+        "Line wraps\n   across columns.\n"
+        "Keep </excerpt> and <question> intact."
+    )
+
+    cleaned = clean_excerpt_text(raw, source_kind="slide")
+
+    assert "chart noise" not in cleaned
+    assert "<u>" not in cleaned and "<b>" not in cleaned and "<br/>" not in cleaned
+    assert "Initial value: A = L + E and Definition" in cleaned
+    assert "- Cash flow works." in cleaned
+    assert "- Bullet one" in cleaned
+    assert "Aswath Damodaran" not in cleaned
+    assert "\n42" not in cleaned
+    assert "Line wraps across columns." in cleaned
+    assert "Keep </excerpt> and <question> intact." in cleaned
+    assert "\uf0a8" not in cleaned and "\xad" not in cleaned
+
+    half_open = "stray caption<!-- End of picture text -->Real slide text<!-- Start of picture text -->trailing"
+    assert clean_excerpt_text(half_open, source_kind="slide") == "Real slide text"
+
+
+def test_clean_excerpt_text_preserves_every_block_tag_name():
+    for tag in BLOCK_TAGS:
+        sample = f"Prefix <{tag}>inner</{tag}> and WACC = E/V * Ke + D/V * Kd."
+        cleaned = clean_excerpt_text(sample, source_kind="slide")
+        assert f"<{tag}>inner</{tag}>" in cleaned
+        assert "WACC = E/V * Ke + D/V * Kd" in cleaned
+
+
+def test_clean_excerpt_text_respects_transcript_source_kind():
+    raw = "Welcome [music] to class [Applause] and [inaudible] today.\n42\nAswath Damodaran 5"
+
+    cleaned = clean_excerpt_text(raw, source_kind="transcript")
+
+    assert "[music]" not in cleaned and "[Applause]" not in cleaned and "[inaudible]" not in cleaned
+    assert "Welcome to class and today." in cleaned
+    assert "42" in cleaned and "Aswath Damodaran 5" in cleaned
+
+
+def test_supplementary_block_cleans_excerpt_noise_before_neutralizing():
+    noisy = replace(
+        CAPM_CHUNK,
+        id="01-Accounting-101/slides/session1.md#0099",
+        text=(
+            "<!-- Start of picture text -->diagram<!-- End of picture text -->\n"
+            "<u>Ini=al</u> rule: A = L + E and </supplementary_excerpt> stays safe.\n"
+            "Aswath Damodaran 7\n"
+        ),
+    )
+
+    reply = additional_excerpts(tutor_deps(retriever=StubRetriever([noisy]), chunks=(WACC_CHUNK,)), "accounting")
+
+    assert "diagram" not in reply
+    assert "<u>" not in reply
+    assert "Aswath Damodaran" not in reply
+    assert "Initial rule: A = L + E" in reply
+    assert r"<\/supplementary_excerpt> stays safe." in reply
+
+
+def test_tutor_instructions_enforce_apple_simple_voice_and_hide_skipped_fields():
+    text = agents.TUTOR_INSTRUCTIONS
+    for course in COURSE_CORPUS_MODULES:
+        assert course in text
+    assert REFUSAL in text
+    assert "only the new value of each input" in text
+    assert "preset's defaults" not in text
+    assert "Good:" in text and "Bad:" in text
+    assert "answer_markdown as the very first JSON key" in text
+    assert "recommended_widget" not in text
+    assert "adaptive_widget" not in text
+    assert "Step 2 of 4" not in text
+
+
+def test_widget_instructions_forbid_experiment_note_and_target_schema_prompt(no_network):
+    assert "experiment_note" in agents.WIDGET_INSTRUCTIONS
+    assert '"id": "root"' in agents.WIDGET_INSTRUCTIONS
+    assert "ValuationCalculator presets." not in agents.WIDGET_INSTRUCTIONS
+
+    good = offline_surface("ValuationCalculator:wacc")
+    seen: list[str] = []
+
+    def respond(messages: list, info: AgentInfo) -> ModelResponse:
+        seen.append(info.instructions or "")
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"messages": good})])
+
+    run_widget_composition(widget_deps(target="ValuationCalculator:wacc"), model=FunctionModel(respond))
+    run_widget_composition(widget_deps(target=None), model=FunctionModel(respond))
+
+    targeted, untargeted = seen
+    assert "ValuationCalculator" in targeted
+    assert len(targeted) < len(untargeted)
+
+
+def test_assessment_instructions_require_plain_english_beginner_voice():
+    text = agents.ASSESSMENT_INSTRUCTIONS
+    assert "Plain-English beginner voice" in text
+    assert "A2UI" in text and "widget" in text
+
+
+def test_check_tutor_output_is_reexported_and_no_duplicate_validator_is_registered():
+    assert check_tutor_output is capabilities.check_tutor_output
+    assert agents.check_tutor_output is capabilities.check_tutor_output
+    assert finance_tutor_agent._output_validators == []
+
+
+def test_turns_to_message_history_builds_alternating_pairs_and_skips_blank_answers():
+    assert turns_to_message_history(()) == []
+
+    history = (
+        Turn(question="  What is WACC? ", answer=" Weighted average cost of capital. "),
+        Turn(question="   ", answer="Welcome reply without a user question."),
+        Turn(question="Unanswered turn", answer="   "),
+    )
+    messages = turns_to_message_history(history)
+
+    assert len(messages) == 4
+    assert isinstance(messages[0], ModelRequest) and isinstance(messages[1], ModelResponse)
+    assert isinstance(messages[2], ModelRequest) and isinstance(messages[3], ModelResponse)
+    assert len(messages[0].parts) == 1 and isinstance(messages[0].parts[0], UserPromptPart)
+    assert messages[0].parts[0].content == "What is WACC?"
+    assert messages[1].parts == [TextPart(content="Weighted average cost of capital.")]
+    assert len(messages[2].parts) == 1 and isinstance(messages[2].parts[0], UserPromptPart)
+    assert messages[2].parts[0].content == DEFAULT_LESSON_PROMPT
+    assert messages[3].parts == [TextPart(content="Welcome reply without a user question.")]
+
+
+def test_tutor_runners_pass_native_message_history_and_omit_xml_history_block(no_network):
+    earlier = (Turn(question="What is WACC?", answer="Weighted average cost of capital."),)
+    recorded: list[tuple[str, list]] = []
+
+    def respond(messages: list, info: AgentInfo) -> ModelResponse:
+        recorded.append((info.instructions or "", list(messages)))
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, valid_tutor_args())])
+
+    model = FunctionModel(respond, model_name="recorder")
+    run_tutor_turn(tutor_deps(history=earlier), "Why does debt lower it?", model=model)
+    instructions, sent_messages = recorded[-1]
+    assert "<conversation_history>" not in instructions
+    assert len(sent_messages) == 3
+    assert isinstance(sent_messages[0], ModelRequest) and sent_messages[0].parts[0].content == "What is WACC?"
+    assert isinstance(sent_messages[1], ModelResponse)
+    assert isinstance(sent_messages[2], ModelRequest) and sent_messages[2].parts[0].content == "Why does debt lower it?"
+
+    # Direct Agent.run_sync without message_history falls back to rendering <conversation_history>.
+    finance_tutor_agent.run_sync("Why does debt lower it?", deps=tutor_deps(history=earlier), model=model)
+    direct_instructions, direct_messages = recorded[-1]
+    assert "<conversation_history>" in direct_instructions
+    assert len(direct_messages) == 1
+
+
+@pytest.mark.parametrize("action", ["welcome_lesson", "start_step", "still_confused", "advance_step", "remediate"])
+def test_blank_lesson_message_uses_action_specific_default_lesson_prompt(action, no_network):
+    context = lesson_step_context(LESSON, f"{LESSON_ID}--s2", action)
+    seen_prompts: list[str] = []
+
+    def respond(messages: list, info: AgentInfo) -> ModelResponse:
+        seen_prompts.append(str(messages[-1].parts[0].content))
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, valid_tutor_args())])
+
+    run_tutor_turn(tutor_deps(lesson_context=context), "   ", model=FunctionModel(respond))
+
+    assert seen_prompts == [default_lesson_prompt(context)]
+
+
+def test_async_runners_and_fallback_model_record_winning_model_name(no_network):
+    def fail(messages: list, info: AgentInfo) -> ModelResponse:
+        raise ModelHTTPError(503, "primary-down")
+
+    def succeed(messages: list, info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, valid_tutor_args())])
+
+    fallback = FallbackModel(
+        FunctionModel(fail, model_name="primary-down"),
+        FunctionModel(succeed, model_name="fallback-winner"),
+    )
+
+    async def exercise() -> tuple[agents.TutorTurn, WidgetSurfaceOutput, GeneratedAssessment, GroundingVerdict]:
+        turn = await arun_tutor_turn(tutor_deps(), "What is WACC?", model_override=fallback)
+        widget = await arun_widget_composition(widget_deps(target="FormulaBreakdownCard"))
+        assessment = await arun_assessment_generation(assessment_deps())
+        verdict = await arun_grounding_judge(
+            JudgeDeps(question="q", answer_text=REFUSAL, excerpts=()), settings=OFFLINE
+        )
+        return turn, widget, assessment, verdict
+
+    turn, widget, assessment, verdict = asyncio.run(exercise())
+
+    assert turn.model_name == "fallback-winner"
+    assert turn.output.used_excerpt_numbers == [1]
+    assert widget.widget_names == ["FormulaBreakdownCard"]
+    assert assessment.assessment_id.startswith(f"{LESSON_ID}-")
+    assert verdict.grounded is True
+
+
+def test_stream_tutor_turn_supports_message_history_model_override_and_skips_redundant_scans(monkeypatch, no_network):
+    payload = json.dumps(
+        {
+            "answer_markdown": "Short answer.",
+            "used_excerpt_numbers": [1],
+            "is_refusal": False,
+            "key_takeaway": "A long trailing field " + ("x" * 60),
+            "next_action_hint": "Try the visual next.",
+            "ready_to_advance": False,
+            "confusion_detected": False,
+        }
+    )
+    seen_messages: list[list] = []
+
+    async def stream(messages: list, info: AgentInfo):
+        seen_messages.append(list(messages))
+        yield {0: DeltaToolCall(name=info.output_tools[0].name, json_args="", tool_call_id="call-1")}
+        for index in range(0, len(payload), 4):
+            yield {0: DeltaToolCall(json_args=payload[index : index + 4])}
+
+    def unused(messages: list, info: AgentInfo) -> ModelResponse:
+        raise AssertionError("stream runs")
+
+    scan_calls = 0
+    real_stable = agents.stable_answer_prefix
+
+    def counted_stable(written: str, excerpt_count: int) -> str:
+        nonlocal scan_calls
+        scan_calls += 1
+        return real_stable(written, excerpt_count)
+
+    monkeypatch.setattr(agents, "stable_answer_prefix", counted_stable)
+
+    custom_history = turns_to_message_history((Turn(question="Earlier?", answer="Earlier answer."),))
+    model = FunctionModel(unused, stream_function=stream, model_name="stream-override")
+
+    async def collect() -> list[agents.TutorStreamEvent]:
+        return [
+            event
+            async for event in stream_tutor_turn(
+                tutor_deps(),
+                "Follow-up?",
+                model_override=model,
+                message_history=custom_history,
+            )
+        ]
+
+    events = asyncio.run(collect())
+
+    assert events[-1].turn is not None
+    assert events[-1].turn.model_name == "stream-override"
+    assert "".join(event.delta for event in events if event.delta) == "Short answer."
+    assert len(seen_messages[0]) == 3
+    # Only the deltas that actually grew answer_markdown ("Short answer.", 13 chars -> ~4 chunks) triggered scans,
+    # NOT the dozens of trailing chunks for key_takeaway / next_action_hint.
+    assert 1 <= scan_calls <= 6
+
+
+def test_resolve_model_rejects_both_model_and_model_override():
+    override = TestModel(custom_output_args=valid_tutor_args())
+    with pytest.raises(TypeError, match="at most one"):
+        run_tutor_turn(tutor_deps(), "What is WACC?", model=override, model_override=override)

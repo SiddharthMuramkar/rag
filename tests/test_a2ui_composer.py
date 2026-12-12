@@ -2,14 +2,22 @@
 action handler. Chunks and answers are built directly; the model is a fake client, or the real OpenAI client
 over httpx.MockTransport (the LithosAI wire). No live API is called."""
 
+import asyncio
 import json
 from types import SimpleNamespace
 
 import httpx
 import openai
 import pytest
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ragbot.a2ui_composer import (
+    _check_comparison_table,
+    _check_concept_breakdown_map,
+    _check_no_experiment_text,
+    _check_valuation_presets,
+    acompose_widgets_surface,
     build_refusal_surface,
     build_sources_surface,
     compose_widgets_surface,
@@ -25,8 +33,10 @@ from ragbot.a2ui_contract import (
     SOURCES_SURFACE_ID,
     WIDGETS_SURFACE_ID,
 )
+from ragbot.ai import agents as ai_agents
+from ragbot.ai.schemas import WidgetSurfaceOutput
 from ragbot.answer import REFUSAL, Answer, ImageRef, RetrievedChunk
-from ragbot.config import LITHOSAI_BASE_URL
+from ragbot.config import LITHOSAI_BASE_URL, Settings
 from ragbot.corpus_index import asset_url
 from ragbot.filters import MODULE_MAP
 
@@ -493,6 +503,15 @@ def test_the_call_asks_for_8192_output_tokens_and_disables_thinking():
     assert "createSurface" in system
     assert "SourceCitationCard" in system
     assert "Output only a JSON array" in system
+    for forbidden in (
+        "<a2ui-json>",
+        "@path",
+        "dataModel",
+        "formatString",
+        "TextField",
+        '"const":"LessonAssessmentCard"',
+    ):
+        assert forbidden not in system
 
 
 def test_the_prompt_carries_excerpts_with_chunk_id_source_kind_and_module_label_used_first():
@@ -996,3 +1015,492 @@ def test_an_unknown_module_in_apply_module_filter_raises_value_error():
 def test_a_missing_context_field_raises_value_error():
     with pytest.raises(ValueError):
         handle_a2ui_action(envelope("explain_quiz_item", {"chunkId": SLIDE_ID, "question": "q"}))
+
+
+# --- (i) semantic validators: slider bounds, comparison tables, concept maps -----------
+
+
+def comparison_table(**overrides) -> dict:
+    table = {
+        "id": "root",
+        "component": "FinancialComparisonTable",
+        "title": "Cash vs. Accrual Timing",
+        "subtitle": "When revenue and expenses show up under each lens.",
+        "columns": [
+            {"key": "event", "label": "Business event", "align": "left", "unit": ""},
+            {"key": "cash", "label": "Cash basis", "align": "right", "unit": "$"},
+            {"key": "accrual", "label": "Accrual basis", "align": "right", "unit": "$"},
+        ],
+        "rows": [
+            {"event": "Credit sale delivered", "cash": 0, "accrual": 100},
+            {"event": "Customer pays next quarter", "cash": 100, "accrual": 0},
+        ],
+        "highlightColumn": "accrual",
+        "footnote": "Illustrative example matching course timing rules.",
+        "sourceChunkIds": [SLIDE_ID],
+    }
+    table.update(overrides)
+    return table
+
+
+def valid_concept_map(**overrides) -> dict:
+    component = {
+        "id": "root",
+        "component": "ConceptBreakdownMap",
+        "title": "How Cost of Capital Blends",
+        "centralConcept": "Weighted average funding cost",
+        "plainEnglishAnalogy": (
+            "Like financing a bakery with half savings and half bank debt, the hurdle rate blends both expectations."
+        ),
+        "nodes": [
+            {
+                "id": "equity",
+                "label": "Cost of equity",
+                "role": "input",
+                "plainExplanation": "Return owners require for bearing residual business risk.",
+            },
+            {
+                "id": "debt",
+                "label": "After-tax debt cost",
+                "role": "driver",
+                "plainExplanation": "Lenders' interest rate reduced by the tax shield on interest.",
+            },
+            {
+                "id": "wacc",
+                "label": "Blended hurdle rate",
+                "role": "output",
+                "plainExplanation": "Minimum return projects must earn to create value.",
+            },
+            {
+                "id": "book",
+                "label": "Book value weights",
+                "role": "pitfall",
+                "plainExplanation": "Using historical balance-sheet numbers instead of market values misprices funding.",
+            },
+        ],
+        "edges": [
+            {"from": "equity", "to": "wacc", "relationship": "sets owner share"},
+            {"from": "debt", "to": "wacc", "relationship": "lowers blended cost"},
+            {"from": "book", "to": "wacc", "relationship": "distorts"},
+        ],
+        "tryThisPrompt": "Compare what happens when debt rises versus when equity expectations climb.",
+        "sourceChunkId": SLIDE_ID,
+    }
+    component.update(overrides)
+    return component
+
+
+@pytest.mark.parametrize(
+    ("mutator", "match"),
+    [
+        pytest.param(lambda inp: inp.update({"value": -1.0}), "must lie within", id="value-below-min"),
+        pytest.param(lambda inp: inp.update({"value": 15.0}), "must lie within", id="value-above-max"),
+        pytest.param(lambda inp: inp.update({"min": 8.0, "max": 2.0}), "must lie within", id="min-above-max"),
+        pytest.param(lambda inp: inp.update({"step": 0}), "step must be above 0", id="zero-step"),
+        pytest.param(lambda inp: inp.update({"step": -0.5}), "step must be above 0", id="negative-step"),
+    ],
+)
+def test_valuation_calculator_slider_bounds_are_enforced(mutator, match):
+    calc = wacc_calculator()
+    mutator(calc["inputs"][0])
+    parsed = json.loads(widget_reply(calc))
+
+    with pytest.raises(ValueError, match=match):
+        _check_valuation_presets(parsed)
+
+    messages = widgets(FakeLLM(content=widget_reply(calc)), chunks=[slide()], used=(1,))
+    assert names_of(messages) == ["ExcerptComparisonPanel"]
+
+
+def test_custom_calculator_preset_enforces_slider_bounds_and_allows_valid_inputs():
+    custom = wacc_calculator(
+        preset="custom",
+        inputs=[
+            {
+                "key": "margin",
+                "label": "Operating margin",
+                "value": 12.0,
+                "min": 0,
+                "max": 40,
+                "step": 0.5,
+                "unit": "%",
+                "description": "EBIT divided by sales.",
+            }
+        ],
+        outputs=[{"key": "ebit", "label": "EBIT", "formulaKey": "ebit", "unit": "$M", "highlight": True}],
+    )
+    assert names_of(widgets(FakeLLM(content=widget_reply(custom)), chunks=[slide()], used=(1,))) == [
+        "ValuationCalculator"
+    ]
+
+    bad_custom = json.loads(json.dumps(custom))
+    bad_custom["inputs"][0]["value"] = 50.0
+    assert names_of(widgets(FakeLLM(content=widget_reply(bad_custom)), chunks=[slide()], used=(1,))) == [
+        "ExcerptComparisonPanel"
+    ]
+
+
+def test_comparison_table_validates_valid_table_and_empty_highlight():
+    for highlight in ("accrual", ""):
+        table = comparison_table(highlightColumn=highlight)
+        messages = widgets(FakeLLM(content=widget_reply(table)), chunks=[slide()], used=(1,))
+        assert names_of(messages) == ["FinancialComparisonTable"]
+        validate_messages(messages)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "match"),
+    [
+        pytest.param(
+            {"columns": [{"key": "event", "label": "Event", "align": "left", "unit": ""}]},
+            "at least 2 columns",
+            id="too-few-columns",
+        ),
+        pytest.param(
+            {"rows": [{"event": "Only row", "cash": 0, "accrual": 100}]},
+            "at least 2 rows",
+            id="too-few-rows",
+        ),
+        pytest.param(
+            {
+                "columns": [
+                    {"key": "dup", "label": "Col A", "align": "left", "unit": ""},
+                    {"key": "dup", "label": "Col B", "align": "right", "unit": ""},
+                ]
+            },
+            "column keys must be unique",
+            id="duplicate-column-keys",
+        ),
+        pytest.param(
+            {
+                "columns": [
+                    {"key": "a", "label": "Metric", "align": "left", "unit": ""},
+                    {"key": "b", "label": "metric", "align": "right", "unit": ""},
+                ]
+            },
+            "column labels must be unique",
+            id="duplicate-column-labels",
+        ),
+        pytest.param({"highlightColumn": "missing_col"}, "highlightColumn", id="invalid-highlight"),
+        pytest.param(
+            {"rows": [{"event": "A", "cash": 1}, {"unrelated": "nope"}]},
+            "does not match any column key",
+            id="unmatched-row",
+        ),
+        pytest.param(
+            {
+                "columns": [
+                    {"key": "event", "label": "Event", "align": "diagonal", "unit": ""},
+                    {"key": "cash", "label": "Cash", "align": "right", "unit": "$"},
+                ]
+            },
+            "invalid align",
+            id="invalid-align",
+        ),
+    ],
+)
+def test_comparison_table_rejects_malformed_tables(overrides, match):
+    table = comparison_table(**overrides)
+    with pytest.raises(ValueError, match=match):
+        _check_comparison_table(table)
+
+    messages = widgets(FakeLLM(content=widget_reply(table)), chunks=[slide()], used=(1,))
+    assert names_of(messages) == ["ExcerptComparisonPanel"]
+
+
+def test_concept_breakdown_map_accepts_valid_full_and_partial_dicts():
+    full = valid_concept_map()
+    _check_concept_breakdown_map(full, guided_experiment="Contrast debt costs against owner return expectations.")
+    messages = widgets(FakeLLM(content=widget_reply(full)), chunks=[slide()], used=(1,))
+    assert names_of(messages) == ["ConceptBreakdownMap"]
+
+    # Partial dict omitting title/centralConcept/plainEnglishAnalogy (unit-test compatibility).
+    partial = {
+        "component": "ConceptBreakdownMap",
+        "nodes": [
+            {"id": "a", "label": "Inputs", "role": "input", "plainExplanation": "Starting assumptions."},
+            {"id": "b", "label": "Drivers", "role": "driver", "plainExplanation": "Key levers."},
+            {"id": "c", "label": "Outcome", "role": "output", "plainExplanation": "Resulting value."},
+        ],
+        "edges": [
+            {"from": "a", "to": "b", "relationship": "feeds"},
+            {"from": "b", "to": "c", "relationship": "shapes"},
+        ],
+    }
+    _check_concept_breakdown_map(partial)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "match"),
+    [
+        pytest.param({"title": "   "}, "title must not be blank", id="blank-title"),
+        pytest.param({"title": "Breaking down WACC"}, "Breaking down", id="breaking-down-title"),
+        pytest.param({"centralConcept": "How Cost of Capital Blends"}, "must not be identical", id="duplicate-title"),
+        pytest.param({"plainEnglishAnalogy": "x" * 241}, "exceeds 240 characters", id="long-analogy"),
+        pytest.param(
+            {
+                "nodes": [
+                    {
+                        "id": "equity",
+                        "label": "One two three four five six",
+                        "role": "input",
+                        "plainExplanation": "Short.",
+                    },
+                    {"id": "wacc", "label": "WACC", "role": "output", "plainExplanation": "Short."},
+                    {"id": "debt", "label": "Debt", "role": "driver", "plainExplanation": "Short."},
+                ],
+                "edges": [
+                    {"from": "equity", "to": "wacc", "relationship": "sets"},
+                    {"from": "debt", "to": "wacc", "relationship": "lowers"},
+                ],
+            },
+            "at most 5 words",
+            id="long-node-label",
+        ),
+        pytest.param(
+            {
+                "nodes": [
+                    {"id": "equity", "label": "Equity", "role": "input", "plainExplanation": "a" * 221},
+                    {"id": "wacc", "label": "WACC", "role": "output", "plainExplanation": "Short."},
+                    {"id": "debt", "label": "Debt", "role": "driver", "plainExplanation": "Short."},
+                ],
+                "edges": [
+                    {"from": "equity", "to": "wacc", "relationship": "sets"},
+                    {"from": "debt", "to": "wacc", "relationship": "lowers"},
+                ],
+            },
+            "exceeds 220 characters",
+            id="long-explanation",
+        ),
+        pytest.param(
+            {
+                "edges": [
+                    {"from": "equity", "to": "wacc", "relationship": "sets owner share"},
+                    {"from": "equity", "to": "wacc", "relationship": "sets again"},
+                    {"from": "debt", "to": "wacc", "relationship": "lowers"},
+                    {"from": "book", "to": "wacc", "relationship": "distorts"},
+                ]
+            },
+            "duplicate edge",
+            id="duplicate-edge",
+        ),
+        pytest.param(
+            {
+                "edges": [
+                    {"from": "equity", "to": "wacc", "relationship": "sets owner share"},
+                    {"from": "debt", "to": "wacc", "relationship": "lowers blended cost"},
+                ]
+            },
+            "orphan node",
+            id="orphan-node",
+        ),
+        pytest.param(
+            {
+                "edges": [
+                    {"from": "equity", "to": "wacc", "relationship": "sets owner share"},
+                    {"from": "debt", "to": "wacc", "relationship": "lowers blended cost"},
+                    {"from": "book", "to": "wacc", "relationship": "creates"},
+                ]
+            },
+            "positive verb",
+            id="pitfall-positive-verb",
+        ),
+        pytest.param(
+            {
+                "edges": [
+                    {"from": "equity", "to": "wacc", "relationship": "sets one two three four five"},
+                    {"from": "debt", "to": "wacc", "relationship": "lowers"},
+                    {"from": "book", "to": "wacc", "relationship": "distorts"},
+                ]
+            },
+            "at most 5 words and 36 characters",
+            id="long-edge-label",
+        ),
+        pytest.param(
+            {"plainEnglishAnalogy": "Think of this ConceptBreakdownMap widget like a recipe."},
+            "internal jargon",
+            id="jargon-in-analogy",
+        ),
+        pytest.param(
+            {"tryThisPrompt": "Click the PITFALL node and follow its arrow."},
+            "internal jargon",
+            id="jargon-in-prompt",
+        ),
+    ],
+)
+def test_concept_breakdown_map_rejects_semantic_defects(overrides, match):
+    bad = valid_concept_map(**overrides)
+    with pytest.raises(ValueError, match=match):
+        _check_concept_breakdown_map(bad)
+
+    messages = widgets(FakeLLM(content=widget_reply(bad)), chunks=[slide()], used=(1,))
+    assert names_of(messages) == ["ExcerptComparisonPanel"]
+
+
+def test_check_no_experiment_text_rejects_experiment_note_and_text_wrappers():
+    wrapped = json.loads(
+        widget_reply(
+            {"id": "root", "component": "Column", "children": ["experiment_note", "w1"]},
+            {"id": "experiment_note", "component": "Text", "text": "Try this experiment: change debt."},
+            wacc_calculator(id="w1"),
+        )
+    )
+    with pytest.raises(ValueError, match="experiment_note"):
+        _check_no_experiment_text(wrapped)
+
+    text_wrapper = json.loads(
+        widget_reply(
+            {"id": "root", "component": "Column", "children": ["intro", "w1"]},
+            {"id": "intro", "component": "Text", "text": "Explore this calculator below."},
+            wacc_calculator(id="w1"),
+        )
+    )
+    with pytest.raises(ValueError, match="standalone Text component"):
+        _check_no_experiment_text(text_wrapper)
+
+    # Refusal card (no custom widget) is never rejected.
+    _check_no_experiment_text(build_refusal_surface(answer([slide()], text=REFUSAL), QUESTION))
+
+
+# --- (j) unified agent composition (sync & async with model_override) ------------------
+
+
+def _scripted_widget_model(surface: list[dict]) -> FunctionModel:
+    def _respond(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        from ragbot.ai.offline_models import respond
+
+        return respond(info, {"messages": surface, "widget_names": ["ValuationCalculator"]})
+
+    return FunctionModel(_respond, model_name="scripted-widget-model")
+
+
+def test_compose_widgets_surface_uses_model_override_without_legacy_llm(capfire):
+    surface = json.loads(widget_reply(wacc_calculator()))
+    override = _scripted_widget_model(surface)
+
+    messages = compose_widgets_surface(
+        question=QUESTION,
+        answer=answer([slide()]),
+        used_indices=[1],
+        settings=Settings(offline=True),
+        model_override=override,
+    )
+
+    assert names_of(messages) == ["ValuationCalculator"]
+    validate_messages(messages)
+    spans = [
+        s for s in capfire.exporter.exported_spans_as_dict(parse_json_attributes=True) if s["name"] == "compose_widgets"
+    ]
+    assert spans[-1]["attributes"]["outcome"] == "composed"
+    assert spans[-1]["attributes"]["model"] == "scripted-widget-model"
+
+
+def test_widgets_surface_messages_forwards_model_override():
+    surface = json.loads(widget_reply(wacc_calculator()))
+    override = _scripted_widget_model(surface)
+
+    messages = widgets_surface_messages(
+        question=QUESTION,
+        answer=answer([slide()]),
+        used_indices=[1],
+        settings=Settings(offline=True),
+        model_override=override,
+    )
+
+    assert names_of(messages) == ["ValuationCalculator"]
+
+
+def test_acompose_widgets_surface_runs_async_with_model_override_and_fallback(capfire):
+    surface = json.loads(widget_reply(wacc_calculator()))
+    override = _scripted_widget_model(surface)
+
+    composed = asyncio.run(
+        acompose_widgets_surface(
+            question=QUESTION,
+            answer=answer([slide()]),
+            used_indices=[1],
+            settings=Settings(offline=True),
+            model_override=override,
+        )
+    )
+    assert names_of(composed) == ["ValuationCalculator"]
+    validate_messages(composed)
+
+    refusal = asyncio.run(
+        acompose_widgets_surface(
+            question=QUESTION,
+            answer=answer([slide()], text=REFUSAL),
+            used_indices=[1],
+            settings=Settings(offline=True),
+        )
+    )
+    assert "Button" in names_of(refusal)
+
+    empty = asyncio.run(
+        acompose_widgets_surface(
+            question=QUESTION,
+            answer=answer([]),
+            used_indices=[],
+            settings=Settings(offline=True),
+        )
+    )
+    assert empty == []
+
+    def _fail(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        raise RuntimeError("boom")
+
+    fallback = asyncio.run(
+        acompose_widgets_surface(
+            question=QUESTION,
+            answer=answer([slide()]),
+            used_indices=[1],
+            settings=Settings(offline=True),
+            model_override=FunctionModel(_fail, model_name="failing-model"),
+        )
+    )
+    assert names_of(fallback) == ["ExcerptComparisonPanel"]
+
+    spans = [
+        s for s in capfire.exporter.exported_spans_as_dict(parse_json_attributes=True) if s["name"] == "compose_widgets"
+    ]
+    assert [s["attributes"]["outcome"] for s in spans[-4:]] == ["composed", "refusal", "empty", "fallback"]
+
+
+def test_acompose_widgets_surface_prefers_arun_widget_composition_when_present(monkeypatch):
+    surface = json.loads(widget_reply(wacc_calculator()))
+    seen: list[tuple[str, object]] = []
+
+    async def fake_arun(deps, *, model=None):
+        seen.append((deps.question, model))
+        return WidgetSurfaceOutput(messages=surface, widget_names=["ValuationCalculator"])
+
+    monkeypatch.setattr(ai_agents, "arun_widget_composition", fake_arun, raising=False)
+    override = _scripted_widget_model(surface)
+
+    messages = asyncio.run(
+        acompose_widgets_surface(
+            question=QUESTION,
+            answer=answer([slide()]),
+            used_indices=[1],
+            settings=Settings(offline=True),
+            model_override=override,
+        )
+    )
+
+    assert names_of(messages) == ["ValuationCalculator"]
+    assert seen == [(QUESTION, override)]
+
+
+def test_acompose_widgets_surface_preserves_legacy_llm_client_for_tests():
+    messages = asyncio.run(
+        acompose_widgets_surface(
+            llm=FakeLLM(content=widget_reply(wacc_calculator())),
+            model="test-model",
+            question=QUESTION,
+            answer=answer([slide()]),
+            used_indices=[1],
+        )
+    )
+
+    assert names_of(messages) == ["ValuationCalculator"]
+    validate_messages(messages)

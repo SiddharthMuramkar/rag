@@ -28,7 +28,7 @@ from pydantic_ai.exceptions import (
     ModelRequestTimeout,
     OutputTokenLimitExceeded,
 )
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, ToolCallPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ragbot.a2ui_composer import validate_messages
@@ -36,6 +36,7 @@ from ragbot.a2ui_contract import CUSTOM_CATALOG_ID, PROTOCOL_VERSION, WIDGET_NAM
 from ragbot.ai.agents import assessment_id_for
 from ragbot.ai.offline_models import (
     EXPLORE_HINT,
+    VISUAL_HINT,
     WidgetRequest,
     assessment_function,
     build_widget_surface,
@@ -89,6 +90,7 @@ from ragbot.course.service import (
     EVIDENCE_CANDIDATES,
     LESSON_REFUSAL_HINT,
     LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT,
+    LESSON_TOP_N,
     MASTERY_TEST_HINT,
     MASTERY_TEST_INVITATION,
     AssessmentCache,
@@ -109,6 +111,7 @@ from ragbot.course.state import (
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP
 from ragbot.observability import scrubbing_policy
 from ragbot.retrieval import LocalCorpusRetriever, RetrievalResult
+from ragbot.retrieval.base import chunk_session_key
 from ragbot.server import (
     COURSE_BODY_MAX_BYTES,
     COURSE_BODY_MAX_VALUES,
@@ -374,12 +377,14 @@ def assert_shows_step_widget(
     assert messages[0]["createSurface"] == {"surfaceId": WIDGETS_SURFACE_ID, "catalogId": CUSTOM_CATALOG_ID}
     widget, preset, _stand_in = expected_widget(step)
     shown = shown_widget(messages)
+    assert shown["id"] == "root", step.id
     assert shown["component"] == widget, step.id
     if widget == "ValuationCalculator":
         assert shown["preset"] == preset
+    # Zero duplicate experiment chrome: the UI displays guided_experiment separately from the widgets surface.
+    assert not any(item.get("id") == "experiment_note" for item in components(messages)), step.id
     texts = [item.get("text", "") for item in components(messages) if item["component"] == "Text"]
-    offered = offered_experiment(step, exam_ready=exam_ready, done=done) is not None
-    assert any(step.guided_experiment in text for text in texts) is offered
+    assert not any(step.guided_experiment in text for text in texts), step.id
 
 
 def assert_shows_simpler_widget(streamed: "StreamedTurn", step: ConceptStepSpec) -> None:
@@ -391,20 +396,23 @@ def assert_shows_simpler_widget(streamed: "StreamedTurn", step: ConceptStepSpec)
     adaptive = streamed.adaptive
     assert adaptive is not None and adaptive["previous_widget"] == expected_widget(step)[0], step.id
     assert shown_widget(messages)["component"] == adaptive["widget"] != adaptive["previous_widget"], step.id
+    assert not any(item.get("id") == "experiment_note" for item in components(messages)), step.id
     texts = [item.get("text", "") for item in components(messages) if item["component"] == "Text"]
     assert not any(step.guided_experiment in text for text in texts), step.id
     assert streamed.view["guided_experiment"] is None
 
 
 def assert_offers_experiment(streamed: "StreamedTurn", step: ConceptStepSpec, offered: bool) -> None:
-    """The turn offers the step's experiment in all four places, or in none: the answer, its hint, the
-    lesson_state view (while the step is the active one: else the view offers no experiment) and the widgets
-    surface."""
+    """The turn exposes the step's experiment cleanly in ``lesson_state.guided_experiment`` (only when offered and
+    active) and never duplicates it in ``widgets_surface``, ``answer.text``, or ``next_action_hint``."""
     experiment = step.guided_experiment
+    assert not any(item.get("id") == "experiment_note" for item in components(streamed.widgets_surface)), step.id
     texts = [item.get("text", "") for item in components(streamed.widgets_surface) if item["component"] == "Text"]
-    assert any(experiment in text for text in texts) is offered, step.id
-    assert (experiment in streamed.answer["text"]) is offered, step.id
-    assert (experiment in streamed.answer["next_action_hint"]) is offered, step.id
+    assert not any(experiment in text for text in texts), step.id
+    assert experiment not in streamed.answer["text"], step.id
+    assert experiment not in streamed.answer["next_action_hint"], step.id
+    if not streamed.answer["ready_to_advance"] and not streamed.answer["refusal"]:
+        assert streamed.answer["next_action_hint"] == (VISUAL_HINT if offered else EXPLORE_HINT), step.id
     active = streamed.view["active_step_id"] == step.id
     assert streamed.view["guided_experiment"] == (experiment if offered and active else None), step.id
 
@@ -574,8 +582,12 @@ def test_the_catalog_lists_every_track_course_lesson_and_step(client):
 
 def test_the_catalog_counts_every_course_from_the_committed_corpus(client):
     counts = client.get(CATALOG).json()["corpus_counts_by_module"]
+    local_counts = client.app.state.course.retriever.module_counts()  # type: ignore[attr-defined]
+    index = load_corpus_index(REPO_ROOT)
 
-    assert counts == {facet.slug: facet.total_chunks for facet in load_corpus_index(REPO_ROOT).modules}
+    assert counts == {slug: int(local_counts.get(slug, 0)) for slug in MODULE_MAP}
+    for facet in index.modules:
+        assert facet.slide_chunks + facet.transcript_chunks <= counts[facet.slug] <= facet.total_chunks
     assert set(counts) == set(MODULE_MAP)
     assert all(count > 0 for count in counts.values())
     assert client.get(CATALOG).json() == client.get(CATALOG).json()  # built once, served the same
@@ -668,15 +680,17 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
     assert experiment == step.guided_experiment  # S1's own widget, the timeline chart, runs its experiment
     assert (first.view["guided_experiment"], first.view["key_takeaway"]) == (experiment, step.key_takeaway)
     answer = first.answer
-    assert answer["refusal"] is False and answer["text"].startswith("### Step 1 of 4")
+    assert answer["refusal"] is False
+    assert "### Step " not in answer["text"] and "**Goal:**" not in answer["text"]
+    assert "**Try this experiment:**" not in answer["text"] and "**Key takeaway:**" not in answer["text"]
     assert (answer["model"], answer["prompt_version"]) == ("ragbot-offline-tutor", PROMPT_VERSION)
     assert answer["key_takeaway"] == step.key_takeaway
-    assert answer["next_action_hint"] == (f"Try the experiment: {experiment}" if experiment else EXPLORE_HINT)
+    assert answer["next_action_hint"] == (VISUAL_HINT if experiment else EXPLORE_HINT)
     assert answer["ready_to_advance"] is False
     assert_offers_experiment(first, step, experiment is not None)
     assert set(answer["usage"]) == USAGE_KEYS and answer["usage"]["cost_usd"] is None  # an offline model is free
     chunks = first.sources["chunks"]
-    assert chunks and {chunk["module"] for chunk in chunks} <= CORPUS_MODULES
+    assert 0 < len(chunks) <= LESSON_TOP_N and {chunk["module"] for chunk in chunks} <= CORPUS_MODULES
     assert {chunk["doc_type"] for chunk in chunks} <= set(LESSON_DOC_TYPES)
     assert first.sources["used_indices"] == answer["used_indices"]
     assert set(answer["used_indices"]) <= set(range(1, len(chunks) + 1))
@@ -704,7 +718,8 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
         expected = ["completed"] * (order - 1) + ["active"] + ["locked"] * (5 - order)
         assert statuses(moved.view) == expected
         assert moved.view["active_step_id"] == following
-        assert moved.answer["text"].startswith(f"### Step {order} of 4")  # it teaches the step it moved to
+        assert "### Step " not in moved.answer["text"]
+        assert 0 < len(moved.sources["chunks"]) <= LESSON_TOP_N
         assert moved.answer["ready_to_advance"] is False
         assert_shows_step_widget(moved.widgets_surface, LESSON.step(following))
         assert_offers_experiment(moved, LESSON.step(following), offered_experiment(LESSON.step(following)) is not None)
@@ -715,7 +730,7 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
     assert (final.view["active_step_id"], final.view["lesson_status"]) == (EXAM, "ready_for_exam")
     assert (final.view["exam_unlocked"], final.view["next_step_id"]) == (True, None)
     assert final.answer["next_action_hint"] == MASTERY_TEST_HINT and final.answer["ready_to_advance"] is True
-    assert final.answer["text"].startswith("### Step 4 of 4")  # recaps the step it completed
+    assert "### Step " not in final.answer["text"] and LESSON.step(S4).title in final.answer["text"]
     assert final.answer["text"].endswith(MASTERY_TEST_INVITATION)  # ... and invites the Mastery Test
     assert_shows_step_widget(final.widgets_surface, LESSON.step(S4), exam_ready=True)
     assert_offers_experiment(final, LESSON.step(S4), False)  # the step is done: no experiment is offered
@@ -730,7 +745,7 @@ def test_a_user_message_is_answered_in_the_step_without_moving_the_learner(clien
     asked = turn(client, S1, "user_message", state, message="  Why must the discount rate match the cash flow?  ")
 
     assert asked.state == state
-    assert "You asked: “Why must the discount rate match the cash flow?”" in asked.answer["text"]
+    assert asked.answer["text"].strip() and "You asked:" not in asked.answer["text"]
     assert asked.answer["ready_to_advance"] is False
     assert_shows_step_widget(asked.widgets_surface, LESSON.step(S1))
 
@@ -764,7 +779,7 @@ def test_once_the_learner_has_run_the_experiment_it_is_offered_no_more(client):
     redone = turn(client, S2, "widget_interaction", offered.state, widget_interaction=event)  # S2 stays completed
 
     assert_offers_experiment(offered, step, True)
-    assert shown_widget(offered.widgets_surface)["subtitle"] == step.guided_experiment
+    assert shown_widget(offered.widgets_surface)["subtitle"] != step.guided_experiment
     assert reacted.view["step_statuses"][S3] == asked.view["step_statuses"][S3] == "interacted"
     for streamed in (reacted, asked):  # SPEC 7.1: the experiment banner shows until the step is interacted
         assert_offers_experiment(streamed, step, False)
@@ -813,18 +828,29 @@ def test_a_turn_reads_its_history_and_session_filters(client):
 
 
 @pytest.mark.parametrize(
-    ("action", "extra", "words"),
+    ("action", "extra", "expected_query"),
     [
         ("user_message", {"message": "  What is the cost of capital?  "}, "What is the cost of capital?"),
-        ("widget_interaction", {"widget_interaction": INTERACTION}, INTERACTION["summary"]),
+        (
+            "user_message",
+            {"message": "  Can you explain that simpler?  "},
+            f"{LESSON.step(S1).retrieval_query} Can you explain that simpler?",
+        ),
+        (
+            "widget_interaction",
+            {"widget_interaction": INTERACTION},
+            f"{LESSON.step(S1).retrieval_query} {INTERACTION['summary']}",
+        ),
     ],
-    ids=["user_message", "widget_interaction"],
+    ids=["substantive_user_message", "thin_user_message", "widget_interaction"],
 )
-def test_a_turn_retrieves_for_the_learners_words_and_gives_the_tutor_the_recent_history(action, extra, words):
+def test_a_turn_retrieves_for_the_learners_words_and_gives_the_tutor_the_recent_history(action, extra, expected_query):
     instructions: list[str] = []
+    seen_messages: list[list[ModelMessage]] = []
 
     def capture(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         instructions.append(info.instructions or "")
+        seen_messages.append(list(messages))
         return tutor_function(messages, info)
 
     retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)])
@@ -833,9 +859,79 @@ def test_a_turn_retrieves_for_the_learners_words_and_gives_the_tutor_the_recent_
 
     turn(client, S1, action, started_state(), history=history, **extra)
 
-    assert retriever.calls[0]["query"] == f"{LESSON.step(S1).retrieval_query} {words}"
-    [block] = re.findall(r"<conversation_history>\n(.*)\n</conversation_history>", instructions[0])
-    assert json.loads(block) == history[-HISTORY_TURNS:]  # the last turns, oldest first
+    assert retriever.calls[0]["query"] == expected_query
+    # Native message_history: prior turns travel as ModelRequest/ModelResponse pairs, not XML in instructions.
+    assert "<conversation_history>" not in instructions[0]
+    prior = seen_messages[0][:-1]  # everything before the current turn's UserPromptPart
+    pairs = [
+        {
+            "question": next(p.content for p in req.parts if isinstance(p, UserPromptPart)),
+            "answer": next(p.content for p in resp.parts if isinstance(p, TextPart)),
+        }
+        for req, resp in zip(prior[0::2], prior[1::2], strict=True)
+        if isinstance(req, ModelRequest) and isinstance(resp, ModelResponse)
+    ]
+    assert pairs == history[-HISTORY_TURNS:]  # the last turns, oldest first
+
+
+def test_acc_01_step_1_retrieves_pure_session_1_and_caps_sources_at_four(client):
+    acc_lesson_id = "acc-01-financial-statements-overview"
+    step_id = f"{acc_lesson_id}--s1"
+
+    streamed = turn(client, step_id, "start_step", lesson_id=acc_lesson_id)
+
+    chunks = streamed.sources["chunks"]
+    assert 2 <= len(chunks) <= LESSON_TOP_N
+    sessions = [
+        chunk_session_key(
+            RetrievedChunk(
+                id=c["id"],
+                text=c["text"],
+                source_kind=c["source_kind"],
+                module=c["module"],
+                session=c.get("session") or "",
+                title=c.get("title") or "",
+                heading=c.get("heading") or "",
+                file=c.get("file") or "",
+                source=c.get("source") or "",
+            )
+        )
+        for c in chunks
+    ]
+    assert sessions == ["1"] * len(chunks)
+
+
+def test_widget_evidence_replaces_last_chunk_to_stay_within_four():
+    four = [stub_chunk(n) for n in range(1, 5)]
+    retriever = StubRetriever(chunks=four, narrow=[SLIDE_WITH_PNG])
+    body = turn_body(SLIDE_STEP.id, "start_step", started_state(SLIDE_LESSON), lesson_id=SLIDE_LESSON.id)
+
+    streamed = StreamedTurn(sse_frames(stub_client(retriever).post(TURN, json=body).text))
+
+    ids = [chunk["id"] for chunk in streamed.sources["chunks"]]
+    assert len(ids) == LESSON_TOP_N
+    assert ids[-1] == SLIDE_WITH_PNG.id
+    assert shown_widget(streamed.widgets_surface)["component"] == "SlideDeckViewer"
+
+
+def test_assessment_excerpts_search_steps_in_parallel_and_preserve_step_order():
+    barrier = threading.Barrier(len(LESSON.steps), timeout=5)
+    by_query = {
+        step.retrieval_query: [replace(stub_chunk(index * 10 + n), id=f"step-{index}-chunk-{n}") for n in range(1, 4)]
+        for index, step in enumerate(LESSON.steps)
+    }
+
+    class BarrierRetriever:
+        def search(self, query, *, session_filters=None, doc_types=None, candidates=50, top_n=8) -> RetrievalResult:
+            barrier.wait()  # only succeeds if all step searches run concurrently
+            return RetrievalResult(chunks=list(by_query[query]), backend="stub")
+
+    course = CourseOrchestrator(OFFLINE, REPO_ROOT, retriever=BarrierRetriever())
+
+    excerpts = course._assessment_excerpts(LESSON)
+
+    expected = [f"step-{index}-chunk-{n}" for index in range(len(LESSON.steps)) for n in (1, 2)]
+    assert [chunk.id for chunk in excerpts] == expected
 
 
 def test_reaching_the_exam_from_a_reviewed_step_invites_the_mastery_test(client):
@@ -944,22 +1040,39 @@ def test_a_failed_test_flags_steps_to_remediate_then_a_retake_passes(client):
     assert passed["next_lesson_id"] == NEXT_LESSON_ID
 
 
-def test_a_failed_tests_summary_asks_to_redo_only_the_experiments_its_steps_offer(client):
+def test_a_failed_tests_summary_asks_to_redo_only_the_experiments_its_steps_offer(client, tmp_path):
     lessons = (LESSON, get_lesson("cf-01-objective-function-governance"))
-    hidden: dict[str, bool] = {}
+    course = client.app.state.course  # type: ignore[attr-defined]
+    seen_flags: set[bool] = set()
     for lesson in lessons:
+        hidden = course.hidden_experiments(lesson)
         assessment_id = generate(client, lesson.id)["assessment"]["assessment_id"]
         result = grade(client, lesson.id, assessment_id, NOTHING_RIGHT).json()["result"]
         lines = result["remediation_summary"].splitlines()
         for step_id in result["remediation_step_ids"]:
             step = lesson.step(step_id)
             [line] = [line for line in lines if line.startswith(f"Step {step.order}: {step.title}")]
-            widget, _preset, stand_in = expected_widget(step)
-            # A stand-in offers no experiment, nor does a slide viewer: the committed corpus holds no slide image.
-            hidden[step_id] = stand_in or widget == "SlideDeckViewer"
-            assert line.endswith(EXPLORE_AGAIN) is hidden[step_id], step_id
-            assert ("Try it again: " in line) is not hidden[step_id], step_id
-    assert set(hidden.values()) == {True, False}  # both kinds of line were checked
+            is_hidden = step_id in hidden
+            seen_flags.add(is_hidden)
+            assert line.endswith(EXPLORE_AGAIN) is is_hidden, step_id
+            assert ("Try it again: " in line) is not is_hidden, step_id
+
+    # Without assets/ on disk, a SlideDeckViewer step is hidden and gets EXPLORE_AGAIN instead of "Try it again: ".
+    no_assets_client = TestClient(
+        create_app(OFFLINE, tmp_path, course_retriever=StubRetriever(chunks=[stub_chunk(1), stub_chunk(2)]))
+    )
+    gov = get_lesson("cf-01-objective-function-governance")
+    assessment_id = generate(no_assets_client, gov.id)["assessment"]["assessment_id"]
+    result = grade(no_assets_client, gov.id, assessment_id, NOTHING_RIGHT).json()["result"]
+    lines = result["remediation_summary"].splitlines()
+    slide_steps = [step for step in gov.steps if step.target_widget == "SlideDeckViewer"]
+    assert slide_steps
+    for step in slide_steps:
+        if step.id in result["remediation_step_ids"]:
+            [line] = [line for line in lines if line.startswith(f"Step {step.order}: {step.title}")]
+            assert line.endswith(EXPLORE_AGAIN) and "Try it again: " not in line
+            seen_flags.add(True)
+    assert seen_flags == {True, False}  # both kinds of line were checked
 
 
 def test_advancing_to_a_step_waiting_for_review_re_teaches_it(client):
@@ -1053,10 +1166,12 @@ def test_every_concept_step_shows_its_widget_and_offers_its_experiment_only_with
         streamed = turn(client, step.id, "start_step", state, lesson_id=lesson_id)
 
         widget, preset, stand_in = expected_widget(step)
-        images = [chunk for chunk in streamed.sources["chunks"] if chunk["source_kind"] == "image"]
-        if widget == "SlideDeckViewer" and not images:
-            # The committed corpus holds no slide image (no image description cache): a slide step shows its
-            # evidence stand-in, the excerpt panel with the slides' text (offline_models.plan_widget).
+        has_slide_png = any(
+            chunk.get("source_kind") in ("slide", "image") and bool((chunk.get("image_path") or "").strip())
+            for chunk in streamed.sources["chunks"]
+        )
+        if widget == "SlideDeckViewer" and not has_slide_png:
+            # Without linked slide PNGs on disk, a slide step shows its evidence stand-in, the excerpt panel.
             widget, stand_in = "ExcerptComparisonPanel", True
         validate_messages(streamed.widgets_surface)
         shown = shown_widget(streamed.widgets_surface)
@@ -1406,26 +1521,27 @@ def test_the_widget_agent_runs_only_for_the_steps_own_widget(capfire, lesson_id,
 
 
 def test_a_turn_whose_client_goes_away_stops_before_the_widget_agent_runs():
-    release = threading.Event()
     widget_calls: list[str] = []
-
-    def slow_tutor(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        release.wait(timeout=10)  # the tutor is still writing when the client leaves
-        return tutor_function(messages, info)
-
-    def counting_widget(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        widget_calls.append("called")
-        return widget_function(messages, info)
-
-    models = {
-        "tutor": function_model(slow_tutor, "slow-tutor"),
-        "widget": function_model(counting_widget, "counting-widget"),
-    }
     retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)])
-    app = create_app(OFFLINE, REPO_ROOT, course_retriever=retriever, course_models=models)
     body = json.dumps(turn_body(S4, "start_step", state_on(S4))).encode()
 
     async def drop_after_the_first_frame() -> list[bytes]:
+        release = asyncio.Event()
+
+        async def slow_stream(messages: list[ModelMessage], info: AgentInfo):
+            await release.wait()  # the tutor is still writing when the client leaves
+            async for piece in stream_function(tutor_function)(messages, info):
+                yield piece
+
+        def counting_widget(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            widget_calls.append("called")
+            return widget_function(messages, info)
+
+        models = {
+            "tutor": FunctionModel(tutor_function, stream_function=slow_stream, model_name="slow-tutor"),
+            "widget": function_model(counting_widget, "counting-widget"),
+        }
+        app = create_app(OFFLINE, REPO_ROOT, course_retriever=retriever, course_models=models)
         sent: list[bytes] = []
         first_frame = asyncio.Event()
         requests = [{"type": "http.request", "body": body, "more_body": False}]
@@ -1456,10 +1572,10 @@ def test_a_turn_whose_client_goes_away_stops_before_the_widget_agent_runs():
             "server": ("testserver", 80),
         }
         await app(scope, receive, send)  # returns once the disconnect cancels the stream
-        release.set()  # the tutor finishes after the client left
+        release.set()
         return sent
 
-    sent = asyncio.run(drop_after_the_first_frame())  # its executor shutdown waits for the turn's worker thread
+    sent = asyncio.run(drop_after_the_first_frame())
 
     assert sent and sent[0].startswith(b"event: phase")
     assert widget_calls == []

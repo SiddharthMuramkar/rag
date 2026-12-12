@@ -6,7 +6,7 @@ Pinecone and LithosAI are faked at the SDK boundary by the ``world`` fixture fro
 import io
 import re
 
-import httpx
+import httpx2
 import pytest
 from pinecone import RateLimitError
 
@@ -32,9 +32,9 @@ def test_follow_up_turn_sends_the_previous_question_and_answer_to_the_model(worl
     session.ask("Give me an example of it.")
 
     messages = world.llm_calls[1]["messages"]
-    assert messages[1] == {"role": "user", "content": "What is survivor bias?"}
-    assert messages[2] == {"role": "assistant", "content": "Survivor bias is a sampling error."}
-    assert messages[-1]["content"].endswith("Question: Give me an example of it.")
+    assert messages[2] == {"role": "user", "content": "What is survivor bias?"}
+    assert messages[3] == {"role": "assistant", "content": "Survivor bias is a sampling error."}
+    assert messages[-1] == {"role": "user", "content": "Give me an example of it."}
 
 
 def test_history_keeps_only_the_most_recent_turns_in_the_window(world):
@@ -46,9 +46,10 @@ def test_history_keeps_only_the_most_recent_turns_in_the_window(world):
         session.ask(f"question {i}")
 
     messages = world.llm_calls[-1]["messages"]
-    assert len(messages) == 2 + 2 * HISTORY_TURNS, "system, one pair per kept turn, then the grounded question"
-    assert messages[1]["content"] == "question 1", "the two oldest turns fall out of the window"
+    assert len(messages) == 3 + 2 * HISTORY_TURNS, "two system messages, one pair per kept turn, then current question"
+    assert messages[2]["content"] == "question 1", "the two oldest turns fall out of the window"
     assert messages[-2]["content"] == f"answer {total - 2}"
+    assert messages[-1]["content"] == f"question {total - 1}"
 
 
 def test_a_failed_turn_is_not_carried_into_later_turns(world):
@@ -62,7 +63,7 @@ def test_a_failed_turn_is_not_carried_into_later_turns(world):
     session.ask("Give me an example of it.")
 
     messages = world.llm_calls[-1]["messages"]
-    assert [m["role"] for m in messages] == ["system", "user"]
+    assert [m["role"] for m in messages] == ["system", "system", "user"]
 
 
 def scripted(lines):
@@ -181,7 +182,7 @@ def test_reasoning_is_never_shown_in_the_chat(world):
 
 def test_a_lithosai_connection_failure_is_printed_and_the_chat_does_not_crash(world):
     slide_and_transcript_index(world)
-    world.llm_error = httpx.ConnectError("connection refused")
+    world.llm_error = httpx2.ConnectError("connection refused")
     out, err = io.StringIO(), io.StringIO()
 
     run_chat(settings(), read=scripted(["What is survivor bias?", "quit"]), out=out, err=err)

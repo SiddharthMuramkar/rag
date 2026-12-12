@@ -10,19 +10,23 @@ Pipeline:
   2. Reciprocal Rank Fusion (k=60) over the two lists, keeping CANDIDATES fused results.
   3. Rerank seam: ``select_for_generation``. The hosted reranker (bge-reranker-v2-m3) orders
      the fused CANDIDATES by relevance to the question; the top TOP_N reach generation.
-  4. Generation: the versioned grounded prompt, thinking on. The answer is read from
-     ``content`` only, so reasoning can never reach ``Answer.text``. The model ends its
-     content with a ``Used excerpts:`` line naming the excerpts it relied on. That line is
-     removed from the text and decides ``Answer.images``: image Chunks among those excerpts.
-     A refusal lists no images.
+  4. Generation: ``finance_tutor_agent`` (``ragbot.ai``) on the active live model (Vercel AI Gateway or
+     LithosAI, with optional ``FallbackModel`` failover), returning structured ``TutorTurnOutput``
+     (``answer_markdown``, ``used_excerpt_numbers``, ``is_refusal``). Reasoning never reaches
+     ``Answer.text``, and ``used_excerpt_numbers`` decides ``Answer.images`` (image Chunks among
+     those excerpts). A refusal lists no images. The legacy OpenAI-SDK helpers (``generate``,
+     ``generate_with_usage``, ``build_messages``, ``split_declared_excerpts``) remain for
+     backwards compatibility.
 
 Tracing: each ``ask`` is one Logfire trace. Its children are ``retrieval`` (dense, sparse
 and fused Chunk IDs), ``rerank`` (IDs in and out), and ``generation`` (model, token usage,
-estimated cost), with the LithosAI HTTP call under ``generation``.
+estimated cost), with the Pydantic AI agent run under ``generation`` when instrumented.
 
-Agent seam: ``generate_with_agent`` generates through ``finance_tutor_agent`` (``ragbot.ai``) on the model
-``build_model`` picks: the deterministic offline model when ``RAGBOT_OFFLINE=1``, else LithosAI. It returns
-the same (text, used excerpts, Usage) triple as ``generate_with_usage`` under the same ``generation`` span.
+Agent seam: ``generate_with_agent`` (and async ``agenerate_with_agent``) generates through
+``finance_tutor_agent`` (``ragbot.ai``) on the model ``build_model`` picks (or an injected
+``Model`` / ``ModelPool`` model): the deterministic offline model when ``RAGBOT_OFFLINE=1``,
+else Vercel AI Gateway or LithosAI. ``aask_with_metadata`` runs the same pipeline natively
+on the event loop (offloading sync retrieval and reranking via ``asyncio.to_thread``).
 
 Offline mode (``RAGBOT_OFFLINE=1``) runs the same steps on local stand-ins, with no key and no network call:
 a ``Retriever`` (by default ``LocalCorpusRetriever`` over the committed corpus, BM25) gives the top
@@ -33,9 +37,12 @@ attribute), the refusal for an empty result and the AnswerTrace are the live pip
 
 from __future__ import annotations
 
+import asyncio
+import contextvars
 import os
 import re
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
@@ -56,9 +63,17 @@ from pinecone import (
     UnauthorizedError,
 )
 
-from ragbot.config import RERANK_MODEL, Settings, require_keys
+from ragbot.config import (
+    AI_GATEWAY_KEY,
+    LITHOSAI_KEY,
+    RERANK_MODEL,
+    Settings,
+    provider_label,
+    require_keys,
+    resolve_provider,
+)
 from ragbot.filters import SourceKind
-from ragbot.llm import lithosai_client
+from ragbot.llm import lithosai_client as lithosai_client
 from ragbot.observability import estimate_cost_usd
 
 if TYPE_CHECKING:
@@ -207,12 +222,14 @@ class Usage:
 @dataclass(frozen=True)
 class AnswerTrace:
     """``ask`` plus what it took: the excerpts the model declared used (1-based, in excerpt order),
-    the generation Usage, and the text that was searched for. ``used_indices`` is empty for a refusal."""
+    the generation Usage, the text that was searched for, and any supplementary excerpts delivered via
+    ``fetch_additional_excerpts``. ``used_indices`` is empty for a refusal."""
 
     answer: Answer
     used_indices: tuple[int, ...]
     usage: Usage
     search_query: str
+    extra_chunks: tuple[RetrievedChunk, ...] = ()
 
 
 def ask(
@@ -223,12 +240,13 @@ def ask(
     history: Sequence[Turn] = (),
     on_phase: Callable[[str], None] | None = None,
     retriever: Retriever | None = None,
+    model: Model | None = None,
 ) -> Answer:
     """Answer ``question`` from the indexed Chunks only. Raises AskError or MissingKeyError.
 
     ``on_phase`` is told "retrieving" and then "generating" so a caller can show progress. The
-    reranking phase is not reported here; ``ask_with_metadata`` reports it. ``retriever`` is
-    ``ask_with_metadata``'s.
+    reranking phase is not reported here; ``ask_with_metadata`` reports it. ``retriever`` and
+    ``model`` are ``ask_with_metadata``'s.
     """
     on_phase = on_phase or _no_phase
 
@@ -237,8 +255,72 @@ def ask(
             on_phase(phase)
 
     return ask_with_metadata(
-        question, session_filters, settings=settings, history=history, on_phase=without_reranking, retriever=retriever
+        question,
+        session_filters,
+        settings=settings,
+        history=history,
+        on_phase=without_reranking,
+        retriever=retriever,
+        model=model,
     ).answer
+
+
+def _initial_model_name(settings: Settings, model: Model | None) -> str:
+    if model is not None:
+        return model.model_name
+    if settings.offline:
+        from ragbot.ai.provider import build_model
+
+        return build_model(settings, role="tutor").model_name
+    return settings.model_for_role("tutor")
+
+
+def _live_pinecone_retrieve(
+    settings: Settings,
+    search_query: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None,
+) -> tuple[Any, list[RetrievedChunk]]:
+    with _pinecone_errors(settings):
+        client = Pinecone(api_key=settings.pinecone_api_key)
+        index = client.index(name=settings.index_name)
+        candidates = hybrid_candidates(
+            index,
+            namespace=settings.namespace,
+            question=search_query,
+            metadata_filter=metadata_filter(session_filters),
+            fetch_k=settings.candidates,
+        )
+        # An empty namespace is reported as empty, with or without a filter. Only a filter that
+        # matches nothing in a non-empty namespace is a refusal.
+        if not candidates and not _namespace_has_chunks(index, settings.namespace):
+            raise IndexNotReadyError(
+                EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
+            )
+    return client, candidates
+
+
+def _live_rerank(client: Any, search_query: str, candidates: list[RetrievedChunk], top_n: int) -> list[RetrievedChunk]:
+    with logfire.span("rerank", input_ids=[candidate.id for candidate in candidates], top_n=top_n) as rerank_span:
+        chunks = select_for_generation(client, search_query, candidates, top_n)
+        rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
+    return chunks
+
+
+def _search_retriever(
+    chosen: Retriever,
+    search_query: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None,
+    settings: Settings,
+) -> Any:
+    from ragbot.retrieval import LocalCorpusRetriever
+
+    result = chosen.search(
+        search_query, session_filters=session_filters, candidates=settings.candidates, top_n=settings.top_n
+    )
+    # As live: a corpus with no Chunks at all is reported as such; a search that matches nothing is a refusal.
+    if not result.chunks and isinstance(chosen, LocalCorpusRetriever) and not chosen.chunk_count():
+        raise IndexNotReadyError(EMPTY_LOCAL_CORPUS_MESSAGE)
+    return result
 
 
 def ask_with_metadata(
@@ -249,144 +331,296 @@ def ask_with_metadata(
     history: Sequence[Turn] = (),
     on_phase: Callable[[str], None] | None = None,
     retriever: Retriever | None = None,
+    model: Model | None = None,
 ) -> AnswerTrace:
     """Answer ``question`` like ``ask`` and return the AnswerTrace. Raises AskError or MissingKeyError.
 
     ``on_phase`` is told "retrieving", then "reranking" just before the reranker runs, then
     "generating". A refusal from an empty candidate list stops after "retrieving".
 
-    ``retriever`` is for offline mode only, where it replaces hybrid search and the reranker and serves the
-    tutor's lookups; None means ``LocalCorpusRetriever`` over the committed corpus. Live mode always runs the
-    Pinecone pipeline.
-
-    Live, ``session_filters`` reach Pinecone as ``metadata_filter`` renders them, so pass stored values, as
-    ``filters.session_filters`` builds them: raw module names and glossary source kinds, and no None value (a
-    canonical module slug would match nothing). Offline the retriever reads them, where a slug stands for its raw
-    module names and a None value sets no condition (``ragbot.retrieval.base.module_names``); a search keyed by slug
-    in both modes goes through ``ragbot.retrieval.build_retriever``.
+    In offline mode (or when an explicit ``retriever`` is supplied), retrieval runs through that
+    ``Retriever`` (default ``LocalCorpusRetriever`` offline) and generation runs through
+    ``finance_tutor_agent``. In default live mode (``retriever is None``), retrieval runs the
+    Pinecone hybrid + rerank pipeline and generation runs through ``finance_tutor_agent`` (using
+    ``model`` when provided, else ``build_model(settings, role="tutor")``).
     """
     if settings is None:
         settings = Settings.from_env(os.environ)
-    require_keys(settings)
+    if retriever is None:
+        require_keys(settings)
     on_phase = on_phase or _no_phase
-    if settings.offline:  # never reach Pinecone or LithosAI in offline mode
-        return _ask_offline(question, session_filters, settings, history, on_phase, retriever)
+    if settings.offline or retriever is not None:
+        return _ask_with_retriever(question, session_filters, settings, history, on_phase, retriever, model=model)
 
+    initial_model = _initial_model_name(settings, model)
     with logfire.span(
         "ask",
         question=question,
-        model=settings.answer_model,
+        model=initial_model,
         prompt_version=PROMPT_VERSION,
         filters=dict(session_filters or {}),
         turns=len(history),
-    ):
+    ) as ask_span:
         on_phase("retrieving")
         search_query = retrieval_query(question, history)
-        with _pinecone_errors(settings):
-            client = Pinecone(api_key=settings.pinecone_api_key)
-            index = client.index(name=settings.index_name)
-            candidates = hybrid_candidates(
-                index,
-                namespace=settings.namespace,
-                question=search_query,
-                metadata_filter=metadata_filter(session_filters),
-                fetch_k=settings.candidates,
-            )
-            # An empty namespace is reported as empty, with or without a filter. Only a filter that
-            # matches nothing in a non-empty namespace is a refusal.
-            if not candidates and not _namespace_has_chunks(index, settings.namespace):
-                raise IndexNotReadyError(
-                    EMPTY_INDEX_MESSAGE.format(index=settings.index_name, namespace=settings.namespace)
-                )
-
+        client, candidates = _live_pinecone_retrieve(settings, search_query, session_filters)
         if not candidates:
             return AnswerTrace(
-                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=settings.answer_model),
+                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=initial_model),
                 used_indices=(),
                 usage=Usage(),
                 search_query=search_query,
             )
 
         on_phase("reranking")
-        with logfire.span(
-            "rerank", input_ids=[candidate.id for candidate in candidates], top_n=settings.top_n
-        ) as rerank_span:
-            chunks = select_for_generation(client, search_query, candidates, settings.top_n)
-            rerank_span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
+        chunks = _live_rerank(client, search_query, candidates, settings.top_n)
 
-        llm = lithosai_client(settings.lithosai_api_key)
+        from ragbot.retrieval.pinecone import PineconeRetriever
+
         on_phase("generating")
-        text, used, usage = generate_with_usage(llm, settings, question, chunks, history)
+        text, used, usage, model_name, extra_chunks = _generate_with_agent_result(
+            settings,
+            question,
+            chunks,
+            history,
+            retriever=PineconeRetriever(settings),
+            session_filters=session_filters,
+            model=model,
+        )
+        if model_name != initial_model:
+            ask_span.set_attribute("model", model_name)
         # A refusal declares no excerpts: no images and no used indices, whatever the model listed.
         declared = () if text == REFUSAL else used
         answer = Answer(
             text=text,
             images=supporting_images(chunks, declared),
             prompt_version=PROMPT_VERSION,
-            model=settings.answer_model,
+            model=model_name,
             chunks=chunks,
         )
-        return AnswerTrace(answer=answer, used_indices=declared, usage=usage, search_query=search_query)
+        return AnswerTrace(
+            answer=answer,
+            used_indices=declared,
+            usage=usage,
+            search_query=search_query,
+            extra_chunks=extra_chunks,
+        )
 
 
-def _ask_offline(
+async def aask_with_metadata(
+    question: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    *,
+    settings: Settings | None = None,
+    history: Sequence[Turn] = (),
+    on_phase: Callable[[str], None] | None = None,
+    retriever: Retriever | None = None,
+    model: Model | None = None,
+) -> AnswerTrace:
+    """Async counterpart to ``ask_with_metadata``: offloads sync retrieval and reranking via
+    ``asyncio.to_thread`` and awaits ``arun_tutor_turn`` directly on the event loop (reusing a
+    ``ModelPool`` model when ``model`` is supplied)."""
+    if settings is None:
+        settings = Settings.from_env(os.environ)
+    if retriever is None:
+        require_keys(settings)
+    on_phase = on_phase or _no_phase
+    if settings.offline or retriever is not None:
+        return await _aask_with_retriever(
+            question, session_filters, settings, history, on_phase, retriever, model=model
+        )
+
+    initial_model = _initial_model_name(settings, model)
+    with logfire.span(
+        "ask",
+        question=question,
+        model=initial_model,
+        prompt_version=PROMPT_VERSION,
+        filters=dict(session_filters or {}),
+        turns=len(history),
+    ) as ask_span:
+        on_phase("retrieving")
+        search_query = retrieval_query(question, history)
+        client, candidates = await asyncio.to_thread(_live_pinecone_retrieve, settings, search_query, session_filters)
+        if not candidates:
+            return AnswerTrace(
+                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=initial_model),
+                used_indices=(),
+                usage=Usage(),
+                search_query=search_query,
+            )
+
+        on_phase("reranking")
+        chunks = await asyncio.to_thread(_live_rerank, client, search_query, candidates, settings.top_n)
+
+        from ragbot.retrieval.pinecone import PineconeRetriever
+
+        on_phase("generating")
+        text, used, usage, model_name, extra_chunks = await _agenerate_with_agent_result(
+            settings,
+            question,
+            chunks,
+            history,
+            retriever=PineconeRetriever(settings),
+            session_filters=session_filters,
+            model=model,
+        )
+        if model_name != initial_model:
+            ask_span.set_attribute("model", model_name)
+        declared = () if text == REFUSAL else used
+        answer = Answer(
+            text=text,
+            images=supporting_images(chunks, declared),
+            prompt_version=PROMPT_VERSION,
+            model=model_name,
+            chunks=chunks,
+        )
+        return AnswerTrace(
+            answer=answer,
+            used_indices=declared,
+            usage=usage,
+            search_query=search_query,
+            extra_chunks=extra_chunks,
+        )
+
+
+def _ask_with_retriever(
     question: str,
     session_filters: Mapping[str, str | Sequence[str]] | None,
     settings: Settings,
     history: Sequence[Turn],
     on_phase: Callable[[str], None],
     retriever: Retriever | None,
+    *,
+    model: Model | None = None,
 ) -> AnswerTrace:
-    """``ask_with_metadata`` in offline mode: the live pipeline's phases, ``ask`` span and refusal, with
-    ``retriever`` (default: the local corpus) in place of Pinecone and the offline tutor model in place of
-    LithosAI. ``Answer.model`` is the model that answers in this mode. Raises IndexNotReadyError when the local
-    corpus holds no Chunk at all, as live ``ask`` does for an empty namespace."""
+    """``ask_with_metadata`` backed by a ``Retriever`` (offline mode, or live mode with an injected retriever)."""
     # Imported here: ragbot.ai and ragbot.retrieval import this module, so a module-level import would be circular.
     from ragbot.ai.provider import build_model
-    from ragbot.retrieval import LocalCorpusRetriever, build_retriever
+    from ragbot.retrieval import build_retriever
 
     chosen = retriever if retriever is not None else build_retriever(settings)
-    model = build_model(settings, role="tutor")
+    chosen_model = model if model is not None else build_model(settings, role="tutor")
+    initial_model = chosen_model.model_name
     with logfire.span(
         "ask",
         question=question,
-        model=model.model_name,
+        model=initial_model,
         prompt_version=PROMPT_VERSION,
         filters=dict(session_filters or {}),
         turns=len(history),
     ) as span:
         on_phase("retrieving")
         search_query = retrieval_query(question, history)
-        result = chosen.search(
-            search_query, session_filters=session_filters, candidates=settings.candidates, top_n=settings.top_n
-        )
+        result = _search_retriever(chosen, search_query, session_filters, settings)
         span.set_attribute("backend", result.backend)
-        # As live: a corpus with no Chunks at all is reported as such; a search that matches nothing is a refusal.
-        if not result.chunks and isinstance(chosen, LocalCorpusRetriever) and not chosen.chunk_count():
-            raise IndexNotReadyError(EMPTY_LOCAL_CORPUS_MESSAGE)
         if not result.chunks:
             return AnswerTrace(
-                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=model.model_name),
+                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=initial_model),
                 used_indices=(),
                 usage=Usage(),
                 search_query=search_query,
             )
 
-        on_phase("reranking")  # the retriever's order is final: no hosted reranker offline
+        on_phase(
+            "reranking"
+        )  # the retriever's order is final (offline: BM25; live PineconeRetriever: already reranked)
         chunks = list(result.chunks)
         on_phase("generating")
-        text, used, usage = generate_with_agent(
-            settings, question, chunks, history, retriever=chosen, session_filters=session_filters, model=model
+        text, used, usage, model_name, extra_chunks = _generate_with_agent_result(
+            settings,
+            question,
+            chunks,
+            history,
+            retriever=chosen,
+            session_filters=session_filters,
+            model=chosen_model,
         )
+        if model_name != initial_model:
+            span.set_attribute("model", model_name)
         declared = () if text == REFUSAL else used
         answer = Answer(
             text=text,
             images=supporting_images(chunks, declared),
             prompt_version=PROMPT_VERSION,
-            model=model.model_name,
+            model=model_name,
             chunks=chunks,
         )
-        return AnswerTrace(answer=answer, used_indices=declared, usage=usage, search_query=search_query)
+        return AnswerTrace(
+            answer=answer,
+            used_indices=declared,
+            usage=usage,
+            search_query=search_query,
+            extra_chunks=extra_chunks,
+        )
+
+
+async def _aask_with_retriever(
+    question: str,
+    session_filters: Mapping[str, str | Sequence[str]] | None,
+    settings: Settings,
+    history: Sequence[Turn],
+    on_phase: Callable[[str], None],
+    retriever: Retriever | None,
+    *,
+    model: Model | None = None,
+) -> AnswerTrace:
+    """Async counterpart to ``_ask_with_retriever``."""
+    from ragbot.ai.provider import build_model
+    from ragbot.retrieval import build_retriever
+
+    chosen = retriever if retriever is not None else build_retriever(settings)
+    chosen_model = model if model is not None else build_model(settings, role="tutor")
+    initial_model = chosen_model.model_name
+    with logfire.span(
+        "ask",
+        question=question,
+        model=initial_model,
+        prompt_version=PROMPT_VERSION,
+        filters=dict(session_filters or {}),
+        turns=len(history),
+    ) as span:
+        on_phase("retrieving")
+        search_query = retrieval_query(question, history)
+        result = await asyncio.to_thread(_search_retriever, chosen, search_query, session_filters, settings)
+        span.set_attribute("backend", result.backend)
+        if not result.chunks:
+            return AnswerTrace(
+                answer=Answer(text=REFUSAL, prompt_version=PROMPT_VERSION, model=initial_model),
+                used_indices=(),
+                usage=Usage(),
+                search_query=search_query,
+            )
+
+        on_phase("reranking")
+        chunks = list(result.chunks)
+        on_phase("generating")
+        text, used, usage, model_name, extra_chunks = await _agenerate_with_agent_result(
+            settings,
+            question,
+            chunks,
+            history,
+            retriever=chosen,
+            session_filters=session_filters,
+            model=chosen_model,
+        )
+        if model_name != initial_model:
+            span.set_attribute("model", model_name)
+        declared = () if text == REFUSAL else used
+        answer = Answer(
+            text=text,
+            images=supporting_images(chunks, declared),
+            prompt_version=PROMPT_VERSION,
+            model=model_name,
+            chunks=chunks,
+        )
+        return AnswerTrace(
+            answer=answer,
+            used_indices=declared,
+            usage=usage,
+            search_query=search_query,
+            extra_chunks=extra_chunks,
+        )
 
 
 def _namespace_has_chunks(index: Any, namespace: str) -> bool:
@@ -450,26 +684,44 @@ def hybrid_search(
     fetch_k: int,
     backend: str | None = None,
 ) -> HybridSearch:
-    """``hybrid_candidates`` with the ranked ids of each search kept. ``backend``, when given, is recorded on the
+    """``hybrid_candidates`` with the ranked ids of each search kept. Dense and sparse queries run
+    concurrently in two threads (each inheriting a copy of the caller's ``contextvars``), while
+    preserving exact deterministic ``rrf_fuse`` order. ``backend``, when given, is recorded on the
     ``retrieval`` span (``ragbot.retrieval.pinecone`` names itself; ``ask`` passes none)."""
     opened: dict[str, Any] = {"namespace": namespace, "fetch_k": fetch_k}
     if backend is not None:
         opened["backend"] = backend
+
+    def _run_dense() -> list[Any]:
+        return list(
+            index.documents.search(
+                namespace=namespace,
+                score_by=[EmbedQuery(field="text", query=question)],
+                top_k=fetch_k,
+                include_fields=RETRIEVAL_FIELDS,
+                filter=metadata_filter,
+            ).matches
+        )
+
+    def _run_sparse() -> list[Any]:
+        return list(
+            index.documents.search(
+                namespace=namespace,
+                score_by=[SparseEmbedQuery(field="text", query=question)],
+                top_k=fetch_k,
+                include_fields=RETRIEVAL_FIELDS,
+                filter=metadata_filter,
+            ).matches
+        )
+
     with logfire.span("retrieval", **opened) as span:
-        dense = index.documents.search(
-            namespace=namespace,
-            score_by=[EmbedQuery(field="text", query=question)],
-            top_k=fetch_k,
-            include_fields=RETRIEVAL_FIELDS,
-            filter=metadata_filter,
-        ).matches
-        sparse = index.documents.search(
-            namespace=namespace,
-            score_by=[SparseEmbedQuery(field="text", query=question)],
-            top_k=fetch_k,
-            include_fields=RETRIEVAL_FIELDS,
-            filter=metadata_filter,
-        ).matches
+        dense_ctx = contextvars.copy_context()
+        sparse_ctx = contextvars.copy_context()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            dense_future = pool.submit(dense_ctx.run, _run_dense)
+            sparse_future = pool.submit(sparse_ctx.run, _run_sparse)
+            dense = dense_future.result()
+            sparse = sparse_future.result()
 
         by_id: dict[str, Any] = {}
         for match in [*dense, *sparse]:
@@ -490,14 +742,17 @@ def hybrid_search(
     )
 
 
-def select_for_generation(
+def rerank_with_scores(
     client: Any, question: str, candidates: list[RetrievedChunk], top_n: int
-) -> list[RetrievedChunk]:
-    """Rerank seam: the hosted reranker orders ``candidates``; the best ``top_n`` are returned.
+) -> tuple[list[RetrievedChunk], tuple[float, ...]]:
+    """Rerank seam with relevance scores: the hosted reranker orders ``candidates``; returns the best
+    ``top_n`` chunks alongside their reranker scores in matching order.
 
     ``top_n`` is capped at the candidate count so the request never asks for more results than
     it sent documents.
     """
+    if not candidates or top_n <= 0:
+        return [], ()
     with _rerank_errors():
         result = client.inference.rerank(
             model=RERANK_MODEL,
@@ -508,7 +763,22 @@ def select_for_generation(
             return_documents=False,
             parameters={"truncate": "END"},
         )
-    return [candidates[ranked.index] for ranked in result.data][:top_n]
+    ranked = list(result.data)[:top_n]
+    chunks = [candidates[item.index] for item in ranked]
+    scores = tuple(float(item.score) for item in ranked)
+    return chunks, scores
+
+
+def select_for_generation(
+    client: Any, question: str, candidates: list[RetrievedChunk], top_n: int
+) -> list[RetrievedChunk]:
+    """Rerank seam: the hosted reranker orders ``candidates``; the best ``top_n`` are returned.
+
+    ``top_n`` is capped at the candidate count so the request never asks for more results than
+    it sent documents.
+    """
+    chunks, _ = rerank_with_scores(client, question, candidates, top_n)
+    return chunks
 
 
 def build_messages(question: str, chunks: list[RetrievedChunk], history: Sequence[Turn] = ()) -> list[dict[str, str]]:
@@ -563,7 +833,7 @@ def generate_with_usage(
                 extra_body={"thinking": {"type": "enabled"}},
             )
         except openai.APIConnectionError as err:  # also covers APITimeoutError
-            raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
+            raise ProviderUnavailableError(_provider_unavailable_message(settings)) from err
         except openai.APIStatusError as err:
             raise _lithosai_error(err, settings) from err
         measured = _measure_usage(response.usage, settings.answer_model)
@@ -588,7 +858,12 @@ OUT_OF_OUTPUT_TOKENS = (
 )
 
 
-def generate_with_agent(
+def _is_unmeasured_usage(run_usage: RunUsage) -> bool:
+    """True when the provider omitted usage and no tokens were recorded."""
+    return run_usage.unmeasured_requests > 0 and run_usage.input_tokens == 0 and run_usage.output_tokens == 0
+
+
+def _generate_with_agent_result(
     settings: Settings,
     question: str,
     chunks: Sequence[RetrievedChunk],
@@ -601,27 +876,10 @@ def generate_with_agent(
     model: Model | None = None,
     step_interaction_count: int | None = None,
     shown_widgets: Sequence[str] = (),
-) -> tuple[str, tuple[int, ...], Usage]:
-    """Generate with ``finance_tutor_agent``: the answer text, the 1-based excerpts it used, and the Usage
-    of the run. ``model`` defaults to ``build_model(settings, role="tutor")``. A refusal uses no excerpts.
-
-    ``retriever`` serves the agent's ``fetch_additional_excerpts`` tool, held to the turn's ``session_filters``
-    (``ragbot.retrieval.base.scoped``): a chat filtered to one course or source kind never draws supplementary
-    excerpts from another. ``lesson_context`` and ``widget_interaction`` make it a lesson-step turn; then
-    ``step_interaction_count`` (the learner's widget interactions on the step, None when not tracked) and
-    ``shown_widgets`` (the widgets already shown on the step, least recently shown first) are the tutor's
-    (``TutorDeps``): a repeated question is noticed, and a confused learner gets a visual not seen yet. Raises
-    AskError (ProviderUnavailableError when LithosAI cannot be reached) or MissingKeyError (live mode without
-    LITHOSAI_API_KEY)."""
+) -> tuple[str, tuple[int, ...], Usage, str, tuple[RetrievedChunk, ...]]:
+    """Run ``finance_tutor_agent`` synchronously and return ``(text, used, usage, model_name, extra_chunks)``."""
     # Imported here: ragbot.ai and ragbot.retrieval import this module, so a module-level import would be circular.
-    from pydantic_ai.exceptions import (
-        AgentRunError,
-        ModelAPIError,
-        ModelConnectionError,
-        ModelHTTPError,
-        ModelRequestTimeout,
-        OutputTokenLimitExceeded,
-    )
+    from pydantic_ai.exceptions import AgentRunError, FallbackExceptionGroup
 
     from ragbot.ai.agents import run_tutor_turn
     from ragbot.ai.deps import TutorDeps
@@ -648,28 +906,149 @@ def generate_with_agent(
     ) as span:
         try:
             turn = run_tutor_turn(deps, question, model=chosen)
-        except (ModelConnectionError, ModelRequestTimeout) as err:
-            raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
-        except ModelHTTPError as err:
-            raise _status_error(err.status_code, _error_dict(err.body), err.message, settings) from err
-        except ModelAPIError as err:
-            raise AskError(f"LithosAI request failed: {err.message}") from err
-        except OutputTokenLimitExceeded as err:  # the output tool call was cut off: say so, as generate does
-            raise AskError(OUT_OF_OUTPUT_TOKENS) from err
-        except AgentRunError as err:
-            raise AskError(
-                f"The answer model did not return a valid answer ({err.message}). Ask the question again."
-            ) from err
+        except (AgentRunError, FallbackExceptionGroup) as err:
+            raise map_model_error(err, settings, what="answer") from err
+        if turn.model_name != chosen.model_name:
+            span.set_attribute("model", turn.model_name)
         usage = _agent_usage(turn.usage, turn.model_name)
-        _record_usage(span, usage)
+        if not _is_unmeasured_usage(turn.usage):
+            _record_usage(span, usage)
         output = turn.output
         used = () if output.is_refusal else tuple(output.used_excerpt_numbers)
-        return output.answer_markdown, used, usage
+        return output.answer_markdown, used, usage, turn.model_name, tuple(getattr(turn, "extra_chunks", ()))
+
+
+async def _agenerate_with_agent_result(
+    settings: Settings,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    history: Sequence[Turn] = (),
+    *,
+    retriever: Retriever,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    lesson_context: LessonStepContext | None = None,
+    widget_interaction: WidgetInteractionEvent | None = None,
+    model: Model | None = None,
+    step_interaction_count: int | None = None,
+    shown_widgets: Sequence[str] = (),
+) -> tuple[str, tuple[int, ...], Usage, str, tuple[RetrievedChunk, ...]]:
+    """Run ``finance_tutor_agent`` asynchronously on the event loop and return ``(text, used, usage, model_name, extra_chunks)``."""
+    from pydantic_ai.exceptions import AgentRunError, FallbackExceptionGroup
+
+    from ragbot.ai.agents import arun_tutor_turn
+    from ragbot.ai.deps import TutorDeps
+    from ragbot.ai.provider import build_model
+    from ragbot.retrieval.base import scoped
+
+    chosen = model if model is not None else build_model(settings, role="tutor")
+    deps = TutorDeps(
+        settings=settings,
+        retriever=scoped(retriever, session_filters),
+        chunks=tuple(chunks),
+        lesson_context=lesson_context,
+        widget_interaction=widget_interaction,
+        history=tuple(history),
+        step_interaction_count=step_interaction_count,
+        shown_widgets=tuple(shown_widgets),
+    )
+    with logfire.span(
+        "generation",
+        model=chosen.model_name,
+        prompt_version=PROMPT_VERSION,
+        excerpts=len(chunks),
+        turns=len(history),
+    ) as span:
+        try:
+            turn = await arun_tutor_turn(deps, question, model=chosen)
+        except (AgentRunError, FallbackExceptionGroup) as err:
+            raise map_model_error(err, settings, what="answer") from err
+        if turn.model_name != chosen.model_name:
+            span.set_attribute("model", turn.model_name)
+        usage = _agent_usage(turn.usage, turn.model_name)
+        if not _is_unmeasured_usage(turn.usage):
+            _record_usage(span, usage)
+        output = turn.output
+        used = () if output.is_refusal else tuple(output.used_excerpt_numbers)
+        return output.answer_markdown, used, usage, turn.model_name, tuple(getattr(turn, "extra_chunks", ()))
+
+
+def generate_with_agent(
+    settings: Settings,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    history: Sequence[Turn] = (),
+    *,
+    retriever: Retriever,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    lesson_context: LessonStepContext | None = None,
+    widget_interaction: WidgetInteractionEvent | None = None,
+    model: Model | None = None,
+    step_interaction_count: int | None = None,
+    shown_widgets: Sequence[str] = (),
+) -> tuple[str, tuple[int, ...], Usage]:
+    """Generate with ``finance_tutor_agent``: the answer text, the 1-based excerpts it used, and the Usage
+    of the run. ``model`` defaults to ``build_model(settings, role="tutor")``. A refusal uses no excerpts.
+
+    ``retriever`` serves the agent's ``fetch_additional_excerpts`` tool, held to the turn's ``session_filters``
+    (``ragbot.retrieval.base.scoped``): a chat filtered to one course or source kind never draws supplementary
+    excerpts from another. ``lesson_context`` and ``widget_interaction`` make it a lesson-step turn; then
+    ``step_interaction_count`` (the learner's widget interactions on the step, None when not tracked) and
+    ``shown_widgets`` (the widgets already shown on the step, least recently shown first) are the tutor's
+    (``TutorDeps``): a repeated question is noticed, and a confused learner gets a visual not seen yet. Raises
+    AskError (ProviderUnavailableError when the provider cannot be reached) or MissingKeyError (live mode
+    without the active provider's key)."""
+    text, used, usage, _model_name, _extra = _generate_with_agent_result(
+        settings,
+        question,
+        chunks,
+        history,
+        retriever=retriever,
+        session_filters=session_filters,
+        lesson_context=lesson_context,
+        widget_interaction=widget_interaction,
+        model=model,
+        step_interaction_count=step_interaction_count,
+        shown_widgets=shown_widgets,
+    )
+    return text, used, usage
+
+
+async def agenerate_with_agent(
+    settings: Settings,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    history: Sequence[Turn] = (),
+    *,
+    retriever: Retriever,
+    session_filters: Mapping[str, str | Sequence[str]] | None = None,
+    lesson_context: LessonStepContext | None = None,
+    widget_interaction: WidgetInteractionEvent | None = None,
+    model: Model | None = None,
+    step_interaction_count: int | None = None,
+    shown_widgets: Sequence[str] = (),
+) -> tuple[str, tuple[int, ...], Usage]:
+    """Async counterpart to ``generate_with_agent`` awaiting ``arun_tutor_turn`` on the event loop."""
+    text, used, usage, _model_name, _extra = await _agenerate_with_agent_result(
+        settings,
+        question,
+        chunks,
+        history,
+        retriever=retriever,
+        session_filters=session_filters,
+        lesson_context=lesson_context,
+        widget_interaction=widget_interaction,
+        model=model,
+        step_interaction_count=step_interaction_count,
+        shown_widgets=shown_widgets,
+    )
+    return text, used, usage
 
 
 def _agent_usage(run_usage: RunUsage, model: str) -> Usage:
     """The Usage of an agent run: its token counts, and an estimated cost when the model's rates are known
-    (never for an offline model)."""
+    (never for an offline model or an unmeasured response)."""
+    if _is_unmeasured_usage(run_usage):
+        return Usage()
     reasoning = run_usage.output_reasoning_tokens or int(run_usage.details.get("reasoning_tokens", 0))
     return Usage(
         input_tokens=run_usage.input_tokens,
@@ -856,28 +1235,86 @@ def _rerank_errors():
         ) from err
 
 
+def _provider_unavailable_message(settings: Settings) -> str:
+    label = provider_label(settings)
+    return (
+        f"{label} could not be reached (connection failed or timed out). Nothing was answered. "
+        "Check the network, then retry."
+    )
+
+
+def map_model_error(err: Exception, settings: Settings, *, what: str = "answer") -> AskError:
+    """Map a Pydantic AI model or agent failure to an owner-facing ``AskError`` (or ``ProviderUnavailableError``),
+    naming the active live provider (Vercel AI Gateway or LithosAI) and its API key env var."""
+    from pydantic_ai.exceptions import (
+        AgentRunError,
+        FallbackExceptionGroup,
+        ModelAPIError,
+        ModelConnectionError,
+        ModelHTTPError,
+        ModelRequestTimeout,
+        OutputTokenLimitExceeded,
+    )
+
+    if isinstance(err, AskError):
+        return err
+    if isinstance(err, FallbackExceptionGroup) and err.exceptions:
+        inner = err.exceptions[-1]
+        if isinstance(inner, Exception):
+            return map_model_error(inner, settings, what=what)
+    if isinstance(err, (ModelConnectionError, ModelRequestTimeout)):
+        return ProviderUnavailableError(_provider_unavailable_message(settings))
+    if isinstance(err, ModelHTTPError):
+        return _status_error(
+            err.status_code,
+            _error_dict(err.body),
+            err.message,
+            settings,
+            model_name=err.model_name or None,
+        )
+    if isinstance(err, ModelAPIError):
+        return AskError(f"{provider_label(settings)} request failed: {err.message}")
+    if isinstance(err, OutputTokenLimitExceeded):
+        return AskError(OUT_OF_OUTPUT_TOKENS)
+    if isinstance(err, AgentRunError):
+        if what == "answer":
+            return AskError(f"The answer model did not return a valid answer ({err.message}). Ask the question again.")
+        return AskError(f"The {what} model did not return a valid result ({err.message}). Try again.")
+    return AskError(f"{provider_label(settings)} request failed: {err}")
+
+
 def _lithosai_error(err: openai.APIStatusError, settings: Settings) -> AskError:
     return _status_error(err.status_code, _error_body(err), err.message, settings)
 
 
-def _status_error(status_code: int, error: Mapping[str, Any], message: str, settings: Settings) -> AskError:
-    """The owner-facing AskError for a LithosAI HTTP error, from either client: the OpenAI SDK's
+def _status_error(
+    status_code: int,
+    error: Mapping[str, Any],
+    message: str,
+    settings: Settings,
+    *,
+    model_name: str | None = None,
+) -> AskError:
+    """The owner-facing AskError for a live LLM HTTP error, from either client: the OpenAI SDK's
     APIStatusError or Pydantic AI's ModelHTTPError."""
+    label = provider_label(settings)
+    key_name = AI_GATEWAY_KEY if resolve_provider(settings) == "vercel" else LITHOSAI_KEY
+    shown_model = model_name or settings.model_for_role("tutor")
     code, kind = error.get("code"), error.get("type")
     if status_code == 402:
         return AskError(
-            "LithosAI credit or quota is used up (insufficient_quota). Top up the LithosAI balance, then retry. "
+            f"{label} credit or quota is used up (insufficient_quota). Top up the {label} balance, then retry. "
             "This is not retried automatically."
         )
     if status_code == 429 and code == "provider_overloaded":
-        return AskError("LithosAI model is overloaded (provider_overloaded). Retry in a few minutes.")
+        return AskError(f"{label} model is overloaded (provider_overloaded). Retry in a few minutes.")
     if status_code == 429:
-        return AskError(f"LithosAI rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later.")
+        return AskError(f"{label} rate limit hit ({kind or 'unknown'} limit, rate_limit_exceeded). Retry later.")
     if status_code == 401:
-        return AskError("LithosAI rejected LITHOSAI_API_KEY (401). Check the key.")
+        return AskError(f"{label} rejected {key_name} (401). Check the key.")
     if status_code == 404 and code == "model_not_found":
-        return AskError(f"LithosAI does not know model {settings.answer_model!r}. Check RAGBOT_ANSWER_MODEL.")
-    return AskError(f"LithosAI request failed ({status_code}): {code or message}")
+        return AskError(f"{label} does not know model {shown_model!r}. Check RAGBOT_ANSWER_MODEL.")
+    return AskError(f"{label} request failed ({status_code}): {code or message}")
 
 
 def _error_body(err: openai.APIStatusError) -> dict[str, Any]:
@@ -903,8 +1340,12 @@ __all__ = [
     "REFUSAL",
     "Turn",
     "Usage",
+    "aask_with_metadata",
+    "agenerate_with_agent",
     "ask",
     "ask_with_metadata",
     "generate_with_agent",
+    "map_model_error",
+    "rerank_with_scores",
     "rrf_fuse",
 ]

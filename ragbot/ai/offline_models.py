@@ -6,17 +6,17 @@ what a live model reads: the agent's instructions, where the deps are rendered a
 agent's output validator, cites only chunk ids present in the prompt, and makes no network call. Same
 prompt, same output: no randomness, no clock.
 
-- tutor: a patient explanation quoting real sentences of the most relevant excerpts (term-overlap
+- tutor: an Apple-Simple explanation quoting real sentences of the most relevant excerpts (term-overlap
   ranking); a free-form answer adds no claim the excerpts do not make, and gets the exact refusal sentence
-  when they do not cover the question; in a lesson, the step's goal, intuition, guided experiment and key
-  takeaway, and every changed widget input and output with baseline -> new and the signed delta. A lesson's
-  welcome opens with the course, the lesson and a two-point roadmap; a confused learner (the adaptive context
-  block) gets reassurance, an everyday analogy and the simpler widget chosen for them.
-- widget: a STRICT-valid widgets surface for each catalog widget and calculator preset, chosen from the
-  prompt's target or inferred from the question. ``WIDGET_BUILDERS`` is keyed by widget name; a target no builder
-  makes (the LessonAssessmentCard, issued only by the course's test endpoint) gets the closest widget
-  (``WIDGET_FALLBACKS``). The chart widgets and the three beginner-first visuals (a concept map, a distribution and
-  compound growth) use illustrative set-ups chosen by the step's words.
+  when they do not cover the question; in a lesson, concise micro-beats without duplicate UI chrome, crisp
+  6-12 word next-action hints, and exact before -> after deltas on widget interactions. A lesson's welcome
+  opens warmly in one sentence; a confused learner (the adaptive context block) gets reassurance, an everyday
+  analogy and the simpler visual chosen for them.
+- widget: a STRICT-valid widgets surface emitting the target widget directly as ``root`` (no ``experiment_note``
+  wrapper), using step-specific fallbacks (``ragbot.ai.widget_fallbacks``) for ``ConceptBreakdownMap`` and
+  ``FinancialComparisonTable``. ``WIDGET_BUILDERS`` is keyed by widget name; a target no builder makes
+  (``LessonAssessmentCard``, issued only by the course's test endpoint) gets the closest widget
+  (``WIDGET_FALLBACKS``).
 - assessment: 4-5 questions mixing post-class items with lesson-derived ones; numeric answers are computed
   exactly from the calculator preset formulas (``PRESETS``, which mirror web/src/lib/finance/calculators.ts).
 - judge: grounded when the answer is the refusal sentence, or when at least ``JUDGE_MIN_TERM_OVERLAP`` of
@@ -66,7 +66,6 @@ from ragbot.ai.deps import (
     ADAPTIVE_TAG,
     ANSWER_TAG,
     CALCULATOR_PRESET_TAG,
-    DEFAULT_LESSON_PROMPT,
     EXCERPT_TAG,
     EXCERPTS_TAG,
     GUIDED_EXPERIMENT_TAG,
@@ -78,8 +77,11 @@ from ragbot.ai.deps import (
     POSTCLASS_DOC_TYPES,
     POSTCLASS_TAG,
     QUESTION_TAG,
+    STEP_ID_TAG,
+    STEP_TITLE_TAG,
     TARGET_WIDGET_TAG,
     WIDGET_INTERACTION_TAG,
+    is_default_lesson_prompt,
     restore,
 )
 from ragbot.ai.schemas import (
@@ -96,6 +98,7 @@ from ragbot.ai.schemas import (
     SimplificationAngle,
     TutorTurnOutput,
 )
+from ragbot.ai.widget_fallbacks import comparison_table_component, concept_map_component, lookup_formula_card
 from ragbot.answer import REFUSAL, RetrievedChunk
 from ragbot.filters import SOURCE_KINDS, SourceKind
 
@@ -107,8 +110,11 @@ POSTCLASS_QUOTA = 2  # at most this many post-class questions per assessment
 MAX_CITED_EXCERPTS = 2
 NUMERIC_TOLERANCE_PCT = 1.0
 REFUSAL_HINT = "Ask about a concept from the course, or choose a course to narrow the search."
-# A lesson turn's hint before the learner has used the visual, when the step's experiment is not offered.
+# Crisp 6-12 word lesson hints (never duplicate the full guided_experiment string).
+VISUAL_HINT = "Try the prompt in this visual, or ask a question."
 EXPLORE_HINT = "Explore the interactive visual, or ask a question about this step."
+NEXT_STEP_HINT_TEMPLATE = "When you're ready, continue to step {next_order} of {count}."
+MASTERY_HINT = "Every concept is complete. Take the Mastery Test next."
 
 # ---------------------------------------------------------------------------------------------------
 # Text: terms, sentences, number formatting
@@ -510,8 +516,8 @@ def keyword_in(text: str, keyword: str) -> bool:
     return re.search(rf"(?<![a-z0-9]){re.escape(keyword)}(?![a-z0-9])", text.lower()) is not None
 
 
-def with_glossary(text: str) -> str:
-    """``text`` plus a "Terms" line that defines each acronym it uses, in order of first use."""
+def _glossary_suffix(text: str) -> str:
+    """A plain "Terms" line defining each acronym used in ``text``, in order of first use, or ""."""
     lowered = text.lower()
     found: list[tuple[int, str]] = []
     for acronym, expansion in ACRONYMS.items():
@@ -519,8 +525,14 @@ def with_glossary(text: str) -> str:
         if match is not None and expansion.lower() not in lowered:
             found.append((match.start(), f"{acronym} = {expansion}"))
     if not found:
-        return text
-    return f"{text}\n\n*Terms:* {'; '.join(entry for _, entry in sorted(found))}."
+        return ""
+    return f"*Terms:* {'; '.join(entry for _, entry in sorted(found))}."
+
+
+def with_glossary(text: str) -> str:
+    """``text`` plus a "Terms" line that defines each acronym it uses, in order of first use."""
+    suffix = _glossary_suffix(text)
+    return f"{text}\n\n{suffix}" if suffix else text
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -1399,6 +1411,57 @@ def parse_excerpts(text: str) -> list[RetrievedChunk]:
     return chunks
 
 
+def _request_text(message: ModelRequest) -> str | None:
+    """Combined ``UserPromptPart`` text of ``message``, or None when it carries no user prompt."""
+    pieces: list[str] = []
+    found = False
+    for part in message.parts:
+        if isinstance(part, UserPromptPart):
+            found = True
+            if isinstance(part.content, str):
+                pieces.append(part.content)
+            else:
+                pieces.extend(item for item in part.content if isinstance(item, str))
+    return " ".join(pieces).strip() if found else None
+
+
+def _response_text(message: ModelResponse) -> str:
+    """Plain text of a prior assistant ``ModelResponse``."""
+    texts = [part.content for part in message.parts if isinstance(part, TextPart) and part.content]
+    if texts:
+        return "\n".join(texts).strip()
+    for part in message.parts:
+        if isinstance(part, ToolCallPart):
+            answer = part.args_as_dict().get("answer_markdown")
+            if isinstance(answer, str) and answer.strip():
+                return answer.strip()
+    return ""
+
+
+def history_from_messages(messages: Sequence[ModelMessage]) -> tuple[dict[str, str], ...]:
+    """Extract prior ``{"question", "answer"}`` turns from native Pydantic AI ``message_history`` ahead of the
+    current turn's user prompt."""
+    last_user_index = -1
+    for index in range(len(messages) - 1, -1, -1):
+        message = messages[index]
+        if isinstance(message, ModelRequest) and _request_text(message) is not None:
+            last_user_index = index
+            break
+    if last_user_index <= 0:
+        return ()
+    turns: list[dict[str, str]] = []
+    pending_question: str | None = None
+    for message in messages[:last_user_index]:
+        if isinstance(message, ModelRequest):
+            text = _request_text(message)
+            if text is not None:
+                pending_question = text
+        elif isinstance(message, ModelResponse) and pending_question is not None:
+            turns.append({"question": pending_question, "answer": _response_text(message)})
+            pending_question = None
+    return tuple(turns)
+
+
 def user_prompt(messages: Sequence[ModelMessage]) -> str:
     """The text of the latest user prompt (a retry request carries none, so earlier requests are searched)."""
     for message in reversed(messages):
@@ -1487,17 +1550,28 @@ class TutorPrompt:
     adaptive: Mapping[str, Any] | None = None  # the adaptive context block: a confused learner's simpler widget
 
 
-def parse_tutor_prompt(instructions: str, message: str) -> TutorPrompt:
+def parse_tutor_prompt(
+    instructions: str,
+    message: str,
+    *,
+    history: Sequence[Mapping[str, Any]] | None = None,
+) -> TutorPrompt:
     lesson = json_block(instructions, LESSON_CONTEXT_TAG) if block(instructions, MODE_TAG) == LESSON_MODE else None
     interaction = json_block(instructions, WIDGET_INTERACTION_TAG)
-    history = json_block(instructions, HISTORY_TAG)
+    if history:
+        parsed_history: tuple[Mapping[str, Any], ...] = tuple(turn for turn in history if isinstance(turn, Mapping))
+    else:
+        raw_history = json_block(instructions, HISTORY_TAG)
+        parsed_history = (
+            tuple(turn for turn in raw_history if isinstance(turn, dict)) if isinstance(raw_history, list) else ()
+        )
     adaptive = json_block(instructions, ADAPTIVE_TAG)
-    message = message.strip()
+    stripped = message.strip()
     return TutorPrompt(
-        message="" if message == DEFAULT_LESSON_PROMPT else message,
+        message="" if not stripped or is_default_lesson_prompt(stripped) else stripped,
         lesson=lesson if isinstance(lesson, dict) else None,
         interaction=interaction if isinstance(interaction, dict) else None,
-        history=tuple(turn for turn in history if isinstance(turn, dict)) if isinstance(history, list) else (),
+        history=parsed_history,
         excerpts=tuple(parse_excerpts(instructions)),
         adaptive=adaptive if isinstance(adaptive, dict) else None,
     )
@@ -1604,57 +1678,207 @@ def _off_topic(asked: str, lesson: Mapping[str, Any], excerpts: Sequence[Retriev
     return len(own - known) >= MIN_OFF_TOPIC_TERMS and len(own & known) / len(own) < TUTOR_MIN_COVERAGE
 
 
+# Tight Apple-Simple offline word ceilings per action (with margin below the DoD ceilings).
+_LESSON_WORD_LIMITS: dict[str, int] = {
+    "welcome_lesson": 145,
+    "start_step": 145,
+    "user_message": 115,
+    "widget_interaction": 115,
+    "still_confused": 125,
+    "remediate": 125,
+    "advance_step": 80,
+}
+_MAX_PARAGRAPH_WORDS = 58  # strict margin below the 65-word per-paragraph ceiling
+
+
+def _words(text: str) -> int:
+    return len(text.split())
+
+
+def _trim_words(text: str, limit: int) -> str:
+    """Keep ``text`` within ``limit`` words, preferring an earlier sentence break when clipping."""
+    words = text.split()
+    if len(words) <= limit:
+        return " ".join(words)
+    if limit <= 0:
+        return ""
+    clipped = words[:limit]
+    for index in range(len(clipped) - 1, max(limit // 2, 4) - 1, -1):
+        if clipped[index].endswith((".", "!", "?")):
+            return " ".join(clipped[: index + 1])
+    return " ".join(clipped).rstrip(",;:-–—") + "…"
+
+
+def _add_quote(
+    paragraphs: list[str],
+    used: list[Ranked],
+    item: Ranked,
+    *,
+    max_words: int,
+    max_para: int = 44,
+) -> bool:
+    remaining = max_words - sum(_words(part) for part in paragraphs)
+    if remaining < 12:
+        return False
+    clipped = _trim_words(item.quote, min(max_para, remaining))
+    if not clipped:
+        return False
+    paragraphs.append(clipped)
+    used.append(item)
+    return True
+
+
+def _finalize_lesson_prose(paragraphs: Sequence[str], *, max_words: int) -> str:
+    """Join ``paragraphs`` within ``max_words`` and ``_MAX_PARAGRAPH_WORDS`` per paragraph, appending glossary
+    definitions when they fit within the action budget."""
+    kept: list[str] = []
+    for raw in paragraphs:
+        paragraph = raw.strip()
+        if not paragraph:
+            continue
+        if "\n" not in paragraph and _words(paragraph) > _MAX_PARAGRAPH_WORDS:
+            paragraph = _trim_words(paragraph, _MAX_PARAGRAPH_WORDS)
+        kept.append(paragraph)
+    while len(kept) > 1 and sum(_words(part) for part in kept) > max_words:
+        kept.pop()
+    if kept and sum(_words(part) for part in kept) > max_words and "\n" not in kept[-1]:
+        kept[-1] = _trim_words(kept[-1], max_words)
+    body = "\n\n".join(kept)
+    suffix = _glossary_suffix(body)
+    if suffix and _words(body) + _words(suffix) <= max_words:
+        return f"{body}\n\n{suffix}"
+    return body
+
+
+def _paragraphs_from_lines(lines: Sequence[str]) -> list[str]:
+    """Split a blank-line-separated list of lines into paragraph strings."""
+    paragraphs: list[str] = []
+    current: list[str] = []
+    for line in lines:
+        if line.strip():
+            current.append(line)
+        elif current:
+            paragraphs.append("\n".join(current))
+            current = []
+    if current:
+        paragraphs.append("\n".join(current))
+    return paragraphs
+
+
 def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOutput:
-    title = str(lesson.get("step_title", "this step"))
+    title = str(lesson.get("step_title", "this step")).strip() or "this step"
     order, count = _int_or_none(str(lesson.get("step_order"))) or 1, _int_or_none(str(lesson.get("step_count"))) or 1
-    objective = str(lesson.get("learning_objective", ""))
-    experiment = str(lesson.get("guided_experiment", ""))
-    takeaway = str(lesson.get("key_takeaway", ""))
+    objective = str(lesson.get("learning_objective", "")).strip()
+    experiment = str(lesson.get("guided_experiment", "")).strip()
+    takeaway = str(lesson.get("key_takeaway", "")).strip()
     action = str(lesson.get("action", "start_step"))
     preset = lesson.get("calculator_preset")
+    spec = PRESETS[preset] if isinstance(preset, str) and preset in PRESETS else None
     asked = prompt.message if action == "user_message" else ""
     off_topic = bool(asked) and _off_topic(asked, lesson, prompt.excerpts)
     query = terms(" ".join([title, objective, takeaway])) | (content_terms(asked) if asked and not off_topic else set())
     quoted = _distinct_quotes(rank_excerpts(prompt.excerpts, query), MAX_QUOTED_EXCERPTS)
 
     directive = adaptive_directive(prompt.adaptive)
+    effective_action = "start_step" if action == "user_message" and not asked else action
+    budget = _LESSON_WORD_LIMITS.get(effective_action, 145)
+    soft = max(40, budget - 14)
+    paragraphs: list[str] = []
+    used: list[Ranked] = []
 
-    lines = welcome_lines(lesson) if action == "welcome_lesson" else []
-    lines += [f"### Step {order} of {count} · {title}", ""]
-    if action == "remediate":
-        lines += ["Let's revisit this concept slowly: the Mastery Test showed it needs another look.", ""]
-    if directive is not None:
-        lines += confusion_lines(directive, _analogy_round(prompt.adaptive, directive))
-    if off_topic:
-        lines += [f"That question is outside what this course covers, so let's stay with step {order}, {title}.", ""]
-    elif asked:
-        lines += [f"You asked: “{asked}”. Here is how this step answers it.", ""]
-    lines += [f"**Goal:** {objective}", ""]
-    if quoted:
-        lines += ["**The idea, step by step**"]
-        lines += [f"{index}. {item.quote}" for index, item in enumerate(quoted, start=1)]
-        lines += [""]
-    else:
-        lines += ["I couldn't find a matching note in this lesson for that question.", ""]
-    if isinstance(preset, str) and preset in PRESETS:
-        lines += [f"**Why it matters:** {PRESETS[preset].intuition}", ""]
-    if prompt.interaction is not None:
-        lines += [*interaction_lines(prompt.interaction, preset if isinstance(preset, str) else None), ""]
-    elif experiment:  # empty when the step's widget cannot run it (the course service hides it)
-        lines += [f"**Try this experiment:** {experiment}", ""]
-    lines += [f"**Key takeaway:** {takeaway}"]
+    if effective_action == "advance_step":
+        lead = f"Nice work wrapping up {title}. {takeaway}" if takeaway else f"Nice work wrapping up {title}."
+        paragraphs.append(_trim_words(lead, 44))
+        if quoted:
+            _add_quote(paragraphs, used, quoted[0], max_words=soft - 14, max_para=26)
+        titles = [str(item).strip() for item in lesson.get("step_titles") or () if str(item).strip()]
+        if order < count:
+            next_title = titles[order] if order < len(titles) else ""
+            bridge = (
+                f"Next up is {next_title}, which builds directly on this idea."
+                if next_title
+                else "Next up, we'll build directly on this idea."
+            )
+        else:
+            bridge = "You've covered every concept in this lesson and are ready for the final check."
+        paragraphs.append(bridge)
+    elif prompt.interaction is not None:
+        paragraphs.extend(
+            _paragraphs_from_lines(interaction_lines(prompt.interaction, preset if isinstance(preset, str) else None))
+        )
+        if spec is not None and sum(_words(part) for part in paragraphs) + _words(spec.intuition) <= soft:
+            paragraphs.append(spec.intuition)
+        if quoted:
+            _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=30)
+        elif spec is None and takeaway and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft:
+            paragraphs.append(takeaway)
+    elif directive is not None:
+        analogy_round = _analogy_round(prompt.adaptive, directive)
+        paragraphs.extend(_confusion_paragraphs(directive, analogy_round, action=effective_action))
+        if quoted:
+            _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=30)
+        elif takeaway and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft:
+            paragraphs.append(takeaway)
+    elif effective_action == "user_message":
+        if off_topic:
+            paragraphs.append(f"That's outside what this course covers, so let's stay focused on {title}.")
+            if objective:
+                paragraphs.append(_trim_words(objective, 36))
+            if quoted:
+                _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=34)
+            elif takeaway:
+                paragraphs.append(_trim_words(takeaway, 34))
+        else:
+            if quoted:
+                _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=44)
+                if len(quoted) >= 2:
+                    _add_quote(paragraphs, used, quoted[1], max_words=soft, max_para=34)
+            else:
+                paragraphs.append(
+                    "I couldn't find a matching note in this lesson for that question, so here is the core idea to keep in mind."
+                )
+            if spec is not None and sum(_words(part) for part in paragraphs) + _words(spec.intuition) <= soft:
+                paragraphs.append(spec.intuition)
+            elif (
+                takeaway
+                and sum(_words(part) for part in paragraphs) < 75
+                and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft
+            ):
+                paragraphs.append(takeaway)
+    else:  # welcome_lesson or start_step
+        if effective_action == "welcome_lesson":
+            paragraphs.extend(_paragraphs_from_lines(welcome_lines(lesson)))
+            if spec is not None:
+                paragraphs.append(spec.intuition)
+            elif objective:
+                paragraphs.append(_trim_words(objective, 44))
+        elif spec is not None:
+            paragraphs.append(spec.intuition)
+        else:
+            lead = f"Let's look at {title}. {objective}" if objective else f"Let's look at {title}."
+            paragraphs.append(_trim_words(lead, 48))
+        invite = "Try the hands-on prompt in the visual alongside this explanation to see the idea in action."
+        quote_ceiling = soft - (_words(invite) if experiment else 0)
+        if quoted:
+            _add_quote(paragraphs, used, quoted[0], max_words=quote_ceiling, max_para=44)
+            if len(quoted) >= 2:
+                _add_quote(paragraphs, used, quoted[1], max_words=quote_ceiling, max_para=36)
+        elif takeaway and sum(_words(part) for part in paragraphs) + _words(takeaway) <= quote_ceiling:
+            paragraphs.append(_trim_words(takeaway, 36))
+        if experiment and sum(_words(part) for part in paragraphs) + _words(invite) <= soft:
+            paragraphs.append(invite)
 
     ready = prompt.interaction is not None or action == "advance_step"
     if not ready:
-        hint = f"Try the experiment: {experiment}" if experiment else EXPLORE_HINT
+        hint = VISUAL_HINT if experiment else EXPLORE_HINT
     elif order < count:
-        hint = f"When you're ready, continue to step {order + 1} of {count}."
+        hint = NEXT_STEP_HINT_TEMPLATE.format(next_order=order + 1, count=count)
     else:
-        hint = "You've covered every concept in this lesson. Take the Mastery Test when you're ready."
+        hint = MASTERY_HINT
     target = lesson.get("target_widget")
     return TutorTurnOutput(
-        answer_markdown=with_glossary("\n".join(lines)),
-        used_excerpt_numbers=sorted(item.number for item in quoted),
+        answer_markdown=_finalize_lesson_prose(paragraphs, max_words=budget),
+        used_excerpt_numbers=sorted({item.number for item in used}),
         is_refusal=False,
         key_takeaway=takeaway,
         next_action_hint=hint,
@@ -1666,22 +1890,14 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
 
 
 def welcome_lines(lesson: Mapping[str, Any]) -> list[str]:
-    """A lesson's warm opening: the course and lesson, and a two-point roadmap of what the learner will master."""
-    course = str(lesson.get("course_title") or lesson.get("course_slug") or "the course")
-    number = _int_or_none(str(lesson.get("lesson_order"))) or 1
-    lesson_title = str(lesson.get("lesson_title", "this lesson"))
-    titles = [str(title) for title in lesson.get("step_titles") or () if str(title).strip()]
-    concepts = _join(titles) if titles else str(lesson.get("step_title", "the key ideas"))
-    count = len(titles) or _int_or_none(str(lesson.get("step_count"))) or 1
-    return [
-        f"## Welcome to {course} — Lesson {number}: {lesson_title}",
-        "",
-        "Here is your roadmap. No finance background needed: we start from scratch.",
-        "",
-        f"- **{count} short concept step{'s' if count != 1 else ''}:** {concepts}.",
-        "- **Learn by doing:** try each interactive visual, then pass the short Mastery Test to unlock the next lesson.",
-        "",
-    ]
+    """A warm one-sentence lesson opening without banner headings or a syllabus roadmap."""
+    lesson_title = str(lesson.get("lesson_title") or "this lesson").strip()
+    step_title = str(lesson.get("step_title") or "the first idea").strip()
+    if lesson_title.lower() == step_title.lower():
+        opening = f"Welcome — we'll explore {lesson_title} from scratch, one clear idea at a time."
+    else:
+        opening = f"Welcome — we'll explore {lesson_title} from scratch, starting with {step_title}."
+    return [opening, ""]
 
 
 # Everyday pictures for each way a simpler widget makes a concept clearer: the first on the learner's first pass
@@ -1747,6 +1963,21 @@ def _analogy_round(adaptive: Mapping[str, Any] | None, directive: AdaptiveWidget
     if isinstance(shown, (list, tuple)) and directive.widget in shown:
         rounds = max(rounds, 1)
     return rounds
+
+
+def _confusion_paragraphs(
+    directive: AdaptiveWidgetDirective, analogy_round: int = 0, *, action: str = "still_confused"
+) -> list[str]:
+    """Apple-Simple micro-beat for a confused learner: reassurance, fresh everyday analogy, and simpler visual."""
+    pictures = _ANALOGIES[directive.simplification_angle]
+    analogy = pictures[analogy_round % len(pictures)].format(focus=directive.focus_concept)
+    if action == "remediate":
+        opener = "Let's revisit this concept slowly from a fresh angle so the core intuition clicks."
+    elif action == "user_message":
+        opener = "No worries — let's step back and look at this from a simpler angle."
+    else:
+        opener = "No worries — this idea trips up a lot of people at first, so let's slow down and make it simple."
+    return [opener, analogy, directive.reason]
 
 
 def confusion_lines(directive: AdaptiveWidgetDirective, analogy_round: int = 0) -> list[str]:
@@ -1929,7 +2160,7 @@ def interaction_lines(event: Mapping[str, Any], preset: str | None) -> list[str]
     event's ``baseline_outputs``. An input the widget also reports as an output is one line.
     """
     widget = str(event.get("widget_name", "interactive visual"))
-    summary = str(event.get("summary", "")).strip() or f"You changed the {widget}."
+    summary = str(event.get("summary", "")).strip() or "You updated the interactive visual."
     raw_inputs, raw_outputs, baselines = (_mapping(event.get(key)) for key in ("inputs", "outputs", "baseline_outputs"))
     spec: PresetSpec | None = None
     if widget == "ValuationCalculator":
@@ -1949,7 +2180,7 @@ def interaction_lines(event: Mapping[str, Any], preset: str | None) -> list[str]
         for key, value in raw_inputs.items()
     ]
     outputs = [change(key, baselines.get(key), value) for key, value in raw_outputs.items() if key not in raw_inputs]
-    lines = [f"**What your experiment shows:** {summary}"]
+    lines = [f"**What your experiment shows:** {summary}", ""]
     steady: list[str] = []
     for item in (*inputs, *outputs):
         if item.known and not item.changed:
@@ -1974,7 +2205,11 @@ def _mapping(value: object) -> dict[str, object]:
 
 
 def tutor_function(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-    prompt = parse_tutor_prompt(info.instructions or "", user_prompt(messages))
+    prompt = parse_tutor_prompt(
+        info.instructions or "",
+        user_prompt(messages),
+        history=history_from_messages(messages) or None,
+    )
     return respond(info, tutor_turn(prompt).model_dump(mode="json"))
 
 
@@ -2030,9 +2265,10 @@ def catalog_presets() -> frozenset[str]:
 @dataclass(frozen=True)
 class WidgetRequest:
     """What a widget is built from. ``key_takeaway`` is the lesson step's key idea when the caller has one (the
-    course service's builder): a quiz whose excerpts hold no whole sentence to blank asks about it instead. The
-    widget prompt carries none, so ``parse_widget_prompt`` leaves it None. ``corpus_root`` is the corpus root the
-    excerpts were retrieved from: a slide viewer reads its deck of PNGs there (``a2ui_composer._slide_deck``)."""
+    course service's builder): a quiz whose excerpts hold no whole sentence to blank asks about it instead.
+    ``corpus_root`` is the corpus root the excerpts were retrieved from: a slide viewer reads its deck of PNGs there
+    (``a2ui_composer._slide_deck``). ``step_id`` and ``step_title`` identify the active lesson step for exact
+    step-level widget fallbacks."""
 
     question: str
     answer: str
@@ -2042,10 +2278,14 @@ class WidgetRequest:
     guided_experiment: str | None
     key_takeaway: str | None = None
     corpus_root: str | PathLike[str] | None = None  # where the excerpts' slide PNGs live; None: the default root
+    step_id: str | None = None
+    step_title: str | None = None
 
     @property
     def topic_text(self) -> str:
-        return " ".join(part for part in (self.question, self.answer, self.guided_experiment or "") if part)
+        return " ".join(
+            part for part in (self.step_title or "", self.question, self.answer, self.guided_experiment or "") if part
+        )
 
 
 def parse_widget_prompt(instructions: str) -> WidgetRequest:
@@ -2056,6 +2296,8 @@ def parse_widget_prompt(instructions: str) -> WidgetRequest:
         target_widget=block(instructions, TARGET_WIDGET_TAG),
         target_preset=block(instructions, CALCULATOR_PRESET_TAG),
         guided_experiment=block(instructions, GUIDED_EXPERIMENT_TAG),
+        step_id=block(instructions, STEP_ID_TAG),
+        step_title=block(instructions, STEP_TITLE_TAG),
     )
 
 
@@ -2237,11 +2479,7 @@ def _best_excerpt(request: WidgetRequest, preset: str | None, kinds: Sequence[st
 
 
 def _note(cited: Sequence[str]) -> str:
-    note = (
-        "Illustrative practice figures (not from this lesson's course notes). "
-        "Change the inputs to see how the outputs respond."
-    )
-    return f"{note} The lesson notes explain the underlying concept." if cited else note
+    return "Illustrative inputs — adjust any slider to see how the outputs respond."
 
 
 def _preset_or_default(preset: str | None, default: str = "wacc") -> PresetSpec:
@@ -2255,7 +2493,7 @@ def _valuation_calculator(request: WidgetRequest, preset: str | None) -> Compone
         "component": "ValuationCalculator",
         "preset": spec.name,
         "title": spec.title,
-        "subtitle": request.guided_experiment or spec.intuition,
+        "subtitle": spec.intuition,
         "formulaLatex": spec.formula_latex,
         "inputs": [
             {
@@ -2286,7 +2524,16 @@ def _valuation_calculator(request: WidgetRequest, preset: str | None) -> Compone
 
 
 def _formula_card(request: WidgetRequest, preset: str | None) -> Component | None:
-    spec = _preset_or_default(preset)
+    resolved_preset = preset if preset in PRESETS else infer_preset(_chart_text(request))
+    if resolved_preset is None:
+        domain_card = lookup_formula_card(
+            step_id=request.step_id,
+            text=_chart_text(request),
+            step_title=request.step_title,
+        )
+        if domain_card is not None:
+            return domain_card.to_component(_cited_ids(request, None))
+    spec = _preset_or_default(resolved_preset)
     return {
         "component": "FormulaBreakdownCard",
         "title": spec.title,
@@ -2340,90 +2587,30 @@ def _sensitivity_matrix(request: WidgetRequest, preset: str | None) -> Component
     }
 
 
-# Cost of capital across debt ratios: unlevered beta 0.9, risk-free 4%, ERP 5%, tax 25%; the pre-tax cost
-# of debt rises as the rating falls. WACC is lowest at a moderate debt ratio (the cost-of-capital approach).
-CAPITAL_STRUCTURE_SCHEDULE: tuple[tuple[float, float], ...] = ((0, 5.0), (20, 5.5), (40, 6.5), (60, 9.0), (80, 13.0))
-FCFF_BRIDGE: tuple[tuple[str, float, str], ...] = (
-    ("Revenue", 1000, "Sales for the year"),
-    ("Cost of goods sold", -600, "Direct cost of what was sold"),
-    ("Operating expenses", -200, "Selling, general and administrative costs"),
-    ("Operating income (EBIT)", 200, "Revenue minus operating costs"),
-    ("Taxes on operating income (25%)", -50, "EBIT × marginal tax rate"),
-    ("After-tax operating income (NOPAT)", 150, "EBIT × (1 - tax rate)"),
-    ("Depreciation and amortization", 40, "Non-cash charge added back"),
-    ("Capital expenditures", -70, "Investment in long-lived assets"),
-    ("Change in working capital", -10, "Cash tied up in operations"),
-    ("Free cash flow to the firm (FCFF)", 110, "NOPAT + D&A - CapEx - change in working capital"),
-)
-
-
-def capital_structure_rows() -> list[dict[str, float]]:
-    rows: list[dict[str, float]] = []
-    for debt_ratio, pre_tax in CAPITAL_STRUCTURE_SCHEDULE:
-        weight = debt_ratio / 100
-        levered_beta = 0.9 * (1 + 0.75 * weight / (1 - weight))
-        cost_of_equity = 4.0 + levered_beta * 5.0
-        after_tax = pre_tax * 0.75
-        rows.append(
-            {
-                "debtRatio": debt_ratio,
-                "leveredBeta": round(levered_beta, 2),
-                "costOfEquity": round(cost_of_equity, 2),
-                "afterTaxCostOfDebt": round(after_tax, 2),
-                "wacc": round((1 - weight) * cost_of_equity + weight * after_tax, 2),
-            }
-        )
-    return rows
-
-
 def _comparison_table(request: WidgetRequest, preset: str | None) -> Component | None:
-    bridge = request.target_widget == "FinancialStatementBridge" or preset == "fcff_reinvestment"
-    if bridge:
-        return {
-            "component": "FinancialComparisonTable",
-            "title": "From revenue to free cash flow to the firm",
-            "subtitle": "Each line moves operating income toward the cash the business can pay to all investors.",
-            "columns": [
-                {"key": "line", "label": "Line item", "align": "left", "unit": ""},
-                {"key": "amount", "label": "Amount", "align": "right", "unit": "$M"},
-                {"key": "how", "label": "How it is computed", "align": "left", "unit": ""},
-            ],
-            "rows": [{"line": line, "amount": amount, "how": how} for line, amount, how in FCFF_BRIDGE],
-            "highlightColumn": "amount",
-            "footnote": "Illustrative practice figures (not from this lesson's course notes). Reinvestment = CapEx - "
-            "D&A + change in working capital = 40, a reinvestment rate of 26.7% of NOPAT.",
-            "sourceChunkIds": _cited_ids(request, "fcff_reinvestment"),
-        }
-    return {
-        "component": "FinancialComparisonTable",
-        "title": "Cost of capital at different debt ratios",
-        "subtitle": "More debt swaps expensive equity for cheaper after-tax debt until default risk raises both.",
-        "columns": [
-            {"key": "debtRatio", "label": "Debt ratio, D/(D+E)", "align": "right", "unit": "%"},
-            {"key": "leveredBeta", "label": "Levered beta", "align": "right", "unit": ""},
-            {"key": "costOfEquity", "label": "Cost of equity", "align": "right", "unit": "%"},
-            {"key": "afterTaxCostOfDebt", "label": "After-tax cost of debt", "align": "right", "unit": "%"},
-            {"key": "wacc", "label": "WACC", "align": "right", "unit": "%"},
-        ],
-        "rows": capital_structure_rows(),
-        "highlightColumn": "wacc",
-        "footnote": "Illustrative practice figures (not from this lesson's course notes): unlevered beta 0.9, "
-        "risk-free rate 4%, equity risk premium 5%, tax rate 25%; the pre-tax cost of debt rises as the rating falls.",
-        "sourceChunkIds": _cited_ids(request, "wacc"),
-    }
+    effective_preset = "fcff_reinvestment" if request.target_widget == "FinancialStatementBridge" else preset
+    return comparison_table_component(
+        source_chunk_ids=_cited_ids(request, effective_preset),
+        step_id=request.step_id,
+        text=_chart_text(request),
+        step_title=request.step_title,
+        preset=effective_preset,
+    )
 
 
 # --- chart widgets: illustrative data, chosen by the step's words -------------------------------------------
 # Each chart has a few teaching set-ups. The first whose keywords appear in the step's experiment, key takeaway or
 # question is used; the last has no keywords and is the default. Its numbers are illustrative, and the widget says so.
 
-ILLUSTRATIVE = "Illustrative practice figures (not from this lesson's course notes)."
+ILLUSTRATIVE = "Illustrative practice figures."
 
 
 def _chart_text(request: WidgetRequest) -> str:
-    """The words that choose a chart's set-up: the step's experiment and key takeaway, then the question. The
+    """The words that choose a chart's set-up: the step's title, experiment and key takeaway, then the question. The
     answer is left out: it quotes excerpts that name every kind of cash flow."""
-    return " ".join(part for part in (request.guided_experiment, request.key_takeaway, request.question) if part)
+    return " ".join(
+        part for part in (request.step_title, request.guided_experiment, request.key_takeaway, request.question) if part
+    )
 
 
 def _picks[T](modes: Sequence[tuple[tuple[str, ...], T]], text: str) -> T:
@@ -2453,7 +2640,7 @@ TIMELINE_SETUPS: tuple[tuple[tuple[str, ...], TimelineSetup], ...] = (
         ("bond", "coupon", "treasury", "maturity"),
         TimelineSetup(
             "A bond as a time line of promised cash flows",
-            "A 10-year bond with a 3% coupon: $30 a year, plus the $1,000 face value at maturity.",
+            "Annual $30 interest payments over a decade, ending with the $1,000 principal repayment at maturity.",
             "$",
             2.0,
             0.0,
@@ -2467,7 +2654,7 @@ TIMELINE_SETUPS: tuple[tuple[tuple[str, ...], TimelineSetup], ...] = (
         ("each of the next", "time line", "timeline", "annuity", "time value"),
         TimelineSetup(
             "Cash flows on a time line",
-            "$100 at the end of each of the next four years, discounted back to today.",
+            "Four equal annual payouts converted into present-day value at your chosen hurdle rate.",
             "$",
             4.0,
             0.0,
@@ -3267,285 +3454,16 @@ def _source_id(request: WidgetRequest, preset: str | None) -> str | None:
     return request.excerpts[0].id if request.excerpts else None
 
 
-def _concept_name(request: WidgetRequest) -> str:
-    """The concept a map breaks down: the step title that opens the course's question (``title: objective``), else
-    the question itself when it is short, else "this concept"."""
-    head = request.question.split(":", 1)[0].strip() if ":" in request.question else request.question.strip()
-    return head if 0 < len(head) <= 80 else "this concept"
-
-
-@dataclass(frozen=True)
-class ConceptMapSetup:
-    analogy: str
-    nodes: tuple[tuple[str, str, str, str, str | None], ...]  # id, label, role, plain explanation, formula snippet
-    edges: tuple[tuple[str, str, str], ...]  # from id, to id, relationship
-    prompt: str
-
-
-CONCEPT_MAPS: tuple[tuple[tuple[str, ...], ConceptMapSetup], ...] = (
-    (
-        ("cost of capital", "wacc", "hurdle rate", "cost of debt", "cost of equity"),
-        ConceptMapSetup(
-            analogy="Think of the cost of capital like the average interest rate on a coffee shop funded partly by "
-            "your own savings and partly by a bank loan.",
-            nodes=(
-                (
-                    "equity",
-                    "Cost of equity",
-                    "input",
-                    "What your own money must earn to be worth the risk.",
-                    "Rf + Beta x ERP",
-                ),
-                (
-                    "debt",
-                    "After-tax cost of debt",
-                    "input",
-                    "The bank's rate, less the taxes the interest saves.",
-                    "Kd x (1 - t)",
-                ),
-                ("weights", "Market-value weights", "driver", "How much of the business each source funds.", None),
-                ("wacc", "Cost of capital", "output", "The blended rate every new project has to beat.", None),
-                ("book", "Book-value weights", "pitfall", "Accounting values misstate today's funding mix.", None),
-            ),
-            edges=(
-                ("equity", "wacc", "weighted by equity's share"),
-                ("debt", "wacc", "weighted by debt's share"),
-                ("weights", "wacc", "set the blend"),
-                ("book", "weights", "distort"),
-            ),
-            prompt="Click the pitfall card and see which link it bends.",
-        ),
-    ),
-    (
-        ("risk", "beta", "diversif", "risk premium", "capm", "volatility"),
-        ConceptMapSetup(
-            analogy="Think of risk like the weather on a road trip: you can pack for the rain you expect, but you "
-            "still ask to be paid for the storms nobody can rule out.",
-            nodes=(
-                ("riskfree", "Risk-free rate", "input", "What you earn with no chance of losing money.", None),
-                ("beta", "Market risk (beta)", "driver", "How much the investment swings with the whole market.", None),
-                (
-                    "premium",
-                    "Equity risk premium",
-                    "input",
-                    "The extra return investors demand for owning stocks.",
-                    None,
-                ),
-                (
-                    "expected",
-                    "Expected return",
-                    "output",
-                    "What the investment must earn to be worth its risk.",
-                    "Rf + Beta x ERP",
-                ),
-                (
-                    "specific",
-                    "Firm-specific risk",
-                    "pitfall",
-                    "Risk you can diversify away earns no extra return.",
-                    None,
-                ),
-            ),
-            edges=(
-                ("riskfree", "expected", "is the floor of"),
-                ("beta", "expected", "scales the premium in"),
-                ("premium", "beta", "is multiplied by"),
-                ("specific", "beta", "is not part of"),
-            ),
-            prompt="Click the pitfall card: which kind of risk does the market not pay you for?",
-        ),
-    ),
-    (
-        ("time value", "present value", "future value", "compound", "discount", "interest rate", "annuit"),
-        ConceptMapSetup(
-            analogy="Think of a dollar like a seed: planted today it grows, so a dollar you get later is worth less "
-            "than one you hold now.",
-            nodes=(
-                ("cash", "A dollar today", "input", "Money you can spend or invest right now.", None),
-                ("rate", "The interest rate", "driver", "How fast money grows each year.", None),
-                ("time", "Time", "driver", "How many years the money grows, or waits.", None),
-                (
-                    "value",
-                    "Value later or today",
-                    "output",
-                    "What the dollar is worth at another date.",
-                    "FV = PV x (1 + r)^n",
-                ),
-                (
-                    "mix",
-                    "Adding dollars across years",
-                    "pitfall",
-                    "Dollars from different years are not the same money until you discount them.",
-                    None,
-                ),
-            ),
-            edges=(
-                ("cash", "value", "grows into"),
-                ("rate", "value", "compounds"),
-                ("time", "value", "stretches"),
-                ("mix", "value", "distorts"),
-            ),
-            prompt="Click the rate card, then the time card: which one bends the value more?",
-        ),
-    ),
-    (
-        ("balance sheet", "income statement", "cash flow statement", "accounting", "accrual", "revenue", "earnings"),
-        ConceptMapSetup(
-            analogy="Think of accounting as a diary of the business: it records what already happened, under "
-            "consistent rules, so anyone can read it.",
-            nodes=(
-                ("transactions", "Past transactions", "input", "Sales made, bills paid and assets bought.", None),
-                ("rules", "Accounting rules", "driver", "The consistent way every transaction is recorded.", None),
-                (
-                    "statements",
-                    "Financial statements",
-                    "output",
-                    "What the business owns, what it owes and what it earned.",
-                    None,
-                ),
-                ("cash", "Profit is not cash", "pitfall", "Earnings count sales before the cash comes in.", None),
-            ),
-            edges=(
-                ("transactions", "rules", "are recorded by"),
-                ("rules", "statements", "produce"),
-                ("cash", "statements", "hides in"),
-            ),
-            prompt="Click the pitfall card and follow its arrow to the statements.",
-        ),
-    ),
-    (
-        ("valuation", "intrinsic", "dcf", "terminal value", "narrative", "growth rate", "multiple"),
-        ConceptMapSetup(
-            analogy="Think of valuing a business like pricing a fruit tree: what it is worth depends on how much fruit "
-            "it will bear, for how long, and how sure you are of the harvest.",
-            nodes=(
-                ("cashflows", "Expected cash flows", "input", "The cash the business will generate.", None),
-                ("growth", "Growth", "driver", "How fast those cash flows rise, and for how long.", None),
-                ("risk", "Risk", "driver", "The discount rate: how uncertain the cash flows are.", None),
-                (
-                    "value",
-                    "Intrinsic value",
-                    "output",
-                    "Today's worth of all the future cash flows.",
-                    "Sum of CF / (1 + r)^t",
-                ),
-                (
-                    "story",
-                    "A story with no numbers",
-                    "pitfall",
-                    "A narrative that never becomes cash flows cannot be valued.",
-                    None,
-                ),
-            ),
-            edges=(
-                ("cashflows", "value", "add up to"),
-                ("growth", "cashflows", "lifts"),
-                ("risk", "value", "discounts"),
-                ("story", "growth", "inflates"),
-            ),
-            prompt="Click the growth card, then the risk card: which one lowers the value?",
-        ),
-    ),
-    (
-        ("investment philosophy", "market efficiency", "momentum", "value investing", "arbitrage", "trading", "index"),
-        ConceptMapSetup(
-            analogy="Think of an investment philosophy like a recipe you stick to: your beliefs about markets are the "
-            "ingredients, your strategy is the method and costs are the heat you lose along the way.",
-            nodes=(
-                ("beliefs", "Beliefs about markets", "input", "Where you think prices go wrong.", None),
-                ("strategy", "Your strategy", "driver", "The trades that act on those beliefs.", None),
-                ("returns", "Returns after costs", "output", "What you keep after trading costs and taxes.", None),
-                ("costs", "Ignoring costs", "pitfall", "Trading costs and taxes quietly eat the edge.", None),
-            ),
-            edges=(
-                ("beliefs", "strategy", "shape"),
-                ("strategy", "returns", "earns"),
-                ("costs", "returns", "drain"),
-            ),
-            prompt="Click the pitfall card: what eats the edge before you keep it?",
-        ),
-    ),
-    (
-        ("life cycle", "start-up", "startup", "young", "mature", "decline", "aging"),
-        ConceptMapSetup(
-            analogy="Think of a business like a person: what makes sense at twenty, borrowing to grow, can be a "
-            "mistake at seventy.",
-            nodes=(
-                ("stage", "Stage in the life cycle", "input", "Start-up, growth, maturity or decline.", None),
-                ("reinvest", "Growth and reinvestment", "driver", "How much the business must invest to grow.", None),
-                (
-                    "choices",
-                    "Financing and payout choices",
-                    "output",
-                    "How much to borrow and how much cash to return.",
-                    None,
-                ),
-                (
-                    "age",
-                    "Acting the wrong age",
-                    "pitfall",
-                    "A mature firm chasing start-up growth destroys value.",
-                    None,
-                ),
-            ),
-            edges=(
-                ("stage", "reinvest", "sets"),
-                ("reinvest", "choices", "drives"),
-                ("age", "choices", "distorts"),
-            ),
-            prompt="Click the pitfall card and see which choice it distorts.",
-        ),
-    ),
-    (
-        (),
-        ConceptMapSetup(
-            analogy="Think of it like a recipe: the inputs are the ingredients, the drivers are how you cook them, and "
-            "the result is the dish.",
-            nodes=(
-                ("inputs", "What goes in", "input", "The numbers and facts the idea starts from.", None),
-                ("drivers", "What moves it", "driver", "The assumptions that change the result the most.", None),
-                ("result", "The result", "output", "The answer the idea gives you.", None),
-                (
-                    "shortcut",
-                    "Skipping a step",
-                    "pitfall",
-                    "Jumping from the inputs to the answer hides what really drives it.",
-                    None,
-                ),
-            ),
-            edges=(
-                ("inputs", "drivers", "feed"),
-                ("drivers", "result", "shape"),
-                ("shortcut", "result", "distorts"),
-            ),
-            prompt="Click each card and follow its arrows to the result.",
-        ),
-    ),
-)
-
-
 def _concept_breakdown_map(request: WidgetRequest, preset: str | None) -> Component | None:
     source = _source_id(request, preset)
     if source is None:
         return None
-    setup = _picks(CONCEPT_MAPS, _chart_text(request))
-    concept = _concept_name(request)
-    nodes: list[dict[str, Any]] = []
-    for node_id, label, role, explanation, formula in setup.nodes:
-        node: dict[str, Any] = {"id": node_id, "label": label, "role": role, "plainExplanation": explanation}
-        if formula:
-            node["formulaSnippet"] = formula
-        nodes.append(node)
-    return {
-        "component": "ConceptBreakdownMap",
-        "title": f"Breaking down {concept}",
-        "centralConcept": concept,
-        "plainEnglishAnalogy": setup.analogy,
-        "nodes": nodes,
-        "edges": [{"from": start, "to": end, "relationship": label} for start, end, label in setup.edges],
-        "tryThisPrompt": setup.prompt,
-        "sourceChunkId": source,
-    }
+    return concept_map_component(
+        source_chunk_id=source,
+        step_id=request.step_id,
+        text=_chart_text(request),
+        step_title=request.step_title,
+    )
 
 
 @dataclass(frozen=True)
@@ -3755,14 +3673,7 @@ def build_widget_surface(
     if component is None:
         widget, component = "FormulaBreakdownCard", _formula_card(request, preset)
     assert component is not None  # the formula card needs no evidence
-    if experiment:
-        components: list[Component] = [
-            {"id": "root", "component": "Column", "children": ["experiment_note", "widget_1"]},
-            {"id": "experiment_note", "component": "Text", "text": f"Try this experiment: {experiment}"},
-            {**component, "id": "widget_1"},
-        ]
-    else:
-        components = [{**component, "id": "root"}]
+    components: list[Component] = [{**component, "id": "root"}]
     return _surface_messages(WIDGETS_SURFACE_ID, components), [widget]
 
 
@@ -4160,8 +4071,11 @@ __all__ = [
     "EVIDENCE_SEARCH_KINDS",
     "EXPLORE_HINT",
     "JUDGE_MIN_TERM_OVERLAP",
+    "MASTERY_HINT",
+    "NEXT_STEP_HINT_TEMPLATE",
     "PRESETS",
     "TUTOR_MIN_COVERAGE",
+    "VISUAL_HINT",
     "WIDGET_BUILDERS",
     "WIDGET_FALLBACKS",
     "OfflineModelRegistry",
@@ -4172,6 +4086,7 @@ __all__ = [
     "build_widget_surface",
     "default_registry",
     "evidence_available",
+    "history_from_messages",
     "judge_verdict",
     "offline_model",
     "parse_excerpts",

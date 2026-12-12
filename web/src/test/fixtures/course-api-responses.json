@@ -170,7 +170,7 @@
           "retrieval_query": "stable growth dividend paying stock Consolidated Edison cost of equity value per share",
           "target_widget": "CashFlowTimelineChart",
           "calculator_preset": null,
-          "guided_experiment": "On the time line of Con Ed's dividends, $4.08 next year and growing 2% a year, drag the Discount rate slider from 8% to 10% and watch every bar's present value shrink, as the stable-growth value per share falls from $68.00 to $51.00 against a $70 market price.",
+          "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
           "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
           "preferred_source_kind": null
         },
@@ -182,7 +182,7 @@
           "retrieval_query": "earnings dividends grow growth assets excess returns value real growth rate",
           "target_widget": "CompoundGrowthVisualizer",
           "calculator_preset": null,
-          "guided_experiment": "Set Starting Amount to $100 of earnings and Years to 10, then compare an Annual Rate (%) of 10, a nominal growth rate, with 7.84, the real growth rate after 2% inflation, and watch Ending Value fall from about $259 to about $213 while Doubling Time (~72 / r) stretches from 7.2 to about 9.2 years.",
+          "guided_experiment": "Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.",
           "key_takeaway": "Growth adds to intrinsic value only when the investments behind it earn more than they cost, and a company growing earnings 10% a year with 2% inflation is growing only about 7.8% a year in real terms, (1.10/1.02) - 1.",
           "preferred_source_kind": null
         },
@@ -194,7 +194,7 @@
           "retrieval_query": "call option put option strike price payoff limited losses unlimited profits variance",
           "target_widget": "DistributionChart",
           "calculator_preset": null,
-          "guided_experiment": "Set Mean to $45 for a stock trading below a $50 strike price, then widen Spread (σ) and watch more of the curve reach past the strike, where a call pays off, and deeper into the left tail, where a put pays off more, while the most either option can lose stays the price paid for it.",
+          "guided_experiment": "Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.",
           "key_takeaway": "Options have limited downside, since the most a holder can lose is the price paid, and potentially large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.",
           "preferred_source_kind": null
         },
@@ -206,7 +206,7 @@
           "retrieval_query": "call option limited losses unlimited profits residual claim equity lenders liquidate",
           "target_widget": "ConceptQuizCard",
           "calculator_preset": null,
-          "guided_experiment": "Commit to an answer on what equity investors get when a business is liquidated before you check it, then open the hint on why, like a call holder who walks away when the stock is below the $50 strike price, they collect only what is left after the lenders are paid, or nothing.",
+          "guided_experiment": "Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff.",
           "key_takeaway": "Because lenders are paid first and stockholders can lose no more than they invested, equity is worth the larger of the firm's value minus its debt or zero, the payoff of a call option, so even a troubled firm's equity can have value.",
           "preferred_source_kind": null
         }
@@ -273,7 +273,7 @@
     "next_lesson_id": "fin-06-inflation-rates-currencies"
   },
   "answer_delta": {
-    "delta": "### Step 1 of 4 · "
+    "delta": "Let's look at Dividend "
   },
   "lesson_state": {
     "lesson_id": "fin-05-equity-and-option-basics",
@@ -289,7 +289,7 @@
     "can_advance": false,
     "exam_unlocked": false,
     "next_step_id": "fin-05-equity-and-option-basics--s2",
-    "guided_experiment": "On the time line of Con Ed's dividends, $4.08 next year and growing 2% a year, drag the Discount rate slider from 8% to 10% and watch every bar's present value shrink, as the stable-growth value per share falls from $68.00 to $51.00 against a $70 market price.",
+    "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
     "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
     "state": {
       "schema_version": 1,
@@ -412,24 +412,23 @@
     }
   },
   "answer": {
-    "text": "### Step 1 of 4 · Dividend Discount Intuition\n\n**Goal:** Value a stock as the present value of its expected dividends with the stable growth model, next year's dividend divided by the cost of equity minus the growth rate, for Consolidated Edison.\n\n**The idea, step by step**\n1. …growth rate of 2% the growing perpetuate equation what I get as a present value is $68 you're saying what does that tell me based on the dividend discount model…\n2. …I divide by the difference we might cost of equity is 8% my growth rate of 2% the growing perpetuate equation what I get as a present value is $68…\n3. Consolidated Edison, the utility that produces power for much of New York city, paid dividends per share of $ 4.00 in 2016, roughly 70% of its earnings per share in that year.\n\n**Try this experiment:** On the time line of Con Ed's dividends, $4.08 next year and growing 2% a year, drag the Discount rate slider from 8% to 10% and watch every bar's present value shrink, as the stable-growth value per share falls from $68.00 to $51.00 against a $70 market price.\n\n**Key takeaway:** A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
+    "text": "Let's look at Dividend Discount Intuition. Value a stock as the present value of its expected dividends with the stable growth model, next year's dividend divided by the cost of equity minus the growth rate, for Consolidated Edison.\n\n…growth rate of 2% the growing perpetuate equation what I get as a present value is $68 you're saying what does that tell me based on the dividend discount model…\n\n…I divide by the difference we might cost of equity is 8% my growth rate of 2% the growing perpetuate equation what I get as a present value is $68…\n\nTry the hands-on prompt in the visual alongside this explanation to see the idea in action.",
     "refusal": false,
     "model": "ragbot-offline-tutor",
     "prompt_version": "v2",
     "used_indices": [
-      1,
       2,
       4
     ],
     "usage": {
       "input_tokens": 50,
       "cached_input_tokens": 0,
-      "output_tokens": 385,
+      "output_tokens": 202,
       "reasoning_tokens": 0,
       "cost_usd": null
     },
     "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
-    "next_action_hint": "Try the experiment: On the time line of Con Ed's dividends, $4.08 next year and growing 2% a year, drag the Discount rate slider from 8% to 10% and watch every bar's present value shrink, as the stable-growth value per share falls from $68.00 to $51.00 against a $70 market price.",
+    "next_action_hint": "Try the prompt in this visual, or ask a question.",
     "ready_to_advance": false,
     "confusion_detected": false
   },
@@ -623,7 +622,7 @@
           "source_chunk_id": "03-Foundations-of-Finance/postclass/session10test.md#0000"
         }
       ],
-      "assessment_id": "fin-05-equity-and-option-basics-b83b29576b8f42be98ed12cdd13d4543"
+      "assessment_id": "fin-05-equity-and-option-basics-f88422337c114ea7bd6c99b6f6ab0ae1"
     },
     "surface_messages": [
       {
@@ -641,7 +640,7 @@
             {
               "id": "root",
               "component": "LessonAssessmentCard",
-              "assessmentId": "fin-05-equity-and-option-basics-b83b29576b8f42be98ed12cdd13d4543",
+              "assessmentId": "fin-05-equity-and-option-basics-f88422337c114ea7bd6c99b6f6ab0ae1",
               "lessonId": "fin-05-equity-and-option-basics",
               "title": "Equity Valuation & Option Thinking Basics Mastery Test",
               "passThreshold": 0.75,
@@ -851,7 +850,7 @@
         "chunk_no": null,
         "chunk_count": null,
         "courses": [],
-        "image_path": "",
+        "image_path": "assets/03-Foundations-of-Finance/slides/session8_assets/session8.pdf-0001-01.png",
         "asset_url": null,
         "text": "SESSION 8: VALUING RESIDUAL CLAIMS (EQUITY)\n\n# Valuing Equity\n\n¨ Equity represents a residual cashflow rather than a pro",
         "used_by_answer": true,
@@ -861,7 +860,7 @@
   },
   "assessment_grade": {
     "result": {
-      "assessment_id": "fin-05-equity-and-option-basics-b83b29576b8f42be98ed12cdd13d4543",
+      "assessment_id": "fin-05-equity-and-option-basics-f88422337c114ea7bd6c99b6f6ab0ae1",
       "lesson_id": "fin-05-equity-and-option-basics",
       "score": 0.4,
       "passed": false,
@@ -925,7 +924,7 @@
         "fin-05-equity-and-option-basics--s3",
         "fin-05-equity-and-option-basics--s4"
       ],
-      "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value). Goal: Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one. Try it again: Set Starting Amount to $100 of earnings and Years to 10, then compare an Annual Rate (%) of 10, a nominal growth rate, with 7.84, the real growth rate after 2% inflation, and watch Ending Value fall from about $259 to about $213 while Doubling Time (~72 / r) stretches from 7.2 to about 9.2 years.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside). Goal: Distinguish a call, the right to buy an asset at a fixed strike price, from a put, the right to sell at one, and explain why their limited losses make both more valuable as the asset's variance rises. Try it again: Set Mean to $45 for a stock trading below a $50 strike price, then widen Spread (σ) and watch more of the curve reach past the strike, where a call pays off, and deeper into the left tail, where a put pays off more, while the most either option can lose stays the price paid for it.\nStep 4: Equity as an Option (missed: Equity as an Option). Goal: Explain why equity, a residual claim that gets whatever is left after lenders are paid and cannot lose more than was invested, has the payoff of a call option on the firm's assets with the debt as its strike price. Try it again: Commit to an answer on what equity investors get when a business is liquidated before you check it, then open the hint on why, like a call holder who walks away when the stock is below the $50 strike price, they collect only what is left after the lenders are paid, or nothing."
+      "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
     },
     "updated_state": {
       "schema_version": 1,
@@ -968,7 +967,7 @@
             "fin-05-equity-and-option-basics--s3",
             "fin-05-equity-and-option-basics--s4"
           ],
-          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value). Goal: Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one. Try it again: Set Starting Amount to $100 of earnings and Years to 10, then compare an Annual Rate (%) of 10, a nominal growth rate, with 7.84, the real growth rate after 2% inflation, and watch Ending Value fall from about $259 to about $213 while Doubling Time (~72 / r) stretches from 7.2 to about 9.2 years.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside). Goal: Distinguish a call, the right to buy an asset at a fixed strike price, from a put, the right to sell at one, and explain why their limited losses make both more valuable as the asset's variance rises. Try it again: Set Mean to $45 for a stock trading below a $50 strike price, then widen Spread (σ) and watch more of the curve reach past the strike, where a call pays off, and deeper into the left tail, where a put pays off more, while the most either option can lose stays the price paid for it.\nStep 4: Equity as an Option (missed: Equity as an Option). Goal: Explain why equity, a residual claim that gets whatever is left after lenders are paid and cannot lose more than was invested, has the payoff of a call option on the firm's assets with the debt as its strike price. Try it again: Commit to an answer on what equity investors get when a business is liquidated before you check it, then open the hint on why, like a call holder who walks away when the stock is below the $50 strike price, they collect only what is left after the lenders are paid, or nothing."
+          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
         }
       },
       "last_lesson_id": "fin-05-equity-and-option-basics",
@@ -1183,7 +1182,7 @@
             "fin-05-equity-and-option-basics--s3",
             "fin-05-equity-and-option-basics--s4"
           ],
-          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value). Goal: Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one. Try it again: Set Starting Amount to $100 of earnings and Years to 10, then compare an Annual Rate (%) of 10, a nominal growth rate, with 7.84, the real growth rate after 2% inflation, and watch Ending Value fall from about $259 to about $213 while Doubling Time (~72 / r) stretches from 7.2 to about 9.2 years.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside). Goal: Distinguish a call, the right to buy an asset at a fixed strike price, from a put, the right to sell at one, and explain why their limited losses make both more valuable as the asset's variance rises. Try it again: Set Mean to $45 for a stock trading below a $50 strike price, then widen Spread (σ) and watch more of the curve reach past the strike, where a call pays off, and deeper into the left tail, where a put pays off more, while the most either option can lose stays the price paid for it.\nStep 4: Equity as an Option (missed: Equity as an Option). Goal: Explain why equity, a residual claim that gets whatever is left after lenders are paid and cannot lose more than was invested, has the payoff of a call option on the firm's assets with the debt as its strike price. Try it again: Commit to an answer on what equity investors get when a business is liquidated before you check it, then open the hint on why, like a call holder who walks away when the stock is below the $50 strike price, they collect only what is left after the lenders are paid, or nothing."
+          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
         }
       },
       "last_lesson_id": "fin-05-equity-and-option-basics",

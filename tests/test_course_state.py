@@ -27,6 +27,7 @@ from ragbot.course.models import (
     WidgetInteractionEvent,
 )
 from ragbot.course.state import (
+    EXPLORE_AGAIN,
     AssessmentMismatchError,
     IllegalTransitionError,
     LessonStateError,
@@ -578,8 +579,18 @@ def test_remediation_summary_reads_as_a_plan() -> None:
         "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. "
         "Review these concepts, then retake the Mastery Test:"
     )
-    assert lines[1].startswith("Step 1: Discounting cash flows. Goal: Explain discounting cash flows.")
-    assert lines[2].startswith("Step 3: Terminal value (missed: Growth). Goal:")
+    assert lines[1] == (
+        "Step 1: Discounting cash flows — Try it again: Move the slider for discounting cash flows and watch the value."
+    )
+    assert lines[2] == (
+        "Step 3: Terminal value (missed: Growth) — Try it again: Move the slider for terminal value and watch the value."
+    )
+    assert "Goal:" not in summary
+    assert all(step.learning_objective not in summary for step in LESSON.steps)
+
+    hidden = remediation_summary(LESSON, [S1], correct=1, total=4, threshold=0.75, hidden_experiments={S1})
+    assert hidden.splitlines()[1] == f"Step 1: Discounting cash flows — {EXPLORE_AGAIN}"
+    assert not EXPLORE_AGAIN.startswith("Then ")
 
 
 # --- illegal transitions -----------------------------------------------------------------------------------------

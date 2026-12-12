@@ -6,6 +6,9 @@ on:
     branches: [main, course-v2]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -14,6 +17,18 @@ env:
   RAGBOT_OFFLINE: "1"
   LITHOSAI_API_KEY: ""
   PINECONE_API_KEY: ""
+  AI_GATEWAY_API_KEY: ""
+  VERCEL_AI_GATEWAY_API_KEY: ""
+  VERCEL_OIDC_TOKEN: ""
+  AI_GATEWAY_BASE_URL: ""
+  RAGBOT_PROVIDER: ""
+  RAGBOT_ANSWER_MODEL: ""
+  RAGBOT_TUTOR_MODEL: ""
+  RAGBOT_WIDGET_MODEL: ""
+  RAGBOT_ASSESSMENT_MODEL: ""
+  RAGBOT_JUDGE_MODEL: ""
+  RAGBOT_FALLBACK_MODELS: ""
+  RAGBOT_PARALLEL_WIDGETS: ""
   LOGFIRE_TOKEN: ""
   LOGFIRE_API_KEY: ""
   WORKOS_CLIENT_ID: ""
@@ -30,119 +45,26 @@ jobs:
   # ═══════════════════════════════════════════════════════════════════════════
 
   guardrails:
-    name: Stage 1 · Guardrails (Secrets, Allowlist, Next 16, CSS A11y, A2UI)
+    name: Stage 1 · Guardrails (Secrets, Allowlist, Next 16, CSS A11y, A2UI, Framework)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify repo hygiene, dependency allowlist, Zod 3.x, Next.js 16 & CSS accessibility
-        env:
-          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import re
-          import subprocess
-          import tomllib
-          from pathlib import Path
-
-          target_branch = os.environ.get("TARGET_BRANCH", "")
-
-          # 1. vercel.json defines both web and backend services
-          cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
-          services = cfg.get("services")
-          assert isinstance(services, dict) and "web" in services and "backend" in services, (
-              "vercel.json must define web and backend services"
-          )
-
-          # 2. No tracked .env files (except .env.example)
-          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
-          bad_env = [
-              f for f in files
-              if (f == ".env" or f.endswith("/.env") or ".env." in f)
-              and not f.endswith(".env.example")
-          ]
-          assert not bad_env, f"Tracked .env files forbidden: {bad_env}"
-
-          # 3. Strict Python dependency allowlist & banned package check
-          py = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
-          py_deps = py.get("project", {}).get("dependencies", [])
-          py_names = {re.split(r"[<>=!~;\[\s]", d.strip(), maxsplit=1)[0].lower() for d in py_deps}
-          allowed_py = {
-              "pinecone", "openai", "logfire", "python-dotenv", "fastapi",
-              "uvicorn", "pydantic", "a2ui-agent-sdk", "pydantic-ai-slim", "psycopg",
-          }
-          banned_py = {
-              "langchain", "langchain-core", "langgraph", "llama-index", "crewai",
-              "autogen", "sqlalchemy", "sqlmodel", "alembic", "redis", "celery", "dramatiq", "django",
-          }
-          assert not (py_names & banned_py), f"Banned Python dependencies found: {sorted(py_names & banned_py)}"
-          extra_py = py_names - allowed_py
-          assert not extra_py, f"Unlisted Python dependencies (SPEC §1.3): {sorted(extra_py)}"
-
-          # 4. Strict Web dependency guardrails & Zod 3.x pin
-          pkg = json.loads(Path("web/package.json").read_text(encoding="utf-8"))
-          web_deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-          banned_web = {
-              "recharts", "chart.js", "react-chartjs-2", "d3", "plotly.js", "echarts",
-              "apexcharts", "victory", "zustand", "redux", "@reduxjs/toolkit", "mobx",
-              "jotai", "recoil", "framer-motion", "prisma", "@prisma/client", "drizzle-orm",
-          }
-          bad_web = set(web_deps) & banned_web
-          assert not bad_web, f"Banned web dependencies found: {sorted(bad_web)}"
-          zod_ver = str(pkg.get("dependencies", {}).get("zod", ""))
-          assert re.match(r"^[~^]?3\.", zod_ver), f"web/package.json zod must stay on 3.x, got {zod_ver!r}"
-
-          # 5. Next.js 16 cacheComponents compliance (forbid runtime / dynamic segment exports)
-          bad_next = []
-          for p in Path("web/src/app").rglob("*.ts*"):
-              if ".test." in p.name:
-                  continue
-              text = p.read_text(encoding="utf-8")
-              if re.search(r"^\s*export\s+const\s+(runtime|dynamic)\s*=", text, re.MULTILINE):
-                  bad_next.append(str(p))
-          assert not bad_next, f"Next.js 16 cacheComponents forbids runtime/dynamic exports in: {bad_next}"
-
-          # 6. Static CSS accessibility guardrails (reduced motion & reduced transparency fallbacks)
-          globals_css = Path("web/src/app/globals.css").read_text(encoding="utf-8")
-          assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
-              "web/src/app/globals.css must define @media (prefers-reduced-motion: reduce)"
-          )
-          assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
-              "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
-          )
-
-          # 7. PROGRESS.md integrity
-          progress_text = Path("PROGRESS.md").read_text(encoding="utf-8")
-          for m in [f"V2-M{i}" for i in range(10)]:
-              assert f"| {m} |" in progress_text, f"PROGRESS.md missing row for {m}"
-
-          print(f"OK: guardrails passed (branch={target_branch}, py_deps={len(py_names)}, zod={zod_ver})")
-          PY
-
-      - name: Setup uv and validate A2UI catalog
-        uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           python-version: "3.12"
 
-      - name: Validate catalog/damodaran_catalog.json with a2ui-agent-sdk
-        run: |
-          uv sync --frozen
-          uv run python - <<'PY'
-          import json
-          from pathlib import Path
-          from ragbot.a2ui_composer import _catalog_configs
+      - name: Install Python dependencies
+        run: uv sync --frozen
 
-          raw = json.loads(Path("catalog/damodaran_catalog.json").read_text(encoding="utf-8"))
-          assert isinstance(raw, dict) and raw.get("components"), "Invalid damodaran_catalog.json"
-          _catalog_configs()
-          print(f"OK: loaded {len(raw['components'])} A2UI components cleanly via a2ui-agent-sdk")
-          PY
+      - name: Run deduplicated repo, catalog & Pydantic AI 2.80 framework guardrails
+        env:
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: uv run python scripts/check_guardrails.py --with-framework
 
   python-quality:
-    name: Stage 1 · Python (Ruff, Mypy, Pydantic AI 2.80 Gate, Pytest >=82%)
+    name: Stage 1 · Python (Ruff, Mypy, Framework/Pedagogy Gate, Offline Eval, Pytest >=85%)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -156,48 +78,15 @@ jobs:
         run: uv sync --frozen
 
       - name: Lint (ruff check)
-        run: uv run ruff check ragbot tests
+        run: uv run ruff check app.py ragbot tests scripts
 
       - name: Format check (ruff format)
-        run: uv run ruff format --check ragbot tests
+        run: uv run ruff format --check app.py ragbot tests scripts
 
       - name: Typecheck (mypy)
-        run: uv run mypy ragbot
+        run: uv run mypy app.py ragbot
 
-      - name: Verify Pydantic AI 2.80 agents, DeepSeek config & Logfire instrumentation
-        run: |
-          uv run python - <<'PY'
-          import pydantic_ai
-          from pydantic_ai.capabilities import AbstractCapability, Hooks
-          from pydantic_ai.models.function import FunctionModel
-          from pydantic_ai.models.test import TestModel
-          from pydantic_ai.models.openai import OpenAIChatModel
-          from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
-
-          from ragbot.ai.agents import (
-              a2ui_widget_composer_agent,
-              eval_grounding_judge_agent,
-              finance_tutor_agent,
-              lesson_assessment_agent,
-          )
-          from ragbot.config import LITHOSAI_MODEL, Settings
-          from ragbot.observability import CHUNK_ID_ATTRIBUTES, configure_logfire
-
-          assert Settings().answer_model == "deepseek-ai/DeepSeek-V4.1-Flash" == LITHOSAI_MODEL
-          for agent in (
-              finance_tutor_agent,
-              a2ui_widget_composer_agent,
-              lesson_assessment_agent,
-              eval_grounding_judge_agent,
-          ):
-              assert agent.model is None, f"{agent.name} must defer live model binding until runtime"
-
-          configure_logfire(Settings(offline=True))
-          assert "chunk_id" in CHUNK_ID_ATTRIBUTES and "lesson.id" in CHUNK_ID_ATTRIBUTES
-          print(f"OK: pydantic_ai={pydantic_ai.__version__} agents, DeepSeek default & Logfire verified")
-          PY
-
-      - name: Run 12 dedicated Pydantic AI, Capabilities, Streaming, Logfire & A2UI framework gate tests
+      - name: Run 19 dedicated Framework, Pedagogy, Provider & A2UI gate tests
         run: |
           FRAMEWORK_TESTS=(
             tests/test_ai_agents.py
@@ -212,20 +101,35 @@ jobs:
             tests/test_adaptive_course_api.py
             tests/test_seven_course_curriculum.py
             tests/test_streaming_and_confusion.py
+            tests/test_provider_routing.py
+            tests/test_widget_fallbacks.py
+            tests/test_widget_schema_and_dedup.py
+            tests/test_retrieval_scoping_and_scrubbing.py
+            tests/test_pedagogy_invariants.py
+            tests/test_async_sse_streaming.py
+            tests/test_offline_golden_eval.py
           )
-          echo "Running ${#FRAMEWORK_TESTS[@]} framework gate tests: ${FRAMEWORK_TESTS[*]}"
+          echo "Running ${#FRAMEWORK_TESTS[@]} framework/pedagogy gate tests: ${FRAMEWORK_TESTS[*]}"
           uv run pytest -q -m "not live" "${FRAMEWORK_TESTS[@]}"
 
-      - name: Full offline pytest suite (hard-pinned >= 82% coverage)
+      - name: Offline golden-set eval gate (recall >= 0.80, grounded == 1.0, errors == 0)
+        run: |
+          uv run ragbot eval \
+            --min-recall 0.80 \
+            --min-grounded 1.0 \
+            --max-errors 0 \
+            --out eval/offline-summary.json
+
+      - name: Full offline pytest suite (hard-pinned >= 85% coverage)
         run: |
           uv run pytest -q -m "not live" \
             --cov=ragbot \
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml \
-            --cov-fail-under=82 \
+            --cov-fail-under=85 \
             --junitxml=pytest-junit.xml
 
-      - name: Upload Python JUnit & coverage artifacts
+      - name: Upload Python JUnit, coverage & offline eval artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -233,6 +137,7 @@ jobs:
           path: |
             pytest-junit.xml
             coverage.xml
+            eval/offline-summary.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -291,7 +196,7 @@ jobs:
   # ═══════════════════════════════════════════════════════════════════════════
 
   backend-http-smoke:
-    name: Stage 2 · Backend Offline HTTP, SQLite & SSE Smoke
+    name: Stage 2 · Backend HTTP Smoke (Offline + Restart & Live HMAC BFF)
     runs-on: ubuntu-latest
     needs: [guardrails, python-quality]
     steps:
@@ -305,83 +210,8 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --frozen
 
-      - name: Live offline backend HTTP, SQLite progress & SSE lesson turn smoke
-        run: |
-          TMP_STATE_DB="$(mktemp /tmp/ragbot-ci-state-XXXXXX.db)"
-          export RAGBOT_STATE_DB="$TMP_STATE_DB"
-          uv run ragbot serve --host 127.0.0.1 --port 18000 >/tmp/ragbot-smoke.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true; rm -f "$TMP_STATE_DB"' EXIT
-
-          uv run python - <<'PY'
-          import json
-          import time
-          import httpx
-
-          base = "http://127.0.0.1:18000"
-          for _ in range(40):
-              try:
-                  res = httpx.get(f"{base}/health", timeout=2.0)
-                  if res.status_code == 200:
-                      break
-              except Exception:
-                  time.sleep(0.5)
-          else:
-              raise SystemExit("Backend failed to become healthy within 20s")
-
-          health = res.json()
-          assert health["status"] == "ok", health
-          assert health["keys_configured"] == {"pinecone": False, "lithosai": False}, health
-
-          facets_res = httpx.get(f"{base}/api/corpus/facets", timeout=5.0)
-          assert facets_res.status_code == 200, facets_res.text
-          facets = facets_res.json()
-          assert len(facets["modules"]) == 13, len(facets["modules"])
-          assert sum(m["total_chunks"] for m in facets["modules"]) > 0
-
-          catalog_res = httpx.get(f"{base}/api/course/catalog", timeout=5.0)
-          assert catalog_res.status_code == 200, catalog_res.text
-          catalog = catalog_res.json()
-          assert len(catalog["courses"]) == 7, len(catalog["courses"])
-          assert catalog.get("total_lessons") == 45, catalog.get("total_lessons")
-
-          # Verify /api/course/journey
-          journey_res = httpx.get(f"{base}/api/course/journey", params={"learner_id": "ci-smoke"}, timeout=5.0)
-          assert journey_res.status_code == 200, journey_res.text
-          assert "journey" in journey_res.json(), journey_res.json()
-
-          # Verify SQLite persistence roundtrip
-          get_prog = httpx.get(f"{base}/api/course/progress", params={"learner_id": "ci-smoke"}, timeout=5.0)
-          assert get_prog.status_code == 200, get_prog.text
-          prog_data = get_prog.json()
-          assert prog_data["persisted"] is True, prog_data
-          post_prog = httpx.post(
-              f"{base}/api/course/progress",
-              json={"learner_id": "ci-smoke", "state": prog_data["state"]},
-              timeout=5.0,
-          )
-          assert post_prog.status_code == 200 and post_prog.json()["persisted"] is True, post_prog.text
-
-          # Verify live offline SSE lesson turn stream (phase + answer + done events)
-          with httpx.stream(
-              "POST",
-              f"{base}/api/course/lessons/acc-01-financial-statements-overview/turn",
-              headers={"x-learner-id": "ci-smoke"},
-              json={"action": "welcome_lesson"},
-              timeout=30.0,
-          ) as sse_res:
-              assert sse_res.status_code == 200, sse_res.read().decode("utf-8", errors="replace")
-              assert "text/event-stream" in sse_res.headers.get("content-type", ""), sse_res.headers
-              events: list[str] = []
-              for line in sse_res.iter_lines():
-                  if line.startswith("event: "):
-                      events.append(line[len("event: "):].strip())
-              assert "phase" in events, f"Missing phase event in SSE stream: {events}"
-              assert "answer" in events, f"Missing answer event in SSE stream: {events}"
-              assert events and events[-1] == "done", f"SSE stream did not terminate with done: {events}"
-
-          print(f"OK: offline backend HTTP, SQLite & SSE smoke passed ({len(events)} SSE events)")
-          PY
+      - name: Run deduplicated backend smoke runner (Phase A offline+restart, Phase B live HMAC)
+        run: uv run python scripts/smoke_backend.py --log-file /tmp/ragbot-smoke.log
 
       - name: Upload backend smoke log on failure
         if: failure()
@@ -395,7 +225,7 @@ jobs:
   playwright-e2e:
     name: Stage 2 · Playwright Offline E2E (Shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    needs: [guardrails, web-quality]
+    needs: [guardrails, python-quality, web-quality]
     strategy:
       fail-fast: false
       matrix:

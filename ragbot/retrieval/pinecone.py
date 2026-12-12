@@ -4,7 +4,8 @@
 cannot drift:
   1. ``answer.hybrid_search``: dense and sparse searches of the namespace with one metadata filter
      (``answer.metadata_filter``), fused by Reciprocal Rank Fusion (k=60) to the best ``candidates``.
-  2. ``answer.select_for_generation``: the hosted bge-reranker-v2-m3 orders those and keeps the best ``top_n``.
+  2. ``answer.rerank_with_scores``: the hosted bge-reranker-v2-m3 orders those and keeps the best ``top_n``
+     alongside their reranker scores.
   3. ``slide_linker.attach_slide_images`` (v2 SPEC 4.2): each slide chunk without an ``image_path`` gets the served
      path of its first slide PNG on disk under ``corpus_root``. ``assets/`` is an optional mount: without it the
      chunks are returned as Pinecone stored them. Ids, text and order never change, so this cannot drift from ``ask``
@@ -14,8 +15,9 @@ for a missing index or an empty namespace, RerankError for the reranker, Provide
 is unreachable, AskError for the rest. A filter that matches nothing in a non-empty namespace is an empty result
 (``ask`` refuses there).
 
-The client is built per search, as ``ask`` builds it, through ``ragbot.answer.Pinecone`` looked up at call time:
-a test that fakes Pinecone for ``ask`` fakes it here too.
+The client and index handle are lazily constructed on first search and cached thread-safely through
+``ragbot.answer.Pinecone`` looked up at call time: whenever ``ragbot.answer.Pinecone`` is replaced (for example
+monkeypatched in a test), the cache invalidates automatically.
 
 Filters: ``session_filters`` render as in ``ask`` (a string is ``$eq``, a sequence ``$in``, several combine with
 ``$and``); a None value sets no condition. A module filter is read as every Retriever reads it
@@ -25,14 +27,18 @@ adds an allowlist on the stored ``doc_type`` metadata (``$in``), combined with t
 empty allowlist allows nothing and makes no call.
 
 Result: ``dense_ids`` and ``sparse_ids`` as Pinecone ranked them, ``fused_ids`` the fused candidates,
-``reranked_ids`` the ids of ``chunks`` (the reranker's top ``top_n``), backend "pinecone". Spans: the pipeline's
-``retrieval`` span (with backend="pinecone") and ``rerank`` span, as under ``ask``.
+``reranked_ids`` the ids of ``chunks`` (the reranker's top ``top_n``), ``scores`` their reranker scores,
+backend "pinecone". Spans: the pipeline's ``retrieval`` span (with backend="pinecone") and ``rerank`` span,
+as under ``ask``.
 """
 
 from __future__ import annotations
 
+import json
+import threading
 from collections.abc import Mapping, Sequence
 from os import PathLike
+from pathlib import Path
 from typing import Any
 
 import logfire
@@ -42,25 +48,103 @@ from ragbot.config import (
     DEFAULT_CANDIDATES,
     DEFAULT_TOP_N,
     ENV_FILE,
+    IMAGE_CACHE_PATH,
+    LITHOSAI_MODEL,
     PINECONE_KEY,
     REPO_ROOT,
     MissingKeyError,
     Settings,
 )
+from ragbot.images import PROMPT_VERSION as DESCRIPTION_PROMPT_VERSION
 from ragbot.retrieval.base import RetrievalResult, check_depth, module_names
-from ragbot.retrieval.slide_linker import attach_slide_images, slide_image_index
+from ragbot.retrieval.slide_linker import SlideImageIndex, attach_slide_images, slide_image_index
 
 BACKEND = "pinecone"
+_DEFAULT_IMAGE_CACHE = IMAGE_CACHE_PATH.relative_to(REPO_ROOT)
+
+
+def _cache_has_model(cache_path: Path, model: str) -> bool:
+    """Whether ``cache_path`` contains at least one slide description keyed by ``model``."""
+    try:
+        lines = cache_path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return False
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if (
+            isinstance(entry, dict)
+            and entry.get("model") == model
+            and entry.get("prompt_version") == DESCRIPTION_PROMPT_VERSION
+            and isinstance(entry.get("sha256"), str)
+        ):
+            return True
+    return False
+
+
+def _resolve_description_model(corpus_root: str | PathLike[str], candidate: str) -> str:
+    """Resolve the description-cache model key for ``corpus_root``, falling back to ``LITHOSAI_MODEL``
+    when ``candidate`` (for example a Vercel AI Gateway model name) has no cached entries while
+    ``LITHOSAI_MODEL`` does."""
+    if candidate == LITHOSAI_MODEL:
+        return candidate
+    root = Path(corpus_root).expanduser().resolve()
+    cache_path = (root / _DEFAULT_IMAGE_CACHE).resolve()
+    try:
+        if not (cache_path.is_file() and cache_path.stat().st_size > 0):
+            return candidate
+    except OSError:
+        return candidate
+    if _cache_has_model(cache_path, candidate):
+        return candidate
+    if _cache_has_model(cache_path, LITHOSAI_MODEL):
+        return LITHOSAI_MODEL
+    return candidate
 
 
 class PineconeRetriever:
     """Hybrid search and reranking in the Pinecone index of ``settings`` (module docstring). Building one makes
-    no network call; each search needs PINECONE_API_KEY."""
+    no network call and reads no file; each search needs PINECONE_API_KEY."""
 
     def __init__(self, settings: Settings, *, corpus_root: str | PathLike[str] = REPO_ROOT) -> None:
         """``corpus_root``: where the returned slide chunks' PNGs are looked up (``assets/`` under it)."""
         self.settings = settings
         self.corpus_root = corpus_root
+        self._lock = threading.Lock()
+        self._client: Any = None
+        self._index: Any = None
+        self._client_factory: Any = None
+        self._slides: SlideImageIndex | None = None
+
+    def _client_and_index(self) -> tuple[Any, Any]:
+        """Thread-safe cached ``(client, index)``, invalidated automatically whenever ``answer.Pinecone`` changes."""
+        factory = answer.Pinecone
+        with self._lock:
+            if self._client is not None and self._index is not None and self._client_factory is factory:
+                return self._client, self._index
+            client = factory(api_key=self.settings.pinecone_api_key)
+            index = client.index(name=self.settings.index_name)
+            self._client = client
+            self._index = index
+            self._client_factory = factory
+            return client, index
+
+    def _slide_images(self) -> SlideImageIndex:
+        """Thread-safe cached ``SlideImageIndex`` for ``corpus_root``, with ``LITHOSAI_MODEL`` fallback."""
+        with self._lock:
+            slides = self._slides
+        if slides is not None:
+            return slides
+        description_model = _resolve_description_model(self.corpus_root, self.settings.answer_model)
+        built = slide_image_index(self.corpus_root, description_model=description_model)
+        with self._lock:
+            if self._slides is None:
+                self._slides = built
+            return self._slides
 
     def search(
         self,
@@ -82,8 +166,7 @@ class PineconeRetriever:
         if allowed == ():
             return RetrievalResult(chunks=[], backend=BACKEND)
         with answer._pinecone_errors(settings):
-            client = answer.Pinecone(api_key=settings.pinecone_api_key)
-            index = client.index(name=settings.index_name)
+            client, index = self._client_and_index()
             found = answer.hybrid_search(
                 index,
                 namespace=settings.namespace,
@@ -100,11 +183,9 @@ class PineconeRetriever:
         if not found.chunks:
             return RetrievalResult(chunks=[], dense_ids=found.dense_ids, sparse_ids=found.sparse_ids, backend=BACKEND)
         with logfire.span("rerank", input_ids=list(found.fused_ids), top_n=top_n) as span:
-            chunks = answer.select_for_generation(client, query, found.chunks, top_n)
+            chunks, scores = answer.rerank_with_scores(client, query, found.chunks, top_n)
             span.set_attribute("reranked_ids", [chunk.id for chunk in chunks])
-        chunks = list(
-            attach_slide_images(chunks, slide_image_index(self.corpus_root, description_model=settings.answer_model))
-        )
+        chunks = list(attach_slide_images(chunks, self._slide_images()))
         return RetrievalResult(
             chunks=chunks,
             dense_ids=found.dense_ids,
@@ -112,6 +193,7 @@ class PineconeRetriever:
             fused_ids=found.fused_ids,
             reranked_ids=tuple(chunk.id for chunk in chunks),
             backend=BACKEND,
+            scores=scores,
         )
 
 

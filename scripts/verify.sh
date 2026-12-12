@@ -8,9 +8,9 @@ cd "$ROOT_DIR"
 if [ "${RAGBOT_VERIFY_LOCKED:-0}" != "1" ]; then
   export RAGBOT_VERIFY_LOCKED=1
   if command -v lockf >/dev/null 2>&1; then
-    exec lockf -k /tmp/ragbot-heavy.lock "$0" "$@"
+    exec lockf -k /tmp/heavy.lock "$0" "$@"
   elif command -v flock >/dev/null 2>&1; then
-    exec flock /tmp/ragbot-heavy.lock "$0" "$@"
+    exec flock /tmp/heavy.lock "$0" "$@"
   fi
 fi
 
@@ -18,6 +18,18 @@ fi
 export RAGBOT_OFFLINE=1
 export LITHOSAI_API_KEY=""
 export PINECONE_API_KEY=""
+export AI_GATEWAY_API_KEY=""
+export VERCEL_AI_GATEWAY_API_KEY=""
+export VERCEL_OIDC_TOKEN=""
+export AI_GATEWAY_BASE_URL=""
+export RAGBOT_PROVIDER=""
+export RAGBOT_ANSWER_MODEL=""
+export RAGBOT_TUTOR_MODEL=""
+export RAGBOT_WIDGET_MODEL=""
+export RAGBOT_ASSESSMENT_MODEL=""
+export RAGBOT_JUDGE_MODEL=""
+export RAGBOT_FALLBACK_MODELS=""
+export RAGBOT_PARALLEL_WIDGETS=""
 export LOGFIRE_TOKEN=""
 export LOGFIRE_API_KEY=""
 export WORKOS_CLIENT_ID=""
@@ -30,119 +42,10 @@ export NODE_OPTIONS="--max-old-space-size=4096"
 
 CURRENT_BRANCH="$(git branch --show-current 2>/dev/null || true)"
 
-echo "==> [1/5] Guardrails (Services, Secrets, Allowlist, Next.js 16, CSS A11y, A2UI Catalog)"
-CURRENT_BRANCH="$CURRENT_BRANCH" python3 - <<'PY'
-import json
-import os
-import re
-import subprocess
-import tomllib
-from pathlib import Path
+echo "==> [1/5] Guardrails & Pydantic AI 2.80 Framework Check"
+CURRENT_BRANCH="$CURRENT_BRANCH" uv run python scripts/check_guardrails.py --with-framework
 
-branch = os.environ.get("CURRENT_BRANCH", "")
-
-cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
-services = cfg.get("services")
-assert isinstance(services, dict) and "web" in services and "backend" in services, (
-    "vercel.json must define web and backend services"
-)
-
-files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
-bad_env = [
-    f for f in files
-    if (f == ".env" or f.endswith("/.env") or ".env." in f)
-    and not f.endswith(".env.example")
-]
-assert not bad_env, f"Tracked .env files forbidden: {bad_env}"
-
-py = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
-py_deps = py.get("project", {}).get("dependencies", [])
-py_names = {re.split(r"[<>=!~;\[\s]", d.strip(), maxsplit=1)[0].lower() for d in py_deps}
-allowed_py = {
-    "pinecone", "openai", "logfire", "python-dotenv", "fastapi",
-    "uvicorn", "pydantic", "a2ui-agent-sdk", "pydantic-ai-slim", "psycopg",
-}
-banned_py = {
-    "langchain", "langchain-core", "langgraph", "llama-index", "crewai",
-    "autogen", "sqlalchemy", "sqlmodel", "alembic", "redis", "celery", "dramatiq", "django",
-}
-assert not (py_names & banned_py), f"Banned Python dependencies found: {sorted(py_names & banned_py)}"
-extra_py = py_names - allowed_py
-assert not extra_py, f"Unlisted Python dependencies (SPEC §1.3): {sorted(extra_py)}"
-
-pkg = json.loads(Path("web/package.json").read_text(encoding="utf-8"))
-web_deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-banned_web = {
-    "recharts", "chart.js", "react-chartjs-2", "d3", "plotly.js", "echarts",
-    "apexcharts", "victory", "zustand", "redux", "@reduxjs/toolkit", "mobx",
-    "jotai", "recoil", "framer-motion", "prisma", "@prisma/client", "drizzle-orm",
-}
-bad_web = set(web_deps) & banned_web
-assert not bad_web, f"Banned web dependencies found: {sorted(bad_web)}"
-zod_ver = str(pkg.get("dependencies", {}).get("zod", ""))
-assert re.match(r"^[~^]?3\.", zod_ver), f"web/package.json zod must stay on 3.x, got {zod_ver!r}"
-
-bad_next = []
-for p in Path("web/src/app").rglob("*.ts*"):
-    if ".test." in p.name:
-        continue
-    text = p.read_text(encoding="utf-8")
-    if re.search(r"^\s*export\s+const\s+(runtime|dynamic)\s*=", text, re.MULTILINE):
-        bad_next.append(str(p))
-assert not bad_next, f"Next.js 16 cacheComponents forbids runtime/dynamic exports in: {bad_next}"
-
-globals_css = Path("web/src/app/globals.css").read_text(encoding="utf-8")
-assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
-    "web/src/app/globals.css must define @media (prefers-reduced-motion: reduce)"
-)
-assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
-    "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
-)
-
-progress_text = Path("PROGRESS.md").read_text(encoding="utf-8")
-for m in [f"V2-M{i}" for i in range(10)]:
-    assert f"| {m} |" in progress_text, f"PROGRESS.md missing row for {m}"
-
-print(f"OK: guardrails passed (branch={branch or 'detached'}, py_deps={len(py_names)}, zod={zod_ver})")
-PY
-
-uv run python - <<'PY'
-import json
-from pathlib import Path
-from ragbot.a2ui_composer import _catalog_configs
-
-raw = json.loads(Path("catalog/damodaran_catalog.json").read_text(encoding="utf-8"))
-assert isinstance(raw, dict) and raw.get("components"), "Invalid damodaran_catalog.json"
-_catalog_configs()
-print(f"OK: A2UI catalog loaded ({len(raw['components'])} components)")
-PY
-
-echo "==> [2/5] Pydantic AI 2.80 & Logfire Framework Gate (12 tests)"
-uv run python - <<'PY'
-import pydantic_ai
-from pydantic_ai.capabilities import AbstractCapability, Hooks
-from ragbot.ai.agents import (
-    a2ui_widget_composer_agent,
-    eval_grounding_judge_agent,
-    finance_tutor_agent,
-    lesson_assessment_agent,
-)
-from ragbot.config import LITHOSAI_MODEL, Settings
-from ragbot.observability import CHUNK_ID_ATTRIBUTES, configure_logfire
-
-assert Settings().answer_model == "deepseek-ai/DeepSeek-V4.1-Flash" == LITHOSAI_MODEL
-for agent in (
-    finance_tutor_agent,
-    a2ui_widget_composer_agent,
-    lesson_assessment_agent,
-    eval_grounding_judge_agent,
-):
-    assert agent.model is None, f"{agent.name} must defer live model binding until runtime"
-configure_logfire(Settings(offline=True))
-assert "chunk_id" in CHUNK_ID_ATTRIBUTES and "lesson.id" in CHUNK_ID_ATTRIBUTES
-print(f"OK: pydantic_ai={pydantic_ai.__version__} agents & Logfire verified")
-PY
-
+echo "==> [2/5] Framework, Pedagogy & A2UI Gate (19 test suites)"
 FRAMEWORK_TESTS=(
   tests/test_ai_agents.py
   tests/test_observability.py
@@ -156,14 +59,22 @@ FRAMEWORK_TESTS=(
   tests/test_adaptive_course_api.py
   tests/test_seven_course_curriculum.py
   tests/test_streaming_and_confusion.py
+  tests/test_provider_routing.py
+  tests/test_widget_fallbacks.py
+  tests/test_widget_schema_and_dedup.py
+  tests/test_retrieval_scoping_and_scrubbing.py
+  tests/test_pedagogy_invariants.py
+  tests/test_async_sse_streaming.py
+  tests/test_offline_golden_eval.py
 )
 uv run pytest -q -m "not live" "${FRAMEWORK_TESTS[@]}"
 
-echo "==> [3/5] Python Quality (ruff, mypy, full pytest >= 82% coverage)"
-uv run ruff check ragbot tests
-uv run ruff format --check ragbot tests
-uv run mypy ragbot
-uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under=82
+echo "==> [3/5] Python Quality (ruff, mypy, offline golden eval, full pytest >= 85% coverage)"
+uv run ruff check app.py ragbot tests scripts
+uv run ruff format --check app.py ragbot tests scripts
+uv run mypy app.py ragbot
+uv run ragbot eval --min-recall 0.80 --min-grounded 1.0 --max-errors 0 --out eval/offline-summary.json
+uv run pytest -q -m "not live" --cov=ragbot --cov-report=term-missing --cov-fail-under=85
 
 echo "==> [4/5] Web Quality (typecheck, lint, vitest coverage, next build)"
 if [ ! -d web/node_modules ]; then
@@ -174,86 +85,8 @@ pnpm --dir web lint
 pnpm --dir web test:coverage --maxWorkers=2
 pnpm --dir web build
 
-echo "==> [5/5] Offline HTTP Smoke, SQLite Persistence, SSE Turn & Playwright E2E"
-SMOKE_PORT="${RAGBOT_SMOKE_PORT:-18000}"
-TMP_STATE_DB="$(mktemp /tmp/ragbot-verify-state-XXXXXX.db)"
-export RAGBOT_STATE_DB="$TMP_STATE_DB"
-uv run ragbot serve --host 127.0.0.1 --port "$SMOKE_PORT" >/tmp/ragbot-verify-server.log 2>&1 &
-SERVER_PID=$!
-cleanup() {
-  kill "$SERVER_PID" 2>/dev/null || true
-  wait "$SERVER_PID" 2>/dev/null || true
-  rm -f "$TMP_STATE_DB"
-}
-trap cleanup EXIT
-
-SMOKE_PORT="$SMOKE_PORT" uv run python - <<'PY'
-import os
-import time
-import httpx
-
-port = os.environ["SMOKE_PORT"]
-base = f"http://127.0.0.1:{port}"
-for _ in range(40):
-    try:
-        res = httpx.get(f"{base}/health", timeout=2.0)
-        if res.status_code == 200:
-            break
-    except Exception:
-        time.sleep(0.25)
-else:
-    raise SystemExit("Offline backend failed to start cleanly")
-
-health = res.json()
-assert health["status"] == "ok", health
-assert health["keys_configured"] == {"pinecone": False, "lithosai": False}, health
-
-facets = httpx.get(f"{base}/api/corpus/facets", timeout=5.0)
-assert facets.status_code == 200, facets.text
-data = facets.json()
-assert len(data["modules"]) == 13, len(data["modules"])
-assert sum(m["total_chunks"] for m in data["modules"]) > 0
-
-catalog = httpx.get(f"{base}/api/course/catalog", timeout=5.0)
-assert catalog.status_code == 200, catalog.text
-cat_json = catalog.json()
-assert len(cat_json["courses"]) == 7, len(cat_json["courses"])
-assert cat_json.get("total_lessons") == 45, cat_json.get("total_lessons")
-
-journey = httpx.get(f"{base}/api/course/journey", params={"learner_id": "verify-smoke"}, timeout=5.0)
-assert journey.status_code == 200 and "journey" in journey.json(), journey.text
-
-get_prog = httpx.get(f"{base}/api/course/progress", params={"learner_id": "verify-smoke"}, timeout=5.0)
-assert get_prog.status_code == 200 and get_prog.json()["persisted"] is True, get_prog.text
-post_prog = httpx.post(
-    f"{base}/api/course/progress",
-    json={"learner_id": "verify-smoke", "state": get_prog.json()["state"]},
-    timeout=5.0,
-)
-assert post_prog.status_code == 200 and post_prog.json()["persisted"] is True, post_prog.text
-
-with httpx.stream(
-    "POST",
-    f"{base}/api/course/lessons/acc-01-financial-statements-overview/turn",
-    headers={"x-learner-id": "verify-smoke"},
-    json={"action": "welcome_lesson"},
-    timeout=30.0,
-) as sse_res:
-    assert sse_res.status_code == 200, sse_res.read().decode("utf-8", errors="replace")
-    assert "text/event-stream" in sse_res.headers.get("content-type", ""), sse_res.headers
-    events = [
-        line[len("event: "):].strip()
-        for line in sse_res.iter_lines()
-        if line.startswith("event: ")
-    ]
-    assert "phase" in events and "answer" in events and events[-1] == "done", events
-
-print(f"OK: offline HTTP, SQLite & SSE smoke passed (7 courses, {len(events)} SSE events)")
-PY
-
-cleanup
-trap - EXIT
-unset RAGBOT_STATE_DB
+echo "==> [5/5] Backend HTTP Smoke (Phase A Offline + Restart, Phase B Live HMAC) & Playwright E2E"
+uv run python scripts/smoke_backend.py --log-file /tmp/ragbot-verify-server.log
 
 if [ -f web/playwright.config.ts ] && [ "${SKIP_E2E:-0}" != "1" ]; then
   echo "==> [5/5b] Running Playwright offline E2E suite"

@@ -61,9 +61,10 @@ Filters (exact; a value is a string, or a sequence of strings meaning any of the
     that names no field matches nothing. A None value sets no condition; a non-string value matches nothing.
 
 Result
-  ``chunks`` are the ``top_n`` best; ``fused_ids`` the best ``candidates`` ids in rank order; ``sparse_ids`` the same
-  ids (the BM25 ranking is the sparse ranking, and there is nothing to fuse it with); ``dense_ids`` empty (no dense
-  search offline); ``reranked_ids`` the returned ids (no reranker offline: the BM25 order stands); backend "local".
+  ``chunks`` are the ``top_n`` best; ``scores`` their BM25 scores in the same order; ``fused_ids`` the best
+  ``candidates`` ids in rank order; ``sparse_ids`` the same ids (the BM25 ranking is the sparse ranking, and there is
+  nothing to fuse it with); ``dense_ids`` empty (no dense search offline); ``reranked_ids`` the returned ids (no
+  reranker offline: the BM25 order stands); backend "local".
   An empty, whitespace-only or stopword-only query returns an empty result. The depths are the ones every Retriever
   serves (``base.check_depth``): ``candidates`` above MAX_RERANK_DOCUMENTS (100) is refused here too, although no
   reranker runs offline, so offline tests never accept a depth the live retriever refuses.
@@ -314,7 +315,9 @@ class LocalCorpusRetriever:
             terms = _query_terms(query)
             ranked, matched = self._rank(terms, session_filters, doc_types, candidates)
             fused = tuple(item.chunk.id for item in ranked)
-            chunks = list(attach_slide_images([item.chunk for item in ranked[:top_n]], self._slide_images()))
+            top = ranked[:top_n]
+            chunks = list(attach_slide_images([item.chunk for item in top], self._slide_images()))
+            scores = tuple(item.score for item in top)
             reranked = fused[:top_n]
             attributes: dict[str, Any] = {
                 "top_n": top_n,
@@ -330,7 +333,14 @@ class LocalCorpusRetriever:
             if doc_types is not None:
                 attributes["doc_types"] = _attribute(doc_types)
             span.set_attributes(attributes)
-        return RetrievalResult(chunks=chunks, sparse_ids=fused, fused_ids=fused, reranked_ids=reranked, backend=BACKEND)
+        return RetrievalResult(
+            chunks=chunks,
+            sparse_ids=fused,
+            fused_ids=fused,
+            reranked_ids=reranked,
+            backend=BACKEND,
+            scores=scores,
+        )
 
     def ranked(
         self,
