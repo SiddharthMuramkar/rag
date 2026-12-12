@@ -19,7 +19,6 @@ import {
   cn,
   finColor,
   KatexFormula,
-  sectionLabelClass,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
@@ -39,18 +38,18 @@ export const ROLE_ACCENT: Record<ConceptNodeRole, FinAccent> = {
 };
 
 export const ROLE_LABEL: Record<ConceptNodeRole, string> = {
-  input: "Input",
-  driver: "Driver",
-  output: "Output",
-  pitfall: "Pitfall",
+  input: "Starts here",
+  driver: "How it works",
+  output: "What you get",
+  pitfall: "Common trap",
 };
 
-/** How the tutor report names a card's role ("a driver"). */
+/** How the tutor report names a card's role in plain English. */
 const ROLE_NOUN: Record<ConceptNodeRole, string> = {
-  input: "an input",
-  driver: "a driver",
-  output: "an output",
-  pitfall: "a pitfall",
+  input: "a starting piece",
+  driver: "a key step",
+  output: "the final result",
+  pitfall: "a common trap",
 };
 
 // The SPEC's bounds (3 to 5 cards, 2 to 6 arrows): anything past them is dropped.
@@ -746,11 +745,32 @@ function looksLikeLatex(snippet: string): boolean {
   return /\\[a-zA-Z]+|[A-Za-z0-9][_^](?:\{[^}]+\}|[A-Za-z0-9])/.test(snippet);
 }
 
+function normalizeHeadingText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Suppress centralConcept as a subtitle when it merely repeats or is contained in the widget title. */
+function shouldShowConceptSubtitle(title: string, concept: string): boolean {
+  const normConcept = normalizeHeadingText(concept);
+  if (!normConcept) return false;
+  const normTitle = normalizeHeadingText(title);
+  if (!normTitle) return true;
+  return (
+    normTitle !== normConcept &&
+    !normTitle.includes(normConcept) &&
+    !normConcept.includes(normTitle)
+  );
+}
+
 /**
  * A concept broken into 3 to 5 colored cards (inputs, drivers, the output, pitfalls) linked by cause-and-effect
  * arrows, with an everyday analogy (pure SVG). Each card is a real toggle button laid over its SVG shape:
- * selecting one highlights its arrows, explains it in plain English below the map and, in a lesson, lets the
- * learner share the selection with the tutor.
+ * the first card previews automatically on mount so the detail panel is immediately useful without triggering
+ * a premature share bar; clicking a card engages it for sharing, and a second click / Escape / Clear selection
+ * returns to the unhighlighted overview.
  */
 export function ConceptBreakdownMap({
   title,
@@ -763,7 +783,10 @@ export function ConceptBreakdownMap({
 }: Props) {
   const idBase = useId();
   const detailId = `${idBase}-detail`;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // undefined: initial auto-preview of cards[0] (live detail panel, no premature WidgetInteractionBar).
+  // string: learner explicitly engaged that card (enables Share with Tutor).
+  // null: learner explicitly cleared selection (overview with quiet 1-line hint).
+  const [selectedId, setSelectedId] = useState<string | null | undefined>(undefined);
   const [narrowFlow, setNarrowFlow] = useState(false);
   const mapHostRef = useRef<HTMLDivElement>(null);
   const cardButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -788,8 +811,13 @@ export function ConceptBreakdownMap({
   const model = conceptMapModel(nodes, edges);
   const svgHeight = mapHeight(model.nodes);
   const cards = layoutConceptMap(model.nodes, svgHeight);
-  const selected = cards.find((card) => card.node.id === selectedId) ?? null;
+  const engagedCard =
+    typeof selectedId === "string"
+      ? (cards.find((card) => card.node.id === selectedId) ?? null)
+      : null;
+  const selected = selectedId === undefined ? (cards[0] ?? null) : engagedCard;
   const concept = centralConcept.trim();
+  const conceptSubtitle = shouldShowConceptSubtitle(title, concept) ? concept : undefined;
   const analogy = plainEnglishAnalogy.trim();
   const accent = selected ? ROLE_ACCENT[selected.node.role] : GUIDE.accent;
 
@@ -804,7 +832,11 @@ export function ConceptBreakdownMap({
     linked: isLinked(link),
     key: JSON.stringify([link.from.id, link.to.id]),
   }));
-  const labelled = arrows.filter((arrow) => arrow.linked && arrow.link.relationship);
+  // Order highlighted arrows first so active pills claim prime midpoint positions before ambient pills place.
+  const labelled = [
+    ...arrows.filter((arrow) => arrow.linked && arrow.link.relationship),
+    ...arrows.filter((arrow) => !arrow.linked && arrow.link.relationship),
+  ];
   const pills = placeLabels(
     labelled.map(({ route, link }) => ({ samples: route.samples, width: pillWidth(pillText(link.relationship)) })),
     cards,
@@ -815,7 +847,7 @@ export function ConceptBreakdownMap({
   const clear = () => {
     if (selected === null) return;
     setSelectedId(null);
-    // The button turns disabled, so focus goes back to the card it cleared.
+    // The button disappears, so focus goes back to the card it cleared.
     cardButtons.current.get(selected.node.id)?.focus();
   };
   const onCardKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
@@ -830,15 +862,15 @@ export function ConceptBreakdownMap({
   };
 
   const formula = selected?.node.formulaSnippet?.trim() ?? "";
-  const report: InteractionReport | null = selected
+  const report: InteractionReport | null = engagedCard
     ? {
         widget: "ConceptBreakdownMap",
         interactionType: "stage_select",
-        summary: selectionSummary(selected.node, outgoing, incoming, concept),
-        inputs: { nodeId: selected.node.id, role: selected.node.role },
+        summary: selectionSummary(engagedCard.node, outgoing, incoming, concept),
+        inputs: { nodeId: engagedCard.node.id, role: engagedCard.node.role },
         outputs: {
-          label: selected.node.label,
-          explanation: selected.node.plainExplanation,
+          label: engagedCard.node.label,
+          explanation: engagedCard.node.plainExplanation,
           formulaSnippet: formula || null,
           leadsTo: outgoing.map((link) => link.to.label).join(", ") || null,
           comesFrom: incoming.map((link) => link.from.label).join(", ") || null,
@@ -863,22 +895,15 @@ export function ConceptBreakdownMap({
       accent={GUIDE.accent}
       howToRead={GUIDE.howToRead}
       experimentPrompt={tryThisPrompt?.trim() || GUIDE.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={concept || undefined} accent={GUIDE.accent} />}
+      heading={<WidgetHeading title={title} subtitle={conceptSubtitle} accent={GUIDE.accent} />}
     >
       {analogy ? (
         <div
           data-testid="concept-analogy"
-          className={cn("flex items-start gap-2.5 rounded-[12px] border px-3.5 py-3", ACCENT_CLASS[GUIDE.accent].soft)}
+          className="flex items-start gap-2.5 rounded-[12px] border border-[var(--rule)] bg-[var(--wash)] px-3.5 py-2.5"
         >
-          <Lightbulb
-            aria-hidden
-            className="mt-0.5 size-4 shrink-0"
-            style={{ color: finColor(GUIDE.accent, "ink") }}
-          />
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className={cn(sectionLabelClass(), ACCENT_CLASS[GUIDE.accent].text)}>In everyday terms</span>
-            <p className="break-words text-[14px] leading-relaxed text-[var(--ink)]">{analogy}</p>
-          </div>
+          <Lightbulb aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" />
+          <p className="min-w-0 break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]">{analogy}</p>
         </div>
       ) : null}
 
@@ -917,12 +942,7 @@ export function ConceptBreakdownMap({
                     )}
                     style={isSelected ? { ["--tw-ring-color" as string]: finColor(roleAccent) } : undefined}
                   >
-                    <span
-                      className={cn(
-                        "font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em]",
-                        ACCENT_CLASS[roleAccent].text,
-                      )}
-                    >
+                    <span className={cn("text-[11px] font-medium leading-none", ACCENT_CLASS[roleAccent].text)}>
                       {ROLE_LABEL[role]}
                     </span>
                     <span className="w-full break-words text-[13.5px] font-semibold leading-snug text-[var(--ink)]">
@@ -930,7 +950,8 @@ export function ConceptBreakdownMap({
                     </span>
                     {cardOutgoing.length > 0 ? (
                       <span className="text-[11.5px] text-[var(--muted)]">
-                        Leads to {cardOutgoing.map((link) => link.to.label).join(", ")}
+                        Leads to{" "}
+                        {cardOutgoing.map((link) => withRelationship(link.to.label, link.relationship)).join(", ")}
                       </span>
                     ) : null}
                   </button>
@@ -978,9 +999,28 @@ export function ConceptBreakdownMap({
                 );
               })}
               {arrows.filter((arrow) => arrow.linked).map(drawArrow)}
-              {labelled.map((arrow, index) => (
-                <EdgeLabel key={arrow.key} box={pills[index]} text={arrow.link.relationship} accent={accent} />
-              ))}
+              {labelled.map((arrow, index) =>
+                arrow.linked ? null : (
+                  <EdgeLabel
+                    key={arrow.key}
+                    box={pills[index]}
+                    text={arrow.link.relationship}
+                    accent={accent}
+                    active={false}
+                  />
+                ),
+              )}
+              {labelled.map((arrow, index) =>
+                arrow.linked ? (
+                  <EdgeLabel
+                    key={arrow.key}
+                    box={pills[index]}
+                    text={arrow.link.relationship}
+                    accent={accent}
+                    active
+                  />
+                ) : null,
+              )}
             </svg>
             {/* The cards' text and controls: real buttons laid exactly over their SVG shapes. */}
             <div role="group" aria-label="Concept cards" className="pointer-events-none absolute inset-0">
@@ -1016,7 +1056,7 @@ export function ConceptBreakdownMap({
                     {card.height >= TAG_MIN_HEIGHT ? (
                       <span
                         className={cn(
-                          "font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em]",
+                          "text-[10.5px] font-medium leading-none",
                           ACCENT_CLASS[ROLE_ACCENT[role]].text,
                         )}
                       >
@@ -1047,7 +1087,7 @@ export function ConceptBreakdownMap({
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className={cn(sectionLabelClass(), ACCENT_CLASS[accent].text)}>
+                <span className={cn("text-[12px] font-medium leading-none", ACCENT_CLASS[accent].text)}>
                   {ROLE_LABEL[selected.node.role]}
                 </span>
                 <p className="break-words text-[15px] font-semibold leading-snug text-[var(--ink)]">
@@ -1070,7 +1110,7 @@ export function ConceptBreakdownMap({
             ) : null}
             {formula ? (
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className={sectionLabelClass()}>Formula</span>
+                <span className="text-[12px] font-medium text-[var(--muted)]">Formula</span>
                 {looksLikeLatex(formula) ? (
                   <span
                     data-formula-snippet=""
@@ -1107,11 +1147,11 @@ export function ConceptBreakdownMap({
               <p className="text-[13px] text-[var(--muted)]">No arrows connect this card yet.</p>
             )}
           </div>
-        ) : (
+        ) : cards.length > 0 ? (
           <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
-            Select a card to see what it means in plain English and how it connects to the others.
+            Select any card to see how it works and how it connects to the rest.
           </p>
-        )}
+        ) : null}
       </div>
 
       <WidgetInteractionBar interaction={interaction} accent={accent} />
@@ -1119,11 +1159,21 @@ export function ConceptBreakdownMap({
   );
 }
 
-/** A highlighted arrow's relationship pill, in the box placeLabels found for it. */
-function EdgeLabel({ box, text, accent }: { box: Box; text: string; accent: FinAccent }) {
+/** An arrow's relationship pill, in the box placeLabels found for it. */
+function EdgeLabel({
+  box,
+  text,
+  accent,
+  active,
+}: {
+  box: Box;
+  text: string;
+  accent: FinAccent;
+  active: boolean;
+}) {
   const shown = pillText(text);
   return (
-    <g data-edge-label="">
+    <g data-edge-label={active ? "active" : "ambient"}>
       {shown === text ? null : <title>{text}</title>}
       <rect
         x={round(box.x)}
@@ -1132,17 +1182,17 @@ function EdgeLabel({ box, text, accent }: { box: Box; text: string; accent: FinA
         height={box.height}
         rx={box.height / 2}
         fill="var(--paper)"
-        stroke={finColor(accent)}
-        strokeWidth="1"
+        stroke={active ? finColor(accent) : "var(--rule)"}
+        strokeWidth={active ? 1.25 : 0.85}
       />
       <text
         x={round(box.x + box.width / 2)}
         y={round(box.y + box.height / 2)}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize="10"
-        fontWeight="600"
-        fill={finColor(accent, "ink")}
+        fontSize={active ? "10" : "9.5"}
+        fontWeight={active ? "600" : "500"}
+        fill={active ? finColor(accent, "ink") : "var(--muted)"}
       >
         {shown}
       </text>

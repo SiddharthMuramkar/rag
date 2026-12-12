@@ -24,12 +24,12 @@ from opentelemetry import trace
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.agent import AgentRunResult
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, UserPromptPart
 from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.output import OutputContext
 
 from ragbot.a2ui_contract import CalculatorPreset
-from ragbot.ai.deps import DEFAULT_LESSON_PROMPT, LessonStepContext, TutorAction, TutorDeps
+from ragbot.ai.deps import LessonStepContext, TutorAction, TutorDeps, is_default_lesson_prompt
 from ragbot.ai.offline_models import infer_preset
 from ragbot.ai.schemas import AdaptiveWidgetDirective, AdaptiveWidgetName, SimplificationAngle, TutorTurnOutput
 from ragbot.answer import REFUSAL, Turn
@@ -39,7 +39,8 @@ from ragbot.filters import SOURCE_KINDS
 # Grounding
 # ---------------------------------------------------------------------------------------------------
 
-MAX_HISTORY_MESSAGES = 12  # the most messages a tutor request sends: the learner's prompt and the latest exchanges
+MAX_HISTORY_MESSAGES = 12  # current-turn budget: the learner's prompt and the latest tool/retry exchanges
+MAX_TOTAL_HISTORY_MESSAGES = 20  # overall budget across prior conversation turns plus the current turn
 
 # An inline excerpt citation the reply should not carry: "[1]", "[1, 3]", "[Excerpt 2]", "[Excerpts 1 and 4]", with
 # the spaces before it (``lead``). Not preceded by a word character or a backslash, so an index ("x[1]") and LaTeX
@@ -122,6 +123,32 @@ def grounding_problem(output: TutorTurnOutput, excerpt_count: int) -> str | None
     return None
 
 
+def check_tutor_output(output: TutorTurnOutput, deps: TutorDeps) -> TutorTurnOutput:
+    """Single grounding authority for a tutor reply: strip inline excerpt citations before checking grounding
+    against ``deps.chunks`` (raising ``ModelRetry`` on failure), deduplicate/sort ``used_excerpt_numbers``, and
+    clear ``ready_to_advance`` outside lessons."""
+    excerpt_count = len(deps.chunks)
+    cleaned = strip_inline_citations(output.answer_markdown, excerpt_count).strip()
+    candidate = output if cleaned == output.answer_markdown else output.model_copy(update={"answer_markdown": cleaned})
+    problem = grounding_problem(candidate, excerpt_count)
+    if problem is not None:
+        raise ModelRetry(problem)
+    lesson = deps.lesson_context
+    in_lesson = lesson is not None
+    must_advance = (
+        lesson is not None
+        and not candidate.is_refusal
+        and (deps.widget_interaction is not None or lesson.action == "advance_step")
+    )
+    return candidate.model_copy(
+        update={
+            "answer_markdown": cleaned,
+            "used_excerpt_numbers": sorted(set(candidate.used_excerpt_numbers)),
+            "ready_to_advance": in_lesson and (candidate.ready_to_advance or must_advance),
+        }
+    )
+
+
 def bounded_history(messages: list[ModelMessage], limit: int = MAX_HISTORY_MESSAGES) -> list[ModelMessage]:
     """At most ``limit`` messages: the first request (the learner's prompt) and the latest messages. The kept tail
     starts with a model response, so no tool return or retry prompt is sent without the call it answers."""
@@ -131,6 +158,60 @@ def bounded_history(messages: list[ModelMessage], limit: int = MAX_HISTORY_MESSA
     while tail and not isinstance(tail[0], ModelResponse):
         tail = tail[1:]
     return [messages[0], *tail]
+
+
+def _is_user_request(message: ModelMessage) -> bool:
+    return isinstance(message, ModelRequest) and any(isinstance(part, UserPromptPart) for part in message.parts)
+
+
+def _prior_message_count(messages: Sequence[ModelMessage]) -> int:
+    """Index of the current turn's opening user prompt; everything before it is prior conversation history."""
+    for index in range(len(messages) - 1, -1, -1):
+        if _is_user_request(messages[index]):
+            return index
+    return 0
+
+
+def _bounded_prior_pairs(prior: list[ModelMessage], budget: int) -> list[ModelMessage]:
+    """Latest complete prior turns from ``prior`` that fit within ``budget`` messages: always starts with a user
+    ``ModelRequest`` (never an orphaned response or tool return) and ends with a ``ModelResponse``."""
+    if budget <= 0 or not prior:
+        return []
+    tail = prior[len(prior) - budget :] if len(prior) > budget else list(prior)
+    has_user_requests = any(_is_user_request(message) for message in prior)
+    is_start: Callable[[ModelMessage], bool] = (
+        _is_user_request if has_user_requests else lambda msg: isinstance(msg, ModelRequest)
+    )
+    while tail and not is_start(tail[0]):
+        tail = tail[1:]
+    while tail and not isinstance(tail[-1], ModelResponse):
+        tail = tail[:-1]
+    return tail
+
+
+def bounded_conversation_history(
+    messages: list[ModelMessage],
+    *,
+    prior_count: int = 0,
+    turn_limit: int = MAX_HISTORY_MESSAGES,
+    total_limit: int = MAX_TOTAL_HISTORY_MESSAGES,
+) -> list[ModelMessage]:
+    """Bound ``messages`` across prior conversation turns and the current turn: keeps complete ``(user, assistant)``
+    pairs from the first ``prior_count`` messages, plus the current turn's opening user prompt and a valid tool/retry
+    tail (bounded to ``turn_limit``), within ``total_limit`` messages overall."""
+    if not messages or total_limit <= 0 or turn_limit <= 0:
+        return []
+    split = max(0, min(prior_count, len(messages)))
+    if split == 0:
+        return bounded_history(messages, limit=min(turn_limit, total_limit))
+    prior = messages[:split]
+    current = messages[split:]
+    kept_current = bounded_history(current, limit=min(turn_limit, total_limit)) if current else []
+    prior_budget = max(0, total_limit - len(kept_current))
+    kept_prior = _bounded_prior_pairs(prior, prior_budget)
+    if len(kept_prior) == len(prior) and len(kept_current) == len(current):
+        return messages
+    return [*kept_prior, *kept_current]
 
 
 def excerpt_mix(deps: TutorDeps) -> dict[str, int]:
@@ -152,7 +233,7 @@ class GroundingGuardrailCapability(AbstractCapability[TutorDeps]):
     """Keeps every tutor reply grounded in the excerpts of its turn."""
 
     async def process_history(self, ctx: RunContext[TutorDeps], messages: list[ModelMessage]) -> list[ModelMessage]:
-        return bounded_history(messages)
+        return bounded_conversation_history(messages, prior_count=_prior_message_count(messages))
 
     async def before_model_request(
         self, ctx: RunContext[TutorDeps], request_context: ModelRequestContext
@@ -165,14 +246,7 @@ class GroundingGuardrailCapability(AbstractCapability[TutorDeps]):
     ) -> Any:
         if ctx.partial_output or not isinstance(output, TutorTurnOutput):
             return output
-        cleaned = strip_inline_citations(output.answer_markdown, len(ctx.deps.chunks))
-        checked = (
-            output if cleaned == output.answer_markdown else output.model_copy(update={"answer_markdown": cleaned})
-        )
-        problem = grounding_problem(checked, len(ctx.deps.chunks))
-        if problem is not None:
-            raise ModelRetry(problem)
-        return checked
+        return check_tutor_output(output, ctx.deps)
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -333,12 +407,12 @@ def _angle_order(
 
 
 def turn_message(prompt: object) -> str | None:
-    """The learner's own words in a tutor run's prompt, or None: a lesson turn without a message is sent as the
-    default lesson prompt, which is not something the learner said."""
+    """The learner's own words in a tutor run's prompt, or None: a lesson turn without a message is sent as a
+    synthetic lesson prompt (``is_default_lesson_prompt``), which is not something the learner said."""
     if not isinstance(prompt, str):
         return None
     text = prompt.strip()
-    return None if not text or text == DEFAULT_LESSON_PROMPT else text
+    return None if not text or is_default_lesson_prompt(text) else text
 
 
 def lesson_confusion(deps: TutorDeps, message: str | None) -> ConfusionSignal:
@@ -383,12 +457,18 @@ def adaptive_context(deps: TutorDeps, message: str | None) -> dict[str, Any] | N
 
 
 CONFUSION_INSTRUCTIONS = (
-    "The learner needs a simpler visual explanation. Reassure them warmly, skip dense notation first, explain the core "
-    "intuition using a simple everyday business (like a coffee shop or lemonade stand), and set confusion_detected=True "
-    "and adaptive_widget to the simpler visual widget. The adaptive_context block names the simpler widget chosen for "
-    "them; keep it unless another widget is clearly simpler for this concept, and never repeat the step's own widget "
-    "or any widget listed in adaptive_context.shown_widgets. adaptive_context.attempt counts the simpler explanations "
-    "so far: on attempt 2 or later use a different everyday analogy from the ones already in the conversation history. "
+    "The learner asked for a simpler visual explanation. Write a 75-125 word micro-beat in three short paragraphs "
+    "separated by blank lines (strictly under 50 words per paragraph) with no section headings or labels like "
+    "'Everyday analogy:' or 'A simpler visual:': "
+    "(1) one warm reassuring sentence that normalizes pausing and keeps things approachable, "
+    "(2) one fresh everyday business analogy (like a coffee shop or lemonade stand) that makes the core intuition "
+    "click, "
+    "(3) one plain punchline tying the analogy back to the step and inviting them to explore the simpler visual now "
+    "on screen (never say 'open the visual'). "
+    "Set confusion_detected=True; the app automatically swaps in the simpler visual named in adaptive_context "
+    "(never repeating the step's own visual or anything listed in adaptive_context.shown_widgets). "
+    "adaptive_context.attempt counts the simpler explanations so far: on attempt 2 or later, use a completely "
+    "different everyday analogy from any already in the conversation history. "
     "In learner-facing prose (answer_markdown, key_takeaway, next_action_hint), speak like a warm human finance "
     'professor: never say "widget", "widgets", "chunks", "sources", "RAG", "A2UI", "breakdown card", '
     '"confusion-breaker", PascalCase component names (such as ValuationCalculator or FormulaBreakdownCard), or course '
@@ -435,36 +515,61 @@ class AdaptiveConfusionCapability(AbstractCapability[TutorDeps]):
 FREE_FORM_ACTION = "free_form"  # the pedagogy.action of a turn outside a lesson
 
 
+_NO_CHROME_RULE = (
+    "HARD PARAGRAPH RULE: write 2-3 short paragraphs separated by blank lines, 25-45 words per paragraph and NEVER "
+    "over 50 words (never one long unbroken block). Never repeat 'Step N of M', 'Welcome to ...', a bulleted syllabus "
+    "roadmap, 'Goal:', 'The idea, step by step', 'Try this experiment:', or 'Key takeaway:' in answer_markdown—the "
+    "interface already shows them. Define acronyms on first use, never tell the learner to 'open' a visual already on "
+    "screen, write a <=20-word key_takeaway in your own words, and write a distinct 6-12 word next_action_hint."
+)
+
+
 def pedagogy_instructions(lesson: LessonStepContext) -> str | None:
-    """The beginner teaching instructions for a lesson turn's action, or None for an action without any (a
-    learner's message, or the "I don't understand" button, which AdaptiveConfusionCapability handles)."""
-    step = f"Step {lesson.step_order} of {lesson.step_count} ({lesson.step_title})"
+    """Action-tailored Apple-Simple micro-beat instructions for a lesson turn, or None for ``still_confused`` (which
+    ``AdaptiveConfusionCapability`` handles)."""
     course = lesson.course_title or lesson.course_slug
     if lesson.action == "welcome_lesson":
         return (
-            f"Open warmly: 'Welcome to {course} — Lesson {lesson.lesson_order}: {lesson.lesson_title}.' Give a 2-bullet "
-            f"roadmap of what the learner will master in this lesson, then teach {step} from scratch assuming zero "
-            "prior finance knowledge. Define every acronym on first use and invite them to try the hands-on visual."
+            f"Target 90-145 words in 3 short paragraphs (blank line between each, 25-45 words per paragraph — never "
+            f"pack 100+ words into 2 long paragraphs). Start your first sentence with a warm, natural welcome to "
+            f"{lesson.lesson_title} ({course}) assuming zero finance background—no banner heading and no roadmap "
+            f"bullets. Jump straight into '{lesson.step_title}' with one concrete real-company or everyday intuition, "
+            f"then close with a single inviting line toward the visual on screen. {_NO_CHROME_RULE}"
         )
     if lesson.action == "start_step":
         return (
-            f"Introduce {step} intuitively with a real-world company or everyday example before writing any formula, "
-            "then invite the guided experiment."
+            f"Target 90-145 words in 3 short paragraphs (blank line between each, 25-45 words per paragraph — never "
+            f"pack 100+ words into 2 long paragraphs). Teach '{lesson.step_title}' intuitively using a concrete "
+            "real-world company or everyday example before writing any formula, connect each input to business "
+            f"meaning, and close with one natural nudge to explore the visual on screen. {_NO_CHROME_RULE}"
+        )
+    if lesson.action == "user_message":
+        return (
+            f"Target 60-115 words in 2-3 short paragraphs (blank line between each, 25-45 words per paragraph). "
+            f"Answer the learner's question directly in the first sentence—never echo 'You asked: ...'—grounded in "
+            f"the excerpts for '{lesson.step_title}'. Keep the tone warm, concise, and focused on what they asked. "
+            f"{_NO_CHROME_RULE}"
         )
     if lesson.action == "widget_interaction":
         return (
-            "React first to the exact numbers the learner changed (before -> after and signed delta), then explain "
-            "the economic intuition in plain language."
+            "Target 60-115 words in 2 short paragraphs (blank line between each, 25-45 words per paragraph). React "
+            "first to the exact numbers the learner changed (before -> after and signed delta) in paragraph 1, then "
+            "in paragraph 2 explain the direct economic intuition clearly in plain language—and if noting a trade-off, "
+            "state specifically how heavier debt raises default risk and borrowing/equity costs without dropping "
+            f"unexplained figures from another company's table. {_NO_CHROME_RULE}"
         )
     if lesson.action == "remediate":
         return (
-            "The learner missed this concept on the Mastery Test. Re-teach slowly from a fresh angle, highlight the "
-            "common trap, and guide them back into the interactive model."
+            f"Target 75-125 words in 2-3 short paragraphs (blank line between each, 25-45 words per paragraph). The "
+            f"learner missed '{lesson.step_title}' on the Mastery Test. Re-teach slowly from a fresh everyday angle, "
+            "highlight the common trap in one clear sentence, and invite them back into the interactive model on "
+            f"screen. {_NO_CHROME_RULE}"
         )
     if lesson.action == "advance_step":
         return (
-            "Celebrate progress in one sentence, recap the key takeaway, and smoothly introduce the next step (or "
-            "invite the Mastery Test if all steps are complete)."
+            f"Target 45-80 words in 2 short paragraphs (blank line between them, 20-40 words each). Celebrate progress "
+            f"on '{lesson.step_title}' in one warm sentence, distill the core idea in one plain sentence, and smoothly "
+            f"introduce what comes next (or invite the Mastery Test if all steps are complete). {_NO_CHROME_RULE}"
         )
     return None
 
@@ -510,6 +615,7 @@ __all__ = [
     "CONFUSION_TRIGGERS",
     "HEAVY_WIDGETS",
     "MAX_HISTORY_MESSAGES",
+    "MAX_TOTAL_HISTORY_MESSAGES",
     "NO_CONFUSION",
     "AdaptiveConfusionCapability",
     "ConfusionSignal",
@@ -517,7 +623,9 @@ __all__ = [
     "GroundingGuardrailCapability",
     "PedagogyHooksCapability",
     "adaptive_context",
+    "bounded_conversation_history",
     "bounded_history",
+    "check_tutor_output",
     "detect_confusion",
     "excerpt_mix",
     "grounding_problem",

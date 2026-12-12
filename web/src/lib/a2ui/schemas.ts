@@ -775,9 +775,12 @@ export const HealthResponseSchema = z.object({
   namespace: z.string(),
   answer_model: z.string(),
   prompt_version: z.string(),
+  mode: z.string().optional(),
+  provider: z.string().optional(),
   keys_configured: z.object({
     pinecone: z.boolean(),
     lithosai: z.boolean(),
+    vercel: z.boolean().optional(),
   }),
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;

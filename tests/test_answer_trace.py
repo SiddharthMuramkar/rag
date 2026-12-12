@@ -5,9 +5,12 @@ The Pinecone and LithosAI fakes, and the ``world`` fixture, are the ones tests/t
 so the SDK request and response shapes stay the same.
 """
 
+import asyncio
+
 import pytest
 from pinecone.models.documents.document import Document
 
+from ragbot.ai.provider import ModelPool
 from ragbot.answer import (
     REFUSAL,
     RETRIEVAL_FIELDS,
@@ -16,9 +19,11 @@ from ragbot.answer import (
     Turn,
     Usage,
     _retrieved_chunk,
+    aask_with_metadata,
     ask,
     ask_with_metadata,
 )
+from ragbot.observability import instrument_pydantic_ai
 from tests.test_answer import (
     OTHER_SLIDE_ID,
     OTHER_SLIDE_TEXT,
@@ -103,7 +108,8 @@ def test_ask_refusal_from_an_empty_candidate_list_reports_only_retrieving(world)
 
 def test_ask_and_ask_with_metadata_return_the_same_answer(world):
     slide_and_transcript_index(world)
-    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: 1"
+    world.llm_content = "Survivor bias is a sampling error."
+    world.llm_used_excerpts = [1]
 
     plain = ask("What is survivor bias?", settings=settings())
     trace = ask_with_metadata("What is survivor bias?", settings=settings())
@@ -118,8 +124,9 @@ def test_used_indices_are_parsed_from_the_used_excerpts_line(world):
     world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
     world.sparse = ranked(TRANSCRIPT_ID, OTHER_SLIDE_ID, SLIDE_ID)
     world.rerank_order = [SLIDE_TEXT, TRANSCRIPT_TEXT, OTHER_SLIDE_TEXT]
-    # 9 is outside the three excerpts and 3 is listed twice: the used set is {1, 3}, sorted.
-    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: 3, 1, 9, 3"
+    # 3 is listed twice and out of order: check_tutor_output normalizes to (1, 3).
+    world.llm_content = "Survivor bias is a sampling error."
+    world.llm_used_excerpts = [3, 1, 3]
 
     trace = ask_with_metadata("What is survivor bias?", settings=settings(top_n=3))
 
@@ -129,7 +136,8 @@ def test_used_indices_are_parsed_from_the_used_excerpts_line(world):
 
 def test_used_indices_are_empty_when_the_model_declares_none(world):
     slide_and_transcript_index(world)
-    world.llm_content = "Survivor bias is a sampling error.\nUsed excerpts: none"
+    world.llm_content = "Survivor bias is a sampling error."
+    world.llm_used_excerpts = []
 
     trace = ask_with_metadata("What is survivor bias?", settings=settings())
 
@@ -138,13 +146,46 @@ def test_used_indices_are_empty_when_the_model_declares_none(world):
 
 def test_a_refusal_from_the_model_declares_no_used_indices(world):
     slide_and_transcript_index(world)
-    world.llm_content = f"{REFUSAL}\nUsed excerpts: 2"
+    world.llm_content = REFUSAL
+    world.llm_is_refusal = True
+    world.llm_used_excerpts = []
 
     trace = ask_with_metadata("What is the capital of France?", settings=settings())
 
     assert trace.answer.text == REFUSAL
     assert trace.used_indices == ()
     assert trace.answer.images == []
+
+
+def test_aask_with_metadata_uses_model_pool_and_traces_under_ask_span(world, capfire):
+    slide_and_transcript_index(world)
+    world.llm_content = "Survivor bias distorts sample averages."
+    world.llm_used_excerpts = [1]
+    instrument_pydantic_ai()
+    phases: list[str] = []
+
+    async def _run():
+        cfg = settings()
+        async with ModelPool(cfg) as pool:
+            return await aask_with_metadata(
+                "What is survivor bias?",
+                settings=cfg,
+                on_phase=phases.append,
+                model=pool.model("tutor"),
+            )
+
+    trace = asyncio.run(_run())
+
+    assert phases == ["retrieving", "reranking", "generating"]
+    assert trace.answer.text == "Survivor bias distorts sample averages."
+    assert trace.used_indices == (1,)
+    [ask_span] = spans_named(capfire, "ask")
+    [generation] = spans_named(capfire, "generation")
+    assert generation["parent"]["span_id"] == ask_span["context"]["span_id"]
+    exported = capfire.exporter.exported_spans_as_dict()
+    assert any(span["parent"] and span["parent"]["span_id"] == generation["context"]["span_id"] for span in exported), (
+        "instrument_pydantic_ai should trace the async agent run under generation"
+    )
 
 
 # --- usage -----------------------------------------------------------------------------

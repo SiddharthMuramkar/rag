@@ -13,12 +13,15 @@ from pydantic import ValidationError
 
 from ragbot.a2ui_contract import CALCULATOR_PRESET_NAMES, WIDGET_NAMES
 from ragbot.ai.offline_models import PRESETS
+from ragbot.answer import RetrievedChunk
 from ragbot.config import REPO_ROOT
 from ragbot.corpus_index import canonical_module
 from ragbot.course import catalog
 from ragbot.course.catalog import (
     COURSES,
+    LESSON_TEACHING_SESSIONS,
     LESSONS,
+    STEP_TEACHING_SESSIONS,
     TRACKS,
     CatalogError,
     course_for_lesson,
@@ -35,6 +38,7 @@ from ragbot.course.catalog import (
     lessons_for_course,
     next_lesson_id,
     ordered_lesson_ids,
+    preferred_sessions_for_step,
     previous_lesson_id,
     total_lessons,
     total_steps,
@@ -52,6 +56,7 @@ from ragbot.course.models import (
 )
 from ragbot.course.postclass_loader import has_postclass, items_for_course, sessions_for_course
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, course_session_filters
+from ragbot.retrieval.base import RetrievalResult, chunk_session_key, session_base
 from ragbot.retrieval.local import STOPWORDS, LocalCorpusRetriever
 
 # The web COURSE_TRACKS (web/src/lib/curriculum/curriculum.ts): code, label, description and courses (v2 SPEC 5.1).
@@ -505,6 +510,143 @@ def test_step_text_follows_the_authoring_rules() -> None:
             assert step.learning_objective[0].isupper()
             texts = (step.title, step.learning_objective, step.guided_experiment, step.key_takeaway)
             assert not any(_has_emoji(text) for text in texts), step.id
+
+
+_BANNED_EXPERIMENT_CHROME = re.compile(
+    r"\b(?:node|nodes|arrow|arrows|labelled|labeled|pitfall|pitfalls|chip|chips|readout|readouts|"
+    r"bar|bars|cell|cells|widget|widgets|a2ui|rag|chunk|chunks|highlight\w*)\b",
+    re.IGNORECASE,
+)
+_BANNED_EXPERIMENT_PHRASES = re.compile(r"\b(?:think of|click the)\b", re.IGNORECASE)
+_BANNED_CONCEPT_MAP_JARGON = re.compile(
+    r"\b(?:input|inputs|driver|drivers|output|outputs|pitfall|pitfalls|node|nodes|arrow|arrows|labelled|labeled)\b",
+    re.IGNORECASE,
+)
+_COURSE_CODES = re.compile(r"\b(?:ACC-101|STAT-102|FIN-103|CF-201|VAL-301|INV-401|CLC-501)\b")
+
+
+def test_guided_experiments_are_short_inviting_and_jargon_free() -> None:
+    """Every catalog step offers a crisp 1-sentence invitation (<= 22 words) free of UI chrome and graph jargon."""
+    checked = 0
+    for lesson in LESSONS.values():
+        for step in lesson.steps:
+            checked += 1
+            text = step.guided_experiment
+            words = text.split()
+            assert 1 <= len(words) <= 22, (step.id, len(words), text)
+            assert text[0].isupper() and text.endswith("."), (step.id, text)
+            assert not re.search(r"[.!?]\s+[A-Z]", text), (step.id, text)
+            assert not re.search(r"[!?]", text), (step.id, text)
+            assert not _BANNED_EXPERIMENT_CHROME.search(text), (step.id, text)
+            assert not _BANNED_EXPERIMENT_PHRASES.search(text), (step.id, text)
+            assert not _COURSE_CODES.search(text), (step.id, text)
+            assert not any(widget in text for widget in WIDGET_NAMES), (step.id, text)
+            if step.target_widget == "ConceptBreakdownMap":
+                assert not _BANNED_CONCEPT_MAP_JARGON.search(text), (step.id, text)
+    assert checked == total_steps() == 169
+
+
+SINGLE_OFFERING_COURSES = frozenset(
+    {"accounting", "statistics", "foundations-of-finance", "investment-philosophies", "corporate-life-cycle"}
+)
+
+
+def test_preferred_sessions_exist_in_single_offering_courses(retriever: LocalCorpusRetriever) -> None:
+    """Every lesson in the five single-offering courses maps to real teaching sessions in its corpus."""
+    corpus_sessions: dict[str, set[str]] = {}
+    for chunk in retriever.load().chunks:
+        if chunk.doc_type not in LESSON_DOC_TYPES:
+            continue
+        key = chunk_session_key(chunk)
+        if key is not None:
+            corpus_sessions.setdefault(canonical_module(chunk.module), set()).add(key)
+
+    expected_lessons = {
+        lesson.id for course in COURSES if course.slug in SINGLE_OFFERING_COURSES for lesson in course.lessons
+    }
+    assert set(LESSON_TEACHING_SESSIONS) == expected_lessons
+    assert len(LESSON_TEACHING_SESSIONS) == 29
+
+    for lesson_id, sessions in LESSON_TEACHING_SESSIONS.items():
+        assert sessions, lesson_id
+        slug = course_for_lesson(lesson_id).slug
+        assert set(sessions) <= corpus_sessions[slug], (lesson_id, set(sessions) - corpus_sessions[slug])
+
+    for step_id, sessions in STEP_TEACHING_SESSIONS.items():
+        assert sessions, step_id
+        lesson = lesson_for_step(step_id)
+        slug = course_for_lesson(lesson.id).slug
+        assert slug in SINGLE_OFFERING_COURSES, step_id
+        assert set(sessions) <= corpus_sessions[slug], (step_id, set(sessions) - corpus_sessions[slug])
+        assert preferred_sessions_for_step(step_id) == sessions
+
+    for course in COURSES:
+        for lesson in course.lessons:
+            for step in lesson.steps:
+                prefs = preferred_sessions_for_step(step.id)
+                if course.slug in SINGLE_OFFERING_COURSES:
+                    assert prefs == STEP_TEACHING_SESSIONS.get(step.id, LESSON_TEACHING_SESSIONS[lesson.id])
+                else:
+                    assert prefs == (), step.id
+
+    assert preferred_sessions_for_step("unknown-step--s1") == ()
+    with pytest.raises(TypeError):
+        LESSON_TEACHING_SESSIONS["acc-01-financial-statements-overview"] = ("1",)  # type: ignore[index]
+    with pytest.raises(TypeError):
+        STEP_TEACHING_SESSIONS["acc-01-financial-statements-overview--s1"] = ("1",)  # type: ignore[index]
+
+
+def test_session_base_and_chunk_session_key() -> None:
+    assert session_base("2A") == "2"
+    assert session_base("5B") == "5"
+    assert session_base("19A") == "19"
+    assert session_base("12") == "12"
+    assert session_base("02A") == "2"
+    assert session_base("") == ""
+
+    def make_chunk(**fields: object) -> RetrievedChunk:
+        base: dict[str, object] = {
+            "id": "c#0",
+            "text": "x",
+            "source_kind": "slide",
+            "module": "01-Accounting-101",
+        }
+        base.update(fields)
+        return RetrievedChunk(**base)  # type: ignore[arg-type]
+
+    # Precedence: session -> title -> heading -> file (-> source when file is empty)
+    assert chunk_session_key(make_chunk(session="2a", title="Session 9: Other")) == "2A"
+    assert chunk_session_key(make_chunk(session="Session 4", title="Session 9: Other")) == "4"
+    assert chunk_session_key(make_chunk(session="2t")) == "2"
+    assert chunk_session_key(make_chunk(session="2s")) == "2"
+    assert chunk_session_key(make_chunk(title="Chapter/Session 10: Start-ups", file="Ch3.md")) == "10"
+    assert chunk_session_key(make_chunk(title="Session 11(Undergraduate): Debt")) == "11"
+    assert chunk_session_key(make_chunk(title="Session 1 (of 42): Intro")) == "1"
+    assert chunk_session_key(make_chunk(heading="Session 6B: Monte Carlo", file="Session1.md")) == "6B"
+    assert chunk_session_key(make_chunk(file="session1__2.md")) == "1"
+    assert chunk_session_key(make_chunk(file="Session4A.md")) == "4A"
+    assert chunk_session_key(make_chunk(file="Ch13.md")) == "13"
+    assert chunk_session_key(make_chunk(file="01_session-1-this-is-corporate-finance.md")) == "1"
+    assert chunk_session_key(make_chunk(file="session2Atest.md")) == "2A"
+    assert chunk_session_key(make_chunk(source_kind="image", source="01-Accounting-101/slides/session2A.md")) == "2A"
+    assert chunk_session_key(make_chunk(title="Quiz 1: Review Session", file="07_quiz-1-review.md")) is None
+    assert chunk_session_key(make_chunk(file="Stat101Preview.md")) is None
+
+
+def test_local_retriever_populates_bm25_scores(retriever: LocalCorpusRetriever) -> None:
+    step = get_step("acc-01-financial-statements-overview--s1")
+    filters = course_session_filters("accounting")
+    result = retriever.search(step.retrieval_query, session_filters=filters, doc_types=LESSON_DOC_TYPES, top_n=5)
+    ranked = retriever.ranked(step.retrieval_query, session_filters=filters, doc_types=LESSON_DOC_TYPES, limit=5)
+
+    assert len(result.scores) == len(result.chunks) == len(ranked) == 5
+    assert result.scores == tuple(item.score for item in ranked)
+    assert all(score > 0 for score in result.scores)
+    assert list(result.scores) == sorted(result.scores, reverse=True)
+
+    empty = retriever.search("   ", top_n=5)
+    assert empty == RetrievalResult(chunks=[], backend="local")
+    assert empty.scores == ()
 
 
 # --- integrity -------------------------------------------------------------------------------------------------

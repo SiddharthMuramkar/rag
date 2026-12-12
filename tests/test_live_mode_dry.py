@@ -18,18 +18,21 @@ name or wrong wiring fails here, while a real request would be refused by the gu
 from __future__ import annotations
 
 import socket
+import threading
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from pydantic_ai import Agent
+from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
+from pydantic_ai.providers.vercel import VercelProvider
 
 from ragbot.ai import agents
-from ragbot.ai.provider import LITHOSAI_PROVIDER_NAME, build_model
+from ragbot.ai.provider import LITHOSAI_PROVIDER_NAME, VERCEL_PROVIDER_NAME, build_model
 from ragbot.ai.schemas import MODEL_ROLES
-from ragbot.config import LITHOSAI_BASE_URL, Settings
+from ragbot.config import LITHOSAI_BASE_URL, VERCEL_AI_GATEWAY_BASE_URL, VERCEL_DEFAULT_MODEL, Settings
 from ragbot.course import storage
 from ragbot.course.storage import PG_SCHEMA, PG_SCHEMA_LOCK, PG_SELECT, PG_UPSERT, PostgresStateStore, SQLiteStateStore
 from ragbot.retrieval import PineconeRetriever, build_retriever
@@ -37,6 +40,7 @@ from ragbot.server import create_app
 from tests.test_progress_store import DSN, PASSWORD, FakePostgres
 
 LIVE_ENV = {"LITHOSAI_API_KEY": "li-dry-run", "PINECONE_API_KEY": "pc-dry-run"}
+VERCEL_ENV = {"AI_GATEWAY_API_KEY": "vg-dry-run", "PINECONE_API_KEY": "pc-dry-run"}
 DEEPSEEK_V4_1_FLASH = "deepseek-ai/DeepSeek-V4.1-Flash"
 
 
@@ -119,7 +123,11 @@ def test_the_live_app_wires_pinecone_into_the_course_routes_and_answers_without_
     with TestClient(app) as client:
         health = client.get("/health").json()
         assert health["mode"] == "live"
-        assert health["keys_configured"] == {"pinecone": True, "lithosai": True}
+        assert health["provider"] == "lithosai"
+        assert health["answer_model"] == DEEPSEEK_V4_1_FLASH
+        assert health["keys_configured"] == {"pinecone": True, "lithosai": True, "vercel": False}
+        assert app.state.model_pool.http_client is not None
+        assert not any(thread.name == "ragbot-index-warmup" for thread in threading.enumerate())
 
         catalog = client.get("/api/course/catalog")
         assert catalog.status_code == 200
@@ -129,6 +137,50 @@ def test_the_live_app_wires_pinecone_into_the_course_routes_and_answers_without_
         lesson = client.get("/api/course/lessons/acc-01-financial-statements-overview")
         assert lesson.status_code == 200
         assert lesson.json()["lesson"]["id"] == "acc-01-financial-statements-overview"
+    assert app.state.model_pool.http_client is None
+
+
+@pytest.mark.parametrize("role", MODEL_ROLES)
+def test_every_role_wires_vercel_ai_gateway_and_fallback_models_without_a_network(role):
+    vercel_settings = Settings.from_env(VERCEL_ENV)
+    model = build_model(vercel_settings, role=role)
+    assert isinstance(model, OpenAIChatModel)
+    assert isinstance(model._provider, VercelProvider)
+    assert model._provider.name == VERCEL_PROVIDER_NAME
+    assert model.base_url.rstrip("/") == VERCEL_AI_GATEWAY_BASE_URL
+    assert model.model_name == VERCEL_DEFAULT_MODEL
+    assert model.client.api_key == "vg-dry-run"
+
+    with_fallbacks = Settings.from_env(
+        {**VERCEL_ENV, "RAGBOT_FALLBACK_MODELS": "google/gemini-2.5-flash,openai/gpt-5-mini"}
+    )
+    fallback_model = build_model(with_fallbacks, role=role)
+    assert isinstance(fallback_model, FallbackModel)
+    assert [m.model_name for m in fallback_model.models] == [
+        VERCEL_DEFAULT_MODEL,
+        "google/gemini-2.5-flash",
+        "openai/gpt-5-mini",
+    ]
+
+
+def test_vercel_live_app_enters_and_exits_model_pool_and_reports_health_without_a_network():
+    settings = Settings.from_env({**VERCEL_ENV, "RAGBOT_TUTOR_MODEL": "google/gemini-2.5-flash"})
+    app = create_app(settings)
+    assert isinstance(app.state.course.retriever, PineconeRetriever)
+    assert app.state.course.model_pool is app.state.model_pool
+    assert app.state.model_pool.http_client is None
+
+    with TestClient(app) as client:
+        assert app.state.model_pool.http_client is not None
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert "vg-dry-run" not in response.text
+        health = response.json()
+        assert health["mode"] == "live"
+        assert health["provider"] == "vercel"
+        assert health["answer_model"] == "google/gemini-2.5-flash"
+        assert health["keys_configured"] == {"pinecone": True, "lithosai": False, "vercel": True}
+    assert app.state.model_pool.http_client is None
 
 
 def test_a_live_database_url_selects_the_postgres_store_and_connects_to_nothing(tmp_path):

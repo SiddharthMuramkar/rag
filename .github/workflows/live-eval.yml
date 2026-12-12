@@ -1,24 +1,65 @@
-name: Live Eval (Manual DeepSeek + Pinecone)
+name: Live Eval (Manual Vercel AI Gateway)
 
 # Strictly manual-only workflow so PR CI NEVER spends live API credits.
+# Enforces Vercel AI Gateway only (AI_GATEWAY_API_KEY) with LITHOSAI_API_KEY cleared.
 on:
   workflow_dispatch:
     inputs:
-      answer_model:
-        description: "LithosAI model ID override (default: deepseek-ai/DeepSeek-V4.1-Flash)"
+      models:
+        description: "Comma-separated Vercel AI Gateway model IDs to evaluate"
         required: false
-        default: "deepseek-ai/DeepSeek-V4.1-Flash"
+        default: "deepseek/deepseek-v4.1-flash,google/gemini-2.5-flash,google/gemini-2.5-flash-lite,openai/gpt-5-mini,anthropic/claude-haiku-4.5"
         type: string
+      judge_model:
+        description: "Cross-provider Vercel AI Gateway judge model ID"
+        required: false
+        default: "anthropic/claude-haiku-4.5"
+        type: string
+      retriever:
+        description: "Retriever backend (local = zero Pinecone spend; pinecone = full hybrid RAG)"
+        required: false
+        default: "local"
+        type: choice
+        options:
+          - local
+          - pinecone
+      run_golden_eval:
+        description: "Run 20-question golden-set recall & grounding eval"
+        required: false
+        default: true
+        type: boolean
+      run_pedagogy_eval:
+        description: "Run multi-model pedagogy & A2UI benchmark (ragbot eval-pedagogy)"
+        required: false
+        default: true
+        type: boolean
       run_live_pytest:
-        description: "Run pytest -m live smoke tests against real Pinecone + LithosAI"
+        description: "Run pytest -m live suite via Vercel AI Gateway"
         required: false
         default: true
         type: boolean
 
+permissions:
+  contents: read
+
+concurrency:
+  group: live-eval-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  live-smoke-eval:
-    name: Live DeepSeek + Pinecone Smoke & Grounding Eval
+  live-eval:
+    name: Live Vercel AI Gateway Evals (Golden, Pedagogy, Pytest)
     runs-on: ubuntu-latest
+    env:
+      RAGBOT_OFFLINE: "0"
+      RAGBOT_PROVIDER: vercel
+      AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+      LITHOSAI_API_KEY: ""
+      PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+      LOGFIRE_TOKEN: ${{ secrets.LOGFIRE_TOKEN }}
+      INPUT_MODELS: ${{ inputs.models }}
+      INPUT_JUDGE_MODEL: ${{ inputs.judge_model }}
+      INPUT_RETRIEVER: ${{ inputs.retriever }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,27 +68,75 @@ jobs:
           enable-cache: true
           python-version: "3.12"
 
-      - name: Verify live secrets are configured
-        env:
-          LITHOSAI_API_KEY: ${{ secrets.LITHOSAI_API_KEY }}
-          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+      - name: Verify Vercel AI Gateway credentials & LithosAI isolation
         run: |
-          if [ -z "${LITHOSAI_API_KEY:-}" ] || [ -z "${PINECONE_API_KEY:-}" ]; then
-            echo "::error::LITHOSAI_API_KEY and PINECONE_API_KEY repository secrets must be set for live-eval."
+          if [ -z "${AI_GATEWAY_API_KEY:-}" ]; then
+            echo "::error::AI_GATEWAY_API_KEY repository secret must be set for live-eval."
             exit 1
           fi
-          echo "OK: live provider secrets present"
+          if [ -n "${LITHOSAI_API_KEY:-}" ]; then
+            echo "::error::LITHOSAI_API_KEY must remain empty during live-eval to prevent LithosAI spend."
+            exit 1
+          fi
+          if [ "${INPUT_RETRIEVER}" = "pinecone" ] && [ -z "${PINECONE_API_KEY:-}" ]; then
+            echo "::error::PINECONE_API_KEY repository secret must be set when retriever=pinecone."
+            exit 1
+          fi
+          echo "OK: AI_GATEWAY_API_KEY present, RAGBOT_PROVIDER=${RAGBOT_PROVIDER}, LITHOSAI_API_KEY empty, retriever=${INPUT_RETRIEVER}"
 
       - name: Install Python dependencies
         run: uv sync --frozen
 
-      - name: Run live pytest smoke suite
-        if: ${{ inputs.run_live_pytest }}
-        env:
-          RAGBOT_OFFLINE: "0"
-          RAGBOT_ANSWER_MODEL: ${{ inputs.answer_model }}
-          LITHOSAI_API_KEY: ${{ secrets.LITHOSAI_API_KEY }}
-          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
-          LOGFIRE_TOKEN: ${{ secrets.LOGFIRE_TOKEN }}
+      - name: Run 20-question golden-set eval via Vercel AI Gateway
+        if: ${{ inputs.run_golden_eval }}
         run: |
-          uv run pytest -v -m live tests/test_filters_live.py tests/test_answer_live.py
+          PRIMARY_MODEL="$(printf '%s' "${INPUT_MODELS}" | cut -d',' -f1 | xargs)"
+          export RAGBOT_ANSWER_MODEL="${PRIMARY_MODEL}"
+          export RAGBOT_JUDGE_MODEL="${INPUT_JUDGE_MODEL}"
+          uv run ragbot eval \
+            --retriever "${INPUT_RETRIEVER}" \
+            --min-recall 0.80 \
+            --min-grounded 0.90 \
+            --max-errors 0 \
+            --out eval/live-golden-report.json
+
+      - name: Run multi-model pedagogy & A2UI benchmark (ragbot eval-pedagogy)
+        if: ${{ inputs.run_pedagogy_eval }}
+        run: |
+          uv run ragbot eval-pedagogy \
+            --models "${INPUT_MODELS}" \
+            --judge-model "${INPUT_JUDGE_MODEL}" \
+            --retriever "${INPUT_RETRIEVER}" \
+            --out eval/pedagogy_report.json \
+            --markdown-out eval/pedagogy_leaderboard.md \
+            --strict
+
+      - name: Publish pedagogy leaderboard to GitHub Step Summary
+        if: ${{ always() && inputs.run_pedagogy_eval }}
+        run: |
+          if [ -f eval/pedagogy_leaderboard.md ]; then
+            cat eval/pedagogy_leaderboard.md >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Run live pytest suite via Vercel AI Gateway
+        if: ${{ inputs.run_live_pytest }}
+        run: |
+          PRIMARY_MODEL="$(printf '%s' "${INPUT_MODELS}" | cut -d',' -f1 | xargs)"
+          export PEDAGOGY_EVAL_MODEL="${PRIMARY_MODEL}"
+          export RAGBOT_ANSWER_MODEL="${PRIMARY_MODEL}"
+          uv run pytest -v -m live \
+            --junitxml=eval/live-pytest-junit.xml \
+            tests/test_live_pedagogy_eval.py
+
+      - name: Upload live eval reports & JUnit XML (30-day retention)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-eval-reports
+          path: |
+            eval/live-golden-report.json
+            eval/pedagogy_report.json
+            eval/pedagogy_leaderboard.md
+            eval/live-pytest-junit.xml
+          if-no-files-found: warn
+          retention-days: 30

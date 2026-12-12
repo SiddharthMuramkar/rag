@@ -8,6 +8,7 @@ serves it.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
@@ -15,6 +16,17 @@ from typing import Protocol
 from ragbot.answer import RetrievedChunk
 from ragbot.config import MAX_RERANK_DOCUMENTS
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP
+
+_SESSION_BASE = re.compile(r"^0*(\d+)")
+_SESSION_RAW = re.compile(r"^\s*0*(\d+)([A-Za-z])?\s*$")
+_SESSION_TEXT = re.compile(
+    r"\b(?:(?:chapter\s*/\s*)?session|chapter)\s*#?\s*0*(\d+)([A-Za-z])?(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+_SESSION_FILE = re.compile(
+    r"(?:^|[/_\-])(?:session|ch(?:apter)?)[-_\s]*0*(\d+)([A-Za-z])?(?:test|soln)?(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -25,6 +37,7 @@ class RetrievalResult:
     fused_ids: tuple[str, ...] = ()
     reranked_ids: tuple[str, ...] = ()
     backend: str = "local"
+    scores: tuple[float, ...] = ()
 
 
 class Retriever(Protocol):
@@ -98,3 +111,51 @@ class ScopedRetriever:
 def scoped(retriever: Retriever, session_filters: Mapping[str, str | Sequence[str]] | None) -> Retriever:
     """``retriever`` held to ``session_filters`` (``ScopedRetriever``); ``retriever`` itself when there are none."""
     return ScopedRetriever(retriever, dict(session_filters)) if session_filters else retriever
+
+
+def session_base(key: str) -> str:
+    """The leading session number of a canonical session key (``"2A"`` -> ``"2"``, ``"12"`` -> ``"12"``)."""
+    cleaned = key.strip()
+    match = _SESSION_BASE.match(cleaned)
+    return str(int(match.group(1))) if match else cleaned
+
+
+def chunk_session_key(chunk: RetrievedChunk) -> str | None:
+    """Canonical session key of ``chunk`` (e.g. ``"1"``, ``"2A"``, ``"6B"``), or None when unknown.
+
+    Checked in order: ``chunk.session`` -> ``chunk.title`` -> ``chunk.heading`` -> ``chunk.file`` (falling back to
+    ``chunk.source`` when ``chunk.file`` is unset, e.g. slide-image chunks).
+    """
+    if chunk.session:
+        raw = chunk.session.strip()
+        if match := _SESSION_RAW.fullmatch(raw):
+            return _format_session_key(match.group(1), match.group(2))
+        if match := _SESSION_TEXT.search(raw):
+            return _format_session_key(match.group(1), match.group(2))
+    for text in (chunk.title, chunk.heading):
+        if text and (match := _SESSION_TEXT.search(text)):
+            return _format_session_key(match.group(1), match.group(2))
+    for path in (chunk.file, chunk.source if not chunk.file else ""):
+        if path and (match := _SESSION_FILE.search(path)):
+            return _format_session_key(match.group(1), match.group(2))
+    return None
+
+
+def _format_session_key(digits: str, suffix: str | None) -> str:
+    number = str(int(digits))
+    # Post-class test/solution metadata sometimes stores lowercase "2t"/"2s" without a real session letter.
+    if suffix and suffix not in ("s", "t"):
+        return f"{number}{suffix.upper()}"
+    return number
+
+
+__all__ = [
+    "RetrievalResult",
+    "Retriever",
+    "ScopedRetriever",
+    "check_depth",
+    "chunk_session_key",
+    "module_names",
+    "scoped",
+    "session_base",
+]

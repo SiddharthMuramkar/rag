@@ -285,10 +285,7 @@ _ACCOUNTING = _course(
                     query="accountant historian check record report transactions three questions own owe make",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of the accountant as a historian keeping a diary of the business: click the input "
-                        "node (past transactions), follow the arrow labelled consistent rules to the output node "
-                        "(statements answering own, owe and made), then click the pitfall node, forecasting the "
-                        "future or valuing assets, and follow its arrow back to the analyst's job."
+                        "Explore how past transactions become financial statements under consistent rules, and see why forecasting belongs to analysts instead."
                     ),
                     takeaway=(
                         "Accounting is a record of what has already happened, so its statements tell you what a "
@@ -309,9 +306,7 @@ _ACCOUNTING = _course(
                     ),
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the Net income bar, add the Depreciation and amortization bar, subtract the "
-                        "Increase in working capital and Capital expenditures bars, add the Net new debt bar, and "
-                        "watch the running total land on the Change in cash balance that the balance sheet must show."
+                        "Walk from Net income through depreciation, working capital, capital expenditures, and new debt to trace the change in cash."
                     ),
                     takeaway=(
                         "The statements interlock: net income opens the statement of cash flows, depreciation is "
@@ -328,10 +323,7 @@ _ACCOUNTING = _course(
                     query="accrual accounting cash accounting checkbook record revenues sold not paid expenses",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the Accrual Accounting and Cash Accounting columns on the row for a $150 million "
-                        "three-year service contract paid half up front: accrual shows $50 million of revenue this "
-                        "year, cash shows the $75 million collected. Then read the row for a sale made on December 30 "
-                        "but paid in January."
+                        "Compare Accrual and Cash Accounting on an upfront three-year contract and a year-end credit sale to see how timing diverges."
                     ),
                     takeaway=(
                         "Accrual income measures what a business earned in a period rather than the cash it "
@@ -349,9 +341,7 @@ _ACCOUNTING = _course(
                     query="Peloton income statement prospectus young company revenues gross profits losing money",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide titled A Young Company: Peloton's Income Statement (2019) in its Prospectus, "
-                        "follow revenues that doubled in 2018 and again in 2019 down to a healthy gross profit, then "
-                        "find the net loss and the R&D line treated as an operating expense."
+                        "Inspect Peloton's 2019 prospectus income statement to see how fast revenue growth and healthy gross profit coexist with losses."
                     ),
                     takeaway=(
                         "A young company typically shows high revenue growth and decent gross profits alongside "
@@ -392,10 +382,7 @@ _ACCOUNTING = _course(
                     query="revenue recognition accrual accounting when revenues are recognized deferred revenue",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of a gym membership paid a year in advance: click the input node (cash collected up "
-                        "front), follow the arrow labelled service delivered to the output node (revenue recognized "
-                        "month by month), then click the pitfall node, booking it all at once, and follow its arrow "
-                        "to deferred revenue."
+                        "Trace how upfront customer cash turns into monthly revenue as service is delivered, and spot the trap of booking early."
                     ),
                     takeaway=(
                         "Revenue is recognized as the promised goods or services are delivered, not when cash "
@@ -416,9 +403,7 @@ _ACCOUNTING = _course(
                     ),
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the Revenues bar, subtract the Cost of goods sold and Other operating expenses bars "
-                        "to reach the Operating income subtotal, then subtract Interest expense, add Income from "
-                        "minority holdings, subtract Taxes, and watch the running total settle on Net income."
+                        "Follow Revenues past operating expenses, interest, minority holdings, and taxes to see where operating and financing costs split."
                     ),
                     takeaway=(
                         "Operating expenses generate this period's revenues and come before operating income, "
@@ -436,10 +421,7 @@ _ACCOUNTING = _course(
                     query="gross margin operating margin net margin economies of scale revenues",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Revenues and Operating income chips, then rework the example: revenues of $100 "
-                        "million, cost of goods sold of $8 million (a 92% gross margin, like Zoom) and $80 million of "
-                        "fixed operating expenses give a 12% operating margin. Double revenues and the operating "
-                        "margin jumps to 52%."
+                        "Inspect each margin formula, then double revenues while holding fixed costs steady to see how economies of scale lift margins."
                     ),
                     takeaway=(
                         "Gross margin measures the economics of each extra unit sold, operating margin the "
@@ -457,9 +439,7 @@ _ACCOUNTING = _course(
                     query="extraordinary items one-time expense write offs goodwill impairment pro-forma earnings",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Commit to an answer on whether a foreign currency loss that Netflix reports every year "
-                        "should be treated as an extraordinary item before you check it, then open the hint to see "
-                        "why a charge that recurs every year is part of running the business."
+                        "Decide whether Netflix's recurring foreign currency loss belongs outside operating earnings, then check the reasoning behind the answer."
                     ),
                     takeaway=(
                         "An item is extraordinary only if it is truly one-time, so charges that show up year after "
@@ -500,9 +480,7 @@ _ACCOUNTING = _course(
                     query="balance sheet assets liabilities equity plug what you own what you owe",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Assets, Liabilities and Equity chips, then rework the example: $500 million of "
-                        "assets and $300 million of liabilities leave $200 million of book equity. Raise liabilities "
-                        "to $550 million after years of losses and watch equity turn negative."
+                        "Inspect assets, liabilities, and equity, then raise liabilities above assets to see why book equity can turn negative."
                     ),
                     takeaway=(
                         "Because equity is the plug that makes assets equal liabilities plus equity, book equity can "
@@ -523,9 +501,7 @@ _ACCOUNTING = _course(
                     ),
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the Inventory bar, add the Accounts receivable bar to reach the Non-cash current "
-                        "assets subtotal, subtract the Accounts payable and Deferred revenue bars, and watch the "
-                        "running total land on Non-cash working capital, with cash and short-term debt left out."
+                        "Trace inventory, receivables, payables, and deferred revenue into non-cash working capital while noticing why cash and debt stay out."
                     ),
                     takeaway=(
                         "Non-cash working capital leaves out cash and interest-bearing debt, so an increase in "
@@ -543,9 +519,7 @@ _ACCOUNTING = _course(
                     query="book value market value fair value original cost depreciation shareholders equity",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the Original Cost and Fair Value columns on the rows for a 20-year-old factory and "
-                        "this year's inventory, and see why marking to market moves older and fixed assets far more "
-                        "than current assets. Then read the Shareholders' Equity row."
+                        "Compare Original Cost and Fair Value across an old factory, fresh inventory, and equity to see where book values drift."
                     ),
                     takeaway=(
                         "Book values record the capital invested in assets, skewed by age, accounting rules and "
@@ -563,9 +537,7 @@ _ACCOUNTING = _course(
                     query="goodwill most dangerous intangible acquisition price paid dressed up book value",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide titled Goodwill: The Most Dangerous Intangible, find the line that measures "
-                        "goodwill as the price paid minus the target's dressed-up book value, then read the next "
-                        "slide on goodwill impairment and why stock prices barely react to it."
+                        "Inspect the Goodwill slide to see how acquisition premiums create goodwill and why markets barely react to later write-downs."
                     ),
                     takeaway=(
                         "Goodwill records the premium paid in past acquisitions rather than an asset that generates "
@@ -608,10 +580,7 @@ _ACCOUNTING = _course(
                     ),
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of a shop that sells on credit and is paid next month: click the input node (net "
-                        "income), follow the arrows labelled add back depreciation and subtract working capital "
-                        "increase to the output node (cash flow from operations), then click the pitfall node, "
-                        "stock-based compensation added back as if it were free."
+                        "Trace how net income becomes operating cash flow through depreciation and working capital, and spot the stock-based pay trap."
                     ),
                     takeaway=(
                         "Cash flow from operations starts with net income, adds back non-cash charges and subtracts "
@@ -628,9 +597,7 @@ _ACCOUNTING = _course(
                     query="cash flows operations investing financing change cash balance young mature company",
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the Cash flow from operations bar, subtract the Capital expenditures and Cash "
-                        "acquisitions bars, add the New debt bar, subtract the Dividends and Buybacks bars, and watch "
-                        "the running total settle on the Change in cash balance."
+                        "Walk from operating cash flow past capital spending, acquisitions, debt, dividends, and buybacks to trace the change in cash."
                     ),
                     takeaway=(
                         "Young companies typically show negative operating and investing cash flows funded by "
@@ -648,9 +615,7 @@ _ACCOUNTING = _course(
                     query="capital expenditures depreciation working capital growing company investing cash flows",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Read the timeline: $100 spent today on capital expenditures and working capital, then $30 a "
-                        "year for five years. Drag the Discount rate slider from 4% to 12% and watch the "
-                        "present-value total fall from about $34 to about $8."
+                        "Slide the discount rate higher on the capital spending and working capital timeline to see how present value responds."
                     ),
                     takeaway=(
                         "Growth has to be paid for: capital expenditures in excess of depreciation and increases in "
@@ -672,10 +637,7 @@ _ACCOUNTING = _course(
                     widget="ValuationCalculator",
                     preset="fcff_reinvestment",
                     experiment=(
-                        "Start with Operating income (EBIT) of 200 and a Marginal tax rate of 25% for NOPAT of 150, "
-                        "then raise the Reinvestment rate from 40% to 60% at a 12% Return on capital and watch Free "
-                        "cash flow to the firm (FCFF) fall from $90M to $60M while Expected growth rises from 4.8% to "
-                        "7.2%."
+                        "Raise Reinvestment rate at a steady Return on capital to see how today's free cash flow and expected growth trade off."
                     ),
                     takeaway=(
                         "Free cash flow is what is left after taxes and reinvestment, so reinvesting more lowers "
@@ -717,10 +679,7 @@ _ACCOUNTING = _course(
                     query="R&D capital expense benefits many years uncertain conservative expensed",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of a student's years of tuition, paid now to earn income for decades: click the input "
-                        "node (R&D spending), follow the arrow labelled benefits over many years to the output node "
-                        "(a research asset), then click the pitfall node, expensing it because the benefits are "
-                        "uncertain."
+                        "Explore how multi-year R&D spending builds a lasting research asset, and spot why expensing it immediately understates capital invested."
                     ),
                     takeaway=(
                         "R&D creates benefits over many years, so it is a capital expense, and treating it as an "
@@ -741,9 +700,7 @@ _ACCOUNTING = _course(
                     ),
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at Amgen's Stated operating income bar, add the R&D expense bar of $3.03 billion, "
-                        "subtract the Amortization of past R&D bar of $1.694 billion, and watch the running total "
-                        "land about $1.34 billion higher on Adjusted operating income."
+                        "Walk from Amgen's stated operating income, adding back R&D and subtracting past amortization, to see how adjusted earnings shift."
                     ),
                     takeaway=(
                         "Capitalizing R&D adds back the current expense, subtracts amortization of past R&D and "
@@ -760,9 +717,7 @@ _ACCOUNTING = _course(
                     query="operating leases debt lease commitments present value pre-tax cost debt Nordstrom",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the Before and After columns of Nordstrom's 2019 lease conversion, where lease "
-                        "commitments discounted at a 4.7% pre-tax cost of debt became about $2.1 billion of debt, and "
-                        "check the rows for debt, assets, operating income, net income and taxes."
+                        "Compare Nordstrom before and after converting operating leases to debt across assets, debt, operating income, net income, and taxes."
                     ),
                     takeaway=(
                         "Converting leases to debt adds the present value of lease commitments to both debt and "
@@ -779,10 +734,7 @@ _ACCOUNTING = _course(
                     query=("adjusted operating income invested capital book equity unamortized R&D lease debt return"),
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Book equity, Debt and Cash chips, then rework the example: $10 billion of equity "
-                        "plus $4 billion of debt minus $2 billion of cash is $12 billion of invested capital. Add $3 "
-                        "billion of unamortized R&D and watch a 15% return on $1.8 billion of after-tax operating "
-                        "income fall to 12%."
+                        "Inspect book equity, debt, and cash, then add unamortized R&D to see how capitalizing research changes invested capital and return."
                     ),
                     takeaway=(
                         "Book values measure the capital invested in existing assets, so both invested capital and "
@@ -824,9 +776,7 @@ _ACCOUNTING = _course(
                     query="current ratio quick ratio interest coverage ratio debt EBITDA liquidity credit risk",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the Interest coverage and Debt to EBITDA rows with the Current ratio and Quick ratio "
-                        "rows: $100 of operating income against $20 of interest expense gives coverage of 5, while the "
-                        "quick ratio strips inventory out of current assets."
+                        "Compare Interest coverage and Debt to EBITDA against liquidity ratios to see which numbers better reveal default risk."
                     ),
                     takeaway=(
                         "Coverage ratios and debt to EBITDA measure the buffer a company has against default, best "
@@ -846,10 +796,7 @@ _ACCOUNTING = _course(
                     ),
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Net income and Book equity chips, then the After-tax operating income and Invested "
-                        "capital chips, and rework the example: $150 million on $1,000 million of capital is a 15% "
-                        "return on invested capital, and after $20 million of after-tax interest, $130 million on "
-                        "$600 million of equity is a 21.7% return on equity."
+                        "Inspect both return formulas to see how ROE pairs net income with equity while ROIC pairs operating profit with total capital."
                     ),
                     takeaway=(
                         "Return on equity matches net income to the equity investors' book capital and return on "
@@ -867,9 +814,7 @@ _ACCOUNTING = _course(
                     query="sales to invested capital turnover operating margin return on capital efficiency ratios",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the cell for a 10% after-tax operating margin and a sales to invested capital ratio of "
-                        "1.5, a 15% return on capital, then move along that row to a ratio of 3.0 and down the 3.0 "
-                        "column to a 5% margin, where the return is back at 15%."
+                        "Scan across operating margin and sales-to-capital turnover to see how thin-margin, fast-turning firms match high-margin returns."
                     ),
                     takeaway=(
                         "Return on invested capital equals after-tax operating margin times sales to invested capital, "
@@ -890,9 +835,7 @@ _ACCOUNTING = _course(
                     ),
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Commit to an answer on whether Peloton's return on equity of minus 79% proves it is a bad "
-                        "business before you check it, then open the hint on why young companies show positive gross "
-                        "margins but negative operating margins and returns."
+                        "Decide whether Peloton's negative return on equity proves it is a bad business before checking the life-cycle reasoning."
                     ),
                     takeaway=(
                         "Ratios are tools for telling a company's story about the future: young companies show "
@@ -954,10 +897,7 @@ _STATISTICS = _course(
                     query="population sample sampling statistics estimate population parameters random sample",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of tasting one spoonful to judge a whole pot of soup: click the input node (a random "
-                        "sample), follow the arrow labelled extrapolate to the output node (conclusions about the "
-                        "population), then click the pitfall node, a biased sample, and follow its arrow to findings "
-                        "you cannot extrapolate."
+                        "Explore how a representative sample supports conclusions about a population, and see how a biased sample breaks that link."
                     ),
                     takeaway=(
                         "A sample supports conclusions about a population only if it is representative, and even an "
@@ -974,9 +914,7 @@ _STATISTICS = _course(
                     query="survivorship bias selection bias sampling bias hedge funds mutual funds database",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the Survivors Only and All Funds at the Start columns for hedge funds studied from "
-                        "2010 to 2020: the survivors-only sample drops the funds that failed, and their awful "
-                        "returns, so its average looks far better. Then read the Self-selection and Non-response rows."
+                        "Compare Survivors Only against All Funds at the Start to see how dropping failed funds distorts measured performance."
                     ),
                     takeaway=(
                         "Starting a study with the funds or companies still around today and working backwards drops "
@@ -994,9 +932,7 @@ _STATISTICS = _course(
                     query="time series versus cross section data observe over time across subjects point in time",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide titled Populations and Sample, find the Time Series versus Cross Section "
-                        "definitions, and compare the time series example, stock returns from 1960 to 2021, with the "
-                        "cross-sectional one, US companies or companies with market caps above $10 million."
+                        "Inspect the Populations and Sample slide to contrast time-series returns over decades with a cross-sectional snapshot of companies."
                     ),
                     takeaway=(
                         "Time-series data follow one variable through time, such as a stock's annual returns, while "
@@ -1037,9 +973,7 @@ _STATISTICS = _course(
                     query="mean median central tendency skewed outliers stocks median return",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to 11.64%, the average annual US stock return from 1928 to 2020, then drag "
-                        "Skewness / Fat Tails to the left and watch the median marker move above the mean, as the "
-                        "14.22% median did. Drag it right for the T.Bond pattern, with the mean above the median."
+                        "Drag skewness left and then right to watch how the mean and median trade places in skewed market returns."
                     ),
                     takeaway=(
                         "When outliers sit mostly on one side, the mean is pulled toward them and the median may "
@@ -1057,9 +991,7 @@ _STATISTICS = _course(
                     query="variance standard deviation squared differences mean standard error confidence",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Squared deviation and n minus 1 chips, then rework the example: 93 years of US "
-                        "stock returns averaging 11.64% give a standard deviation of 19.49%, and dividing by the "
-                        "square root of 93 gives a standard error of 2.02%, a 95% range of 7.60% to 15.68%."
+                        "Inspect squared deviations and sample size to see how standard deviation measures spread while standard error shrinks with more years."
                     ),
                     takeaway=(
                         "The standard deviation measures how widely observations spread around the mean, while the "
@@ -1077,10 +1009,7 @@ _STATISTICS = _course(
                     query="average annual returns stocks T.Bills T.Bonds 1928 2020 standard deviation",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to $100 and Years to 10, then compare an Annual Rate (%) of 11.64, the "
-                        "arithmetic average for stocks, with 9.7, roughly the compounded rate, and watch Ending Value "
-                        "fall from about $301 to about $252 while Doubling Time (~72 / r) stretches from about 6.2 "
-                        "to 7.4 years."
+                        "Compare an arithmetic stock return with a lower geometric rate over ten years to see how volatility drags compounded wealth."
                     ),
                     takeaway=(
                         "Volatility drags compounded growth below the simple average, by roughly half the variance, "
@@ -1098,9 +1027,7 @@ _STATISTICS = _course(
                     query="PE ratios average median outliers maximum percentiles cross sectional",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Commit to an answer on whether the average current PE of 109.79 or the median of 18.15 "
-                        "better describes a typical US company in January 2021 before you check it, then open the "
-                        "hint on how a few huge PE ratios, up to 36,157, drag the average."
+                        "Pick whether the mean or median PE ratio better represents a typical US company before checking how outliers skew averages."
                     ),
                     takeaway=(
                         "A handful of extreme values can drag the average far from the typical observation, so for "
@@ -1141,9 +1068,7 @@ _STATISTICS = _course(
                     query="normal distribution symmetric standard deviation probabilities kurtosis three",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to 11.64% and Spread (σ) to 19.49%, the US stock numbers from 1928 to 2020, keep "
-                        "Skewness / Fat Tails at zero, and read the ±1σ band from about -7.9% to 31.1%, where roughly "
-                        "two thirds of years should fall."
+                        "Set US stock mean and spread symmetrically to inspect the normal bell curve and its one-standard-deviation range."
                     ),
                     takeaway=(
                         "A normal distribution is fully described by its mean and standard deviation, with roughly two "
@@ -1161,9 +1086,7 @@ _STATISTICS = _course(
                     query="bounded data lower bound upper bound asymmetry positive skew stock prices",
                     widget="DistributionChart",
                     experiment=(
-                        "Drag Skewness / Fat Tails to the right, as for a stock price that cannot fall below zero but "
-                        "has no upper limit, and watch a long right tail form with the mean marker pulled above the "
-                        "median. Then drag it left for the negatively skewed shape of annual stock returns."
+                        "Drag skewness right for stock prices and left for annual returns to see how asymmetric tails pull mean from median."
                     ),
                     takeaway=(
                         "Data bounded on one side and unbounded on the other are almost always skewed, so stock prices "
@@ -1181,10 +1104,7 @@ _STATISTICS = _course(
                     query="fat tails daily returns S&P 500 normal distribution extreme outcomes standard deviations",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the S&P 500 Annual Returns and S&P 500 Daily Returns columns on the normality-test "
-                        "row: none of the tests reject normality for annual returns from 1928 to 2020, while daily "
-                        "returns from 2016 to 2020, with a far higher peak and extreme days out in the tails, fail "
-                        "nearly all of them."
+                        "Compare S&P 500 Annual and Daily Returns to see why short-term fat tails break normality tests far more often."
                     ),
                     takeaway=(
                         "Kurtosis measures how often extreme values occur, and because short-term and individual-stock "
@@ -1201,9 +1121,7 @@ _STATISTICS = _course(
                     query="histogram annual returns Apple distribution testing normality",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide titled Another Individual Stock: Annual Returns on Apple from 1981 to 2020, "
-                        "read the bins from -100% to -50% up to 200% and over, then step to the normality tests, where "
-                        "six of the nine tests reject the normal distribution for Apple."
+                        "Inspect Apple's annual return histogram and normality tests to see why individual stock swings rarely fit a normal bell curve."
                     ),
                     takeaway=(
                         "A histogram turns raw returns into a picture of their distribution, and Apple's annual "
@@ -1247,10 +1165,7 @@ _STATISTICS = _course(
                     ),
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of an umbrella stand and an ice-cream stand whose sales move in opposite directions: "
-                        "click the input node (returns on two investments), follow the arrow labelled co-movement to "
-                        "the output node (the risk added to a diversified portfolio), then click the pitfall node, "
-                        "assuming past correlations will hold."
+                        "Explore how co-movement between investments governs portfolio risk, and spot why relying blindly on past correlations can mislead you."
                     ),
                     takeaway=(
                         "Co-movement, measured by covariance and correlation, determines how much risk an investment "
@@ -1268,9 +1183,7 @@ _STATISTICS = _course(
                     query="correlation coefficient covariance R squared Disney S&P 500 bounded",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Covariance chip and the two Standard deviation chips, then rework Disney against "
-                        "the S&P 500 from 2008 to 2013: a covariance of 0.00337 standardizes to a correlation of "
-                        "0.857, and squaring that gives an R squared of 0.734."
+                        "Inspect covariance and standard deviations in Disney's market regression to see how correlation standardizes co-movement and yields R-squared."
                     ),
                     takeaway=(
                         "Covariance tells you only the direction of co-movement, the correlation standardizes it "
@@ -1288,9 +1201,7 @@ _STATISTICS = _course(
                     query="regression slope intercept earnings yield T.Bond rate predicted value",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the cell for a 2% T.Bond rate and the 0.53 slope, a predicted earnings yield of 4.52% "
-                        "on the 3.46% intercept, then move along the row to a 4% T.Bond rate (5.58%) and compare both "
-                        "with the actual 3.68% earnings yield on January 1, 2021."
+                        "Scan across T-Bond rates and regression slopes to see how predicted earnings yields shift relative to the actual market yield."
                     ),
                     takeaway=(
                         "The intercept is the predicted value when the independent variable is zero and the slope is "
@@ -1308,9 +1219,7 @@ _STATISTICS = _course(
                     query="correlation causation spurious third variable past future data mining",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Commit to an answer on whether a strong correlation between buying organic food and being "
-                        "wealthy shows that organic food makes people rich before you check it, then open the hint on "
-                        "which way the causation runs."
+                        "Decide whether the correlation between organic food and wealth proves causation before checking the hidden direction of the link."
                     ),
                     takeaway=(
                         "Correlation is not causation: two variables can move together because a third variable drives "
@@ -1351,10 +1260,7 @@ _STATISTICS = _course(
                     query="conditional probability cumulative probability up days down days S&P 500",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of the odds of rain, which change once you see dark clouds: click the input node (the "
-                        "S&P 500 rose on 55.69% of days from 2016 to 2020), follow the arrow labelled independent days "
-                        "to the output node (three up days in a row, 17.27%), then click the pitfall node, multiplying "
-                        "dependent events."
+                        "Trace how daily S&P 500 odds combine across independent days, and spot why multiplying dependent events breaks probability math."
                     ),
                     takeaway=(
                         "Probabilities multiply only across independent events, while a conditional probability is the "
@@ -1371,9 +1277,7 @@ _STATISTICS = _course(
                     query="expected value scenario probabilities easyJet Brexit value per share",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Probability and Value per share chips, then rework easyJet's 2019 Brexit scenarios: "
-                        "25% × £12.02 + 50% × £15.70 + 25% × £19.38 = £15.70 per share, even though the value that "
-                        "actually plays out will be one scenario, not the average."
+                        "Inspect probability weights across easyJet's Brexit scenarios to see why expected value can differ from every realized outcome."
                     ),
                     takeaway=(
                         "An expected value weights every outcome by its probability, so it is the right number for "
@@ -1390,9 +1294,7 @@ _STATISTICS = _course(
                     query="scenario analysis best case worst case plausible scenarios probabilities expected value",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to £15.70, easyJet's expected value across its Brexit scenarios, then widen "
-                        "Spread (σ) and drag Skewness / Fat Tails to the left, and watch the tail-risk zone stretch "
-                        "toward the £12.02 no-deal value as the median marker moves above the mean."
+                        "Widen spread and pull skewness left around easyJet's expected value to see how downside scenarios reshape the payoff risk."
                     ),
                     takeaway=(
                         "Best-case and worst-case analyses rarely help a decision, while plausible scenarios with "
@@ -1434,10 +1336,7 @@ _STATISTICS = _course(
                     query="point estimates distributions simulation expected value valuation uncertain",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of a weather forecast that gives a 70% chance of rain instead of a flat yes or no: "
-                        "click the input node (point estimates for revenue growth and margins), follow the arrow "
-                        "labelled draw from distributions to the output node (a distribution of values), then click "
-                        "the pitfall node, one number treated as certain."
+                        "Explore how replacing fixed growth and margin guesses with distributions produces a range of values instead of false certainty."
                     ),
                     takeaway=(
                         "Every input in a valuation is really a distribution around an expected value, so a simulation "
@@ -1457,10 +1356,7 @@ _STATISTICS = _course(
                     ),
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to 1.5%, the revenue growth Damodaran projected for Apple in 2016, then drag "
-                        "Skewness / Fat Tails to the right, as in the lognormal distribution he chose because upside "
-                        "surprises were more likely, and watch the mean marker move above the median. Then raise "
-                        "Spread (σ)."
+                        "Adjust skewness right and widen spread on Apple's revenue growth to see how upside uncertainty shapes a lognormal distribution."
                     ),
                     takeaway=(
                         "Simulate only the few inputs that matter most and are most uncertain, and fit each "
@@ -1477,9 +1373,7 @@ _STATISTICS = _course(
                     query="Apple Monte Carlo simulations value per share median decile undervalued",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the cell for 1.5% revenue growth and a 25% operating margin, Apple's base case with a "
-                        "value near $126 a share, then move along the margin row toward the 15% floor and 35% cap, and "
-                        "compare that spread with the simulated 10th to 90th percentile range of $99 to $157."
+                        "Scan across Apple's revenue growth and operating margin to compare how wide value swings look against the market price."
                     ),
                     takeaway=(
                         "A simulated distribution of values, with Apple's median near $123 and its $93 price at about "
@@ -1497,9 +1391,7 @@ _STATISTICS = _course(
                     query="point estimate base case Apple value range percentiles uncertainty simulation",
                     widget="LectureVideoCard",
                     experiment=(
-                        "Play the clip where Damodaran reads his Apple simulation output and note the 10th to 90th "
-                        "percentile range of $99 to $157 around his $126 point estimate, and his advice to look "
-                        "uncertainty in the face rather than hide from it."
+                        "Watch Damodaran walk through his Apple simulation and note why showing a value range beats hiding behind false precision."
                     ),
                     takeaway=(
                         "A precise-looking point estimate is still one draw from a wide distribution, so showing the "
@@ -1561,10 +1453,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="financial balance sheet assets in place growth assets debt equity",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of an orchard, where the trees already bearing fruit are assets in place and the "
-                        "saplings you plan to plant are growth assets: click the input node (new investments), follow "
-                        "the arrow labelled excess returns to the output node (the value of growth assets), then click "
-                        "the pitfall node, growth that earns less than it costs."
+                        "Explore how existing projects and future excess returns build firm value, and spot why low-return growth destroys value."
                     ),
                     takeaway=(
                         "Assets in place are worth what past investments will generate in the future, growth assets "
@@ -1584,10 +1473,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     ),
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the Net income bar, add back the Depreciation bar, subtract the Capital expenditures "
-                        "and Increase in working capital bars (the investment decision), subtract the Net debt repaid "
-                        "bar (the financing decision), and watch the running total land on the residual cash flow "
-                        "that could be paid out as dividends."
+                        "Follow Net income through depreciation, investment spending, and debt repayments to see the residual cash flow left for owners."
                     ),
                     takeaway=(
                         "Earnings become cash flow once you add back non-cash expenses and subtract capital expenses "
@@ -1608,9 +1494,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     ),
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the Sole Owner and Public Stockholder columns on the Cash flow received row, the "
-                        "whole residual cash flow versus the dividends managers choose to pay, then read the Who sets "
-                        "the price row, where a diversified marginal investor who trades often stands in for the owner."
+                        "Compare a Sole Owner and a Public Stockholder on cash received and who sets the price of their ownership stake."
                     ),
                     takeaway=(
                         "A sole owner keeps whatever cash flow is left after lenders and reinvestment needs are met, "
@@ -1652,10 +1536,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="risk danger hazard positive negative good bad outcomes Knight uncertainty",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of a merchant betting money on a trading ship's safe return: click the input node (an "
-                        "uncertain voyage), follow the arrow labelled good and bad outcomes to the output node (a "
-                        "bounty or a loss), then click the pitfall node, treating risk only as danger and avoiding it "
-                        "altogether."
+                        "Explore how financial risk combines danger with opportunity, and spot why avoiding every uncertain bet also forfeits growth."
                     ),
                     takeaway=(
                         "Great businesses grow by seeking out the right risks rather than avoiding risk, and because "
@@ -1673,9 +1554,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="firm specific risk market risk diversification marginal investor diversified",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to 2.50% and Spread (σ) to 15%, Stock 2's average monthly return and standard "
-                        "deviation, then set Mean to 2.00% and Spread (σ) to 9.81% for a 50/50 portfolio with Stock 1, "
-                        "and watch the ±1σ band and the tail-risk zone shrink as firm-specific risk cancels out."
+                        "Lower spread from a single stock to a two-stock mix to watch diversification trim firm-specific swings while market risk stays."
                     ),
                     takeaway=(
                         "Firm-specific surprises cancel out in a diversified portfolio, so a 50/50 mix of two stocks "
@@ -1693,9 +1572,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="capm_beta",
                     experiment=(
-                        "Set Debt to equity, D/E, to 0% so the beta you choose is the beta you get, set Risk-free "
-                        "rate to 4% and Equity risk premium to 5%, then slide Unlevered beta from 0.5 to 1.5 and watch "
-                        "the cost of equity rise from 6.5% to 11.5%."
+                        "Hold Debt to equity, D/E at 0% and slide Unlevered beta higher to see how CAPM expected return responds linearly."
                     ),
                     takeaway=(
                         "In the CAPM, investors hold the market portfolio, so an asset's risk is what it adds to that "
@@ -1712,9 +1589,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="default risk default spread bond rating corporate bonds riskfree rate",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide titled Default Risk and Default Spreads, read how the 2017 spread on 10-year "
-                        "corporate bonds widens from 0.60% for Aaa/AAA to 14.00% for D2/D, then step to Pricing a bond "
-                        "with default risk, where a 1.75% spread prices a BBB-rated 3% coupon bond at $899.87."
+                        "Inspect the Default Risk and Default Spreads slide to see how lower bond ratings widen spreads and cut bond prices."
                     ),
                     takeaway=(
                         "Lenders price default risk by adding a default spread to the risk-free rate, a spread that "
@@ -1756,9 +1631,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="dollar tomorrow worth less dollar today present consumption inflation uncertainty",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to $100 and Annual Rate (%) to 8, the return on your next best "
-                        "opportunity, then stretch Years from 1 to 10 and watch Ending Value grow from $108 to $215.89 "
-                        "as the Total Growth Multiple passes 2 just after the Doubling Time (~72 / r) of 9 years."
+                        "Stretch the horizon at an 8% rate to see how opportunity cost compounds a dollar today into far more tomorrow."
                     ),
                     takeaway=(
                         "A dollar tomorrow is worth less than a dollar today because people prefer current "
@@ -1777,9 +1650,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="tvm_pv_fv",
                     experiment=(
-                        "Set Cash flow to $100 and Years to 10, then slide Discount rate from 4% to 12% and watch the "
-                        "present value fall from $67.56 to $32.20 while the future value climbs from $148.02 to "
-                        "$310.58."
+                        "Slide Discount rate higher over ten Years for the same Cash flow to watch present value and future value diverge."
                     ),
                     takeaway=(
                         "Discounting and compounding are mirror images that move cash flows to the same point in time, "
@@ -1796,9 +1667,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="annuity perpetuity growing perpetuity constant cash flow present value",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "On the time line of $1,000 a year for five years, set the Discount rate slider to 10% and "
-                        "confirm the $3,791 present value total, then drag it to 5% ($4,329) and 15% ($3,352), and "
-                        "compare them with the $10,000 that $1,000 a year forever is worth at 10%."
+                        "Move the discount rate up and down on the five-year annuity timeline and compare its present value with a perpetuity."
                     ),
                     takeaway=(
                         "An annuity is worth the sum of its discounted cash flows, a perpetuity its cash flow divided "
@@ -1815,9 +1684,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="effective annual rate compounding frequency semiannual monthly daily continuous",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the compounding periods chip (m) in (1 + r/m)^m - 1, then rework the example for a 10% "
-                        "stated rate with m set to 1, 2, 12 and 365, and see the effective rate climb from 10.00% to "
-                        "10.25%, 10.47% and 10.5156%."
+                        "Inspect compounding frequency in the effective rate formula to see how monthly and daily compounding lift a stated annual rate."
                     ),
                     takeaway=(
                         "The more often a stated rate compounds, the higher its effective annual rate, so 10% "
@@ -1859,10 +1726,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="contractual claim promised cash flow fixed rate coupon bond face value maturity",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of lending a friend $1,000 in return for $30 a year and your $1,000 back in ten years: "
-                        "click the input node (the promised coupons and face value), follow the arrow labelled market "
-                        "interest rate to the output node (the bond's price), then click the pitfall node, a promise "
-                        "that might not be kept."
+                        "Trace how promised coupons and face value become a bond's price through market rates, and spot the default trap."
                     ),
                     takeaway=(
                         "A conventional bond is an annuity of coupons plus a face value paid at maturity, so it is "
@@ -1880,9 +1744,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="bond_valuation",
                     experiment=(
-                        "Set Face value to $1,000, Coupon rate to 3% and Years to maturity to 10, then slide Yield to "
-                        "maturity from 2.5% to 4% and watch the Bond price fall from $1,043.76 through exactly $1,000 "
-                        "at 3% to $918.89, while the Current yield climbs from 2.87% to 3.26%."
+                        "Move Yield to maturity below and above the Coupon rate to watch when a bond trades above or below par."
                     ),
                     takeaway=(
                         "A bond's price is the present value of its coupons and face value, so a 3% coupon, 10-year "
@@ -1900,9 +1762,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="yield to maturity bond price convexity longer maturity lower coupon sensitive",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the cell for the 3% coupon, 10-year bond at a 2.5% yield, priced at $1,043.76, then move "
-                        "along its row to 3.5% ($958.41, down 8.18%) and to 1.5% ($1,138.33, up 9.06%), and compare a "
-                        "longer-maturity row, whose prices swing further."
+                        "Scan across yields and maturities to see why bond prices move inversely to rates and swing harder for longer bonds."
                     ),
                     takeaway=(
                         "Bond prices move inversely to yields and asymmetrically, gaining 9.06% when rates fall a "
@@ -1920,10 +1780,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="default spread bond rating price drops distress duration interest rate risk",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "On the time line of a 10-year bond paying a 3% coupon, $30 a year plus $1,000 at maturity, "
-                        "drag the Discount rate slider from 2.5%, the risk-free rate, to 4.25%, adding a 1.75% BBB "
-                        "default spread, and watch the present value total fall from $1,043.76 to just under $900, "
-                        "with the final $1,030 bar losing the most."
+                        "Raise the discount rate by a corporate default spread on the ten-year bond timeline to see which payment drops most."
                     ),
                     takeaway=(
                         "A default spread on top of the risk-free rate lowers a corporate bond's price, and the longer "
@@ -1965,9 +1822,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="stable growth dividend paying stock Consolidated Edison cost of equity value per share",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "On the time line of Con Ed's dividends, $4.08 next year and growing 2% a year, drag the "
-                        "Discount rate slider from 8% to 10% and watch every bar's present value shrink, as the "
-                        "stable-growth value per share falls from $68.00 to $51.00 against a $70 market price."
+                        "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates."
                     ),
                     takeaway=(
                         "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the "
@@ -1985,10 +1840,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="earnings dividends grow growth assets excess returns value real growth rate",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to $100 of earnings and Years to 10, then compare an Annual Rate (%) of "
-                        "10, a nominal growth rate, with 7.84, the real growth rate after 2% inflation, and watch "
-                        "Ending Value fall from about $259 to about $213 while Doubling Time (~72 / r) stretches from "
-                        "7.2 to about 9.2 years."
+                        "Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation."
                     ),
                     takeaway=(
                         "Growth adds to intrinsic value only when the investments behind it earn more than they cost, "
@@ -2006,10 +1858,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="call option put option strike price payoff limited losses unlimited profits variance",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to $45 for a stock trading below a $50 strike price, then widen Spread (σ) and watch "
-                        "more of the curve reach past the strike, where a call pays off, and deeper into the left "
-                        "tail, where a put pays off more, while the most either option can lose stays the price paid "
-                        "for it."
+                        "Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential."
                     ),
                     takeaway=(
                         "Options have limited downside, since the most a holder can lose is the price paid, and "
@@ -2027,10 +1876,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="call option limited losses unlimited profits residual claim equity lenders liquidate",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Commit to an answer on what equity investors get when a business is liquidated before you "
-                        "check it, then open the hint on why, like a call holder who walks away when the stock is "
-                        "below the $50 strike price, they collect only what is left after the lenders are paid, or "
-                        "nothing."
+                        "Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
                     ),
                     takeaway=(
                         "Because lenders are paid first and stockholders can lose no more than they invested, equity "
@@ -2072,9 +1918,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="nominal return real return inflation converting nominal to real cash flows",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the Nominal return and Inflation rate chips, then rework the lecture's example: a 15% "
-                        "nominal return with 5% inflation is (1.15/1.05) - 1 = 9.52% in real terms, not the 10% the "
-                        "shortcut gives, and a 5% real return with 10% inflation compounds to a 15.5% nominal return."
+                        "Inspect nominal return and inflation in the exact real-return formula to see why simply subtracting inflation is only an approximation."
                     ),
                     takeaway=(
                         "We earn nominal returns but keep real ones, so a 15% return with 5% inflation is a 9.52% real "
@@ -2091,9 +1935,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     query="Fisher equation nominal interest rate real interest rate expected inflation",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to $100 and Years to 20, then compare an Annual Rate (%) of 8, a nominal "
-                        "return, with 5.88, the real return after 2% inflation, and watch Ending Value fall from about "
-                        "$466 to about $314 as Doubling Time (~72 / r) stretches from 9 to about 12 years."
+                        "Compare a nominal rate with its real rate over twenty years to see how steady inflation quietly erodes purchasing power."
                     ),
                     takeaway=(
                         "The Fisher equation splits a nominal interest rate into a real rate and expected inflation, "
@@ -2114,10 +1956,7 @@ _FOUNDATIONS_OF_FINANCE = _course(
                     ),
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the US Dollar and Egyptian Pound columns on the Expected inflation row, 1.50% versus "
-                        "9.70%, see how a 2.27% dollar risk-free rate becomes 10.53% in pounds, 1.0227 × (1.097/1.015) "
-                        "- 1, then read the Expected exchange rate row, where the higher-inflation currency "
-                        "depreciates."
+                        "Compare US Dollar and Egyptian Pound rows on inflation, interest rates, and exchange rates to see currency consistency at work."
                     ),
                     takeaway=(
                         "Interest rates differ across currencies mainly because expected inflation differs, so a "
@@ -2184,10 +2023,7 @@ _CORPORATE_FINANCE = _course(
                     query="objective corporate finance maximize value business end game stock price",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of the objective as a ship's compass that every decision steers by: click the "
-                        "investment, financing and dividend nodes and follow their arrows to the output node, value of "
-                        "the business, then click the pitfall node to see how a mispriced stock can steer managers off "
-                        "course."
+                        "Explore how investment, financing, and dividend choices aim at firm value, and spot how mispriced stock can mislead managers."
                     ),
                     takeaway=(
                         "Corporate finance gives a firm one objective with many constraints, maximizing the value of "
@@ -2205,9 +2041,7 @@ _CORPORATE_FINANCE = _course(
                     query="managerial interests stockholder interests greenmail golden parachutes board insiders",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the rows for a captured board, greenmail, golden parachutes, poison pills and "
-                        "overpriced acquisitions, and for each one note who gains, who pays, and which check on "
-                        "managers failed to stop it."
+                        "Compare captured boards, greenmail, golden parachutes, poison pills, and overpriced deals to see who gains and who pays."
                     ),
                     takeaway=(
                         "When boards are packed with insiders, as Disney's 17-member board with 8 insiders was in "
@@ -2225,9 +2059,7 @@ _CORPORATE_FINANCE = _course(
                     query="bondholders minimize credit risk markets society social costs economic pie",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the 'What are the conflicts of interest?' slide, find what lenders want (low credit "
-                        "risk, with interest and principal paid) and what society wants (a bigger economic pie without "
-                        "social costs), then name one way a manager chasing the stock price could hurt each."
+                        "Inspect the conflicts of interest slide to see how chasing stock price can harm lenders, markets, and wider society."
                     ),
                     takeaway=(
                         "Maximizing the stock price serves the whole firm only if lenders are protected, markets get "
@@ -2267,10 +2099,7 @@ _CORPORATE_FINANCE = _course(
                     query="riskfree rate no default risk no reinvestment risk government bond currency",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Treat the risk-free rate like a promise from a friend who never breaks one: click the default "
-                        "risk and reinvestment risk nodes, follow their arrows to the risk-free rate, then click the "
-                        "pitfall node to see why a government bond with default risk needs its default spread netted "
-                        "out."
+                        "Explore why a truly risk-free rate excludes default and reinvestment risk, and spot why risky sovereign yields need adjustment."
                     ),
                     takeaway=(
                         "An investment is risk-free only when its actual return always equals its expected return, "
@@ -2288,9 +2117,7 @@ _CORPORATE_FINANCE = _course(
                     query="equity risk premium survey historical premium implied premium forward looking",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the historical and implied premium columns on what each one uses (past returns or "
-                        "today's prices and expected cash flows), how noisy it is and how fast it reacts, then decide "
-                        "which you would trust in the middle of a market crisis."
+                        "Compare historical and implied equity risk premiums on data sources, noise, and crisis responsiveness to judge which to trust."
                     ),
                     takeaway=(
                         "Surveys capture hopes rather than expectations, and historical premiums look backward, assume "
@@ -2307,9 +2134,7 @@ _CORPORATE_FINANCE = _course(
                     query="country risk premium default spread relative standard deviation equity government bond",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the default spread chip and then the relative volatility chip, the standard deviation "
-                        "of the equity index over that of the government bond, and rework the example with a 21% "
-                        "equity and 15% bond standard deviation to see the spread scaled up by about 1.4 times."
+                        "Inspect sovereign default spread and relative equity volatility to see why emerging-market equity risk exceeds government bond default risk."
                     ),
                     takeaway=(
                         "A country risk premium starts with the sovereign default spread and scales it by the "
@@ -2327,9 +2152,7 @@ _CORPORATE_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="capm_beta",
                     experiment=(
-                        "Set Risk-free rate to 2.8% and Equity risk premium to 5.8%, then set Unlevered beta to 0.9, "
-                        "Debt to equity, D/E to 15% and Marginal tax rate to 36%, and check that Levered beta lands "
-                        "near 1.0 and Cost of equity (CAPM) near Disney's 8.52%."
+                        "Adjust Risk-free rate, Unlevered beta, and Equity risk premium to see how CAPM builds a firm's cost of equity."
                     ),
                     takeaway=(
                         "The CAPM cost of equity is the risk-free rate plus beta times the equity risk premium; for "
@@ -2370,9 +2193,7 @@ _CORPORATE_FINANCE = _course(
                     query="regression beta slope intercept Jensen alpha R squared Disney returns market index",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide with Disney's historical beta, find the regression (Return on Disney = 0.0071 "
-                        "+ 1.2517 x Return on Market, R-squared 0.73, standard error 0.10), and say what the 1.25 "
-                        "slope and the 73% R-squared each tell you about Disney's risk."
+                        "Inspect Disney's market regression slide to read what its beta slope, intercept, and R-squared reveal about market risk."
                     ),
                     takeaway=(
                         "In a regression of stock returns on market returns the slope is the beta (1.25 for Disney), "
@@ -2389,9 +2210,7 @@ _CORPORATE_FINANCE = _course(
                     query="standard error beta huge range true beta young company noisy LinkedIn",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to 1.25 and Spread (σ) to 0.10 to draw Disney's beta estimate and read the ±1σ band "
-                        "from 1.15 to 1.35, then set Mean to 1.6 and Spread (σ) to 0.75, LinkedIn's numbers, and watch "
-                        "the band swallow almost every plausible beta."
+                        "Widen spread from Disney's tight beta error to LinkedIn's wide error to see how noisy single-company regression betas become."
                     ),
                     takeaway=(
                         "A regression beta is an estimate drawn from a distribution, not a fact: Disney's 1.25 with a "
@@ -2409,9 +2228,7 @@ _CORPORATE_FINANCE = _course(
                     query="unlever median regression beta gross debt equity ratio cash movie business relever",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the regression beta chip (1.24 for the median movie company) and the debt to equity "
-                        "chip (27.06%), follow the worked substitution to an unlevered beta of 1.0668, then see how "
-                        "removing the 2.96% cash holding lifts the pure movie business beta to 1.0993."
+                        "Inspect the unlevering formula to see how stripping out peer debt and cash isolates a pure business beta before relevering."
                     ),
                     takeaway=(
                         "A bottom-up beta averages the betas of many comparable firms, which shrinks the standard "
@@ -2430,9 +2247,7 @@ _CORPORATE_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="capm_beta",
                     experiment=(
-                        "Set Unlevered beta to 0.9 for a business with mostly variable costs, then raise it to 1.3 for "
-                        "a high fixed cost business like an airline and push Debt to equity, D/E from 0% to 100%, "
-                        "watching Levered beta and Cost of equity (CAPM) compound both kinds of leverage."
+                        "Raise Unlevered beta for fixed-cost operations and push Debt to equity, D/E higher to watch both types of leverage compound."
                     ),
                     takeaway=(
                         "Beta rises with discretionary, cyclical products, with fixed costs that magnify swings in "
@@ -2474,9 +2289,7 @@ _CORPORATE_FINANCE = _course(
                     query="interest coverage ratio synthetic rating Disney Vale Bookscape Tata Motors",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the rows for Disney (coverage of 22.57, AAA), Vale (11.67, AA), Tata Motors (4.51, "
-                        "A-) and Bookscape (5.16, A-), then explain why Disney's actual A rating sits below its "
-                        "synthetic AAA and Vale's actual A- below its synthetic AA."
+                        "Compare synthetic and actual bond ratings across Disney, Vale, Tata Motors, and Bookscape to see where coverage ratios diverge."
                     ),
                     takeaway=(
                         "The interest coverage ratio maps to a synthetic rating and default spread; because it rests "
@@ -2493,9 +2306,7 @@ _CORPORATE_FINANCE = _course(
                     query="cost of debt riskfree rate default spread after-tax marginal tax rate tax deductible",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the risk-free rate and default spread chips to rebuild Bookscape's 4.05% pre-tax cost "
-                        "of debt from its 1.30% A- spread, then click the marginal tax rate chip (40%) and confirm the "
-                        "after-tax cost of 4.05% x (1 - 0.40) = 2.43%."
+                        "Inspect risk-free rate, default spread, and marginal tax rate to see how tax deductibility lowers a firm's after-tax borrowing cost."
                     ),
                     takeaway=(
                         "The pre-tax cost of debt is the risk-free rate plus the default spread, plus a country spread "
@@ -2515,9 +2326,7 @@ _CORPORATE_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="wacc",
                     experiment=(
-                        "Set Risk-free rate to 2.8%, Equity beta to 1.0, Equity risk premium to 5.8%, Pre-tax cost of "
-                        "debt to 3.8%, Marginal tax rate to 36% and Debt ratio, D/(D+E) to 12%, and check that WACC "
-                        "lands close to Disney's 7.81%."
+                        "Adjust Equity beta, Pre-tax cost of debt, and Debt ratio, D/(D+E) to see how market-value weights shape WACC."
                     ),
                     takeaway=(
                         "The cost of capital weights each source of funding by its market value: Disney's 8.52% cost "
@@ -2534,9 +2343,7 @@ _CORPORATE_FINANCE = _course(
                     query="debt ratio rises levered beta cost of equity cost of debt rating",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the cell for a 10% debt ratio, then move along the row toward 90% and watch the cost of "
-                        "capital stop falling and start climbing as the cost of equity accelerates and the rating, and "
-                        "with it the cost of debt, gets worse."
+                        "Scan across rising debt ratios to see where rising equity risk and worse credit ratings stop WACC from falling."
                     ),
                     takeaway=(
                         "As debt rises the levered beta and cost of equity climb ever faster, from about 8% with no "
@@ -2578,9 +2385,7 @@ _CORPORATE_FINANCE = _course(
                     ),
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the after-tax operating income bar, click depreciation, capital expenditures and the "
-                        "change in working capital in turn, and use the running total to explain why a theme park's "
-                        "cash flows are deeply negative in the early years, when the big capital expenditures go in."
+                        "Walk from after-tax operating income through depreciation, capital spending, and working capital to see why project cash flows lag earnings."
                     ),
                     takeaway=(
                         "Accounting returns divide earnings by book capital over an arbitrary period, while cash flows "
@@ -2597,9 +2402,7 @@ _CORPORATE_FINANCE = _course(
                     query="incremental cash flows sunk costs ignore allocated costs project",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Read the year-0 bar knowing that half a billion of the $2.5 billion investment in the theme "
-                        "park was already spent and is sunk, then drag the Discount rate slider and watch how the Net "
-                        "present value readout depends on the later operating years."
+                        "Ignore sunk costs in the theme park project and slide the discount rate to see how later cash flows dominate."
                     ),
                     takeaway=(
                         "Only cash flows that change because of the decision count: ask what happens if you take the "
@@ -2618,9 +2421,7 @@ _CORPORATE_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="npv_irr",
                     experiment=(
-                        "Raise Discount rate (hurdle rate) from 5% to 25% and watch Net present value (NPV) cross zero "
-                        "where it equals the Internal rate of return (IRR); then double Initial investment and Annual "
-                        "cash flow together and see NPV double while IRR stays put."
+                        "Raise Discount rate (hurdle rate) toward IRR, then double Initial investment and Annual cash flow to see which metric scales."
                     ),
                     takeaway=(
                         "Accept a project when its NPV is positive or its IRR beats the hurdle rate; the rules agree "
@@ -2637,9 +2438,7 @@ _CORPORATE_FINANCE = _course(
                     query="side costs product cannibalization excess capacity side benefits synergy",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Answer the checkpoint on whether a project that uses a plant's excess capacity gets that "
-                        "capacity for free, commit to an answer before opening the hint, then use the explanation to "
-                        "decide whether the cost belongs in the project's cash flows."
+                        "Decide whether using a plant's excess capacity is truly free for a new project before checking the incremental cash-flow logic."
                     ),
                     takeaway=(
                         "Excess capacity is not free if the firm will need it later, lost sales are cannibalization "
@@ -2679,9 +2478,7 @@ _CORPORATE_FINANCE = _course(
                     query="tax benefit debt interest tax deductible expected bankruptcy costs distress trade off",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of debt as a medicine that helps only in the right dose: click the tax benefit and "
-                        "discipline nodes and follow their arrows into firm value, then click the pitfall node, "
-                        "expected bankruptcy costs, and trace how volatile earnings make its arrow heavier."
+                        "Explore how debt tax shields and discipline boost firm value, and spot how volatile earnings make distress costs outweigh them."
                     ),
                     takeaway=(
                         "Debt's benefits are the interest tax deduction, worth more at higher marginal tax rates, and "
@@ -2698,9 +2495,7 @@ _CORPORATE_FINANCE = _course(
                     query="Disney cost of capital schedule debt ratios minimized optimal debt ratio 40%",
                     widget="CapitalStructureCurveChart",
                     experiment=(
-                        "Drag the Debt ratio slider from 0% to 90% in 10-point steps, watch the cost of equity and "
-                        "after-tax cost of debt curves climb, and stop where the WACC curve bottoms out, noting the "
-                        "credit rating readout at that point."
+                        "Slide the debt ratio from 0% to 90% to find where WACC bottoms out before rising distress costs take over."
                     ),
                     takeaway=(
                         "At low debt ratios cheaper after-tax debt replaces costly equity and the cost of capital "
@@ -2718,9 +2513,7 @@ _CORPORATE_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="debt_tradeoff",
                     experiment=(
-                        "Raise Debt from 0 to 400 with Marginal tax rate at 25% and watch Levered firm value climb by "
-                        "the tax rate times the debt, then set Marginal tax rate to 0% and see the advantage of "
-                        "borrowing disappear."
+                        "Raise Debt with a positive Marginal tax rate, then zero out Marginal tax rate to see borrowing's tax benefit vanish."
                     ),
                     takeaway=(
                         "Firm value is the operating cash flows discounted at the cost of capital, so the debt ratio "
@@ -2738,9 +2531,7 @@ _CORPORATE_FINANCE = _course(
                     query="compare debt ratio industry peers sector regression debt ratio comparable firms",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the firm's debt ratio column with the industry average, then apply the adjustments "
-                        "for higher tax rates, lower insider ownership, more stable income and more intangible assets "
-                        "to decide whether it should borrow more or less than its peers."
+                        "Compare a firm's debt ratio with its industry peers across taxes, earnings stability, and intangibles to judge its borrowing mix."
                     ),
                     takeaway=(
                         "The safest place for a firm is close to its industry average, adjusted for differences: "
@@ -2781,10 +2572,7 @@ _CORPORATE_FINANCE = _course(
                     query="design debt match debt up to assets cash flows reduce default risk",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Picture a mortgage paid from a salary in the same currency: click the asset cash flow node "
-                        "and the debt payment node, follow the arrow labelled matching to the output node, higher debt "
-                        "capacity, then click the pitfall node to see what happens when firm value falls but the debt "
-                        "does not."
+                        "Explore how matching debt payments to asset cash flows raises debt capacity, and spot how mismatched debt magnifies default risk."
                     ),
                     takeaway=(
                         "When debt payments move with the cash flows of the assets they fund, firm value and debt "
@@ -2801,9 +2589,7 @@ _CORPORATE_FINANCE = _course(
                     query="currency of debt cash flows fixed rate floating rate inflation pricing power maturity",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the maturity, currency and fixed versus floating rows for a firm with 70% of its cash "
-                        "flows in US dollars and 30% in euros, and decide what mix of dollar and euro debt, and which "
-                        "rate type, best matches those cash flows."
+                        "Compare maturity, currency, and fixed versus floating choices to match debt design to a firm's multi-currency asset cash flows."
                     ),
                     takeaway=(
                         "Long-lived assets call for long-duration debt, cash flows in several currencies call for debt "
@@ -2820,9 +2606,7 @@ _CORPORATE_FINANCE = _course(
                     query="underlevered overlevered move optimal quickly gradually takeover target good projects",
                     widget="CapitalStructureCurveChart",
                     experiment=(
-                        "Find the current debt ratio on the WACC curve, then drag the Debt ratio slider toward the "
-                        "minimum and decide: a takeover target should make the move in one jump, while a firm with "
-                        "good projects can fund them with debt and move gradually."
+                        "Slide the debt ratio toward optimal WACC and consider when a firm should recapitalize fast versus shift gradually through projects."
                     ),
                     takeaway=(
                         "An overlevered firm under bankruptcy threat should cut debt quickly with equity-for-debt "
@@ -2862,9 +2646,7 @@ _CORPORATE_FINANCE = _course(
                     query="dividends sticky follow earnings buybacks flexible cash returned",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the dividends and buybacks columns on flexibility, investor taxes and what each "
-                        "signals, then decide which one a company with volatile earnings should use to return a "
-                        "one-time cash windfall."
+                        "Compare dividends and stock buybacks on flexibility, taxes, and signaling to choose how to return a one-time cash windfall."
                     ),
                     takeaway=(
                         "Dividends are sticky and follow earnings, so firms set them at levels they can sustain, while "
@@ -2881,9 +2663,7 @@ _CORPORATE_FINANCE = _course(
                     query="free cash flow to equity net income depreciation capital expenditures working capital debt",
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the net income bar, add depreciation, subtract capital expenditures and the change "
-                        "in non-cash working capital, add net new debt, and compare the free cash flow to equity total "
-                        "with what the firm actually paid out in dividends and buybacks."
+                        "Walk from net income through depreciation, reinvestment, and net debt to compare free cash flow to equity against actual payouts."
                     ),
                     takeaway=(
                         "Free cash flow to equity is net income plus depreciation, minus capital expenditures and the "
@@ -2901,9 +2681,7 @@ _CORPORATE_FINANCE = _course(
                     widget="ValuationCalculator",
                     preset="fcff_reinvestment",
                     experiment=(
-                        "Set Return on capital to 12% and raise Reinvestment rate from 20% to 60%, watching Expected "
-                        "growth rise while Free cash flow to the firm (FCFF) shrinks; then cut Return on capital to 6% "
-                        "and ask whether that growth is worth the cash it consumes."
+                        "Raise Reinvestment rate at high and then low Return on capital to judge when reinvesting beats returning cash to owners."
                     ),
                     takeaway=(
                         "A firm whose projects earn more than its cost of capital creates value by reinvesting, while "
@@ -2920,9 +2698,7 @@ _CORPORATE_FINANCE = _course(
                     query="trust management cash balance Chrysler Microsoft pressure return cash stockholders",
                     widget="LectureVideoCard",
                     experiment=(
-                        "Play the clip where Damodaran contrasts Microsoft in 2001 with Chrysler in 1994, and note how "
-                        "each built up its cash balance and why only Chrysler's stockholders, at first, pushed to get "
-                        "their cash back."
+                        "Watch Damodaran contrast Microsoft and Chrysler to see why investors let some managers hold cash while demanding payouts from others."
                     ),
                     takeaway=(
                         "Stockholders trust managers with cash when the firm has a record of good projects, as "
@@ -2990,10 +2766,7 @@ _VALUATION = _course(
                     query="approaches valuation intrinsic relative contingent claim option pricing models",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of valuing a house three ways, from the rent it brings in, from what the neighbors sold "
-                        "for, or as an option to rebuild: click the intrinsic, relative and contingent claim nodes, "
-                        "follow each arrow to the inputs it needs, then click the pitfall node to see why the answers "
-                        "can differ."
+                        "Explore how intrinsic, relative, and option-based approaches value assets differently, and spot why their answers can diverge sharply."
                     ),
                     takeaway=(
                         "Intrinsic valuation discounts expected cash flows at a rate that reflects their risk, "
@@ -3010,9 +2783,7 @@ _VALUATION = _course(
                     query="Uber story urban car service total market market share revenues operating margin",
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the total market bar for an urban car service, apply the market share to reach "
-                        "revenues, subtract operating expenses to reach operating income, then subtract taxes and "
-                        "reinvestment, and name the part of the Uber story each bar puts a number on."
+                        "Walk from Uber's total addressable market through share, margins, taxes, and reinvestment to see how narrative becomes cash flows."
                     ),
                     takeaway=(
                         "Every part of a story should show up as a number: calling Uber an urban car service sets the "
@@ -3030,9 +2801,7 @@ _VALUATION = _course(
                     query="plausible probable story valuation biased objective search true value precise",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide on misconceptions about valuation, read Myth 1 and its truths that all "
-                        "valuations are biased and that the bias tracks who pays you, then explain how running your "
-                        "story through the possible, plausible and probable tests keeps that bias in check."
+                        "Inspect the valuation misconceptions slide to see how bias creeps in and how possible, plausible, and probable checks restrain it."
                     ),
                     takeaway=(
                         "A possible story is not a fairy tale, a plausible one has been pulled off somewhere before, "
@@ -3073,9 +2842,7 @@ _VALUATION = _course(
                     query="convert dollar cost of capital other currency inflation differential",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the US risk-free rate chip (2%) and the inflation chips for the US (1.5%) and Egypt "
-                        "(15%), then rework the example to get an Egyptian pound risk-free rate of about 15.5% from "
-                        "the 13.5-point inflation differential."
+                        "Inspect the US risk-free rate and inflation differential to see how discount rates convert cleanly into a higher-inflation currency."
                     ),
                     takeaway=(
                         "Keep currencies consistent: discount Egyptian pound cash flows at a pound rate, roughly the "
@@ -3092,9 +2859,7 @@ _VALUATION = _course(
                     query="country risk exposure where company does business revenues weighted equity risk premium",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the location-based and operation-based columns for Embraer, which drew only 3% of its "
-                        "2004 revenues from Brazil, and see how weighting country risk premiums by revenues shrinks "
-                        "the premium its Brazilian incorporation alone would assign."
+                        "Compare Embraer's incorporation-based and revenue-based country risk to see why operating footprint matters more than headquarters."
                     ),
                     takeaway=(
                         "Country risk comes from where a company operates, not where it is incorporated, so the equity "
@@ -3113,9 +2878,7 @@ _VALUATION = _course(
                     widget="ValuationCalculator",
                     preset="wacc",
                     experiment=(
-                        "Start with Equity beta at 1.6 and Pre-tax cost of debt at 12% for a risky young company, then "
-                        "move Equity beta to 1.0 and Pre-tax cost of debt to 6% as its rating improves, and watch WACC "
-                        "fall toward a mature company's level."
+                        "Lower Equity beta toward 1.0 and trim Pre-tax cost of debt to watch WACC normalize as a young firm matures."
                     ),
                     takeaway=(
                         "A stable company needs inputs a stable company can carry, so as the debt ratio and rating "
@@ -3155,9 +2918,7 @@ _VALUATION = _course(
                     query="effective tax rate marginal tax rate operating income taxes cash flows",
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the operating income bar, subtract taxes at a 12% effective rate and then at a 25% "
-                        "marginal rate, and watch the after-tax operating income bar shrink, then decide which rate "
-                        "belongs in the terminal year."
+                        "Walk from operating income past effective versus marginal taxes to see how keeping a low tax rate forever inflates value."
                     ),
                     takeaway=(
                         "A company paying a 12% effective rate against a 25% marginal rate will look more valuable if "
@@ -3176,9 +2937,7 @@ _VALUATION = _course(
                     widget="ValuationCalculator",
                     preset="fcff_reinvestment",
                     experiment=(
-                        "Set Operating income (EBIT) to 1,000 and Marginal tax rate to 25%, then raise Reinvestment "
-                        "rate from 20% to 60% and watch Free cash flow to the firm (FCFF) fall from 600 to 300 while "
-                        "Expected growth climbs."
+                        "Hold Operating income (EBIT) and Marginal tax rate steady while raising Reinvestment rate to watch FCFF and expected growth shift."
                     ),
                     takeaway=(
                         "Free cash flow to the firm is after-tax operating income minus net capital expenditures "
@@ -3195,9 +2954,7 @@ _VALUATION = _course(
                     query="Sirius revenue growth target operating margin sales to capital ratio reinvestment",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Look at the early bars, where reinvestment pushes free cash flow below zero, then drag the "
-                        "Discount rate slider and watch how much of the Value today readout comes from the later "
-                        "years, once margins approach their target."
+                        "Slide the discount rate across a young firm's cash flows to see how early reinvestment pushes value into mature years."
                     ),
                     takeaway=(
                         "When margins are changing, forecast revenues, move the operating margin toward a target, and "
@@ -3215,9 +2972,7 @@ _VALUATION = _course(
                     query="growth creates value only return on capital exceeds cost of capital reinvestment",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Answer the checkpoint on a company that reinvests heavily at a return on capital below its "
-                        "cost of capital, commit to whether its growth adds or destroys value, and only then open the "
-                        "hint."
+                        "Decide whether heavy reinvestment below the cost of capital adds or destroys value before checking the excess-return reasoning."
                     ),
                     takeaway=(
                         "Growth adds value only when new investments earn more than the cost of capital; at a return "
@@ -3258,9 +3013,7 @@ _VALUATION = _course(
                     query="expected growth reinvestment rate return on capital efficiency growth",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the reinvestment rate chip (50%) and the return on capital chip (10%) to get 5% growth "
-                        "from new investments, then add the efficiency term and see how a 25% gain from improving "
-                        "returns on existing assets lifts growth to 30% for that year."
+                        "Inspect reinvestment rate, return on capital, and efficiency gains to see what separates lasting growth from one-time margin boosts."
                     ),
                     takeaway=(
                         "Growth from new investments equals the reinvestment rate times the return on capital, so a "
@@ -3278,9 +3031,7 @@ _VALUATION = _course(
                     query="high growth period how long years before stable growth compounding revenues",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to 100, Annual Rate (%) to 20 and Years to 10 and read a Total Growth "
-                        "Multiple of about 6.2, then cut Years to 5 and compare, using the Doubling Time (~72 / r) "
-                        "badge to see why each extra year of high growth matters."
+                        "Compare five versus ten years of 20% compounding to see why the length of a firm's high-growth window matters enormously."
                     ),
                     takeaway=(
                         "Growth compounds, so 20% a year for ten years multiplies revenues about 6.2 times; a "
@@ -3298,9 +3049,7 @@ _VALUATION = _course(
                     widget="ValuationCalculator",
                     preset="dcf_tv",
                     experiment=(
-                        "With Final-year free cash flow at 100 and Cost of capital (WACC) at 8%, raise Stable growth "
-                        "rate from 1% to 4% and watch Terminal value climb from about 1,443 to 2,600, then compare the "
-                        "Present value of terminal value at each setting."
+                        "Hold Final-year free cash flow and Cost of capital (WACC) steady while raising Stable growth rate to watch terminal value jump."
                     ),
                     takeaway=(
                         "No firm can grow faster than the economy forever, so the stable growth rate should be capped "
@@ -3317,9 +3066,7 @@ _VALUATION = _course(
                     query="value sensitivity cost of capital stable growth rate terminal value percent value",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the cell at an 8% cost of capital and 2% stable growth, then move along the growth row "
-                        "toward 4% and down the cost of capital column toward 10%, and note which move changes value "
-                        "more."
+                        "Scan across WACC and stable growth rates to see which lever moves DCF value more sharply in stable growth."
                     ),
                     takeaway=(
                         "Higher stable growth raises value only if the firm earns more than its cost of capital on new "
@@ -3360,9 +3107,7 @@ _VALUATION = _course(
                     query="operating assets add cash cross holdings subtract debt minority interests equity value",
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the value of operating assets, add the cash and cross holdings bars, subtract the "
-                        "debt and minority interest bars, and check that the last bar is the value of equity, the "
-                        "number you divide by shares outstanding."
+                        "Walk from operating asset value through cash, cross holdings, debt, and minority interests to reach the true value of equity."
                     ),
                     takeaway=(
                         "Discounting free cash flows to the firm values only the operating assets; to reach equity, "
@@ -3379,9 +3124,7 @@ _VALUATION = _course(
                     query="cash balance discount trust management cross holdings debt market value",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the cash chip and apply a discount only if management has a history of bad "
-                        "acquisitions, then click the cross holdings chip and rework the example for a 60% majority "
-                        "holding, counting only your share of that company's equity."
+                        "Inspect cash discounts and majority cross holdings to see how to count only your proportional share of non-operating equity."
                     ),
                     takeaway=(
                         "Discount cash only when you cannot trust management with it, not because it earns a low "
@@ -3398,9 +3141,7 @@ _VALUATION = _course(
                     query="employee options value subtract equity divide shares outstanding restricted stock",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the approaches for a company with $1 billion in equity, 100 million shares and 10 "
-                        "million options: fully diluted gives about $9.09 a share, the treasury stock approach $10, "
-                        "and subtracting the options' $54.2 million value from equity about $9.46."
+                        "Compare fully diluted, treasury stock, and option-value subtraction methods to see how employee options change value per share."
                     ),
                     takeaway=(
                         "Value employee options as options, subtract their value from equity value and divide by the "
@@ -3417,9 +3158,7 @@ _VALUATION = _course(
                     query="probability failure distress truncation going concern survival",
                     widget="DistributionChart",
                     experiment=(
-                        "Raise Skewness / Fat Tails to fatten the tail-risk zone that stands for failure, watch the "
-                        "mean marker pull away from the median, then widen Spread (σ) and see how more uncertainty "
-                        "raises the chance of landing in distress."
+                        "Raise skewness and widen spread to see how distress probability truncates going-concern value and pulls the expected outcome down."
                     ),
                     takeaway=(
                         "A DCF assumes a going concern, so for a firm that may fail, weight the going-concern value by "
@@ -3460,9 +3199,7 @@ _VALUATION = _course(
                     query="pricing process value process mood momentum pricing game intrinsic value",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of pricing a house off what the neighbors just sold for: click the value node and "
-                        "follow its arrows from cash flows, growth and risk, click the price node and trace mood and "
-                        "momentum into it, then finish on the pitfall node where the two numbers part ways."
+                        "Explore how fundamentals anchor intrinsic value while mood and momentum move market price, and spot when the two diverge."
                     ),
                     takeaway=(
                         "Value comes from cash flows, growth and risk, while price is set by demand and supply, mood "
@@ -3479,9 +3216,7 @@ _VALUATION = _course(
                     query="multiple consistently defined equity value numerator denominator companion variable",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the PE, price to book and EV/sales rows, check that each pairs an equity value with "
-                        "an equity measure or a firm value with an operating measure, then match each to its companion "
-                        "variable: growth, return on equity or operating margin."
+                        "Compare PE, price to book, and EV/sales to check consistency and match each multiple to its primary companion variable."
                     ),
                     takeaway=(
                         "A multiple is consistent only when its numerator and denominator measure the same claim, and "
@@ -3498,9 +3233,7 @@ _VALUATION = _course(
                     query="PE ratio fundamentals higher growth higher risk lower reinvestment payout",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the payout ratio, growth and cost of equity chips in PE = payout ratio x (1 + g) / (r - "
-                        "g), then rework the example with higher growth and again with a higher cost of equity, and "
-                        "see which way each pushes the PE ratio."
+                        "Inspect payout ratio, growth, and cost of equity in the PE formula to see what justifies a higher multiple."
                     ),
                     takeaway=(
                         "Other things equal, higher growth raises the PE ratio, higher risk lowers it and lower "
@@ -3518,9 +3251,7 @@ _VALUATION = _course(
                     query="controlling differences growth risk regression multiples comparable firms",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the cell for a firm with average growth and average risk, then move along the growth row "
-                        "and down the risk column, and note how far the multiple a firm deserves shifts before "
-                        "comparing it with the multiple it trades at."
+                        "Scan across growth and risk levels to see how much a deserved multiple shifts before calling a peer stock cheap."
                     ),
                     takeaway=(
                         "Comparable firms are never truly alike, so control for differences in growth and risk, by "
@@ -3561,9 +3292,7 @@ _VALUATION = _course(
                     query="young companies hard value uncertainty excuse venture capitalists life cycle",
                     widget="CorporateLifeCycleMap",
                     experiment=(
-                        "Click the Startup and Young growth stages and note what each offers to base a valuation on, "
-                        "then click Mature stable and compare how much more history, earnings and comparable firms an "
-                        "analyst can lean on there."
+                        "Compare Startup and Young growth against Mature stable to see why traditional earnings and peer crutches break down early."
                     ),
                     takeaway=(
                         "Young companies have little history, losses and a high chance of failure, so the usual "
@@ -3580,9 +3309,7 @@ _VALUATION = _course(
                     query="normalize earnings cyclical commodity company averages across cycle last five years",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Watch how the cash flow bars swing with the cycle, then drag the Discount rate slider and "
-                        "compare the Value today readout with what you would get by projecting the peak year, or the "
-                        "trough year, forever."
+                        "Slide the discount rate across cyclical cash flows to see why valuing a boom or bust year distorts intrinsic value."
                     ),
                     takeaway=(
                         "For cyclical and commodity companies, last year's earnings reflect where the cycle or the "
@@ -3599,9 +3326,7 @@ _VALUATION = _course(
                     query="private business illiquidity discount total beta diversified investor",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the columns for a diversified public buyer and an undiversified private owner on "
-                        "which risk counts, which beta applies and how big the illiquidity discount is, then decide "
-                        "which buyer will pay more for the same business."
+                        "Compare a diversified public buyer against an undiversified private owner on risk, beta, and illiquidity to see who pays more."
                     ),
                     takeaway=(
                         "An undiversified owner bears all the risk, measured by a total beta that rises as correlation "
@@ -3618,9 +3343,7 @@ _VALUATION = _course(
                     query="uncertainty distribution simulation range outcomes point estimates",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to your base-case value and widen Spread (σ) to reflect how unsure you are about "
-                        "growth and margins, then raise Skewness / Fat Tails and watch the mean and median markers "
-                        "separate as the tail-risk zone grows."
+                        "Widen spread and add skewness around your base value to see how uncertainty turns one estimate into a value range."
                     ),
                     takeaway=(
                         "Under uncertainty you hold a distribution in your head, not a point estimate, so putting "
@@ -3660,9 +3383,7 @@ _VALUATION = _course(
                     query="real options delay expand abandon exclusive rights put call capital budgeting",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of a concert ticket you can use tonight or resell later: click the delay, expand and "
-                        "abandon nodes and follow each arrow to the value it adds, then click the pitfall node to see "
-                        "how the cash flows you give up by waiting shrink the option's value."
+                        "Explore how options to delay, expand, and abandon add value beyond static NPV, and spot how waiting erodes cash flows."
                     ),
                     takeaway=(
                         "A patent or undeveloped reserve is an option to delay, a first project can carry an option to "
@@ -3679,9 +3400,7 @@ _VALUATION = _course(
                     query="synergy value combined firm operating synergy financial synergy double counting",
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Start at the bars for the acquirer and the target valued on their own, add the operating "
-                        "synergy and financial synergy bars, and check that the combined-firm total does not count the "
-                        "same benefit twice."
+                        "Walk from standalone acquirer and target values through operating and financial synergies to see how combined value avoids double counting."
                     ),
                     takeaway=(
                         "Synergy is the value of the combined firm minus the values of the firms on their own, coming "
@@ -3698,9 +3417,7 @@ _VALUATION = _course(
                     query="acquisition right price target walk away table overpay",
                     widget="LectureVideoCard",
                     experiment=(
-                        "Play the clip where Damodaran explains that at the right price you can buy the worst possible "
-                        "target and come out ahead, and note what he says acquirers spend too much time on and too "
-                        "little time asking."
+                        "Watch Damodaran explain why acquirers overpay when they fixate on picking targets instead of questioning the deal price."
                     ),
                     takeaway=(
                         "Acquirers overpay when they spend their time finding the right target instead of asking what "
@@ -3719,9 +3436,7 @@ _VALUATION = _course(
                     widget="ValuationCalculator",
                     preset="dcf_tv",
                     experiment=(
-                        "Set Cost of capital (WACC) to 9% and raise Final-year free cash flow from 100 to 120, then "
-                        "put it back to 100 and lower Cost of capital (WACC) to 8%, and compare how much each lever "
-                        "moves the Present value of terminal value."
+                        "Compare raising Final-year free cash flow against lowering Cost of capital (WACC) to see which lever moves terminal value more."
                     ),
                     takeaway=(
                         "Value rises only if a firm generates more cash flow from existing assets, grows with "
@@ -3780,9 +3495,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="investment philosophy coherent way thinking markets work mistakes strategy",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of a cook's philosophy of food versus a single recipe: click the beliefs node, a view "
-                        "of human behavior and of market efficiency, follow its arrow to a strategy such as buying low "
-                        "PE stocks, then click the pitfall node to see what is left when a strategy stops working."
+                        "Explore how core beliefs about markets guide individual strategies, and spot what happens when a strategy stops working."
                     ),
                     takeaway=(
                         "An investment philosophy is a set of core beliefs about human behavior and market efficiency "
@@ -3800,9 +3513,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="trading costs brokerage bid ask spread price impact taxes",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the brokerage, bid-ask spread and price impact chips in net return = gross return - "
-                        "trading costs - taxes, then rework the example for a large order in an illiquid stock and see "
-                        "how much of the strategy's paper return survives."
+                        "Inspect brokerage, bid-ask spreads, price impact, and taxes to see how trading friction shrinks paper returns on illiquid stocks."
                     ),
                     takeaway=(
                         "Brokerage is the most visible trading cost but usually the smallest; the bid-ask spread, "
@@ -3820,9 +3531,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="weak form semi strong form efficiency prices reflect public private information",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the weak, semi-strong and strong form columns on what the price already reflects, "
-                        "then match each with the approach it would defeat: charts of past prices, analysis of "
-                        "financial statements and other public information, or trading on inside information."
+                        "Compare weak, semi-strong, and strong market efficiency to match what prices already reflect with the strategies each form defeats."
                     ),
                     takeaway=(
                         "Weak form efficiency says prices reflect past prices, semi-strong adds all public information "
@@ -3839,10 +3548,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="mutual funds underperform index active money managers fail beat market after costs",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to -1.8, the average active fund's yearly shortfall against its index, and widen "
-                        "Spread (σ) until the ±1σ band reaches funds that beat the index, then note how much of the "
-                        "curve still sits below zero and how dropping failed funds from the left tail would flatter "
-                        "the average."
+                        "Set a negative active fund mean and widen spread to see how most managers trail their benchmark before survivor bias."
                     ),
                     takeaway=(
                         "In most years the index beats the average active equity fund, which trails it by about 1.5% "
@@ -3883,9 +3589,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="investor irrationality anchors power story overconfidence herd behavior",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of diners crowding into a restaurant only because it is already full: click the herd "
-                        "behavior node and follow its arrow to the bubble it feeds, then click the pitfall node, the "
-                        "unwillingness to admit mistakes, and trace how holding on to losers too long hurts returns."
+                        "Explore how herd behavior feeds market bubbles, and spot how refusing to admit mistakes traps investors in losing positions."
                     ),
                     takeaway=(
                         "Almost every investment philosophy exploits an irrationality, such as anchoring, falling for "
@@ -3903,9 +3607,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="serial correlation short term reversal momentum winners losers months years",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Read the bars as a momentum strategy's yearly excess returns, strong in the first year and "
-                        "negative in later years as prices reverse, then drag the Discount rate slider and note how "
-                        "much of the Value today readout comes from the first year alone."
+                        "Slide the discount rate across momentum payoffs to see how early gains fade once multi-year reversals set in."
                     ),
                     takeaway=(
                         "Returns show little or negative serial correlation over days, momentum over months to a year, "
@@ -3923,9 +3625,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="momentum accompanied higher trading volume stronger sustained price patterns",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide on price momentum and find the volume effect, that momentum accompanied by "
-                        "higher trading volume is stronger and more sustained, then read the size and growth effects "
-                        "and the closing point that momentum creates the bubble and reversal brings the crash."
+                        "Inspect the price momentum slide to see how volume and growth strengthen trends before long-term reversal triggers a crash."
                     ),
                     takeaway=(
                         "Momentum is stronger and lasts longer when it comes with heavy trading volume and at "
@@ -3942,9 +3642,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="momentum cost of waiting need for speed price impact trading costs strategies",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Answer the checkpoint on whether a momentum trader or a contrarian investor pays more for "
-                        "waiting to trade, commit to an answer before opening the hint, and then check your reasoning "
-                        "against why momentum strategies need speed."
+                        "Decide whether momentum traders or contrarians pay a steeper cost for waiting before checking why speed raises trading drag."
                     ),
                     takeaway=(
                         "Momentum strategies must trade quickly and often, so they bear a higher cost of waiting and "
@@ -3985,9 +3683,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="screening trifecta low PE low price book high dividend yield stocks",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the low PE, low price to book and high dividend yield columns on what each screen "
-                        "finds and the catch each hides, such as risky earnings behind a low PE or a dividend that a "
-                        "company with negative free cash flow to equity cannot sustain."
+                        "Compare low PE, low price to book, and high dividend yield screens to spot the hidden risk behind cheap stocks."
                     ),
                     takeaway=(
                         "Low PE, low price to book and high dividend yield screens find cheap stocks, but a low PE can "
@@ -4004,9 +3700,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="margin of safety buffer value trap looks cheap remains cheap becomes cheaper",
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of buying a used car only at a price well below its worth: click the margin of safety "
-                        "node and follow its arrow from price to value, then click the value trap pitfall node and "
-                        "trace the low risk, growth and quality screens that keep a cheap stock from staying cheap."
+                        "Explore how a margin of safety buffers valuation error, and spot how risk and quality screens help avoid value traps."
                     ),
                     takeaway=(
                         "A margin of safety is a buffer against being wrong, buying only when price is well below "
@@ -4024,9 +3718,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="contrarian investing losers overreaction stocks down most past years",
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to a positive edge for the loser portfolio, widen Spread (σ) to reflect how volatile "
-                        "these beaten-down, low-priced stocks are, then raise Skewness / Fat Tails and watch the mean "
-                        "marker pull away from the median as a few big rebounds drive the average."
+                        "Widen spread and raise skewness for beaten-down loser stocks to see how a few big rebounds lift contrarian returns."
                     ),
                     takeaway=(
                         "Loser stocks have beaten winner stocks by close to 40% over five years, but loser portfolios "
@@ -4044,9 +3736,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="activist investors sell noncore assets focus reinvestment cut costs profitability debt",
                     widget="LectureVideoCard",
                     experiment=(
-                        "Play the clip where Damodaran shows what happens after an activist targets a company and note "
-                        "the three operating changes he lists, then the financing change he calls the weak link in "
-                        "activist investing."
+                        "Watch Damodaran trace post-activist changes to spot the operating levers activists target and the financing weak link."
                     ),
                     takeaway=(
                         "Activists target companies run below their potential, make boards smaller and more expert, "
@@ -4087,9 +3777,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="small cap effect smaller companies higher returns market capitalization",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to 10,000, Years to 20 and Annual Rate (%) to 10, then raise Annual Rate "
-                        "(%) to 13 to add a hypothetical three-point small-cap premium and compare the Ending Value, "
-                        "Total Growth Multiple and Doubling Time (~72 / r) of the two."
+                        "Compare a baseline return with a three-point small-cap edge over twenty years to see how small annual gaps compound."
                     ),
                     takeaway=(
                         "The smallest companies have earned higher returns than the largest over the long run, and "
@@ -4106,9 +3794,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="IPO underpricing first day return stock returns after the offering",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the offering-day and five-year columns for IPO stocks and for companies that did not "
-                        "issue shares, and see why an investor who gets IPO shares at the offering price wins on the "
-                        "first day while one who buys after the offering and holds tends to lag."
+                        "Compare offering-day jumps against five-year IPO returns to see why post-offering buyers often lag non-issuing peers."
                     ),
                     takeaway=(
                         "IPOs are underpriced by about 15% to 20% on average, so investors who get shares at the "
@@ -4125,9 +3811,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="growth reasonable price PEG ratio PE divided expected growth rate screens",
                     widget="FormulaBreakdownCard",
                     experiment=(
-                        "Click the PE and expected growth chips in PEG = PE / g and rework the example for a stock "
-                        "with a PE of 20 and expected growth of 25%, a PEG of 0.8, then compare it with a riskier "
-                        "stock that has the same PEG and decide which one deserves it."
+                        "Inspect PE and expected growth in the PEG ratio to see why two stocks with identical PEGs carry different risks."
                     ),
                     takeaway=(
                         "The PEG ratio divides PE by expected growth, but buying low-PEG stocks, or stocks whose PE is "
@@ -4144,9 +3828,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="paying too much for growth excess returns new investments scaling problem growth investors",
                     widget="SensitivityMatrix",
                     experiment=(
-                        "Find the row where the return on capital equals the cost of capital and move along it toward "
-                        "higher growth, then switch to a row where the return falls below the cost of capital and note "
-                        "which way value moves as growth rises."
+                        "Scan across growth rates when return on capital sits at versus below WACC to spot when growth destroys value."
                     ),
                     takeaway=(
                         "Growth creates value only when new investments earn more than their cost of capital, so "
@@ -4187,9 +3869,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="earnings surprise announcement price drift days after positive negative surprise",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Read the bars as the extra return around a very positive earnings report, a drift up in the "
-                        "days before, a jump on the announcement and a further drift after, then drag the Discount "
-                        "rate slider and note how much of the Value today readout comes after the news is public."
+                        "Slide the discount rate across post-earnings excess returns to see how much drift arrives after the news becomes public."
                     ),
                     takeaway=(
                         "After the most positive earnings surprises prices keep drifting up, and after the most "
@@ -4206,9 +3886,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="insider buying selling signal excess returns illegal insiders news announcements run up",
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide on insider trading and find why the price effect of legal insider trading has "
-                        "almost disappeared since 2002, then read the point that nearly all major news announcements "
-                        "are preceded by a price run-up or drop and a surge in trading volume."
+                        "Inspect the insider trading slide to see why legal insider signals faded while pre-announcement volume spikes still reveal leaks."
                     ),
                     takeaway=(
                         "Legal insider trading has become a weaker signal since Regulation FD and Sarbanes-Oxley, "
@@ -4227,9 +3905,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="pure arbitrage near arbitrage speculative arbitrage identical assets riskless profit",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the pure, near and speculative arbitrage columns on whether the assets are identical, "
-                        "whether prices must converge and what the trade risks, then place a discounted closed-end "
-                        "fund, a merger arbitrage bet and a GM-Ford paired trade in the right column."
+                        "Compare pure, near, and speculative arbitrage on asset identity and convergence risk to classify closed-end funds and merger bets."
                     ),
                     takeaway=(
                         "Pure arbitrage, with identical assets and guaranteed convergence, is rare; near arbitrage, "
@@ -4271,9 +3947,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     query="market timing payoff cost getting wrong missing best days buy and hold",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to 10,000, Annual Rate (%) to 10 and Years to 30 for an investor who "
-                        "stays in the market, then cut Annual Rate (%) to 5, as if missing the best days had halved "
-                        "the return, and compare the Ending Value, Total Growth Multiple and Doubling Time (~72 / r)."
+                        "Cut a thirty-year return in half to see how missing the market's best days quietly devastates long-term compounding."
                     ),
                     takeaway=(
                         "For most investors time in the market beats timing the market, because dodging the worst days "
@@ -4293,10 +3967,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     ),
                     widget="DistributionChart",
                     experiment=(
-                        "Set Mean to -1.4, the yearly gap between the average individual investor's 16.4% and an index "
-                        "fund's 17.8% from 1991 to 1996, widen Spread (σ) and see that some investors land above zero, "
-                        "then lower Mean to -3.7 for investment clubs and watch the curve slide further below the "
-                        "index."
+                        "Shift the mean lower from individual investors to investment clubs to see how active trading costs push returns behind indexes."
                     ),
                     takeaway=(
                         "Between 1991 and 1996 an S&P 500 index fund earned 17.8% a year after costs, against 16.4% "
@@ -4316,9 +3987,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     ),
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Find the row for your own time horizon, short, medium or long term, and read across the "
-                        "momentum, contrarian and opportunistic columns to list the philosophies that fit it, then "
-                        "strike out any that clash with your patience or risk aversion."
+                        "Match your time horizon across momentum, contrarian, and opportunistic styles to find philosophies that fit your patience and risk tolerance."
                     ),
                     takeaway=(
                         "A philosophy that does not match your needs or your views about markets will ultimately fail, "
@@ -4337,9 +4006,7 @@ _INVESTMENT_PHILOSOPHIES = _course(
                     ),
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Answer the checkpoint on which philosophy suits an impatient, risk-averse investor with "
-                        "little time to spend on investing, commit to an answer before opening the hint, and check it "
-                        "against the personal traits and market beliefs this lesson used."
+                        "Pick the philosophy best suited to an impatient, risk-averse investor with little time before checking the personal-fit reasoning."
                     ),
                     takeaway=(
                         "A personal playbook starts with understanding yourself and your beliefs about how markets "
@@ -4402,10 +4069,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="corporate life cycle six phases startup young growth mature stable decline examples",
                     widget="CorporateLifeCycleMap",
                     experiment=(
-                        "Click each stage from Startup to Decline and place Damodaran's 2022 examples on the map "
-                        "(Airbnb in Young growth, Tesla and Nvidia in High growth, Google and Facebook in Mature "
-                        "growth, Coca-Cola and Walmart in Mature stable, GE and Exxon Mobil in Decline), noting where "
-                        "free cash flow turns solidly positive."
+                        "Select each stage from Startup to Decline to trace how growth fades, margins peak, and free cash flow turns positive."
                     ),
                     takeaway=(
                         "A business moves through six stages, from start-up through young, high and mature growth to "
@@ -4423,9 +4087,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="free cash flow life cycle startup negative reinvestment peak mature divest decline",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Read the timeline as one company growing up, negative bars while it reinvests for growth and "
-                        "positive bars once reinvestment drops off, then drag the Discount rate slider and see how "
-                        "much of the Value today readout depends on the later, mature years."
+                        "Slide the discount rate across a firm's life-cycle cash flows to see how much value rests on mature years."
                     ),
                     takeaway=(
                         "Net income turns positive before free cash flow to equity, because growing firms keep "
@@ -4442,9 +4104,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="revenue growth operating margins best measure life cycle pricing metrics multiples stage",
                     widget="FinancialComparisonTable",
                     experiment=(
-                        "Compare the Startup, Young growth, Mature stable and Decline columns row by row, from revenue "
-                        "growth and operating margin down to the pricing metric investors use, and explain why a "
-                        "start-up is priced on users while a declining firm is priced on book value."
+                        "Compare Startup, Young growth, Mature stable, and Decline to see why pricing metrics shift from users to book value."
                     ),
                     takeaway=(
                         "Revenue growth and margins best reveal a company's stage, and the stage sets the pricing "
@@ -4488,10 +4148,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     ),
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of valuation as a bridge with the story on one bank and the numbers on the other: click "
-                        "the input node, a big market and strong competitive advantages, follow its arrows through "
-                        "revenue growth, margins and reinvestment to the output node, value, then click the pitfall "
-                        "node, a story with no numbers."
+                        "Explore how a young firm's story translates into growth, margins, and value, and spot why stories without numbers fail."
                     ),
                     takeaway=(
                         "Every part of a young company's story belongs in one input, market size in revenues, "
@@ -4509,9 +4166,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="start-ups failure rate survive years venture capital target rates skewed payoff",
                     widget="DistributionChart",
                     experiment=(
-                        "Raise Skewness / Fat Tails until the mean marker sits well to the right of the median, the "
-                        "way a venture portfolio's few big winners lift its average, then widen Spread (σ) and watch "
-                        "the tail-risk zone, the start-ups that fail, grow."
+                        "Pull skewness right and widen spread to see how a few huge winners offset widespread startup failures in venture portfolios."
                     ),
                     takeaway=(
                         "Young businesses fail often (almost 75% of US businesses started in 2006 were gone by 2021), "
@@ -4528,9 +4183,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="high growth firms revenue growth larger negative margins reinvestment sales to capital",
                     widget="CompoundGrowthVisualizer",
                     experiment=(
-                        "Set Starting Amount to 100 (revenues in $ millions), Annual Rate (%) to 40 and Years to 10, "
-                        "and read an Ending Value near 2,890 ($2.9 billion) and a Total Growth Multiple near 29x, then "
-                        "lower Annual Rate (%) to 20 and ask which path the firm's market could support."
+                        "Compare 40% versus 20% revenue compounding over ten years to test what market size a young firm's growth would require."
                     ),
                     takeaway=(
                         "Revenues compound fast from a small base but growth must slow as a firm gets larger, and each "
@@ -4549,9 +4202,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     ),
                     widget="SlideDeckViewer",
                     experiment=(
-                        "Open the slide on young growth businesses, find its three clues to how the firm will do as it "
-                        "grows (growth versus operating expenses, unit economics and stock-based compensation), and "
-                        "explain why the capital infusions it needs dilute the founders."
+                        "Inspect the young growth slide to spot clues on unit economics, growth expenses, and how new funding dilutes founders."
                     ),
                     takeaway=(
                         "With a young growth firm, look past headline revenue growth to whether expenses are driven by "
@@ -4593,9 +4244,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="bar mitzvah moment business model scaling up test transitions young growth",
                     widget="CorporateLifeCycleMap",
                     experiment=(
-                        "Click Young growth and then High growth and note what must happen at the bar mitzvah moment "
-                        "between them, then click Mature growth and note what the scaling-up test asks founders to "
-                        "give up in exchange for the capital to grow."
+                        "Compare Young growth, High growth, and Mature growth to see when a firm proves profitability and trades control for scale."
                     ),
                     takeaway=(
                         "At the bar mitzvah moment a young company's business model proves it can make money, and the "
@@ -4612,9 +4261,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="optimal mix debt equity cost of capital beta debt ratio life cycle",
                     widget="CapitalStructureCurveChart",
                     experiment=(
-                        "Drag the Debt ratio slider up from 0% until the WACC curve bottoms out, then keep going and "
-                        "watch the Credit rating slip and WACC climb; a firm earning as little as Airbnb, whose "
-                        "operating income was 0.64% of its enterprise value, would find its minimum at 0% debt."
+                        "Slide the debt ratio upward to see why low-earning young firms belong near zero debt while mature earnings support borrowing."
                     ),
                     takeaway=(
                         "Debt capacity comes from earnings, so the optimal debt ratio rises as firms age: 0% for "
@@ -4632,9 +4279,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     widget="ValuationCalculator",
                     preset="fcff_reinvestment",
                     experiment=(
-                        "Keep Operating income (EBIT) at 200 and Return on capital at 12%, raise Reinvestment rate "
-                        "from 40% to 60% and watch Expected growth rise from 4.8% to 7.2% while Free cash flow to the "
-                        "firm (FCFF) falls from 90 to 60, then cut Return on capital to 6% and see growth halve."
+                        "Raise Reinvestment rate with strong and then weak Return on capital to see when scaling creates or destroys value."
                     ),
                     takeaway=(
                         "Growth is a trade-off, bought with reinvestment that cuts free cash flow today, and it "
@@ -4674,9 +4319,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="mature companies stable margins debt capacity maximized inertia optimal debt",
                     widget="CapitalStructureCurveChart",
                     experiment=(
-                        "Drag the Debt ratio slider from 0% to the point where WACC is lowest and watch Firm value "
-                        "rise, the value a mature firm forgoes when habit keeps it from borrowing, then push past the "
-                        "minimum and see the Credit rating slip as the advantage reverses."
+                        "Slide the debt ratio toward minimum WACC to see the value mature firms forfeit when inertia keeps borrowing low."
                     ),
                     takeaway=(
                         "Mature firms pair low growth with stable margins and large earnings, so debt capacity peaks "
@@ -4693,9 +4336,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="dividend decision free cash flow equity potential dividends cash returned buybacks Adobe",
                     widget="FinancialStatementBridge",
                     experiment=(
-                        "Click from Adobe's 2021 net income of about $4.8 billion through the depreciation, capital "
-                        "expenditure and working capital bars to free cash flow to equity of about $3.3 billion, the "
-                        "most it could return, and find the bar that takes the most cash away."
+                        "Walk from Adobe's net income through depreciation, capital spending, and working capital to see its true cash-return capacity."
                     ),
                     takeaway=(
                         "Free cash flow to equity is a firm's potential dividend, so a mature firm should return about "
@@ -4715,9 +4356,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     widget="ValuationCalculator",
                     preset="dcf_tv",
                     experiment=(
-                        "With Final-year free cash flow at 100 and Cost of capital (WACC) at 8%, move Stable growth "
-                        "rate from 2.5% to 1.5% and watch the Terminal value fall from about 1,864 to about 1,562, "
-                        "then set Years to terminal year to 1, since a mature firm is already close to stable growth."
+                        "Adjust Stable growth rate and shorten Years to terminal year to see how terminal assumptions dominate a mature firm's value."
                     ),
                     takeaway=(
                         "A mature firm is valued mostly through a terminal value that needs stable growth, "
@@ -4734,9 +4373,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="mature company inertia bad habits outsider activist investors change management",
                     widget="LectureVideoCard",
                     experiment=(
-                        "Play the clip where Damodaran explains why boards rarely force change at public companies, "
-                        "and note the catalyst he names at each stage, from venture capitalists at start-ups to "
-                        "activist investors and hedge funds at mature firms."
+                        "Watch Damodaran explain why entrenched boards rarely force change and which outside investors push complacent mature firms to adapt."
                     ),
                     takeaway=(
                         "Mature companies drift on inertia, repeating what once worked, and because boards tend to "
@@ -4778,9 +4415,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="declining company signs shrinking revenues margins divestitures large dividends debt load",
                     widget="CorporateLifeCycleMap",
                     experiment=(
-                        "Select Mature stable and then Decline and compare revenue growth, margins, reinvestment and "
-                        "cash returned as you cross over, then decide whether one bad year, rather than a lasting "
-                        "pattern, should move a company into Decline."
+                        "Compare Mature stable against Decline on growth, margins, and payouts to tell structural decline apart from one bad year."
                     ),
                     takeaway=(
                         "Structural decline is a lasting pattern, not one bad year: revenues that stagnate or fall "
@@ -4797,9 +4432,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="declining firm valuation Bed Bath Beyond revenue drops divestitures distress failure",
                     widget="CashFlowTimelineChart",
                     experiment=(
-                        "Read the timeline as Bed Bath & Beyond's story, where closing stores and selling assets bring "
-                        "cash in early while revenues shrink, then drag the Discount rate slider and watch how much of "
-                        "the Value today readout comes from those first few years."
+                        "Slide the discount rate on Bed Bath & Beyond's shrinking cash flows to see why near-term divestitures drive remaining value."
                     ),
                     takeaway=(
                         "A declining firm can still create value by shrinking, closing its costliest stores and "
@@ -4820,10 +4453,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     ),
                     widget="ConceptBreakdownMap",
                     experiment=(
-                        "Think of the life cycle like a doctor's check-up, where the same tests mean different things "
-                        "at 5, 45 and 85: click the stage input node, follow its arrows to the corporate finance, "
-                        "valuation and investing driver nodes and on to the output, value, then click the pitfall "
-                        "node, not acting your age."
+                        "Explore how a firm's life-cycle stage unites corporate finance, valuation, and investing choices, and spot the cost of denial."
                     ),
                     takeaway=(
                         "The life cycle ties the seven classes together: the statements reveal a company's stage, and "
@@ -4840,10 +4470,7 @@ _CORPORATE_LIFE_CYCLE = _course(
                     query="acting your age young company debt mature acquisitions declining acceptance return cash",
                     widget="ConceptQuizCard",
                     experiment=(
-                        "Answer the checkpoint on which of four firms is acting its age, a money-losing start-up "
-                        "borrowing heavily, a cash-rich mature firm buying growth, a declining retailer shrinking and "
-                        "returning cash, or a young firm paying a big dividend, and commit to an answer before opening "
-                        "the hint."
+                        "Identify which of the four companies is acting its age across the life cycle before checking the capstone explanation."
                     ),
                     takeaway=(
                         "Acting your age ties the course together: young firms invest and fund with equity, mature "
@@ -5010,6 +4637,93 @@ def total_lessons() -> int:
 def total_steps() -> int:
     """How many concept steps the catalog has, across every lesson (the mastery tests are not counted)."""
     return len(_STEP_BY_ID)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Teaching sessions (Python-only retrieval hints for the five single-offering courses)
+# ---------------------------------------------------------------------------------------------------------------
+# Never modifies ``assessment.postclass_sessions`` (synced 1:1 with web/src/lib/curriculum/curriculum.ts). Multi-offering
+# courses (corporate-finance, valuation) unify several offerings with distinct session numberings, so they stay empty.
+
+LESSON_TEACHING_SESSIONS: Mapping[str, tuple[str, ...]] = MappingProxyType(
+    {
+        # Accounting (Course 1, 6 lessons)
+        "acc-01-financial-statements-overview": ("1", "2", "2A"),
+        "acc-02-income-statement": ("2", "2A"),
+        "acc-03-balance-sheet": ("3", "3A"),
+        "acc-04-cash-flow-statement": ("4", "4A"),
+        "acc-05-accounting-inconsistencies": ("5", "5A"),
+        "acc-06-financial-ratios-roic": ("6", "6A"),
+        # Statistics (Course 2, 6 lessons)
+        "stat-01-data-and-sampling": ("1", "2", "2A"),
+        "stat-02-descriptive-statistics": ("3", "3A"),
+        "stat-03-distributions-and-tails": ("4", "4A"),
+        "stat-04-correlation-and-regression": ("5", "5A", "5B"),
+        "stat-05-probability-expected-value": ("6", "6A"),
+        "stat-06-simulation-and-uncertainty": ("6B",),
+        # Foundations of Finance (Course 3, 6 lessons)
+        "fin-01-first-steps-business-structure": ("1", "2", "3"),
+        "fin-02-understanding-measuring-risk": ("4", "5"),
+        "fin-03-time-value-of-money": ("6",),
+        "fin-04-valuing-bonds-and-yields": ("7",),
+        "fin-05-equity-and-option-basics": ("8", "9"),
+        "fin-06-inflation-rates-currencies": ("10", "11", "12"),
+        # Investment Philosophies (Course 6, 6 lessons)
+        "inv-01-risk-trading-costs-efficiency": ("1", "2", "3", "4", "5", "6", "7", "8"),
+        "inv-02-momentum-technical-analysis": ("7", "8", "9", "10", "11"),
+        "inv-03-value-investing-contrarian-activist": ("12", "13", "14", "15", "16"),
+        "inv-04-growth-investing-ipos-garp": ("17", "18", "19", "20", "21"),
+        "inv-05-information-trading-arbitrage": ("22", "23", "24", "25", "26", "27", "28", "29"),
+        "inv-06-market-timing-indexing-alternatives": (
+            "30",
+            "31",
+            "32",
+            "33",
+            "34",
+            "35",
+            "36",
+            "37",
+            "38",
+            "39",
+            "40",
+            "41",
+            "42",
+        ),
+        # The Corporate Life Cycle (Course 7, 5 lessons)
+        "clc-01-six-stage-life-cycle-framework": ("1", "2", "3"),
+        "clc-02-startups-young-growth-firms": ("2", "9", "10", "11", "15"),
+        "clc-03-scaling-transitions-growth-financing": ("2", "4", "7", "11", "12"),
+        "clc-04-mature-cash-cows-dividends": ("2", "8", "12", "16", "18"),
+        "clc-05-decline-aging-gracefully-capstone": ("1", "13", "17", "19", "20"),
+    }
+)
+
+STEP_TEACHING_SESSIONS: Mapping[str, tuple[str, ...]] = MappingProxyType(
+    {
+        "acc-01-financial-statements-overview--s1": ("1",),
+        "acc-01-financial-statements-overview--s2": ("1",),
+        "acc-01-financial-statements-overview--s3": ("2",),
+        "acc-01-financial-statements-overview--s4": ("2A",),
+        "acc-02-income-statement--s3": ("6", "6A"),
+        "acc-03-balance-sheet--s2": ("3", "4", "4A"),
+        "fin-02-understanding-measuring-risk--s4": ("7",),
+        "fin-05-equity-and-option-basics--s1": ("8",),
+        "fin-05-equity-and-option-basics--s3": ("9",),
+        "fin-06-inflation-rates-currencies--s1": ("10",),
+        "fin-06-inflation-rates-currencies--s2": ("11",),
+        "fin-06-inflation-rates-currencies--s3": ("12",),
+    }
+)
+
+
+def preferred_sessions_for_step(step_id: str) -> tuple[str, ...]:
+    """Preferred teaching session keys for ``step_id`` in single-offering courses, else ``()``."""
+    if step_id in STEP_TEACHING_SESSIONS:
+        return STEP_TEACHING_SESSIONS[step_id]
+    found = _STEP_BY_ID.get(step_id)
+    if found is None:
+        return ()
+    return LESSON_TEACHING_SESSIONS.get(found[0].id, ())
 
 
 # ---------------------------------------------------------------------------------------------------------------

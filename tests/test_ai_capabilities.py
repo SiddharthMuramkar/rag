@@ -14,11 +14,13 @@ from dataclasses import replace
 
 import logfire
 import pytest
-from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart, UserPromptPart
+from pydantic_ai.exceptions import ModelRetry
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart, ToolReturnPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.models.test import TestModel
 
 from ragbot import observability
+from ragbot.a2ui_composer import validate_messages
 from ragbot.a2ui_contract import WIDGET_NAMES
 from ragbot.ai.agents import (
     FETCH_TOOL_NAME,
@@ -35,13 +37,16 @@ from ragbot.ai.capabilities import (
     CONFUSION_INSTRUCTIONS,
     CONFUSION_TRIGGERS,
     MAX_HISTORY_MESSAGES,
+    MAX_TOTAL_HISTORY_MESSAGES,
     NO_CONFUSION,
     AdaptiveConfusionCapability,
     ConfusionSignal,
     GroundingGuardrailCapability,
     PedagogyHooksCapability,
     adaptive_context,
+    bounded_conversation_history,
     bounded_history,
+    check_tutor_output,
     detect_confusion,
     excerpt_mix,
     grounding_problem,
@@ -55,14 +60,30 @@ from ragbot.ai.deps import (
     ADAPTIVE_TAG,
     DEFAULT_LESSON_PROMPT,
     TUTOR_ACTIONS,
+    WidgetDeps,
     course_title_for,
+    default_lesson_prompt,
     lesson_step_context,
     render_tutor_context,
+    render_widget_context,
 )
-from ragbot.ai.offline_models import adaptive_directive, infer_preset, parse_tutor_prompt
+from ragbot.ai.offline_models import (
+    EXPLORE_HINT,
+    MASTERY_HINT,
+    NEXT_STEP_HINT_TEMPLATE,
+    PRESETS,
+    VISUAL_HINT,
+    WidgetRequest,
+    adaptive_directive,
+    build_widget_surface,
+    history_from_messages,
+    infer_preset,
+    parse_tutor_prompt,
+    parse_widget_prompt,
+)
 from ragbot.ai.schemas import SIMPLIFICATION_ANGLES, AdaptiveWidgetDirective, TutorTurnOutput
 from ragbot.answer import REFUSAL, Turn
-from ragbot.course.models import TurnAction
+from ragbot.course.models import TurnAction, WidgetInteractionEvent
 from ragbot.observability import (
     ADAPTIVE_WIDGET_SPAN,
     CHUNK_ID_ATTRIBUTES,
@@ -428,12 +449,99 @@ def test_a_reply_citing_an_unknown_excerpt_is_retried(no_network):
     assert "used_excerpt_numbers [9] are not excerpt numbers" in requests[1]
 
 
+def test_check_tutor_output_strips_inline_citations_before_grounding_check():
+    deps = tutor_deps()
+    # A citation-only reply becomes empty once stripped, so grounding_problem must see the stripped text and retry.
+    citation_only = TutorTurnOutput(**valid_tutor_args(answer_markdown=" [1] "))
+    with pytest.raises(ModelRetry, match="answer_markdown is empty"):
+        check_tutor_output(citation_only, deps)
+
+    # A refusal carrying a stray inline citation is stripped cleanly to the exact refusal sentence before checking.
+    refusal_with_cite = TutorTurnOutput(
+        **valid_tutor_args(answer_markdown=f"{REFUSAL} [1]", is_refusal=True, used_excerpt_numbers=[])
+    )
+    checked_refusal = check_tutor_output(refusal_with_cite, deps)
+    assert checked_refusal.answer_markdown == REFUSAL
+    assert checked_refusal.is_refusal is True
+
+    # A refusal sentence with a citation and is_refusal=False must still be caught after stripping.
+    mislabeled = TutorTurnOutput(
+        **valid_tutor_args(answer_markdown=f"{REFUSAL} [2]", is_refusal=False, used_excerpt_numbers=[])
+    )
+    with pytest.raises(ModelRetry, match="is_refusal must be true"):
+        check_tutor_output(mislabeled, deps)
+
+    # Deduplicates/sorts used_excerpt_numbers, trims whitespace, and clears ready_to_advance outside lessons.
+    noisy = TutorTurnOutput(
+        **valid_tutor_args(
+            answer_markdown="  WACC blends equity and debt [1].  ",
+            used_excerpt_numbers=[3, 1, 1],
+            ready_to_advance=True,
+        )
+    )
+    normalized = check_tutor_output(noisy, deps)
+    assert normalized.answer_markdown == "WACC blends equity and debt."
+    assert normalized.used_excerpt_numbers == [1, 3]
+    assert normalized.ready_to_advance is False
+
+    in_lesson = check_tutor_output(noisy, lesson_deps(action="advance_step"))
+    assert in_lesson.ready_to_advance is True
+
+    # Even if a live model forgets ready_to_advance=True on widget_interaction or advance_step, normalize it to True.
+    missed_advance = TutorTurnOutput(
+        **valid_tutor_args(answer_markdown="Debt rose to 50%, lowering WACC.", ready_to_advance=False)
+    )
+    assert check_tutor_output(missed_advance, lesson_deps(action="advance_step")).ready_to_advance is True
+    assert (
+        check_tutor_output(
+            missed_advance,
+            lesson_deps(
+                action="widget_interaction",
+                widget_interaction=WidgetInteractionEvent(
+                    widget_name="ValuationCalculator",
+                    interaction_type="slider_change",
+                    summary="Debt ratio 50%.",
+                    inputs={"debtRatio": 50.0},
+                    outputs={"wacc": 7.25},
+                ),
+            ),
+        ).ready_to_advance
+        is True
+    )
+
+
+def test_a_citation_only_reply_is_retried_through_the_grounding_capability(no_network):
+    model, requests = scripted_model(valid_tutor_args(answer_markdown="[1]"), valid_tutor_args())
+
+    output = run_tutor_turn(tutor_deps(), "What is WACC?", model=model).output
+
+    assert output.answer_markdown == valid_tutor_args()["answer_markdown"]
+    assert len(requests) == 2
+    assert "answer_markdown is empty" in requests[1]
+
+
 def _messages(count: int) -> list:
     messages: list = [ModelRequest(parts=[UserPromptPart("question")])]
     while len(messages) < count:
         messages.append(ModelResponse(parts=[TextPart(f"reply {len(messages)}")]))
         messages.append(ModelRequest(parts=[UserPromptPart(f"more {len(messages)}")]))
     return messages[:count]
+
+
+def _prior_pairs(count: int) -> list:
+    messages: list = []
+    for index in range(1, count + 1):
+        messages.append(ModelRequest(parts=[UserPromptPart(f"prior q{index}")]))
+        messages.append(ModelResponse(parts=[TextPart(f"prior a{index}")]))
+    return messages
+
+
+def _tool_turn(tool_rounds: int) -> list:
+    messages: list = [ModelRequest(parts=[UserPromptPart("current question")])]
+    for index in range(1, tool_rounds + 1):
+        messages.append(ModelResponse(parts=[ToolCallPart(FETCH_TOOL_NAME, {"query": f"q{index}"}, f"call-{index}")]))
+        messages.append(ModelRequest(parts=[ToolReturnPart(FETCH_TOOL_NAME, f"res {index}", f"call-{index}")]))
+    return messages
 
 
 def test_history_is_bounded_to_the_prompt_and_the_latest_exchanges():
@@ -446,6 +554,57 @@ def test_history_is_bounded_to_the_prompt_and_the_latest_exchanges():
     assert kept[0] is long[0]
     assert isinstance(kept[1], ModelResponse)
     assert kept[-1] is long[-1]
+
+
+def test_bounded_conversation_history_keeps_complete_prior_pairs_and_current_turn():
+    prior = _prior_pairs(12)  # 24 messages
+    current = [ModelRequest(parts=[UserPromptPart("current question")])]
+    combined = [*prior, *current]
+
+    kept = bounded_conversation_history(combined, prior_count=len(prior))
+
+    assert len(kept) <= MAX_TOTAL_HISTORY_MESSAGES
+    assert len(kept) == 19  # 9 complete (user, assistant) pairs + current prompt
+    assert kept[-1] is current[0]
+    kept_prior = kept[:-1]
+    assert len(kept_prior) % 2 == 0
+    assert all(isinstance(kept_prior[i], ModelRequest) for i in range(0, len(kept_prior), 2))
+    assert all(isinstance(kept_prior[i], ModelResponse) for i in range(1, len(kept_prior), 2))
+    assert kept_prior[0] is prior[6]  # oldest 3 pairs dropped cleanly
+
+
+def test_bounded_conversation_history_bounds_both_prior_pairs_and_tool_loop():
+    prior = _prior_pairs(6)  # 12 messages
+    current = _tool_turn(7)  # 15 messages (exceeds MAX_HISTORY_MESSAGES=12)
+    combined = [*prior, *current]
+
+    kept = bounded_conversation_history(combined, prior_count=len(prior))
+
+    assert len(kept) <= MAX_TOTAL_HISTORY_MESSAGES
+    current_start = kept.index(current[0])
+    kept_prior = kept[:current_start]
+    kept_current = kept[current_start:]
+    assert len(kept_current) <= MAX_HISTORY_MESSAGES
+    assert isinstance(kept_current[1], ModelResponse)  # no orphaned ToolReturnPart
+    assert kept_current[-1] is current[-1]
+    assert len(kept_prior) % 2 == 0
+    assert all(isinstance(kept_prior[i], ModelRequest) for i in range(0, len(kept_prior), 2))
+    assert all(isinstance(kept_prior[i], ModelResponse) for i in range(1, len(kept_prior), 2))
+
+
+def test_bounded_conversation_history_drops_dangling_or_orphaned_prior_messages():
+    dangling_prior = [
+        ModelResponse(parts=[TextPart("orphan response")]),
+        ModelRequest(parts=[UserPromptPart("q1")]),
+        ModelResponse(parts=[TextPart("a1")]),
+        ModelRequest(parts=[UserPromptPart("unanswered q2")]),
+    ]
+    current = [ModelRequest(parts=[UserPromptPart("current")])]
+
+    kept = bounded_conversation_history([*dangling_prior, *current], prior_count=len(dangling_prior))
+
+    assert kept == [dangling_prior[1], dangling_prior[2], current[0]]
+    assert bounded_conversation_history([], prior_count=0) == []
 
 
 def test_a_long_tool_loop_sends_the_model_a_bounded_history(no_network):
@@ -462,6 +621,32 @@ def test_a_long_tool_loop_sends_the_model_a_bounded_history(no_network):
     assert len(lengths) == 7
     assert max(lengths) <= MAX_HISTORY_MESSAGES
     assert lengths[:6] == [1, 3, 5, 7, 9, 11]
+
+
+def test_process_history_bounds_native_message_history_in_agent_run(no_network):
+    seen_histories: list[list] = []
+
+    def respond(messages: list, info: AgentInfo) -> ModelResponse:
+        seen_histories.append(list(messages))
+        if len(seen_histories) < 4:
+            return ModelResponse(parts=[ToolCallPart(FETCH_TOOL_NAME, {"query": f"debt {len(seen_histories)}"})])
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, valid_tutor_args())])
+
+    prior = _prior_pairs(12)  # 24 prior messages
+    run(
+        finance_tutor_agent.run(
+            "What is WACC?",
+            deps=tutor_deps(),
+            model=FunctionModel(respond),
+            message_history=prior,
+        )
+    )
+
+    assert len(seen_histories) == 4
+    for sent in seen_histories:
+        assert len(sent) <= MAX_TOTAL_HISTORY_MESSAGES
+        assert isinstance(sent[0], ModelRequest)
+        assert any(isinstance(part, UserPromptPart) for part in sent[0].parts)
 
 
 def test_the_excerpt_mix_counts_excerpts_by_kind():
@@ -488,10 +673,18 @@ def test_the_explicit_button_gets_reassurance_an_analogy_and_a_simpler_widget(no
         focus_concept="The cost of capital",
     )
     text = output.answer_markdown
-    assert text.startswith("### Step 2 of 4 · The cost of capital")
+    assert "### Step" not in text
+    assert "**Goal:**" not in text
+    assert "**Everyday analogy:**" not in text
+    assert "**A simpler visual:**" not in text
+    assert "**Try this experiment:**" not in text
+    assert "**Key takeaway:**" not in text
     assert "No worries" in text
-    assert "**Everyday analogy:**" in text and "lemonade" in text
+    assert "lemonade" in text
     assert output.adaptive_widget.reason in text
+    assert len(text.split()) <= 130
+    assert max(len(paragraph.split()) for paragraph in text.split("\n\n")) <= 65
+    assert output.next_action_hint == VISUAL_HINT
     assert output.recommended_widget == "ValuationCalculator"  # the step's own widget is still named
 
 
@@ -499,6 +692,9 @@ def test_a_remediation_keeps_its_opening_and_adapts(no_network):
     output = run_tutor_turn(lesson_deps(step_id=TERM_STEP, action="remediate"), "").output
 
     assert "Let's revisit this concept slowly" in output.answer_markdown
+    assert "### Step" not in output.answer_markdown
+    assert "**Goal:**" not in output.answer_markdown
+    assert len(output.answer_markdown.split()) <= 130
     assert output.confusion_detected is True
     assert output.adaptive_widget.widget == "CompoundGrowthVisualizer"
     assert output.adaptive_widget.simplification_angle == "growth_curve"
@@ -509,8 +705,10 @@ def test_a_confused_message_is_answered_and_adapted(no_network):
 
     output = run_tutor_turn(lesson_deps(action="user_message"), question).output
 
-    assert f"You asked: “{question}”" in output.answer_markdown
+    assert "You asked:" not in output.answer_markdown
+    assert "### Step" not in output.answer_markdown
     assert "No worries" in output.answer_markdown
+    assert len(output.answer_markdown.split()) <= 120
     assert output.adaptive_widget.widget == "FormulaBreakdownCard"
 
 
@@ -598,8 +796,20 @@ def test_a_confused_turn_tells_the_model_and_names_the_simpler_widget(no_network
     assert f"<{ADAPTIVE_TAG}>" not in plain
 
 
+def test_confusion_instructions_align_with_skip_json_schema_and_micro_beat():
+    assert "coffee shop" in CONFUSION_INSTRUCTIONS
+    assert "adaptive_context.shown_widgets" in CONFUSION_INSTRUCTIONS
+    assert "attempt" in CONFUSION_INSTRUCTIONS
+    assert "confusion_detected=True" in CONFUSION_INSTRUCTIONS
+    assert "75-125 word" in CONFUSION_INSTRUCTIONS
+    assert "adaptive_widget" not in CONFUSION_INSTRUCTIONS
+
+
 def test_the_default_lesson_prompt_is_not_the_learners_words():
     assert turn_message(DEFAULT_LESSON_PROMPT) is None
+    for action in TUTOR_ACTIONS:
+        synthetic = default_lesson_prompt(lesson_step_context(LESSON, WACC_STEP, action))
+        assert turn_message(synthetic) is None
     assert turn_message("  ") is None
     assert turn_message(None) is None
     assert turn_message(["I'm lost"]) is None
@@ -630,28 +840,32 @@ def test_a_missing_or_malformed_adaptive_block_means_no_directive(block):
 
 
 @pytest.mark.parametrize(
-    ("action", "phrase"),
+    ("action", "phrases"),
     [
-        ("welcome_lesson", "Welcome to Valuation — Lesson 1: DCF architecture and WACC."),
-        ("start_step", "Introduce Step 2 of 4 (The cost of capital) intuitively"),
-        ("widget_interaction", "React first to the exact numbers the learner changed"),
-        ("remediate", "Re-teach slowly from a fresh angle"),
-        ("advance_step", "Celebrate progress in one sentence"),
+        ("welcome_lesson", ("90-145 words", "DCF architecture and WACC", "no banner heading", "Step N of M")),
+        ("start_step", ("90-145 words", "The cost of capital", "before writing any formula", "Key takeaway:")),
+        ("user_message", ("60-115 words", "Answer the learner's question directly", "You asked:")),
+        ("widget_interaction", ("60-115 words", "React first to the exact numbers the learner changed")),
+        ("remediate", ("75-125 words", "Re-teach slowly from a fresh everyday angle", "common trap")),
+        ("advance_step", ("45-80 words", "Celebrate progress", "Mastery Test")),
     ],
 )
-def test_each_lesson_action_gets_its_teaching_instructions(action, phrase, no_network):
+def test_each_lesson_action_gets_its_teaching_instructions(action, phrases, no_network):
     lesson = lesson_step_context(LESSON, WACC_STEP, action)
     model, seen = recording_model()
 
     run_tutor_turn(tutor_deps(lesson_context=lesson), "", model=model)
 
-    assert phrase in pedagogy_instructions(lesson)
-    assert phrase in seen[-1][0]
+    instructions = pedagogy_instructions(lesson)
+    assert instructions is not None
+    for phrase in phrases:
+        assert phrase in instructions
+        assert phrase in seen[-1][0]
 
 
-@pytest.mark.parametrize("action", ["user_message", "still_confused"])
-def test_a_message_or_the_confusion_button_has_no_action_instructions(action):
-    assert pedagogy_instructions(lesson_step_context(LESSON, WACC_STEP, action)) is None
+def test_only_the_confusion_button_has_no_action_instructions():
+    assert pedagogy_instructions(lesson_step_context(LESSON, WACC_STEP, "still_confused")) is None
+    assert pedagogy_instructions(lesson_step_context(LESSON, WACC_STEP, "user_message")) is not None
 
 
 def test_a_free_form_question_gets_no_pedagogy_or_confusion_instructions(no_network):
@@ -661,7 +875,8 @@ def test_a_free_form_question_gets_no_pedagogy_or_confusion_instructions(no_netw
 
     instructions = seen[-1][0]
     assert "Celebrate progress" not in instructions
-    assert "Introduce Step" not in instructions
+    assert "Target 90-145 words" not in instructions
+    assert "Target 60-115 words" not in instructions
     assert CONFUSION_INSTRUCTIONS not in instructions
 
 
@@ -675,17 +890,133 @@ def test_the_step_context_names_the_course_lesson_and_roadmap():
     assert course_title_for("not-a-course") == "not-a-course"
 
 
-def test_the_offline_welcome_names_the_lesson_and_its_roadmap(no_network):
+def test_the_offline_welcome_opens_warmly_without_duplicate_chrome(no_network):
     output = run_tutor_turn(lesson_deps(step_id=TERM_STEP, action="welcome_lesson"), "").output
 
-    lines = output.answer_markdown.splitlines()
-    assert lines[0] == "## Welcome to Valuation — Lesson 1: DCF architecture and WACC"
-    roadmap = [line for line in lines if line.startswith("- **")]
-    assert len(roadmap) == 2
-    assert "4 short concept steps" in roadmap[0]
-    assert all(step.title in roadmap[0] for step in LESSON.steps)
-    assert "### Step 1 of 4 · Discounting cash flows" in lines
+    text = output.answer_markdown
+    paragraphs = [part.strip() for part in text.split("\n\n") if part.strip()]
+    assert paragraphs[0].startswith("Welcome")
+    assert LESSON.title in paragraphs[0]
+    assert LESSON.steps[0].title in paragraphs[0]
+    assert "## Welcome to" not in text
+    assert "### Step" not in text
+    assert "**Goal:**" not in text
+    assert "**The idea, step by step**" not in text
+    assert "**Try this experiment:**" not in text
+    assert "**Key takeaway:**" not in text
+    assert not any(line.startswith("- **") for line in text.splitlines())
+    assert len(text.split()) <= 150
+    assert max(len(part.split()) for part in paragraphs) <= 65
+    assert 6 <= len(output.next_action_hint.split()) <= 12
     assert (output.confusion_detected, output.adaptive_widget) == (False, None)
+
+
+def test_history_from_messages_and_parse_tutor_prompt_prefer_native_history():
+    native_messages = [
+        ModelRequest(parts=[UserPromptPart("What is WACC?")]),
+        ModelResponse(parts=[TextPart("The weighted average cost of capital.")]),
+        ModelRequest(parts=[UserPromptPart("And for debt?")]),
+    ]
+    extracted = history_from_messages(native_messages)
+    assert extracted == ({"question": "What is WACC?", "answer": "The weighted average cost of capital."},)
+    assert history_from_messages([ModelRequest(parts=[UserPromptPart("Only one turn")])]) == ()
+
+    rendered_with_xml = render_tutor_context(tutor_deps(history=HISTORY), include_history=True)
+    rendered_without_xml = render_tutor_context(tutor_deps(history=HISTORY), include_history=False)
+    assert len(parse_tutor_prompt(rendered_with_xml, "And for debt?").history) == 2
+    assert parse_tutor_prompt(rendered_without_xml, "And for debt?", history=extracted).history == extracted
+    assert parse_tutor_prompt(rendered_with_xml, "And for debt?", history=extracted).history == extracted
+
+    synthetic = default_lesson_prompt(lesson_step_context(LESSON, WACC_STEP, "start_step"))
+    assert parse_tutor_prompt(rendered_without_xml, synthetic).message == ""
+
+
+def test_offline_tutor_hints_and_interaction_fallback_are_jargon_free(no_network):
+    no_experiment_step = replace(lesson_step_context(LESSON, WACC_STEP, "start_step"), guided_experiment="")
+    explore_output = run_tutor_turn(tutor_deps(lesson_context=no_experiment_step), "").output
+    assert explore_output.next_action_hint == EXPLORE_HINT
+
+    step2_advance = run_tutor_turn(lesson_deps(step_id=WACC_STEP, action="advance_step"), "").output
+    assert step2_advance.next_action_hint == NEXT_STEP_HINT_TEMPLATE.format(next_order=3, count=4)
+    assert len(step2_advance.answer_markdown.split()) <= 85
+
+    final_advance = run_tutor_turn(lesson_deps(step_id=DCF_STEP, action="advance_step"), "").output
+    assert final_advance.next_action_hint == MASTERY_HINT
+    assert len(final_advance.answer_markdown.split()) <= 85
+
+    blank_summary_event = WidgetInteractionEvent(
+        widget_name="SensitivityMatrix",
+        interaction_type="experiment_complete",
+        summary="",
+        inputs={"selectedRow": 2},
+        outputs={"value": 1024.89},
+    )
+    reacted = run_tutor_turn(
+        lesson_deps(step_id=DCF_STEP, action="widget_interaction", widget_interaction=blank_summary_event), "done"
+    ).output
+    assert "You updated the interactive visual." in reacted.answer_markdown
+    assert "SensitivityMatrix" not in reacted.answer_markdown
+    assert len(reacted.answer_markdown.split()) <= 120
+
+
+def test_offline_widget_surface_drops_experiment_note_and_wires_step_fallbacks():
+    # WidgetDeps renders step_id & step_title and parse_widget_prompt reads them back cleanly.
+    deps = WidgetDeps(
+        settings=tutor_deps().settings,
+        question="Cash vs. accrual accounting",
+        answer_text="Accrual recognizes revenues when earned.",
+        excerpts=EXCERPTS,
+        target_widget="FinancialComparisonTable",
+        guided_experiment="Compare how cash and accrual record a prepaid annual subscription.",
+        step_id="acc-01-financial-statements-overview--s3",
+        step_title="Cash vs. accrual accounting",
+    )
+    parsed = parse_widget_prompt(render_widget_context(deps))
+    assert (parsed.step_id, parsed.step_title) == (deps.step_id, deps.step_title)
+
+    # Zero experiment_note wrapper and Cash vs. Accrual table (not WACC!) for acc-01--s3.
+    messages, names = build_widget_surface(parsed)
+    validate_messages(messages)
+    assert names == ["FinancialComparisonTable"]
+    components = [item for msg in messages for item in msg.get("updateComponents", {}).get("components", [])]
+    assert [item["id"] for item in components] == ["root"]
+    assert components[0]["component"] == "FinancialComparisonTable"
+    assert "WACC" not in components[0]["title"]
+    assert "accrual" in components[0]["title"].lower() or "cash" in components[0]["title"].lower()
+
+    # ConceptBreakdownMap uses STEP_CONCEPT_MAPS with no "Breaking down " prefix and no experiment_note.
+    cbm_req = WidgetRequest(
+        question="Accounting as a language of business",
+        answer="",
+        excerpts=EXCERPTS,
+        target_widget="ConceptBreakdownMap",
+        target_preset=None,
+        guided_experiment="Trace how business events flow into financial statements.",
+        step_id="acc-01-financial-statements-overview--s1",
+        step_title="Accounting as a language of business",
+    )
+    cbm_msgs, cbm_names = build_widget_surface(cbm_req)
+    validate_messages(cbm_msgs)
+    assert cbm_names == ["ConceptBreakdownMap"]
+    cbm_root = cbm_msgs[1]["updateComponents"]["components"][0]
+    assert cbm_root["id"] == "root"
+    assert not cbm_root["title"].startswith("Breaking down ")
+
+    # ValuationCalculator uses spec.intuition as subtitle (not guided_experiment) and drops ugly boilerplate.
+    calc_req = WidgetRequest(
+        question="Cost of capital",
+        answer="",
+        excerpts=EXCERPTS,
+        target_widget="ValuationCalculator",
+        target_preset="wacc",
+        guided_experiment="Raise the debt ratio from 30% to 50% and watch WACC move.",
+    )
+    calc_msgs, _ = build_widget_surface(calc_req)
+    validate_messages(calc_msgs)
+    calc_root = calc_msgs[1]["updateComponents"]["components"][0]
+    assert calc_root["id"] == "root"
+    assert calc_root["subtitle"] == PRESETS["wacc"].intuition
+    assert "not from this lesson" not in calc_root["assumptionsNote"]
 
 
 # --- streaming -----------------------------------------------------------------------------------------

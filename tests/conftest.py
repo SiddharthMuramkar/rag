@@ -21,6 +21,7 @@ from ragbot.observability import scrubbing_policy
 
 BLOCKED_LIVE_HOSTS = (
     "api.lithosai.cloud",
+    "ai-gateway.vercel.sh",
     ".pinecone.io",
     ".pydantic.dev",
 )
@@ -48,15 +49,27 @@ def _is_blocked_host(host: object) -> bool:
 
 @pytest.fixture(autouse=True)
 def block_live_apis(request, monkeypatch):
-    """Forbid outbound calls to LithosAI, Pinecone, or Logfire in non-live tests."""
+    """Forbid outbound calls to LithosAI, Vercel AI Gateway, Pinecone, or Logfire in non-live tests."""
     if request.node.get_closest_marker("live") is not None:
         return
 
-    # The run mode is cleared too: verify.sh and CI export RAGBOT_OFFLINE=1, and tests that build
-    # Settings from os.environ must keep live semantics. Offline tests opt in explicitly.
+    # The run mode and provider routing env vars are cleared too: verify.sh and CI export
+    # RAGBOT_OFFLINE=1, and tests that build Settings from os.environ must keep clean defaults.
     for env_name in (
         "LITHOSAI_API_KEY",
         "PINECONE_API_KEY",
+        "AI_GATEWAY_API_KEY",
+        "VERCEL_AI_GATEWAY_API_KEY",
+        "VERCEL_OIDC_TOKEN",
+        "AI_GATEWAY_BASE_URL",
+        "RAGBOT_PROVIDER",
+        "RAGBOT_ANSWER_MODEL",
+        "RAGBOT_TUTOR_MODEL",
+        "RAGBOT_WIDGET_MODEL",
+        "RAGBOT_ASSESSMENT_MODEL",
+        "RAGBOT_JUDGE_MODEL",
+        "RAGBOT_FALLBACK_MODELS",
+        "RAGBOT_PARALLEL_WIDGETS",
         "LOGFIRE_TOKEN",
         "LOGFIRE_API_KEY",
         "RAGBOT_OFFLINE",

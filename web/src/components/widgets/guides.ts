@@ -93,7 +93,7 @@ export const WIDGET_GUIDES: Record<Exclude<WidgetName, "ValuationCalculator">, W
     accent: "structure",
     categoryLabel: "Concept map",
     howToRead: "Select any card to trace how it connects to the rest of the idea.",
-    experimentPrompt: "Select a driver card and follow its arrows to the outcome.",
+    experimentPrompt: "Select any card and follow its arrows to see how the pieces connect.",
   },
   DistributionChart: {
     accent: "risk",

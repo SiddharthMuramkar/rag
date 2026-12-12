@@ -2,8 +2,7 @@
 
 import json
 
-import httpx
-import openai
+import httpx2
 import pytest
 from pinecone import PineconeConnectionError, RateLimitError
 
@@ -294,28 +293,41 @@ def _eval_golden(tmp_path):
     return golden
 
 
-def _eval_judge(content="yes"):
-    """A LithosAI client factory for the judge: a real openai client whose transport answers with ``content``."""
+def _eval_judge(*, grounded: bool = True, reason: str = "Supported by excerpt 1."):
+    """An httpx2 async transport handler returning a ``final_result`` grounding verdict for the judge agent."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    async def handle(self: httpx2.AsyncHTTPTransport, request: httpx2.Request) -> httpx2.Response:
+        payload = json.loads(request.content)
         body = {
             "id": "chatcmpl-judge",
             "object": "chat.completion",
             "created": 0,
-            "model": "m",
-            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": content}}],
+            "model": payload.get("model", "m"),
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "tool_calls",
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": "call_judge",
+                                "type": "function",
+                                "function": {
+                                    "name": "final_result",
+                                    "arguments": json.dumps({"grounded": grounded, "reason": reason}),
+                                },
+                            }
+                        ],
+                    },
+                }
+            ],
+            "usage": {"prompt_tokens": 12, "completion_tokens": 6, "total_tokens": 18},
         }
-        return httpx.Response(200, json=body)
+        return httpx2.Response(200, json=body)
 
-    def make_client(api_key=None, base_url=None, **_):
-        return openai.OpenAI(
-            api_key=api_key,
-            base_url=base_url,
-            max_retries=0,
-            http_client=httpx.Client(transport=httpx.MockTransport(handler)),
-        )
-
-    return make_client
+    return handle
 
 
 def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env, capsys):
@@ -324,7 +336,7 @@ def test_eval_writes_the_summary_file_and_prints_the_headline(tmp_path, cli_env,
         "ragbot.eval.ask",
         lambda question, settings=None, **_: Answer(text="Survivor bias is a sampling error.", chunks=[chunk]),
     )
-    cli_env.setattr("ragbot.llm.OpenAI", _eval_judge("yes"))
+    cli_env.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", _eval_judge(grounded=True))
     out = tmp_path / "summary.json"
 
     main(["eval", "--golden", str(_eval_golden(tmp_path)), "--out", str(out)])
@@ -344,7 +356,7 @@ def test_eval_exits_nonzero_when_a_question_errored_and_still_writes_the_summary
         raise AskError("no index")
 
     cli_env.setattr("ragbot.eval.ask", failing_ask)
-    cli_env.setattr("ragbot.llm.OpenAI", _eval_judge("yes"))
+    cli_env.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", _eval_judge(grounded=True))
     out = tmp_path / "summary.json"
 
     with pytest.raises(SystemExit) as info:

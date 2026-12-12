@@ -129,6 +129,7 @@ they run, as ``ragbot.server`` and the composer do.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import copy
 import dataclasses
 import hashlib
@@ -140,8 +141,9 @@ import sqlite3
 import threading
 import uuid
 from collections import OrderedDict
-from collections.abc import Generator, Iterator, Mapping, Sequence
-from contextlib import closing, contextmanager
+from collections.abc import AsyncGenerator, Generator, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import aclosing, closing, contextmanager, suppress
 from dataclasses import dataclass
 from os import PathLike
 from pathlib import Path
@@ -168,25 +170,19 @@ from ragbot.ai.schemas import (
 )
 from ragbot.answer import (
     EMPTY_LOCAL_CORPUS_MESSAGE,
-    LITHOSAI_UNAVAILABLE_MESSAGE,
-    OUT_OF_OUTPUT_TOKENS,
     PROMPT_VERSION,
     REFUSAL,
     Answer,
     AnswerTrace,
-    AskError,
     IndexNotReadyError,
-    ProviderUnavailableError,
     RetrievedChunk,
     Turn,
     Usage,
     _agent_usage,
-    _error_dict,
-    _status_error,
     supporting_images,
 )
 from ragbot.config import DEFAULT_CANDIDATES, DEFAULT_TOP_N, REPO_ROOT, Settings
-from ragbot.corpus_index import ModuleFacet, load_corpus_index
+from ragbot.corpus_index import ModuleFacet, canonical_module, load_corpus_index
 from ragbot.course import catalog, postclass_loader
 from ragbot.course.models import (
     CALCULATOR_WIDGET,
@@ -237,21 +233,33 @@ from ragbot.observability import (
     course_turn_attributes,
 )
 from ragbot.retrieval import LocalCorpusRetriever, RetrievalResult, Retriever, build_retriever, scoped
+from ragbot.retrieval.base import chunk_session_key, session_base
 
 if TYPE_CHECKING:
     from pydantic_ai.models import Model
 
     from ragbot.ai.agents import TutorStreamEvent, TutorTurn
     from ragbot.ai.offline_models import WidgetRequest
+    from ragbot.ai.provider import ModelPool
 
 ASSESSMENT_CACHE_SIZE = 256  # generated mastery tests kept for grading, least recently used out first
 MIN_STEP_CHUNKS = 3  # fewer excerpts of the step's preferred source kind: search every kind
+LESSON_SEARCH_POOL = 8  # initial search pool fetched before soft session boost and score pruning
+LESSON_TOP_N = 4  # maximum teaching excerpts passed to the tutor and widget for one lesson turn
+MIN_LESSON_CHUNKS = 2  # minimum excerpts kept when the search returned enough (never over-prune below 2)
+SESSION_EXACT_BOOST = 1.25  # soft boost for a chunk matching the step's canonical preferred session
+SESSION_BASE_BOOST = 1.15  # soft boost for a chunk matching the preferred session's base number ("2" vs "2A")
+USER_MESSAGE_SESSION_EXACT_BOOST = 1.15  # gentle preferred-session tie-breaker on learner follow-up questions
+USER_MESSAGE_SESSION_BASE_BOOST = 1.08  # gentle base-session tie-breaker on learner follow-up questions
+LESSON_MIN_RELATIVE_SCORE = 0.33  # prune tail chunks below this fraction of the top boosted score
+PINECONE_MIN_RERANK_SCORE = 0.15  # absolute floor on Pinecone bge-reranker-v2-m3 scores (in [0, 1])
+MIN_SUBSTANTIVE_QUERY_TOKENS = 2  # learner questions with >=2 content tokens search directly without step bag
 ASSESSMENT_EXCERPTS_PER_STEP = 2  # teaching excerpts per concept step a mastery test is written from
 INTERACTION_SUMMARY_MAX_CHARS = 2000  # as long as a chat question
 LESSON_REFUSAL_HINT = "Try the hands-on activity, or ask about this step in other words."
 LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT = "Ask about this step in other words."
-MASTERY_TEST_HINT = "You've covered every concept in this lesson. Take the Mastery Test when you're ready."
-MASTERY_TEST_INVITATION = f"**Up next:** {MASTERY_TEST_HINT}"  # ends the answer once the exam is next
+MASTERY_TEST_HINT = "Every concept is complete. Take the Mastery Test next."
+MASTERY_TEST_INVITATION = MASTERY_TEST_HINT  # ends the answer once the exam is next
 ANSWER_KEY_FIELDS = frozenset({"correct_option_id", "expected_numeric", "explanation"})
 # The simplification angles a confused learner's widget is chosen by, in order, when the adaptive directive's widget
 # cannot be shown: it is the step's own widget, one the learner has been shown on this step already, or one the
@@ -462,11 +470,13 @@ class CourseOrchestrator:
         *,
         retriever: Retriever | None = None,
         model_overrides: Mapping[str, Model] | None = None,
+        model_pool: ModelPool | None = None,
     ) -> None:
         self.settings = settings
         self.corpus_root = Path(corpus_root)
         self.retriever: Retriever = retriever if retriever is not None else build_retriever(settings, corpus_root)
         self.model_overrides: dict[str, Model] = dict(model_overrides or {})
+        self.model_pool: ModelPool | None = model_pool
         self.assessments = AssessmentCache()
         self._lock = threading.RLock()
         self._counts: dict[str, int] | None = None
@@ -634,7 +644,7 @@ class CourseOrchestrator:
 
     def turn_events(self, turn: PreparedTurn) -> Generator[Event, None, None]:
         """The frames of one prepared turn, in stream order, as (event, data) pairs; blocking (retrieval and model
-        runs), so the server iterates it in a worker thread. Raises the errors the chat stream reports."""
+        runs), for synchronous callers and tests. Raises the errors the chat stream reports."""
         lesson = turn.lesson
         attributes: dict[str, Any] = course_turn_attributes(
             course_slug=lesson.course_slug,
@@ -647,12 +657,7 @@ class CourseOrchestrator:
         with logfire.span(COURSE_TURN_SPAN, **attributes) as span:
             yield "phase", {"phase": "retrieving"}
             query = _turn_query(turn)
-            if turn.exam_ready:  # no concept left to explain: retrieve for what the Mastery Test covers
-                chunks, filters = self._step_search(query, lesson.course_slug, None, turn.source_kind)
-            else:
-                preferred = turn.focus.preferred_source_kind
-                chunks, filters = self._step_search(query, lesson.course_slug, preferred, turn.source_kind)
-            chunks = self._widget_evidence(turn.focus, lesson.course_slug, chunks, turn.source_kind)
+            chunks, filters = self._retrieve_for_turn(turn, query)
             yield "phase", {"phase": "reranking"}  # the retriever's order is final (live: it reranked already)
             yield "phase", {"phase": "generating"}
             plan = _widget_plan(turn.focus, chunks)
@@ -709,49 +714,190 @@ class CourseOrchestrator:
             else:
                 messages, shown, built = self._adaptive_widget(turn, directive, question, answer.text, chunks, plan)
                 widget = shown.widget
-                yield (
-                    "adaptive_widget",
-                    {
-                        "triggered": True,
-                        "reason": shown.reason,
-                        "simplification_angle": shown.simplification_angle,
-                        # What the learner was looking at: the last widget shown on this step, else the step's.
-                        "previous_widget": turn.shown_widgets[-1] if turn.shown_widgets else plan.widget,
-                        "widget": widget,
-                        "focus_concept": shown.focus_concept,
-                    },
-                )
+                yield "adaptive_widget", _adaptive_event_payload(shown, turn, plan.widget)
             messages = seed_calculator(messages, turn.interaction)
             span.set_attributes(
                 {"widget": widget, "widget.fallback": built, "refusal": refusal, "adaptive": directive is not None}
             )
             yield "a2ui", {"surfaceId": WIDGETS_SURFACE_ID, "messages": messages}
 
-    def _step_search(
-        self, query: str, course_slug: str, preferred: SourceKind | None, requested: SourceKind | None
-    ) -> tuple[list[RetrievedChunk], dict[str, str]]:
-        """Teaching excerpts for ``query`` in the course: of the requested source kind (kept), else of the step's
-        preferred one, searched again without it when that yields fewer than MIN_STEP_CHUNKS. Returns the chunks
-        and the filters that found them."""
-        kind = requested or preferred
-        filters = {"module": course_slug, **({"source_kind": kind} if kind else {})}
-        chunks = self._search(query, filters)
-        if requested is None and kind is not None and len(chunks) < MIN_STEP_CHUNKS:
-            filters = {"module": course_slug}
-            chunks = self._search(query, filters)
-        if not chunks and isinstance(self.retriever, LocalCorpusRetriever) and not self.retriever.chunk_count():
-            raise IndexNotReadyError(EMPTY_LOCAL_CORPUS_MESSAGE)  # as the chat stream: no corpus is not a refusal
+    async def aturn_events(self, turn: PreparedTurn) -> AsyncGenerator[Event, None]:
+        """Native async stream of one prepared turn directly on the event loop: offloads blocking retrieval/state
+        calls via ``asyncio.to_thread``, streams the tutor via ``stream_tutor_turn``, and composes widgets via
+        ``arun_widget_composition``. When ``settings.parallel_widgets`` is enabled, launches speculative step widget
+        composition as an ``asyncio.Task`` that is cancelled cleanly in ``finally`` on disconnect, refusal, or
+        dynamic confusion."""
+        lesson = turn.lesson
+        attributes: dict[str, Any] = course_turn_attributes(
+            course_slug=lesson.course_slug,
+            lesson_id=lesson.id,
+            step_id=turn.step.id,
+            action=turn.action,
+            mode=backend_mode(self.settings),
+            has_widget_interaction=turn.interaction is not None,
+        )
+        speculative_task: asyncio.Task[tuple[list[dict[str, Any]], str, bool]] | None = None
+        with logfire.span(COURSE_TURN_SPAN, **attributes) as span:
+            try:
+                yield "phase", {"phase": "retrieving"}
+                query = _turn_query(turn)
+                chunks, filters = await asyncio.to_thread(self._retrieve_for_turn, turn, query)
+                yield "phase", {"phase": "reranking"}
+                yield "phase", {"phase": "generating"}
+                plan = await asyncio.to_thread(_widget_plan, turn.focus, chunks)
+                experiment = _offered_experiment(turn, plan)
+                question = _widget_question(turn)
+                if self.settings.parallel_widgets and chunks and turn.confusion_trigger is None and not plan.stand_in:
+                    speculative_task = asyncio.create_task(
+                        self._astep_widget(
+                            turn.focus,
+                            question,
+                            turn.focus.key_takeaway or turn.focus.learning_objective,
+                            chunks,
+                            plan,
+                            experiment,
+                            refusal=False,
+                        )
+                    )
+                reply: _Reply | None = None
+                async with aclosing(self._astreamed_reply(turn, chunks, filters, experiment)) as stream:
+                    async for item in stream:
+                        if isinstance(item, _Reply):
+                            reply = item
+                        else:
+                            yield item
+                assert reply is not None, "stream_tutor_turn ends with the validated turn"
+                refusal = reply.text == REFUSAL
+                directive = reply.directive
+                if directive is not None:
+                    experiment = None
+                if speculative_task is not None and (refusal or directive is not None):
+                    await _cancel_task(speculative_task)
+                    speculative_task = None
+                answer = Answer(
+                    text=reply.text,
+                    images=supporting_images(chunks, reply.used),
+                    prompt_version=PROMPT_VERSION,
+                    model=reply.model,
+                    chunks=list(chunks),
+                )
+                trace = AnswerTrace(answer=answer, used_indices=reply.used, usage=reply.usage, search_query=query)
+                try:
+                    state = await asyncio.to_thread(self._saved_state, turn)
+                except CourseRequestError:
+                    logger.warning("Course progress was not saved for this turn; it goes on with the unsaved state")
+                    state = turn.state
+                yield (
+                    "lesson_state",
+                    lesson_state_payload(state, lesson, focus_step_id=turn.focus.id, experiment=experiment),
+                )
+                yield (
+                    "answer",
+                    {
+                        **answer_event(trace),
+                        "key_takeaway": reply.key_takeaway,
+                        "next_action_hint": MASTERY_TEST_HINT if turn.exam_ready else reply.next_action_hint,
+                        "ready_to_advance": reply.ready_to_advance,
+                        "confusion_detected": directive is not None,
+                    },
+                )
+                yield "sources", sources_event(trace)
+                sources_messages = await asyncio.to_thread(
+                    build_sources_surface, answer, reply.used, corpus_root=self.corpus_root
+                )
+                yield "a2ui", {"surfaceId": SOURCES_SURFACE_ID, "messages": sources_messages}
+                yield "phase", {"phase": "composing_ui"}
+                if directive is None:
+                    if speculative_task is not None:
+                        messages, widget, built = await speculative_task
+                        speculative_task = None
+                    else:
+                        messages, widget, built = await self._astep_widget(
+                            turn.focus, question, answer.text, chunks, plan, experiment, refusal=refusal
+                        )
+                else:
+                    messages, shown, built = await self._aadaptive_widget(
+                        turn, directive, question, answer.text, chunks, plan
+                    )
+                    widget = shown.widget
+                    yield "adaptive_widget", _adaptive_event_payload(shown, turn, plan.widget)
+                messages = seed_calculator(messages, turn.interaction)
+                span.set_attributes(
+                    {"widget": widget, "widget.fallback": built, "refusal": refusal, "adaptive": directive is not None}
+                )
+                yield "a2ui", {"surfaceId": WIDGETS_SURFACE_ID, "messages": messages}
+            finally:
+                if speculative_task is not None:
+                    await _cancel_task(speculative_task)
+
+    def _retrieve_for_turn(self, turn: PreparedTurn, query: str) -> tuple[list[RetrievedChunk], dict[str, str]]:
+        """Retrieve precision-scoped teaching excerpts for ``turn`` and attach any missing widget evidence."""
+        lesson = turn.lesson
+        if turn.exam_ready:  # no concept left to explain: retrieve for what the Mastery Test covers
+            chunks, filters = self._step_search(query, lesson.course_slug, None, turn.source_kind)
+        else:
+            is_user_message = turn.action == "user_message"
+            preferred_sessions = catalog.preferred_sessions_for_step(turn.focus.id)
+            chunks, filters = self._step_search(
+                query,
+                lesson.course_slug,
+                turn.focus.preferred_source_kind,
+                turn.source_kind,
+                preferred_sessions=preferred_sessions,
+                allow_anchor=(not is_user_message) and not preferred_sessions,
+                exact_boost=USER_MESSAGE_SESSION_EXACT_BOOST if is_user_message else SESSION_EXACT_BOOST,
+                base_boost=USER_MESSAGE_SESSION_BASE_BOOST if is_user_message else SESSION_BASE_BOOST,
+            )
+        chunks = self._widget_evidence(turn.focus, lesson.course_slug, chunks, turn.source_kind)
         return chunks, filters
 
-    def _search(self, query: str, filters: Mapping[str, str], top_n: int | None = None) -> list[RetrievedChunk]:
-        result = self.retriever.search(
+    def _step_search(
+        self,
+        query: str,
+        course_slug: str,
+        preferred: SourceKind | None,
+        requested: SourceKind | None,
+        *,
+        preferred_sessions: Sequence[str] = (),
+        allow_anchor: bool = False,
+        exact_boost: float = SESSION_EXACT_BOOST,
+        base_boost: float = SESSION_BASE_BOOST,
+        top_n: int = LESSON_TOP_N,
+    ) -> tuple[list[RetrievedChunk], dict[str, str]]:
+        """Teaching excerpts for ``query`` in the course: of the requested source kind (kept), else of the step's
+        preferred one, searched again without it when that yields fewer than MIN_STEP_CHUNKS. Softly boosts chunks
+        matching ``preferred_sessions`` (or rank-1's ``(module, session)`` anchor on multi-offering courses) and
+        prunes low-relevance tail chunks down to ``top_n`` (keeping at least MIN_LESSON_CHUNKS when available)."""
+        pool_size = min(self.settings.candidates, max(self.settings.top_n, LESSON_SEARCH_POOL, top_n))
+        kind = requested or preferred
+        filters = {"module": course_slug, **({"source_kind": kind} if kind else {})}
+        result = self._search_result(query, filters, top_n=pool_size)
+        if requested is None and kind is not None and len(result.chunks) < MIN_STEP_CHUNKS:
+            filters = {"module": course_slug}
+            result = self._search_result(query, filters, top_n=pool_size)
+        if not result.chunks and isinstance(self.retriever, LocalCorpusRetriever) and not self.retriever.chunk_count():
+            raise IndexNotReadyError(EMPTY_LOCAL_CORPUS_MESSAGE)  # as the chat stream: no corpus is not a refusal
+        chunks = _select_lesson_chunks(
+            result,
+            preferred_sessions=preferred_sessions,
+            allow_anchor=allow_anchor,
+            exact_boost=exact_boost,
+            base_boost=base_boost,
+            top_n=top_n,
+        )
+        return chunks, filters
+
+    def _search_result(self, query: str, filters: Mapping[str, str], top_n: int | None = None) -> RetrievalResult:
+        return self.retriever.search(
             query,
             session_filters=filters,
             doc_types=LESSON_DOC_TYPES,
             candidates=self.settings.candidates,
             top_n=self.settings.top_n if top_n is None else top_n,
         )
-        return list(result.chunks)
+
+    def _search(self, query: str, filters: Mapping[str, str], top_n: int | None = None) -> list[RetrievedChunk]:
+        return list(self._search_result(query, filters, top_n=top_n).chunks)
 
     def _widget_evidence(
         self,
@@ -760,23 +906,45 @@ class CourseOrchestrator:
         chunks: list[RetrievedChunk],
         requested: SourceKind | None,
     ) -> list[RetrievedChunk]:
-        """The turn's excerpts, plus the best one the step's widget can show when none of them is (a slide with its
-        PNG for a SlideDeckViewer, a transcript for a LectureVideoCard): one more search per source kind of
-        ``offline_models.EVIDENCE_SEARCH_KINDS``, in order, for the step's retrieval query, until one of its first
-        EVIDENCE_CANDIDATES excerpts is such evidence (``shows_evidence``). Nothing is added when none is (no slide
-        PNG is linked: the widget's stand-in shows), nor when the request names a source kind (it is kept)."""
+        """The turn's excerpts (capped at ``LESSON_TOP_N``), plus the best one the step's widget can show when none
+        of them is (a slide with its PNG for a SlideDeckViewer, a transcript for a LectureVideoCard): one more search
+        per source kind of ``offline_models.EVIDENCE_SEARCH_KINDS``, in order, for the step's retrieval query, until
+        one of its first EVIDENCE_CANDIDATES excerpts is such evidence (``shows_evidence``). Replaces the last chunk
+        when already at ``LESSON_TOP_N`` so total sources stay bounded. Nothing is added when none is (no slide PNG
+        is linked: the widget's stand-in shows), nor when the request names a source kind (it is kept)."""
         from ragbot.ai.offline_models import EVIDENCE_SEARCH_KINDS, resolve_widget, shows_evidence
 
         widget = resolve_widget(_widget_request(step, "", "", (), None))[0]
         kinds = EVIDENCE_SEARCH_KINDS.get(widget, ())
         if not kinds or requested is not None or any(shows_evidence(widget, chunk) for chunk in chunks):
-            return chunks
+            return chunks[:LESSON_TOP_N]
         for kind in kinds:
             filters = {"module": course_slug, "source_kind": kind}
             for chunk in self._search(step.retrieval_query, filters, top_n=EVIDENCE_CANDIDATES):
                 if shows_evidence(widget, chunk):
+                    if len(chunks) >= LESSON_TOP_N:
+                        return [*chunks[: LESSON_TOP_N - 1], chunk]
                     return [*chunks, chunk]
-        return chunks
+        return chunks[:LESSON_TOP_N]
+
+    def _tutor_deps(
+        self,
+        turn: PreparedTurn,
+        chunks: Sequence[RetrievedChunk],
+        filters: Mapping[str, str],
+        experiment: str | None,
+    ) -> TutorDeps:
+        context = lesson_step_context(turn.lesson, turn.focus.id, turn.tutor_action)
+        return TutorDeps(
+            settings=self.settings,
+            retriever=LessonRetriever(self.retriever, dict(filters)),
+            chunks=tuple(chunks),
+            lesson_context=dataclasses.replace(context, guided_experiment=experiment or ""),
+            widget_interaction=turn.interaction,
+            history=turn.history,
+            step_interaction_count=lesson_progress(turn.state, turn.lesson).steps[turn.focus.id].interaction_count,
+            shown_widgets=turn.shown_widgets,
+        )
 
     def _streamed_reply(
         self,
@@ -808,17 +976,7 @@ class CourseOrchestrator:
                 next_action_hint=LESSON_REFUSAL_HINT if experiment else LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT,
                 ready_to_advance=False,
             )
-        context = lesson_step_context(turn.lesson, turn.focus.id, turn.tutor_action)
-        deps = TutorDeps(
-            settings=self.settings,
-            retriever=LessonRetriever(self.retriever, dict(filters)),
-            chunks=tuple(chunks),
-            lesson_context=dataclasses.replace(context, guided_experiment=experiment or ""),
-            widget_interaction=turn.interaction,
-            history=turn.history,
-            step_interaction_count=lesson_progress(turn.state, turn.lesson).steps[turn.focus.id].interaction_count,
-            shown_widgets=turn.shown_widgets,
-        )
+        deps = self._tutor_deps(turn, chunks, filters, experiment)
         written: list[str] = []
         tutor: TutorTurn | None = None
         with closing(self._tutor_events(deps, _tutor_message(turn))) as events:
@@ -832,30 +990,75 @@ class CourseOrchestrator:
                 if event.turn is not None:
                     tutor = event.turn
         assert tutor is not None, "stream_tutor_turn ends with the validated turn"
-        output = tutor.output
-        used = () if output.is_refusal else tuple(output.used_excerpt_numbers)
-        text = output.answer_markdown
-        if turn.exam_ready and not output.is_refusal and "Mastery Test" not in text:
-            text = f"{text.rstrip()}\n\n{MASTERY_TEST_INVITATION}"
-        streamed = "".join(written)
-        if not text.startswith(streamed):  # not a continuation of what was streamed: start over with the whole text
+        reply, extra_deltas, needs_reset = _finalize_tutor_reply(turn, tutor, "".join(written))
+        if needs_reset:
             yield "answer_delta", {"delta": "", "reset": True}
-            streamed = ""
-        for piece in word_chunks(text[len(streamed) :]):
+        for piece in extra_deltas:
             yield "answer_delta", {"delta": piece}
-        return _Reply(
-            text=text,
-            used=used,
-            usage=_agent_usage(tutor.usage, tutor.model_name),
-            model=tutor.model_name,
-            key_takeaway=output.key_takeaway,
-            next_action_hint=output.next_action_hint,
-            ready_to_advance=output.ready_to_advance,
-            directive=output.adaptive_widget,
-        )
+        return reply
+
+    async def _astreamed_reply(
+        self,
+        turn: PreparedTurn,
+        chunks: Sequence[RetrievedChunk],
+        filters: Mapping[str, str],
+        experiment: str | None,
+    ) -> AsyncGenerator[Event | _Reply, None]:
+        """Async counterpart to ``_streamed_reply``: yields ``answer_delta`` frames directly on the event loop,
+        followed by one final ``_Reply`` item."""
+        from ragbot.ai.agents import word_chunks  # loads Pydantic AI (module docstring)
+
+        if not chunks:
+            for piece in word_chunks(REFUSAL):
+                yield "answer_delta", {"delta": piece}
+            yield _Reply(
+                text=REFUSAL,
+                used=(),
+                usage=Usage(),
+                model=self._model_name("tutor"),
+                key_takeaway="",
+                next_action_hint=LESSON_REFUSAL_HINT if experiment else LESSON_REFUSAL_HINT_WITHOUT_EXPERIMENT,
+                ready_to_advance=False,
+            )
+            return
+        deps = self._tutor_deps(turn, chunks, filters, experiment)
+        written: list[str] = []
+        tutor: TutorTurn | None = None
+        async with aclosing(self._atutor_events(deps, _tutor_message(turn))) as events:
+            async for event in events:
+                if event.reset:
+                    written.clear()
+                    yield "answer_delta", {"delta": "", "reset": True}
+                if event.delta:
+                    written.append(event.delta)
+                    yield "answer_delta", {"delta": event.delta}
+                if event.turn is not None:
+                    tutor = event.turn
+        assert tutor is not None, "stream_tutor_turn ends with the validated turn"
+        reply, extra_deltas, needs_reset = _finalize_tutor_reply(turn, tutor, "".join(written))
+        if needs_reset:
+            yield "answer_delta", {"delta": "", "reset": True}
+        for piece in extra_deltas:
+            yield "answer_delta", {"delta": piece}
+        yield reply
+
+    async def _atutor_events(self, deps: TutorDeps, message: str) -> AsyncGenerator[TutorStreamEvent, None]:
+        """The tutor's streamed run (``stream_tutor_turn``) directly on the event loop, with provider failures
+        mapped via ``_agent_errors``."""
+        from ragbot.ai.agents import stream_tutor_turn  # loads Pydantic AI (module docstring)
+
+        with _agent_errors(self.settings, "answer"):
+            stream = stream_tutor_turn(deps, message, model=self._resolve_model("tutor"))
+            try:
+                async for event in stream:
+                    yield event
+            finally:
+                aclose = getattr(stream, "aclose", None)
+                if aclose is not None:
+                    await aclose()
 
     def _tutor_events(self, deps: TutorDeps, message: str) -> Generator[TutorStreamEvent, None, None]:
-        """The tutor's streamed run (``stream_tutor_turn``) as a blocking generator, for the turn's worker thread. The
+        """The tutor's streamed run (``stream_tutor_turn``) as a blocking generator, for synchronous callers. The
         run goes whole in one task of an event loop of this generator's own (``asyncio.Runner``), which runs until
         the next event is ready; so the run's context managers enter and exit in one task. Closing the generator
         early (the client went away) cancels the run and closes the loop. Provider failures are the chat stream's
@@ -866,7 +1069,7 @@ class CourseOrchestrator:
 
         async def run() -> None:
             try:
-                async for event in stream_tutor_turn(deps, message, model=self.model_overrides.get("tutor")):
+                async for event in stream_tutor_turn(deps, message, model=self._resolve_model("tutor")):
                     events.put_nowait(event)
             except Exception as err:  # raised again in the caller's thread, where _agent_errors maps it
                 events.put_nowait(err)
@@ -913,6 +1116,35 @@ class CourseOrchestrator:
             span.set_attribute("widget.fallback", built)
         return messages, shown, built
 
+    async def _aadaptive_widget(
+        self,
+        turn: PreparedTurn,
+        directive: AdaptiveWidgetDirective,
+        question: str,
+        answer_text: str,
+        chunks: Sequence[RetrievedChunk],
+        step_plan: WidgetPlan,
+    ) -> tuple[list[dict[str, Any]], AdaptiveWidgetDirective, bool]:
+        """Async counterpart to ``_adaptive_widget`` awaiting ``_astep_widget`` directly on the event loop."""
+        step = turn.focus
+        shown, plan = await asyncio.to_thread(_adaptive_plan, turn, directive, chunks, step_plan.widget)
+        attributes: dict[str, Any] = adaptive_widget_attributes(
+            course_slug=turn.lesson.course_slug,
+            lesson_id=turn.lesson.id,
+            step_id=step.id,
+            previous_widget=step_plan.widget,
+            adapted_widget=shown.widget,
+            trigger=turn.confusion_trigger or MODEL_TRIGGER,
+            angle=shown.simplification_angle,
+        )
+        with logfire.span(ADAPTIVE_WIDGET_SPAN, **attributes) as span:
+            target = (shown.widget, shown.calculator_preset)
+            messages, _widget, built = await self._astep_widget(
+                step, question, answer_text, chunks, plan, None, refusal=False, target=target
+            )
+            span.set_attribute("widget.fallback", built)
+        return messages, shown, built
+
     def _saved_state(self, turn: PreparedTurn) -> LearnerCourseState:
         """The state the turn reached, saved under its learner when the turn has a progress store (the v2 lesson
         route): the store merges it with any changes made while the tutor generated its reply."""
@@ -936,10 +1168,9 @@ class CourseOrchestrator:
         """The widgets surface for ``step``, the widget it shows, and whether the deterministic builder made it:
         the widget agent's surface when it is STRICT-valid and shows the planned widget (``_widget_plan``), else
         the builder's, which shows that widget too. A refusal runs no model, and neither does a stand-in (the agent
-        is asked for the step's target, which a stand-in is not): the builder makes their surface. The surface
-        shows ``experiment`` above the widget when the turn offers it. ``target`` (a widget and its preset) replaces
-        the step's own target: a confused learner's simpler widget."""
-        from ragbot.ai.agents import run_widget_composition
+        is asked for the step's target, which a stand-in is not): the builder makes their surface. ``target`` (a
+        widget and its preset) replaces the step's own target: a confused learner's simpler widget."""
+        from ragbot.ai.agents import check_widget_messages, run_widget_composition
         from ragbot.ai.offline_models import build_widget_surface
 
         widget, preset = target if target is not None else (step.target_widget, step.calculator_preset)
@@ -950,17 +1181,62 @@ class CourseOrchestrator:
             excerpts=tuple(chunks),
             target_widget=widget_target(widget, preset),
             guided_experiment=experiment,
+            step_id=step.id,
+            step_title=step.title,
         )
         if not refusal and not plan.stand_in:
             try:
-                messages = run_widget_composition(deps, model=self.model_overrides.get("widget")).messages
-                validate_messages(messages)
+                messages = run_widget_composition(deps, model=self._resolve_model("widget")).messages
+                messages = check_widget_messages(
+                    messages, frozenset(chunk.id for chunk in chunks), guided_experiment=experiment
+                )
                 check_step_widget(messages, plan.widget, plan.preset)
                 return messages, plan.widget, False
             except Exception as err:  # any failure, or a surface without the step's widget: the builder's
                 logger.info("Step %s: the widget agent's surface is not used (%s)", step.id, _reason(err))
         request = _widget_request(step, question, answer_text, chunks, experiment, target)
         messages, names = build_widget_surface(request, corpus_root=self.corpus_root)
+        return messages, names[0], True
+
+    async def _astep_widget(
+        self,
+        step: ConceptStepSpec,
+        question: str,
+        answer_text: str,
+        chunks: Sequence[RetrievedChunk],
+        plan: WidgetPlan,
+        experiment: str | None,
+        *,
+        refusal: bool,
+        target: tuple[str, str | None] | None = None,
+    ) -> tuple[list[dict[str, Any]], str, bool]:
+        """Async counterpart to ``_step_widget`` awaiting ``arun_widget_composition`` directly on the event loop."""
+        from ragbot.ai.agents import arun_widget_composition, check_widget_messages
+        from ragbot.ai.offline_models import build_widget_surface
+
+        widget, preset = target if target is not None else (step.target_widget, step.calculator_preset)
+        deps = WidgetDeps(
+            settings=self.settings,
+            question=question,
+            answer_text=answer_text,
+            excerpts=tuple(chunks),
+            target_widget=widget_target(widget, preset),
+            guided_experiment=experiment,
+            step_id=step.id,
+            step_title=step.title,
+        )
+        if not refusal and not plan.stand_in:
+            try:
+                messages = (await arun_widget_composition(deps, model=self._resolve_model("widget"))).messages
+                messages = check_widget_messages(
+                    messages, frozenset(chunk.id for chunk in chunks), guided_experiment=experiment
+                )
+                check_step_widget(messages, plan.widget, plan.preset)
+                return messages, plan.widget, False
+            except Exception as err:
+                logger.info("Step %s: the widget agent's surface is not used (%s)", step.id, _reason(err))
+        request = _widget_request(step, question, answer_text, chunks, experiment, target)
+        messages, names = await asyncio.to_thread(build_widget_surface, request, corpus_root=self.corpus_root)
         return messages, names[0], True
 
     # -----------------------------------------------------------------------------------------------------------
@@ -984,11 +1260,11 @@ class CourseOrchestrator:
         mode = backend_mode(self.settings)
         opened: dict[str, Any] = {"course.slug": lesson.course_slug, "lesson.id": lesson.id, "backend.mode": mode}
         with logfire.span(COURSE_ASSESSMENT_GENERATE_SPAN, **opened) as span:
-            items = self._keyed_items(lesson)
+            items, excerpts = self._assessment_inputs(lesson)
             deps = AssessmentDeps(
                 settings=self.settings,
                 lesson=lesson,
-                excerpts=tuple(self._assessment_excerpts(lesson)),
+                excerpts=tuple(excerpts),
                 postclass_items=items,
             )
             generated = self._run_assessment(deps)
@@ -1010,21 +1286,80 @@ class CourseOrchestrator:
                     mode=mode,
                 )
             )
-        by_id = {chunk.id: chunk for chunk in deps.excerpts}
-        cited = list(dict.fromkeys(q.source_chunk_id for q in assessment.questions if q.source_chunk_id in by_id))
-        return {
-            "assessment": public_assessment(assessment),
-            "surface_messages": assessment_surface(assessment, cited),
-            "source_chunks": [
-                chunk_dto(by_id[chunk_id], rank=rank, used=True) for rank, chunk_id in enumerate(cited, start=1)
-            ],
-        }
+        return _assessment_response(assessment, deps.excerpts)
+
+    async def agenerate_assessment(
+        self, lesson_id: str, session_state: LearnerCourseState | None = None, learner_id: str | None = None
+    ) -> dict[str, Any]:
+        """Async counterpart to ``generate_assessment``: offloads store/retrieval I/O via ``asyncio.to_thread`` and
+        awaits ``arun_assessment_generation`` directly on the event loop."""
+        lesson = _lesson(lesson_id)
+        kept = await asyncio.to_thread(self._learner_store, learner_id)
+        state = session_state
+        if state is None and kept is not None:
+            state = await asyncio.to_thread(_load_stored_state, kept[1], kept[0])
+        if state is not None and not lesson_progress(state, lesson).exam_unlocked:
+            raise CourseRequestError(409, f"lesson {lesson.id}: the mastery test unlocks after the final concept step")
+        mode = backend_mode(self.settings)
+        opened: dict[str, Any] = {"course.slug": lesson.course_slug, "lesson.id": lesson.id, "backend.mode": mode}
+        with logfire.span(COURSE_ASSESSMENT_GENERATE_SPAN, **opened) as span:
+            items, excerpts = await asyncio.to_thread(self._assessment_inputs, lesson)
+            deps = AssessmentDeps(
+                settings=self.settings,
+                lesson=lesson,
+                excerpts=tuple(excerpts),
+                postclass_items=items,
+            )
+            generated = await self._arun_assessment(deps)
+            assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
+            if kept is None:
+                self.assessments.put(assessment)
+            else:
+                key, store = kept
+                await asyncio.to_thread(_save_stored_assessment, store, key, assessment)
+            postclass_ids = {item.source_chunk_id for item in items}
+            span.set_attributes(
+                assessment_generate_attributes(
+                    course_slug=lesson.course_slug,
+                    lesson_id=lesson.id,
+                    question_count=len(assessment.questions),
+                    postclass_sourced_count=sum(q.source_chunk_id in postclass_ids for q in assessment.questions),
+                    mode=mode,
+                )
+            )
+        return _assessment_response(assessment, deps.excerpts)
+
+    def _assessment_inputs(self, lesson: LessonSpec) -> tuple[tuple[PostClassQuestionItem, ...], list[RetrievedChunk]]:
+        return self._keyed_items(lesson), self._assessment_excerpts(lesson)
 
     def _assessment_excerpts(self, lesson: LessonSpec) -> list[RetrievedChunk]:
-        """The best ASSESSMENT_EXCERPTS_PER_STEP teaching excerpts of each concept step, each chunk once."""
+        """The best ASSESSMENT_EXCERPTS_PER_STEP teaching excerpts of each concept step, each chunk once.
+        Searches steps in parallel with copied contextvars, then deduplicates in deterministic step order."""
+        steps = lesson.steps
+        if not steps:
+            return []
+
+        def search_step(step: ConceptStepSpec) -> list[RetrievedChunk]:
+            preferred_sessions = catalog.preferred_sessions_for_step(step.id)
+            found, _ = self._step_search(
+                step.retrieval_query,
+                lesson.course_slug,
+                step.preferred_source_kind,
+                None,
+                preferred_sessions=preferred_sessions,
+                allow_anchor=not preferred_sessions,
+            )
+            return found
+
+        if len(steps) == 1:
+            per_step = [search_step(steps[0])]
+        else:
+            with ThreadPoolExecutor(max_workers=min(len(steps), 4)) as executor:
+                futures = [executor.submit(contextvars.copy_context().run, search_step, step) for step in steps]
+                per_step = [future.result() for future in futures]
+
         chosen: dict[str, RetrievedChunk] = {}
-        for step in lesson.steps:
-            found, _ = self._step_search(step.retrieval_query, lesson.course_slug, step.preferred_source_kind, None)
+        for found in per_step:
             for chunk in [chunk for chunk in found if chunk.id not in chosen][:ASSESSMENT_EXCERPTS_PER_STEP]:
                 chosen[chunk.id] = chunk
         return list(chosen.values())
@@ -1033,7 +1368,13 @@ class CourseOrchestrator:
         from ragbot.ai.agents import run_assessment_generation  # loads Pydantic AI (module docstring)
 
         with _agent_errors(self.settings, "mastery test"):
-            return run_assessment_generation(deps, model=self.model_overrides.get("assessment"))
+            return run_assessment_generation(deps, model=self._resolve_model("assessment"))
+
+    async def _arun_assessment(self, deps: AssessmentDeps) -> GeneratedAssessment:
+        from ragbot.ai.agents import arun_assessment_generation  # loads Pydantic AI (module docstring)
+
+        with _agent_errors(self.settings, "mastery test"):
+            return await arun_assessment_generation(deps, model=self._resolve_model("assessment"))
 
     def grade(
         self,
@@ -1242,6 +1583,16 @@ class CourseOrchestrator:
     # Models
     # -----------------------------------------------------------------------------------------------------------
 
+    def _resolve_model(self, role: ModelRole) -> Model | None:
+        """The model for ``role``: an explicit override (tests), else the shared ``ModelPool``, else None so the
+        agent runner calls ``build_model``."""
+        override = self.model_overrides.get(role)
+        if override is not None:
+            return override
+        if self.model_pool is not None:
+            return self.model_pool.model(role)
+        return None
+
     def _model_name(self, role: ModelRole) -> str:
         """The name of the model a role runs on, without building a live one (a refusal runs no model)."""
         override = self.model_overrides.get(role)
@@ -1251,7 +1602,7 @@ class CourseOrchestrator:
             from ragbot.ai.offline_models import offline_model  # loads Pydantic AI (module docstring)
 
             return offline_model(role).model_name
-        return self.settings.answer_model
+        return self.settings.model_for_role(role)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1647,16 +1998,199 @@ def _offered_experiment(turn: PreparedTurn, plan: WidgetPlan) -> str | None:
     return turn.focus.guided_experiment
 
 
+_QUERY_TOKEN = re.compile(r"[a-z0-9]+")
+_CONVERSATIONAL_TOKENS = frozenset(
+    """
+    a about above after again against all also am an and any are as at be because been before being below
+    between both but by can could did do does doing done down during each either else etc few for from further
+    get gets give given go goes going had has have having he her here hers him his how however i if in into is
+    it its itself just let like many may me might more most much must my no nor not now of off on once one only
+    or other our out over own per please put same say says said see she should so some such take taken tell than
+    that the their them then there these they this those through thus to too under until up upon us use used
+    using very via vs want was we well were what when where whether which while who whom why will with within
+    without would yes yet you your explain describe mean means meaning define definition example examples know
+    need needs think really ok okay course courses class lecture lectures professor damodaran aswath material
+    materials question questions answer help understand important matter matters way ways thing things make
+    makes made come keep look find show try work call behind happen happens happened seem seems hmm
+    don doesn didn isn aren wasn weren hasn haven hadn won wouldn couldn shouldn ll ve re
+    simple simply simpler simplify basic basics basically overview summary summarize summarise recap idea
+    ideas concept concepts intuition intuitive intuitively explained explaining elaborate clarify
+    clarification clearer clearly confused confusing confusion lost slow slower slowly detail details
+    break breakdown analogy analogies care thanks thank sense sure great cool nice got lesson lessons step steps
+    teach teaching learn learning word words next previous repeat slider sliders widget button click input
+    inputs eli5 walk through big picture layman plain english real world life
+    """.split()
+)
+
+
+def _substantive_tokens(text: str) -> set[str]:
+    """Non-conversational content tokens in ``text`` (pure Python, zero pydantic_ai imports)."""
+    return {
+        token for token in _QUERY_TOKEN.findall(text.lower()) if len(token) >= 2 and token not in _CONVERSATIONAL_TOKENS
+    }
+
+
+def _session_boost(
+    chunk: RetrievedChunk,
+    *,
+    exact_sessions: frozenset[str],
+    base_sessions: frozenset[str],
+    anchor: tuple[str, str] | None,
+    exact_boost: float = SESSION_EXACT_BOOST,
+    base_boost: float = SESSION_BASE_BOOST,
+) -> float:
+    key = chunk_session_key(chunk)
+    if key is None:
+        return 1.0
+    if exact_sessions:
+        if key in exact_sessions:
+            return exact_boost
+        if session_base(key) in base_sessions:
+            return base_boost
+        return 1.0
+    if anchor is not None and canonical_module(chunk.module) == anchor[0]:
+        if key == anchor[1]:
+            return exact_boost
+        if session_base(key) == session_base(anchor[1]):
+            return base_boost
+    return 1.0
+
+
+def _select_lesson_chunks(
+    result: RetrievalResult,
+    *,
+    preferred_sessions: Sequence[str] = (),
+    allow_anchor: bool = False,
+    exact_boost: float = SESSION_EXACT_BOOST,
+    base_boost: float = SESSION_BASE_BOOST,
+    top_n: int = LESSON_TOP_N,
+) -> list[RetrievedChunk]:
+    """Precision selection over a lesson search pool: applies soft session boost for ``preferred_sessions`` (or a
+    rank-1 ``(canonical_module, session)`` anchor on multi-offering courses when ``allow_anchor`` is True), then
+    prunes low-relevance tail chunks while preserving at least ``MIN_LESSON_CHUNKS`` when available."""
+    if not result.chunks:
+        return []
+    if len(result.scores) != len(result.chunks):
+        return list(result.chunks[:top_n])
+
+    exact_sessions = frozenset(preferred_sessions)
+    base_sessions = frozenset(session_base(key) for key in exact_sessions)
+    anchor: tuple[str, str] | None = None
+    if not exact_sessions and allow_anchor:
+        first_session = chunk_session_key(result.chunks[0])
+        if first_session is not None:
+            anchor = (canonical_module(result.chunks[0].module), first_session)
+
+    scored: list[tuple[float, float, int, RetrievedChunk]] = []
+    for index, (chunk, raw_score) in enumerate(zip(result.chunks, result.scores, strict=True)):
+        boost = _session_boost(
+            chunk,
+            exact_sessions=exact_sessions,
+            base_sessions=base_sessions,
+            anchor=anchor,
+            exact_boost=exact_boost,
+            base_boost=base_boost,
+        )
+        boosted = raw_score * boost if raw_score > 0 else raw_score
+        scored.append((boosted, raw_score, index, chunk))
+    scored.sort(key=lambda item: (-item[0], item[2]))
+
+    top_boosted = scored[0][0]
+    min_keep = min(MIN_LESSON_CHUNKS, top_n, len(scored))
+    pinecone_floor = result.backend == "pinecone"
+    kept: list[RetrievedChunk] = []
+    for boosted, raw_score, _index, chunk in scored:
+        if len(kept) >= top_n:
+            break
+        if len(kept) >= min_keep:
+            if top_boosted > 0 and boosted < top_boosted * LESSON_MIN_RELATIVE_SCORE:
+                break
+            if pinecone_floor and raw_score < PINECONE_MIN_RERANK_SCORE:
+                continue
+        kept.append(chunk)
+    return kept
+
+
+def _finalize_tutor_reply(turn: PreparedTurn, tutor: TutorTurn, streamed: str) -> tuple[_Reply, list[str], bool]:
+    """Build the final ``_Reply`` and any trailing delta pieces (with a reset flag if final text diverged)."""
+    from ragbot.ai.agents import word_chunks  # loads Pydantic AI (module docstring)
+
+    output = tutor.output
+    used = () if output.is_refusal else tuple(output.used_excerpt_numbers)
+    text = output.answer_markdown
+    if turn.exam_ready and not output.is_refusal and "Mastery Test" not in text:
+        text = f"{text.rstrip()}\n\n{MASTERY_TEST_INVITATION}"
+    needs_reset = not text.startswith(streamed)
+    tail = text if needs_reset else text[len(streamed) :]
+    reply = _Reply(
+        text=text,
+        used=used,
+        usage=_agent_usage(tutor.usage, tutor.model_name),
+        model=tutor.model_name,
+        key_takeaway=output.key_takeaway,
+        next_action_hint=output.next_action_hint,
+        ready_to_advance=output.ready_to_advance,
+        directive=output.adaptive_widget,
+    )
+    return reply, word_chunks(tail), needs_reset
+
+
+def _adaptive_event_payload(shown: AdaptiveWidgetDirective, turn: PreparedTurn, step_widget: str) -> dict[str, Any]:
+    return {
+        "triggered": True,
+        "reason": shown.reason,
+        "simplification_angle": shown.simplification_angle,
+        # What the learner was looking at: the last widget shown on this step, else the step's.
+        "previous_widget": turn.shown_widgets[-1] if turn.shown_widgets else step_widget,
+        "widget": shown.widget,
+        "focus_concept": shown.focus_concept,
+    }
+
+
+def _assessment_response(assessment: GeneratedAssessment, excerpts: Sequence[RetrievedChunk]) -> dict[str, Any]:
+    by_id = {chunk.id: chunk for chunk in excerpts}
+    cited = list(dict.fromkeys(q.source_chunk_id for q in assessment.questions if q.source_chunk_id in by_id))
+    return {
+        "assessment": public_assessment(assessment),
+        "surface_messages": assessment_surface(assessment, cited),
+        "source_chunks": [
+            chunk_dto(by_id[chunk_id], rank=rank, used=True) for rank, chunk_id in enumerate(cited, start=1)
+        ],
+    }
+
+
+def _load_stored_state(store: ProgressStore, key: str) -> LearnerCourseState:
+    with _store_errors():
+        return store.load(key)
+
+
+def _save_stored_assessment(store: ProgressStore, key: str, assessment: GeneratedAssessment) -> None:
+    with _store_errors():
+        store.save_assessment(key, assessment.assessment_id, assessment.lesson_id, assessment.model_dump_json())
+
+
+async def _cancel_task(task: asyncio.Task[Any]) -> None:
+    if not task.done():
+        task.cancel()
+    with suppress(asyncio.CancelledError, Exception):
+        await task
+
+
 def _turn_query(turn: PreparedTurn) -> str:
-    """The search text: the taught step's retrieval query (the lesson's assessment topics once the exam is next),
-    plus the learner's message or interaction summary."""
+    """The search text: for a substantive learner question (>=2 non-conversational tokens), search the learner's
+    question directly without prepending the step's retrieval_query bag; otherwise combine the taught step's
+    retrieval query (or the lesson's assessment topics once the exam is next) with the learner's words or
+    interaction summary."""
     lesson = turn.lesson
     if turn.exam_ready:
-        base = " ".join(lesson.assessment.topics) or f"{lesson.title} {lesson.summary}"
-    else:
-        base = turn.focus.retrieval_query
+        return " ".join(lesson.assessment.topics) or f"{lesson.title} {lesson.summary}"
+    base = turn.focus.retrieval_query
     extra = turn.message or (turn.interaction.summary.strip() if turn.interaction is not None else "")
-    return f"{base} {extra}" if extra else base
+    if not extra:
+        return base
+    if turn.action == "user_message" and len(_substantive_tokens(extra)) >= MIN_SUBSTANTIVE_QUERY_TOKENS:
+        return extra
+    return f"{base} {extra}"
 
 
 def _tutor_message(turn: PreparedTurn) -> str:
@@ -1667,7 +2201,11 @@ def _tutor_message(turn: PreparedTurn) -> str:
 
 
 def _widget_question(turn: PreparedTurn) -> str:
-    return _tutor_message(turn).strip() or f"{turn.focus.title}: {turn.focus.learning_objective}"
+    base = _tutor_message(turn).strip() or f"{turn.focus.title}: {turn.focus.learning_objective}"
+    if turn.interaction is not None and turn.interaction.inputs:
+        pairs = ", ".join(f"{key}={value}" for key, value in turn.interaction.inputs.items())
+        return f"{base} (Active inputs: {pairs})"
+    return base
 
 
 def _widget_request(
@@ -1679,7 +2217,7 @@ def _widget_request(
     target: tuple[str, str | None] | None = None,
 ) -> WidgetRequest:
     """The offline builder's request for the step's widget (``target``, a widget and its preset, instead when given),
-    with the step's key takeaway (a quiz's last resort)."""
+    with the step's id, title, and key takeaway (exact step fallbacks and a quiz's last resort)."""
     from ragbot.ai.offline_models import WidgetRequest  # loads Pydantic AI (module docstring)
 
     widget, preset = target if target is not None else (step.target_widget, step.calculator_preset)
@@ -1691,6 +2229,8 @@ def _widget_request(
         target_preset=preset,
         guided_experiment=experiment,
         key_takeaway=step.key_takeaway,
+        step_id=step.id,
+        step_title=step.title,
     )
 
 
@@ -1812,8 +2352,8 @@ def _store_errors() -> Iterator[None]:
 
 @contextmanager
 def _agent_errors(settings: Settings, what: str) -> Iterator[None]:
-    """Pydantic AI failures as the chat stream reports them (``answer.generate_with_agent``): AskError, and
-    ProviderUnavailableError when LithosAI cannot be reached."""
+    """Pydantic AI failures as the chat stream reports them (``ragbot.answer.map_model_error``): AskError, and
+    ProviderUnavailableError when the active provider cannot be reached."""
     from pydantic_ai.exceptions import (
         AgentRunError,
         ModelAPIError,
@@ -1825,16 +2365,17 @@ def _agent_errors(settings: Settings, what: str) -> Iterator[None]:
 
     try:
         yield
-    except (ModelConnectionError, ModelRequestTimeout) as err:
-        raise ProviderUnavailableError(LITHOSAI_UNAVAILABLE_MESSAGE) from err
-    except ModelHTTPError as err:
-        raise _status_error(err.status_code, _error_dict(err.body), err.message, settings) from err
-    except ModelAPIError as err:
-        raise AskError(f"LithosAI request failed: {err.message}") from err
-    except OutputTokenLimitExceeded as err:  # a reply cut off at the token limit, mid tool call included
-        raise AskError(OUT_OF_OUTPUT_TOKENS) from err
-    except AgentRunError as err:
-        raise AskError(f"The {what} model did not return a valid result ({err.message}). Try again.") from err
+    except (
+        ModelConnectionError,
+        ModelRequestTimeout,
+        ModelHTTPError,
+        ModelAPIError,
+        OutputTokenLimitExceeded,
+        AgentRunError,
+    ) as err:
+        from ragbot.answer import map_model_error
+
+        raise map_model_error(err, settings, what=what) from err
 
 
 __all__ = [
@@ -1842,8 +2383,15 @@ __all__ = [
     "ASSESSMENT_CACHE_SIZE",
     "ASSESSMENT_EXCERPTS_PER_STEP",
     "EVIDENCE_CANDIDATES",
+    "LESSON_MIN_RELATIVE_SCORE",
+    "LESSON_SEARCH_POOL",
+    "LESSON_TOP_N",
+    "MIN_LESSON_CHUNKS",
     "MIN_STEP_CHUNKS",
     "MODEL_TRIGGER",
+    "PINECONE_MIN_RERANK_SCORE",
+    "SESSION_BASE_BOOST",
+    "SESSION_EXACT_BOOST",
     "AssessmentCache",
     "CourseOrchestrator",
     "CourseRequestError",

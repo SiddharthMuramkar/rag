@@ -124,7 +124,8 @@ def test_a_welcome_opens_the_lesson_and_streams_its_answer_before_the_answer_fra
     assert events.index("answer_delta") < events.index("lesson_state") < events.index("answer")
     deltas = [data["delta"] for event, data in streamed.frames if event == "answer_delta"]
     assert len(deltas) > 1 and "".join(deltas) == streamed.answer["text"]
-    assert "Welcome to" in streamed.answer["text"] and FIRST.title in streamed.answer["text"]
+    assert "Welcome" in streamed.answer["text"] and FIRST.title in streamed.answer["text"]
+    assert "## Welcome to" not in streamed.answer["text"] and "### Step " not in streamed.answer["text"]
     assert (streamed.answer["refusal"], streamed.answer["confusion_detected"]) == (False, False)
     first = FIRST.steps[0]
     assert (streamed.view["lesson_id"], streamed.view["active_step_id"]) == (FIRST.id, first.id)
@@ -537,15 +538,16 @@ def test_a_voided_stream_is_reset_on_the_wire(monkeypatch, announced):
     from ragbot.ai.agents import TutorStreamEvent
     from ragbot.course.service import CourseOrchestrator
 
-    real = CourseOrchestrator._tutor_events
+    real = CourseOrchestrator._atutor_events
 
-    def events(self, deps, message):
+    async def events(self, deps, message):
         yield TutorStreamEvent(delta="A draft the tutor drops. ")
         if announced:
             yield TutorStreamEvent(reset=True)
-        yield from real(self, deps, message)
+        async for item in real(self, deps, message):
+            yield item
 
-    monkeypatch.setattr(CourseOrchestrator, "_tutor_events", events)
+    monkeypatch.setattr(CourseOrchestrator, "_atutor_events", events)
     client = TestClient(create_app(OFFLINE, REPO_ROOT, course_retriever=stub_retriever()))
 
     frames = sse_frames(client.post(lesson_path(FIRST.id), json={"action": "welcome_lesson"}).text)

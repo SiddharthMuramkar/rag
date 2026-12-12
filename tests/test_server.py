@@ -36,7 +36,7 @@ from ragbot.answer import (
     Turn,
     Usage,
 )
-from ragbot.config import INDEX_NAME, NAMESPACE, MissingKeyError, Settings
+from ragbot.config import INDEX_NAME, NAMESPACE, VERCEL_DEFAULT_MODEL, MissingKeyError, Settings
 from ragbot.server import MISSING_KEY_MESSAGE, create_app
 
 PC_KEY = "pc-test-key-value"
@@ -211,8 +211,9 @@ def test_health_has_the_contract_shape_and_no_key_values(tmp_path):
         "namespace": NAMESPACE,
         "answer_model": SETTINGS.answer_model,
         "prompt_version": PROMPT_VERSION,
-        "keys_configured": {"pinecone": True, "lithosai": True},
+        "keys_configured": {"pinecone": True, "lithosai": True, "vercel": False},
         "mode": "live",
+        "provider": "lithosai",
     }
     assert PC_KEY not in response.text
     assert LI_KEY not in response.text
@@ -221,7 +222,34 @@ def test_health_has_the_contract_shape_and_no_key_values(tmp_path):
 def test_health_reports_absent_keys_as_false(tmp_path):
     body = make_client(tmp_path, settings=Settings()).get("/health").json()
 
-    assert body["keys_configured"] == {"pinecone": False, "lithosai": False}
+    assert body["keys_configured"] == {"pinecone": False, "lithosai": False, "vercel": False}
+    assert body["provider"] == "lithosai"
+
+
+def test_health_reports_vercel_provider_tutor_model_and_offline_mode(tmp_path):
+    vercel_key = "vg-secret-health-token"
+    vercel_settings = Settings.from_env(
+        {
+            "PINECONE_API_KEY": PC_KEY,
+            "AI_GATEWAY_API_KEY": vercel_key,
+            "RAGBOT_TUTOR_MODEL": "google/gemini-2.5-flash",
+        }
+    )
+    response = make_client(tmp_path, settings=vercel_settings).get("/health")
+    assert response.status_code == 200
+    assert response.json()["keys_configured"] == {"pinecone": True, "lithosai": False, "vercel": True}
+    assert response.json()["provider"] == "vercel"
+    assert response.json()["mode"] == "live"
+    assert response.json()["answer_model"] == "google/gemini-2.5-flash"
+    assert vercel_key not in response.text
+
+    default_vercel = Settings.from_env({"PINECONE_API_KEY": PC_KEY, "AI_GATEWAY_API_KEY": vercel_key})
+    assert make_client(tmp_path, settings=default_vercel).get("/health").json()["answer_model"] == VERCEL_DEFAULT_MODEL
+
+    offline = make_client(tmp_path, settings=Settings(offline=True)).get("/health").json()
+    assert offline["mode"] == "offline" and offline["provider"] == "offline"
+    assert offline["keys_configured"] == {"pinecone": False, "lithosai": False, "vercel": False}
+    assert "AI_GATEWAY_API_KEY" in MISSING_KEY_MESSAGE and "LITHOSAI_API_KEY" in MISSING_KEY_MESSAGE
 
 
 def test_create_app_without_settings_reads_the_environment(tmp_path, monkeypatch):
@@ -231,7 +259,7 @@ def test_create_app_without_settings_reads_the_environment(tmp_path, monkeypatch
 
     response = client.get("/health")
 
-    assert response.json()["keys_configured"] == {"pinecone": True, "lithosai": False}
+    assert response.json()["keys_configured"] == {"pinecone": True, "lithosai": False, "vercel": False}
     assert "pc-env-key-value" not in response.text
 
 

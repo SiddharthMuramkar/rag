@@ -1,19 +1,15 @@
 """Compose A2UI v1.0 messages for one answer: the deterministic sources surface, the widgets surface
 (an LLM composition with a grounded fallback, or a refusal card), and the handler for client actions (the four
-free-form chat actions and the five course-flow actions, ``handle_a2ui_action``).
+free-form chat actions and the six course-flow actions, ``handle_a2ui_action``).
 
 Surfaces:
   - ``sources-surface``: built from the Chunks alone, always emitted. No model call.
   - ``widgets-surface``: a refusal card for a refusal (no model call). Otherwise the LLM composes widgets
-    from the excerpts, is validated under STRICT_VALIDATION, and falls back to an ExcerptComparisonPanel of
-    the used excerpts on any failure. Never raises. With a legacy OpenAI-compatible client (``llm``) the
-    composition is one chat call; with ``llm=None`` it is the ``a2ui_widget_composer_agent`` (Pydantic AI,
-    ``ragbot.ai``) on the model ``build_model`` picks: the deterministic offline model when
-    ``RAGBOT_OFFLINE=1``, else LithosAI. Its output validator runs the same checks.
-
-Thinking is off for the composition call: the output is structured JSON with a fixed budget
-(``max_tokens``), and reasoning would spend that budget before the JSON starts. The reply is read from
-``content`` only. A truncated reply (finish_reason "length") is a failure and falls back.
+    from the excerpts, is validated under STRICT_VALIDATION plus semantic checks, and falls back to an
+    ExcerptComparisonPanel of the used excerpts on any failure. Never raises. With ``llm=None`` (the live
+    and offline default) composition routes through ``a2ui_widget_composer_agent`` (Pydantic AI,
+    ``ragbot.ai``) on the model ``build_model`` picks (or ``model_override`` when supplied); an explicit
+    legacy OpenAI-compatible client (``llm``) is preserved solely for unit tests.
 
 ``used_indices`` are 1-based excerpt numbers: ``answer.chunks[n - 1]`` is excerpt n, as in
 ``ragbot.answer.split_declared_excerpts``.
@@ -21,6 +17,8 @@ Thinking is off for the composition call: the output is structured JSON with a f
 
 from __future__ import annotations
 
+import asyncio
+import copy
 import functools
 import html
 import json
@@ -33,12 +31,9 @@ from typing import TYPE_CHECKING, Any, get_args
 import logfire
 from a2ui.core.basic_catalog import BasicCatalog
 from a2ui.core.processing import MessageProcessor, MessageProcessorOptions
-from a2ui.core.schema.v1_0.renderer_capabilities import A2uiRendererCapabilities
 from a2ui.core.schema.v1_0.renderer_to_agent import A2uiRendererActionMessage
 from a2ui.core.validation import STRICT_VALIDATION
-from a2ui.inference_formats.direct_json import DirectJsonFormatFactory
 from a2ui.processor.catalog_config import CatalogConfig
-from a2ui.processor.generator import A2uiGenerator
 
 from ragbot.a2ui_contract import (
     ACTION_NAMES,
@@ -50,6 +45,7 @@ from ragbot.a2ui_contract import (
     SOURCES_SURFACE_ID,
     WIDGET_NAMES,
     WIDGETS_SURFACE_ID,
+    WidgetName,
 )
 from ragbot.answer import REFUSAL, Answer, RetrievedChunk
 from ragbot.corpus_index import asset_url, canonical_module, module_label
@@ -71,6 +67,8 @@ from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SOURCE_KINDS
 from ragbot.retrieval.slide_linker import SlideImageIndex, is_served_path, slide_image_index
 
 if TYPE_CHECKING:
+    from pydantic_ai.models import Model
+
     from ragbot.config import Settings
 
 EXCERPT_LIMIT = 8
@@ -105,6 +103,9 @@ PRESET_FORMULAS: dict[str, frozenset[str]] = {
     "bond_valuation": frozenset({"annualCoupon", "bondPrice", "currentYield"}),
     "fcff_reinvestment": frozenset({"nopat", "reinvestment", "fcff", "expectedGrowth"}),
 }
+# The 16 custom widgets the composer may emit (LessonAssessmentCard comes only from the course test endpoint).
+COMPOSABLE_WIDGET_NAMES: tuple[WidgetName, ...] = tuple(name for name in WIDGET_NAMES if name != "LessonAssessmentCard")
+
 # FinancialStatementBridge step kinds: one start, moves (add, subtract), restated running totals, one final total.
 BRIDGE_STEP_KINDS = ("start", "add", "subtract", "subtotal", "total")
 CHART_MIN_POINTS = 2  # a curve, a time line or a bridge needs at least two entries
@@ -112,17 +113,53 @@ CHART_MIN_POINTS = 2  # a curve, a time line or a bridge needs at least two entr
 BRIDGE_TOLERANCE_ABS = 1.0
 BRIDGE_TOLERANCE_REL = 0.01
 
+_PRESET_RULE_LINES: dict[str, str] = {
+    "wacc": (
+        "- wacc: inputs riskFreeRate (%), beta, equityRiskPremium (%), preTaxCostOfDebt (%), taxRate (%), "
+        "debtRatio (% of capital, D/(D+E)). formulaKeys: costOfEquity, afterTaxCostOfDebt, wacc."
+    ),
+    "capm_beta": (
+        "- capm_beta: inputs riskFreeRate (%), unleveredBeta, debtToEquity (%), taxRate (%), equityRiskPremium (%). "
+        "formulaKeys: leveredBeta, capmCostOfEquity."
+    ),
+    "dcf_tv": (
+        "- dcf_tv: inputs finalYearFcf, terminalGrowth (%), wacc (%), yearsToTerminal (integer). "
+        "formulaKeys: terminalValue, pvTerminalValue."
+    ),
+    "npv_irr": (
+        "- npv_irr: inputs initialInvestment, annualCashFlow, projectLife (years, integer), discountRate (%). "
+        "formulaKeys: npv, irr (%)."
+    ),
+    "debt_tradeoff": (
+        "- debt_tradeoff: inputs unleveredFirmValue, debtAmount, taxRate (%), costOfDebt (%). "
+        "formulaKeys: annualTaxShield, leveredFirmValue, debtToValue (%)."
+    ),
+    "tvm_pv_fv": (
+        "- tvm_pv_fv: inputs cashFlow, discountRate (%), years (integer, at least 1), growthRate (%). "
+        "formulaKeys: presentValue, futureValue, annuityPv, perpetuityPv (computed only when discountRate exceeds growthRate)."
+    ),
+    "bond_valuation": (
+        "- bond_valuation: inputs faceValue, couponRate (%), yieldToMaturity (%), yearsToMaturity (integer, at least 1). "
+        "formulaKeys: annualCoupon, bondPrice, currentYield (%)."
+    ),
+    "fcff_reinvestment": (
+        "- fcff_reinvestment: inputs ebit, taxRate (%), reinvestmentRate (% of after-tax operating income), "
+        "returnOnCapital (%). formulaKeys: nopat, reinvestment, fcff, expectedGrowth (%)."
+    ),
+}
+
 OUTPUT_RULES = f"""You design the widgets surface for one answer from a finance course.
 
-Output only a JSON array of A2UI v1.0 messages. No prose before or after it, no code fences, and no <a2ui-json> tags, even though the schema below mentions them.
+Output only a JSON array of A2UI v1.0 messages. No prose before or after it and no code fences.
 
 The array has exactly this shape:
 1. {{"version": "1.0", "createSurface": {{"surfaceId": "{WIDGETS_SURFACE_ID}", "catalogId": "{CUSTOM_CATALOG_ID}"}}}}
 2. {{"version": "1.0", "updateComponents": {{"surfaceId": "{WIDGETS_SURFACE_ID}", "components": [...]}}}} where one component has "id": "root" and every other component is reachable from it through child or children ids.
 
-Use only component names from the schema. Props are literal values, never {{"@path": ...}} bindings. Children are ids, never inline objects."""
+Use only component names from the schema. Every prop is a literal JSON value. Children are component id strings, never inline objects."""
 
-WIDGET_RULES = """Grounding rules (strict):
+WIDGET_RULES = (
+    """Grounding rules (strict):
 - Every number, formula, table cell, quiz question and chunk ID must come from the excerpts, or be arithmetic on numbers in the excerpts. Invent nothing.
 - Chunk IDs in sourceChunkIds and sourceChunkId may only be chunk_id values shown in the excerpts.
 - At most 3 widgets.
@@ -130,28 +167,121 @@ WIDGET_RULES = """Grounding rules (strict):
 - Every prop listed as required in the schema must be present. Use "" for an empty string, null for an unknown number, [] for an empty list.
 
 ValuationCalculator presets. Use exactly these input keys and formulaKey names, and no others. Rates are in percent units (4.5 means 4.5%):
-- wacc: inputs riskFreeRate (%), beta, equityRiskPremium (%), preTaxCostOfDebt (%), taxRate (%), debtRatio (% of capital, D/(D+E)). formulaKeys: costOfEquity, afterTaxCostOfDebt, wacc.
-- capm_beta: inputs riskFreeRate (%), unleveredBeta, debtToEquity (%), taxRate (%), equityRiskPremium (%). formulaKeys: leveredBeta, capmCostOfEquity.
-- dcf_tv: inputs finalYearFcf, terminalGrowth (%), wacc (%), yearsToTerminal (integer). formulaKeys: terminalValue, pvTerminalValue.
-- npv_irr: inputs initialInvestment, annualCashFlow, projectLife (years, integer), discountRate (%). formulaKeys: npv, irr (%).
-- debt_tradeoff: inputs unleveredFirmValue, debtAmount, taxRate (%), costOfDebt (%). formulaKeys: annualTaxShield, leveredFirmValue, debtToValue (%).
-- tvm_pv_fv: inputs cashFlow, discountRate (%), years (integer, at least 1), growthRate (%). formulaKeys: presentValue, futureValue, annuityPv, perpetuityPv (computed only when discountRate exceeds growthRate).
-- bond_valuation: inputs faceValue, couponRate (%), yieldToMaturity (%), yearsToMaturity (integer, at least 1). formulaKeys: annualCoupon, bondPrice, currentYield (%).
-- fcff_reinvestment: inputs ebit, taxRate (%), reinvestmentRate (% of after-tax operating income), returnOnCapital (%). formulaKeys: nopat, reinvestment, fcff, expectedGrowth (%).
-Every input needs key, label, value (the number the excerpts give), min, max, step, unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits.
+"""
+    + "\n".join(_PRESET_RULE_LINES.values())
+    + """
+Every input needs key, label, value (the number the excerpts give, with min <= value <= max), min, max, step (above 0), unit and description. Every output needs key, label, formulaKey, unit and highlight. Use preset "custom" only when no named preset fits.
 
 Chart widgets. Use one only when the excerpts give its numbers:
 - CashFlowTimelineChart: periods in increasing year order (year 1 or later). Only the last period may set isTerminal; its cashFlow is the final-year cash flow the terminal value grows from, and then discountRate must exceed terminalGrowth. initialOutflow is the cash spent at year 0 (0 when there is none).
 - CapitalStructureCurveChart: at least 2 points in increasing debtRatio order, each debtRatio at least 0 and below 100; currentDebtRatio from 0 to 100.
 - FinancialStatementBridge: the first step is the only start step and the last the only total step. An add or subtract amount is the positive size of the move. Every subtotal and the total equal the running total.
-- experimentPrompt: one short sentence telling the learner what to drag or click on the widget.
+- experimentPrompt: one short plain-English reflection prompt.
 
 Beginner visuals (for a learner new to the idea):
-- ConceptBreakdownMap: 3 to 5 nodes with unique, non-blank ids and labels, each with a role (input, driver, output or pitfall) and a one-sentence plainExplanation; 2 to 6 edges, each linking two different node ids with a short relationship. plainEnglishAnalogy is an everyday comparison a beginner already knows.
+- ConceptBreakdownMap: concise title (never starting with "Breaking down"), distinct centralConcept, fresh one-sentence plainEnglishAnalogy (at most 240 chars); 3 to 5 nodes with unique non-blank ids, short labels (at most 5 words, 48 chars), role (input, driver, output or pitfall) and plainExplanation (at most 220 chars); 2 to 6 edges connecting every node (no orphans or duplicates) with short relationship labels (at most 5 words, 36 chars) using distortion/contrast verbs on pitfall edges.
+- FinancialComparisonTable: at least 2 columns with unique keys and labels, at least 2 rows matching column keys, valid highlightColumn (or "").
 - DistributionChart: preset normal, fat_tails, skewed_right or skewed_left; a finite mean, a stdDev above 0, and a skewness from -2 to 2 when given (above 0 for skewed_right, below 0 for skewed_left).
 - CompoundGrowthVisualizer: mode future_value, present_value or compare_rates; principal above 0, annualRatePct from 0 to 40, years from 1 to 40. compare_rates also needs a compareRatePct from 0 to 40 that differs from annualRatePct.
 - SlideDeckViewer: use it only for an excerpt that has an image_path attribute (its source_kind is slide or image); copy chunkId from that excerpt's chunk_id and imagePath from its image_path, and leave slides out; the server knows which slides are on disk.
 Never use LessonAssessmentCard: mastery tests come only from the course's test endpoint, which grades them."""
+)
+
+_CONCEPT_MAP_PROMPT_DESCRIPTION = (
+    "One finance concept as 3 to 5 linked cards and an everyday analogy. Cards have id, short label, "
+    "role (input|driver|output|pitfall), plainExplanation, and optional formulaSnippet. Edges (2 to 6) "
+    "connect every card with short relationship verbs. sourceChunkId cites an excerpt."
+)
+
+_COMMON_WIDGET_RULES = """## Widget Rules
+- Ground numbers, formulas, tables, quizzes, and chunk IDs in the excerpts (illustrative lesson figures allowed when excerpts lack numbers; note in assumptionsNote/footnote/subtitle if that prop exists).
+- sourceChunkId/sourceChunkIds must only use provided chunk_id values.
+- Emit ONLY schema props (no extra keys; omit unused optional numbers, never pass null; use "" / [] for empty strings/lists).
+- Place the widget directly as "id": "root" (no "experiment_note", no extra Text, never echo guided_experiment).
+- Warm plain English only: never mention widgets, chunks, RAG, A2UI, nodes, arrows, pitfalls, click instructions, PascalCase names, or course codes. Never emit LessonAssessmentCard."""
+
+_WIDGET_SPECIFIC_RULES: dict[str, str] = {
+    "ConceptBreakdownMap": (
+        "- Use a concise descriptive title (never starting with 'Breaking down') that differs from centralConcept.\n"
+        "- plainEnglishAnalogy: one fresh everyday sentence (<=240 chars) distinct from the guided experiment; set tryThisPrompt to ''.\n"
+        "- 3 to 5 cards with unique non-blank ids, labels <=5 words / <=48 chars, role in input|driver|output|pitfall "
+        "(include 1 pitfall card), and plainExplanation <=220 chars.\n"
+        "- 2 to 6 unique directed edges connecting every card (zero orphans), relationship <=5 words / <=36 chars. "
+        "Every edge from a pitfall card must use a distortion/contrast verb (e.g. distorts, skews, overstates, erodes, "
+        "hides value in, misleads), never a positive-production verb (e.g. creates, drives, feeds, produces)."
+    ),
+    "FinancialComparisonTable": (
+        "- Write a fresh conceptual subtitle (<=15 words) that NEVER copies or paraphrases guided_experiment.\n"
+        "- At least 2 columns with unique non-blank keys and labels (align: left, center, or right).\n"
+        "- At least 2 rows; every row must populate at least one column key with strings or finite numbers.\n"
+        "- highlightColumn must match a column key (or '')."
+    ),
+    "CashFlowTimelineChart": (
+        "- At least 2 periods in strictly increasing year order (year >= 1) with finite cashFlow.\n"
+        "- Only the last period may set isTerminal: true, and then discountRate must exceed terminalGrowth.\n"
+        "- Finite discountRate (> -100), terminalGrowth, and initialOutflow (0 when none)."
+    ),
+    "CapitalStructureCurveChart": (
+        "- At least 2 points in strictly increasing debtRatio order from 0 to 90 (0 <= debtRatio < 100; NEVER include "
+        "debtRatio 100), finite rates/values, and non-blank creditRating.\n"
+        "- currentDebtRatio in [0, 100], finite unleveredValue, and a fresh conceptual subtitle (<=15 words, never "
+        "copying guided_experiment). Emit ONLY schema properties (no assumptionsNote or footnote)."
+    ),
+    "FinancialStatementBridge": (
+        "- First step is the only 'start', last is the only 'total'; unique non-blank step ids.\n"
+        "- Positive move sizes for 'add' and 'subtract'; every 'subtotal' and 'total' matches the running total."
+    ),
+    "DistributionChart": (
+        "- preset in normal|fat_tails|skewed_right|skewed_left; finite mean; stdDev > 0.\n"
+        "- Optional skewness in [-2, 2] (>0 for skewed_right, <0 for skewed_left); omit skewness or set 0 when "
+        "symmetric (never pass null).\n"
+        "- Write a fresh conceptual subtitle (<=15 words) that NEVER copies or paraphrases guided_experiment."
+    ),
+    "CompoundGrowthVisualizer": (
+        "- mode in future_value|present_value|compare_rates; principal > 0; annualRatePct in [0, 40]; years in [1, 40].\n"
+        "- compare_rates also requires compareRatePct in [0, 40] different from annualRatePct."
+    ),
+    "ConceptQuizCard": (
+        "- At least 2 options with unique ids, correctOptionId matching one option id, non-blank topicLabel, "
+        "and grounded sourceChunkId."
+    ),
+    "SlideDeckViewer": (
+        "- Use only for an excerpt with image_path (source_kind slide or image); copy chunkId and imagePath, "
+        "set assetUrl starting with /api/rag/api/assets/, and omit slides."
+    ),
+    "SensitivityMatrix": (
+        "- Numeric 2D cells matching len(rowValues) x len(colValues), valid baseRowIdx and baseColIdx, "
+        "and grounded sourceChunkIds."
+    ),
+    "FormulaBreakdownCard": (
+        "- Simple single-backslash LaTeX (e.g. 'A = L + E'), concise plainSummary, variables with symbol/name/meaning/"
+        "unit/finite numeric exampleValue, and a brief grounded workedExample matching the step's topic."
+    ),
+    "CorporateLifeCycleMap": (
+        "- activeStages and stageInsights use valid life-cycle stages and focusDimension grounded in the excerpts."
+    ),
+    "ExcerptComparisonPanel": (
+        "- Compare grounded excerpts using exact chunkId, sourceKind, label, excerpt, sourceUrl, and metaSummary."
+    ),
+    "SourceCitationCard": (
+        "- Copy exact chunkId, sourceKind, module, moduleLabel, metadata, and excerptPreview from the excerpt."
+    ),
+    "LectureVideoCard": (
+        "- Copy exact chunkId, videoId, title, sourceUrl, duration, channel, module, and courses from a transcript excerpt."
+    ),
+}
+
+_COLUMN_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "description": "Vertical container used only when stacking 2 or 3 custom widgets.",
+    "properties": {
+        "id": {"type": "string"},
+        "component": {"const": "Column"},
+        "children": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 3},
+    },
+    "required": ["id", "component", "children"],
+    "additionalProperties": False,
+}
 
 _STOPWORDS = frozenset(
     {
@@ -198,19 +328,163 @@ def _catalog_configs() -> tuple[CatalogConfig, CatalogConfig]:
 
 
 @functools.cache
-def _generator() -> A2uiGenerator:
-    """Both catalogs, with raw JSON messages as the inference format (the default is the Express DSL)."""
-    basic, custom = _catalog_configs()
-    return A2uiGenerator([basic, custom], inference_format_factory=DirectJsonFormatFactory())
+def _catalog_component_schemas() -> dict[str, dict[str, Any]]:
+    """Literal JSON schemas for the 16 composable custom widgets, read directly from ``damodaran_catalog.json``."""
+    raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    components = raw.get("components") or {}
+    schemas: dict[str, dict[str, Any]] = {}
+    for name in COMPOSABLE_WIDGET_NAMES:
+        schema = copy.deepcopy(components[name])
+        if name == "ConceptBreakdownMap":
+            schema["description"] = _CONCEPT_MAP_PROMPT_DESCRIPTION
+        schemas[name] = schema
+    return schemas
+
+
+def _normalize_target(
+    target_widget: str | None,
+    target_preset: str | None,
+) -> tuple[str | None, str | None]:
+    """Normalize ``target_widget`` (supporting ``ValuationCalculator:<preset>``) and ``target_preset``."""
+    widget = target_widget.strip() if isinstance(target_widget, str) and target_widget.strip() else None
+    preset = target_preset.strip() if isinstance(target_preset, str) and target_preset.strip() else None
+    if widget and ":" in widget:
+        head, _, tail = widget.partition(":")
+        widget = head.strip() or None
+        if preset is None and tail.strip():
+            preset = tail.strip()
+    return widget, preset
+
+
+def _with_id_prop(schema: Mapping[str, Any], *, root_only: bool) -> dict[str, Any]:
+    """Return a copy of ``schema`` with an explicit ``id`` property so models always emit component ids."""
+    updated = copy.deepcopy(dict(schema))
+    id_spec: dict[str, Any] = {"const": "root"} if root_only else {"type": "string"}
+    existing_props = dict(updated.get("properties") or {})
+    updated["properties"] = {"id": id_spec, **existing_props}
+    required = list(updated.get("required") or [])
+    if "id" not in required:
+        required.insert(0, "id")
+    updated["required"] = required
+    return updated
+
+
+def _narrow_calculator_schema(schema: dict[str, Any], preset: str | None) -> dict[str, Any]:
+    """Narrow ``ValuationCalculator`` JSON schema to a single preset and its contract keys when known."""
+    if preset is None:
+        return schema
+    if preset in PRESET_INPUTS:
+        schema["properties"]["preset"] = {"const": preset}
+        input_keys = sorted(PRESET_INPUTS[preset])
+        formula_keys = sorted(PRESET_FORMULAS[preset])
+        inputs_schema = schema["properties"]["inputs"]
+        inputs_schema["minItems"] = len(input_keys)
+        inputs_schema["maxItems"] = len(input_keys)
+        inputs_schema["items"]["properties"]["key"] = {"type": "string", "enum": input_keys}
+        outputs_schema = schema["properties"]["outputs"]
+        outputs_schema["items"]["properties"]["formulaKey"] = {"type": "string", "enum": formula_keys}
+    elif preset == "custom":
+        schema["properties"]["preset"] = {"const": "custom"}
+    return schema
+
+
+@functools.cache
+def schema_prompt_for(target_widget: str | None = None, target_preset: str | None = None) -> str:
+    """Targeted A2UI v1.0 schema prompt for one composable widget (or all 16 when untargeted).
+
+    Uses plain markdown headings (never ``BLOCK_TAGS``) and literal JSON schemas only: zero ``<a2ui-json>``
+    tags, zero ``@path`` bindings, zero ``dataModel`` instructions, and zero unused basic form controls.
+    """
+    widget, preset = _normalize_target(target_widget, target_preset)
+    schemas = _catalog_component_schemas()
+    envelope = (
+        "## A2UI v1.0 Surface Envelope\n"
+        "Return exactly two literal JSON messages (no bindings or wrapper tags):\n"
+        f'1. {{"version":"{PROTOCOL_VERSION}","createSurface":{{"surfaceId":"{WIDGETS_SURFACE_ID}",'
+        f'"catalogId":"{CUSTOM_CATALOG_ID}"}}}}\n'
+        f'2. {{"version":"{PROTOCOL_VERSION}","updateComponents":{{"surfaceId":"{WIDGETS_SURFACE_ID}",'
+        '"components":[...]}}'
+    )
+    if widget in schemas:
+        narrowed = _with_id_prop(schemas[widget], root_only=True)
+        if widget == "ValuationCalculator":
+            narrowed = _narrow_calculator_schema(narrowed, preset)
+        label = f"{widget} ({preset})" if widget == "ValuationCalculator" and preset else widget
+        compact = json.dumps(narrowed, separators=(",", ":"))
+        return (
+            f"{envelope}\n\n"
+            f"## Component Schema: {label}\n"
+            'Emit one component with "id":"root" matching this JSON schema:\n'
+            f"```json\n{compact}\n```"
+        )
+
+    bundle: dict[str, dict[str, Any]] = {"Column": _COLUMN_SCHEMA}
+    for name in COMPOSABLE_WIDGET_NAMES:
+        bundle[name] = _with_id_prop(schemas[name], root_only=False)
+    compact_all = json.dumps(bundle, separators=(",", ":"))
+    return (
+        f"{envelope}\n\n"
+        "## Composable Component Schemas\n"
+        'Emit 1 custom widget as "id":"root", or stack 2-3 custom widgets inside a "Column" root. '
+        "Every component must match its schema below:\n"
+        f"```json\n{compact_all}\n```"
+    )
+
+
+@functools.cache
+def widget_rules_for(target_widget: str | None = None, target_preset: str | None = None) -> str:
+    """Concise grounding, layout, and component rules scoped to ``target_widget`` / ``target_preset``."""
+    widget, preset = _normalize_target(target_widget, target_preset)
+    if widget == "ValuationCalculator":
+        if preset in _PRESET_RULE_LINES:
+            preset_block = _PRESET_RULE_LINES[preset]
+        elif preset == "custom":
+            preset_block = "- custom: supply descriptive input keys and formulaKeys matching your formula."
+        else:
+            preset_block = "\n".join(_PRESET_RULE_LINES.values()) + "\n- custom: use only when no named preset fits."
+        calc_rules = (
+            "## ValuationCalculator Rules\n"
+            "Rates are in percent units (4.5 means 4.5%). Every input needs key, label, value "
+            "(min <= value <= max), min, max, step (> 0), unit, and description. Every output needs "
+            "key, label, formulaKey, unit, and highlight.\n"
+            f"{preset_block}"
+        )
+        return f"{_COMMON_WIDGET_RULES}\n\n{calc_rules}"
+
+    if widget in _WIDGET_SPECIFIC_RULES:
+        return f"{_COMMON_WIDGET_RULES}\n\n## {widget} Rules\n{_WIDGET_SPECIFIC_RULES[widget]}"
+
+    return (
+        f"{_COMMON_WIDGET_RULES}\n"
+        "- At most 3 custom widgets; if the question is definitional with no numeric, quiz, or lifecycle fit, "
+        "use one FormulaBreakdownCard or ExcerptComparisonPanel.\n\n"
+        "## ValuationCalculator Presets\n"
+        "Rates are in percent units (4.5 means 4.5%); every input has min <= value <= max and step > 0.\n"
+        + "\n".join(_PRESET_RULE_LINES.values())
+        + "\n\n## Chart & Visual Constraints\n"
+        + "\n".join(
+            f"- {name}: " + " ".join(rule.replace("\n", " ").split())
+            for name, rule in _WIDGET_SPECIFIC_RULES.items()
+            if name
+            in {
+                "ConceptBreakdownMap",
+                "FinancialComparisonTable",
+                "CashFlowTimelineChart",
+                "CapitalStructureCurveChart",
+                "FinancialStatementBridge",
+                "DistributionChart",
+                "CompoundGrowthVisualizer",
+                "ConceptQuizCard",
+                "SlideDeckViewer",
+            }
+        )
+    )
 
 
 @functools.cache
 def _schema_prompt() -> str:
-    """The SDK's schema text for the custom catalog: what the model sees as the message format."""
-    capabilities = A2uiRendererCapabilities.model_validate(
-        {PROTOCOL_VERSION: {"supportedCatalogIds": [CUSTOM_CATALOG_ID]}}
-    )
-    return _generator().create_processor(capabilities).prompt_snippet
+    """Untargeted A2UI v1.0 schema prompt covering all 16 composable widgets."""
+    return schema_prompt_for(None, None)
 
 
 def validate_messages(messages: list[dict]) -> None:
@@ -589,8 +863,19 @@ def _image_attribute(chunk: RetrievedChunk) -> str:
     return f'image_path="{html.escape(path, quote=True)}" ' if path else ""
 
 
-def _compose_messages(question: str, answer: Answer, excerpts: Sequence[RetrievedChunk]) -> list[dict[str, str]]:
-    system = f"{OUTPUT_RULES}\n\n{WIDGET_RULES}\n\n{_schema_prompt()}"
+def _compose_messages(
+    question: str,
+    answer: Answer,
+    excerpts: Sequence[RetrievedChunk],
+    *,
+    target_widget: str | None = None,
+    target_preset: str | None = None,
+) -> list[dict[str, str]]:
+    system = (
+        f"{OUTPUT_RULES}\n\n"
+        f"{widget_rules_for(target_widget, target_preset)}\n\n"
+        f"{schema_prompt_for(target_widget, target_preset)}"
+    )
     user = (
         f"Question: {question}\n\n"
         f"Grounded answer (shown to the user):\n{answer.text}\n\n"
@@ -672,15 +957,41 @@ def _check_valuation_presets(messages: list[dict]) -> None:
                     _check_preset(component)
 
 
-def _check_preset(component: dict) -> None:
+def _check_calculator_inputs(raw_inputs: Any, preset: str) -> None:
+    """Every calculator slider needs finite bounds with min <= value <= max and step > 0."""
+    if not isinstance(raw_inputs, list):
+        raise ValueError(f"ValuationCalculator {preset} inputs must be a list")
+    for item in raw_inputs:
+        if not isinstance(item, dict):
+            raise ValueError(f"ValuationCalculator {preset} input must be an object")
+        key = item.get("key")
+        value = _finite_number(item.get("value"))
+        minimum = _finite_number(item.get("min"))
+        maximum = _finite_number(item.get("max"))
+        step = _finite_number(item.get("step"))
+        if value is None or minimum is None or maximum is None or step is None:
+            raise ValueError(f"ValuationCalculator {preset} input {key!r} needs finite value, min, max and step")
+        if step <= 0:
+            raise ValueError(f"ValuationCalculator {preset} input {key!r} step must be above 0")
+        if not minimum <= value <= maximum:
+            raise ValueError(
+                f"ValuationCalculator {preset} input {key!r} value {value} must lie within [{minimum}, {maximum}]"
+            )
+
+
+def _check_preset(component: dict[str, Any]) -> None:
     preset = component.get("preset")
     if preset == "custom":
+        _check_calculator_inputs(component.get("inputs") or [], "custom")
         return
     if not isinstance(preset, str) or preset not in PRESET_INPUTS:
         raise ValueError(f"ValuationCalculator preset {preset!r} is not one of the contract presets")
-    inputs = {item.get("key") for item in component.get("inputs") or [] if isinstance(item, dict)}
-    if inputs != PRESET_INPUTS[preset]:
+    raw_inputs = component.get("inputs") or []
+    input_dicts = [item for item in raw_inputs if isinstance(item, dict)]
+    inputs = {item.get("key") for item in input_dicts}
+    if len(input_dicts) != len(inputs) or inputs != PRESET_INPUTS[preset]:
         raise ValueError(f"ValuationCalculator {preset} inputs do not match the contract keys")
+    _check_calculator_inputs(raw_inputs, preset)
     formulas = {item.get("formulaKey") for item in component.get("outputs") or [] if isinstance(item, dict)}
     if not formulas <= PRESET_FORMULAS[preset]:
         raise ValueError(f"ValuationCalculator {preset} outputs use a formula key the preset does not define")
@@ -858,7 +1169,217 @@ def _check_statement_bridge(component: Mapping[str, Any]) -> None:
             raise ValueError(f"FinancialStatementBridge {kind} {step.get('id')!r} does not equal the running total")
 
 
-def _check_concept_breakdown_map(component: Mapping[str, Any]) -> None:
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_OVERLAP_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "in",
+        "is",
+        "it",
+        "of",
+        "on",
+        "or",
+        "the",
+        "to",
+    }
+)
+_EXPERIMENT_OVERLAP_THRESHOLD = 0.65
+_CLICK_ARROW_PHRASE_RE = re.compile(
+    r"\b(?:"
+    r"(?:click|tap)\s+(?:on\s+)?(?:each|any|the|a)\s+(?:card|node|bar|tab|item|box|pitfall|slider)s?|"
+    r"(?:click|tap)\s+to\s+(?:inspect|explore|see|compare|view)|"
+    r"follow\s+(?:the|its|each)\s+arrows?|"
+    r"select\s+(?:a|any|each)\s+(?:node|card|bar)s?|"
+    r"drag\s+(?:the|each|any)\s+sliders?"
+    r")\b",
+    re.IGNORECASE,
+)
+_CONCEPT_MAP_JARGON_RE = re.compile(
+    r"\b(?:"
+    r"widgets?|chunks|rag|a2ui|breakdown\s+card|confusion-breaker|try\s+this\s+experiment|"
+    r"nodes?|arrows?|pitfalls?|click|"
+    r"acc-\d{3}|stat-\d{3}|fin-\d{3}|cf-\d{3}|val-\d{3}|inv-\d{3}|clc-\d{3}"
+    r")\b",
+    re.IGNORECASE,
+)
+_PASCAL_WIDGET_RE = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in WIDGET_NAMES) + r")\b")
+_RAW_ROLE_RE = re.compile(r"\b(?:INPUT|DRIVER|OUTPUT|PITFALL)\b")
+_PITFALL_POSITIVE_VERBS = frozenset(
+    {
+        "add",
+        "adds",
+        "anchor",
+        "anchors",
+        "boost",
+        "boosts",
+        "build",
+        "builds",
+        "create",
+        "creates",
+        "deliver",
+        "delivers",
+        "determine",
+        "determines",
+        "drive",
+        "drives",
+        "earn",
+        "earns",
+        "enable",
+        "enables",
+        "execute",
+        "executes",
+        "expand",
+        "expands",
+        "feed",
+        "feeds",
+        "form",
+        "forms",
+        "generate",
+        "generates",
+        "ground",
+        "grounds",
+        "grow",
+        "grows",
+        "guide",
+        "guides",
+        "help",
+        "helps",
+        "improve",
+        "improves",
+        "increase",
+        "increases",
+        "lead",
+        "leads",
+        "lift",
+        "lifts",
+        "make",
+        "makes",
+        "power",
+        "powers",
+        "produce",
+        "produces",
+        "raise",
+        "raises",
+        "set",
+        "sets",
+        "shape",
+        "shapes",
+        "strengthen",
+        "strengthens",
+        "support",
+        "supports",
+        "yield",
+        "yields",
+    }
+)
+_EXPERIMENT_TEXT_FIELDS = (
+    "text",
+    "title",
+    "subtitle",
+    "plainEnglishAnalogy",
+    "tryThisPrompt",
+    "experimentPrompt",
+    "assumptionsNote",
+    "footnote",
+    "plainSummary",
+)
+_OVERLAP_TEXT_FIELDS = ("subtitle", "plainEnglishAnalogy", "tryThisPrompt")
+_TABLE_ALIGNS = frozenset({"left", "center", "right"})
+
+
+def _content_tokens(text: str) -> set[str]:
+    return {tok for tok in _TOKEN_RE.findall(text.lower()) if len(tok) > 1 and tok not in _OVERLAP_STOPWORDS}
+
+
+def _overlaps_guided_experiment(candidate: str, guided_experiment: str | None) -> bool:
+    """Whether ``candidate`` duplicates, contains, or shares >= 65% content-token overlap with ``guided_experiment``."""
+    if not guided_experiment or not guided_experiment.strip() or not candidate.strip():
+        return False
+    norm_candidate = " ".join(candidate.lower().split())
+    norm_reference = " ".join(guided_experiment.lower().split())
+    if norm_candidate == norm_reference:
+        return True
+    cand_tokens = _content_tokens(candidate)
+    ref_tokens = _content_tokens(guided_experiment)
+    if len(ref_tokens) >= 4 and norm_reference in norm_candidate:
+        return True
+    if len(cand_tokens) < 3 or len(ref_tokens) < 3:
+        return False
+    return len(cand_tokens & ref_tokens) / max(len(cand_tokens), len(ref_tokens)) >= _EXPERIMENT_OVERLAP_THRESHOLD
+
+
+def _check_no_experiment_text(
+    messages: list[dict[str, Any]],
+    guided_experiment: str | None = None,
+) -> None:
+    """Reject duplicate experiment notes, standalone Text wrappers alongside custom widgets, 'try this experiment'
+    copy, >=65% overlap with ``guided_experiment`` in subtitle/analogy fields, and click/arrow instruction copy."""
+    components = _widget_components(messages)
+    has_custom = any(component.get("component") in WIDGET_NAMES for component in components)
+    button_child_ids = {
+        component.get("child")
+        for component in components
+        if component.get("component") == "Button" and isinstance(component.get("child"), str)
+    }
+    for component in components:
+        comp_id = component.get("id")
+        comp_name = component.get("component")
+        if comp_id == "experiment_note":
+            raise ValueError("do not include an 'experiment_note' component; place the widget directly as 'root'")
+        if has_custom and comp_name == "Text" and comp_id not in button_child_ids:
+            raise ValueError(
+                "do not add a standalone Text component alongside a custom widget; place the widget directly as 'root'"
+            )
+        for field in _EXPERIMENT_TEXT_FIELDS:
+            value = component.get(field)
+            if not isinstance(value, str) or not value.strip():
+                continue
+            if "try this experiment" in value.lower():
+                raise ValueError(
+                    f"do not include 'Try this experiment' in {comp_name or 'component'}.{field}; "
+                    "the studio rail already shows the experiment prompt"
+                )
+        for field in _OVERLAP_TEXT_FIELDS:
+            value = component.get(field)
+            if not isinstance(value, str) or not value.strip():
+                continue
+            if _overlaps_guided_experiment(value, guided_experiment):
+                raise ValueError(
+                    f"{comp_name or 'component'}.{field} repeats the guided experiment; write fresh, distinct copy"
+                )
+            phrase = _CLICK_ARROW_PHRASE_RE.search(value)
+            if phrase is not None:
+                raise ValueError(
+                    f"{comp_name or 'component'}.{field} contains UI click/arrow instruction {phrase.group(0)!r}; "
+                    "use plain conceptual language instead"
+                )
+
+
+def _check_concept_map_jargon(text: str, field_name: str) -> None:
+    match = _CONCEPT_MAP_JARGON_RE.search(text) or _PASCAL_WIDGET_RE.search(text) or _RAW_ROLE_RE.search(text)
+    if match is not None:
+        raise ValueError(
+            f"ConceptBreakdownMap {field_name} contains internal jargon {match.group(0)!r}; use plain English"
+        )
+
+
+def _check_concept_breakdown_map(
+    component: Mapping[str, Any],
+    *,
+    guided_experiment: str | None = None,
+) -> None:
+    """Validate structure, conciseness, connectivity, pitfall-verb semantics, and plain-English voice on a
+    ``ConceptBreakdownMap``. Optional top-level fields (``title``, ``centralConcept``, ``plainEnglishAnalogy``,
+    ``tryThisPrompt``) are checked when present so partial-dict unit tests stay compatible."""
     nodes = component.get("nodes")
     edges = component.get("edges")
     if not isinstance(nodes, list) or not isinstance(edges, list):
@@ -866,12 +1387,147 @@ def _check_concept_breakdown_map(component: Mapping[str, Any]) -> None:
     ids = [node.get("id") if isinstance(node, dict) else None for node in nodes]
     if not all(isinstance(node_id, str) and node_id.strip() for node_id in ids) or len(set(ids)) != len(ids):
         raise ValueError("ConceptBreakdownMap node ids must be unique and non-blank")
-    if not all(isinstance(node, dict) and str(node.get("label", "")).strip() for node in nodes):
-        raise ValueError("a ConceptBreakdownMap node has a blank label")
+
+    node_by_id: dict[str, Mapping[str, Any]] = {}
+    for node in nodes:
+        assert isinstance(node, dict)
+        node_id = str(node["id"])
+        node_by_id[node_id] = node
+        raw_label = node.get("label")
+        label = " ".join(raw_label.split()) if isinstance(raw_label, str) else ""
+        if not label:
+            raise ValueError("a ConceptBreakdownMap node has a blank label")
+        if len(label.split()) > 5 or len(label) > 48:
+            raise ValueError(f"ConceptBreakdownMap node label {label!r} must be at most 5 words and 48 characters")
+        _check_concept_map_jargon(label, f"node {node_id!r} label")
+        if "plainExplanation" in node:
+            raw_explanation = node.get("plainExplanation")
+            explanation = " ".join(raw_explanation.split()) if isinstance(raw_explanation, str) else ""
+            if not explanation:
+                raise ValueError(f"ConceptBreakdownMap node {node_id!r} has a blank plainExplanation")
+            if len(explanation) > 220:
+                raise ValueError(f"ConceptBreakdownMap node {node_id!r} plainExplanation exceeds 220 characters")
+            _check_concept_map_jargon(explanation, f"node {node_id!r} plainExplanation")
+
+    seen_edges: set[tuple[str, str]] = set()
+    connected: set[str] = set()
     for edge in edges:
         start, end = (edge.get("from"), edge.get("to")) if isinstance(edge, dict) else (None, None)
-        if start not in ids or end not in ids or start == end:
+        if (
+            not isinstance(start, str)
+            or not isinstance(end, str)
+            or start not in node_by_id
+            or end not in node_by_id
+            or start == end
+        ):
             raise ValueError("a ConceptBreakdownMap edge must link two different node ids")
+        pair = (start, end)
+        if pair in seen_edges:
+            raise ValueError(f"ConceptBreakdownMap has a duplicate edge from {start!r} to {end!r}")
+        seen_edges.add(pair)
+        connected.add(start)
+        connected.add(end)
+        raw_rel = edge.get("relationship")
+        rel = " ".join(raw_rel.split()) if isinstance(raw_rel, str) else ""
+        if not rel:
+            raise ValueError(f"ConceptBreakdownMap edge {start!r} -> {end!r} has a blank relationship")
+        if len(rel.split()) > 5 or len(rel) > 36:
+            raise ValueError(f"ConceptBreakdownMap edge relationship {rel!r} must be at most 5 words and 36 characters")
+        _check_concept_map_jargon(rel, f"edge {start!r} -> {end!r} relationship")
+        if node_by_id[start].get("role") == "pitfall":
+            first_word = rel.lower().split()[0]
+            if first_word in _PITFALL_POSITIVE_VERBS:
+                raise ValueError(
+                    f"ConceptBreakdownMap pitfall edge {start!r} -> {end!r} uses positive verb {rel!r}; "
+                    "use a distortion or contrast verb such as 'distorts', 'skews', 'overstates', or 'erodes'"
+                )
+
+    orphans = [node_id for node_id in node_by_id if node_id not in connected]
+    if orphans:
+        raise ValueError(f"ConceptBreakdownMap has orphan node(s) with no edges: {', '.join(orphans)}")
+
+    title_clean: str | None = None
+    if "title" in component:
+        raw_title = component.get("title")
+        title_clean = " ".join(raw_title.split()) if isinstance(raw_title, str) else ""
+        if not title_clean:
+            raise ValueError("ConceptBreakdownMap title must not be blank")
+        if title_clean.lower().startswith("breaking down"):
+            raise ValueError(
+                "ConceptBreakdownMap title must not start with 'Breaking down'; use a concise descriptive title"
+            )
+        _check_concept_map_jargon(title_clean, "title")
+
+    if "centralConcept" in component:
+        raw_central = component.get("centralConcept")
+        central_clean = " ".join(raw_central.split()) if isinstance(raw_central, str) else ""
+        if not central_clean:
+            raise ValueError("ConceptBreakdownMap centralConcept must not be blank")
+        if title_clean is not None and title_clean.lower() == central_clean.lower():
+            raise ValueError("ConceptBreakdownMap title and centralConcept must not be identical")
+        _check_concept_map_jargon(central_clean, "centralConcept")
+
+    if "plainEnglishAnalogy" in component:
+        raw_analogy = component.get("plainEnglishAnalogy")
+        analogy_clean = " ".join(raw_analogy.split()) if isinstance(raw_analogy, str) else ""
+        if not analogy_clean:
+            raise ValueError("ConceptBreakdownMap plainEnglishAnalogy must not be blank")
+        if len(analogy_clean) > 240:
+            raise ValueError("ConceptBreakdownMap plainEnglishAnalogy exceeds 240 characters")
+        _check_concept_map_jargon(analogy_clean, "plainEnglishAnalogy")
+        if _overlaps_guided_experiment(analogy_clean, guided_experiment):
+            raise ValueError(
+                "ConceptBreakdownMap plainEnglishAnalogy repeats the guided experiment; write a fresh everyday analogy"
+            )
+
+    if "tryThisPrompt" in component:
+        raw_prompt = component.get("tryThisPrompt")
+        if isinstance(raw_prompt, str) and raw_prompt.strip():
+            _check_concept_map_jargon(" ".join(raw_prompt.split()), "tryThisPrompt")
+
+
+def _check_comparison_table(component: Mapping[str, Any]) -> None:
+    """Validate structure and key consistency of a ``FinancialComparisonTable``."""
+    columns = component.get("columns")
+    if not isinstance(columns, list) or len(columns) < 2 or not all(isinstance(col, dict) for col in columns):
+        raise ValueError("FinancialComparisonTable needs at least 2 columns")
+    col_keys: list[str] = []
+    col_labels: list[str] = []
+    for col in columns:
+        key = col.get("key")
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("FinancialComparisonTable column key must be non-blank")
+        label = col.get("label")
+        if not isinstance(label, str) or not label.strip():
+            raise ValueError("FinancialComparisonTable column label must be non-blank")
+        if "align" in col and col.get("align") not in _TABLE_ALIGNS:
+            raise ValueError(f"FinancialComparisonTable column {key!r} has invalid align {col.get('align')!r}")
+        col_keys.append(key.strip())
+        col_labels.append(" ".join(label.split()).lower())
+    if len(set(col_keys)) != len(col_keys):
+        raise ValueError("FinancialComparisonTable column keys must be unique")
+    if len(set(col_labels)) != len(col_labels):
+        raise ValueError("FinancialComparisonTable column labels must be unique")
+
+    col_key_set = set(col_keys)
+    if "highlightColumn" in component:
+        highlight = component.get("highlightColumn")
+        if not isinstance(highlight, str):
+            raise ValueError("FinancialComparisonTable highlightColumn must be a string")
+        if highlight != "" and highlight not in col_key_set:
+            raise ValueError(f"FinancialComparisonTable highlightColumn {highlight!r} does not match any column key")
+
+    rows = component.get("rows")
+    if not isinstance(rows, list) or len(rows) < 2 or not all(isinstance(row, dict) for row in rows):
+        raise ValueError("FinancialComparisonTable needs at least 2 rows")
+    for index, row in enumerate(rows):
+        matched_keys = set(row) & col_key_set
+        if not matched_keys:
+            raise ValueError(f"FinancialComparisonTable row {index} does not match any column key")
+        for key in matched_keys:
+            cell = row[key]
+            if isinstance(cell, bool) or (isinstance(cell, (int, float)) and not _is_finite(cell)):
+                raise ValueError(f"FinancialComparisonTable row {index} column {key!r} has an invalid numeric value")
 
 
 def _check_distribution_chart(component: Mapping[str, Any]) -> None:
@@ -900,24 +1556,27 @@ _CHART_CHECKS = {
     "CashFlowTimelineChart": _check_cash_flow_timeline,
     "CapitalStructureCurveChart": _check_capital_structure_curve,
     "FinancialStatementBridge": _check_statement_bridge,
-    "ConceptBreakdownMap": _check_concept_breakdown_map,
+    "FinancialComparisonTable": _check_comparison_table,
     "DistributionChart": _check_distribution_chart,
     "CompoundGrowthVisualizer": _check_compound_growth,
 }
 
 
-def _check_course_widgets(messages: list[dict]) -> None:
-    """The chart widgets' data must be drawable and add up (CashFlowTimelineChart periods in year order with a
-    computable terminal value, CapitalStructureCurveChart points in debt-ratio order, a FinancialStatementBridge
-    whose subtotals and total equal its running total, a ConceptBreakdownMap whose arrows link its own cards, a
-    DistributionChart with a positive spread, a CompoundGrowthVisualizer in range, with a second rate to compare
-    against in compare_rates mode), and a composed surface never carries a
-    LessonAssessmentCard: only the course's test endpoint issues one, because only it can grade it. Otherwise the
-    surface is not used."""
+def _check_course_widgets(
+    messages: list[dict[str, Any]],
+    *,
+    guided_experiment: str | None = None,
+) -> None:
+    """The chart, table, and concept-map widgets' data must be drawable, consistent, and add up, and a composed
+    surface never carries a LessonAssessmentCard: only the course's test endpoint issues one, because only it can
+    grade it. Otherwise the surface is not used."""
     for component in _widget_components(messages):
         name = component.get("component")
         if name == "LessonAssessmentCard":
             raise ValueError("LessonAssessmentCard comes only from the course test endpoint; use ConceptQuizCard")
+        if name == "ConceptBreakdownMap":
+            _check_concept_breakdown_map(component, guided_experiment=guided_experiment)
+            continue
         check = _CHART_CHECKS.get(name) if isinstance(name, str) else None
         if check is not None:
             check(component)
@@ -937,18 +1596,26 @@ def _check_slide_urls(messages: list[dict]) -> None:
 
 
 def _model_widget_messages(
-    llm: Any, model: str, question: str, answer: Answer, excerpts: Sequence[RetrievedChunk]
-) -> list[dict]:
+    llm: Any,
+    model: str,
+    question: str,
+    answer: Answer,
+    excerpts: Sequence[RetrievedChunk],
+    *,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
+) -> list[dict[str, Any]]:
     """Call, parse, force the surface, validate. Raises ValueError (or the client's error) on any failure."""
-    messages = _compose_messages(question, answer, excerpts)
+    messages = _compose_messages(question, answer, excerpts, target_widget=target_widget)
     reply = _model_reply(llm, model, messages)
     widgets = _force_surface(parse_widget_messages(reply))
     validate_messages(widgets)
+    _check_no_experiment_text(widgets, guided_experiment=guided_experiment)
     _check_valuation_presets(widgets)
     _check_grounding(widgets, frozenset(chunk.id for chunk in excerpts))
     _check_quiz_cards(widgets)
     _check_assessment_cards(widgets)
-    _check_course_widgets(widgets)
+    _check_course_widgets(widgets, guided_experiment=guided_experiment)
     _check_slide_urls(widgets)
     return widgets
 
@@ -960,7 +1627,9 @@ def _agent_widget_messages(
     excerpts: Sequence[RetrievedChunk],
     target_widget: str | None,
     guided_experiment: str | None,
-) -> list[dict]:
+    *,
+    model_override: Model | None = None,
+) -> list[dict[str, Any]]:
     """The widget agent's surface; its output validator has run every check above. Raises on any failure.
     ``settings=None`` reads ``os.environ``."""
     # Imported here: ragbot.ai imports this module, so a module-level import would be circular.
@@ -976,7 +1645,33 @@ def _agent_widget_messages(
         target_widget=target_widget,
         guided_experiment=guided_experiment,
     )
-    return run_widget_composition(deps).messages
+    return run_widget_composition(deps, model=model_override).messages
+
+
+async def _async_agent_widget_messages(
+    settings: Settings | None,
+    question: str,
+    answer: Answer,
+    excerpts: Sequence[RetrievedChunk],
+    target_widget: str | None,
+    guided_experiment: str | None,
+    *,
+    model_override: Model | None = None,
+) -> list[dict[str, Any]]:
+    """Async counterpart to ``_agent_widget_messages`` awaiting ``arun_widget_composition`` directly on the loop."""
+    from ragbot.ai.agents import arun_widget_composition
+    from ragbot.ai.deps import WidgetDeps
+    from ragbot.config import Settings
+
+    deps = WidgetDeps(
+        settings=settings if settings is not None else Settings.from_env(os.environ),
+        question=question,
+        answer_text=answer.text,
+        excerpts=tuple(excerpts),
+        target_widget=target_widget,
+        guided_experiment=guided_experiment,
+    )
+    return (await arun_widget_composition(deps, model=model_override)).messages
 
 
 def _failure_reason(err: BaseException) -> str:
@@ -985,6 +1680,33 @@ def _failure_reason(err: BaseException) -> str:
     if isinstance(err, ValueError):
         return (str(err).strip()[:REASON_CHARS]) or type(err).__name__
     return type(err).__name__
+
+
+def _fallback_after_error(
+    chunks: Sequence[RetrievedChunk],
+    used: Sequence[int],
+    err: BaseException,
+) -> tuple[list[dict[str, Any]], str]:
+    logfire.warn("Widget composition failed; using the excerpt panel: {reason}", reason=_failure_reason(err))
+    fallback = _fallback_panel(chunks, used)
+    if not fallback:
+        return [], "empty"
+    try:
+        validate_messages(fallback)
+    except ValueError as err_fallback:  # a bug in the fallback, not the model: never show it
+        logfire.warn("Fallback panel did not validate: {reason}", reason=_failure_reason(err_fallback))
+        return [], "empty"
+    return fallback, "fallback"
+
+
+def _span_model_name(model: str, settings: Settings | None, model_override: Model | None) -> str:
+    if model:
+        return model
+    if model_override is not None:
+        return model_override.model_name
+    if settings is not None:
+        return settings.model_for_role("widget")
+    return ""
 
 
 def _compose(
@@ -997,9 +1719,10 @@ def _compose(
     settings: Settings | None = None,
     target_widget: str | None = None,
     guided_experiment: str | None = None,
-) -> tuple[list[dict], str]:
+    model_override: Model | None = None,
+) -> tuple[list[dict[str, Any]], str]:
     """The widgets surface and its outcome: refusal, composed, fallback or empty. Never raises. ``llm=None``
-    composes with the widget agent; ``target_widget`` and ``guided_experiment`` reach only the agent."""
+    composes with ``a2ui_widget_composer_agent``; an explicit ``llm`` client is preserved for legacy unit tests."""
     if answer.text == REFUSAL:
         return build_refusal_surface(answer, question), "refusal"
     chunks = list(answer.chunks)
@@ -1009,25 +1732,30 @@ def _compose(
     try:
         if llm is None:
             widgets = _agent_widget_messages(
-                settings, question, answer, _prompt_excerpts(chunks, used), target_widget, guided_experiment
+                settings,
+                question,
+                answer,
+                _prompt_excerpts(chunks, used),
+                target_widget,
+                guided_experiment,
+                model_override=model_override,
             )
         else:
-            widgets = _model_widget_messages(llm, model, question, answer, _prompt_excerpts(chunks, used))
+            widgets = _model_widget_messages(
+                llm,
+                model,
+                question,
+                answer,
+                _prompt_excerpts(chunks, used),
+                target_widget=target_widget,
+                guided_experiment=guided_experiment,
+            )
     except Exception as err:
-        logfire.warn("Widget composition failed; using the excerpt panel: {reason}", reason=_failure_reason(err))
-        fallback = _fallback_panel(chunks, used)
-        if not fallback:
-            return [], "empty"
-        try:
-            validate_messages(fallback)
-        except ValueError as err_fallback:  # a bug in the fallback, not the model: never show it
-            logfire.warn("Fallback panel did not validate: {reason}", reason=_failure_reason(err_fallback))
-            return [], "empty"
-        return fallback, "fallback"
+        return _fallback_after_error(chunks, used, err)
     return widgets, "composed"
 
 
-def compose_widgets_surface(
+async def _acompose(
     *,
     llm: Any,
     model: str,
@@ -1037,16 +1765,64 @@ def compose_widgets_surface(
     settings: Settings | None = None,
     target_widget: str | None = None,
     guided_experiment: str | None = None,
-) -> list[dict]:
+    model_override: Model | None = None,
+) -> tuple[list[dict[str, Any]], str]:
+    """Async counterpart to ``_compose``: awaits ``a2ui_widget_composer_agent`` directly on the event loop."""
+    if answer.text == REFUSAL:
+        return build_refusal_surface(answer, question), "refusal"
+    chunks = list(answer.chunks)
+    if not chunks:
+        return [], "empty"
+    used = _used_numbers(used_indices, len(chunks))
+    try:
+        if llm is None:
+            widgets = await _async_agent_widget_messages(
+                settings,
+                question,
+                answer,
+                _prompt_excerpts(chunks, used),
+                target_widget,
+                guided_experiment,
+                model_override=model_override,
+            )
+        else:
+            widgets = await asyncio.to_thread(
+                _model_widget_messages,
+                llm,
+                model,
+                question,
+                answer,
+                _prompt_excerpts(chunks, used),
+                target_widget=target_widget,
+                guided_experiment=guided_experiment,
+            )
+    except Exception as err:
+        return _fallback_after_error(chunks, used, err)
+    return widgets, "composed"
+
+
+def compose_widgets_surface(
+    *,
+    llm: Any = None,
+    model: str = "",
+    question: str,
+    answer: Answer,
+    used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
+    model_override: Model | None = None,
+) -> list[dict[str, Any]]:
     """The widgets-surface messages, composed by the model from the excerpts. On any failure (a client
     error, a parse error, a validation error, an unknown preset key) it returns the fallback panel of the
     used excerpts, or [] when none were used. Never raises.
 
-    ``llm`` is a legacy OpenAI-compatible client; ``llm=None`` composes with the widget agent on
-    ``build_model(settings, role="widget")`` (``settings=None`` reads ``os.environ``). Only the agent reads
-    ``target_widget`` (a widget name, optionally "ValuationCalculator:<preset>") and ``guided_experiment``.
+    ``llm=None`` (the production default) routes through ``a2ui_widget_composer_agent`` on ``model_override``
+    or ``build_model(settings, role="widget")`` (``settings=None`` reads ``os.environ``). An explicit legacy
+    OpenAI-compatible ``llm`` client is preserved for unit tests.
     """
-    with logfire.span("compose_widgets", chunk_count=len(answer.chunks), model=model) as span:
+    span_model = _span_model_name(model, settings, model_override)
+    with logfire.span("compose_widgets", chunk_count=len(answer.chunks), model=span_model) as span:
         messages, outcome = _compose(
             llm=llm,
             model=model,
@@ -1056,6 +1832,37 @@ def compose_widgets_surface(
             settings=settings,
             target_widget=target_widget,
             guided_experiment=guided_experiment,
+            model_override=model_override,
+        )
+        span.set_attribute("outcome", outcome)
+        return messages
+
+
+async def acompose_widgets_surface(
+    *,
+    llm: Any = None,
+    model: str = "",
+    question: str,
+    answer: Answer,
+    used_indices: Sequence[int],
+    settings: Settings | None = None,
+    target_widget: str | None = None,
+    guided_experiment: str | None = None,
+    model_override: Model | None = None,
+) -> list[dict[str, Any]]:
+    """Async counterpart to ``compose_widgets_surface`` awaiting ``arun_widget_composition`` on the event loop."""
+    span_model = _span_model_name(model, settings, model_override)
+    with logfire.span("compose_widgets", chunk_count=len(answer.chunks), model=span_model) as span:
+        messages, outcome = await _acompose(
+            llm=llm,
+            model=model,
+            question=question,
+            answer=answer,
+            used_indices=used_indices,
+            settings=settings,
+            target_widget=target_widget,
+            guided_experiment=guided_experiment,
+            model_override=model_override,
         )
         span.set_attribute("outcome", outcome)
         return messages
@@ -1063,15 +1870,16 @@ def compose_widgets_surface(
 
 def widgets_surface_messages(
     *,
-    llm: Any,
-    model: str,
+    llm: Any = None,
+    model: str = "",
     question: str,
     answer: Answer,
     used_indices: Sequence[int],
     settings: Settings | None = None,
     target_widget: str | None = None,
     guided_experiment: str | None = None,
-) -> list[dict]:
+    model_override: Model | None = None,
+) -> list[dict[str, Any]]:
     """A refusal gets the refusal card and no model call. Any other answer goes to compose_widgets_surface."""
     return compose_widgets_surface(
         llm=llm,
@@ -1082,6 +1890,7 @@ def widgets_surface_messages(
         settings=settings,
         target_widget=target_widget,
         guided_experiment=guided_experiment,
+        model_override=model_override,
     )
 
 
@@ -1444,18 +2253,22 @@ def handle_a2ui_action(envelope: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = [
+    "COMPOSABLE_WIDGET_NAMES",
     "FOCUS_CONCEPT_MAX_CHARS",
     "PRESET_FORMULAS",
     "PRESET_INPUTS",
     "SUMMARY_MAX_CHARS",
+    "acompose_widgets_surface",
     "build_refusal_surface",
     "build_sources_surface",
     "compose_widgets_surface",
     "handle_a2ui_action",
     "has_slide_png",
     "parse_widget_messages",
+    "schema_prompt_for",
     "slide_png_path",
     "slide_pngs_available",
     "validate_messages",
+    "widget_rules_for",
     "widgets_surface_messages",
 ]

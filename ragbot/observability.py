@@ -18,7 +18,7 @@ from typing import Any, Literal
 import logfire
 from logfire import ScrubbingOptions, ScrubMatch
 
-from ragbot.config import LITHOSAI_MODEL, Settings
+from ragbot.config import LITHOSAI_MODEL, VERCEL_DEFAULT_MODEL, Settings
 
 # Corpus Chunk IDs are not secrets, but the default scrubber redacts any value that contains
 # a word such as 'session' or 'auth'. A slide named Session2A.md would reach Logfire as
@@ -93,12 +93,17 @@ def _keep_chunk_ids(match: ScrubMatch) -> Any:
     return None
 
 
-# LithosAI list rates per 1M tokens, from https://www.lithosai.com/pricing (DeepSeek V4.1 Flash,
-# "Base" tier). The plain model ID is assumed to bill at this tier; the docs name the tier only
-# for the -fast and -ultra IDs. Cost is an estimate for the trace, not an invoice.
-LITHOSAI_RATES_PER_MILLION_USD: dict[str, dict[str, float]] = {
+# List rates per 1M tokens across LithosAI and Vercel AI Gateway models. Cost is an estimate for
+# the trace, not an invoice.
+MODEL_RATES_PER_MILLION_USD: dict[str, dict[str, float]] = {
     LITHOSAI_MODEL: {"input": 0.15, "cached_input": 0.003, "output": 0.60},
+    VERCEL_DEFAULT_MODEL: {"input": 0.15, "cached_input": 0.003, "output": 0.60},
+    "google/gemini-2.5-flash": {"input": 0.30, "cached_input": 0.03, "output": 2.50},
+    "google/gemini-2.5-flash-lite": {"input": 0.10, "cached_input": 0.01, "output": 0.40},
+    "openai/gpt-5-mini": {"input": 0.25, "cached_input": 0.025, "output": 2.00},
+    "anthropic/claude-haiku-4.5": {"input": 1.00, "cached_input": 0.10, "output": 5.00},
 }
+LITHOSAI_RATES_PER_MILLION_USD: dict[str, dict[str, float]] = MODEL_RATES_PER_MILLION_USD
 
 
 def instrument_llm(client: Any) -> Any:
@@ -109,10 +114,10 @@ def instrument_llm(client: Any) -> Any:
 
 def estimate_cost_usd(model: str, *, input_tokens: int, cached_input_tokens: int, output_tokens: int) -> float | None:
     """Estimated USD for one call, or None when the model's rates are not in the table."""
-    rates = LITHOSAI_RATES_PER_MILLION_USD.get(model)
+    rates = MODEL_RATES_PER_MILLION_USD.get(model)
     if rates is None:
         return None
-    uncached_input = input_tokens - cached_input_tokens
+    uncached_input = max(0, input_tokens - cached_input_tokens)
     spend = (
         uncached_input * rates["input"] + cached_input_tokens * rates["cached_input"] + output_tokens * rates["output"]
     )

@@ -15,6 +15,7 @@ import {
   layoutConceptMap,
   placeLabels,
   ROLE_ACCENT,
+  ROLE_LABEL,
   routeConceptMap,
   type Box,
   type EdgeRoute,
@@ -49,7 +50,7 @@ function inLesson(ui: ReactElement) {
   return render(<LessonWidgetProvider value={LESSON}>{ui}</LessonWidgetProvider>);
 }
 
-/** A card's toggle button, by its accessible name ("WACC (output)"). */
+/** A card's toggle button, by its accessible name ("WACC (what you get)"). */
 const cardButton = (name: string) => screen.getByRole("button", { name });
 
 const cardButtons = () => within(screen.getByRole("group", { name: "Concept cards" })).getAllByRole("button");
@@ -81,7 +82,7 @@ afterEach(() => {
 });
 
 describe("ConceptBreakdownMap", () => {
-  it("shows the title, the concept, its everyday analogy, the try-this prompt and a card per node", () => {
+  it("shows plain-English role labels, auto-previews the first card, renders all edge labels, and uses a calm analogy strip", () => {
     const { container } = render(<ConceptBreakdownMap {...props} />);
     expect(screen.getByRole("heading", { name: props.title })).toBeInTheDocument();
     expect(screen.getByText(props.centralConcept)).toBeInTheDocument();
@@ -90,8 +91,17 @@ describe("ConceptBreakdownMap", () => {
     expect(container.querySelector("[data-how-to-read]")).toHaveTextContent(
       WIDGET_GUIDES.ConceptBreakdownMap.howToRead,
     );
-    expect(screen.getByTestId("concept-analogy")).toHaveTextContent(`In everyday terms${props.plainEnglishAnalogy}`);
+    expect(screen.getByTestId("concept-analogy")).toHaveTextContent(props.plainEnglishAnalogy);
+    expect(screen.getByTestId("concept-analogy")).not.toHaveTextContent("In everyday terms");
     expect(container.querySelector("[data-experiment]")).toHaveTextContent(props.tryThisPrompt ?? "");
+
+    // Plain-English display labels; wire enum stays unchanged on data-role.
+    expect(ROLE_LABEL).toEqual({
+      input: "Starts here",
+      driver: "How it works",
+      output: "What you get",
+      pitfall: "Common trap",
+    });
 
     const svg = container.querySelector('svg[data-chart="concept-map"]');
     expect(svg).toHaveAttribute("viewBox", "0 0 720 260");
@@ -99,29 +109,55 @@ describe("ConceptBreakdownMap", () => {
     expect(svg).toHaveClass("h-auto", "w-full");
     expect(svg).toHaveAttribute(
       "aria-label",
-      "Concept map of Cost of capital (WACC), 5 cards: Cost of equity (input), After-tax cost of debt (input), " +
-        "Market-value weights (driver), WACC (output), Book-value weights (pitfall). Arrows: Cost of equity leads to " +
+      "Concept map of Cost of capital (WACC), 5 cards: Cost of equity (starts here), After-tax cost of debt (starts here), " +
+        "Market-value weights (how it works), WACC (what you get), Book-value weights (common trap). Arrows: Cost of equity leads to " +
         "WACC (weighted by E/(D+E)); After-tax cost of debt leads to WACC (weighted by D/(D+E)); Market-value weights " +
         "leads to WACC (sets the blend); Book-value weights leads to Market-value weights (distorts).",
     );
     expect(container.querySelectorAll('svg[data-chart="concept-map"] g[data-from]')).toHaveLength(4);
-    expect(container.querySelectorAll("[data-edge-label]")).toHaveLength(0);
+    // All 4 arrows have visible relationship pills: 1 active for auto-previewed cards[0], 3 ambient.
+    expect(container.querySelectorAll("[data-edge-label]")).toHaveLength(4);
+    expect(
+      Array.from(container.querySelectorAll('[data-edge-label="active"]'), (label) => label.textContent),
+    ).toEqual(["weighted by E/(D+E)"]);
+    expect(
+      Array.from(container.querySelectorAll('[data-edge-label="ambient"]'), (label) => label.textContent).sort(),
+    ).toEqual(["distorts", "sets the blend", "weighted by D/(D+E)"]);
 
-    // Every card is a toggle button in reading order: inputs, driver, output, then the pitfall.
+    // Every card is a toggle button in reading order; first card auto-previews on mount.
     expect(cardButtons().map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Cost of equity (input)",
-      "After-tax cost of debt (input)",
-      "Market-value weights (driver)",
-      "WACC (output)",
-      "Book-value weights (pitfall)",
+      "Cost of equity (starts here)",
+      "After-tax cost of debt (starts here)",
+      "Market-value weights (how it works)",
+      "WACC (what you get)",
+      "Book-value weights (common trap)",
     ]);
-    for (const button of cardButtons()) {
+    cardButtons().forEach((button, index) => {
       expect(button).toHaveAttribute("type", "button");
-      expect(button).toHaveAttribute("aria-pressed", "false");
-    }
-    expect(cardButton("WACC (output)")).toHaveTextContent("OutputWACC");
-    expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Select a card to see what it means/);
+      expect(button).toHaveAttribute("aria-pressed", index === 0 ? "true" : "false");
+    });
+    expect(cardButton("WACC (what you get)")).toHaveTextContent("What you getWACC");
+    // Live detail panel for cards[0] immediately — zero dashed placeholder, zero premature interaction bar.
+    const detail = screen.getByTestId("concept-detail");
+    expect(detail.querySelector('[data-detail="equity"]')).not.toBeNull();
+    expect(detail).toHaveTextContent("Starts hereCost of equityWhat your own savings must earn to be worth the risk.");
+    expect(detail.querySelector(".border-dashed")).toBeNull();
+    expect(container.querySelector("[data-interaction-bar]")).toBeNull();
     expect(screen.queryByText("slide-7")).toBeNull();
+  });
+
+  it("suppresses centralConcept subtitle when it duplicates or is contained inside the title", () => {
+    const { rerender } = render(
+      <ConceptBreakdownMap {...props} title="Why accounting exists" centralConcept="Why Accounting Exists" />,
+    );
+    expect(screen.getByRole("heading", { name: "Why accounting exists" })).toBeInTheDocument();
+    expect(screen.queryByText("Why Accounting Exists")).toBeNull();
+
+    rerender(
+      <ConceptBreakdownMap {...props} title="Breaking down Cost of capital" centralConcept="Cost of capital" />,
+    );
+    expect(screen.getByRole("heading", { name: "Breaking down Cost of capital" })).toBeInTheDocument();
+    expect(screen.queryByText("Cost of capital")).toBeNull();
   });
 
   it("lays the cards out in role layers, in the SPEC role colors, with each button over its shape", () => {
@@ -161,18 +197,20 @@ describe("ConceptBreakdownMap", () => {
     }
   });
 
-  it("selects a clicked card: pressed, its arrows highlighted and labelled, its plain-English detail below", () => {
+  it("selects a clicked card: pressed, its arrows highlighted with active pills while others stay ambient", () => {
     const { container } = render(<ConceptBreakdownMap {...props} />);
-    const weights = cardButton("Market-value weights (driver)");
+    const weights = cardButton("Market-value weights (how it works)");
     fireEvent.click(weights);
     expect(weights).toHaveAttribute("aria-pressed", "true");
     expect(highlightedArrows(container)).toEqual(["book->weights", "weights->wacc"]);
     expect(container.querySelector('g[data-from="weights"] path')).toHaveAttribute("stroke", "var(--fin-debt)");
     expect(container.querySelector('g[data-from="equity"] path')).toHaveAttribute("stroke", "var(--line)");
-    expect(Array.from(container.querySelectorAll("[data-edge-label]"), (label) => label.textContent).sort()).toEqual([
-      "distorts",
-      "sets the blend",
-    ]);
+    expect(
+      Array.from(container.querySelectorAll('[data-edge-label="active"]'), (label) => label.textContent).sort(),
+    ).toEqual(["distorts", "sets the blend"]);
+    expect(
+      Array.from(container.querySelectorAll('[data-edge-label="ambient"]'), (label) => label.textContent).sort(),
+    ).toEqual(["weighted by D/(D+E)", "weighted by E/(D+E)"]);
     // The selected card is outlined, its neighbours stay vivid and the rest fade.
     expect(container.querySelector('rect[data-card="weights"]')).toHaveAttribute("stroke-width", "3");
     expect(container.querySelector('rect[data-card="wacc"]')).toHaveAttribute("opacity", "1");
@@ -182,7 +220,7 @@ describe("ConceptBreakdownMap", () => {
     const detail = screen.getByTestId("concept-detail");
     expect(detail).toHaveAttribute("aria-live", "polite");
     expect(weights).toHaveAttribute("aria-controls", detail.id);
-    expect(detail).toHaveTextContent("DriverMarket-value weightsHow much of the shop each source funds.");
+    expect(detail).toHaveTextContent("How it worksMarket-value weightsHow much of the shop each source funds.");
     expect(detail.querySelector("[data-formula-snippet]")).toBeNull();
     expect(within(detail).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Leads to WACC: sets the blend",
@@ -190,7 +228,7 @@ describe("ConceptBreakdownMap", () => {
     ]);
 
     // Another card moves the selection, and shows its formula.
-    const equity = cardButton("Cost of equity (input)");
+    const equity = cardButton("Cost of equity (starts here)");
     fireEvent.click(equity);
     expect(equity).toHaveAttribute("aria-pressed", "true");
     expect(weights).toHaveAttribute("aria-pressed", "false");
@@ -203,24 +241,35 @@ describe("ConceptBreakdownMap", () => {
     ]);
   });
 
-  it("deselects on a second activation or with Clear selection, which is shown only while selected and hands focus back to the card", () => {
+  it("engages the auto-previewed first card on first click, then deselects on second click or Clear selection", () => {
     const { container } = render(<ConceptBreakdownMap {...props} />);
-    expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
-    const wacc = cardButton("WACC (output)");
-    fireEvent.click(wacc);
-    expect(highlightedArrows(container)).toEqual(["debt->wacc", "equity->wacc", "weights->wacc"]);
+    const equity = cardButton("Cost of equity (starts here)");
+    // Auto-previewed on mount: Clear selection is available, but no interaction bar yet.
+    expect(equity).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector("[data-interaction-bar]")).toBeNull();
     expect(screen.getByRole("button", { name: "Clear selection" })).toBeEnabled();
 
-    fireEvent.click(wacc);
-    expect(wacc).toHaveAttribute("aria-pressed", "false");
+    // First click on cards[0] engages it for sharing without toggling it off.
+    fireEvent.click(equity);
+    expect(equity).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector('[data-interaction-bar="stage_select"]')).not.toBeNull();
+
+    // Second click clears to quiet 1-line hint with ambient edge labels.
+    fireEvent.click(equity);
+    expect(equity).toHaveAttribute("aria-pressed", "false");
     expect(highlightedArrows(container)).toEqual([]);
-    expect(container.querySelectorAll("[data-edge-label]")).toHaveLength(0);
+    expect(container.querySelectorAll('[data-edge-label="active"]')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-edge-label="ambient"]')).toHaveLength(4);
     expect(container.querySelector('rect[data-card="equity"]')).toHaveAttribute("opacity", "1");
-    expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Select a card/);
+    expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Select any card/);
+    expect(screen.getByTestId("concept-detail").querySelector(".border-dashed")).toBeNull();
     expect(container.querySelector("[data-interaction-bar]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull();
 
+    // Clicking another card and using Clear selection hands focus back to the card.
+    const wacc = cardButton("WACC (what you get)");
     fireEvent.click(wacc);
+    expect(highlightedArrows(container)).toEqual(["debt->wacc", "equity->wacc", "weights->wacc"]);
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(wacc).toHaveAttribute("aria-pressed", "false");
     expect(wacc).toHaveFocus();
@@ -230,7 +279,7 @@ describe("ConceptBreakdownMap", () => {
 
   it("toggles cards from the keyboard: Enter and Space select, a held key does not repeat, Escape clears", () => {
     render(<ConceptBreakdownMap {...props} />);
-    const debt = cardButton("After-tax cost of debt (input)");
+    const debt = cardButton("After-tax cost of debt (starts here)");
     debt.focus();
     expect(debt).toHaveFocus();
     const enter = createEvent.keyDown(debt, { key: "Enter" });
@@ -243,7 +292,7 @@ describe("ConceptBreakdownMap", () => {
     fireEvent.keyDown(debt, { key: "Enter", repeat: true });
     expect(debt).toHaveAttribute("aria-pressed", "true");
 
-    const book = cardButton("Book-value weights (pitfall)");
+    const book = cardButton("Book-value weights (common trap)");
     book.focus();
     fireEvent.keyDown(book, { key: " " });
     expect(book).toHaveAttribute("aria-pressed", "true");
@@ -256,12 +305,13 @@ describe("ConceptBreakdownMap", () => {
     fireEvent.keyDown(book, { key: "Escape" });
     expect(book).toHaveAttribute("aria-pressed", "false");
     expect(book).toHaveFocus();
-    expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Select a card/);
+    expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Select any card/);
   });
 
   it("shows no report and no share bar before any interaction, even inside a lesson", () => {
     const onAction = vi.fn();
     const { container } = inLesson(<ConceptBreakdownMap {...props} onAction={onAction} />);
+    expect(screen.getByTestId("concept-detail").querySelector('[data-detail="equity"]')).not.toBeNull();
     expect(container.querySelector("[data-interaction-bar]")).toBeNull();
     expect(screen.queryByRole("button", { name: /Share with Tutor/ })).toBeNull();
     expect(onAction).not.toHaveBeenCalled();
@@ -270,9 +320,9 @@ describe("ConceptBreakdownMap", () => {
   it("never offers to share outside a lesson", () => {
     const onAction = vi.fn();
     const { container } = render(<ConceptBreakdownMap {...props} onAction={onAction} />);
-    fireEvent.click(cardButton("WACC (output)"));
+    fireEvent.click(cardButton("WACC (what you get)"));
     expect(container.querySelector('[data-interaction-bar="stage_select"]')).toHaveTextContent(
-      "You selected WACC, an output in the Cost of capital (WACC) map",
+      "You selected WACC, the final result in the Cost of capital (WACC) map",
     );
     expect(screen.queryByRole("button", { name: /Share with Tutor/ })).toBeNull();
     expect(onAction).not.toHaveBeenCalled();
@@ -281,7 +331,7 @@ describe("ConceptBreakdownMap", () => {
   it("shares the selected card with the tutor inside a lesson", () => {
     const onAction = vi.fn();
     inLesson(<ConceptBreakdownMap {...props} onAction={onAction} />);
-    fireEvent.click(cardButton("Market-value weights (driver)"));
+    fireEvent.click(cardButton("Market-value weights (how it works)"));
     expect(onAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Share with Tutor" }));
 
@@ -294,7 +344,7 @@ describe("ConceptBreakdownMap", () => {
       widget: "ConceptBreakdownMap",
       interactionType: "stage_select",
       summary:
-        "You selected Market-value weights, a driver in the Cost of capital (WACC) map: it leads to WACC " +
+        "You selected Market-value weights, a key step in the Cost of capital (WACC) map: it leads to WACC " +
         "(sets the blend) and comes from Book-value weights (distorts).",
       inputs: { nodeId: "weights", role: "driver" },
       outputs: {
@@ -316,7 +366,7 @@ describe("ConceptBreakdownMap", () => {
     expect(screen.getByRole("button", { name: "Sent to tutor" })).toBeDisabled();
 
     // A new selection is a new report that can be shared again.
-    fireEvent.click(cardButton("Cost of equity (input)"));
+    fireEvent.click(cardButton("Cost of equity (starts here)"));
     fireEvent.click(screen.getByRole("button", { name: "Share with Tutor" }));
     expect(onAction).toHaveBeenCalledTimes(2);
     expect(onAction.mock.calls[1][1]).toMatchObject({
@@ -351,7 +401,7 @@ describe("ConceptBreakdownMap", () => {
     expect(container.querySelectorAll('svg[data-chart="concept-map"] g[data-from]')).toHaveLength(4);
     expect(container.querySelector('g[data-from="ghost"]')).toBeNull();
     expect(container.querySelector('g[data-from="wacc"][data-to="wacc"]')).toBeNull();
-    fireEvent.click(cardButton("Cost of equity (input)"));
+    fireEvent.click(cardButton("Cost of equity (starts here)"));
     expect(screen.getByTestId("concept-detail")).toHaveTextContent("Leads to WACC: weighted by E/(D+E)");
     expect(screen.getByTestId("concept-detail")).not.toHaveTextContent("repeats");
     expect(error).not.toHaveBeenCalled();
@@ -385,7 +435,9 @@ describe("ConceptBreakdownMap", () => {
     expect(container.querySelectorAll('svg[data-chart="concept-map"] g[data-from]')).toHaveLength(6);
     expect(container.querySelector('g[data-from="n2"][data-to="n2"]')).toBeNull();
     expect(container.querySelector('rect[data-card="n1"]')).toHaveAttribute("data-role", "driver");
-    expect(screen.getByRole("img", { name: /^Concept map, 5 cards: n0 \(input\), Card 2 \(input\)/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /^Concept map, 5 cards: n0 \(starts here\), Card 2 \(starts here\)/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("concept-analogy")).toBeNull();
     expect(container.querySelector("[data-experiment]")).toHaveTextContent(
       WIDGET_GUIDES.ConceptBreakdownMap.experimentPrompt,
@@ -399,8 +451,8 @@ describe("ConceptBreakdownMap", () => {
     for (const path of Array.from(container.querySelectorAll('svg[data-chart="concept-map"] path'))) {
       expect(path.getAttribute("d")).not.toMatch(/NaN|Infinity/);
     }
-    fireEvent.click(cardButton("n0 (input)"));
-    expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Inputn0Leads to Card 1Leads to Card 2/);
+    fireEvent.click(cardButton("n0 (starts here)"));
+    expect(screen.getByTestId("concept-detail")).toHaveTextContent(/^Starts heren0Leads to Card 1Leads to Card 2/);
     expect(container.querySelectorAll("[data-edge-label]")).toHaveLength(0);
 
     // Only pitfalls: one lane across the middle, an arrow detouring around the card between its ends.
@@ -424,6 +476,7 @@ describe("ConceptBreakdownMap", () => {
     lane.forEach((shape) => expectInsideViewBox(shape));
     expect(new Set(lane.map((shape) => shape.y)).size).toBe(1);
     expect(container.querySelectorAll('svg[data-chart="concept-map"] g[data-from]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-edge-label="ambient"]')).toHaveLength(2);
 
     rerender(<ConceptBreakdownMap {...props} nodes={[]} edges={[]} />);
     expect(screen.getByText("No concept cards to map.")).toBeInTheDocument();

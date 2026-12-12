@@ -850,13 +850,13 @@ describe("Lesson Flow studio", () => {
     expect(screen.queryByRole("status", { name: "Opening lesson" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Lesson overview" })).toBeNull();
 
-    // Step 1: tutor explanation, the visual on stage, the experiment banner, and the objective (tooltip + subtitle).
+    // Step 1: tutor explanation, the visual on stage, the experiment banner, and the objective (in the step popover only, never duplicated under the step heading).
     expect(screen.getByText(`Tutor explains ${STEP_TITLES[0]}.`)).toBeInTheDocument();
     // (An A2UI surface draws its widget an effect after the turn's last frame, hence findBy for what is in it.)
     expect(await screen.findByRole("heading", { name: `Timeline for ${STEPS[0]}` })).toBeInTheDocument();
     expect(screen.getByTestId("experiment-banner")).toHaveTextContent(EXPERIMENT);
     const step1Objective = fixtures.lesson_detail.lesson.steps[0]?.learning_objective ?? "";
-    expect(screen.getByText(step1Objective)).toBeInTheDocument();
+    expect(screen.queryByText(step1Objective)).toBeNull();
     expect(screen.getByTestId("key-takeaway")).toHaveTextContent(TAKEAWAY);
     withStepNav((nav) => {
       expect(stepItem(nav, 0)).toHaveAttribute("title", expect.stringContaining(step1Objective));

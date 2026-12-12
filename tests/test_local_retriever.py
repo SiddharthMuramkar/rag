@@ -1102,7 +1102,7 @@ NO_MATCH_QUESTION = "Xyzzy plugh frobozz?"  # no term of it occurs anywhere in t
 OFFLINE_TUTOR = "ragbot-offline-tutor"
 TURN_FRAMES = ["phase", "phase", "phase", "answer", "sources", "a2ui", "phase", "a2ui", "done"]
 TURN_PHASES = ["retrieving", "reranking", "generating", "composing_ui"]
-NO_KEYS = {"pinecone": False, "lithosai": False}
+NO_KEYS = {"pinecone": False, "lithosai": False, "vercel": False}
 
 
 def spans_named(capfire, name: str) -> list[dict]:
@@ -1120,7 +1120,8 @@ def test_pinecone_retriever_returns_the_reranked_chunks_and_every_id_of_the_pipe
     world.sparse = ranked(TRANSCRIPT_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID)
     world.rerank_order = [OTHER_SLIDE_TEXT, TRANSCRIPT_TEXT]  # the reranker promotes OTHER_SLIDE
 
-    result = PineconeRetriever(live_settings()).search(QUESTION, candidates=50, top_n=2)
+    retriever = PineconeRetriever(live_settings())
+    result = retriever.search(QUESTION, candidates=50, top_n=2)
 
     assert result.backend == "pinecone"
     assert result.dense_ids == (SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
@@ -1129,14 +1130,19 @@ def test_pinecone_retriever_returns_the_reranked_chunks_and_every_id_of_the_pipe
     assert result.fused_ids == (TRANSCRIPT_ID, SLIDE_ID, OTHER_TRANSCRIPT_ID, OTHER_SLIDE_ID)
     assert result.reranked_ids == tuple(ids_of(result)) == (OTHER_SLIDE_ID, TRANSCRIPT_ID)
     assert [chunk.text for chunk in result.chunks] == [OTHER_SLIDE_TEXT, TRANSCRIPT_TEXT]
-    # The client comes from ragbot.answer.Pinecone, looked up at search time, so the fake built it.
+    assert len(result.scores) == 2 and result.scores[0] >= result.scores[1] > 0
+    # The client comes from ragbot.answer.Pinecone, looked up at search time, and is reused across searches.
     assert world.pinecone_keys == ["pc-test"]
     assert [(search.namespace, search.top_k) for search in world.searches] == [("course", 50), ("course", 50)]
     assert (world.rerank_calls[0].query, world.rerank_calls[0].top_n) == (QUESTION, 2)
     assert world.llm_inits == []  # retrieval only: no LithosAI client
 
+    # A second search on the same retriever reuses the cached Pinecone client instead of rebuilding it.
+    retriever.search(QUESTION, candidates=50, top_n=2)
+    assert world.pinecone_keys == ["pc-test"]
 
-def test_pinecone_retriever_sends_what_the_live_ask_sends_and_returns_the_chunks_it_generates_from(world):
+
+def test_pinecone_retriever_sends_what_the_live_ask_sends_and_returns_the_chunks_it_generates_from(world, tmp_path):
     world.dense = ranked(SLIDE_ID, TRANSCRIPT_ID, OTHER_SLIDE_ID)
     world.sparse = ranked(TRANSCRIPT_ID, OTHER_TRANSCRIPT_ID, SLIDE_ID)
     world.rerank_order = [OTHER_SLIDE_TEXT, TRANSCRIPT_TEXT]
@@ -1144,7 +1150,8 @@ def test_pinecone_retriever_sends_what_the_live_ask_sends_and_returns_the_chunks
     filters = session_filters(module="statistics", source_kind="slide")
 
     trace = ask_with_metadata(QUESTION, filters, settings=live)
-    result = PineconeRetriever(live).search(
+    # Use an empty corpus_root so an optional local assets/ symlink does not attach slide PNGs that raw ask lacks.
+    result = PineconeRetriever(live, corpus_root=tmp_path).search(
         QUESTION, session_filters=filters, candidates=live.candidates, top_n=live.top_n
     )
 
@@ -1154,7 +1161,8 @@ def test_pinecone_retriever_sends_what_the_live_ask_sends_and_returns_the_chunks
         for search in world.searches
     ]
     assert len(sent) == 4
-    assert sent[2:] == sent[:2]  # the same dense and sparse searches, filter and depth
+    # Dense and sparse run in parallel, so compare each pair keyed by clause type (order-independent).
+    assert {item[0]: item for item in sent[2:]} == {item[0]: item for item in sent[:2]}
     assert sent[0][4] == metadata_filter(filters)
     assert vars(world.rerank_calls[1]) == vars(world.rerank_calls[0])
 
@@ -1438,9 +1446,9 @@ def offline_env(monkeypatch) -> list:
     for target in (
         "ragbot.answer.Pinecone",
         "ragbot.llm.OpenAI",
-        "ragbot.server.lithosai_client",
-        "ragbot.eval.lithosai_client",
+        "ragbot.llm.lithosai_client",
         "ragbot.ai.provider.OpenAICompatibleProvider",
+        "ragbot.ai.provider.VercelProvider",
     ):
         monkeypatch.setattr(target, forbidden)
     return built
@@ -1805,14 +1813,22 @@ def test_offline_app_uses_an_explicit_pipeline_and_llm_factory_as_given(tmp_path
 
 def test_offline_app_composes_widgets_with_the_agent_and_builds_no_lithosai_client(tmp_path, monkeypatch):
     composed = []
-    real_composition = agents.run_widget_composition
+    real_composition = agents.arun_widget_composition
 
-    def recording_composition(deps, **kwargs):
+    async def recording_composition(deps, **kwargs):
         composed.append(deps)
-        return real_composition(deps, **kwargs)
+        return await real_composition(deps, **kwargs)
 
-    monkeypatch.setattr(agents, "run_widget_composition", recording_composition)
-    monkeypatch.setattr("ragbot.server.lithosai_client", lambda *args: pytest.fail("a LithosAI client was built"))
+    monkeypatch.setattr(agents, "arun_widget_composition", recording_composition)
+    monkeypatch.setattr("ragbot.llm.OpenAI", lambda *args, **kwargs: pytest.fail("OpenAI client was built"))
+    monkeypatch.setattr(
+        "ragbot.ai.provider.OpenAICompatibleProvider",
+        lambda *args, **kwargs: pytest.fail("OpenAICompatibleProvider was built"),
+    )
+    monkeypatch.setattr(
+        "ragbot.ai.provider.VercelProvider",
+        lambda *args, **kwargs: pytest.fail("VercelProvider was built"),
+    )
     offline = Settings(offline=True)
     client = TestClient(create_app(offline, tmp_path, pipeline=FakePipeline(trace=answer_trace())))
 

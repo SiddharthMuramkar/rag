@@ -82,8 +82,8 @@ from ragbot.course.models import (
     WidgetInteractionEvent,
 )
 
-# A remediation line's last sentence for a step whose experiment the learner is not offered (its widget stands in).
-EXPLORE_AGAIN = "Then explore the step's interactive visual and ask the tutor about it."
+# A remediation line's action for a step whose experiment the learner is not offered (its widget stands in).
+EXPLORE_AGAIN = "Explore the step's interactive visual and ask the tutor about it."
 MIN_NUMERIC_TOLERANCE = 0.01  # the absolute band of a numeric answer (SPEC 4.3 rule 4), e.g. around an expected 0
 _ADVANCE_READY: frozenset[StepStatus] = frozenset({"interacted", "completed"})
 # A lesson in one of these statuses has been through every concept step: its mastery test is unlocked.
@@ -496,8 +496,8 @@ def remediation_summary(
     hidden_experiments: Collection[str] = (),
 ) -> str:
     """The remediation plan for a failed test: the score, then one line per step to review, "Step N: <title>",
-    with the topics missed there (when known), the step's goal and the experiment to redo (for a step in
-    ``hidden_experiments``, whose experiment the learner is not offered, its widget to explore), then the retake."""
+    with the topics missed there (when known) and the experiment to redo (for a step in ``hidden_experiments``,
+    whose experiment the learner is not offered, its visual to explore), then the retake."""
     score = correct / total if total else 0.0
     lines = [
         f"You answered {correct} of {total} questions correctly ({score:.0%}); {threshold:.0%} is needed to pass. "
@@ -510,7 +510,7 @@ def remediation_summary(
         missed = (topics or {}).get(step.id) or ()
         about = f" (missed: {', '.join(missed)})" if missed else ""
         redo = EXPLORE_AGAIN if step.id in hidden_experiments else f"Try it again: {_sentence(step.guided_experiment)}"
-        lines.append(f"Step {step.order}: {step.title}{about}. Goal: {_sentence(step.learning_objective)} {redo}")
+        lines.append(f"Step {step.order}: {step.title}{about} — {redo}")
     return "\n".join(lines)
 
 
