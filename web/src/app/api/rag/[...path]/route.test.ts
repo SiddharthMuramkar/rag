@@ -2,12 +2,14 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { withAuthMock } = vi.hoisted(() => ({
+const { withAuthMock, getUserMock } = vi.hoisted(() => ({
   withAuthMock: vi.fn(),
+  getUserMock: vi.fn(),
 }));
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({
   withAuth: withAuthMock,
+  getWorkOS: () => ({ userManagement: { getUser: getUserMock } }),
 }));
 
 import { GET, POST } from "@/app/api/rag/[...path]/route";
@@ -39,6 +41,7 @@ beforeEach(() => {
   vi.stubEnv("RAGBOT_API_URL", `${BACKEND}/`);
   vi.stubEnv("RAGBOT_OFFLINE", "1");
   withAuthMock.mockReset();
+  getUserMock.mockReset();
 });
 
 afterEach(() => {
@@ -402,5 +405,55 @@ describe("BFF route learner identity", () => {
     expect(first.get("x-learner-id")).toBe("user_a");
     expect(second.get("x-learner-id")).toBe("user_b");
     expect(first.get("x-learner-sig")).not.toBe(second.get("x-learner-sig"));
+  });
+
+  it("replaces browser profile headers with the signed WorkOS session profile", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    const fetchMock = mockFetch(() => new Response("{}"));
+    const path = ["api", "course", "history"];
+    const response = await GET(new Request("http://localhost/api/rag/api/course/history", {
+      headers: { "x-learner-profile": "forged", "x-learner-profile-sig": "forged" },
+    }), context(path));
+
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const request = fetchMock.mock.calls[0]?.[1];
+    const headers = new Headers(request?.headers);
+    const token = headers.get("x-learner-profile")!;
+    expect(JSON.parse(Buffer.from(token, "base64url").toString())).toEqual({
+      email: "learner@example.com", first_name: null, last_name: null,
+    });
+    expect(headers.get("x-learner-profile-sig")).toBe(
+      createHmac("sha256", "bff-test-secret").update(`learner-profile\0${SIGNED_USER}\0${token}`).digest("hex"),
+    );
+    expect(getUserMock).not.toHaveBeenCalled();
+  });
+
+  it("looks up missing email by the session user's ID", async () => {
+    enforceAuth(SIGNED_USER);
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    withAuthMock.mockResolvedValue({ user: { id: SIGNED_USER } });
+    getUserMock.mockResolvedValue({ email: "learner@example.com", firstName: "First", lastName: "Last" });
+    const headers = await forwardedHeaders("GET");
+    expect(getUserMock).toHaveBeenCalledExactlyOnceWith(SIGNED_USER);
+    expect(JSON.parse(Buffer.from(headers.get("x-learner-profile")!, "base64url").toString())).toEqual({
+      email: "learner@example.com", first_name: "First", last_name: "Last",
+    });
+  });
+
+  it("rejects a stale tab's save and history request before forwarding them under a new session", async () => {
+    enforceAuth("user_b");
+    const fetchMock = mockFetch(() => new Response("{}"));
+    const progress = ["api", "course", "progress"];
+    const save = await POST(new Request("http://localhost/api/rag/api/course/progress", {
+      method: "POST",
+      body: JSON.stringify({ state: { learner_id: "user_a", lessons: {} } }),
+    }), context(progress));
+    expect(save.status).toBe(409);
+    const history = await GET(new Request("http://localhost/api/rag/api/course/history", {
+      headers: { "x-progress-owner": "user_a" },
+    }), context(["api", "course", "history"]));
+    expect(history.status).toBe(409);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

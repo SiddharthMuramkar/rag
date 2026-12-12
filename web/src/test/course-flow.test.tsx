@@ -9,6 +9,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@te
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetSplitRatioMemoryCache } from "@/components/studio/ResizableSplitPane";
 import { RagWorkspace } from "@/components/workspace/RagWorkspace";
+import { ProgressTestAuth, PROGRESS_TEST_USER_ID } from "./progressAuth";
 import {
   CUSTOM_CATALOG_ID,
   LessonTurnRequestSchema,
@@ -22,7 +23,8 @@ import {
 import { COURSE_MODULES, findLesson } from "@/lib/curriculum/curriculum";
 import {
   LEGACY_PROGRESS_STORAGE_KEY,
-  PROGRESS_STORAGE_KEY,
+  progressStorageKey,
+  learnerStateOf,
   PROGRESS_SYNC_DELAY_MS,
   resetProgressMemoryCache,
   useCourseProgress,
@@ -31,6 +33,7 @@ import fixtures from "./fixtures/course-api-responses.json";
 
 // Course 3, Lesson 5 (the lesson web/src/test/fixtures/course-api-responses.json was captured for): a
 // CashFlowTimelineChart opens it, as the mocked widget below.
+const USER_KEY = progressStorageKey(PROGRESS_TEST_USER_ID);
 const LESSON = "fin-05-equity-and-option-basics";
 const NEXT_LESSON = "fin-06-inflation-rates-currencies";
 const STEPS = [1, 2, 3, 4].map((n) => `${LESSON}--s${n}`);
@@ -394,6 +397,8 @@ const CHAT_ANSWER = {
 
 const TURN_PATH = /^\/course\/lessons\/([^/]+)\/turn$/;
 
+let seededServerState: LearnerCourseState | undefined;
+
 function installServer(options: ServerOptions = {}): FakeServer {
   const journeyLatch = options.holdJourney ? latch() : null;
   let turnHold: Promise<void> | null = null;
@@ -411,7 +416,7 @@ function installServer(options: ServerOptions = {}): FakeServer {
       };
     },
   };
-  const serverState = options.serverState ?? emptyState();
+  const serverState = () => options.serverState ?? seededServerState ?? emptyState();
   const locked: ReadonlySet<string> = new Set(options.locked ?? []);
 
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -425,20 +430,20 @@ function installServer(options: ServerOptions = {}): FakeServer {
       if (journeyLatch) await journeyLatch.wait;
       if (options.journeyDown) return jsonResponse({ detail: "The course journey is unavailable." }, 503);
       return jsonResponse({
-        journey: journeyOf(serverState, locked),
-        state: serverState,
+        journey: journeyOf(serverState(), locked),
+        state: serverState(),
         persisted: server.persisted,
         storage_backend: server.persisted ? "sqlite" : "none",
       });
     }
     if (path === "/course/progress") {
-      const state = method === "POST" ? (body?.state as LearnerCourseState) : serverState;
+      const state = method === "POST" ? (body?.state as LearnerCourseState) : serverState();
       return jsonResponse({ persisted: server.persisted, state, journey: journeyOf(state, locked) });
     }
     if (path === "/course/preferences") {
       if (options.preferencesDown) return jsonResponse({ detail: "Preferences are unavailable." }, 503);
       const state = {
-        ...((body?.session_state as LearnerCourseState | undefined) ?? serverState),
+        ...((body?.session_state as LearnerCourseState | undefined) ?? serverState()),
         unlock_all_mode: body?.unlock_all_mode === true,
       };
       return jsonResponse({ state, journey: journeyOf(state, locked), persisted: server.persisted });
@@ -454,7 +459,7 @@ function installServer(options: ServerOptions = {}): FakeServer {
         return jsonResponse({ detail: "The turn request is not valid." }, 422);
       }
       const request = parsed.data;
-      const state = (request.session_state as LearnerCourseState | null | undefined) ?? emptyState();
+      const state = request.session_state ?? serverState();
       const before = lessonOf(state, lessonId);
       if (request.action === "welcome_lesson") {
         // The one action checked against the journey's locks, with the state the request carries.
@@ -570,13 +575,13 @@ function installServer(options: ServerOptions = {}): FakeServer {
     }
 
     if (path === "/course/assessment/generate") {
-      const lesson = lessonOf((body?.session_state as LearnerCourseState | undefined) ?? emptyState());
+      const lesson = lessonOf((body?.session_state as LearnerCourseState | undefined) ?? serverState());
       if (!lesson.exam_unlocked) return jsonResponse({ detail: "Finish every concept step first." }, 409);
       return jsonResponse(fixtures.assessment_generate);
     }
 
     if (path === "/course/assessment/grade") {
-      const state = (body?.session_state as LearnerCourseState | undefined) ?? emptyState();
+      const state = (body?.session_state as LearnerCourseState | undefined) ?? serverState();
       const result = gradeOf(body?.answers as AssessmentAnswer[]);
       const lesson = lessonOf(state);
       lesson.attempts += 1;
@@ -723,11 +728,12 @@ function seedProgress(lesson: Partial<LessonProgress>, completed: string[] = [])
     lastVisited: { moduleSlug: "foundations-of-finance", unitId: LESSON },
     lessonStates: { [LESSON]: { ...newLesson(), ...lesson } },
   };
-  window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(state));
+  window.localStorage.setItem(USER_KEY, JSON.stringify({ ...state, userId: PROGRESS_TEST_USER_ID }));
+  seededServerState = learnerStateOf({ ...state, version: 2, unlockAllMode: false });
 }
 
 function savedProgress(): { completedUnitIds: string[]; lessonStates: Record<string, LessonProgress> } {
-  return JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEY) ?? "{}");
+  return JSON.parse(window.localStorage.getItem(USER_KEY) ?? "{}");
 }
 
 /** Answers the mastery test: question 1 decides the grade in the fake ("d" passes). */
@@ -744,7 +750,7 @@ function answerTest(q1: string) {
 }
 
 function renderLesson() {
-  return render(<RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />);
+  return render(<RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />, { wrapper: ProgressTestAuth });
 }
 
 /** The studio as React's development mode runs it: every effect set up, torn down and set up again at mount. */
@@ -753,6 +759,7 @@ function renderLessonStrict() {
     <StrictMode>
       <RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />
     </StrictMode>,
+    { wrapper: ProgressTestAuth },
   );
 }
 
@@ -766,6 +773,7 @@ async function openLesson(server: FakeServer) {
 
 function setUp() {
   window.localStorage.clear();
+  seededServerState = undefined;
   resetProgressMemoryCache();
   resetSplitRatioMemoryCache();
 }
@@ -953,8 +961,9 @@ describe("Lesson Flow studio", () => {
     seedProgress(ready);
     renderLesson();
     const posts = () => server.calls("/course/progress").filter((call) => call.method === "POST");
-    // The save that follows the first sync goes out before the test is taken: nothing is waiting behind it.
-    await waitFor(() => expect(posts()).toHaveLength(1), { timeout: 3000 });
+    // The first sync only loads current server progress.
+    await waitFor(() => expect(server.calls("/course/journey")).toHaveLength(1));
+    expect(posts()).toHaveLength(0);
 
     fireEvent.click(primaryCta("Take Mastery Test"));
     await screen.findByRole("form", { name: fixtures.assessment_generate.assessment.title });
@@ -970,7 +979,7 @@ describe("Lesson Flow studio", () => {
     expect(savedProgress().completedUnitIds).toContain(LESSON);
     // The server stored the result itself, so no save was scheduled for it and none was sent.
     expect(timers.mock.calls.filter(([, delay]) => delay === PROGRESS_SYNC_DELAY_MS)).toHaveLength(0);
-    expect(posts()).toHaveLength(1);
+    expect(posts()).toHaveLength(0);
     expect(server.calls("/course/journey")).toHaveLength(1);
   });
 
@@ -1097,20 +1106,22 @@ describe("Lesson Flow studio", () => {
     expect(syllabus.getByText("Mastered 90%")).toBeInTheDocument();
   });
 
-  it("reads the earlier v1 progress without losing completed units", () => {
-    installServer();
+  it("deletes unscoped v1 progress without applying it to the signed-in learner", async () => {
+    const server = installServer();
     window.localStorage.setItem(
       LEGACY_PROGRESS_STORAGE_KEY,
       JSON.stringify({ completedUnitIds: ["accounting-01-identity"], lastVisited: null }),
     );
-    render(<RagWorkspace initialModule="accounting" />);
+    render(<RagWorkspace initialModule="accounting" />, { wrapper: ProgressTestAuth });
+    await waitFor(() => expect(window.localStorage.getItem(LEGACY_PROGRESS_STORAGE_KEY)).toBeNull());
     fireEvent.click(screen.getByTestId("lesson-breadcrumb-trigger"));
     const syllabus = within(screen.getByRole("complementary", { name: "Course syllabus" }));
-    expect(syllabus.getByText("1 / 45 lessons")).toBeInTheDocument();
-    expect(syllabus.getByText("1/6 mastered")).toBeInTheDocument();
+    expect(syllabus.getByText("0 / 45 lessons")).toBeInTheDocument();
+    expect(syllabus.getByText("0/6 mastered")).toBeInTheDocument();
+    expect(server.calls("/course/progress")).toHaveLength(0);
   });
 
-  it("hydrates from a persisted server state and saves changes back in the background", async () => {
+  it("hydrates from a persisted server state without writing a cached copy back", async () => {
     const serverState = withLesson(emptyState(), {
       ...newLesson(),
       status: "passed",
@@ -1127,10 +1138,7 @@ describe("Lesson Flow studio", () => {
     // The stored copy comes with the learner's journey (the BFF names the learner, so the URL carries no id).
     expect(server.calls("/course/journey")).toHaveLength(1);
     expect(server.calls("/course/journey")[0]).toMatchObject({ method: "GET", url: "/api/rag/api/course/journey" });
-    await waitFor(
-      () => expect(server.calls("/course/progress").some((call) => call.method === "POST")).toBe(true),
-      { timeout: 3000 },
-    );
+    expect(server.calls("/course/progress")).toHaveLength(0);
     // This browser held no progress, yet the lesson the server knows as mastered was not welcomed again: the
     // studio waited for the server before starting anything.
     expect(turnBodies(server)).toHaveLength(0);
@@ -1167,7 +1175,7 @@ describe("Lesson Flow studio", () => {
 
   it("opens Open Q&A for a ?prompt= link", () => {
     installServer();
-    render(<RagWorkspace initialModule="foundations-of-finance" initialPrompt="Explain WACC" />);
+    render(<RagWorkspace initialModule="foundations-of-finance" initialPrompt="Explain WACC" />, { wrapper: ProgressTestAuth });
     expect(screen.queryByTestId("lesson-step-trigger")).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Lesson steps" })).toBeNull();
     expect(document.querySelector("[data-cta]")).toBeNull();
@@ -1215,7 +1223,7 @@ describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
   it("welcomes exactly once under StrictMode when the journey was known before the studio mounted", async () => {
     const server = installServer();
     // The learner comes from the journey map: the journey is ready the moment the studio mounts.
-    const journeyPage = renderHook(() => useCourseProgress({ serverSync: true }));
+    const journeyPage = renderHook(() => useCourseProgress({ serverSync: true }), { wrapper: ProgressTestAuth });
     await waitFor(() => expect(journeyPage.result.current.journeyStatus).toBe("ready"));
     journeyPage.unmount();
 
@@ -1240,7 +1248,7 @@ describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
         <RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />
       </Activity>
     );
-    const view = render(page(false));
+    const view = render(page(false), { wrapper: ProgressTestAuth });
     await screen.findByTestId("streaming-answer");
     expect(turnBodies(server)).toHaveLength(1);
 
@@ -1274,8 +1282,7 @@ describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
       },
     });
     renderLesson();
-    // The journey of this browser's progress has been asked for and answered.
-    await waitFor(() => expect(server.calls("/course/progress").some((call) => call.method === "POST")).toBe(true));
+    await waitFor(() => expect(server.calls("/course/journey")).toHaveLength(1));
     await idle();
     expect(turnBodies(server)).toHaveLength(0);
     const overview = screen.getByRole("region", { name: "Lesson overview" });
@@ -1294,7 +1301,7 @@ describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
     const server = installServer();
     seedProgress({ status: "passed", mastered: true, best_score: 1, attempts: 1, exam_unlocked: true }, [LESSON]);
     renderLesson();
-    await waitFor(() => expect(server.calls("/course/progress").some((call) => call.method === "POST")).toBe(true));
+    await waitFor(() => expect(server.calls("/course/journey")).toHaveLength(1));
     await idle();
     expect(turnBodies(server)).toHaveLength(0);
     expect(screen.getByRole("region", { name: "Lesson overview" })).toHaveTextContent("Mastered 100%");
@@ -1733,22 +1740,20 @@ describe("Mastery celebration (v2 SPEC 9.3)", () => {
       last_score: 0.8,
       mastered: true,
     });
-    window.localStorage.setItem(
-      PROGRESS_STORAGE_KEY,
-      JSON.stringify({
-        version: 2,
-        completedUnitIds: others,
-        lastVisited: { moduleSlug: "foundations-of-finance", unitId: LESSON },
-        lessonStates: {
-          ...Object.fromEntries(others.map((id) => [id, mastered(id)])),
-          [LESSON]: { ...newLesson(), ...READY_FOR_TEST },
-        },
-      }),
-    );
+    seededServerState = {
+      ...emptyState(),
+      last_lesson_id: LESSON,
+      lessons: {
+        ...Object.fromEntries(others.map((id) => [id, mastered(id)])),
+        [LESSON]: { ...newLesson(), ...READY_FOR_TEST },
+      },
+    };
     const onOpenJourney = vi.fn();
     render(
       <RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} onOpenJourney={onOpenJourney} />,
+      { wrapper: ProgressTestAuth },
     );
+    await waitFor(() => expect(primaryCta("Take Mastery Test")).toBeEnabled());
     await takeTest("d");
 
     const modal = await screen.findByTestId("course-completion-modal");

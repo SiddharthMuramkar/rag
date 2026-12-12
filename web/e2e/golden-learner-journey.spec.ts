@@ -28,6 +28,7 @@ import {
   seen,
   settled,
   shown,
+  SIGNED_IN_URL,
   SLIDER_LESSON,
   SLIDER_STEP_TITLE,
   STEP_TITLES,
@@ -203,7 +204,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     const browser = context.browser();
     if (!browser) throw new Error("Browser instance unavailable");
     const other = await browser.newContext({
-      baseURL: test.info().project.use.baseURL,
+      baseURL: SIGNED_IN_URL,
       viewport: VIEWPORTS.desktop,
     });
     try {
@@ -225,7 +226,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
   test.beforeAll(async ({ browser }, testInfo) => {
     context = await browser.newContext({
       ...testInfo.project.use,
-      baseURL: testInfo.project.use.baseURL,
+      baseURL: SIGNED_IN_URL,
     });
     await resetOfflineLearner(context.request);
     turnActions.length = 0;
@@ -843,10 +844,10 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await page.keyboard.press("Escape");
     await expect(page.locator("#evidence-drawer")).toBeHidden();
 
-    // Open quiet ••• menu: verify Unlock all is synced, test Export & Import progress, then enter Open Q&A.
-    const moreBtn = shown(page, "lesson-more-menu");
+    // Open the account menu to check the saved preference, export/import, and Open Q&A.
+    const moreBtn = page.getByRole("button", { name: "Account menu" });
     await moreBtn.click();
-    const moreMenu = page.getByRole("menu", { name: "Lesson options" });
+    const moreMenu = page.getByRole("menu", { name: "Account menu" });
     await expect(moreMenu).toBeVisible();
     await expect(
       moreMenu.getByRole("menuitemcheckbox", { name: /Unlock all lessons/i }),

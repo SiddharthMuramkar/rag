@@ -1,14 +1,10 @@
 "use client";
 
-// The learner's saved progress (SPEC 7.2): completed lessons, the last lesson visited, the Unlock All preference,
-// and the per-lesson course state (step statuses, interaction counts, attempts, best score, mastery) that the
-// course API reads and returns. It lives in localStorage under PROGRESS_STORAGE_KEY; the legacy v1 key is read once
-// and kept. The learner's journey (v2 SPEC 6.3, 9.4: what is open, mastered and next) is the server's to work out
-// and is kept beside it in memory, never in localStorage.
-
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { fetchJourney, saveProgress, setPreferences } from "@/lib/course/api";
+import type { LearnerStateStore } from "@/lib/course/types";
 import {
   LearnerCourseStateSchema,
   LessonProgressSchema,
@@ -16,10 +12,10 @@ import {
   type LearnerCourseState,
   type LessonProgress,
 } from "@/lib/a2ui/schemas";
-import { getCourseBySlug, getTotalUnitCount, LEGACY_UNIT_IDS } from "./curriculum";
+import { findLesson, getCourseBySlug, getTotalUnitCount, LEGACY_UNIT_IDS } from "./curriculum";
 
 export const PROGRESS_STORAGE_KEY = "diversified-progress-v2";
-/** The first version's key: read when there is no v2 state yet, and never written or removed. */
+/** Unscoped keys from releases predating per-user progress. */
 export const LEGACY_PROGRESS_STORAGE_KEY = "diversified-progress-v1";
 export const PROGRESS_EXPORT_FORMAT = "diversified-progress";
 export const PROGRESS_VERSION = 2;
@@ -67,6 +63,7 @@ export const ProgressExportSchema = z.object({
   format: z.literal(PROGRESS_EXPORT_FORMAT),
   version: z.literal(PROGRESS_VERSION),
   exportedAt: z.string(),
+  userId: z.string().optional(),
   progress: ProgressStateSchema,
 });
 
@@ -98,137 +95,47 @@ export function migrateLegacyState(raw: unknown): ProgressState {
   };
 }
 
-function parseStored(raw: string | null): ProgressState | null {
-  if (!raw) return null;
+export function progressStorageKey(userId: string): string {
+  return `course-progress:v2:${userId}`;
+}
+
+function deleteLegacyProgress(): void {
   try {
-    const parsed = ProgressStateSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
+    window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_PROGRESS_STORAGE_KEY);
   } catch {
-    return null;
+    // Progress storage may be disabled in this browser.
   }
 }
 
-function parseLegacy(raw: string | null): ProgressState | null {
-  if (!raw) return null;
+const StoredProgressSchema = ProgressStateSchema.extend({ userId: z.string() });
+
+function parseStored(raw: string | null, userId: string): ProgressState {
   try {
-    return migrateLegacyState(JSON.parse(raw));
-  } catch {
-    return null;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// The store: one snapshot shared by every hook, kept referentially stable for useSyncExternalStore.
-// ---------------------------------------------------------------------------
-
-const listeners = new Set<() => void>();
-let cachedKey: string | undefined = undefined;
-let cachedState: ProgressState = EMPTY_STATE;
-
-function readSnapshot(): ProgressState {
-  if (typeof window === "undefined") return EMPTY_STATE;
-  try {
-    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    const legacy = raw === null ? window.localStorage.getItem(LEGACY_PROGRESS_STORAGE_KEY) : null;
-    const key = `${raw ?? ""}\u0000${legacy ?? ""}`;
-    if (key === cachedKey) return cachedState;
-    cachedKey = key;
-    cachedState = parseStored(raw) ?? parseLegacy(legacy) ?? EMPTY_STATE;
-    return cachedState;
-  } catch {
-    return cachedState;
-  }
-}
-
-function emit(): void {
-  for (const listener of Array.from(listeners)) listener();
-}
-
-function commitState(next: ProgressState): void {
-  cachedState = next;
-  const serialized = JSON.stringify(next);
-  cachedKey = `${serialized}\u0000`;
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(PROGRESS_STORAGE_KEY, serialized);
-    } catch {
-      // Storage blocked: keep the in-memory state for this session.
+    const parsed = StoredProgressSchema.safeParse(JSON.parse(raw ?? "null"));
+    if (parsed.success && parsed.data.userId === userId) {
+      return ProgressStateSchema.parse(parsed.data);
     }
+  } catch {
+    // An invalid cache is treated as empty.
   }
-  emit();
+  return EMPTY_STATE;
 }
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  if (typeof window === "undefined") {
-    return () => {
-      listeners.delete(listener);
-    };
-  }
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === PROGRESS_STORAGE_KEY || event.key === LEGACY_PROGRESS_STORAGE_KEY) {
-      cachedKey = undefined;
-      listener();
-    }
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-/** Test-only: forget the cached snapshot, the journey and the server sync between tests. */
-export function resetProgressMemoryCache(): void {
-  cachedKey = undefined;
-  cachedState = EMPTY_STATE;
-  serverSync.enabled = false;
-  serverSync.reachable = false;
-  serverSync.started = false;
-  if (serverSync.timer !== null) clearTimeout(serverSync.timer);
-  serverSync.timer = null;
-  journeyVersion += 1; // an answer still on its way is dropped
-  journeySnapshot = NO_JOURNEY;
-}
-
-// ---------------------------------------------------------------------------
-// The course API's LearnerCourseState, built from and merged into the saved state.
-// ---------------------------------------------------------------------------
 
 /** The state the course API reads (session_state): the saved lessons, the last lesson visited and Unlock All. */
-export function learnerStateOf(state: ProgressState): LearnerCourseState {
+export function learnerStateOf(state: ProgressState, userId = DEFAULT_LEARNER_ID): LearnerCourseState {
   return {
     schema_version: 1,
-    learner_id: DEFAULT_LEARNER_ID,
+    learner_id: userId,
     lessons: { ...state.lessonStates },
     last_lesson_id: state.lastVisited?.unitId ?? null,
     unlock_all_mode: state.unlockAllMode,
   };
 }
 
-/** Which of two records of a lesson to keep: the mastered one, then the one with more attempts, then `next`. */
-function newerLesson(current: LessonProgress | undefined, next: LessonProgress): LessonProgress {
-  if (!current) return next;
-  if (current.mastered && !next.mastered) return current;
-  if (next.mastered && !current.mastered) return next;
-  if (current.attempts > next.attempts) return current;
-  return next;
-}
-
-/**
- * The saved state after a course API response: its lessons replace the saved ones (`prefer: "incoming"`) or
- * only fill gaps and newer attempts (`prefer: "newer"`, for a server copy); a mastered lesson counts as completed.
- * Unlock All is left as it is: only the learner's toggle and the server's stored copy change it.
- */
-export function mergeLearnerState(
-  state: ProgressState,
-  incoming: LearnerCourseState,
-  prefer: "incoming" | "newer" = "incoming",
-): ProgressState {
-  const lessonStates: Record<string, LessonProgress> = { ...state.lessonStates };
-  for (const [lessonId, lesson] of Object.entries(incoming.lessons)) {
-    lessonStates[lessonId] = prefer === "incoming" ? lesson : newerLesson(lessonStates[lessonId], lesson);
-  }
+/** Apply the lesson states in a partial turn response before the next authoritative save. */
+export function mergeLearnerState(state: ProgressState, incoming: LearnerCourseState): ProgressState {
+  const lessonStates = { ...state.lessonStates, ...incoming.lessons };
   const mastered = Object.values(lessonStates)
     .filter((lesson) => lesson.mastered)
     .map((lesson) => lesson.lesson_id);
@@ -240,9 +147,9 @@ export function mergeLearnerState(
 }
 
 /** The JSON that exportProgressJson writes. */
-export function serializeProgress(state: ProgressState, exportedAt: string): string {
+export function serializeProgress(state: ProgressState, exportedAt: string, userId?: string): string {
   return JSON.stringify(
-    { format: PROGRESS_EXPORT_FORMAT, version: PROGRESS_VERSION, exportedAt, progress: state },
+    { format: PROGRESS_EXPORT_FORMAT, version: PROGRESS_VERSION, exportedAt, userId, progress: state },
     null,
     2,
   );
@@ -252,7 +159,10 @@ export function serializeProgress(state: ProgressState, exportedAt: string): str
  * Reads exported progress back. Accepts the export file, a bare v2 state, a v1 state or the course API's
  * LearnerCourseState; anything else is refused with a reason and the saved progress is left alone.
  */
-export function parseProgressJson(raw: string): { ok: true; state: ProgressState } | { ok: false; error: string } {
+export function parseProgressJson(
+  raw: string,
+  userId?: string | null,
+): { ok: true; state: ProgressState } | { ok: false; error: string } {
   let value: unknown;
   try {
     value = JSON.parse(raw);
@@ -263,6 +173,12 @@ export function parseProgressJson(raw: string): { ok: true; state: ProgressState
     return { ok: false, error: "That file does not hold Diversified progress." };
   }
   const record = value as Record<string, unknown>;
+  const nested = record.progress;
+  const nestedOwner = nested && typeof nested === "object" && "userId" in nested ? nested.userId : undefined;
+  const owners = [record.userId, record.learner_id, nestedOwner];
+  if (userId !== undefined && owners.some((owner) => owner !== undefined && owner !== userId)) {
+    return { ok: false, error: "This progress file belongs to a different account." };
+  }
   if ("format" in record) {
     const parsed = ProgressExportSchema.safeParse(value);
     return parsed.success
@@ -288,201 +204,317 @@ export function parseProgressJson(raw: string): { ok: true; state: ProgressState
   return { ok: false, error: "That file does not hold Diversified progress." };
 }
 
-// ---------------------------------------------------------------------------
-// The learner's journey (v2 SPEC 6.3, 9.4): every course and lesson in order, open or locked, mastered or not, and
-// the lesson to take next. One rule decides what is open, and it is the server's (ragbot.course.state), so the
-// journey is never worked out here. It comes with GET /api/course/journey, with every lesson_state frame, and with
-// the answers to POST /api/course/progress and /preferences, which work it out from this browser's state when the
-// server keeps none.
-// ---------------------------------------------------------------------------
-
-/** idle: not asked for yet; loading: on its way; ready: `journey` is the latest; error: the server did not answer. */
 export type JourneyStatus = "idle" | "loading" | "ready" | "error";
 type JourneySnapshot = { journey: CourseJourneySummary | null; status: JourneyStatus };
 
 const NO_JOURNEY: JourneySnapshot = { journey: null, status: "idle" };
-const journeyListeners = new Set<() => void>();
-let journeySnapshot: JourneySnapshot = NO_JOURNEY;
-/** Counts the journeys applied: an answer asked for before a newer journey arrived is dropped. */
-let journeyVersion = 0;
-
-function setJourneySnapshot(next: JourneySnapshot): void {
-  journeySnapshot = next;
-  for (const listener of Array.from(journeyListeners)) listener();
-}
-
-function applyJourney(journey: CourseJourneySummary): void {
-  journeyVersion += 1;
-  setJourneySnapshot({ journey, status: "ready" });
-}
-
-function setJourneyStatus(status: JourneyStatus): void {
-  if (journeySnapshot.status !== status) setJourneySnapshot({ journey: journeySnapshot.journey, status });
-}
-
-function subscribeJourney(listener: () => void): () => void {
-  journeyListeners.add(listener);
-  return () => {
-    journeyListeners.delete(listener);
-  };
-}
-
-function readJourney(): JourneySnapshot {
-  return journeySnapshot;
-}
-
-function readNoJourney(): JourneySnapshot {
-  return NO_JOURNEY;
-}
-
-// ---------------------------------------------------------------------------
-// Server sync (v2 SPEC 9.4). GET /api/course/journey answers the learner's journey and whether the server keeps
-// progress (RAGBOT_STATE_DB or Postgres). When it does, the saved state is merged with the server's once and every
-// change is posted back in the background. When it does not, this browser's state is the only copy: the same post
-// stores nothing, and answers the journey of the state it was sent.
-// ---------------------------------------------------------------------------
-
-/** How long a change waits before it is posted, so that changes in quick succession go out as one save. */
 export const PROGRESS_SYNC_DELAY_MS = 800;
-const serverSync: {
-  /** The server keeps progress. */
-  enabled: boolean;
-  /** The server answered the journey: posts reach it. */
-  reachable: boolean;
-  started: boolean;
-  timer: ReturnType<typeof setTimeout> | null;
-} = { enabled: false, reachable: false, started: false, timer: null };
 
-/** Posts the saved state now: the server stores it when it keeps progress, and answers its journey either way. */
-function postState(): Promise<void> {
-  const version = journeyVersion;
-  return saveProgress(learnerStateOf(readSnapshot())).then((response) => {
-    if (response.journey && version === journeyVersion) applyJourney(response.journey);
-  });
-}
-
-function scheduleServerSave(): void {
-  if (!serverSync.reachable) return;
-  if (serverSync.timer !== null) clearTimeout(serverSync.timer);
-  serverSync.timer = setTimeout(() => {
-    serverSync.timer = null;
-    void postState().catch(() => undefined);
-  }, PROGRESS_SYNC_DELAY_MS);
-}
-
-/** Drops the save that is waiting to be posted, if one is: the server already holds what it would send. */
-function cancelServerSave(): void {
-  if (serverSync.timer === null) return;
-  clearTimeout(serverSync.timer);
-  serverSync.timer = null;
-}
-
-function hasLearnerProgress(state: ProgressState): boolean {
-  return state.unlockAllMode || Object.keys(state.lessonStates).length > 0;
-}
-
-/**
- * Starts the server sync once per page; failures leave the local progress as it is. A cleanup before the first
- * answer (a remount, or React's development double effect) lets the next start ask again.
- */
-export function startProgressServerSync(): () => void {
-  if (serverSync.started || typeof window === "undefined") return () => undefined;
-  serverSync.started = true;
-  const controller = new AbortController();
-  let answered = false;
-  setJourneyStatus("loading");
-  void fetchJourney(controller.signal)
-    .then((response) => {
-      if (controller.signal.aborted) return;
-      answered = true;
-      serverSync.reachable = true;
-      serverSync.enabled = response.persisted;
-      const local = readSnapshot();
-      if (response.persisted) {
-        // The server's copy: its lessons fill gaps and newer attempts, and its Unlock All is the learner's.
-        commitState({
-          ...mergeLearnerState(local, response.state, "newer"),
-          unlockAllMode: response.state.unlock_all_mode,
-        });
-        applyJourney(response.journey);
-        scheduleServerSave();
-      } else if (hasLearnerProgress(local)) {
-        // The server keeps nothing, so its journey is a new learner's: ask for the journey of this browser's state.
-        void postState().catch(() => setJourneyStatus("error"));
-      } else {
-        applyJourney(response.journey);
-      }
-    })
-    .catch(() => {
-      if (controller.signal.aborted) return;
-      answered = true;
-      setJourneyStatus("error");
-    });
-  return () => {
-    controller.abort();
-    if (!answered) {
-      serverSync.started = false;
-      setJourneyStatus(journeySnapshot.journey ? "ready" : "idle");
-    }
+function progressFromServer(state: LearnerCourseState): ProgressState {
+  const visited = findLesson(state.last_lesson_id);
+  return {
+    ...mergeLearnerState(EMPTY_STATE, state),
+    lastVisited: visited ? { moduleSlug: visited.course.slug, unitId: visited.unit.id } : null,
+    unlockAllMode: state.unlock_all_mode,
   };
 }
 
-/** Asks for the journey again (a retry after an error): the first ask when none answered, else a post of the state. */
-export function refreshJourney(): void {
-  if (!serverSync.reachable) {
-    serverSync.started = false;
-    startProgressServerSync();
-    return;
-  }
-  setJourneyStatus("loading");
-  void postState()
-    .then(() => setJourneyStatus(journeySnapshot.journey ? "ready" : "error"))
-    .catch(() => setJourneyStatus("error"));
-}
+class ProgressSession {
+  private state: ProgressState | undefined;
+  private journey: JourneySnapshot = NO_JOURNEY;
+  private readonly listeners = new Set<() => void>();
+  private readonly controller = new AbortController();
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private loading: AbortController | null = null;
+  private subscribers = 0;
+  private reachable = false;
+  private revision = 0;
+  private requestVersion = 0;
+  private dirty = false;
+  private savingPreference = false;
 
-function update(next: ProgressState): void {
-  commitState(next);
-  scheduleServerSave();
-}
+  constructor(private readonly userId: string | null) {}
 
-/**
- * Turns Unlock All on or off (v2 SPEC 6.3): saved here at once, then sent to POST /api/course/preferences with this
- * browser's state, which answers the journey that follows from it (and stores it when the server keeps progress).
- * When the server refuses or cannot be reached the preference goes back to what it was, and the error is thrown.
- */
-export async function setUnlockAllMode(on: boolean): Promise<void> {
-  const before = readSnapshot().unlockAllMode;
-  if (before !== on) commitState({ ...readSnapshot(), unlockAllMode: on });
-  try {
-    const response = await setPreferences({ unlock_all_mode: on, session_state: learnerStateOf(readSnapshot()) });
-    serverSync.reachable = true;
-    const current = readSnapshot();
-    if (current.unlockAllMode !== response.state.unlock_all_mode) {
-      commitState({ ...current, unlockAllMode: response.state.unlock_all_mode });
+  readSnapshot = (): ProgressState => {
+    if (this.state !== undefined) return this.state;
+    if (!this.userId || typeof window === "undefined") return EMPTY_STATE;
+    try {
+      this.state = parseStored(window.localStorage.getItem(progressStorageKey(this.userId)), this.userId);
+    } catch {
+      this.state = EMPTY_STATE;
     }
-    applyJourney(response.journey);
-  } catch (error) {
-    const current = readSnapshot();
-    if (current.unlockAllMode !== before) commitState({ ...current, unlockAllMode: before });
-    throw error;
+    return this.state;
+  };
+
+  readJourney = (): JourneySnapshot => this.journey;
+
+  isOpen(): boolean {
+    return !this.controller.signal.aborted;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    window.addEventListener("storage", this.onStorage);
+    return () => {
+      this.listeners.delete(listener);
+      if (this.listeners.size === 0) window.removeEventListener("storage", this.onStorage);
+    };
+  };
+
+  private onStorage = (event: StorageEvent): void => {
+    if (!this.userId || (event.key !== null && event.key !== progressStorageKey(this.userId))) return;
+    if (event.newValue === null) {
+      clearUserProgress(this.userId);
+      return;
+    }
+    if (this.controller.signal.aborted || this.dirty) return;
+    this.revision += 1;
+    this.state = parseStored(event.newValue, this.userId);
+    this.emit();
+  };
+
+  private emit(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  private commit(next: ProgressState): void {
+    if (this.controller.signal.aborted) return;
+    this.revision += 1;
+    this.state = next;
+    if (this.userId) {
+      try {
+        window.localStorage.setItem(progressStorageKey(this.userId), JSON.stringify({ ...next, userId: this.userId }));
+      } catch {
+        // Keep this signed-in session usable when progress storage is blocked.
+      }
+    }
+    this.emit();
+  }
+
+  private setJourney(status: JourneyStatus, journey = this.journey.journey): void {
+    if (this.controller.signal.aborted) return;
+    this.journey = { journey, status };
+    this.emit();
+  }
+
+  private requireOwner(state: LearnerCourseState, journey?: CourseJourneySummary | null): void {
+    if (state.learner_id !== this.userId || (journey && journey.learner_id !== this.userId)) {
+      throw new Error("The course backend returned progress for a different account.");
+    }
+  }
+
+  private accept(state: LearnerCourseState, journey?: CourseJourneySummary | null): void {
+    this.requireOwner(state, journey);
+    this.dirty = false;
+    this.reachable = true;
+    this.commit(progressFromServer(state));
+    if (journey) this.setJourney("ready", journey);
+  }
+
+  getLearnerState = (): LearnerCourseState =>
+    learnerStateOf(this.readSnapshot(), this.userId ?? DEFAULT_LEARNER_ID);
+
+  getRequestState: NonNullable<LearnerStateStore["getForRequest"]> = () => {
+    if (this.controller.signal.aborted) return null;
+    return {
+      owner: this.userId ?? undefined,
+      state: this.userId && this.reachable ? this.getLearnerState() : null,
+    };
+  };
+
+  private cancelSave(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  private scheduleSave(): void {
+    if (!this.userId || !this.reachable || this.savingPreference || !this.isOpen()) return;
+    this.cancelSave();
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.postState().catch(() => undefined);
+    }, PROGRESS_SYNC_DELAY_MS);
+  }
+
+  private async postState(): Promise<void> {
+    const state = this.getRequestState()?.state;
+    if (!state) return;
+    const version = ++this.requestVersion;
+    const revision = this.revision;
+    const response = await saveProgress(state, this.controller.signal);
+    if (this.controller.signal.aborted || version !== this.requestVersion || revision !== this.revision) return;
+    this.accept(response.state, response.journey);
+  }
+
+  update(next: ProgressState): void {
+    this.dirty = true;
+    this.commit(next);
+    this.scheduleSave();
+  }
+
+  applyLearnerState = (
+    incoming: LearnerCourseState,
+    journey?: CourseJourneySummary,
+    options?: { persisted?: boolean },
+  ): void => {
+    if (this.controller.signal.aborted) return;
+    if (this.userId && (incoming.learner_id !== this.userId || (journey && journey.learner_id !== this.userId))) return;
+    if (!this.userId && incoming.learner_id !== DEFAULT_LEARNER_ID && incoming.learner_id !== "offline-learner") return;
+    if (this.userId && (!this.reachable || options?.persisted)) {
+      this.cancelSave();
+      this.accept(incoming, journey);
+      return;
+    }
+    this.update(mergeLearnerState(this.readSnapshot(), incoming));
+    if (journey) this.setJourney("ready", journey);
+  };
+
+  private loadJourney(): void {
+    if (this.loading || this.savingPreference || !this.isOpen()) return;
+    const controller = new AbortController();
+    this.loading = controller;
+    const revision = this.revision;
+    const firstLoad = !this.reachable;
+    const version = ++this.requestVersion;
+    this.setJourney("loading");
+    void fetchJourney(controller.signal, this.userId ?? undefined)
+      .then((response) => {
+        if (controller.signal.aborted || version !== this.requestVersion) return;
+        if (this.userId) this.requireOwner(response.state, response.journey);
+        this.reachable = true;
+        if (this.userId && (firstLoad || (!this.dirty && revision === this.revision))) {
+          this.accept(response.state, response.journey);
+        } else {
+          if (!this.userId && revision === this.revision) this.commit(progressFromServer(response.state));
+          this.setJourney("ready", response.journey);
+          if (this.dirty) this.scheduleSave();
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted && version === this.requestVersion) this.setJourney("error");
+      })
+      .finally(() => {
+        if (this.loading === controller) this.loading = null;
+      });
+  }
+
+  startSync(): () => void {
+    this.subscribers += 1;
+    if (!this.reachable) this.loadJourney();
+    return () => {
+      this.subscribers -= 1;
+      if (this.subscribers !== 0 || !this.loading || this.reachable) return;
+      this.loading.abort();
+      this.loading = null;
+      this.setJourney(this.journey.journey ? "ready" : "idle");
+    };
+  }
+
+  refreshJourney = (): void => {
+    this.loadJourney();
+  };
+
+  setUnlockAllMode = async (on: boolean): Promise<void> => {
+    if (!this.userId || !this.isOpen()) throw new Error("Sign in to change your course preferences.");
+    const version = ++this.requestVersion;
+    const revision = this.revision;
+    const current = this.getRequestState()?.state;
+    this.cancelSave();
+    this.savingPreference = true;
+    try {
+      const response = await setPreferences(
+        { unlock_all_mode: on, session_state: current ? { ...current, unlock_all_mode: on } : null },
+        this.controller.signal,
+        this.userId,
+      );
+      if (!this.isOpen() || version !== this.requestVersion) return;
+      if (this.reachable && this.dirty && revision !== this.revision) {
+        this.requireOwner(response.state, response.journey);
+        this.commit({ ...this.readSnapshot(), unlockAllMode: response.state.unlock_all_mode });
+        this.setJourney("ready", response.journey);
+      } else {
+        this.accept(response.state, response.journey);
+      }
+    } finally {
+      if (version === this.requestVersion) {
+        this.savingPreference = false;
+        if (this.dirty) this.scheduleSave();
+      }
+    }
+  };
+
+  close(publish = true): void {
+    this.controller.abort();
+    this.loading?.abort();
+    this.cancelSave();
+    this.state = EMPTY_STATE;
+    this.journey = NO_JOURNEY;
+    if (publish) this.emit();
   }
 }
 
-// ---------------------------------------------------------------------------
-// The hook
-// ---------------------------------------------------------------------------
+const sessions = new Map<string | null, ProgressSession>();
+let observedUserId: string | null | undefined;
+
+function sessionFor(userId: string | null): ProgressSession {
+  // Server rendering uses a fresh empty snapshot and never retains browser accounts.
+  if (typeof window === "undefined") return new ProgressSession(userId);
+  const existing = sessions.get(userId);
+  if (existing) return existing;
+  const session = new ProgressSession(userId);
+  sessions.set(userId, session);
+  return session;
+}
+
+/** Used by the existing sign-out forms before they call WorkOS. */
+export function clearUserProgress(userId: string): void {
+  sessions.get(userId)?.close();
+  try {
+    window.localStorage.removeItem(progressStorageKey(userId));
+  } catch {
+    // The in-memory progress was still cleared.
+  }
+}
+
+/** Test-only: forget the current accounts and their in-flight requests. */
+export function resetProgressMemoryCache(): void {
+  for (const session of sessions.values()) session.close(false);
+  sessions.clear();
+  observedUserId = undefined;
+}
+
+export function startProgressServerSync(userId: string): () => void {
+  return sessionFor(userId).startSync();
+}
 
 export type CourseProgress = ReturnType<typeof useCourseProgress>;
 
 export function useCourseProgress(options: { serverSync?: boolean } = {}) {
-  const state = useSyncExternalStore(subscribe, readSnapshot, () => EMPTY_STATE);
-  const journeyState = useSyncExternalStore(subscribeJourney, readJourney, readNoJourney);
+  const { enabled, loading, user } = useDiversifiedAuth();
+  const userId = user?.id ?? null;
+  const session = sessionFor(userId);
+  const state = useSyncExternalStore(session.subscribe, session.readSnapshot, () => EMPTY_STATE);
+  const journeyState = useSyncExternalStore(session.subscribe, session.readJourney, () => NO_JOURNEY);
   const syncWithServer = options.serverSync ?? false;
 
   useEffect(() => {
-    if (!syncWithServer) return;
-    return startProgressServerSync();
-  }, [syncWithServer]);
+    deleteLegacyProgress();
+  }, []);
+
+  useEffect(() => {
+    if (loading || observedUserId === userId) return;
+    const previous = observedUserId;
+    observedUserId = userId;
+    if (previous === undefined) return;
+    if (previous !== null) clearUserProgress(previous);
+    else sessions.get(previous)?.close();
+    sessions.delete(previous);
+  }, [loading, userId]);
+
+  useEffect(() => {
+    if (!syncWithServer || loading || (enabled && !userId)) return;
+    return session.startSync();
+  }, [enabled, loading, session, syncWithServer, userId]);
 
   const isCompleted = useCallback(
     (unitId: string): boolean => state.completedUnitIds.includes(unitId),
@@ -490,56 +522,28 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
   );
 
   const toggleUnit = useCallback((unitId: string) => {
-    const current = readSnapshot();
-    const exists = current.completedUnitIds.includes(unitId);
-    const nextIds = exists
+    const current = session.readSnapshot();
+    const nextIds = current.completedUnitIds.includes(unitId)
       ? current.completedUnitIds.filter((id) => id !== unitId)
       : [...current.completedUnitIds, unitId];
-    update({ ...current, completedUnitIds: nextIds });
-  }, []);
+    session.update({ ...current, completedUnitIds: nextIds });
+  }, [session]);
 
   const markCompleted = useCallback((unitId: string) => {
-    const current = readSnapshot();
+    const current = session.readSnapshot();
     if (current.completedUnitIds.includes(unitId)) return;
-    update({ ...current, completedUnitIds: [...current.completedUnitIds, unitId] });
-  }, []);
+    session.update({ ...current, completedUnitIds: [...current.completedUnitIds, unitId] });
+  }, [session]);
 
   const recordVisit = useCallback((moduleSlug: string, unitId: string) => {
-    const current = readSnapshot();
-    if (current.lastVisited?.moduleSlug === moduleSlug && current.lastVisited?.unitId === unitId) {
-      return;
-    }
-    update({ ...current, lastVisited: { moduleSlug, unitId } });
-  }, []);
+    const current = session.readSnapshot();
+    if (current.lastVisited?.moduleSlug === moduleSlug && current.lastVisited?.unitId === unitId) return;
+    session.update({ ...current, lastVisited: { moduleSlug, unitId } });
+  }, [session]);
 
-  /** The saved course state of one lesson, if the learner has opened it. */
   const lessonState = useCallback(
     (lessonId: string): LessonProgress | null => state.lessonStates[lessonId] ?? null,
     [state.lessonStates],
-  );
-
-  /** The state to send as session_state; read at call time, so it is never stale. */
-  const learnerState = useCallback((): LearnerCourseState => learnerStateOf(readSnapshot()), []);
-
-  /**
-   * Saves the state a course API response returned (lesson_state frame, grade response), and the journey that came
-   * with it, if one did. `persisted` says the server stored that state before it answered (a graded test): it is
-   * kept here at once and nothing is posted back for it, not even a save an earlier change was still waiting to
-   * make, because the server worked the state out from the one this browser sent it and so holds all of it.
-   * Without it (a server that keeps no progress, or one that predates the flag) the state is posted as before.
-   */
-  const applyLearnerState = useCallback(
-    (incoming: LearnerCourseState, journey?: CourseJourneySummary, options?: { persisted?: boolean }) => {
-      if (journey) applyJourney(journey);
-      const next = mergeLearnerState(readSnapshot(), incoming);
-      if (!options?.persisted) {
-        update(next);
-        return;
-      }
-      commitState(next);
-      cancelServerSave();
-    },
-    [],
   );
 
   const courseProgress = useCallback(
@@ -566,26 +570,26 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
   }, [state.completedUnitIds.length]);
 
   const resetProgress = useCallback(() => {
-    update(EMPTY_STATE);
-  }, []);
+    session.update(EMPTY_STATE);
+  }, [session]);
 
   /** The whole saved progress as a JSON file body. */
   const exportProgressJson = useCallback(
-    (): string => serializeProgress(readSnapshot(), new Date().toISOString()),
-    [],
+    (): string => serializeProgress(session.readSnapshot(), new Date().toISOString(), userId ?? undefined),
+    [session, userId],
   );
 
   /** Replaces the saved progress with an exported file's; a file that does not validate changes nothing. */
   const importProgressJson = useCallback((raw: string): ImportResult => {
-    const parsed = parseProgressJson(raw);
+    const parsed = parseProgressJson(raw, userId);
     if (!parsed.ok) return parsed;
-    update(parsed.state);
+    session.update(parsed.state);
     return {
       ok: true,
       lessonCount: Object.keys(parsed.state.lessonStates).length,
       completedCount: parsed.state.completedUnitIds.length,
     };
-  }, []);
+  }, [session, userId]);
 
   return {
     completedUnitIds: state.completedUnitIds,
@@ -594,19 +598,21 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
     /** Unlock All / Jump Ahead is on: every lesson is open. */
     unlockAllMode: state.unlockAllMode,
     /** Turns Unlock All on or off; rejects (and changes nothing) when the server cannot be reached. */
-    setUnlockAllMode,
+    setUnlockAllMode: session.setUnlockAllMode,
     /** The learner's journey as the server last worked it out, or null before it answers (needs `serverSync`). */
     journey: journeyState.journey,
     journeyStatus: journeyState.status,
     /** Asks the server for the journey again, e.g. after an error. */
-    refreshJourney,
+    refreshJourney: session.refreshJourney,
     isCompleted,
     toggleUnit,
     markCompleted,
     recordVisit,
     lessonState,
-    learnerState,
-    applyLearnerState,
+    learnerState: session.getLearnerState,
+    progressSessionOpen: session.isOpen(),
+    requestState: session.getRequestState,
+    applyLearnerState: session.applyLearnerState,
     courseProgress,
     overallProgress,
     resetProgress,

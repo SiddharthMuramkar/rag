@@ -5,6 +5,7 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./rex-fusion.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { CourseProgressSession } from "@/components/studio/CourseProgressSession";
 import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
 import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
 
@@ -66,7 +67,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
-        <AuthProvider enabled={authEnabled}>{children}</AuthProvider>
+        <AuthProvider enabled={authEnabled}>
+          <CourseProgressSession />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

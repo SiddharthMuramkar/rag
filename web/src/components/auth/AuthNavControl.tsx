@@ -14,6 +14,7 @@ import { Check, LogIn, LogOut, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/theme/theme";
 import { cn } from "@/components/workspace/cn";
 import { sanitizeReturnTo } from "@/lib/auth/config";
+import { clearUserProgress } from "@/lib/curriculum/useCourseProgress";
 import { useDiversifiedAuth, type AuthUser } from "./authContext";
 
 export interface AuthMenuItem {
@@ -199,7 +200,7 @@ export function AuthNavControl({
             {displayName}
           </span>
         </div>
-        <form action={signOutAction} className="shrink-0">
+        <form action={signOutAction} onSubmit={() => clearUserProgress(user.id)} className="shrink-0">
           <button
             type="submit"
             className="lg-btn-ghost h-8 gap-1.5 px-3 text-[12.5px] font-medium"
@@ -458,7 +459,7 @@ export function AuthNavControl({
 
             {/* 4. Sign out via POST Server Action (never a prefetchable GET link) */}
             <div role="separator" className="my-1.5 border-t lg-glass-divider" />
-            <form action={signOutAction} role="none">
+            <form action={signOutAction} onSubmit={() => clearUserProgress(user.id)} role="none">
               <button
                 type="submit"
                 role="menuitem"

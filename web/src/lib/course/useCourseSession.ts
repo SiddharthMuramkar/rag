@@ -3,8 +3,8 @@
 // One lesson's session in the flow-state studio (SPEC 7.1; v2 SPEC 7.2, 9.2): tutor turns over
 // POST /api/course/lessons/{id}/turn (the welcome that starts a lesson, its concept steps, questions, widget
 // experiments, "I don't understand"), the widget-to-tutor action bridge, and the mastery test (generate, grade).
-// The learner state goes out as session_state on every request and comes back in each lesson_state frame and
-// grade response; `store` keeps it.
+// The signed-in learner can send session_state once it has loaded. The lesson_state frame and grade response
+// send the resulting state back to `store`.
 //
 // Requests and React's effect lifecycle. The studio's effects are torn down and set up again while its state is
 // kept: by React's development double effect (mount, cleanup, mount), and in production whenever Next hides the
@@ -233,6 +233,10 @@ export type UseCourseSessionOptions = {
   onLessonMastered?: (lessonId: string, nextLessonId: string | null) => void;
 };
 
+function requestState(store: LearnerStateStore) {
+  return store.getForRequest ? store.getForRequest() : { state: store.get(), owner: undefined };
+}
+
 export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOptions): CourseSession {
   const [lesson, setLesson] = useState<SessionLesson | null>(null);
   const lessonRef = useRef<SessionLesson | null>(null);
@@ -381,6 +385,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       processor: RagProcessor,
       body: LessonTurnRequest,
       signal: AbortSignal,
+      owner?: string,
     ) => {
       const patch = (changes: Partial<CourseTurn>) => {
         if (!signal.aborted) patchTurn(turnId, changes);
@@ -389,7 +394,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       const writing = answerStream((text) => patch({ streamingText: text }));
       let answered = false;
       try {
-        for await (const event of streamLessonTurn(lessonId, body, signal)) {
+        for await (const event of streamLessonTurn(lessonId, body, signal, owner)) {
           if (signal.aborted) return;
           switch (event.event) {
             case "phase": {
@@ -520,6 +525,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     ) => {
       const current = lessonRef.current;
       if (!current) return;
+      const request = requestState(storeRef.current);
+      if (!request) return;
       const message = kind === "user_message" ? (extra.message ?? "").trim() : undefined;
       if (kind === "user_message" && !message) return;
       const focusConcept =
@@ -542,7 +549,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         ...(focusConcept ? { focus_concept: focusConcept } : {}),
         // What the learner has seen on this step, so that every press shows another visual.
         ...(kind === "still_confused" ? { shown_widgets: shownWidgetsOf(turnsRef.current, current, stepId) } : {}),
-        session_state: storeRef.current.get(),
+        session_state: request.state,
         history,
         session_filters: { module: current.courseSlug },
       };
@@ -577,7 +584,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       // made.
       queueMicrotask(() => {
         if (signal.aborted) return;
-        void runTurn(current.id, id, stepId, processor, body, signal).finally(() => {
+        void runTurn(current.id, id, stepId, processor, body, signal, request.owner).finally(() => {
           done();
           if (!signal.aborted && turnsRef.current.find((item) => item.id === id)?.status === "done") extra.then?.();
         });
@@ -589,6 +596,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   const startExam = useCallback(() => {
     const current = lessonRef.current;
     if (!current) return;
+    const request = requestState(storeRef.current);
+    if (!request) return;
     const loading: ExamSession = {
       id: newId(),
       status: "loading",
@@ -600,7 +609,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     };
     setExam(loading);
     const { signal, done } = track(loading.id);
-    generateAssessment({ lesson_id: current.id, session_state: storeRef.current.get() }, signal)
+    generateAssessment({ lesson_id: current.id, session_state: request.state }, signal, request.owner)
       .then((response) => {
         if (signal.aborted) return;
         const processor = createRagProcessor(handleAction);
@@ -619,6 +628,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       const session = examRef.current;
       if (!current || !session || session.assessment?.assessment_id !== assessmentId) return;
       if (session.status === "grading" || session.status === "graded") return;
+      const request = requestState(storeRef.current);
+      if (!request) return;
       setExam({ ...session, status: "grading", error: null });
       const { signal, done } = track(newId());
       gradeAssessment(
@@ -626,9 +637,10 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
           lesson_id: current.id,
           assessment_id: assessmentId,
           answers,
-          session_state: storeRef.current.get(),
+          session_state: request.state,
         },
         signal,
+        request.owner,
       )
         .then((response) => {
           if (signal.aborted) return;

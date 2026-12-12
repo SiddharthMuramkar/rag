@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDiversifiedAuth } from "@/components/auth/authContext";
 import {
   CourseCompletionModal,
   type MasteryCelebration,
@@ -128,7 +129,13 @@ function turnTone(turn: CourseTurn): "question" | "step" | "interaction" {
  * - Below: Headerless ResizableSplitPane (Tutor chat + overlaid floating glass Composer on left;
  *   elevated Visual stage + floating expand orb + sticky Sources pill opening SourcesSheet on right).
  */
-export function RagWorkspace({
+export function RagWorkspace(props: Props) {
+  const { user, loading, enabled } = useDiversifiedAuth();
+  const ready = !loading && (!enabled || Boolean(user));
+  return <Workspace key={user?.id ?? "signed-out"} {...props} courseIdentityReady={ready} />;
+}
+
+function Workspace({
   initialModule = null,
   initialPrompt = null,
   initialLessonId = null,
@@ -136,7 +143,8 @@ export function RagWorkspace({
   onNavigateCourse,
   onLessonChange,
   onOpenJourney,
-}: Props) {
+  courseIdentityReady,
+}: Props & { courseIdentityReady: boolean }) {
   const chat = useRagChat({ initialModule });
   const {
     turns: chatTurns,
@@ -150,8 +158,8 @@ export function RagWorkspace({
 
   const progress = useCourseProgress({ serverSync: true });
   const store = useMemo<LearnerStateStore>(
-    () => ({ get: progress.learnerState, set: progress.applyLearnerState }),
-    [progress.learnerState, progress.applyLearnerState],
+    () => ({ get: progress.learnerState, getForRequest: progress.requestState, set: progress.applyLearnerState }),
+    [progress.learnerState, progress.requestState, progress.applyLearnerState],
   );
   const session = useCourseSession({ store });
 
@@ -185,9 +193,12 @@ export function RagWorkspace({
 
   // Open the lesson's session whenever Lesson Flow shows a lesson.
   const openLesson = session.open;
+  const closeLesson = session.close;
+  const progressSessionOpen = progress.progressSessionOpen;
   useEffect(() => {
-    if (inCourse && lessonUnit) openLesson(sessionLessonOf(lessonUnit));
-  }, [inCourse, lessonUnit, openLesson]);
+    if (!progressSessionOpen) closeLesson();
+    else if (courseIdentityReady && inCourse && lessonUnit) openLesson(sessionLessonOf(lessonUnit));
+  }, [closeLesson, courseIdentityReady, inCourse, lessonUnit, openLesson, progressSessionOpen]);
 
   // Reset navigation flag when returning to a cached page.
   useEffect(() => () => setLeavingFor(null), []);

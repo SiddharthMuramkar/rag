@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import {
   expect,
   test as base,
@@ -321,31 +322,26 @@ export async function resetOfflineLearner(
 ) {
   const direct = Boolean(backendUrl);
   const journeyUrl = direct ? `${backendUrl}/api/course/journey` : JOURNEY_API;
-  const progressUrl = direct ? `${backendUrl}/api/course/progress` : PROGRESS_API;
   const headers = direct ? { "x-learner-id": "offline-learner" } : undefined;
 
   const journey = await request.get(journeyUrl, { headers });
   expect(journey.ok(), `GET ${journeyUrl} failed with ${journey.status()}`).toBe(true);
-  const stored = (await journey.json()) as {
-    persisted: boolean;
-    storage_backend: string;
-    state: Record<string, unknown>;
-  };
-  expect(stored).toMatchObject({ persisted: true, storage_backend: "sqlite" });
+  expect(await journey.json()).toMatchObject({ persisted: true, storage_backend: "sqlite" });
 
-  const saved = await request.post(progressUrl, {
-    headers,
-    data: {
-      state: {
-        ...stored.state,
-        lessons: {},
-        last_lesson_id: null,
-        unlock_all_mode: false,
-      },
-    },
-  });
-  expect(saved.ok(), `POST ${progressUrl} failed with ${saved.status()}`).toBe(true);
-  expect(await saved.json()).toMatchObject({
+  // Ordinary progress saves deliberately cannot erase a learner's progress. Reset the fixture's DB directly.
+  const statePath = process.env.PLAYWRIGHT_STATE_DB;
+  if (!statePath) throw new Error("Playwright SQLite state file is missing.");
+  const database = new DatabaseSync(statePath);
+  try {
+    database.exec("PRAGMA busy_timeout = 5000");
+    database.prepare("DELETE FROM learner_state WHERE learner_id = ?").run("offline-learner");
+  } finally {
+    database.close();
+  }
+
+  const reset = await request.get(journeyUrl, { headers });
+  expect(reset.ok()).toBe(true);
+  expect(await reset.json()).toMatchObject({
     persisted: true,
     journey: { mastered_lessons: 0, unlock_all_mode: false },
   });
