@@ -4,13 +4,18 @@ import {
   CourseApiError,
   errorOfResponse,
   errorOfThrown,
+  fetchCourseCatalog,
+  fetchCourseHistory,
   fetchJourney,
   fetchLessonDetail,
+  fetchProgress,
+  resumeLessonTurn,
   saveProgress,
   setPreferences,
   streamCourseTurn,
   streamLessonTurn,
 } from "./api";
+import { SseTimeoutError } from "@/lib/a2ui/sse";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -34,8 +39,16 @@ describe("course API errors", () => {
     });
   });
 
-  it("explains a thrown fetch", () => {
-    expect(errorOfThrown(new TypeError("fetch failed")).kind).toBe("provider_unavailable");
+  it("explains a thrown fetch with calm learner copy outside dev mode", () => {
+    const netErr = errorOfThrown(new TypeError("fetch failed"));
+    expect(netErr.kind).toBe("provider_unavailable");
+    expect(netErr.message).toBe("Connection interrupted. Reconnecting…");
+    expect(netErr.message).not.toContain("uv run");
+    expect(errorOfThrown(new SseTimeoutError(45_000))).toMatchObject({
+      kind: "provider_unavailable",
+      message: "Connection interrupted. Reconnecting…",
+      retryable: true,
+    });
     expect(errorOfThrown(new Error("boom"))).toMatchObject({ kind: "internal", message: "boom" });
     expect(errorOfThrown("?")).toMatchObject({ kind: "internal", message: "Unexpected error." });
     const event = { kind: "ask_error" as const, message: "No such lesson", retryable: false };
@@ -133,5 +146,102 @@ describe("course turn streams", () => {
     for await (const frame of streamCourseTurn(body)) frames.push(frame);
     expect(frames).toHaveLength(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/rag/api/course/turn/stream");
+  });
+
+  it("sends X-Turn-Id, X-Turn-Resumable, and X-Client-Platform on native host, and resumes via Last-Event-ID", async () => {
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        webkit: { messageHandlers: { diversifiedBridge: { postMessage: vi.fn() } } },
+      },
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(sse([["done", {}]]))
+        .mockResolvedValueOnce(
+          new Response('id: t-9:2\nevent: done\ndata: {}\n\n', {
+            status: 200,
+            headers: { "content-type": "text/event-stream" },
+          }),
+        );
+
+      const streamed: unknown[] = [];
+      for await (const frame of streamLessonTurn(
+        "acc-01-financial-statements-overview",
+        { action: "welcome_lesson" },
+        undefined,
+        "user-1",
+        { turnId: "t-9" },
+      )) {
+        streamed.push(frame);
+      }
+      expect(streamed.length).toBeGreaterThan(0);
+      const turnHeaders = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+      expect(turnHeaders.get("X-Turn-Id")).toBe("t-9");
+      expect(turnHeaders.get("X-Turn-Resumable")).toBe("1");
+      expect(turnHeaders.get("X-Client-Platform")).toBe("ios-native");
+      expect(turnHeaders.get("x-progress-owner")).toBe("user-1");
+
+      const resumed = [];
+      for await (const frame of resumeLessonTurn("t-9", "t-9:1", undefined, "user-1")) {
+        resumed.push(frame);
+      }
+      expect(resumed).toEqual([{ event: "done", data: {}, id: "t-9:2" }]);
+      expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/rag/api/course/turns/t-9/events");
+      const resumeHeaders = new Headers(fetchMock.mock.calls[1]?.[1]?.headers);
+      expect(resumeHeaders.get("Last-Event-ID")).toBe("t-9:1");
+      expect(resumeHeaders.get("X-Client-Platform")).toBe("ios-native");
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        value: originalWindow,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
+
+  it("throws 404 CourseApiError when resuming an expired turn", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ detail: "Turn not found." }, 404));
+    const gen = resumeLessonTurn("missing-turn", "missing-turn:1");
+    await expect(gen.next()).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("passes keepalive: true when saving progress on unload", async () => {
+    const state = { schema_version: 1, learner_id: "u1", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ persisted: true, state }));
+    await saveProgress(state, undefined, { keepalive: true });
+    expect(fetchMock.mock.calls[0]?.[1]?.keepalive).toBe(true);
+  });
+
+  it("fetches course history, catalog, and learner progress", async () => {
+    const state = { schema_version: 1, learner_id: "u1", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        json({
+          lessons: [],
+          attempts: [],
+          next_offset: null,
+        }),
+      )
+      .mockResolvedValueOnce(json(fixtures.catalog))
+      .mockResolvedValueOnce(json({ persisted: true, state }));
+
+    const history = await fetchCourseHistory("u1", 0);
+    expect(history.next_offset).toBeNull();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/rag/api/course/history?limit=20&offset=0");
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("x-progress-owner")).toBe("u1");
+
+    const catalog = await fetchCourseCatalog();
+    expect(catalog.courses.length).toBeGreaterThan(0);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/rag/api/course/catalog");
+
+    const progress = await fetchProgress("u1");
+    expect(progress.state.learner_id).toBe("u1");
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("/api/rag/api/course/progress?learner_id=u1");
   });
 });

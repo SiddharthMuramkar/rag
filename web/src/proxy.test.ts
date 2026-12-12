@@ -2,14 +2,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { authkitMock, handleAuthkitProxyMock } = vi.hoisted(() => ({
+const { authkitMock, handleAuthkitProxyMock, verifyBearerMock } = vi.hoisted(() => ({
   authkitMock: vi.fn(),
   handleAuthkitProxyMock: vi.fn(),
+  verifyBearerMock: vi.fn(),
 }));
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({
   authkit: authkitMock,
   handleAuthkitProxy: handleAuthkitProxyMock,
+}));
+
+vi.mock("@/lib/auth/bearer", () => ({
+  verifyWorkosBearerToken: verifyBearerMock,
 }));
 
 import { config, proxy } from "./proxy";
@@ -26,6 +31,8 @@ function configureWorkosEnv() {
 beforeEach(() => {
   authkitMock.mockReset();
   handleAuthkitProxyMock.mockReset();
+  verifyBearerMock.mockReset();
+  verifyBearerMock.mockResolvedValue(null);
   handleAuthkitProxyMock.mockImplementation(
     (_req: NextRequest, _headers: Headers, options?: { redirect?: string }) =>
       options?.redirect
@@ -41,6 +48,30 @@ afterEach(() => {
 describe("Next.js 16 AuthKit proxy", () => {
   it("always matches /api/rag/:path* including proxied PNG slide assets", () => {
     expect(config.matcher).toContain("/api/rag/:path*");
+  });
+
+  it("excludes Apple AASA, PWA manifest, robots.txt, and sitemap.xml from the catch-all matcher", () => {
+    const catchAll = config.matcher[1];
+    expect(catchAll).toBeDefined();
+    expect(catchAll).toContain("\\.well-known/apple-app-site-association");
+    expect(catchAll).toContain("apple-app-site-association");
+    expect(catchAll).toContain("manifest\\.webmanifest");
+    expect(catchAll).toContain("robots\\.txt");
+    expect(catchAll).toContain("sitemap\\.xml");
+  });
+
+  it("forwards Set-Cookie headers from authkit() on 401 API responses so stale sessions clear", async () => {
+    configureWorkosEnv();
+    const headers = new Headers();
+    headers.append("set-cookie", "wos-session=; Path=/; Max-Age=0");
+    authkitMock.mockResolvedValue({ session: { user: null }, headers });
+
+    const response = await proxy(
+      new NextRequest("http://localhost:3000/api/rag/api/course/journey", { method: "GET" }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("set-cookie")).toContain("wos-session=");
   });
 
   it("bypasses auth completely when RAGBOT_OFFLINE=1", async () => {
@@ -236,5 +267,60 @@ describe("Next.js 16 AuthKit proxy", () => {
     });
     const prodClearedRes = await proxy(prodStaleReq);
     expect(prodClearedRes.cookies.get("diversified_offline_mock")?.value).toBe("");
+  });
+
+  it("allows verified Authorization Bearer tokens on /api/rag/* and /api/account/* while stripping spoofed identity headers", async () => {
+    configureWorkosEnv();
+    const authkitHeaders = new Headers();
+    authkitHeaders.append("set-cookie", "wos-session=; Path=/; Max-Age=0");
+    authkitHeaders.set("x-learner-id", "forged-by-header");
+    authkitMock.mockResolvedValue({ session: { user: null }, headers: authkitHeaders });
+    verifyBearerMock.mockResolvedValue({
+      userId: "user_ios_1",
+      sessionId: "sess_ios_1",
+      exp: 9_999_999_999,
+      iss: "https://api.workos.com/user_management/client_test_123",
+    });
+
+    const ragRes = await proxy(
+      new NextRequest("http://localhost:3000/api/rag/api/course/journey", {
+        headers: {
+          authorization: "Bearer valid.jwt.token",
+          "x-learner-id": "spoofed",
+          "x-learner-sig": "deadbeef",
+        },
+      }),
+    );
+    expect(ragRes.status).toBe(200);
+    expect(ragRes.headers.get("set-cookie")).toContain("wos-session=");
+    expect(ragRes.headers.get("x-middleware-request-x-learner-id")).toBeNull();
+    expect(ragRes.headers.get("x-middleware-request-x-learner-sig")).toBeNull();
+    expect(ragRes.headers.get("x-middleware-request-authorization")).toBe("Bearer valid.jwt.token");
+
+    const deleteRes = await proxy(
+      new NextRequest("http://localhost:3000/api/account/delete", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer valid.jwt.token",
+          "x-learner-id": "spoofed",
+        },
+      }),
+    );
+    expect(deleteRes.status).toBe(200);
+  });
+
+  it("blocks unauthenticated /api/account/* with 401 when neither cookie nor valid Bearer is present", async () => {
+    configureWorkosEnv();
+    authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
+    verifyBearerMock.mockResolvedValue(null);
+
+    const res = await proxy(
+      new NextRequest("http://localhost:3000/api/account/delete", {
+        method: "POST",
+        headers: { authorization: "Bearer invalid.token.sig" },
+      }),
+    );
+    expect(res.status).toBe(401);
+    await expect(res.json()).resolves.toEqual({ message: "Authentication required." });
   });
 });

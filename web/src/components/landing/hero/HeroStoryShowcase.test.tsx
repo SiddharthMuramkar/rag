@@ -501,4 +501,40 @@ describe("HeroStoryShowcase", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Lesson complete — Next lesson unlocked")).toBeInTheDocument();
   });
+
+  it("supports horizontal touch swipe between chapters while ignoring edge swipes and slider drags", () => {
+    const restoreMM = mockMatchMedia(false);
+    try {
+      const { container } = render(<HeroStoryShowcase />);
+      const stage = container.querySelector<HTMLElement>('[data-showcase-stage="true"]')!;
+      const tabs = within(screen.getByRole("tablist", { name: "Preview chapters" })).getAllByRole(
+        "tab",
+      );
+
+      expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+
+      // Edge swipe starting at clientX < 24 is ignored (preserves Safari back swipe)
+      fireEvent.pointerDown(stage, { pointerType: "touch", pointerId: 1, clientX: 12, clientY: 100 });
+      fireEvent.pointerUp(stage, { pointerType: "touch", pointerId: 1, clientX: 140, clientY: 100 });
+      expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+
+      // Swipe left advances to Chapter 2
+      fireEvent.pointerDown(stage, { pointerType: "touch", pointerId: 2, clientX: 260, clientY: 120 });
+      fireEvent.pointerUp(stage, { pointerType: "touch", pointerId: 2, clientX: 140, clientY: 128 });
+      expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+
+      // Touch drag starting on range slider does not swipe chapter
+      const rateSlider = screen.getByLabelText("Annual return");
+      fireEvent.pointerDown(rateSlider, { pointerType: "touch", pointerId: 3, clientX: 220, clientY: 120 });
+      fireEvent.pointerUp(rateSlider, { pointerType: "touch", pointerId: 3, clientX: 100, clientY: 120 });
+      expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+
+      // Swipe right returns to Chapter 1
+      fireEvent.pointerDown(stage, { pointerType: "touch", pointerId: 4, clientX: 120, clientY: 120 });
+      fireEvent.pointerUp(stage, { pointerType: "touch", pointerId: 4, clientX: 240, clientY: 125 });
+      expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    } finally {
+      restoreMM();
+    }
+  });
 });

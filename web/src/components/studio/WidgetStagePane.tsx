@@ -64,15 +64,18 @@ type BodyProps = {
   emptyState?: ReactNode;
   /** Keeps internal widget `[data-experiment]` footers hidden throughout Lesson Flow. */
   hideInternalExperiment?: boolean;
-  /** Desktop expand/restore toggle for dense financial models and assessments. */
+  /** Desktop / compact-landscape expand/restore toggle for dense financial models and assessments. */
   maximized?: boolean;
   onToggleMaximize?: () => void;
+  /** Whether to show the sticky bottom-right Sources pill (hidden on mobile where dock/header hosts Sources). */
+  showSourcesPill?: boolean;
 };
 
 /**
  * Right Pane visual canvas:
  * Renders the active turn's interactive visual on elevated surfaces, with a floating
- * top-right expand/restore orb and a sticky bottom-right "Sources (N)" Liquid Glass pill.
+ * top-right expand/restore orb (desktop & compact landscape split) and a sticky bottom-right
+ * "Sources (N)" Liquid Glass pill on desktop.
  */
 export function WidgetStageBody({
   selectedTurn,
@@ -88,16 +91,17 @@ export function WidgetStageBody({
   hideInternalExperiment = false,
   maximized = false,
   onToggleMaximize,
+  showSourcesPill = true,
 }: BodyProps) {
   const hasVisual = Boolean(selectedTurn?.surfaceIds.includes(WIDGETS_SURFACE_ID));
   const activePhase = selectedTurn?.phase ?? "retrieving";
-  const showSourcesFootnote = sourceCount > 0 && !stageOverride;
+  const showSourcesFootnote = showSourcesPill && sourceCount > 0 && !stageOverride;
   const showExpandButton = Boolean(onToggleMaximize) && (hasVisual || Boolean(stageOverride));
   const suppressInnerExperiment = hideInternalExperiment || Boolean(stageTop);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Whisper-quiet floating expand/restore Liquid Glass orb (desktop only, active visual/exam) */}
+      {/* Whisper-quiet floating expand/restore Liquid Glass orb (desktop & compact landscape 812px+) */}
       {showExpandButton && onToggleMaximize ? (
         <button
           type="button"
@@ -105,7 +109,7 @@ export function WidgetStageBody({
           aria-label={maximized ? "Restore split view" : "Expand visual stage"}
           title={maximized ? "Restore split view" : "Expand visual stage"}
           onClick={onToggleMaximize}
-          className="lg-btn-icon absolute right-3.5 top-3.5 z-20 hidden h-8 w-8 opacity-75 hover:opacity-100 focus-visible:opacity-100 lg:inline-flex"
+          className="lg-btn-icon absolute right-3 top-3 z-20 hidden h-11 w-11 opacity-80 transition-opacity [@media(hover:hover)]:hover:opacity-100 focus-visible:opacity-100 [@media(orientation:landscape)_and_(min-width:812px)_and_(max-height:440px)]:inline-flex lg:right-3.5 lg:top-3.5 lg:inline-flex lg:h-8 lg:w-8"
         >
           {maximized ? (
             <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -115,7 +119,7 @@ export function WidgetStageBody({
         </button>
       ) : null}
 
-      <div className="studio-scroll relative flex min-h-0 flex-1 flex-col overflow-y-auto p-4 @md:p-5">
+      <div className="studio-scroll relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2.5 sm:p-4 @md:p-5">
         <div
           className={cn(
             "flex min-w-0 flex-1 flex-col gap-4",
@@ -123,7 +127,7 @@ export function WidgetStageBody({
           )}
         >
           {stageTop ? (
-            <div className={cn(showExpandButton && "lg:pr-11")}>{stageTop}</div>
+            <div className={cn(showExpandButton && "lg:pr-11 [@media(orientation:landscape)_and_(min-width:812px)_and_(max-height:440px)]:pr-12")}>{stageTop}</div>
           ) : null}
 
           {stageOverride ? (
@@ -189,7 +193,7 @@ export function WidgetStageBody({
                 )}
               </section>
             </div>
-          ) : selectedTurn.status === "streaming" ? (
+          ) : selectedTurn.status === "streaming" || selectedTurn.status === "resuming" ? (
             <div
               role="status"
               aria-live="polite"
@@ -210,7 +214,7 @@ export function WidgetStageBody({
 
               {/* Calm visual skeleton preview */}
               <div className="flex min-w-0 flex-col gap-3 pt-1" aria-hidden="true">
-                <div className="grid grid-cols-1 gap-2.5 @xs:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2.5 @sm:grid-cols-3">
                   {[0, 1, 2].map((idx) => (
                     <div
                       key={idx}
@@ -264,16 +268,16 @@ export function WidgetStageBody({
           )}
         </div>
 
-        {/* Floating sticky bottom-right Sources pill so charts refract smoothly behind it */}
+        {/* Floating sticky bottom-right Sources pill on desktop (mobile uses bottom dock / landscape header) */}
         {showSourcesFootnote ? (
-          <div className="pointer-events-none sticky bottom-3 z-20 mt-auto flex justify-end self-end pt-3">
+          <div className="pointer-events-none sticky bottom-3 z-20 mt-auto hidden justify-end self-end pt-3 lg:flex">
             <button
               type="button"
               data-testid="sources-trigger"
               aria-expanded={sourcesOpen}
               aria-controls={EVIDENCE_DRAWER_ID}
               onClick={onOpenSources}
-              className="lg-glass-pill pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-[background-color,color,transform] duration-150 hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="lg-glass-pill pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-[background-color,color,transform] duration-150 [@media(hover:hover)]:hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               <BookOpen className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
               <span>Sources ({sourceCount})</span>

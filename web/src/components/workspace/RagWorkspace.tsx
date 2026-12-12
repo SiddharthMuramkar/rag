@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, BookOpen, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import {
   CourseCompletionModal,
   type MasteryCelebration,
 } from "@/components/studio/CourseCompletionModal";
+import { useMediaQuery } from "@/components/studio/IosBottomSheet";
 import { LessonMasteryBanner } from "@/components/studio/LessonMasteryBanner";
 import {
   AdaptiveWidgetBadge,
@@ -19,14 +21,16 @@ import {
   SimplerVisualPending,
 } from "@/components/studio/LessonStage";
 import {
+  COMPACT_LANDSCAPE_QUERY,
   ResizableSplitPane,
   useSplitRatio,
   type MobilePane,
   type PaneMaximize,
 } from "@/components/studio/ResizableSplitPane";
-import { SourcesSheet } from "@/components/studio/SourcesSheet";
+import { EVIDENCE_DRAWER_ID, SourcesSheet } from "@/components/studio/SourcesSheet";
 import { StudioHeader } from "@/components/studio/StudioHeader";
 import { SyllabusDrawer } from "@/components/studio/SyllabusDrawer";
+import { WebSessionStatusPill } from "@/components/studio/WebSessionStatusPill";
 import type { LessonWidgetContextValue } from "@/components/studio/WidgetInteractionBar";
 import { WidgetStageBody } from "@/components/studio/WidgetStagePane";
 import {
@@ -36,7 +40,7 @@ import {
 } from "@/lib/a2ui/schemas";
 import { useRagChat } from "@/lib/a2ui/useRagChat";
 import { masteryCelebrationOf } from "@/lib/course/celebration";
-import { railCta, type LessonCta } from "@/lib/course/lessonFlow";
+import { railCta, stepStatuses, type LessonCta } from "@/lib/course/lessonFlow";
 import { JOURNEY_HREF } from "@/lib/course/routes";
 import type { CourseTurn, LearnerStateStore, StudioMode } from "@/lib/course/types";
 import { useCourseSession, type SessionLesson } from "@/lib/course/useCourseSession";
@@ -49,6 +53,8 @@ import {
   type LessonUnit,
 } from "@/lib/curriculum/curriculum";
 import { useCourseProgress } from "@/lib/curriculum/useCourseProgress";
+import { useLiveActivitySync } from "@/lib/ios/liveActivityPublisher";
+import { useVisualViewport } from "@/lib/ios/useVisualViewport";
 import { Composer } from "./Composer";
 import { ErrorBanner } from "./ErrorBanner";
 import { StarterGallery } from "./StarterGallery";
@@ -145,6 +151,11 @@ function Workspace({
   onOpenJourney,
   courseIdentityReady,
 }: Props & { courseIdentityReady: boolean }) {
+  useVisualViewport(true);
+
+  const isDesktopSplit = useMediaQuery("(min-width: 1024px)", true);
+  const isCompactLandscape = useMediaQuery(COMPACT_LANDSCAPE_QUERY, false);
+
   const chat = useRagChat({ initialModule });
   const {
     turns: chatTurns,
@@ -161,7 +172,7 @@ function Workspace({
     () => ({ get: progress.learnerState, getForRequest: progress.requestState, set: progress.applyLearnerState }),
     [progress.learnerState, progress.requestState, progress.applyLearnerState],
   );
-  const session = useCourseSession({ store });
+  const session = useCourseSession({ store, onRefreshJourney: progress.refreshJourney });
 
   const initialLesson = findLesson(initialLessonId);
   const [mode, setMode] = useState<StudioMode>(
@@ -190,6 +201,7 @@ function Workspace({
   const [mobilePane, setMobilePane] = useState<MobilePane>("left");
   const [selectedTurnId, setSelectedTurnId] = useState<string | null>(null);
   const [handledInspect, setHandledInspect] = useState<string | null>(null);
+  const [quizProgress, setQuizProgress] = useState<{ answered: number; total: number } | null>(null);
 
   // Open the lesson's session whenever Lesson Flow shows a lesson.
   const openLesson = session.open;
@@ -228,9 +240,11 @@ function Workspace({
   const [seenExamId, setSeenExamId] = useState(examId);
   if (examId !== seenExamId) {
     setSeenExamId(examId);
+    setQuizProgress(null);
     if (examId !== null) {
       setExamOpen(true);
       if (maximize === "left") setMaximize("split");
+      setMobilePane("right");
     }
   }
 
@@ -239,7 +253,7 @@ function Workspace({
   const composingSimpler =
     latestCourseTurn !== null &&
     latestCourseTurn.kind === "still_confused" &&
-    latestCourseTurn.status === "streaming" &&
+    (latestCourseTurn.status === "streaming" || latestCourseTurn.status === "resuming") &&
     !latestCourseTurn.surfaceIds.includes(WIDGETS_SURFACE_ID);
   const heldTurn = composingSimpler ? (widgetTurns.at(-1) ?? null) : null;
 
@@ -261,6 +275,19 @@ function Workspace({
   const hasUnseenVisual =
     mobilePane === "left" && latestVisualKey !== null && latestVisualKey !== seenVisualKey;
 
+  // Mobile Tutor-tab readiness dot: lights up when a new tutor reply arrives while on Visual.
+  const latestTutorReplyKey = latestTurn
+    ? `${latestTurn.id}:${latestTurn.status}:${latestTurn.answer ? "ans" : latestCourseTurn?.streamingText ? "live" : "wait"}`
+    : null;
+  const [seenTutorReplyKey, setSeenTutorReplyKey] = useState<string | null>(latestTutorReplyKey);
+  if (mobilePane === "left" && latestTutorReplyKey !== seenTutorReplyKey) {
+    setSeenTutorReplyKey(latestTutorReplyKey);
+  }
+  const hasUnseenTutorReply =
+    mobilePane === "right" &&
+    latestTutorReplyKey !== null &&
+    latestTutorReplyKey !== seenTutorReplyKey;
+
   // Clicking an inline citation `[1]` or source link opens the Liquid Glass SourcesSheet immediately.
   const inspectKey = inspect ? `${inCourse ? "c" : "q"}${inspect.nonce}` : null;
   if (inspectKey !== null && inspectKey !== handledInspect) {
@@ -268,12 +295,33 @@ function Workspace({
     setSourcesOpen(true);
   }
 
+  const threadScrollRef = useRef<HTMLElement>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
   const turnCount = turns.length;
+  const latestStreamingLen = latestCourseTurn?.streamingText.length ?? 0;
+
   useEffect(() => {
     if (turnCount === 0) return;
-    threadEndRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    threadEndRef.current?.scrollIntoView?.({
+      block: "end",
+      behavior: reduced ? "auto" : "smooth",
+    });
   }, [turnCount]);
+
+  // Smart-scroll as streaming prose grows when the learner is already near the bottom of the thread.
+  useEffect(() => {
+    if (latestStreamingLen === 0) return;
+    const scroller = threadScrollRef.current;
+    if (!scroller) return;
+    const distanceFromBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    if (distanceFromBottom < 140) {
+      threadEndRef.current?.scrollIntoView?.({ block: "end", behavior: "auto" });
+    }
+  }, [latestStreamingLen]);
 
   const headerCourse = inCourse ? lessonCourse : activeCourse;
   const headerUnit = inCourse
@@ -357,6 +405,7 @@ function Workspace({
   }
 
   function startExam() {
+    setMobilePane("right");
     session.startExam();
   }
 
@@ -435,6 +484,11 @@ function Workspace({
       }
     }
     setMode(next);
+  }
+
+  function selectTurnVisual(turnId: string) {
+    setSelectedTurnId(turnId);
+    if (inCourse) setExamOpen(false);
   }
 
   function focusTurn(turnId: string) {
@@ -546,6 +600,16 @@ function Workspace({
     else window.location.assign(JOURNEY_HREF);
   }
 
+  const handleQuizProgress = useCallback((answered: number, total: number) => {
+    setQuizProgress((prev) =>
+      prev && prev.answered === answered && prev.total === total ? prev : { answered, total },
+    );
+  }, []);
+
+  const handleViewTutorReply = useCallback(() => {
+    setMobilePane("left");
+  }, [setMobilePane]);
+
   const isBusy = busy || opening;
   const lessonContext: LessonWidgetContextValue | null =
     inCourse && lessonUnit && stageStepId
@@ -555,8 +619,67 @@ function Workspace({
           assessmentResults: examResults,
           onContinue: exam?.result?.passed ? () => handleContinue(exam.nextLessonId) : undefined,
           busy: isBusy,
+          onQuizProgress: handleQuizProgress,
+          onViewTutorReply: handleViewTutorReply,
         }
       : null;
+
+  // Progress percentage & Live Activity sync for Dynamic Island (native iOS) + WebSessionStatusPill (Safari/PWA)
+  const lessonStepStatuses =
+    inCourse && lessonUnit ? stepStatuses(lessonUnit, view, saved) : null;
+  const completedStepsCount =
+    lessonUnit && lessonStepStatuses
+      ? lessonUnit.steps.filter((step) => lessonStepStatuses[step.id] === "completed").length
+      : 0;
+  const lessonProgressPct =
+    inCourse && lessonUnit
+      ? mastered
+        ? 100
+        : Math.min(100, Math.round((completedStepsCount / (lessonUnit.steps.length + 1)) * 100))
+      : 0;
+  const stageStepIndex =
+    stageStepId && stepIds.includes(stageStepId) ? stepIds.indexOf(stageStepId) + 1 : 1;
+  const activeStepWidget =
+    examOnStage
+      ? "LessonAssessmentCard"
+      : (adaptive?.widget ??
+          lessonUnit?.steps.find((step) => step.id === stageStepId)?.widget ??
+          null);
+  const overallTotals = progress.overallProgress();
+
+  useLiveActivitySync({
+    active: inCourse && Boolean(lessonUnit && lessonCourse),
+    courseSlug: lessonCourse?.slug ?? "",
+    courseCode: lessonCourse?.code,
+    courseTitle: lessonCourse?.title ?? "",
+    lessonId: lessonUnit?.id ?? "",
+    lessonTitle: lessonUnit?.title ?? "",
+    totalSteps: lessonUnit?.steps.length ?? 1,
+    stepIndex: stageStepIndex,
+    activeStepId: stageStepId,
+    phase: latestTurn?.phase ?? null,
+    busy: isBusy,
+    hasStreamingText: latestStreamingLen > 0,
+    activeWidgetName: activeStepWidget,
+    isConfusionMode: composingSimpler || Boolean(adaptive?.triggered),
+    isWelcome: latestCourseTurn?.kind === "welcome_lesson",
+    stepStatus: stageStatus,
+    waitingForInteraction: showExperiment,
+    examActive: examOnStage,
+    examStatus: exam?.status === "error" ? "idle" : (exam?.status ?? null),
+    examUnlocked,
+    quizAnswered: quizProgress?.answered ?? null,
+    quizTotal: quizProgress?.total ?? exam?.assessment?.questions.length ?? null,
+    examScorePct: exam?.result ? Math.round(exam.result.score * 100) : null,
+    mastered,
+    progressPct: lessonProgressPct,
+    completedStepsCount,
+    streakCount: progress.streakCount,
+    masteredLessonsCount: overallTotals.completed,
+    totalLessonsCount: overallTotals.total,
+    completedCoursesCount: progress.journey?.completed_courses,
+    totalCoursesCount: progress.journey?.total_courses,
+  });
 
   // Suppress LessonMasteryBanner whenever LessonAssessmentCard's internal ResultPanel is active,
   // eliminating stacked duplicate ScoreRing banners.
@@ -615,13 +738,49 @@ function Workspace({
         : "/learn";
 
   const openExamStage = () => {
+    setMobilePane("right");
     if (exam) setExamOpen(true);
     else startExam();
   };
 
+  const canShowSourcesTrigger = activeSourceCount > 0 && !examOnStage;
+
+  const portraitSourcesOrb =
+    !isDesktopSplit && !isCompactLandscape && canShowSourcesTrigger ? (
+      <button
+        type="button"
+        data-testid="sources-trigger"
+        aria-label={`Sources (${activeSourceCount})`}
+        aria-expanded={sourcesOpen}
+        aria-controls={EVIDENCE_DRAWER_ID}
+        onClick={() => setSourcesOpen(true)}
+        className="ios-glass-dock !bottom-0 inline-flex h-[46px] min-h-[46px] min-w-[46px] cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-[12.5px] font-medium text-[var(--ink)] transition-transform duration-150 active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100"
+      >
+        <BookOpen className="h-4 w-4 shrink-0 text-[var(--blue)]" aria-hidden="true" />
+        <span className="font-mono text-[11.5px] font-semibold tabular-nums">
+          {activeSourceCount}
+        </span>
+      </button>
+    ) : null;
+
+  const landscapeSourcesPill =
+    isCompactLandscape && canShowSourcesTrigger ? (
+      <button
+        type="button"
+        data-testid="sources-trigger"
+        aria-expanded={sourcesOpen}
+        aria-controls={EVIDENCE_DRAWER_ID}
+        onClick={() => setSourcesOpen(true)}
+        className="lg-glass-pill relative inline-flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-[12px] font-medium text-[var(--ink-2)] after:absolute after:-inset-y-[7px] after:inset-x-0 after:content-['']"
+      >
+        <BookOpen className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
+        <span>Sources ({activeSourceCount})</span>
+      </button>
+    ) : null;
+
   return (
-    <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--paper)] text-[var(--ink)]">
-      {/* Single 52px macOS Tahoe Liquid Glass bar (zero Row 2 rail in both modes) */}
+    <div className="flex h-[var(--vvh,100dvh)] min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--paper)] text-[var(--ink)]">
+      {/* Single 52px macOS Tahoe / iOS 26 Liquid Glass bar (zero Row 2 rail in both modes) */}
       <StudioHeader
         activeCourse={headerCourse}
         activeUnit={headerUnit}
@@ -636,6 +795,7 @@ function Workspace({
         exportProgressJson={progress.exportProgressJson}
         importProgressJson={progress.importProgressJson}
         returnTo={returnToPath}
+        landscapeSourcesSlot={landscapeSourcesPill}
         stepProgress={
           inCourse && lessonUnit
             ? {
@@ -669,6 +829,21 @@ function Workspace({
         }
       />
 
+      {/* Graceful Safari/PWA-only session status pill (auto-null on native iOS or when idle) */}
+      <WebSessionStatusPill
+        lessonTitle={headerUnit?.title ?? headerCourse?.title ?? null}
+        busy={isBusy}
+        phase={latestTurn?.phase ?? null}
+        isConfusionMode={composingSimpler || Boolean(adaptive?.triggered && isBusy)}
+        examActive={examOnStage}
+        quizAnswered={quizProgress?.answered ?? null}
+        quizTotal={quizProgress?.total ?? exam?.assessment?.questions.length ?? null}
+        progressPct={lessonProgressPct}
+        activePane={mobilePane}
+        hasAlternateActivity={mobilePane === "right" ? hasUnseenTutorReply : hasUnseenVisual}
+        onJumpToPane={setMobilePane}
+      />
+
       <div
         id="main-content"
         tabIndex={-1}
@@ -680,7 +855,7 @@ function Workspace({
           activeUnitId={inCourse ? lessonId : null}
           journey={progress.journey}
           courseProgress={progress.courseProgress}
-          overallProgress={progress.overallProgress()}
+          overallProgress={overallTotals}
           onSelectUnit={handleLaunchUnit}
           onSelectCourse={(slug) => handleSelectCourse(slug)}
           onClose={() => setSyllabusOpen(false)}
@@ -703,15 +878,18 @@ function Workspace({
           onMobilePaneChange={setMobilePane}
           leftLabel="Tutor"
           rightLabel="Visual"
+          leftBadge={hasUnseenTutorReply}
           rightBadge={hasUnseenVisual}
+          sourcesSlot={portraitSourcesOrb}
           left={
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <main
+                ref={threadScrollRef}
                 aria-label="Conversation"
                 data-busy={isBusy ? "true" : "false"}
-                className="studio-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
+                className="studio-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain"
               >
-                <div className="flex flex-1 flex-col px-4 pb-28 pt-5 @md:px-6">
+                <div className="flex flex-1 flex-col px-4 pb-4 pt-5 @md:px-6">
                   {inCourse && lessonUnit && lessonCourse ? (
                     <div className="flex min-w-0 flex-col">
                       {gate === "locked" && lockReason !== null ? (
@@ -776,6 +954,7 @@ function Workspace({
                               turn={turn}
                               onRetry={handleRetry}
                               selected={turn.id === selectedTurn?.id}
+                              onSelectTurn={selectTurnVisual}
                               onFocusWidgets={focusTurn}
                               tone={tone}
                               stepSubtitle={stepObjective}
@@ -817,26 +996,42 @@ function Workspace({
                           turn={turn}
                           onRetry={handleRetry}
                           selected={turn.id === selectedTurn?.id}
+                          onSelectTurn={selectTurnVisual}
                           onFocusWidgets={focusTurn}
                         />
                       ))}
+                      {chat.actionError ? <ErrorBanner error={chat.actionError} /> : null}
                     </div>
                   )}
-                  <div ref={threadEndRef} className="scroll-mb-28" />
+                  <div ref={threadEndRef} className="scroll-mb-6" />
                 </div>
               </main>
 
-              {/* Soft gradient scrim so scrolling prose refracts softly and never peeks under the dock */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-[var(--pane)] via-[var(--pane)]/85 to-transparent"
-              />
+              {/* Floating A2UI visual arrival toast pill on portrait Tutor pane */}
+              {hasUnseenVisual && !isDesktopSplit && !isCompactLandscape ? (
+                <div className="pointer-events-none flex shrink-0 justify-center px-3 pb-1.5 lg:hidden">
+                  <button
+                    type="button"
+                    data-testid="visual-arrival-toast"
+                    onClick={() => setMobilePane("right")}
+                    className="lg-glass-pill lg-glass-tint pointer-events-auto inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium text-[var(--ink)] shadow-[var(--glass-shadow-md)] transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" aria-hidden="true" />
+                    <span>{examOnStage ? "Mastery Test ready" : "New visual ready"}</span>
+                    <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--blue)]">
+                      {examOnStage ? "Open" : "View"}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </button>
+                </div>
+              ) : null}
 
-              {/* Overlaid Floating Liquid Glass Composer */}
-              <div className="absolute inset-x-3 bottom-3 z-20">
+              {/* Flex-bottom Composer dock (rides cleanly above bottom dock & virtual keyboard with zero overlap) */}
+              <div className="shrink-0 bg-gradient-to-t from-[var(--pane)] via-[var(--pane)] to-transparent px-3 pb-2.5 pt-1.5">
                 <Composer
                   key={initialPrompt ?? "default-composer"}
                   onSend={handleSend}
+                  onStop={inCourse ? session.stop : chat.stop}
                   scopeSummary={qaScopeSummary}
                   initialDraft={initialPrompt}
                   busy={busy}
@@ -862,6 +1057,7 @@ function Workspace({
               sourceCount={activeSourceCount}
               sourcesOpen={sourcesOpen}
               onOpenSources={() => setSourcesOpen(true)}
+              showSourcesPill={isDesktopSplit}
               activeCourse={headerCourse}
               onTriggerPrompt={handleSend}
               lessonContext={lessonContext}

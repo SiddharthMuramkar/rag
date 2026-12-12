@@ -34,14 +34,14 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={() => setTheme(dark ? "light" : "dark")}
       className={cn(
-        "lg-btn-icon group h-[36px] w-[36px] shrink-0",
+        "lg-btn-icon group relative h-[36px] w-[36px] shrink-0 after:absolute after:-inset-1 after:content-['']",
         className,
       )}
     >
       <span className="relative h-[17px] w-[17px]" aria-hidden="true">
         <Sun
           className={cn(
-            "pointer-events-none absolute inset-0 h-[17px] w-[17px] group-hover:text-[var(--fin-debt)]",
+            "pointer-events-none absolute inset-0 h-[17px] w-[17px] [@media(hover:hover)]:group-hover:text-[var(--fin-debt)]",
             iconMotionClass,
             dark
               ? "opacity-100 [transform:rotate(0deg)_scale(1)]"
@@ -52,7 +52,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         />
         <Moon
           className={cn(
-            "pointer-events-none absolute inset-0 h-[17px] w-[17px] group-hover:text-[var(--blue)]",
+            "pointer-events-none absolute inset-0 h-[17px] w-[17px] [@media(hover:hover)]:group-hover:text-[var(--blue)]",
             iconMotionClass,
             dark
               ? "opacity-0 [transform:rotate(45deg)_scale(0.75)]"

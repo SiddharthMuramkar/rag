@@ -22,13 +22,15 @@ describe("InlineMagicAuthForm", () => {
     vi.unstubAllGlobals();
   });
 
-  it("validates email client-side before sending and contains zero WorkOS AuthKit copy", async () => {
+  it("renders a 16px anti-zoom email input, validates client-side, and contains zero WorkOS AuthKit copy", async () => {
     const { container } = render(<InlineMagicAuthForm />);
     expect(container.textContent).not.toMatch(/WorkOS AuthKit/i);
 
-    fireEvent.change(screen.getByLabelText("Email address"), {
-      target: { value: "bad-email" },
-    });
+    const emailInput = screen.getByLabelText("Email address");
+    expect(emailInput.className).toContain("text-[16px]");
+    expect(emailInput).toHaveAttribute("enterkeyhint", "send");
+
+    fireEvent.change(emailInput, { target: { value: "bad-email" } });
     fireEvent.click(screen.getByRole("button", { name: /Continue with Email/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -37,7 +39,7 @@ describe("InlineMagicAuthForm", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("submits email, transitions to 6-box OTP, pastes 6 digits, auto-verifies, and navigates", async () => {
+  it("renders a single transparent autoComplete='one-time-code' overlay input over 6 visual cells, pastes 6 digits, auto-verifies, and navigates", async () => {
     const onNavigate = vi.fn();
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ ok: true }))
@@ -54,15 +56,21 @@ describe("InlineMagicAuthForm", () => {
       expect(screen.getByText("learner@example.com")).toBeInTheDocument();
     });
 
-    const firstCell = screen.getByLabelText("Digit 1 of 6");
-    expect(firstCell).toHaveAttribute("autocomplete", "one-time-code");
-    expect(screen.getByLabelText("Digit 6 of 6")).toHaveAttribute("autocomplete", "off");
+    const otpInput = screen.getByLabelText("Enter 6-digit verification code");
+    expect(otpInput).toHaveAttribute("autocomplete", "one-time-code");
+    expect(otpInput).toHaveAttribute("inputmode", "numeric");
+    expect(otpInput.className).toContain("text-[16px]");
+    expect(screen.getByTestId("otp-cell-0").className).toContain("min-h-[52px]");
+    expect(screen.getByTestId("otp-cell-5")).toBeInTheDocument();
 
-    fireEvent.paste(firstCell, {
+    fireEvent.paste(otpInput, {
       clipboardData: {
         getData: () => "482 910",
       },
     });
+
+    expect(screen.getByTestId("otp-cell-0")).toHaveTextContent("4");
+    expect(screen.getByTestId("otp-cell-5")).toHaveTextContent("0");
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenNthCalledWith(
@@ -85,7 +93,7 @@ describe("InlineMagicAuthForm", () => {
     expect(screen.getByText(/Verified — opening your lessons…/i)).toBeInTheDocument();
   });
 
-  it("supports keyboard navigation (ArrowRight, ArrowLeft, Backspace) and inline error recovery", async () => {
+  it("handles WKWebView native onInput QuickType AutoFill writes and inline error recovery", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ ok: true }))
       .mockResolvedValueOnce(
@@ -105,32 +113,22 @@ describe("InlineMagicAuthForm", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Continue with Email/i }));
 
-    const cells = await Promise.all(
-      [1, 2, 3, 4, 5, 6].map((n) => screen.findByLabelText(`Digit ${n} of 6`)),
-    );
+    const otpInput = (await screen.findByLabelText(
+      "Enter 6-digit verification code",
+    )) as HTMLInputElement;
 
-    fireEvent.change(cells[0]!, { target: { value: "1" } });
-    expect(document.activeElement).toBe(cells[1]);
+    // Partial typing renders digits in visual cells
+    fireEvent.change(otpInput, { target: { value: "12" } });
+    expect(screen.getByTestId("otp-cell-0")).toHaveTextContent("1");
+    expect(screen.getByTestId("otp-cell-1")).toHaveTextContent("2");
+    expect(screen.getByTestId("otp-cell-2")).toHaveTextContent("");
 
-    fireEvent.keyDown(cells[1]!, { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(cells[0]);
-
-    fireEvent.keyDown(cells[0]!, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(cells[1]);
-
-    fireEvent.keyDown(cells[1]!, { key: "Backspace" });
-    expect(document.activeElement).toBe(cells[0]);
-    expect(cells[0]).toHaveValue("");
-
-    // Fill all 6 digits -> triggers verify -> receives 401 -> displays inline alert
-    fireEvent.paste(cells[0]!, {
-      clipboardData: { getData: () => "000000" },
-    });
+    // Simulate WKWebView iOS QuickType AutoFill directly setting input.value + firing `input`
+    fireEvent.input(otpInput, { target: { value: "000000" } });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /isn’t valid or has expired/i,
     );
-    // Still on OTP step with email preserved
     expect(screen.getByText("student@example.com")).toBeInTheDocument();
 
     // Clicking "Change" returns to email step with email preserved
@@ -193,6 +191,6 @@ describe("InlineMagicAuthForm", () => {
     await waitFor(() => {
       expect(onNavigate).toHaveBeenCalledWith("/learn/accounting");
     });
-    expect(screen.queryByLabelText("Digit 1 of 6")).toBeNull();
+    expect(screen.queryByLabelText("Enter 6-digit verification code")).toBeNull();
   });
 });

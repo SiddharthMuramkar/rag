@@ -621,7 +621,9 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
   test("prefers-reduced-transparency: reduce switches all Liquid Glass primitives to opaque fallbacks in Light and Dark modes", async ({
     page,
     request,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "CDP Emulation.setEmulatedMedia is Chromium-only");
     await resetOfflineLearner(request, BACKEND_URL);
     await page.setViewportSize(VIEWPORTS.desktop);
 
@@ -822,7 +824,9 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
   test("prefers-contrast: more enforces opaque fallbacks, crisp >= 1px borders, and distinct active segments in Light and Dark modes", async ({
     page,
     request,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "CDP Emulation.setEmulatedMedia is Chromium-only");
     await resetOfflineLearner(request, BACKEND_URL);
     await page.setViewportSize(VIEWPORTS.desktop);
 

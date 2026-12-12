@@ -41,6 +41,10 @@ export type LessonWidgetContextValue = {
   onContinue?: () => void;
   /** True while the tutor is currently responding to a turn or widget share. */
   busy?: boolean;
+  /** Reports mastery-test completion count (answered / total) for Dynamic Island & status pills. */
+  onQuizProgress?: (answered: number, total: number) => void;
+  /** Switches mobile split pane back to Tutor after sharing a widget interaction. */
+  onViewTutorReply?: () => void;
 };
 
 const LessonWidgetContext = createContext<LessonWidgetContextValue | null>(null);
@@ -227,30 +231,48 @@ export function WidgetInteractionBar({
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {secondaryAction}
           {canShare ? (
-            <button
-              type="button"
-              disabled={shared}
-              aria-busy={responding ? "true" : undefined}
-              onClick={() => interaction.share()}
-              className={buttonClass("primary", "h-8 shrink-0 py-1 text-[12.5px]")}
-            >
-              {responding ? (
-                <>
-                  <Loader2 aria-hidden className="size-3.5 animate-spin" />
-                  Tutor is responding…
-                </>
-              ) : shared ? (
-                <>
-                  <Check aria-hidden className="size-3.5" />
-                  Sent to tutor
-                </>
-              ) : (
-                <>
-                  <Send aria-hidden className="size-3.5" />
-                  {shareLabel} <span aria-hidden>→</span>
-                </>
-              )}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={shared}
+                aria-busy={responding ? "true" : undefined}
+                onClick={() => interaction.share()}
+                className={buttonClass(
+                  "primary",
+                  "min-h-[44px] h-auto shrink-0 py-2 text-[13px] @md:min-h-8 @md:py-1 @md:text-[12.5px]",
+                )}
+              >
+                {responding ? (
+                  <>
+                    <Loader2 aria-hidden className="size-3.5 animate-spin" />
+                    Tutor is responding…
+                  </>
+                ) : shared ? (
+                  <>
+                    <Check aria-hidden className="size-3.5" />
+                    Sent to tutor
+                  </>
+                ) : (
+                  <>
+                    <Send aria-hidden className="size-3.5" />
+                    {shareLabel} <span aria-hidden>→</span>
+                  </>
+                )}
+              </button>
+              {shared && !responding && lesson?.onViewTutorReply ? (
+                <button
+                  type="button"
+                  data-testid="view-tutor-reply-btn"
+                  onClick={lesson.onViewTutorReply}
+                  className={buttonClass(
+                    "secondary",
+                    "min-h-[44px] h-auto shrink-0 py-2 text-[13px] lg:hidden",
+                  )}
+                >
+                  View tutor reply <span aria-hidden>→</span>
+                </button>
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}

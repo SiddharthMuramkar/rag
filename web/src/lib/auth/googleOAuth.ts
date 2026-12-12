@@ -1,6 +1,7 @@
 export const GOOGLE_OAUTH_PROVIDER = "GoogleOAuth" as const;
+export const APPLE_OAUTH_PROVIDER = "AppleOAuth" as const;
 
-export type OAuthProvider = typeof GOOGLE_OAUTH_PROVIDER;
+export type OAuthProvider = typeof GOOGLE_OAUTH_PROVIDER | typeof APPLE_OAUTH_PROVIDER;
 
 export type LoginErrorCode =
   | "auth_unconfigured"
@@ -13,11 +14,11 @@ export const FRIENDLY_LOGIN_ERRORS: Readonly<Record<LoginErrorCode, string>> = O
   auth_unconfigured:
     "Sign-in is temporarily unavailable — authentication is not configured in this environment yet. Please try again in a moment.",
   oauth_cancelled:
-    "Google sign-in was canceled. Click below whenever you’re ready to try again.",
+    "Apple or Google sign-in was canceled. Choose an option below whenever you’re ready to try again.",
   session_expired:
     "Your sign-in session expired before it could finish. Please try signing in again.",
   oauth_failed:
-    "We couldn’t start Google sign-in right now. Please try again in a moment.",
+    "We couldn’t start Google sign-in or Apple sign-in right now. Please try again in a moment.",
   auth_failed:
     "We couldn’t complete your sign-in. Please try again.",
 });
@@ -25,7 +26,32 @@ export const FRIENDLY_LOGIN_ERRORS: Readonly<Record<LoginErrorCode, string>> = O
 const INTERNAL_AUTH_COPY_RE = /\bWORKOS_[A-Z0-9_]+\b|\bWorkOS\b|\bAuthKit\b/i;
 
 export function parseOAuthProvider(raw: string | null | undefined): OAuthProvider | undefined {
-  return raw?.trim() === GOOGLE_OAUTH_PROVIDER ? GOOGLE_OAUTH_PROVIDER : undefined;
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  if (trimmed === GOOGLE_OAUTH_PROVIDER || trimmed === "google") {
+    return GOOGLE_OAUTH_PROVIDER;
+  }
+  if (trimmed === APPLE_OAUTH_PROVIDER || trimmed === "apple") {
+    return APPLE_OAUTH_PROVIDER;
+  }
+  return undefined;
+}
+
+export function getProviderOAuthErrorMessage(
+  code: "oauth_cancelled" | "oauth_failed",
+  provider?: OAuthProvider,
+): string {
+  if (provider === APPLE_OAUTH_PROVIDER) {
+    return code === "oauth_cancelled"
+      ? "Apple sign-in was canceled. Choose an option below whenever you’re ready to try again."
+      : "We couldn’t start Apple sign-in right now. Please try again in a moment.";
+  }
+  if (provider === GOOGLE_OAUTH_PROVIDER) {
+    return code === "oauth_cancelled"
+      ? "Google sign-in was canceled. Choose an option below whenever you’re ready to try again."
+      : "We couldn’t start Google sign-in right now. Please try again in a moment.";
+  }
+  return FRIENDLY_LOGIN_ERRORS[code];
 }
 
 /**

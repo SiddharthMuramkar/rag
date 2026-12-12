@@ -36,6 +36,9 @@ type Props = {
   turn: Turn;
   onRetry: (turnId: string) => void;
   selected?: boolean;
+  /** Selects this turn's visual on the adjacent stage without jumping mobile panes. */
+  onSelectTurn?: (turnId: string) => void;
+  /** Explicitly opens this turn's visual (and switches to the Visual pane on mobile). */
   onFocusWidgets?: (turnId: string) => void;
   /** When false (default in 2-pane workspace), visuals render exclusively in the right pane. */
   renderWidgetsInline?: boolean;
@@ -61,6 +64,7 @@ export function TurnView({
   turn,
   onRetry,
   selected = false,
+  onSelectTurn,
   onFocusWidgets,
   renderWidgetsInline = false,
   tone = "question",
@@ -75,16 +79,21 @@ export function TurnView({
   const displayQuestion = cleanLearnerQuestion(turn.question);
   const stepHeading = tone === "step" ? parseStepHeading(displayQuestion) : null;
   const live = answer === null && liveText !== "";
-  const writing = live && turn.status === "streaming";
-  const canFocusTurn = hasVisual && !renderWidgetsInline && Boolean(onFocusWidgets) && !selected;
+  const writing = live && (turn.status === "streaming" || turn.status === "resuming");
+  const stepperStatus = turn.status === "resuming" ? "streaming" : turn.status;
 
   function handleArticleClick(event: MouseEvent<HTMLElement>) {
-    if (!canFocusTurn || !onFocusWidgets) return;
+    if (!hasVisual || renderWidgetsInline || !onSelectTurn) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest("a, button, input, textarea, summary, [role='button']")) return;
-    const selection = typeof window !== "undefined" ? window.getSelection()?.toString() : "";
-    if (selection) return;
-    onFocusWidgets(turn.id);
+    if (
+      target?.closest(
+        'a, button, input, textarea, select, label, summary, [role="button"], [role="link"]',
+      )
+    ) {
+      return;
+    }
+    if (typeof window !== "undefined" && window.getSelection()?.toString()) return;
+    onSelectTurn(turn.id);
   }
 
   return (
@@ -96,7 +105,6 @@ export function TurnView({
       className={cn(
         "group/turn flex min-w-0 flex-col gap-3.5 pb-6 last:pb-2",
         tone === "step" && "border-t border-[var(--rule)] pt-5 first:border-t-0 first:pt-0",
-        canFocusTurn && "cursor-pointer",
       )}
     >
       {/* Clean Messages-style learner bubble, calm editorial step heading, or subtle experiment bubble */}
@@ -143,7 +151,7 @@ export function TurnView({
                   <button
                     type="button"
                     onClick={() => onFocusWidgets(turn.id)}
-                    className="lg-btn-glass h-6 gap-1 px-2 text-[11.5px] font-medium text-[var(--ink-2)] opacity-0 transition-opacity hover:text-[var(--ink)] group-hover/turn:opacity-100 focus-visible:opacity-100"
+                    className="lg-btn-glass min-h-[44px] gap-1 px-2.5 text-[11.5px] font-medium text-[var(--ink-2)] opacity-0 transition-opacity [@media(hover:none)]:opacity-100 [@media(hover:hover)]:hover:text-[var(--ink)] group-hover/turn:opacity-100 focus-visible:opacity-100 @md:min-h-7"
                   >
                     <Sparkles className="h-3 w-3 text-[var(--blue)]" aria-hidden="true" />
                     Show visual
@@ -165,7 +173,12 @@ export function TurnView({
       )}
 
       {/* Hide PhaseStepper once liveText starts streaming to prevent twin pulsing indicators and layout jump */}
-      {!live ? <PhaseStepper phase={turn.phase} status={turn.status} /> : null}
+      {!live ? <PhaseStepper phase={turn.phase} status={stepperStatus} /> : null}
+      {turn.status === "resuming" ? (
+        <p role="status" aria-live="polite" className="text-[12.5px] font-medium text-[var(--muted)]">
+          Connection interrupted. Reconnecting…
+        </p>
+      ) : null}
 
       {turn.error ? (
         <ErrorBanner error={turn.error} onRetry={() => onRetry(turn.id)} />
@@ -213,7 +226,7 @@ export function TurnView({
             <button
               type="button"
               onClick={() => onFocusWidgets(turn.id)}
-              className="lg-btn-glass h-[26px] gap-1.5 px-2.5 text-[11.5px] font-medium text-[var(--ink-2)] opacity-70 transition-opacity hover:text-[var(--ink)] group-hover/turn:opacity-100 focus-visible:opacity-100"
+              className="lg-btn-glass min-h-[44px] gap-1.5 px-3 text-[12px] font-medium text-[var(--ink-2)] opacity-70 transition-opacity [@media(hover:none)]:opacity-100 [@media(hover:hover)]:hover:text-[var(--ink)] group-hover/turn:opacity-100 focus-visible:opacity-100 @md:min-h-7 @md:px-2.5 @md:text-[11.5px]"
             >
               <Sparkles className="h-3 w-3 text-[var(--blue)]" aria-hidden="true" />
               Show visual
@@ -229,14 +242,14 @@ export function TurnView({
             type="button"
             onClick={() => onFocusWidgets(turn.id)}
             className={cn(
-              "h-8 gap-1.5 px-3 text-[12.5px] font-medium",
+              "min-h-[44px] gap-1.5 px-3.5 text-[13px] font-medium",
               selected
                 ? "lg-glass-tint inline-flex cursor-pointer items-center rounded-full"
                 : "lg-btn-glass",
             )}
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>View visual</span>
+            <span>Show visual</span>
           </button>
         </div>
       ) : null}

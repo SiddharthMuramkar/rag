@@ -13,25 +13,73 @@ export type OverflowFocusProps =
   | { role: "group"; "aria-label": string; tabIndex: 0; onBlur: () => void }
   | Record<string, never>;
 
+type OverflowState = {
+  overflowing: boolean;
+  canScrollLeft: boolean;
+  canScrollRight: boolean;
+  scrollProgress: number;
+};
+
+const INITIAL_STATE: OverflowState = {
+  overflowing: false,
+  canScrollLeft: false,
+  canScrollRight: false,
+  scrollProgress: 0,
+};
+
+export type OverflowFocusResult<T extends HTMLElement = HTMLDivElement> = {
+  ref: (node: T | null) => void;
+  overflowing: boolean;
+  canScrollLeft: boolean;
+  canScrollRight: boolean;
+  scrollProgress: number;
+  focusProps: OverflowFocusProps;
+};
+
 /**
  * Makes a sideways scroller a named, focusable group (`role="group"`, `aria-label`, `tabIndex={0}`) while its
- * content is wider than it is, and an ordinary element otherwise. Spread `focusProps` on the scroller and give it
- * `ref`. The scroller and its children are watched with a ResizeObserver (a pane that narrows, content that
- * grows); `contentKey` names content that is replaced without a render of its own children (KaTeX markup). A
- * scroller that stops overflowing while it holds the focus stays a tab stop until the focus leaves it. Without a
- * `label` nothing is ever added: a scroller whose own controls take the focus needs no stop of its own.
+ * content is wider than it is, and an ordinary element otherwise. Also tracks bidirectional scroll state
+ * (`canScrollLeft`, `canScrollRight`, `scrollProgress`) via a passive `scroll` listener so edge fades clear
+ * cleanly at scroll boundaries.
  */
 export function useOverflowFocus<T extends HTMLElement = HTMLDivElement>(
   label?: string,
   contentKey?: unknown,
-): { ref: (node: T | null) => void; overflowing: boolean; focusProps: OverflowFocusProps } {
+): OverflowFocusResult<T> {
   const [node, setNode] = useState<T | null>(null);
-  const [overflowing, setOverflowing] = useState(false);
+  const [state, setState] = useState<OverflowState>(INITIAL_STATE);
 
   const measure = useCallback((target: HTMLElement) => {
-    const next = target.scrollWidth - target.clientWidth > OVERFLOW_TOLERANCE_PX;
-    // The tab stop is never taken from under the focus: it is measured again when the focus leaves.
-    setOverflowing((previous) => (!next && previous && document.activeElement === target ? previous : next));
+    const maxScroll = Math.max(0, target.scrollWidth - target.clientWidth);
+    const nextRawOverflowing = maxScroll > OVERFLOW_TOLERANCE_PX;
+    const scrollLeft = Math.max(0, target.scrollLeft);
+    const nextCanScrollLeft = nextRawOverflowing && scrollLeft > OVERFLOW_TOLERANCE_PX;
+    const nextCanScrollRight = nextRawOverflowing && maxScroll - scrollLeft > OVERFLOW_TOLERANCE_PX;
+    const nextScrollProgress = nextRawOverflowing
+      ? Math.min(1, Math.max(0, scrollLeft / maxScroll))
+      : 0;
+
+    setState((previous) => {
+      // The tab stop is never taken from under the focus: it is measured again when the focus leaves.
+      const nextOverflowing =
+        !nextRawOverflowing && previous.overflowing && document.activeElement === target
+          ? previous.overflowing
+          : nextRawOverflowing;
+      if (
+        previous.overflowing === nextOverflowing &&
+        previous.canScrollLeft === nextCanScrollLeft &&
+        previous.canScrollRight === nextCanScrollRight &&
+        previous.scrollProgress === nextScrollProgress
+      ) {
+        return previous;
+      }
+      return {
+        overflowing: nextOverflowing,
+        canScrollLeft: nextCanScrollLeft,
+        canScrollRight: nextCanScrollRight,
+        scrollProgress: nextScrollProgress,
+      };
+    });
   }, []);
 
   const ref = useCallback(
@@ -45,15 +93,22 @@ export function useOverflowFocus<T extends HTMLElement = HTMLDivElement>(
   useEffect(() => {
     if (!node) return;
     const remeasure = () => measure(node);
+    node.addEventListener("scroll", remeasure, { passive: true });
     if (typeof ResizeObserver === "undefined") {
       window.addEventListener("resize", remeasure);
-      return () => window.removeEventListener("resize", remeasure);
+      return () => {
+        node.removeEventListener("scroll", remeasure);
+        window.removeEventListener("resize", remeasure);
+      };
     }
     // An observer reports each target once when it starts watching, so new content is measured here too.
     const observer = new ResizeObserver(remeasure);
     observer.observe(node);
     for (const child of Array.from(node.children)) observer.observe(child);
-    return () => observer.disconnect();
+    return () => {
+      node.removeEventListener("scroll", remeasure);
+      observer.disconnect();
+    };
   }, [node, contentKey, measure]);
 
   const onBlur = useCallback(() => {
@@ -62,7 +117,10 @@ export function useOverflowFocus<T extends HTMLElement = HTMLDivElement>(
 
   return {
     ref,
-    overflowing,
-    focusProps: overflowing && label ? { role: "group", "aria-label": label, tabIndex: 0, onBlur } : {},
+    overflowing: state.overflowing,
+    canScrollLeft: state.canScrollLeft,
+    canScrollRight: state.canScrollRight,
+    scrollProgress: state.scrollProgress,
+    focusProps: state.overflowing && label ? { role: "group", "aria-label": label, tabIndex: 0, onBlur } : {},
   };
 }

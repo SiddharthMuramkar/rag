@@ -102,6 +102,8 @@ describe("POST /api/auth/magic-auth/send", () => {
 
     expect(res.status).toBe(503);
     expect(res.headers.get("cache-control")).toBe("no-store");
+    const body = await res.json();
+    expect(body.message).not.toMatch(/WORKOS_API_KEY|WorkOS/i);
     expect(createMagicAuthMock).not.toHaveBeenCalled();
   });
 
@@ -268,5 +270,27 @@ describe("POST /api/auth/magic-auth/verify", () => {
         "That 6-digit code isn’t valid or has expired. Check your latest email or request a new code.",
     });
     expect(saveSessionMock).not.toHaveBeenCalled();
+  });
+
+  it("returns sanitized 503 on verify when WORKOS_API_KEY is missing without leaking env var names", async () => {
+    stubLiveInlineAuthEnv();
+    vi.stubEnv("WORKOS_API_KEY", "");
+
+    const res = await verifyPost(
+      makeJsonRequest("http://localhost:3000/api/auth/magic-auth/verify", {
+        email: "learner@example.com",
+        code: "123456",
+      }),
+    );
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const body = await res.json();
+    expect(body.message).not.toMatch(/WORKOS_API_KEY|WorkOS/i);
+
+    const badJson = await verifyPost(
+      makeJsonRequest("http://localhost:3000/api/auth/magic-auth/verify", "{bad-json"),
+    );
+    expect(badJson.status).toBe(400);
   });
 });

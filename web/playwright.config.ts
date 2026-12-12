@@ -55,6 +55,54 @@ const NO_KEYS = {
   NEXT_PUBLIC_WORKOS_REDIRECT_URI: "",
   DATABASE_URL: "",
   RAGBOT_BFF_HMAC_SECRET: "",
+  APNS_KEY_ID: "",
+  APNS_TEAM_ID: "",
+  APNS_PRIVATE_KEY: "",
+  APNS_BUNDLE_ID: "",
+  APPLE_KEY_ID: "",
+  APPLE_TEAM_ID: "",
+  APPLE_PRIVATE_KEY: "",
+};
+
+export interface IosDeviceProfile {
+  label: string;
+  orientation: "portrait" | "landscape";
+  safeArea: { top: number; bottom: number; left: number; right: number };
+  /** Hardware Dynamic Island pill rect in logical px (null on SE). */
+  dynamicIslandRect: { x: number; y: number; width: number; height: number } | null;
+}
+
+export const IOS_DEVICE_PROFILES: Record<string, IosDeviceProfile> = {
+  "webkit-iphone-se": {
+    label: "iPhone SE (3rd gen) Portrait 375x667",
+    orientation: "portrait",
+    safeArea: { top: 20, bottom: 0, left: 0, right: 0 },
+    dynamicIslandRect: null,
+  },
+  "webkit-iphone-15-pro": {
+    label: "iPhone 15/16 Pro Portrait 393x852",
+    orientation: "portrait",
+    safeArea: { top: 59, bottom: 34, left: 0, right: 0 },
+    dynamicIslandRect: { x: 133.5, y: 11.3, width: 126, height: 37 },
+  },
+  "webkit-iphone-16-pro": {
+    label: "iPhone 16 Pro / 17 Pro Portrait 402x874",
+    orientation: "portrait",
+    safeArea: { top: 62, bottom: 34, left: 0, right: 0 },
+    dynamicIslandRect: { x: 138.5, y: 14, width: 125, height: 37 },
+  },
+  "webkit-iphone-16-pro-max": {
+    label: "iPhone 16/17 Pro Max Portrait 440x956",
+    orientation: "portrait",
+    safeArea: { top: 62, bottom: 34, left: 0, right: 0 },
+    dynamicIslandRect: { x: 157.5, y: 14, width: 125, height: 37 },
+  },
+  "webkit-iphone-landscape": {
+    label: "iPhone 15 Pro Landscape 852x393",
+    orientation: "landscape",
+    safeArea: { top: 0, bottom: 21, left: 59, right: 59 },
+    dynamicIslandRect: { x: 11.3, y: 133.5, width: 37, height: 126 },
+  },
 };
 
 export default defineConfig({
@@ -82,7 +130,53 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /ios-iphone-dynamic-island\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: "webkit-iphone-se",
+      testMatch: /ios-iphone-dynamic-island\.spec\.ts/,
+      use: {
+        ...devices["iPhone SE (3rd gen)"],
+        viewport: { width: 375, height: 667 },
+        screen: { width: 375, height: 667 },
+      },
+    },
+    {
+      name: "webkit-iphone-15-pro",
+      testMatch: /ios-iphone-dynamic-island\.spec\.ts/,
+      use: {
+        ...devices["iPhone 15 Pro"],
+        viewport: { width: 393, height: 852 },
+        screen: { width: 393, height: 852 },
+      },
+    },
+    {
+      name: "webkit-iphone-16-pro",
+      testMatch: /ios-iphone-dynamic-island\.spec\.ts/,
+      use: {
+        ...devices["iPhone 16 Pro"],
+        viewport: { width: 402, height: 874 },
+        screen: { width: 402, height: 874 },
+      },
+    },
+    {
+      name: "webkit-iphone-16-pro-max",
+      testMatch: /ios-iphone-dynamic-island\.spec\.ts/,
+      use: {
+        ...devices["iPhone 16 Pro Max"],
+        viewport: { width: 440, height: 956 },
+        screen: { width: 440, height: 956 },
+      },
+    },
+    {
+      name: "webkit-iphone-landscape",
+      testMatch: /ios-iphone-dynamic-island\.spec\.ts/,
+      use: {
+        ...devices["iPhone 15 Pro landscape"],
+        viewport: { width: 852, height: 393 },
+        screen: { width: 852, height: 393 },
+      },
     },
   ],
   webServer: [

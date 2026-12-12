@@ -13,6 +13,7 @@ import {
 
 export async function GET(request: NextRequest) {
   const returnTo = sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo"));
+  // Supports GoogleOAuth / AppleOAuth as well as provider=google / provider=apple shorthands.
   const provider = parseOAuthProvider(request.nextUrl.searchParams.get("provider"));
 
   if (!isAuthEnforced()) {

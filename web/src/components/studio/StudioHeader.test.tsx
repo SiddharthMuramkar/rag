@@ -291,4 +291,58 @@ describe("StudioHeader", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(trigger).toHaveFocus();
   });
+
+  it("uses IosBottomSheet on narrow mobile (<768px) for More menu, Q&A Filters, and Reset confirm, and keeps safe-area padding", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query.includes("max-width: 767px"),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      })),
+    );
+
+    try {
+      const { container } = renderHeader({
+        hasTurns: true,
+        mode: "qa",
+        exportProgressJson: () => "{}",
+        importProgressJson: () => ({ ok: true, lessonCount: 1, completedCount: 0 }),
+        qaFilters: {
+          facets: { modules: [], source_kinds: ["slide"] },
+          facetsError: null,
+          filters: { module: null, sourceKind: null },
+          activeFilterCount: 0,
+          onChange: vi.fn(),
+          canReturnToLesson: true,
+        },
+      });
+
+      const header = container.querySelector("header")!;
+      expect(header.className).toContain("pt-[var(--safe-top)]");
+      expect(header.className).toContain("pl-[max(12px,var(--safe-left))]");
+
+      // Filters opens in IosBottomSheet
+      fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+      const filtersSheet = screen.getByRole("dialog", { name: "Filter sources" });
+      expect(filtersSheet.hasAttribute("data-ios-bottom-sheet")).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Close Filter sources" }));
+
+      // More menu opens in IosBottomSheet with ProgressExportControls as menu items
+      fireEvent.click(screen.getByTestId("lesson-more-menu"));
+      const optionsSheet = screen.getByRole("dialog", { name: "Lesson options" });
+      expect(optionsSheet.hasAttribute("data-ios-bottom-sheet")).toBe(true);
+      expect(within(optionsSheet).getByRole("button", { name: /Export progress/i })).toBeInTheDocument();
+
+      // Clear conversation opens Reset confirm in IosBottomSheet alertdialog
+      fireEvent.click(within(optionsSheet).getByRole("menuitem", { name: /Clear conversation/i }));
+      const alertSheet = screen.getByRole("alertdialog", { name: "Clear this conversation?" });
+      expect(alertSheet.hasAttribute("data-ios-bottom-sheet")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

@@ -3,7 +3,7 @@ import path from "node:path";
 import { createElement } from "react";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { deltaTone, finColor, KatexFormula, renderLatex, safeHref, signedNumber } from "./shared";
+import { deltaTone, finColor, KatexFormula, renderLatex, safeHref, shouldSoftWrapLatex, signedNumber, buttonClass, WidgetCard, SafeLink } from "./shared";
 
 describe("safeHref", () => {
   it("allows absolute http and https URLs", () => {
@@ -60,11 +60,31 @@ describe("KatexFormula and single-scroller discipline", () => {
     const host = container.querySelector("[data-latex]");
     expect(host).not.toBeNull();
     expect(host!.className).toContain("overflow-x-auto");
+    expect(host!.className).toContain("overscroll-x-contain");
+    expect(host!.className).toContain("py-2.5");
     expect(host!.className).toContain("katex-wrap");
 
     const display = host!.querySelector(".katex-display");
     expect(display).not.toBeNull();
     expect(display!.className).not.toMatch(/overflow-(?:x-)?(?:auto|scroll)/);
+  });
+
+  it("narrows shouldSoftWrapLatex to prose/arrow chains so algebraic fractions scroll intact", () => {
+    expect(shouldSoftWrapLatex("\\text{Revenue} \\rightarrow \\text{Operating Income} \\rightarrow \\text{FCFF}")).toBe(true);
+    expect(shouldSoftWrapLatex("TV_n = \\frac{FCF_n (1 + g)}{WACC - g} + \\frac{FCF_1}{(1+WACC)^1}")).toBe(false);
+    expect(shouldSoftWrapLatex("NPV = \\sum_{t=1}^{n} \\frac{CF_t}{(1+r)^t} - CF_0")).toBe(false);
+  });
+
+  it("applies @container on WidgetCard and 44pt coarse touch ergonomics on buttons and links", () => {
+    const link = createElement(SafeLink, { href: "https://example.edu" }, "Source");
+    const { container } = render(
+      createElement(WidgetCard, { name: "TestWidget", accent: "cash" }, link),
+    );
+    const card = container.querySelector('[data-widget="TestWidget"]');
+    expect(card?.className).toContain("@container");
+    expect(card?.className).toContain("p-3.5");
+    expect(buttonClass("primary")).toContain("min-h-[44px]");
+    expect(container.querySelector("a")?.className).toContain("min-h-[44px]");
   });
 
   it("keeps [data-latex] .katex-display overflow: visible in globals.css so it never competes with [data-latex]", () => {

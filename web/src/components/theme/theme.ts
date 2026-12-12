@@ -18,13 +18,17 @@ function domTheme(): Theme {
 function syncThemeColor(theme: Theme): void {
   if (typeof document === "undefined") return;
   const color = theme === "dark" ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement("meta");
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metas.length === 0) {
+    const meta = document.createElement("meta");
     meta.name = "theme-color";
+    meta.setAttribute("content", color);
     document.head?.appendChild(meta);
+    return;
   }
-  meta.setAttribute("content", color);
+  for (const meta of Array.from(metas)) {
+    meta.setAttribute("content", color);
+  }
 }
 
 function setDomTheme(theme: Theme): void {
@@ -32,6 +36,7 @@ function setDomTheme(theme: Theme): void {
   const isDark = theme === "dark";
   document.documentElement.classList.toggle("dark", isDark);
   document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  document.documentElement.style.colorScheme = theme;
   syncThemeColor(theme);
 }
 

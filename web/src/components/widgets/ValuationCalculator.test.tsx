@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValuationCalculatorProps } from "@/lib/a2ui/schemas";
+import { _resetHapticThrottleForTests } from "@/lib/ios/haptics";
 import { ValuationCalculator } from "./ValuationCalculator";
 
 // WACC course values: rf 4, beta 1.2, ERP 5, Kd 5, t 25, D 30 -> ke 10, WACC 8.125 (shows 8.13).
@@ -37,12 +38,12 @@ describe("ValuationCalculator", () => {
     fireEvent.change(screen.getByRole("slider", { name: "Tax rate" }), { target: { value: "0" } });
     // Tax 0 -> kd after tax 5 -> WACC 0.7 * 10 + 0.3 * 5 = 8.5
     expect(screen.getByTestId("output-wacc")).toHaveTextContent("8.5%");
-    expect(screen.getByRole("spinbutton", { name: "Tax rate value" })).toHaveValue(0);
+    expect(screen.getByRole("textbox", { name: "Tax rate value" })).toHaveValue("0");
   });
 
   it("keeps the number input and the slider bound to the same value", () => {
     render(<ValuationCalculator {...waccProps} />);
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Tax rate value" }), { target: { value: "0" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Tax rate value" }), { target: { value: "0" } });
     expect(screen.getByRole("slider", { name: "Tax rate" })).toHaveValue("0");
     expect(screen.getByTestId("output-wacc")).toHaveTextContent("8.5%");
   });
@@ -130,17 +131,25 @@ const dcfProps: ValuationCalculatorProps = {
   outputs: [{ key: "tv", label: "Terminal value", formulaKey: "terminalValue", unit: "", highlight: true }],
 };
 
-describe("ValuationCalculator number boxes", () => {
+describe("ValuationCalculator number boxes and iOS mobile ergonomics", () => {
+  afterEach(() => {
+    _resetHapticThrottleForTests();
+    delete (window as unknown as { webkit?: unknown }).webkit;
+  });
+
   it("commits a negative value typed one keystroke at a time", () => {
     const onAction = vi.fn();
     render(<ValuationCalculator {...dcfProps} onAction={onAction} />);
-    const box = screen.getByRole("spinbutton", { name: "Terminal growth value" });
+    const box = screen.getByRole("textbox", { name: "Terminal growth value" });
+    expect(box).toHaveAttribute("inputmode", "decimal");
+    expect(box).toHaveAttribute("enterkeyhint", "done");
+    expect(box.className).toContain("text-[16px]");
 
     // fireEvent.change stands in for typing, since @testing-library/user-event is not installed.
     // The "-" alone is not a number, so it must not commit or reset the box.
     fireEvent.change(box, { target: { value: "-" } });
     fireEvent.change(box, { target: { value: "-2" } });
-    expect(box).toHaveValue(-2);
+    expect(box).toHaveValue("-2");
 
     fireEvent.click(screen.getByRole("button", { name: "Ask Tutor about this scenario" }));
     const context = onAction.mock.calls[0]?.[1] as { inputs: Record<string, number>; outputs: Record<string, number | null> };
@@ -152,14 +161,54 @@ describe("ValuationCalculator number boxes", () => {
   it("restores the committed value when the box is left empty and blurred", () => {
     const onAction = vi.fn();
     render(<ValuationCalculator {...dcfProps} onAction={onAction} />);
-    const box = screen.getByRole("spinbutton", { name: "Terminal growth value" });
+    const box = screen.getByRole("textbox", { name: "Terminal growth value" });
 
     fireEvent.change(box, { target: { value: "" } });
     fireEvent.blur(box);
-    expect(box).toHaveValue(3);
+    expect(box).toHaveValue("3");
 
     fireEvent.click(screen.getByRole("button", { name: "Ask Tutor about this scenario" }));
     const context = onAction.mock.calls[0]?.[1] as { inputs: Record<string, number> };
     expect(context.inputs.terminalGrowth).toBe(3);
+  });
+
+  it("renders a sticky live output bar, clamps typed values on blur, and shows a 44px ± toggle when min < 0", () => {
+    const postMessage = vi.fn();
+    (window as unknown as { webkit?: unknown }).webkit = {
+      messageHandlers: { diversifiedBridge: { postMessage } },
+    };
+    const signedDcf: ValuationCalculatorProps = {
+      ...dcfProps,
+      inputs: dcfProps.inputs.map((inp) =>
+        inp.key === "terminalGrowth" ? { ...inp, min: -5, max: 10 } : inp,
+      ),
+    };
+    render(<ValuationCalculator {...signedDcf} />);
+
+    // Sticky output bar shows highlighted live output above inputs.
+    expect(screen.getByTestId("sticky-output-bar")).toHaveTextContent("2,060");
+
+    // ± toggle renders only for inputs with min < 0.
+    const signBtn = screen.getByRole("button", { name: "Toggle sign for Terminal growth" });
+    expect(signBtn.className).toContain("size-11");
+    expect(screen.queryByRole("button", { name: "Toggle sign for WACC" })).toBeNull();
+
+    fireEvent.click(signBtn);
+    const box = screen.getByRole("textbox", { name: "Terminal growth value" });
+    expect(box).toHaveValue("-3");
+    // TV = 100 * (1 - 0.03) / (0.08 + 0.03) = 881.82
+    expect(screen.getByTestId("sticky-output-bar")).toHaveTextContent("881.82");
+
+    // Typing beyond max clamps to max on blur.
+    fireEvent.change(box, { target: { value: "99" } });
+    fireEvent.blur(box);
+    expect(box).toHaveValue("10");
+    // WACC (8) <= g (10) -> error haptic fired
+    const patterns = postMessage.mock.calls.map((c) => (c[0] as { payload?: { pattern?: string } }).payload?.pattern);
+    expect(patterns).toContain("error");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset to Course Values" }));
+    const afterReset = postMessage.mock.calls.map((c) => (c[0] as { payload?: { pattern?: string } }).payload?.pattern);
+    expect(afterReset).toContain("success");
   });
 });

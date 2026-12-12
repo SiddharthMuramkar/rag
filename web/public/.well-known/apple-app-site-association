@@ -1,0 +1,81 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["YOUR_APPLE_TEAM_ID.com.diversified.app"],
+        "components": [
+          {
+            "/": "/api/*",
+            "exclude": true,
+            "comment": "API and BFF endpoints always stay in HTTPS requests"
+          },
+          {
+            "/": "/auth/callback",
+            "exclude": true,
+            "comment": "Web browser OAuth callback remains in Safari"
+          },
+          {
+            "/": "/sign-in",
+            "exclude": true,
+            "comment": "Web OAuth start route remains in browser"
+          },
+          {
+            "/": "/sign-up",
+            "exclude": true,
+            "comment": "Web OAuth sign-up route remains in browser"
+          },
+          {
+            "/": "/privacy",
+            "exclude": true,
+            "comment": "Legal links open cleanly in browser or SFSafariViewController"
+          },
+          {
+            "/": "/terms",
+            "exclude": true,
+            "comment": "Legal links open cleanly in browser or SFSafariViewController"
+          },
+          {
+            "#": "no_universal_links",
+            "exclude": true,
+            "comment": "Explicit escape hatch for browser-only links"
+          },
+          {
+            "/": "/auth/ios-callback",
+            "comment": "iOS ASWebAuthenticationSession HTTPS callback"
+          },
+          {
+            "/": "/learn",
+            "comment": "Course Journey studio entry"
+          },
+          {
+            "/": "/learn/*",
+            "comment": "Course and lesson deep links"
+          },
+          {
+            "/": "/curriculum",
+            "comment": "Curriculum explorer"
+          },
+          {
+            "/": "/curriculum/*",
+            "comment": "Curriculum section links"
+          },
+          {
+            "/": "/history",
+            "comment": "Learner lesson and assessment history"
+          },
+          {
+            "/": "/how-it-works",
+            "comment": "Product overview"
+          },
+          {
+            "/": "/login",
+            "comment": "Sign-in route"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["YOUR_APPLE_TEAM_ID.com.diversified.app"]
+  }
+}

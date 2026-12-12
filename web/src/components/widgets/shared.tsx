@@ -4,10 +4,11 @@
 import katex from "katex";
 import { clsx, type ClassValue } from "clsx";
 import { CircleHelp, ExternalLink, FlaskConical } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import type { ActionName, SourceKind } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import { useOverflowFocus } from "./useOverflowFocus";
 
 export type WidgetActionHandler = (
@@ -17,6 +18,46 @@ export type WidgetActionHandler = (
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
+}
+
+/**
+ * Observes a widget container's rendered CSS width and reports whether it sits below `thresholdPx`
+ * (default 448px = Tailwind `@md`). Returns `false` during SSR and in layout-less test DOMs (`clientWidth === 0`).
+ */
+export function useNarrowContainer<T extends HTMLElement = HTMLDivElement>(
+  thresholdPx = 448,
+): { ref: (node: T | null) => void; isNarrow: boolean; width: number } {
+  const [node, setNode] = useState<T | null>(null);
+  const [width, setWidth] = useState(0);
+
+  const measure = useCallback((target: HTMLElement) => {
+    const next = target.clientWidth;
+    if (next > 0) {
+      setWidth((prev) => (prev === next ? prev : next));
+    }
+  }, []);
+
+  const ref = useCallback(
+    (next: T | null) => {
+      setNode(next);
+      if (next) measure(next);
+    },
+    [measure],
+  );
+
+  useEffect(() => {
+    if (!node) return;
+    const remeasure = () => measure(node);
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", remeasure);
+      return () => window.removeEventListener("resize", remeasure);
+    }
+    const observer = new ResizeObserver(remeasure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [node, measure]);
+
+  return { ref, isNarrow: width > 0 && width < thresholdPx, width };
 }
 
 /** True for C0 controls and DEL. Browsers strip tab, CR and LF out of URLs, so they can change where a link goes. */
@@ -223,16 +264,19 @@ function WidgetHelpButton({ hint }: { hint: string }) {
         aria-label="How to read this visual"
         aria-expanded={open}
         aria-controls={open ? helpId : undefined}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          triggerHaptic("selection");
+          setOpen((current) => !current);
+        }}
         className={cn(
-          "lg-btn-icon size-8",
+          "lg-btn-icon size-11 @md:size-8",
           open && "text-[var(--ink)] ring-2 ring-[var(--blue)]/35",
         )}
       >
         <CircleHelp aria-hidden className="size-4" />
       </button>
       {open ? (
-        <div className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-3rem)]">
+        <div className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-max(3rem,var(--safe-left,0px)+var(--safe-right,0px)))]">
           <div
             id={helpId}
             role="note"
@@ -263,7 +307,7 @@ export function WidgetCard({
   chunkId,
 }: {
   name: string;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
   accent?: FinAccent;
   categoryLabel?: string;
@@ -282,7 +326,7 @@ export function WidgetCard({
       data-accent={accent}
       data-chunk-id={cleanChunkId}
       className={cn(
-        "fin-widget-card flex min-w-0 flex-col gap-4 overflow-visible p-4 text-[var(--ink)] @md:p-5",
+        "@container fin-widget-card flex min-w-0 flex-col gap-4 overflow-visible p-3.5 text-[var(--ink)] @md:p-5",
         className,
       )}
       style={accent ? { ["--fin-card-accent" as string]: finColor(accent) } : undefined}
@@ -413,8 +457,8 @@ export function MetricTile({
       <div
         data-testid={testId}
         className={cn(
-          "flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono font-semibold leading-tight tabular-nums wrap-anywhere",
-          size === "lg" ? "text-[24px]" : "text-[20px]",
+          "flex flex-wrap items-baseline gap-x-2 gap-y-1 break-normal font-mono font-semibold leading-tight tabular-nums [overflow-wrap:break-word]",
+          size === "lg" ? "text-[21px] @md:text-[24px]" : "text-[18.5px] @md:text-[20px]",
           !accent && "text-[var(--ink)]",
         )}
         style={accent ? { color: finColor(accent, "ink") } : undefined}
@@ -556,7 +600,7 @@ export function SafeLink({
   showIcon = true,
 }: {
   href: string;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
   showIcon?: boolean;
 }) {
@@ -570,7 +614,7 @@ export function SafeLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex items-center gap-1 text-[13px] font-medium text-[var(--blue)] underline-offset-4 transition-colors duration-[140ms] hover:text-[var(--blue-deep)] hover:underline",
+        "inline-flex min-h-[44px] @md:min-h-8 h-auto items-center gap-1 py-1.5 @md:py-0 text-[13px] font-medium text-[var(--blue)] underline-offset-4 transition-colors duration-[140ms] [@media(hover:hover)]:hover:text-[var(--blue-deep)] [@media(hover:hover)]:hover:underline",
         className,
       )}
     >
@@ -584,7 +628,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost";
 
 export function buttonClass(variant: ButtonVariant = "secondary", className?: string): string {
   return cn(
-    "gap-1.5 px-3.5 py-2 text-[13.5px] font-semibold leading-none",
+    "min-h-[44px] @md:min-h-8 h-auto gap-1.5 px-3.5 py-2 text-[13.5px] font-semibold leading-snug",
     variant === "primary"
       ? "fin-btn-primary"
       : variant === "ghost"
@@ -616,7 +660,7 @@ export function SourceChunkChips({
         type="button"
         data-chunk-id={cleaned[0]}
         onClick={() => onInspectChunk(cleaned[0])}
-        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--muted)] underline-offset-4 transition-colors duration-[140ms] hover:text-[var(--ink)] hover:underline"
+        className="inline-flex min-h-[44px] @md:min-h-8 h-auto items-center gap-1 py-2 @md:py-1 text-[12px] font-medium text-[var(--muted)] underline-offset-4 transition-colors duration-[140ms] [@media(hover:hover)]:hover:text-[var(--ink)] [@media(hover:hover)]:hover:underline"
       >
         {count === 1 ? "1 course source" : `${count} course sources`}
       </button>
@@ -624,11 +668,15 @@ export function SourceChunkChips({
   );
 }
 
-/** True for long text-heavy conceptual equations that benefit from soft operator/chunk wrapping. */
-function shouldSoftWrapLatex(latex: string): boolean {
+/**
+ * True only for long prose/arrow conceptual chains (e.g. `\text{...} \rightarrow \text{...}`),
+ * keeping algebraic display equations (`\frac`, `\sum`, `\int`, `\sqrt`) intact inside horizontal scroll.
+ */
+export function shouldSoftWrapLatex(latex: string): boolean {
   const trimmed = latex.trim();
   if (trimmed.length < 36) return false;
-  return /\\(?:rightarrow|longrightarrow|to|text\b|mathrm\b|operatorname\b)|[=+\-\u2212]/.test(trimmed);
+  if (/\\(?:frac|dfrac|tfrac|sum|prod|int|sqrt|begin)\b/.test(trimmed)) return false;
+  return /\\(?:rightarrow|longrightarrow|to|text\b|mathrm\b|operatorname\b)/.test(trimmed);
 }
 
 /**
@@ -662,7 +710,8 @@ export function KatexFormula({
   const html = useMemo(() => renderLatex(latex, displayMode), [latex, displayMode]);
   const softWrap = displayMode && shouldSoftWrapLatex(latex);
   // [data-latex] is the SOLE horizontal scroll container so useOverflowFocus enables keyboard scrolling.
-  const { ref, overflowing, focusProps } = useOverflowFocus<HTMLElement>("Formula", html ?? latex);
+  const { ref, canScrollLeft, canScrollRight, focusProps } = useOverflowFocus<HTMLElement>("Formula", html ?? latex);
+  const resolvedFade = fadeColor ?? "var(--paper)";
   if (html === null) {
     return (
       <div className="relative min-w-0 max-w-full @container">
@@ -670,14 +719,22 @@ export function KatexFormula({
           ref={ref}
           {...focusProps}
           className={cn(
-            "studio-scroll block min-w-0 max-w-full overflow-x-auto rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[13px] text-[var(--ink)]",
+            "studio-scroll block min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2.5 font-mono text-[13px] text-[var(--ink)]",
             className,
           )}
           data-latex-fallback=""
         >
           {latex}
         </code>
-        {overflowing ? (
+        {canScrollLeft ? (
+          <span
+            aria-hidden
+            data-scroll-fade="left"
+            className="pointer-events-none absolute inset-y-0 left-0 w-8 rounded-l-[8px]"
+            style={{ background: "linear-gradient(to left, transparent, var(--wash))" }}
+          />
+        ) : null}
+        {canScrollRight ? (
           <span
             aria-hidden
             data-scroll-fade="right"
@@ -693,7 +750,7 @@ export function KatexFormula({
       <span
         ref={ref}
         {...focusProps}
-        className={cn("inline-block max-w-full overflow-x-auto align-baseline text-[var(--ink)]", className)}
+        className={cn("inline-block max-w-full overflow-x-auto overscroll-x-contain align-baseline text-[var(--ink)]", className)}
         data-latex
         // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.
         dangerouslySetInnerHTML={{ __html: html }}
@@ -706,7 +763,7 @@ export function KatexFormula({
         ref={ref}
         {...focusProps}
         className={cn(
-          "studio-scroll min-w-0 max-w-full overflow-x-auto py-1 text-[clamp(0.85rem,2.5cqi,1.05rem)] text-[var(--ink)]",
+          "studio-scroll min-w-0 max-w-full overflow-x-auto overscroll-x-contain py-2.5 text-[clamp(0.85rem,2.5cqi,1.05rem)] text-[var(--ink)]",
           softWrap && "katex-wrap",
           className,
         )}
@@ -714,12 +771,20 @@ export function KatexFormula({
         // Output is KaTeX's own escaped markup for the formula (trust off), not raw user HTML.
         dangerouslySetInnerHTML={{ __html: html }}
       />
-      {overflowing ? (
+      {canScrollLeft ? (
+        <span
+          aria-hidden
+          data-scroll-fade="left"
+          className="pointer-events-none absolute inset-y-0 left-0 w-8"
+          style={{ background: `linear-gradient(to left, transparent, ${resolvedFade})` }}
+        />
+      ) : null}
+      {canScrollRight ? (
         <span
           aria-hidden
           data-scroll-fade="right"
           className="pointer-events-none absolute inset-y-0 right-0 w-8"
-          style={{ background: `linear-gradient(to right, transparent, ${fadeColor ?? "var(--paper)"})` }}
+          style={{ background: `linear-gradient(to right, transparent, ${resolvedFade})` }}
         />
       ) : null}
     </div>

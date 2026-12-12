@@ -58,6 +58,16 @@ STATE_DB_ENV = "RAGBOT_STATE_DB"
 DATABASE_URL_ENV = "DATABASE_URL"
 # The secret the Next.js BFF signs X-Learner-Id with (HMAC-SHA256). Set live, FastAPI trusts only signed ids.
 BFF_HMAC_SECRET_ENV = "RAGBOT_BFF_HMAC_SECRET"
+# Optional APNs credentials for background iOS Live Activity / alert pushes. Secrets are never in a repr.
+APNS_KEY_ID_ENV = "APNS_KEY_ID"
+APNS_TEAM_ID_ENV = "APNS_TEAM_ID"
+APNS_PRIVATE_KEY_ENV = "APNS_PRIVATE_KEY"
+APNS_BUNDLE_ID_ENV = "APNS_BUNDLE_ID"
+DEFAULT_APNS_BUNDLE_ID = "com.diversified.app"
+# Optional 32-byte/passphrase key for encrypting stored OAuth refresh tokens at rest. Never in a repr.
+OAUTH_TOKEN_ENCRYPTION_KEY_ENV = "OAUTH_TOKEN_ENCRYPTION_KEY"
+# Optional base URL (e.g. Vercel Blob / R2) for slide PNG fallback when local assets/ is excluded from deploy.
+ASSETS_BASE_URL_ENV = "RAGBOT_ASSETS_BASE_URL"
 
 
 class MissingKeyError(RuntimeError):
@@ -81,6 +91,14 @@ class Settings:
     state_db_path: Path | None = None  # RAGBOT_STATE_DB: SQLite file for course progress; None is stateless
     database_url: str | None = field(default=None, repr=False)  # DATABASE_URL: Postgres course progress (live)
     bff_hmac_secret: str | None = field(default=None, repr=False)  # RAGBOT_BFF_HMAC_SECRET: signs X-Learner-Id
+    apns_key_id: str | None = None  # APNS_KEY_ID: Apple Push Notification service 10-char key id
+    apns_team_id: str | None = None  # APNS_TEAM_ID: Apple Developer Team ID
+    apns_private_key: str | None = field(default=None, repr=False)  # APNS_PRIVATE_KEY: PKCS#8 .p8 PEM
+    apns_bundle_id: str = DEFAULT_APNS_BUNDLE_ID  # APNS_BUNDLE_ID: iOS app bundle identifier
+    oauth_token_encryption_key: str | None = field(
+        default=None, repr=False
+    )  # OAUTH_TOKEN_ENCRYPTION_KEY: encrypts stored Apple refresh tokens at rest
+    assets_base_url: str | None = None  # RAGBOT_ASSETS_BASE_URL: optional CDN/object-storage fallback for slide PNGs
 
     @property
     def is_offline(self) -> bool:
@@ -109,6 +127,12 @@ class Settings:
             state_db_path=_optional_path(env.get(STATE_DB_ENV)),
             database_url=_clean(env.get(DATABASE_URL_ENV)),
             bff_hmac_secret=_clean(env.get(BFF_HMAC_SECRET_ENV)),
+            apns_key_id=_clean(env.get(APNS_KEY_ID_ENV)),
+            apns_team_id=_clean(env.get(APNS_TEAM_ID_ENV)),
+            apns_private_key=_clean(env.get(APNS_PRIVATE_KEY_ENV)),
+            apns_bundle_id=_clean(env.get(APNS_BUNDLE_ID_ENV)) or DEFAULT_APNS_BUNDLE_ID,
+            oauth_token_encryption_key=_clean(env.get(OAUTH_TOKEN_ENCRYPTION_KEY_ENV)),
+            assets_base_url=_clean_base_url(env.get(ASSETS_BASE_URL_ENV)),
         )
 
 
@@ -137,6 +161,14 @@ def _clean(value: str | None) -> str | None:
         return None
     value = value.strip()
     return value or None
+
+
+def _clean_base_url(value: str | None) -> str | None:
+    cleaned = _clean(value)
+    if cleaned is None:
+        return None
+    stripped = cleaned.rstrip("/")
+    return stripped or None
 
 
 def _truthy(raw: str | None) -> bool:

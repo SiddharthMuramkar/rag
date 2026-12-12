@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { GROWTH_MODES, type CompoundGrowthVisualizerProps, type GrowthMode } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import {
   useWidgetInteraction,
   WidgetInteractionBar,
@@ -11,24 +12,24 @@ import { ChartScroller, ChartSlider, linearScale, niceTicks, relativeChange, smo
 import { WIDGET_GUIDES } from "./guides";
 import {
   buttonClass,
-  cn,
   DeltaBadge,
   finColor,
   MetricTile,
   sectionLabelClass,
   signedNumber,
+  useNarrowContainer,
   WidgetCard,
   WidgetHeading,
   type FinAccent,
   type WidgetActionHandler,
 } from "./shared";
+import { clientXToRatio, ratioToIndex, useChartScrub } from "./useChartScrub";
 
 type Props = CompoundGrowthVisualizerProps & { onAction?: WidgetActionHandler };
 
 const GUIDE = WIDGET_GUIDES.CompoundGrowthVisualizer;
 
-// Drawing geometry (SVG user units, the SPEC 8.3 viewBox). The chart never renders narrower than MIN_WIDTH CSS
-// pixels, so its LABEL_SIZE text stays at 10px or more; a narrower pane scrolls it sideways.
+// Drawing geometry (SVG user units, the SPEC 8.3 viewBox on wide panes; fit-to-width on portrait).
 const WIDTH = 680;
 const HEIGHT = 260;
 const GUTTER = 64; // y-axis labels (fits compact trillion labels like $700.5T)
@@ -37,6 +38,11 @@ const TOP = 14;
 const BOTTOM = 28; // year labels
 const MIN_WIDTH = 560;
 const LABEL_SIZE = 12.5;
+const PORTRAIT_WIDTH = 340;
+const PORTRAIT_HEIGHT = 205;
+const PORTRAIT_GUTTER = 48;
+const PORTRAIT_RIGHT = 8;
+const PORTRAIT_LABEL_SIZE = 11;
 
 // The SPEC 8.3 ranges: an annual rate of 0 to 40% over 1 to 40 whole years.
 const MIN_RATE = 0;
@@ -204,7 +210,16 @@ export function growthBars({ mode, principal, ratePct, years, compareRatePct }: 
 }
 
 /** The years labelled under the bars: every 1, 2 or 5 years and always the last, without two crowding each other. */
-export function yearTicks(years: number): number[] {
+export function yearTicks(years: number, maxTicks?: number): number[] {
+  if (maxTicks !== undefined && maxTicks >= 2 && years > maxTicks - 1) {
+    const step = Math.max(1, Math.ceil(years / (maxTicks - 1)));
+    const ticks: number[] = [];
+    for (let year = 0; year < years; year += step) {
+      if (years - year >= step / 2) ticks.push(year);
+    }
+    if (ticks[ticks.length - 1] !== years) ticks.push(years);
+    return ticks;
+  }
   const step = years <= 10 ? 1 : years <= 20 ? 2 : 5;
   const ticks: number[] = [];
   for (let year = 0; year <= years - step / 2; year += step) ticks.push(year);
@@ -343,6 +358,7 @@ export function CompoundGrowthVisualizer({
   onAction,
 }: Props) {
   const idBase = useId();
+  const { ref: containerRef, isNarrow } = useNarrowContainer<HTMLDivElement>(448);
   const lesson = normalizeGrowthInputs({ mode, principal, annualRatePct, years, compareRatePct });
   const unit = typeof currency === "string" ? currency.trim() : "$";
   const basis = `${lesson.mode}|${lesson.principal}|${lesson.ratePct}|${lesson.years}|${lesson.compareRatePct}`;
@@ -373,6 +389,31 @@ export function CompoundGrowthVisualizer({
   const compareRate = inputs.compareRatePct;
   const money = (value: number) => formatMoney(value, unit);
 
+  const doublingTier = (multiple: number) => (multiple >= 2 ? Math.floor(Math.log2(multiple)) : 0);
+  const updateInputs = (patch: Partial<Omit<VisualizerState, "basis">>) => {
+    const nextPrincipal = patch.principal ?? inputs.principal;
+    const nextRate = patch.ratePct ?? inputs.ratePct;
+    const nextYears = patch.years ?? inputs.years;
+    const prevTier = doublingTier(outputs.multiple);
+    const nextTier = doublingTier(growthMultiple(nextRate, nextYears));
+    if (nextTier !== prevTier && nextTier >= 1) {
+      triggerHaptic("doubling_milestone");
+    } else if (
+      (patch.principal !== undefined && Math.abs(nextPrincipal - lesson.principal) < 1e-6) ||
+      (patch.ratePct !== undefined && Math.abs(nextRate - lesson.ratePct) < 1e-6) ||
+      (patch.years !== undefined && nextYears === lesson.years)
+    ) {
+      triggerHaptic("baseline_snap");
+    } else if (
+      nextPrincipal !== inputs.principal ||
+      nextRate !== inputs.ratePct ||
+      nextYears !== inputs.years
+    ) {
+      triggerHaptic("selection");
+    }
+    update(patch);
+  };
+
   const report: InteractionReport | null = changed
     ? {
         widget: "CompoundGrowthVisualizer",
@@ -399,18 +440,86 @@ export function CompoundGrowthVisualizer({
   );
 
   // Value axis from zero to a round number above the tallest bar or comparison point.
+  const svgWidth = isNarrow ? PORTRAIT_WIDTH : WIDTH;
+  const svgHeight = isNarrow ? PORTRAIT_HEIGHT : HEIGHT;
+  const gutter = isNarrow ? PORTRAIT_GUTTER : GUTTER;
+  const right = isNarrow ? PORTRAIT_RIGHT : RIGHT;
+  const labelSize = isNarrow ? PORTRAIT_LABEL_SIZE : LABEL_SIZE;
+
   const bars = growthBars(inputs);
   const peak = Math.max(...bars.map((bar) => Math.max(bar.base + bar.top, bar.compare ?? 0)));
-  const ticks = niceTicks(0, peak * 1.05, 4);
+  const ticks = niceTicks(0, peak * 1.05, isNarrow ? 3 : 4);
   const domainTop = ticks.length > 1 ? ticks[ticks.length - 1] : peak * 1.1;
-  const y = linearScale([0, domainTop], [HEIGHT - BOTTOM, TOP]);
+  const y = linearScale([0, domainTop], [svgHeight - BOTTOM, TOP]);
   const floor = y(0);
-  const band = (WIDTH - GUTTER - RIGHT) / bars.length;
-  const barWidth = Math.min(48, band * 0.64);
-  const centerX = (index: number) => GUTTER + band * (index + 0.5);
+  const band = (svgWidth - gutter - right) / bars.length;
+  const barWidth = Math.min(isNarrow ? 32 : 48, band * 0.64);
+  const centerX = (index: number) => gutter + band * (index + 0.5);
   const lastBar = bars[bars.length - 1];
   const comparePath =
     compareRate === null ? "" : smoothPath(bars.map((bar, index) => [centerX(index), y(bar.compare ?? 0)] as const));
+
+  const {
+    ref: scrubHookRef,
+    scrubbing,
+    scrubProps,
+  } = useChartScrub<HTMLDivElement>({
+    count: bars.length,
+    paddingLeft: gutter,
+    paddingRight: right,
+    onScrub: (index) => setSelectedYear(index),
+  });
+
+  const [chartHost, setChartHost] = useState<HTMLDivElement | null>(null);
+  const chartRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrubHookRef(node);
+      setChartHost(node);
+    },
+    [scrubHookRef],
+  );
+
+  const barCountRef = useRef(bars.length);
+  const insetRef = useRef({ left: gutter, right });
+  useEffect(() => {
+    barCountRef.current = bars.length;
+    insetRef.current = { left: gutter, right };
+  }, [bars.length, gutter, right]);
+
+  // Mouse-only hover and tap-to-inspect attached via DOM listeners so touch taps never freeze hover
+  // and SVG bars carry no unreachable pointer-only React props.
+  useEffect(() => {
+    if (!chartHost) return;
+    const indexFromClientX = (clientX: number) => {
+      const rect = chartHost.getBoundingClientRect();
+      if (rect.width <= 0) return null;
+      const ratio = clientXToRatio(clientX, rect, insetRef.current.left, insetRef.current.right);
+      return ratioToIndex(ratio, barCountRef.current);
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const idx = indexFromClientX(event.clientX);
+      if (idx !== null) setHoveredYear(idx);
+    };
+    const onPointerLeave = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") setHoveredYear(null);
+    };
+    const onClick = (event: MouseEvent) => {
+      const idx = indexFromClientX(event.clientX);
+      if (idx !== null) {
+        triggerHaptic("selection");
+        setSelectedYear((cur) => (cur === idx ? null : idx));
+      }
+    };
+    chartHost.addEventListener("pointermove", onPointerMove);
+    chartHost.addEventListener("pointerleave", onPointerLeave);
+    chartHost.addEventListener("click", onClick);
+    return () => {
+      chartHost.removeEventListener("pointermove", onPointerMove);
+      chartHost.removeEventListener("pointerleave", onPointerLeave);
+      chartHost.removeEventListener("click", onClick);
+    };
+  }, [chartHost]);
 
   const legend: LegendItem[] = discounting
     ? [
@@ -434,12 +543,22 @@ export function CompoundGrowthVisualizer({
     hoveredYear !== null && hoveredYear <= inputs.years ? hoveredYear : validSelectedYear;
   const inspectedBar = inspectedYear !== null ? bars[inspectedYear] ?? null : null;
 
+  const stepYear = (delta: -1 | 1) => {
+    const baseYear = validSelectedYear ?? inputs.years;
+    const nextYear = clamp(baseYear + delta, 0, inputs.years);
+    triggerHaptic("selection", { force: true });
+    setSelectedYear(nextYear);
+  };
+
   const resetAction = (
     <button
       type="button"
-      className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+      className={buttonClass("secondary", "py-2 @md:py-1 text-[12.5px]")}
       disabled={!changed}
-      onClick={() => update({ principal: lesson.principal, ratePct: lesson.ratePct, years: lesson.years })}
+      onClick={() => {
+        triggerHaptic("baseline_snap");
+        update({ principal: lesson.principal, ratePct: lesson.ratePct, years: lesson.years });
+      }}
     >
       <RotateCcw aria-hidden className="size-3.5" />
       Reset to lesson values
@@ -470,276 +589,300 @@ export function CompoundGrowthVisualizer({
         />
       }
     >
-      <div className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
-        <ChartSlider
-          id={`${idBase}-amount`}
-          label={discounting ? "Future Amount" : "Starting Amount"}
-          value={inputs.principal}
-          min={amount.min}
-          max={amount.max}
-          step={amount.step}
-          unit=""
-          accent={GROWTH_ACCENT.principal}
-          baselineValue={lesson.principal}
-          formatValue={money}
-          valueText={money(inputs.principal)}
-          onChange={(next) => update({ principal: clamp(next, amount.min, amount.max) })}
-        />
-        <ChartSlider
-          id={`${idBase}-rate`}
-          label="Annual Rate (%)"
-          value={inputs.ratePct}
-          min={MIN_RATE}
-          max={rateMax}
-          step={RATE_STEP}
-          unit="%"
-          accent={discounting ? GROWTH_ACCENT.erosion : GROWTH_ACCENT.compounded}
-          baselineValue={lesson.ratePct}
-          onChange={(next) => update({ ratePct: clamp(next, MIN_RATE, MAX_RATE) })}
-        />
-        <ChartSlider
-          id={`${idBase}-years`}
-          label="Years"
-          value={inputs.years}
-          min={MIN_YEARS}
-          max={MAX_YEARS}
-          step={1}
-          unit=""
-          accent="structure"
-          baselineValue={lesson.years}
-          formatValue={yearsText}
-          valueText={yearsText(inputs.years)}
-          onChange={(next) => update({ years: clamp(Math.round(next), MIN_YEARS, MAX_YEARS) })}
-        />
-      </div>
+      <div ref={containerRef} className="flex min-w-0 flex-col gap-4">
+        <div className="order-3 grid grid-cols-1 gap-3 @lg:order-1 @lg:grid-cols-3">
+          <ChartSlider
+            id={`${idBase}-amount`}
+            label={discounting ? "Future Amount" : "Starting Amount"}
+            value={inputs.principal}
+            min={amount.min}
+            max={amount.max}
+            step={amount.step}
+            unit=""
+            accent={GROWTH_ACCENT.principal}
+            baselineValue={lesson.principal}
+            formatValue={money}
+            valueText={money(inputs.principal)}
+            showSteppers
+            onChange={(next) => updateInputs({ principal: clamp(next, amount.min, amount.max) })}
+          />
+          <ChartSlider
+            id={`${idBase}-rate`}
+            label="Annual Rate (%)"
+            value={inputs.ratePct}
+            min={MIN_RATE}
+            max={rateMax}
+            step={RATE_STEP}
+            unit="%"
+            accent={discounting ? GROWTH_ACCENT.erosion : GROWTH_ACCENT.compounded}
+            baselineValue={lesson.ratePct}
+            showSteppers
+            onChange={(next) => updateInputs({ ratePct: clamp(next, MIN_RATE, MAX_RATE) })}
+          />
+          <ChartSlider
+            id={`${idBase}-years`}
+            label="Years"
+            value={inputs.years}
+            min={MIN_YEARS}
+            max={MAX_YEARS}
+            step={1}
+            unit=""
+            accent="structure"
+            baselineValue={lesson.years}
+            formatValue={yearsText}
+            valueText={yearsText(inputs.years)}
+            showSteppers
+            onChange={(next) => updateInputs({ years: clamp(Math.round(next), MIN_YEARS, MAX_YEARS) })}
+          />
+        </div>
 
-      <div aria-live="polite" className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
-        <MetricTile
-          label={discounting ? "Present Value" : "Ending Value"}
-          accent={discounting ? GROWTH_ACCENT.principal : GROWTH_ACCENT.compounded}
-          testId="growth-value"
-          captionTestId="growth-value-caption"
-          caption={
-            compareRate !== null && outputs.compareValue !== null
-              ? `vs. ${money(outputs.compareValue)} at ${pct(compareRate)}`
-              : discounting
-                ? `${money(inputs.principal)} in ${yearsText(inputs.years)} − ${money(outputs.difference)} erosion`
-                : `${money(inputs.principal)} start + ${money(outputs.difference)} growth`
-          }
-        >
-          {money(outputs.value)}
-          <DeltaBadge delta={relativeChange(outputs.value, baseline.value)} unit="%" label="vs. lesson" digits={1} />
-        </MetricTile>
-        <MetricTile
-          label="Total Growth Multiple"
-          accent="growth"
-          testId="growth-multiple"
-          captionTestId="growth-multiple-caption"
-          caption={
-            compareRate !== null && outputs.compareMultiple !== null
-              ? `vs. ${formatNumber(outputs.compareMultiple, 2)}× at ${pct(compareRate)}`
-              : discounting
-                ? "Future amount ÷ present value"
-                : "Ending value ÷ starting amount"
-          }
-        >
-          {`${formatNumber(outputs.multiple, 2)}×`}
-        </MetricTile>
-        <MetricTile
-          label="Doubling Time (~72 / r)"
-          accent="structure"
-          testId="growth-doubling"
-          captionTestId="growth-doubling-caption"
-          caption={doublingCaption(inputs, outputs)}
-        >
-          {outputs.doublingYears === null ? (
-            "—"
-          ) : (
-            <>
-              {`≈ ${formatNumber(outputs.doublingYears, 1)} `}
-              <span className="text-[12px] font-normal text-[var(--muted)]">years</span>
-            </>
-          )}
-        </MetricTile>
-      </div>
+        <div aria-live="polite" className="order-1 grid grid-cols-2 gap-2.5 @lg:order-2 @lg:grid-cols-3 @lg:gap-3">
+          <MetricTile
+            label={discounting ? "Present Value" : "Ending Value"}
+            accent={discounting ? GROWTH_ACCENT.principal : GROWTH_ACCENT.compounded}
+            testId="growth-value"
+            captionTestId="growth-value-caption"
+            className="col-span-2 @lg:col-span-1"
+            caption={
+              compareRate !== null && outputs.compareValue !== null
+                ? `vs. ${money(outputs.compareValue)} at ${pct(compareRate)}`
+                : discounting
+                  ? `${money(inputs.principal)} in ${yearsText(inputs.years)} − ${money(outputs.difference)} erosion`
+                  : `${money(inputs.principal)} start + ${money(outputs.difference)} growth`
+            }
+          >
+            {money(outputs.value)}
+            <DeltaBadge delta={relativeChange(outputs.value, baseline.value)} unit="%" label="vs. lesson" digits={1} />
+          </MetricTile>
+          <MetricTile
+            label="Total Growth Multiple"
+            accent="growth"
+            testId="growth-multiple"
+            captionTestId="growth-multiple-caption"
+            caption={
+              compareRate !== null && outputs.compareMultiple !== null
+                ? `vs. ${formatNumber(outputs.compareMultiple, 2)}× at ${pct(compareRate)}`
+                : discounting
+                  ? "Future amount ÷ present value"
+                  : "Ending value ÷ starting amount"
+            }
+          >
+            {`${formatNumber(outputs.multiple, 2)}×`}
+          </MetricTile>
+          <MetricTile
+            label="Doubling Time (~72 / r)"
+            accent="structure"
+            testId="growth-doubling"
+            captionTestId="growth-doubling-caption"
+            caption={doublingCaption(inputs, outputs)}
+          >
+            {outputs.doublingYears === null ? (
+              "—"
+            ) : (
+              <>
+                {`≈ ${formatNumber(outputs.doublingYears, 1)} `}
+                <span className="text-[12px] font-normal text-[var(--muted)]">years</span>
+              </>
+            )}
+          </MetricTile>
+        </div>
 
-      <ChartScroller minWidth={MIN_WIDTH} label="Growth chart">
-        <svg
-          role="img"
-          aria-label={chartLabel(inputs, outputs, unit)}
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="block h-auto w-full"
-          data-chart="compound-growth"
-          data-mode={inputs.mode}
-          onMouseLeave={() => setHoveredYear(null)}
-        >
-          {ticks.map((tick) => (
-            <g key={tick}>
-              <line x1={GUTTER} x2={WIDTH - RIGHT} y1={y(tick)} y2={y(tick)} stroke="var(--rule)" strokeWidth="1" />
-              <text
-                data-tick=""
-                x={GUTTER - 8}
-                y={y(tick)}
-                textAnchor="end"
-                dominantBaseline="middle"
-                fontSize={LABEL_SIZE}
-                fill="var(--muted)"
-                className="font-mono"
+        <div className="order-2 flex min-w-0 flex-col gap-2.5 @lg:order-3">
+          <ChartScroller minWidth={isNarrow ? undefined : MIN_WIDTH} label="Growth chart" contentKey={isNarrow}>
+            <div ref={chartRef} {...scrubProps} className="relative">
+              {scrubbing && inspectedBar ? (
+                <div
+                  data-testid="growth-scrub-callout"
+                  className="pointer-events-none sticky left-2 top-0 z-20 mb-1.5 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1 font-mono text-[11.5px] font-semibold tabular-nums text-[var(--ink)] shadow-xs"
+                >
+                  <span>Year {inspectedBar.year}</span>
+                  <span className="text-fin-cash-ink">
+                    {money(discounting ? inspectedBar.base : inspectedBar.base + inspectedBar.top)}
+                  </span>
+                </div>
+              ) : null}
+              <svg
+                role="img"
+                aria-label={chartLabel(inputs, outputs, unit)}
+                viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                className="block h-auto w-full"
+                data-chart="compound-growth"
+                data-mode={inputs.mode}
               >
-                {axisMoney(tick, unit)}
-              </text>
-            </g>
-          ))}
-          {bars.map((bar, index) => {
-            const x = centerX(index) - barWidth / 2;
-            const baseTop = y(bar.base);
-            const totalTop = y(bar.base + bar.top);
-            const isInspected = inspectedYear === bar.year;
-            return (
-              <g
-                key={bar.year}
-                data-year={bar.year}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredYear(bar.year)}
-                onClick={() => setSelectedYear(bar.year)}
-              >
-                <title>{barTitle(bar, inputs, unit)}</title>
-                <rect
-                  x={centerX(index) - band / 2 + 1}
-                  y={TOP}
-                  width={Math.max(4, band - 2)}
-                  height={floor - TOP}
-                  rx="4"
-                  fill={isInspected ? "var(--wash)" : "transparent"}
-                />
-                <rect
-                  data-bar={discounting ? "present-value" : "principal"}
-                  className="fin-geometry"
-                  x={x}
-                  y={baseTop}
-                  width={barWidth}
-                  height={Math.max(0, floor - baseTop)}
-                  rx="1.5"
-                  fill={finColor(GROWTH_ACCENT.principal)}
-                />
-                {baseTop - totalTop > 0.01 ? (
-                  <rect
-                    data-bar={discounting ? "erosion" : "growth"}
-                    className="fin-geometry"
-                    x={x}
-                    y={totalTop}
-                    width={barWidth}
-                    height={baseTop - totalTop}
-                    rx="1.5"
-                    fill={finColor(discounting ? GROWTH_ACCENT.erosion : GROWTH_ACCENT.compounded)}
+                {ticks.map((tick) => (
+                  <g key={tick}>
+                    <line x1={gutter} x2={svgWidth - right} y1={y(tick)} y2={y(tick)} stroke="var(--rule)" strokeWidth="1" />
+                    <text
+                      data-tick=""
+                      x={gutter - 6}
+                      y={y(tick)}
+                      textAnchor="end"
+                      dominantBaseline="middle"
+                      fontSize={labelSize}
+                      fill="var(--muted)"
+                      className="font-mono"
+                    >
+                      {axisMoney(tick, unit)}
+                    </text>
+                  </g>
+                ))}
+                {bars.map((bar, index) => {
+                  const x = centerX(index) - barWidth / 2;
+                  const baseTop = y(bar.base);
+                  const totalTop = y(bar.base + bar.top);
+                  const isInspected = inspectedYear === bar.year;
+                  return (
+                    <g key={bar.year} data-year={bar.year}>
+                      <rect
+                        x={centerX(index) - band / 2 + 1}
+                        y={TOP}
+                        width={Math.max(4, band - 2)}
+                        height={floor - TOP}
+                        rx="4"
+                        fill={isInspected ? "var(--wash)" : "transparent"}
+                      />
+                      <rect
+                        data-bar={discounting ? "present-value" : "principal"}
+                        className="fin-geometry"
+                        x={x}
+                        y={baseTop}
+                        width={barWidth}
+                        height={Math.max(0, floor - baseTop)}
+                        rx="1.5"
+                        fill={finColor(GROWTH_ACCENT.principal)}
+                      />
+                      {baseTop - totalTop > 0.01 ? (
+                        <rect
+                          data-bar={discounting ? "erosion" : "growth"}
+                          className="fin-geometry"
+                          x={x}
+                          y={totalTop}
+                          width={barWidth}
+                          height={baseTop - totalTop}
+                          rx="1.5"
+                          fill={finColor(discounting ? GROWTH_ACCENT.erosion : GROWTH_ACCENT.compounded)}
+                        />
+                      ) : null}
+                    </g>
+                  );
+                })}
+                {compareRate !== null && lastBar.compare !== null ? (
+                  <g data-series="compare">
+                    <path
+                      data-line="compare"
+                      d={comparePath}
+                      fill="none"
+                      stroke={finColor(GROWTH_ACCENT.compare)}
+                      strokeWidth="2.5"
+                      strokeDasharray="6 4"
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx={centerX(bars.length - 1)}
+                      cy={y(lastBar.compare)}
+                      r="4.5"
+                      fill={finColor(GROWTH_ACCENT.compare)}
+                      stroke="var(--paper)"
+                      strokeWidth="1.5"
+                    />
+                  </g>
+                ) : null}
+                {inspectedYear !== null ? (
+                  <line
+                    data-marker="scrub-crosshair"
+                    x1={centerX(inspectedYear)}
+                    x2={centerX(inspectedYear)}
+                    y1={TOP}
+                    y2={floor}
+                    stroke={finColor("structure")}
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                    className="pointer-events-none"
                   />
                 ) : null}
-              </g>
-            );
-          })}
-          {compareRate !== null && lastBar.compare !== null ? (
-            <g data-series="compare">
-              <path
-                data-line="compare"
-                d={comparePath}
-                fill="none"
-                stroke={finColor(GROWTH_ACCENT.compare)}
-                strokeWidth="2.5"
-                strokeDasharray="6 4"
-                strokeLinecap="round"
-              />
-              <circle
-                cx={centerX(bars.length - 1)}
-                cy={y(lastBar.compare)}
-                r="4.5"
-                fill={finColor(GROWTH_ACCENT.compare)}
-                stroke="var(--paper)"
-                strokeWidth="1.5"
-              />
-            </g>
-          ) : null}
-          <line x1={GUTTER} x2={WIDTH - RIGHT} y1={floor} y2={floor} stroke="var(--ink)" strokeWidth="1" />
-          {yearTicks(inputs.years).map((year) => (
-            <text
-              key={year}
-              x={centerX(year)}
-              y={floor + 17}
-              textAnchor="middle"
-              fontSize={LABEL_SIZE}
-              fill="var(--muted)"
-              className="font-mono"
-            >
-              {year}
-            </text>
-          ))}
-        </svg>
-        <p
-          aria-hidden
-          className="pt-1 text-right font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]"
-        >
-          {discounting ? "Years until the money arrives →" : "Years from today →"}
-        </p>
-      </ChartScroller>
+                <line x1={gutter} x2={svgWidth - right} y1={floor} y2={floor} stroke="var(--ink)" strokeWidth="1" />
+                {yearTicks(inputs.years, isNarrow ? 5 : undefined).map((year) => (
+                  <text
+                    key={year}
+                    x={centerX(year)}
+                    y={floor + 17}
+                    textAnchor="middle"
+                    fontSize={labelSize}
+                    fill="var(--muted)"
+                    className="font-mono"
+                  >
+                    {year}
+                  </text>
+                ))}
+              </svg>
+              <p
+                aria-hidden
+                className="pt-1 text-right font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]"
+              >
+                {discounting ? "Years until the money arrives →" : "Years from today →"}
+              </p>
+            </div>
+          </ChartScroller>
 
-      <div
-        role="group"
-        aria-label="Inspect year"
-        className="lg-glass-segment studio-scroll flex items-center gap-1 overflow-x-auto rounded-[10px] p-1"
-      >
-        {bars.map((bar) => {
-          const active = validSelectedYear === bar.year;
-          return (
+          <div
+            role="group"
+            aria-label="Inspect year"
+            className="fin-metric-tile flex items-center justify-between gap-2 px-2.5 py-2"
+          >
             <button
-              key={bar.year}
               type="button"
-              aria-pressed={active}
-              aria-label={barTitle(bar, inputs, unit)}
-              onClick={() => setSelectedYear((cur) => (cur === bar.year ? null : bar.year))}
-              onMouseEnter={() => setHoveredYear(bar.year)}
-              onMouseLeave={() => setHoveredYear(null)}
-              className={cn(
-                "shrink-0 rounded-[7px] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums transition-colors duration-[140ms]",
-                active
-                  ? "lg-glass-segment-active font-semibold"
-                  : "text-[var(--muted)] hover:text-[var(--ink)]",
-              )}
+              aria-label="Previous year"
+              disabled={validSelectedYear === 0}
+              onClick={() => stepYear(-1)}
+              className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center @md:size-9 disabled:opacity-40"
             >
-              Y{bar.year}
+              <ChevronLeft aria-hidden className="size-4" />
             </button>
-          );
-        })}
-      </div>
-
-      {inspectedBar ? (
-        <p
-          aria-live="polite"
-          className="fin-metric-tile px-3.5 py-2 font-mono text-[12px] leading-relaxed text-[var(--ink)]"
-        >
-          {barTitle(inspectedBar, inputs, unit)}
-        </p>
-      ) : null}
-
-      <Legend items={legend} />
-
-      <p
-        data-testid="growth-formula"
-        className="fin-metric-tile px-3.5 py-2 font-mono text-[12px] leading-relaxed text-[var(--ink-2)]"
-      >
-        {formulaText(inputs, outputs, unit)}
-      </p>
-
-      <WidgetInteractionBar
-        interaction={interaction}
-        accent={GUIDE.accent}
-        secondaryAction={resetAction}
-      />
-
-      {typeof assumptionsNote === "string" && assumptionsNote.trim() ? (
-        <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">
-          <span className={sectionLabelClass()}>Assumptions</span>
-          <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{assumptionsNote}</p>
+            <p
+              aria-live="polite"
+              data-testid="growth-year-inspector"
+              className="min-w-0 flex-1 text-center font-mono text-[12px] leading-snug text-[var(--ink)]"
+            >
+              {inspectedBar
+                ? barTitle(inspectedBar, inputs, unit)
+                : `Year ${inputs.years}: ${barTitle(lastBar, inputs, unit).replace(/^Year \d+:\s*/, "")}`}
+            </p>
+            <button
+              type="button"
+              aria-label="Next year"
+              disabled={validSelectedYear === inputs.years}
+              onClick={() => stepYear(1)}
+              className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center @md:size-9 disabled:opacity-40"
+            >
+              <ChevronRight aria-hidden className="size-4" />
+            </button>
+          </div>
         </div>
-      ) : null}
+
+        <div className="order-4 flex min-w-0 flex-col gap-3">
+          <Legend items={legend} />
+
+          <p
+            data-testid="growth-formula"
+            className="fin-metric-tile px-3.5 py-2 font-mono text-[12px] leading-relaxed text-[var(--ink-2)]"
+          >
+            {formulaText(inputs, outputs, unit)}
+          </p>
+
+          <WidgetInteractionBar
+            interaction={interaction}
+            accent={GUIDE.accent}
+            secondaryAction={resetAction}
+          />
+
+          {typeof assumptionsNote === "string" && assumptionsNote.trim() ? (
+            <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">
+              <span className={sectionLabelClass()}>Assumptions</span>
+              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{assumptionsNote}</p>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </WidgetCard>
   );
 }

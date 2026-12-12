@@ -168,7 +168,7 @@ export function LessonIntro({
             if (cta && onCta) onCta(cta);
             else onStart();
           }}
-          className="lg-btn-primary h-10 gap-2 px-5 text-[14px] font-semibold"
+          className="lg-btn-primary min-h-[44px] h-auto gap-2 px-5 py-2.5 text-[14px] font-semibold @md:min-h-10"
         >
           <Play aria-hidden="true" className="size-3.5 fill-current" />
           <span>{buttonLabel}</span>
@@ -239,7 +239,10 @@ export function LessonLocked({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Link href={JOURNEY_HREF} className="lg-btn-primary h-10 gap-2 px-5 text-[14px] font-semibold">
+        <Link
+          href={JOURNEY_HREF}
+          className="lg-btn-primary min-h-[44px] h-auto gap-2 px-5 py-2.5 text-[14px] font-semibold @md:min-h-10"
+        >
           <ArrowLeft aria-hidden="true" className="size-4" />
           Back to your lessons
         </Link>
@@ -249,7 +252,7 @@ export function LessonLocked({
           disabled={unlocking}
           aria-describedby={hintId}
           onClick={unlock}
-          className="lg-btn-glass h-10 gap-2 px-4 text-[14px] font-medium"
+          className="lg-btn-glass min-h-[44px] h-auto gap-2 px-4 py-2.5 text-[14px] font-medium @md:min-h-10"
         >
           <LockOpen aria-hidden="true" className="size-4" />
           {unlocking ? "Unlocking…" : "Unlock all lessons"}
@@ -280,7 +283,7 @@ export function StillConfusedButton({ busy, onClick }: { busy: boolean; onClick:
       aria-label={STILL_CONFUSED_LABEL}
       disabled={busy}
       onClick={onClick}
-      className="lg-btn-glass h-[34px] gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+      className="lg-btn-glass min-h-[44px] h-auto gap-1.5 px-3.5 py-2.5 text-left text-[13px] font-medium leading-snug text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)] @md:min-h-9 @md:px-3 @md:py-1.5 @md:text-[12.5px]"
     >
       <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-[var(--blue)]" />
       <span>Simpler visual</span>
@@ -461,7 +464,7 @@ export function CourseTurnFooter({
               data-cta={cta.kind}
               disabled={busy}
               onClick={() => onCta(cta)}
-              className="lg-btn-primary h-9 gap-1.5 px-4 text-[13px] font-semibold tracking-[-0.01em]"
+              className="lg-btn-primary min-h-[44px] h-auto gap-1.5 px-4 py-2.5 text-left text-[13.5px] font-semibold leading-snug tracking-[-0.01em] @md:min-h-9 @md:py-2 @md:text-[13px]"
             >
               {cta.kind === "start" || cta.kind === "resume" ? (
                 <Play aria-hidden="true" className="size-3.5 fill-current" />
@@ -483,7 +486,7 @@ export function CourseTurnFooter({
                   type="button"
                   disabled={busy}
                   onClick={() => onAsk(chip)}
-                  className="lg-btn-glass h-[34px] px-3 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+                  className="lg-btn-glass min-h-[44px] h-auto px-3.5 py-2.5 text-left text-[13px] font-medium leading-snug text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)] @md:min-h-9 @md:px-3 @md:py-1.5 @md:text-[12.5px]"
                 >
                   {chip}
                 </button>

@@ -34,6 +34,7 @@ import { stepStatuses } from "@/lib/course/lessonFlow";
 import type { StudioMode } from "@/lib/course/types";
 import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
 import type { ImportResult } from "@/lib/curriculum/useCourseProgress";
+import { IosBottomSheet, useMediaQuery } from "./IosBottomSheet";
 import { LessonStepPopover, type LessonStepPopoverProps } from "./LessonStepPopover";
 import { ProgressExportControls } from "./ProgressExportControls";
 
@@ -74,6 +75,8 @@ export type StudioHeaderProps = {
   stepProgress?: LessonStepPopoverProps | null;
   /** Compact Open Q&A floating filter popover + Back to lesson trigger mounted inside the 52px bar. */
   qaFilters?: StudioHeaderQaFilters | null;
+  /** Optional Sources trigger surfaced inside the slim 40px header during compact iPhone landscape split. */
+  landscapeSourcesSlot?: ReactNode;
 };
 
 /**
@@ -100,9 +103,11 @@ export function StudioHeader({
   returnTo,
   stepProgress = null,
   qaFilters = null,
+  landscapeSourcesSlot = null,
 }: StudioHeaderProps) {
   const auth = useDiversifiedAuth();
   const signedIn = auth.enabled && Boolean(auth.user);
+  const isMobileSheet = useMediaQuery("(max-width: 767px)", false);
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -143,7 +148,7 @@ export function StudioHeader({
   }
 
   useEffect(() => {
-    if (!moreOpen) return;
+    if (!moreOpen || isMobileSheet) return;
     const items = getFocusableMenuItems(moreMenuRef.current);
     if (items.length > 0) {
       const target = focusIntentRef.current === "last" ? items[items.length - 1] : items[0];
@@ -170,10 +175,10 @@ export function StudioHeader({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [moreOpen, closeMore]);
+  }, [moreOpen, isMobileSheet, closeMore]);
 
   useEffect(() => {
-    if (!filtersOpen) return;
+    if (!filtersOpen || isMobileSheet) return;
 
     const handlePointerDown = (event: PointerEvent) => {
       if (filtersRootRef.current && !filtersRootRef.current.contains(event.target as Node)) {
@@ -194,10 +199,10 @@ export function StudioHeader({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [filtersOpen, closeFilters]);
+  }, [filtersOpen, isMobileSheet, closeFilters]);
 
   useEffect(() => {
-    if (!confirmResetOpen) return;
+    if (!confirmResetOpen || isMobileSheet) return;
     confirmCancelRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -207,7 +212,7 @@ export function StudioHeader({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [confirmResetOpen]);
+  }, [confirmResetOpen, isMobileSheet]);
 
   const requestReset = useCallback(() => {
     if (hasTurns) {
@@ -288,6 +293,7 @@ export function StudioHeader({
       <div className="px-1.5 py-1">
         <p className="mb-1.5 text-[11px] font-medium text-[var(--muted)]">Local progress backup</p>
         <ProgressExportControls
+          variant="menu"
           exportProgressJson={exportProgressJson}
           importProgressJson={importProgressJson}
         />
@@ -363,254 +369,266 @@ export function StudioHeader({
     }
   }
 
+  const moreMenuBody = (
+    <div
+      ref={moreMenuRef}
+      id={moreMenuId}
+      role="menu"
+      aria-label="Lesson options"
+      onKeyDown={handleMoreMenuKeyDown}
+      className={cn(
+        "text-[var(--ink)]",
+        !isMobileSheet &&
+          "lg-glass-sheet w-[264px] max-w-[calc(100vw-max(24px,var(--safe-left)+var(--safe-right)))] max-h-[calc(var(--vvh,100dvh)-5rem-var(--safe-top)-var(--safe-bottom))] origin-top-right overflow-y-auto overscroll-contain rounded-[16px] p-1.5",
+      )}
+    >
+      <div role="none" className="flex flex-col gap-0.5">
+        {lessonMenuItems.map((item, idx) => (
+          <div key={item.id} role="none">
+            {idx > 0 && item.separatorBefore ? (
+              <hr role="separator" className="lg-glass-divider my-1" />
+            ) : null}
+            <button
+              type="button"
+              role={typeof item.active === "boolean" ? "menuitemcheckbox" : "menuitem"}
+              aria-checked={typeof item.active === "boolean" ? item.active : undefined}
+              disabled={item.disabled}
+              onClick={() => {
+                if (item.disabled) return;
+                closeMore(false);
+                item.onSelect?.();
+              }}
+              className={cn(
+                "flex min-h-[44px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none md:min-h-0",
+                item.disabled
+                  ? "cursor-not-allowed opacity-45"
+                  : "cursor-pointer text-[var(--ink)] [@media(hover:hover)]:hover:bg-[var(--glass-tile-hover)] focus-visible:bg-[var(--glass-tile-hover)]",
+              )}
+            >
+              {item.icon ? (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
+                >
+                  {item.icon}
+                </span>
+              ) : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate leading-snug">{item.label}</span>
+                {item.description ? (
+                  <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
+                    {item.description}
+                  </span>
+                ) : null}
+              </span>
+              {item.active ? (
+                <Check className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" aria-hidden="true" />
+              ) : null}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {progressMenuContent ? (
+        <>
+          <hr role="separator" className="lg-glass-divider my-1" />
+          <div className="px-1 py-1">{progressMenuContent}</div>
+        </>
+      ) : null}
+    </div>
+  );
+
+  const resetTitle = mode === "course" ? "Restart this lesson?" : "Clear this conversation?";
+  const resetBody =
+    mode === "course"
+      ? "This clears the current replies on screen so you can begin the lesson fresh. Your mastered progress stays saved."
+      : "This clears the current questions and replies so you can start fresh.";
+  const resetConfirmLabel = mode === "course" ? "Restart lesson" : "Clear conversation";
+
   return (
     <>
-      <header className="lg-glass-bar z-30 flex h-[52px] shrink-0 items-center justify-between gap-2 px-3 lg:px-4">
-        {/* Left: Back to Lessons + Split-Typography Breadcrumb Pill + Step Pill / Q&A Controls */}
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Link
-            href="/learn"
-            aria-label="Back to lessons"
-            className="lg-btn-ghost h-8 shrink-0 gap-1.5 px-2.5 text-[13px] font-medium"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">Lessons</span>
-          </Link>
+      <header className="lg-glass-bar z-30 shrink-0 min-h-[52px] pt-[var(--safe-top)] pl-[max(12px,var(--safe-left))] pr-[max(12px,var(--safe-right))] [@media(orientation:landscape)_and_(min-width:812px)_and_(max-height:440px)]:min-h-[40px] lg:pl-[max(16px,var(--safe-left))] lg:pr-[max(16px,var(--safe-right))]">
+        <div className="flex h-[52px] items-center justify-between gap-1.5 sm:gap-2 [@media(orientation:landscape)_and_(min-width:812px)_and_(max-height:440px)]:h-[40px]">
+          {/* Left: Back to Lessons + Split-Typography Breadcrumb Pill + Step Pill / Q&A Controls */}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+            <Link
+              href="/learn"
+              aria-label="Back to lessons"
+              className="lg-btn-ghost relative h-8 shrink-0 gap-1.5 px-2.5 text-[13px] font-medium after:absolute after:-inset-1.5 after:content-['']"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Lessons</span>
+            </Link>
 
-          <button
-            id="lesson-breadcrumb-trigger"
-            type="button"
-            data-testid="lesson-breadcrumb-trigger"
-            aria-label={`Course syllabus: ${breadcrumbLabel}`}
-            aria-expanded={syllabusOpen}
-            onClick={onToggleSyllabus}
-            className={cn(
-              "lg-glass-pill inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 px-3 text-left text-[13px] tracking-[-0.01em] transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-              syllabusOpen
-                ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
-                : "text-[var(--ink)] hover:text-[var(--ink)]",
-            )}
-          >
-            <span className="flex min-w-0 items-baseline truncate">
-              {mode === "qa" ? (
-                <>
-                  <span className="truncate font-normal text-[var(--muted)]">
-                    {activeCourse ? activeCourse.title : "All 7 courses"} ·{" "}
-                  </span>
-                  <span className="shrink-0 font-semibold text-[var(--ink)]">Open Q&A</span>
-                </>
-              ) : activeCourse && activeUnit ? (
-                <>
-                  <span className="hidden shrink-0 font-normal text-[var(--muted)] md:inline">
-                    {activeCourse.title} ·{" "}
-                  </span>
-                  <span className="min-w-0 truncate font-semibold text-[var(--ink)]">
-                    Lesson {activeUnit.order}: {activeUnit.title}
-                  </span>
-                </>
-              ) : (
-                <span className="min-w-0 truncate font-semibold text-[var(--ink)]">
-                  {activeCourse ? activeCourse.title : "All 7 courses"}
-                </span>
-              )}
-            </span>
-            <ChevronDown
+            <button
+              id="lesson-breadcrumb-trigger"
+              type="button"
+              data-testid="lesson-breadcrumb-trigger"
+              aria-label={`Course syllabus: ${breadcrumbLabel}`}
+              aria-expanded={syllabusOpen}
+              onClick={onToggleSyllabus}
               className={cn(
-                "h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150 motion-reduce:transition-none",
-                syllabusOpen && "rotate-180",
+                "lg-glass-pill relative inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 px-2.5 text-left text-[13px] tracking-[-0.01em] transition-[background-color,transform] duration-150 after:absolute after:-inset-y-[7px] after:inset-x-0 after:content-[''] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3",
+                syllabusOpen
+                  ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
+                  : "text-[var(--ink)] [@media(hover:hover)]:hover:text-[var(--ink)]",
               )}
-              aria-hidden="true"
-            />
-          </button>
-
-          {/* Compact ambient Lesson Step Popover trigger (Lesson Flow) */}
-          {mode === "course" && stepProgress ? <LessonStepPopover {...stepProgress} /> : null}
-
-          {/* Compact floating Filters popover & Back to lesson pill (Open Q&A — zero Row 2 bar) */}
-          {showQaFilters && qaFilters ? (
-            <div className="flex shrink-0 items-center gap-1.5">
-              <div ref={filtersRootRef} className="relative inline-flex items-center">
-                <button
-                  ref={filtersTriggerRef}
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-expanded={filtersOpen}
-                  aria-controls={filtersOpen ? filtersPopoverId : undefined}
-                  aria-label={
-                    qaFilters.activeFilterCount > 0
-                      ? `Filters (${qaFilters.activeFilterCount} active)`
-                      : "Filters"
-                  }
-                  onClick={() => {
-                    if (filtersOpen) closeFilters(false);
-                    else setFiltersOpen(true);
-                  }}
-                  className={cn(
-                    "lg-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12.5px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3",
-                    filtersOpen
-                      ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
-                      : "text-[var(--ink-2)] hover:text-[var(--ink)]",
-                  )}
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="hidden sm:inline">Filters</span>
-                  {qaFilters.activeFilterCount > 0 ? (
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--blue)] px-1 font-mono text-[10px] font-semibold tabular-nums text-[var(--on-blue)]"
-                    >
-                      {qaFilters.activeFilterCount}
+            >
+              <span className="flex min-w-0 items-baseline truncate">
+                {mode === "qa" ? (
+                  <>
+                    <span className="truncate font-normal text-[var(--muted)]">
+                      {activeCourse ? activeCourse.title : "All 7 courses"} ·{" "}
                     </span>
-                  ) : null}
-                </button>
+                    <span className="shrink-0 font-semibold text-[var(--ink)]">Open Q&A</span>
+                  </>
+                ) : activeCourse && activeUnit ? (
+                  <>
+                    <span className="hidden shrink-0 font-normal text-[var(--muted)] md:inline">
+                      {activeCourse.title} ·{" "}
+                    </span>
+                    <span className="min-w-0 truncate font-semibold text-[var(--ink)]">
+                      Lesson {activeUnit.order}: {activeUnit.title}
+                    </span>
+                  </>
+                ) : (
+                  <span className="min-w-0 truncate font-semibold text-[var(--ink)]">
+                    {activeCourse ? activeCourse.title : "All 7 courses"}
+                  </span>
+                )}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150 motion-reduce:transition-none",
+                  syllabusOpen && "rotate-180",
+                )}
+                aria-hidden="true"
+              />
+            </button>
 
-                {filtersOpen ? (
-                  <div
-                    id={filtersPopoverId}
-                    className="fixed left-3 right-3 top-[58px] z-50 sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2"
-                  >
-                    <FilterStrip
-                      facets={qaFilters.facets}
-                      facetsError={qaFilters.facetsError}
-                      filters={qaFilters.filters}
-                      onChange={qaFilters.onChange}
-                    />
-                  </div>
-                ) : null}
-              </div>
+            {/* Compact ambient Lesson Step Popover trigger (Lesson Flow) */}
+            {mode === "course" && stepProgress ? <LessonStepPopover {...stepProgress} /> : null}
 
-              {qaFilters.canReturnToLesson && onSwitchMode ? (
-                <button
-                  type="button"
-                  aria-label="Back to lesson"
-                  onClick={() => onSwitchMode("course")}
-                  className="lg-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] transition-[background-color,color,transform] duration-150 hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3"
-                >
-                  <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="hidden md:inline">Back to lesson</span>
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Right: Quiet Account Avatar (signed in) OR Harmonized Liquid Glass Controls */}
-        <div className="flex shrink-0 items-center gap-1.5">
-          {signedIn ? (
-            <AuthNavControl
-              variant="studio"
-              returnTo={returnTo}
-              extraMenuItems={lessonMenuItems}
-              extraMenuContent={progressMenuContent}
-            />
-          ) : (
-            <>
-              <AuthNavControl variant="studio" returnTo={returnTo} />
-              <ThemeToggle className="h-8 w-8" />
-
-              <div ref={moreRootRef} className="relative inline-flex items-center">
-                <button
-                  ref={moreTriggerRef}
-                  type="button"
-                  data-testid="lesson-more-menu"
-                  aria-label="Lesson options"
-                  aria-haspopup="menu"
-                  aria-expanded={moreOpen}
-                  aria-controls={moreOpen ? moreMenuId : undefined}
-                  onClick={() => {
-                    if (moreOpen) closeMore(false);
-                    else {
-                      focusIntentRef.current = "first";
-                      setMoreOpen(true);
+            {/* Compact floating Filters popover & Back to lesson pill (Open Q&A — zero Row 2 bar) */}
+            {showQaFilters && qaFilters ? (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div ref={filtersRootRef} className="relative inline-flex items-center">
+                  <button
+                    ref={filtersTriggerRef}
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={filtersOpen}
+                    aria-controls={filtersOpen ? filtersPopoverId : undefined}
+                    aria-label={
+                      qaFilters.activeFilterCount > 0
+                        ? `Filters (${qaFilters.activeFilterCount} active)`
+                        : "Filters"
                     }
-                  }}
-                  onKeyDown={handleMoreTriggerKeyDown}
-                  className={cn(
-                    "lg-btn-icon h-8 w-8 shrink-0",
-                    moreOpen && "text-[var(--ink)] ring-1 ring-[var(--line-strong)]",
-                  )}
-                >
-                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                </button>
+                    onClick={() => {
+                      if (filtersOpen) closeFilters(false);
+                      else setFiltersOpen(true);
+                    }}
+                    className={cn(
+                      "lg-glass-pill relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12.5px] font-medium transition-[background-color,color,transform] duration-150 after:absolute after:-inset-1.5 after:content-[''] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3",
+                      filtersOpen
+                        ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
+                        : "text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
+                    )}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">Filters</span>
+                    {qaFilters.activeFilterCount > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--blue)] px-1 font-mono text-[10px] font-semibold tabular-nums text-[var(--on-blue)]"
+                      >
+                        {qaFilters.activeFilterCount}
+                      </span>
+                    ) : null}
+                  </button>
 
-                {moreOpen ? (
-                  <div className="absolute right-0 top-full z-50 mt-2">
+                  {filtersOpen && !isMobileSheet ? (
                     <div
-                      ref={moreMenuRef}
-                      id={moreMenuId}
-                      role="menu"
-                      aria-label="Lesson options"
-                      onKeyDown={handleMoreMenuKeyDown}
-                      className="lg-glass-sheet w-[264px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
+                      id={filtersPopoverId}
+                      className="fixed left-[max(12px,var(--safe-left))] right-[max(12px,var(--safe-right))] top-[calc(var(--safe-top)+58px)] z-50 max-h-[calc(var(--vvh,100dvh)-5rem-var(--safe-top)-var(--safe-bottom))] overflow-y-auto overscroll-contain sm:absolute sm:left-0 sm:right-auto sm:top-full sm:mt-2"
                     >
-                      <div role="none" className="flex flex-col gap-0.5">
-                        {lessonMenuItems.map((item, idx) => (
-                          <div key={item.id} role="none">
-                            {idx > 0 && item.separatorBefore ? (
-                              <hr role="separator" className="lg-glass-divider my-1" />
-                            ) : null}
-                            <button
-                              type="button"
-                              role={
-                                typeof item.active === "boolean"
-                                  ? "menuitemcheckbox"
-                                  : "menuitem"
-                              }
-                              aria-checked={
-                                typeof item.active === "boolean" ? item.active : undefined
-                              }
-                              disabled={item.disabled}
-                              onClick={() => {
-                                if (item.disabled) return;
-                                closeMore(false);
-                                item.onSelect?.();
-                              }}
-                              className={cn(
-                                "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none",
-                                item.disabled
-                                  ? "cursor-not-allowed opacity-45"
-                                  : "cursor-pointer text-[var(--ink)] hover:bg-[var(--glass-tile-hover)] focus-visible:bg-[var(--glass-tile-hover)]",
-                              )}
-                            >
-                              {item.icon ? (
-                                <span
-                                  aria-hidden="true"
-                                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
-                                >
-                                  {item.icon}
-                                </span>
-                              ) : null}
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate leading-snug">{item.label}</span>
-                                {item.description ? (
-                                  <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
-                                    {item.description}
-                                  </span>
-                                ) : null}
-                              </span>
-                              {item.active ? (
-                                <Check
-                                  className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]"
-                                  aria-hidden="true"
-                                />
-                              ) : null}
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-
-                      {progressMenuContent ? (
-                        <>
-                          <hr role="separator" className="lg-glass-divider my-1" />
-                          <div className="px-1 py-1">{progressMenuContent}</div>
-                        </>
-                      ) : null}
+                      <FilterStrip
+                        facets={qaFilters.facets}
+                        facetsError={qaFilters.facetsError}
+                        filters={qaFilters.filters}
+                        onChange={qaFilters.onChange}
+                      />
                     </div>
-                  </div>
+                  ) : null}
+                </div>
+
+                {qaFilters.canReturnToLesson && onSwitchMode ? (
+                  <button
+                    type="button"
+                    aria-label="Back to lesson"
+                    onClick={() => onSwitchMode("course")}
+                    className="lg-glass-pill relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] transition-[background-color,color,transform] duration-150 after:absolute after:-inset-1.5 after:content-[''] [@media(hover:hover)]:hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:px-3"
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="hidden md:inline">Back to lesson</span>
+                  </button>
                 ) : null}
               </div>
-            </>
-          )}
+            ) : null}
+          </div>
+
+          {/* Right: Landscape Sources slot + Quiet Account Avatar (signed in) OR Harmonized Liquid Glass Controls */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {landscapeSourcesSlot ? (
+              <div className="hidden items-center [@media(orientation:landscape)_and_(min-width:812px)_and_(max-height:440px)]:inline-flex">
+                {landscapeSourcesSlot}
+              </div>
+            ) : null}
+
+            {signedIn ? (
+              <AuthNavControl
+                variant="studio"
+                returnTo={returnTo}
+                extraMenuItems={lessonMenuItems}
+                extraMenuContent={progressMenuContent}
+              />
+            ) : (
+              <>
+                <AuthNavControl variant="studio" returnTo={returnTo} />
+                <ThemeToggle className="h-8 w-8" />
+
+                <div ref={moreRootRef} className="relative inline-flex items-center">
+                  <button
+                    ref={moreTriggerRef}
+                    type="button"
+                    data-testid="lesson-more-menu"
+                    aria-label="Lesson options"
+                    aria-haspopup={isMobileSheet ? "dialog" : "menu"}
+                    aria-expanded={moreOpen}
+                    aria-controls={moreOpen ? moreMenuId : undefined}
+                    onClick={() => {
+                      if (moreOpen) closeMore(false);
+                      else {
+                        focusIntentRef.current = "first";
+                        setMoreOpen(true);
+                      }
+                    }}
+                    onKeyDown={handleMoreTriggerKeyDown}
+                    className={cn(
+                      "lg-btn-icon relative h-8 w-8 shrink-0 after:absolute after:-inset-1.5 after:content-['']",
+                      moreOpen && "text-[var(--ink)] ring-1 ring-[var(--line-strong)]",
+                    )}
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                  </button>
+
+                  {moreOpen && !isMobileSheet ? (
+                    <div className="absolute right-0 top-full z-50 mt-2">{moreMenuBody}</div>
+                  ) : null}
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Ultra-subtle 2px continuous Liquid Glass progress hairline along bottom edge */}
@@ -630,10 +648,74 @@ export function StudioHeader({
         ) : null}
       </header>
 
+      {/* Mobile iOS 26 Bottom Sheet for Q&A FilterStrip */}
+      {isMobileSheet && showQaFilters && qaFilters ? (
+        <IosBottomSheet
+          open={filtersOpen}
+          onClose={() => closeFilters(true)}
+          id={filtersPopoverId}
+          title="Filter sources"
+          detents={["medium", "large"]}
+        >
+          <FilterStrip
+            facets={qaFilters.facets}
+            facetsError={qaFilters.facetsError}
+            filters={qaFilters.filters}
+            onChange={qaFilters.onChange}
+          />
+        </IosBottomSheet>
+      ) : null}
+
+      {/* Mobile iOS 26 Bottom Sheet for Lesson options */}
+      {isMobileSheet && !signedIn ? (
+        <IosBottomSheet
+          open={moreOpen}
+          onClose={() => closeMore(true)}
+          title="Lesson options"
+          detents={["medium", "large"]}
+        >
+          {moreMenuBody}
+        </IosBottomSheet>
+      ) : null}
+
       {/* Calm Liquid Glass confirmation before wiping an active conversation */}
-      {confirmResetOpen ? (
+      {isMobileSheet ? (
+        <IosBottomSheet
+          open={confirmResetOpen}
+          onClose={() => setConfirmResetOpen(false)}
+          title={resetTitle}
+          role="alertdialog"
+          detents={["medium"]}
+          footer={
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetOpen(false);
+                  onReset();
+                }}
+                className="lg-btn-primary min-h-[44px] w-full px-4 py-2.5 text-[14px] font-medium"
+              >
+                {resetConfirmLabel}
+              </button>
+              <button
+                ref={confirmCancelRef}
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="lg-btn-glass min-h-[44px] w-full px-4 py-2.5 text-[14px] font-medium"
+              >
+                Cancel
+              </button>
+            </div>
+          }
+        >
+          <p id={confirmDescId} className="text-[14px] leading-relaxed text-[var(--ink-2)]">
+            {resetBody}
+          </p>
+        </IosBottomSheet>
+      ) : confirmResetOpen ? (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/22 p-4 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 dark:bg-black/38"
+          className="lg-scrim fixed inset-0 z-[60] flex items-center justify-center p-4 pb-[calc(16px+var(--safe-bottom))] transition-opacity duration-200 starting:opacity-0"
           onClick={(event) => {
             if (event.target === event.currentTarget) setConfirmResetOpen(false);
           }}
@@ -643,28 +725,26 @@ export function StudioHeader({
             aria-modal="true"
             aria-labelledby={confirmTitleId}
             aria-describedby={confirmDescId}
-            className="lg-glass-sheet w-full max-w-[380px] rounded-[20px] p-5 text-[var(--ink)]"
+            className="lg-glass-sheet max-h-[calc(var(--vvh,100dvh)-2rem-var(--safe-top)-var(--safe-bottom))] w-full max-w-[380px] overflow-y-auto overscroll-contain rounded-[20px] p-5 text-[var(--ink)]"
           >
             <h2
               id={confirmTitleId}
               className="font-display text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]"
             >
-              {mode === "course" ? "Restart this lesson?" : "Clear this conversation?"}
+              {resetTitle}
             </h2>
             <p
               id={confirmDescId}
               className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
             >
-              {mode === "course"
-                ? "This clears the current replies on screen so you can begin the lesson fresh. Your mastered progress stays saved."
-                : "This clears the current questions and replies so you can start fresh."}
+              {resetBody}
             </p>
             <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 ref={confirmCancelRef}
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="lg-btn-glass h-9 px-4 text-[13px] font-medium"
+                className="lg-btn-glass min-h-[44px] px-4 text-[13px] font-medium sm:min-h-9"
               >
                 Cancel
               </button>
@@ -674,9 +754,9 @@ export function StudioHeader({
                   setConfirmResetOpen(false);
                   onReset();
                 }}
-                className="lg-btn-primary h-9 px-4 text-[13px] font-medium"
+                className="lg-btn-primary min-h-[44px] px-4 text-[13px] font-medium sm:min-h-9"
               >
-                {mode === "course" ? "Restart lesson" : "Clear conversation"}
+                {resetConfirmLabel}
               </button>
             </div>
           </div>

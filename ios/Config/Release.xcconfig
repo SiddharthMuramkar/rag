@@ -1,0 +1,11 @@
+#include "Base.xcconfig"
+
+// Note: `/$()/` escapes `//` so xcconfig does not parse the URL scheme as a comment.
+DIVERSIFIED_BASE_URL = https:/$()/diversified.app
+DIVERSIFIED_HOST = diversified.app
+APS_ENV = production
+
+SWIFT_OPTIMIZATION_LEVEL = -O
+SWIFT_COMPILATION_MODE = wholemodule
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+VALIDATE_PRODUCT = YES

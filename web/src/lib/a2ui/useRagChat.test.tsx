@@ -290,4 +290,279 @@ describe("useRagChat", () => {
     expect(handle.current?.facets).toBeNull();
     expect(handle.current?.turns).toEqual([]);
   });
+
+  it("replaces failed turns in-place on retry without appending duplicates", async () => {
+    let attempt = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/corpus/facets")) return jsonResponse(FACETS);
+        if (url.endsWith("/chat/stream")) {
+          attempt += 1;
+          if (attempt === 1) return jsonResponse({ message: "Service busy" }, 503);
+          return sseResponse(turnFrames());
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }),
+    );
+
+    const handle = mountChat();
+    act(() => handle.current?.send("Explain beta"));
+    await waitFor(() => expect(handle.current?.turns[0]?.status).toBe("error"));
+    expect(handle.current?.turns).toHaveLength(1);
+
+    const failedId = handle.current?.turns[0]?.id ?? "";
+    act(() => handle.current?.retry(failedId));
+    await waitFor(() => expect(handle.current?.turns[0]?.status).toBe("done"));
+    expect(handle.current?.turns).toHaveLength(1);
+    expect(handle.current?.turns[0]?.answer?.text).toBe(ANSWER.text);
+  });
+
+  it("surfaces handleAction failures in actionError and supports stop()", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/corpus/facets")) return jsonResponse(FACETS);
+        if (url.endsWith("/chat/stream")) return sseResponse(turnFrames());
+        if (url.endsWith("/a2ui/action")) throw new TypeError("offline");
+        throw new Error(`Unexpected fetch: ${url}`);
+      }),
+    );
+
+    const handle = mountChat();
+    act(() => handle.current?.send("What is WACC?"));
+    await waitFor(() => expect(handle.current?.turns[0]?.status).toBe("done"));
+
+    const button = await waitFor(() => {
+      const found = document.querySelector("button");
+      if (!found) throw new Error("Button not rendered");
+      return found;
+    });
+    fireEvent.click(button);
+
+    await waitFor(() => expect(handle.current?.actionError).not.toBeNull());
+    expect(handle.current?.actionError?.kind).toBe("provider_unavailable");
+    expect(handle.current?.actionError?.message).toBe("Connection interrupted. Reconnecting…");
+
+    act(() => handle.current?.reset());
+    expect(handle.current?.actionError).toBeNull();
+  });
+
+  it("marks background-interrupted streams as resuming and recovers on visibilitychange", async () => {
+    let streamCount = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/corpus/facets")) return jsonResponse(FACETS);
+        if (url.endsWith("/chat/stream")) {
+          streamCount += 1;
+          if (streamCount === 1) {
+            throw new TypeError("network dropped in background");
+          }
+          return sseResponse(turnFrames());
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }),
+    );
+
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    const handle = mountChat();
+    act(() => handle.current?.send("What is CAPM?"));
+    await waitFor(() => expect(handle.current?.turns[0]?.status).toBe("resuming"));
+
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(handle.current?.turns[0]?.status).toBe("done"));
+    expect(handle.current?.turns).toHaveLength(1);
+  });
+
+  it("handles stop(), empty questions, initialModule changes, sourceKind filters, and native bridge hooks", async () => {
+    const postMessage = vi.fn().mockResolvedValue({ ok: true, data: {} });
+    (window as unknown as { webkit?: unknown }).webkit = {
+      messageHandlers: { diversifiedBridge: { postMessage } },
+    };
+
+    try {
+      const gate: { release: (() => void) | null } = { release: null };
+      const encoder = new TextEncoder();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.endsWith("/corpus/facets")) return jsonResponse(FACETS);
+          if (url.endsWith("/chat/stream")) {
+            const body = new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(encoder.encode(sse("phase", { phase: "retrieving" })));
+                gate.release = () => {
+                  controller.enqueue(encoder.encode(sse("answer", ANSWER)));
+                  controller.close();
+                };
+              },
+            });
+            return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+          }
+          throw new Error(`Unexpected fetch: ${url}`);
+        }),
+      );
+
+      const handle: { current: RagChat | null } = { current: null };
+      function Harness({ initialModule }: { initialModule: string | null }) {
+        const chat = useRagChat({ initialModule });
+        handle.current = chat;
+        return null;
+      }
+
+      const { rerender, unmount } = render(<Harness initialModule="accounting" />);
+      expect(handle.current?.filters.module).toBe("accounting");
+
+      rerender(<Harness initialModule="valuation" />);
+      expect(handle.current?.filters.module).toBe("valuation");
+
+      act(() => handle.current?.setFilters({ sourceKind: "slide" }));
+      expect(handle.current?.filters.sourceKind).toBe("slide");
+
+      // Empty question is ignored; idle stop() is a no-op
+      act(() => handle.current?.send("   "));
+      act(() => handle.current?.stop?.());
+      expect(handle.current?.turns).toHaveLength(0);
+
+      // Start a streaming turn, then stop() before answer arrives -> removes incomplete turn
+      act(() => handle.current?.send("Explain beta"));
+      await waitFor(() => expect(handle.current?.busy).toBe(true));
+      await waitFor(() =>
+        expect(postMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ method: "viewport.setTurnActive" }),
+        ),
+      );
+
+      act(() => handle.current?.stop?.());
+      expect(handle.current?.busy).toBe(false);
+      expect(handle.current?.turns).toHaveLength(0);
+      gate.release?.();
+
+      unmount();
+    } finally {
+      delete (window as unknown as { webkit?: unknown }).webkit;
+    }
+  });
+
+  it("handles HTTP 422/500, malformed SSE frames, early EOF, inspect_chunk, applyMessages, and native lifecycle recovery", async () => {
+    let streamIndex = 0;
+    const streams: Array<() => Response> = [
+      // 0: 422 ask_error
+      () => jsonResponse({ message: "Bad query" }, 422),
+      // 1: 500 non-JSON internal error
+      () => new Response("boom", { status: 500 }),
+      // 2: malformed SSE frames + parse_error + error event + unknown event
+      () =>
+        sseResponse([
+          sse("phase", { bad: true }),
+          sse("answer", { bad: true }),
+          sse("sources", { bad: true }),
+          sse("a2ui", { bad: true }),
+          sse("error", { bad: true }),
+          sse("error", { kind: "ask_error", message: "Server refused", retryable: false }),
+          "event: custom_noop\ndata: {}\n\n",
+          "event: phase\ndata: {broken-json\n\n",
+          sse("done", {}),
+        ]),
+      // 3: visible early EOF without done
+      () => sseResponse([sse("phase", { phase: "retrieving" })]),
+      // 4: hidden early EOF -> resuming -> native:lifecycleChanged recovers -> 5: done
+      () => {
+        Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+        return sseResponse([sse("phase", { phase: "retrieving" })]);
+      },
+      // 5: full turn with widget surface for inspect_chunk & action message update
+      () => sseResponse(turnFrames()),
+    ];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/corpus/facets")) return jsonResponse({ bad: "facets" });
+        if (url.endsWith("/chat/stream")) {
+          const factory = streams[streamIndex];
+          streamIndex += 1;
+          return factory ? factory() : sseResponse(turnFrames());
+        }
+        if (url.endsWith("/a2ui/action")) {
+          return jsonResponse({
+            messages: WIDGET_MESSAGES,
+            follow_up_question: null,
+            filter: { source_kind: "transcript" },
+          });
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }),
+    );
+
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    const handle = mountChat();
+    await waitFor(() => expect(handle.current?.facetsError).toBe("Facets response was malformed."));
+
+    // 422
+    act(() => handle.current?.send("q1"));
+    await waitFor(() => expect(handle.current?.turns[0]?.error?.kind).toBe("ask_error"));
+
+    // 500
+    act(() => handle.current?.send("q2"));
+    await waitFor(() => expect(handle.current?.turns[1]?.error?.kind).toBe("internal"));
+
+    // Malformed events
+    act(() => handle.current?.send("q3"));
+    await waitFor(() => expect(handle.current?.turns[2]?.status).toBe("error"));
+
+    // Early EOF while visible
+    act(() => handle.current?.send("q4"));
+    await waitFor(() =>
+      expect(handle.current?.turns[3]?.error?.message).toBe("The answer stream ended before it finished."),
+    );
+
+    // Hidden early EOF -> resuming -> recover via native:lifecycleChanged
+    act(() => handle.current?.send("q5"));
+    await waitFor(() => expect(handle.current?.turns[4]?.status).toBe("resuming"));
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    act(() => {
+      (
+        window as unknown as {
+          __diversifiedNativeEmit?: (payload: { event: string; detail: unknown }) => void;
+        }
+      ).__diversifiedNativeEmit?.({
+        event: "native:lifecycleChanged",
+        detail: { state: "active" },
+      });
+    });
+    await waitFor(() => expect(handle.current?.turns[4]?.status).toBe("done"));
+
+    // Click widget button to exercise applyMessages + filter.source_kind
+    const button = await waitFor(() => {
+      const found = document.querySelector("button");
+      if (!found) throw new Error("Button not rendered");
+      return found;
+    });
+    fireEvent.click(button);
+    await waitFor(() => expect(handle.current?.filters.sourceKind).toBe("transcript"));
+
+    // Dispatch inspect_chunk through the surface processor's onAction callback
+    const turn = handle.current?.turns[4];
+    expect(turn).toBeDefined();
+    await act(async () => {
+      const surface = turn?.processor.getSurfaces().get(WIDGETS_SURFACE_ID);
+      if (surface) {
+        await surface.dispatchAction(
+          { event: { name: "inspect_chunk", context: { chunkId: "slide-7" } } },
+          "go",
+        );
+      }
+    });
+    await waitFor(() => expect(handle.current?.inspect?.chunkId).toBe("slide-7"));
+  });
 });

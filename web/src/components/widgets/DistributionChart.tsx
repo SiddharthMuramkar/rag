@@ -1,11 +1,12 @@
-import { useId, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { useId, useMemo, useRef, useState } from "react";
+import { RotateCcw, X } from "lucide-react";
 import {
   DISTRIBUTION_PRESETS,
   type DistributionChartProps,
   type DistributionPreset,
 } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import {
   useWidgetInteraction,
   WidgetInteractionBar,
@@ -20,10 +21,12 @@ import {
   MetricTile,
   sectionLabelClass,
   signedNumber,
+  useNarrowContainer,
   WidgetCard,
   WidgetHeading,
   type WidgetActionHandler,
 } from "./shared";
+import { useChartScrub } from "./useChartScrub";
 
 type Props = DistributionChartProps & { onAction?: WidgetActionHandler };
 
@@ -312,8 +315,51 @@ function outline(points: readonly Point[]): string {
   return path;
 }
 
+type PlotGeo = {
+  width: number;
+  height: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  baseline: number;
+  tickCount: number;
+  labelCharWidth: number;
+  tickFontSize: number;
+  labelFontSize: number;
+};
+
+const DESKTOP_GEO: PlotGeo = {
+  width: WIDTH,
+  height: HEIGHT,
+  left: LEFT,
+  right: RIGHT,
+  top: TOP,
+  bottom: BOTTOM,
+  baseline: BASELINE,
+  tickCount: 7,
+  labelCharWidth: LABEL_CHAR_WIDTH,
+  tickFontSize: 11.5,
+  labelFontSize: 12,
+};
+
+const PORTRAIT_GEO: PlotGeo = {
+  width: 340,
+  height: 200,
+  left: 10,
+  right: 10,
+  top: 36,
+  bottom: 34,
+  baseline: 166,
+  tickCount: 4,
+  labelCharWidth: 6.8,
+  tickFontSize: 11,
+  labelFontSize: 11,
+};
+
 type Plot = {
   toX: Scale;
+  toY: Scale;
   ticks: number[];
   density: string;
   reference: string;
@@ -332,21 +378,23 @@ function plotDistribution({
   lesson,
   domain,
   threshold,
+  geo,
 }: {
   curve: DistributionCurve;
   reference: DistributionCurve | null;
   lesson: DistributionCurve;
   domain: readonly [number, number];
   threshold: number;
+  geo: PlotGeo;
 }): Plot {
   const [low, high] = domain;
-  const toX = linearScale(domain, [LEFT, WIDTH - RIGHT]);
+  const toX = linearScale(domain, [geo.left, geo.width - geo.right]);
   const samples = Array.from({ length: SAMPLES }, (_, index) => low + ((high - low) * index) / (SAMPLES - 1));
   const live = samples.map((value) => curve.pdf(value));
   const normal = reference ? samples.map((value) => reference.pdf(value)) : [];
   const start = lesson === curve ? [] : samples.map((value) => lesson.pdf(value));
   const peak = Math.max(0, ...[...live, ...normal, ...start].filter((value) => Number.isFinite(value)));
-  const toY = linearScale([0, peak > 0 ? peak * 1.08 : 1], [BASELINE, TOP]);
+  const toY = linearScale([0, peak > 0 ? peak * 1.08 : 1], [geo.baseline, geo.top]);
   const line = (values: readonly number[]) =>
     outline(samples.map((value, index) => [toX(value), toY(values[index])] as const));
   const area = (from: number, to: number) => {
@@ -359,12 +407,13 @@ function plotDistribution({
     });
     points.push([toX(last), toY(curve.pdf(last))]);
     const top = outline(points);
-    return top ? `M${round(toX(first))},${BASELINE}L${top.slice(1)}L${round(toX(last))},${BASELINE}Z` : "";
+    return top ? `M${round(toX(first))},${geo.baseline}L${top.slice(1)}L${round(toX(last))},${geo.baseline}Z` : "";
   };
   const margin = (high - low) * 0.03;
   return {
     toX,
-    ticks: niceTicks(low, high, 7).filter((tick) => tick >= low + margin && tick <= high - margin),
+    toY,
+    ticks: niceTicks(low, high, geo.tickCount).filter((tick) => tick >= low + margin && tick <= high - margin),
     density: line(live),
     reference: reference ? line(normal) : "",
     band: area(curve.mean - curve.stdDev, curve.mean + curve.stdDev),
@@ -373,11 +422,16 @@ function plotDistribution({
 }
 
 /** A label beside a marker line, on its `side`, kept inside the drawing (its width estimated from its length). */
-function sideLabel(at: number, text: string, side: "left" | "right"): { x: number; anchor: "start" | "end" } {
-  const width = text.length * LABEL_CHAR_WIDTH;
+function sideLabel(
+  at: number,
+  text: string,
+  side: "left" | "right",
+  geo: PlotGeo = DESKTOP_GEO,
+): { x: number; anchor: "start" | "end" } {
+  const width = text.length * geo.labelCharWidth;
   return side === "right"
-    ? { x: Math.min(at + 6, WIDTH - RIGHT - width), anchor: "start" }
-    : { x: Math.max(at - 6, LEFT + width), anchor: "end" };
+    ? { x: Math.min(at + 6, geo.width - geo.right - width), anchor: "start" }
+    : { x: Math.max(at - 6, geo.left + width), anchor: "end" };
 }
 
 /** A short label for display: trimmed, and cut to `max` characters with an ellipsis. */
@@ -485,12 +539,17 @@ export function DistributionChart({
   onAction,
 }: Props) {
   const idBase = useId();
+  const { ref: containerRef, isNarrow } = useNarrowContainer<HTMLDivElement>(448);
+  const geo = isNarrow ? PORTRAIT_GEO : DESKTOP_GEO;
   // One pair of hatch patterns per mounted chart: two charts on a page never share a pattern id.
   const patternBase = idBase.replace(/[^A-Za-z0-9_-]/g, "");
   const sigmaPatternId = `dist-sigma-${patternBase}`;
   const tailPatternId = `dist-tail-${patternBase}`;
-  const lesson = lessonDistribution({ preset, mean, stdDev, skewness });
-  const ranges = sliderRanges(lesson);
+  const lesson = useMemo(
+    () => lessonDistribution({ preset, mean, stdDev, skewness }),
+    [preset, mean, stdDev, skewness],
+  );
+  const ranges = useMemo(() => sliderRanges(lesson), [lesson]);
   const basis = `${lesson.preset}|${lesson.mean}|${lesson.stdDev}|${lesson.skewness}`;
   const fresh = (): ChartState => ({
     basis,
@@ -499,6 +558,8 @@ export function DistributionChart({
     skewness: lesson.skewness,
   });
   const [state, setState] = useState<ChartState>(fresh);
+  const [probeRatio, setProbeRatio] = useState<number | null>(null);
+  const lastSigmaBucketRef = useRef<number | null>(null);
   const current = state.basis === basis ? state : fresh();
   const update = (patch: Partial<Omit<ChartState, "basis">>) =>
     setState((previous) => ({ ...(previous.basis === basis ? previous : fresh()), ...patch }));
@@ -509,33 +570,112 @@ export function DistributionChart({
   const sliderUnit = unitText === "" || unitText === "%" ? unitText : ` ${unitText}`;
   const tailLabel = shortLabel(highlightLabel, 60);
 
-  const lessonModel: DistributionModel = {
-    mean: lesson.mean,
-    stdDev: lesson.stdDev,
-    fatTails: lesson.fatTails,
-    skewness: lesson.skewness,
-  };
-  const model: DistributionModel = { ...lessonModel, mean: current.mean, stdDev: current.stdDev, skewness: current.skewness };
+  const lessonModel: DistributionModel = useMemo(
+    () => ({
+      mean: lesson.mean,
+      stdDev: lesson.stdDev,
+      fatTails: lesson.fatTails,
+      skewness: lesson.skewness,
+    }),
+    [lesson.mean, lesson.stdDev, lesson.fatTails, lesson.skewness],
+  );
+  const model: DistributionModel = useMemo(
+    () => ({
+      ...lessonModel,
+      mean: current.mean,
+      stdDev: current.stdDev,
+      skewness: current.skewness,
+    }),
+    [lessonModel, current.mean, current.stdDev, current.skewness],
+  );
   const changed =
     model.mean !== lessonModel.mean || model.stdDev !== lessonModel.stdDev || model.skewness !== lessonModel.skewness;
-  const curve = distributionCurve(model);
-  const lessonCurve = changed ? distributionCurve(lessonModel) : curve;
+  const curve = useMemo(() => distributionCurve(model), [model]);
+  const lessonCurve = useMemo(
+    () => (changed ? distributionCurve(lessonModel) : curve),
+    [changed, lessonModel, curve],
+  );
   // The dashed normal curve with the same mean and σ, whenever the live curve is not that normal curve itself.
-  const reference =
-    model.fatTails || leanOf(model.skewness) ? distributionCurve({ ...model, fatTails: false, skewness: 0 }) : null;
+  const reference = useMemo(
+    () =>
+      model.fatTails || leanOf(model.skewness)
+        ? distributionCurve({ ...model, fatTails: false, skewness: 0 })
+        : null,
+    [model],
+  );
   const threshold = lesson.mean - TAIL_SIGMAS * lesson.stdDev;
-  const live = distributionStats(curve, threshold);
-  const start = changed ? distributionStats(lessonCurve, threshold) : live;
+  const live = useMemo(() => distributionStats(curve, threshold), [curve, threshold]);
+  const start = useMemo(
+    () => (changed ? distributionStats(lessonCurve, threshold) : live),
+    [changed, lessonCurve, threshold, live],
+  );
   const shape = shapeLabel(model.fatTails, model.skewness);
 
-  const plot = plotDistribution({
-    curve,
-    reference,
-    lesson: lessonCurve,
-    domain: [lesson.mean - AXIS_SPAN * lesson.stdDev, lesson.mean + AXIS_SPAN * lesson.stdDev],
-    threshold,
+  const domainLow = lesson.mean - AXIS_SPAN * lesson.stdDev;
+  const domainHigh = lesson.mean + AXIS_SPAN * lesson.stdDev;
+
+  const plot = useMemo(
+    () =>
+      plotDistribution({
+        curve,
+        reference,
+        lesson: lessonCurve,
+        domain: [domainLow, domainHigh],
+        threshold,
+        geo,
+      }),
+    [curve, reference, lessonCurve, domainLow, domainHigh, threshold, geo],
+  );
+
+  const updateModel = (patch: Partial<Omit<ChartState, "basis">>) => {
+    const nextMean = patch.mean ?? model.mean;
+    const nextStdDev = patch.stdDev ?? model.stdDev;
+    const nextSkew = patch.skewness ?? model.skewness;
+    const nextCurve = distributionCurve({ ...lessonModel, mean: nextMean, stdDev: nextStdDev, skewness: nextSkew });
+    const nextTail = nextCurve.cdf(threshold);
+    const wasHighTail = start.tailProbability > 0 && live.tailProbability >= start.tailProbability * 2;
+    const isHighTail = start.tailProbability > 0 && nextTail >= start.tailProbability * 2;
+
+    if (!wasHighTail && isHighTail) {
+      triggerHaptic("warning");
+    } else if (
+      (patch.skewness !== undefined && Math.abs(nextSkew) < SKEWNESS_STEP / 2 && Math.abs(model.skewness) >= SKEWNESS_STEP / 2) ||
+      (patch.mean !== undefined && Math.abs(nextMean - lesson.mean) < 1e-6) ||
+      (patch.stdDev !== undefined && Math.abs(nextStdDev - lesson.stdDev) < 1e-6) ||
+      (patch.skewness !== undefined && Math.abs(nextSkew - lesson.skewness) < 1e-6)
+    ) {
+      triggerHaptic("baseline_snap");
+    } else {
+      triggerHaptic("selection");
+    }
+    update(patch);
+  };
+
+  const { ref: scrubRef, scrubProps } = useChartScrub<HTMLDivElement>({
+    paddingLeft: geo.left,
+    paddingRight: geo.right,
+    haptics: false,
+    onScrubRatio: (ratio) => {
+      setProbeRatio(ratio);
+      const probedX = domainLow + ratio * (domainHigh - domainLow);
+      const z = (probedX - live.mean) / live.stdDev;
+      const bucket = Math.round(z);
+      if (bucket >= -3 && bucket <= 3 && bucket !== lastSigmaBucketRef.current) {
+        lastSigmaBucketRef.current = bucket;
+        triggerHaptic("selection", { force: true });
+      }
+    },
+    onScrubEnd: () => {
+      lastSigmaBucketRef.current = null;
+    },
   });
-  const markerX = (value: number) => round(clamp(plot.toX(value), LEFT, WIDTH - RIGHT));
+
+  const probeX = probeRatio !== null ? domainLow + probeRatio * (domainHigh - domainLow) : null;
+  const probeZ = probeX !== null ? (probeX - live.mean) / live.stdDev : null;
+  const probeCdf = probeX !== null ? curve.cdf(probeX) : null;
+  const probePdf = probeX !== null ? curve.pdf(probeX) : null;
+
+  const markerX = (value: number) => round(clamp(plot.toX(value), geo.left, geo.width - geo.right));
   const meanX = markerX(live.mean);
   const medianX = markerX(live.median);
   const thresholdX = markerX(threshold);
@@ -543,18 +683,20 @@ export function DistributionChart({
   const medianText = `Median ${format(live.median)}`;
   const markersEqual = Math.abs(meanX - medianX) < 4 && format(live.mean) === format(live.median);
   const combinedText = `Mean = Median ${format(live.mean)}`;
-  const combinedHalf = (combinedText.length * LABEL_CHAR_WIDTH) / 2;
-  const combinedX = clamp(meanX, LEFT + combinedHalf, WIDTH - RIGHT - combinedHalf);
-  const staggerMarkers = !markersEqual && Math.abs(meanX - medianX) < 120;
+  const combinedHalf = (combinedText.length * geo.labelCharWidth) / 2;
+  const combinedX = clamp(meanX, geo.left + combinedHalf, geo.width - geo.right - combinedHalf);
+  const staggerMarkers = !markersEqual && Math.abs(meanX - medianX) < (isNarrow ? 105 : 120);
   // The labels point away from each other; when close, stagger vertically so they never collide.
-  const meanLabel = sideLabel(meanX, meanText, live.mean >= live.median ? "right" : "left");
-  const medianLabel = sideLabel(medianX, medianText, live.mean >= live.median ? "left" : "right");
-  const tailFlipRight = thresholdX < 180;
+  const meanLabel = sideLabel(meanX, meanText, live.mean >= live.median ? "right" : "left", geo);
+  const medianLabel = sideLabel(medianX, medianText, live.mean >= live.median ? "left" : "right", geo);
+  const tailFlipRight = thresholdX < (isNarrow ? 115 : 180);
   const tailLabelX = tailFlipRight ? thresholdX + 6 : thresholdX - 6;
   const tailLabelAnchor = tailFlipRight ? "start" : "end";
   const zoneName = tailLabel || "Tail risk";
-  const zoneText = shortLabel(zoneName, 24);
-  const formatAxisTick = (tick: number) => withUnit(formatCompactAxis(tick, digits), unitText);
+  const zoneText = shortLabel(zoneName, isNarrow ? 18 : 24);
+  const formatAxisTick = (tick: number) =>
+    isNarrow ? formatCompactAxis(tick, digits) : withUnit(formatCompactAxis(tick, digits), unitText);
+  const isSkewed = Math.abs(model.skewness) >= SKEWNESS_STEP / 2;
 
   const report: InteractionReport | null = changed
     ? {
@@ -586,9 +728,13 @@ export function DistributionChart({
   const resetAction = (
     <button
       type="button"
-      className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+      className={buttonClass("secondary", "py-2 @md:py-1 text-[12.5px]")}
       disabled={!changed}
-      onClick={() => update({ mean: lesson.mean, stdDev: lesson.stdDev, skewness: lesson.skewness })}
+      onClick={() => {
+        triggerHaptic("baseline_snap");
+        setProbeRatio(null);
+        update({ mean: lesson.mean, stdDev: lesson.stdDev, skewness: lesson.skewness });
+      }}
     >
       <RotateCcw aria-hidden className="size-3.5" />
       Reset to lesson values
@@ -619,328 +765,413 @@ export function DistributionChart({
         />
       }
     >
-      <div className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
-        <ChartSlider
-          id={`${idBase}-mean`}
-          label="Mean"
-          value={model.mean}
-          min={ranges.mean.min}
-          max={ranges.mean.max}
-          step={ranges.mean.step}
-          unit={sliderUnit}
-          accent="equity"
-          baselineValue={lesson.mean}
-          formatValue={format}
-          valueText={format(model.mean)}
-          onChange={(next) => update({ mean: clamp(next, ranges.mean.min, ranges.mean.max) })}
-        />
-        <ChartSlider
-          id={`${idBase}-spread`}
-          label="Spread (σ)"
-          value={model.stdDev}
-          min={ranges.stdDev.min}
-          max={ranges.stdDev.max}
-          step={ranges.stdDev.step}
-          unit={sliderUnit}
-          accent="cash"
-          baselineValue={lesson.stdDev}
-          formatValue={format}
-          valueText={format(model.stdDev)}
-          onChange={(next) => update({ stdDev: clamp(next, ranges.stdDev.min, ranges.stdDev.max) })}
-        />
-        <ChartSlider
-          id={`${idBase}-skew`}
-          label="Skewness"
-          value={model.skewness}
-          min={ranges.skewness.min}
-          max={ranges.skewness.max}
-          step={ranges.skewness.step}
-          unit=""
-          accent="growth"
-          baselineValue={lesson.skewness}
-          formatValue={(next) => signedNumber(next)}
-          valueText={`${signedNumber(model.skewness)}, ${shape.toLowerCase()}`}
-          onChange={(next) => update({ skewness: clamp(next, -SKEWNESS_LIMIT, SKEWNESS_LIMIT) })}
-        />
-      </div>
-
-      <div aria-live="polite" className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
-        <MetricTile label="Mean" accent="equity" testId="distribution-mean" caption="the balance point">
-          {format(live.mean)}
-        </MetricTile>
-        <MetricTile label="Median" accent="debt" testId="distribution-median" caption={medianGap(live, format)}>
-          {format(live.median)}
-        </MetricTile>
-        <MetricTile
-          label="Spread (σ)"
-          accent="cash"
-          testId="distribution-sigma"
-          caption={`${percentText(live.withinOneSigma)} within ±1σ`}
-        >
-          {format(live.stdDev)}
-        </MetricTile>
-        <MetricTile
-          label="Tail risk"
-          accent="risk"
-          testId="distribution-tail"
-          caption={`${tailLabel ? `${tailLabel}: an` : "An"} outcome below ${format(threshold)}`}
-        >
-          {percentText(live.tailProbability)}
-          <DeltaBadge
-            delta={(live.tailProbability - start.tailProbability) * 100}
-            unit=" pts"
-            label="vs. lesson"
-            digits={1}
-            lowerIsBetter
-          />
-        </MetricTile>
-      </div>
-
-      <ChartScroller minWidth={MIN_WIDTH} label="Distribution chart">
-        <svg
-          role="img"
-          aria-label={ariaLabel}
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="block h-auto w-full"
-          data-chart="distribution"
-        >
-          {/* The two shaded regions are told apart without relying on a faint tint (WCAG 1.4.11): each is a
-              hatch of ink-strength lines, leaning one way for the band and the other, closer set, for the tail. */}
-          <defs>
-            <pattern
-              id={sigmaPatternId}
-              patternUnits="userSpaceOnUse"
-              width={SIGMA_HATCH.step}
-              height={SIGMA_HATCH.step}
-              patternTransform={`rotate(${SIGMA_HATCH.angle})`}
-              data-hatch="sigma-band"
-            >
-              <rect
-                width={SIGMA_HATCH.step}
-                height={SIGMA_HATCH.step}
-                fill={finColor("cash")}
-                fillOpacity={SIGMA_HATCH.tint}
-              />
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2={SIGMA_HATCH.step}
-                stroke={finColor("cash", "ink")}
-                strokeWidth={HATCH_LINE_WIDTH}
-              />
-            </pattern>
-            <pattern
-              id={tailPatternId}
-              patternUnits="userSpaceOnUse"
-              width={TAIL_HATCH.step}
-              height={TAIL_HATCH.step}
-              patternTransform={`rotate(${TAIL_HATCH.angle})`}
-              data-hatch="tail-risk"
-            >
-              <rect width={TAIL_HATCH.step} height={TAIL_HATCH.step} fill={finColor("risk")} fillOpacity={TAIL_HATCH.tint} />
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2={TAIL_HATCH.step}
-                stroke={finColor("risk", "ink")}
-                strokeWidth={HATCH_LINE_WIDTH}
-              />
-            </pattern>
-          </defs>
-          <line x1={LEFT} x2={WIDTH - RIGHT} y1={BASELINE} y2={BASELINE} stroke="var(--line)" strokeWidth="1" />
-          {plot.ticks.map((tick) => (
-            <g key={tick}>
-              <line
-                x1={plot.toX(tick)}
-                x2={plot.toX(tick)}
-                y1={BASELINE}
-                y2={BASELINE + 5}
-                stroke="var(--line)"
-                strokeWidth="1"
-              />
-              <text
-                x={plot.toX(tick)}
-                y={BASELINE + 19}
-                textAnchor="middle"
-                fontSize="11.5"
-                fill="var(--muted)"
-                className="font-mono"
-              >
-                {formatAxisTick(tick)}
-              </text>
-            </g>
-          ))}
-          {plot.band ? (
-            <path
-              d={plot.band}
-              fill={`url(#${sigmaPatternId})`}
-              stroke={finColor("cash", "ink")}
-              strokeWidth={AREA_OUTLINE_WIDTH}
-              strokeLinejoin="round"
-              data-area="sigma-band"
+      <div ref={containerRef} className="flex min-w-0 flex-col gap-4">
+        <div className="order-3 flex flex-col gap-2.5 @lg:order-1">
+          <div className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
+            <ChartSlider
+              id={`${idBase}-mean`}
+              label="Mean"
+              value={model.mean}
+              min={ranges.mean.min}
+              max={ranges.mean.max}
+              step={ranges.mean.step}
+              unit={sliderUnit}
+              accent="equity"
+              baselineValue={lesson.mean}
+              formatValue={format}
+              valueText={format(model.mean)}
+              showSteppers
+              onChange={(next) => updateModel({ mean: clamp(next, ranges.mean.min, ranges.mean.max) })}
             />
-          ) : null}
-          {plot.tail ? (
-            <path
-              d={plot.tail}
-              fill={`url(#${tailPatternId})`}
-              stroke={finColor("risk", "ink")}
-              strokeWidth={AREA_OUTLINE_WIDTH}
-              strokeLinejoin="round"
-              data-area="tail-risk"
+            <ChartSlider
+              id={`${idBase}-spread`}
+              label="Spread (σ)"
+              value={model.stdDev}
+              min={ranges.stdDev.min}
+              max={ranges.stdDev.max}
+              step={ranges.stdDev.step}
+              unit={sliderUnit}
+              accent="cash"
+              baselineValue={lesson.stdDev}
+              formatValue={format}
+              valueText={format(model.stdDev)}
+              showSteppers
+              onChange={(next) => updateModel({ stdDev: clamp(next, ranges.stdDev.min, ranges.stdDev.max) })}
             />
-          ) : null}
-          <line
-            x1={thresholdX}
-            x2={thresholdX}
-            y1={TOP}
-            y2={BASELINE}
-            stroke={finColor("risk")}
-            strokeWidth="1.5"
-            strokeDasharray="3 3"
-            data-marker="tail-threshold"
-          />
-          <text
-            x={tailLabelX}
-            y={TOP + 16}
-            textAnchor={tailLabelAnchor}
-            fontSize="12"
-            fontWeight="600"
-            fill={finColor("risk", "ink")}
-            // A paper halo: with the mean dragged down to the threshold, the shaded tail rises behind this label.
-            stroke="var(--paper)"
-            strokeWidth="3"
-            strokeLinejoin="round"
-            paintOrder="stroke"
-            data-label="tail"
-          >
-            <tspan x={tailLabelX}>{zoneText}</tspan>
-            <tspan x={tailLabelX} dy="15" fontWeight="400" className="font-mono">
-              below {format(threshold)}
-            </tspan>
-          </text>
-          {plot.reference ? (
-            <path
-              d={plot.reference}
-              fill="none"
-              stroke="var(--muted)"
-              strokeWidth="1.5"
-              strokeDasharray="5 4"
-              data-curve="normal-reference"
+            <ChartSlider
+              id={`${idBase}-skew`}
+              label="Skewness"
+              value={model.skewness}
+              min={ranges.skewness.min}
+              max={ranges.skewness.max}
+              step={ranges.skewness.step}
+              unit=""
+              accent="growth"
+              baselineValue={lesson.skewness}
+              formatValue={(next) => signedNumber(next)}
+              valueText={`${signedNumber(model.skewness)}, ${shape.toLowerCase()}`}
+              showSteppers
+              onChange={(next) => updateModel({ skewness: clamp(next, -SKEWNESS_LIMIT, SKEWNESS_LIMIT) })}
             />
-          ) : null}
-          <path
-            d={plot.density}
-            fill="none"
-            stroke="var(--ink)"
-            strokeWidth="2.25"
-            strokeLinejoin="round"
-            data-curve="density"
-          />
-          <line
-            x1={medianX}
-            x2={medianX}
-            y1={TOP - 6}
-            y2={BASELINE}
-            stroke={finColor("debt")}
-            strokeWidth="2"
-            strokeDasharray="5 4"
-            data-marker="median"
-          />
-          <line
-            x1={meanX}
-            x2={meanX}
-            y1={TOP - 6}
-            y2={BASELINE}
-            stroke={finColor("equity")}
-            strokeWidth="2"
-            data-marker="mean"
-          />
-          {markersEqual ? (
-            <text
-              x={combinedX}
-              y={TOP - 14}
-              textAnchor="middle"
-              fontSize="12"
-              fontWeight="600"
-              fill={finColor("equity", "ink")}
-              className="font-mono"
-              data-label="mean-median"
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!isSkewed}
+              onClick={() => updateModel({ skewness: 0 })}
+              className={buttonClass("secondary", "min-h-[44px] @md:min-h-8 h-auto px-3 py-2 @md:py-1 text-[12px]")}
             >
-              {combinedText}
-            </text>
-          ) : (
-            <>
-              <text
-                x={meanLabel.x}
-                y={staggerMarkers ? 14 : TOP - 14}
-                textAnchor={meanLabel.anchor}
-                fontSize="12"
-                fontWeight="600"
-                fill={finColor("equity", "ink")}
-                className="font-mono"
-                data-label="mean"
-              >
-                {meanText}
-              </text>
-              <text
-                x={medianLabel.x}
-                y={staggerMarkers ? 29 : TOP - 14}
-                textAnchor={medianLabel.anchor}
-                fontSize="12"
-                fontWeight="600"
-                fill={finColor("debt", "ink")}
-                className="font-mono"
-                data-label="median"
-              >
-                {medianText}
-              </text>
-            </>
-          )}
-        </svg>
-      </ChartScroller>
-
-      <ul aria-label="Chart legend" className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--muted)]">
-        <LegendItem swatch="line" color="var(--ink)" label="Probability curve" />
-        <LegendItem
-          swatch="fill"
-          color={finColor("cash", "ink")}
-          hatchAngle={SIGMA_HATCH.angle}
-          label={`±1σ band: ${percentText(live.withinOneSigma)} of outcomes`}
-        />
-        <LegendItem
-          swatch="fill"
-          color={finColor("risk", "ink")}
-          hatchAngle={TAIL_HATCH.angle}
-          label={`${zoneName}: below ${format(threshold)}`}
-        />
-        <LegendItem swatch="line" color={finColor("equity")} label="Mean" />
-        <LegendItem swatch="dash" color={finColor("debt")} label="Median" />
-        {reference ? <LegendItem swatch="dash" color="var(--muted)" label="Normal curve, same mean and σ" /> : null}
-      </ul>
-
-      <p
-        aria-live="polite"
-        data-testid="distribution-insight"
-        className="fin-metric-tile px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--ink-2)]"
-      >
-        {shapeInsight(live, model, format)}
-      </p>
-
-      <WidgetInteractionBar
-        interaction={interaction}
-        accent={GUIDE.accent}
-        secondaryAction={resetAction}
-      />
-
-      {note ? (
-        <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">
-          <span className={sectionLabelClass()}>Assumptions</span>
-          <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{note}</p>
+              Symmetric (0)
+            </button>
+          </div>
         </div>
-      ) : null}
+
+        <div aria-live="polite" className="order-1 grid grid-cols-2 gap-2.5 @lg:order-2 @lg:grid-cols-4 @lg:gap-3">
+          <MetricTile label="Mean" accent="equity" testId="distribution-mean" caption="the balance point">
+            {format(live.mean)}
+          </MetricTile>
+          <MetricTile label="Median" accent="debt" testId="distribution-median" caption={medianGap(live, format)}>
+            {format(live.median)}
+          </MetricTile>
+          <MetricTile
+            label="Spread (σ)"
+            accent="cash"
+            testId="distribution-sigma"
+            caption={`${percentText(live.withinOneSigma)} within ±1σ`}
+          >
+            {format(live.stdDev)}
+          </MetricTile>
+          <MetricTile
+            label="Tail risk"
+            accent="risk"
+            testId="distribution-tail"
+            caption={`${tailLabel ? `${tailLabel}: an` : "An"} outcome below ${format(threshold)}`}
+          >
+            {percentText(live.tailProbability)}
+            <DeltaBadge
+              delta={(live.tailProbability - start.tailProbability) * 100}
+              unit=" pts"
+              label="vs. lesson"
+              digits={1}
+              lowerIsBetter
+            />
+          </MetricTile>
+        </div>
+
+        <div className="order-2 flex min-w-0 flex-col gap-2 @lg:order-3">
+          <ChartScroller minWidth={isNarrow ? undefined : MIN_WIDTH} label="Distribution chart" contentKey={isNarrow}>
+            <div ref={scrubRef} {...scrubProps}>
+              <svg
+                role="img"
+                aria-label={ariaLabel}
+                viewBox={`0 0 ${geo.width} ${geo.height}`}
+                className="block h-auto w-full"
+                data-chart="distribution"
+              >
+                {/* The two shaded regions are told apart without relying on a faint tint (WCAG 1.4.11): each is a
+                    hatch of ink-strength lines, leaning one way for the band and the other, closer set, for the tail. */}
+                <defs>
+                  <pattern
+                    id={sigmaPatternId}
+                    patternUnits="userSpaceOnUse"
+                    width={SIGMA_HATCH.step}
+                    height={SIGMA_HATCH.step}
+                    patternTransform={`rotate(${SIGMA_HATCH.angle})`}
+                    data-hatch="sigma-band"
+                  >
+                    <rect
+                      width={SIGMA_HATCH.step}
+                      height={SIGMA_HATCH.step}
+                      fill={finColor("cash")}
+                      fillOpacity={SIGMA_HATCH.tint}
+                    />
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2={SIGMA_HATCH.step}
+                      stroke={finColor("cash", "ink")}
+                      strokeWidth={HATCH_LINE_WIDTH}
+                    />
+                  </pattern>
+                  <pattern
+                    id={tailPatternId}
+                    patternUnits="userSpaceOnUse"
+                    width={TAIL_HATCH.step}
+                    height={TAIL_HATCH.step}
+                    patternTransform={`rotate(${TAIL_HATCH.angle})`}
+                    data-hatch="tail-risk"
+                  >
+                    <rect width={TAIL_HATCH.step} height={TAIL_HATCH.step} fill={finColor("risk")} fillOpacity={TAIL_HATCH.tint} />
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2={TAIL_HATCH.step}
+                      stroke={finColor("risk", "ink")}
+                      strokeWidth={HATCH_LINE_WIDTH}
+                    />
+                  </pattern>
+                </defs>
+                <line x1={geo.left} x2={geo.width - geo.right} y1={geo.baseline} y2={geo.baseline} stroke="var(--line)" strokeWidth="1" />
+                {plot.ticks.map((tick) => (
+                  <g key={tick}>
+                    <line
+                      x1={plot.toX(tick)}
+                      x2={plot.toX(tick)}
+                      y1={geo.baseline}
+                      y2={geo.baseline + 5}
+                      stroke="var(--line)"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={plot.toX(tick)}
+                      y={geo.baseline + 17}
+                      textAnchor="middle"
+                      fontSize={geo.tickFontSize}
+                      fill="var(--muted)"
+                      className="font-mono"
+                    >
+                      {formatAxisTick(tick)}
+                    </text>
+                  </g>
+                ))}
+                {isNarrow && unitText ? (
+                  <text
+                    x={geo.width / 2}
+                    y={geo.height - 3}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="var(--muted)"
+                    className="font-mono"
+                    data-axis-unit=""
+                  >
+                    Outcomes ({unitText})
+                  </text>
+                ) : null}
+                {plot.band ? (
+                  <path
+                    d={plot.band}
+                    fill={`url(#${sigmaPatternId})`}
+                    stroke={finColor("cash", "ink")}
+                    strokeWidth={AREA_OUTLINE_WIDTH}
+                    strokeLinejoin="round"
+                    data-area="sigma-band"
+                  />
+                ) : null}
+                {plot.tail ? (
+                  <path
+                    d={plot.tail}
+                    fill={`url(#${tailPatternId})`}
+                    stroke={finColor("risk", "ink")}
+                    strokeWidth={AREA_OUTLINE_WIDTH}
+                    strokeLinejoin="round"
+                    data-area="tail-risk"
+                  />
+                ) : null}
+                <line
+                  x1={thresholdX}
+                  x2={thresholdX}
+                  y1={geo.top}
+                  y2={geo.baseline}
+                  stroke={finColor("risk")}
+                  strokeWidth="1.5"
+                  strokeDasharray="3 3"
+                  data-marker="tail-threshold"
+                />
+                <text
+                  x={tailLabelX}
+                  y={geo.top + 16}
+                  textAnchor={tailLabelAnchor}
+                  fontSize={geo.labelFontSize}
+                  fontWeight="600"
+                  fill={finColor("risk", "ink")}
+                  // A paper halo: with the mean dragged down to the threshold, the shaded tail rises behind this label.
+                  stroke="var(--paper)"
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  data-label="tail"
+                >
+                  <tspan x={tailLabelX}>{zoneText}</tspan>
+                  <tspan x={tailLabelX} dy="14" fontWeight="400" className="font-mono">
+                    below {format(threshold)}
+                  </tspan>
+                </text>
+                {plot.reference ? (
+                  <path
+                    d={plot.reference}
+                    fill="none"
+                    stroke="var(--muted)"
+                    strokeWidth="1.5"
+                    strokeDasharray="5 4"
+                    data-curve="normal-reference"
+                  />
+                ) : null}
+                <path
+                  d={plot.density}
+                  fill="none"
+                  stroke="var(--ink)"
+                  strokeWidth="2.25"
+                  strokeLinejoin="round"
+                  data-curve="density"
+                />
+                <line
+                  x1={medianX}
+                  x2={medianX}
+                  y1={geo.top - 6}
+                  y2={geo.baseline}
+                  stroke={finColor("debt")}
+                  strokeWidth="2"
+                  strokeDasharray="5 4"
+                  data-marker="median"
+                />
+                <line
+                  x1={meanX}
+                  x2={meanX}
+                  y1={geo.top - 6}
+                  y2={geo.baseline}
+                  stroke={finColor("equity")}
+                  strokeWidth="2"
+                  data-marker="mean"
+                />
+                {probeX !== null && probePdf !== null ? (
+                  <g data-marker="probe" className="pointer-events-none">
+                    <line
+                      x1={markerX(probeX)}
+                      x2={markerX(probeX)}
+                      y1={geo.top}
+                      y2={geo.baseline}
+                      stroke={finColor("growth")}
+                      strokeWidth="1.5"
+                      strokeDasharray="3 2"
+                    />
+                    <circle
+                      cx={markerX(probeX)}
+                      cy={plot.toY(probePdf)}
+                      r="4.5"
+                      fill={finColor("growth")}
+                      stroke="var(--paper)"
+                      strokeWidth="1.5"
+                    />
+                  </g>
+                ) : null}
+                {markersEqual ? (
+                  <text
+                    x={combinedX}
+                    y={geo.top - 14}
+                    textAnchor="middle"
+                    fontSize={geo.labelFontSize}
+                    fontWeight="600"
+                    fill={finColor("equity", "ink")}
+                    className="font-mono"
+                    data-label="mean-median"
+                  >
+                    {combinedText}
+                  </text>
+                ) : (
+                  <>
+                    <text
+                      x={meanLabel.x}
+                      y={staggerMarkers ? 13 : geo.top - 14}
+                      textAnchor={meanLabel.anchor}
+                      fontSize={geo.labelFontSize}
+                      fontWeight="600"
+                      fill={finColor("equity", "ink")}
+                      className="font-mono"
+                      data-label="mean"
+                    >
+                      {meanText}
+                    </text>
+                    <text
+                      x={medianLabel.x}
+                      y={staggerMarkers ? 27 : geo.top - 14}
+                      textAnchor={medianLabel.anchor}
+                      fontSize={geo.labelFontSize}
+                      fontWeight="600"
+                      fill={finColor("debt", "ink")}
+                      className="font-mono"
+                      data-label="median"
+                    >
+                      {medianText}
+                    </text>
+                  </>
+                )}
+              </svg>
+            </div>
+          </ChartScroller>
+
+          {probeX !== null && probeCdf !== null && probeZ !== null ? (
+            <div
+              aria-live="polite"
+              data-testid="distribution-probe"
+              className="fin-metric-tile flex flex-wrap items-center justify-between gap-2 px-3 py-2 font-mono text-[12px] tabular-nums text-[var(--ink)]"
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  x = <strong>{format(probeX)}</strong>
+                </span>
+                <span className="text-fin-growth-ink">
+                  P(X ≤ x) = <strong>{percentText(probeCdf)}</strong>
+                </span>
+                <span className="text-[var(--muted)]">
+                  z = {signedNumber(probeZ, 2)}σ
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Clear probe"
+                onClick={() => setProbeRatio(null)}
+                className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center @md:size-8"
+              >
+                <X aria-hidden className="size-3.5" />
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="order-4 flex min-w-0 flex-col gap-3">
+          <ul aria-label="Chart legend" className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--muted)]">
+            <LegendItem swatch="line" color="var(--ink)" label="Probability curve" />
+            <LegendItem
+              swatch="fill"
+              color={finColor("cash", "ink")}
+              hatchAngle={SIGMA_HATCH.angle}
+              label={`±1σ band: ${percentText(live.withinOneSigma)} of outcomes`}
+            />
+            <LegendItem
+              swatch="fill"
+              color={finColor("risk", "ink")}
+              hatchAngle={TAIL_HATCH.angle}
+              label={`${zoneName}: below ${format(threshold)}`}
+            />
+            <LegendItem swatch="line" color={finColor("equity")} label="Mean" />
+            <LegendItem swatch="dash" color={finColor("debt")} label="Median" />
+            {reference ? <LegendItem swatch="dash" color="var(--muted)" label="Normal curve, same mean and σ" /> : null}
+          </ul>
+
+          <p
+            aria-live="polite"
+            data-testid="distribution-insight"
+            className="fin-metric-tile px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--ink-2)]"
+          >
+            {shapeInsight(live, model, format)}
+          </p>
+
+          <WidgetInteractionBar
+            interaction={interaction}
+            accent={GUIDE.accent}
+            secondaryAction={resetAction}
+          />
+
+          {note ? (
+            <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">
+              <span className={sectionLabelClass()}>Assumptions</span>
+              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{note}</p>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </WidgetCard>
   );
 }

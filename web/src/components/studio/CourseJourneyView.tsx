@@ -20,6 +20,7 @@ import {
   BookOpen,
   Check,
   Clock,
+  Compass,
   GraduationCap,
   History,
   LockOpen,
@@ -49,6 +50,7 @@ import {
   lessonHref,
   type JourneyCourseRow,
 } from "./CourseJourneyList";
+import { IosBottomSheet, useMediaQuery } from "./IosBottomSheet";
 import { ProgressExportControls } from "./ProgressExportControls";
 import { UnlockAllToggle } from "./UnlockAllToggle";
 
@@ -189,6 +191,7 @@ export function CourseJourneyView() {
   const [unlockPending, setUnlockPending] = useState(false);
   const [unlockError, setUnlockError] = useState(false);
   const [courseFilter, setCourseFilter] = useState<JourneyFilter>("all");
+  const isMobileSheet = useMediaQuery("(max-width: 767px)", false);
 
   const ctaDetailId = useId();
   const moreMenuId = useId();
@@ -207,7 +210,7 @@ export function CourseJourneyView() {
   }, []);
 
   useEffect(() => {
-    if (!moreOpen) return;
+    if (!moreOpen || isMobileSheet) return;
     const items = getFocusableMenuItems(moreMenuRef.current);
     if (items.length > 0) {
       const target = focusIntentRef.current === "last" ? items[items.length - 1] : items[0];
@@ -232,7 +235,7 @@ export function CourseJourneyView() {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [moreOpen, closeMore]);
+  }, [moreOpen, isMobileSheet, closeMore]);
 
   const handleSetUnlockAll = useCallback(
     async (next: boolean) => {
@@ -386,10 +389,95 @@ export function CourseJourneyView() {
     return courses;
   }, [courseFilter, courses]);
 
+  const moreMenuBody = (
+    <div
+      ref={moreMenuRef}
+      id={moreMenuId}
+      role="menu"
+      aria-label="Journey options"
+      onKeyDown={handleMoreMenuKeyDown}
+      className={cn(
+        "text-[var(--ink)]",
+        !isMobileSheet &&
+          "lg-glass-popover w-[272px] max-w-[calc(100vw-max(24px,var(--safe-left)+var(--safe-right)))] max-h-[calc(var(--vvh,100dvh)-5rem-var(--safe-top)-var(--safe-bottom))] origin-top-right overflow-y-auto overscroll-contain rounded-[16px] p-1.5",
+      )}
+    >
+      <div role="none" className="flex flex-col gap-0.5">
+        {journeyMenuItems.map((item, idx) => (
+          <div key={item.id} role="none">
+            {idx > 0 && item.separatorBefore ? (
+              <div role="separator" className="lg-glass-divider my-1 border-t" />
+            ) : null}
+            {item.href ? (
+              <Link
+                href={item.href}
+                role="menuitem"
+                onClick={() => closeMore(false)}
+                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 [@media(hover:hover)]:hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none md:min-h-0"
+              >
+                {item.icon ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
+                  >
+                    {item.icon}
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate leading-snug">{item.label}</span>
+                  {item.description ? (
+                    <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
+                      {item.description}
+                    </span>
+                  ) : null}
+                </span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={Boolean(item.active)}
+                disabled={item.disabled}
+                onClick={() => {
+                  if (item.disabled) return;
+                  closeMore(false);
+                  item.onSelect?.();
+                }}
+                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 [@media(hover:hover)]:hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45 md:min-h-0"
+              >
+                {item.icon ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
+                  >
+                    {item.icon}
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate leading-snug">{item.label}</span>
+                  {item.description ? (
+                    <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
+                      {item.description}
+                    </span>
+                  ) : null}
+                </span>
+                {item.active ? (
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" aria-hidden="true" />
+                ) : null}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div role="separator" className="lg-glass-divider my-1.5 border-t" />
+      <div className="px-0.5 py-0.5">{progressMenuContent}</div>
+    </div>
+  );
+
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      {/* Docked 52px macOS Tahoe Liquid Glass header */}
-      <header className="lg-glass-bar sticky top-0 z-30">
+      {/* Docked 52px macOS Tahoe / iOS 26 Liquid Glass header */}
+      <header className="lg-glass-bar sticky top-0 z-30 pt-[var(--safe-top)] pl-[var(--safe-left)] pr-[var(--safe-right)]">
         <div className="mx-auto flex h-[52px] w-full max-w-[960px] items-center justify-between gap-2.5 px-4 sm:px-6">
           <Link
             href="/"
@@ -402,7 +490,7 @@ export function CourseJourneyView() {
           <div className="flex shrink-0 items-center gap-1.5">
             <Link
               href="/curriculum"
-              className="lg-glass-pill hidden h-8 items-center gap-1.5 px-3 text-[13px] font-medium text-[var(--ink-2)] transition-[background,color] duration-150 hover:bg-[var(--glass-bg-hover)] hover:text-[var(--ink)] sm:inline-flex"
+              className="lg-glass-pill hidden h-8 items-center gap-1.5 px-3 text-[13px] font-medium text-[var(--ink-2)] transition-[background,color] duration-150 [@media(hover:hover)]:hover:bg-[var(--glass-bg-hover)] [@media(hover:hover)]:hover:text-[var(--ink)] sm:inline-flex"
             >
               <BookOpen aria-hidden="true" className="size-3.5" />
               <span>Curriculum</span>
@@ -411,7 +499,7 @@ export function CourseJourneyView() {
             <Link
               href={OPEN_QA_HREF}
               aria-label="Ask a Question"
-              className="lg-btn-glass h-8 gap-1.5 whitespace-nowrap px-2.5 text-[12.5px] font-medium sm:px-3 sm:text-[13px]"
+              className="lg-btn-glass relative h-8 gap-1.5 whitespace-nowrap px-2.5 text-[12.5px] font-medium after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] sm:px-3 sm:text-[13px]"
             >
               <MessagesSquare aria-hidden="true" className="size-3.5 shrink-0" />
               <span>
@@ -422,7 +510,7 @@ export function CourseJourneyView() {
             {signedIn && (
               <Link
                 href="/history"
-                className="lg-btn-glass h-8 gap-1.5 px-2.5 text-[12.5px] font-medium sm:px-3 sm:text-[13px]"
+                className="lg-btn-glass relative h-8 gap-1.5 px-2.5 text-[12.5px] font-medium after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] sm:px-3 sm:text-[13px]"
               >
                 <History aria-hidden="true" className="size-3.5 shrink-0" />
                 History
@@ -446,7 +534,7 @@ export function CourseJourneyView() {
                     ref={moreTriggerRef}
                     type="button"
                     aria-label="Journey options"
-                    aria-haspopup="menu"
+                    aria-haspopup={isMobileSheet ? "dialog" : "menu"}
                     aria-expanded={moreOpen}
                     aria-controls={moreOpen ? moreMenuId : undefined}
                     onClick={() => {
@@ -458,97 +546,15 @@ export function CourseJourneyView() {
                     }}
                     onKeyDown={handleMoreTriggerKeyDown}
                     className={cn(
-                      "lg-btn-icon h-8 w-8 shrink-0",
+                      "lg-btn-icon relative h-8 w-8 shrink-0 after:absolute after:-inset-1.5 after:content-['']",
                       moreOpen && "text-[var(--ink)] ring-1 ring-[var(--line-strong)]",
                     )}
                   >
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                   </button>
 
-                  {moreOpen ? (
-                    <div className="absolute right-0 top-full z-50 mt-2">
-                      <div
-                        ref={moreMenuRef}
-                        id={moreMenuId}
-                        role="menu"
-                        aria-label="Journey options"
-                        onKeyDown={handleMoreMenuKeyDown}
-                        className="lg-glass-popover w-[272px] max-w-[calc(100vw-24px)] origin-top-right overflow-hidden rounded-[16px] p-1.5 text-[var(--ink)]"
-                      >
-                        <div role="none" className="flex flex-col gap-0.5">
-                          {journeyMenuItems.map((item, idx) => (
-                            <div key={item.id} role="none">
-                              {idx > 0 && item.separatorBefore ? (
-                                <div role="separator" className="lg-glass-divider my-1 border-t" />
-                              ) : null}
-                              {item.href ? (
-                                <Link
-                                  href={item.href}
-                                  role="menuitem"
-                                  onClick={() => closeMore(false)}
-                                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none"
-                                >
-                                  {item.icon ? (
-                                    <span
-                                      aria-hidden="true"
-                                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
-                                    >
-                                      {item.icon}
-                                    </span>
-                                  ) : null}
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block truncate leading-snug">{item.label}</span>
-                                    {item.description ? (
-                                      <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
-                                        {item.description}
-                                      </span>
-                                    ) : null}
-                                  </span>
-                                </Link>
-                              ) : (
-                                <button
-                                  type="button"
-                                  role="menuitemcheckbox"
-                                  aria-checked={Boolean(item.active)}
-                                  disabled={item.disabled}
-                                  onClick={() => {
-                                    if (item.disabled) return;
-                                    closeMore(false);
-                                    item.onSelect?.();
-                                  }}
-                                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
-                                >
-                                  {item.icon ? (
-                                    <span
-                                      aria-hidden="true"
-                                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-80"
-                                    >
-                                      {item.icon}
-                                    </span>
-                                  ) : null}
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block truncate leading-snug">{item.label}</span>
-                                    {item.description ? (
-                                      <span className="mt-0.5 block truncate text-[11.5px] font-normal leading-snug text-[var(--muted)]">
-                                        {item.description}
-                                      </span>
-                                    ) : null}
-                                  </span>
-                                  {item.active ? (
-                                    <Check
-                                      className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]"
-                                      aria-hidden="true"
-                                    />
-                                  ) : null}
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                        <div role="separator" className="lg-glass-divider my-1.5 border-t" />
-                        <div className="px-0.5 py-0.5">{progressMenuContent}</div>
-                      </div>
-                    </div>
+                  {moreOpen && !isMobileSheet ? (
+                    <div className="absolute right-0 top-full z-50 mt-2">{moreMenuBody}</div>
                   ) : null}
                 </div>
               </>
@@ -557,20 +563,31 @@ export function CourseJourneyView() {
         </div>
       </header>
 
+      {isMobileSheet && !signedIn ? (
+        <IosBottomSheet
+          open={moreOpen}
+          onClose={() => closeMore(true)}
+          title="Journey options"
+          detents={["medium", "large"]}
+        >
+          {moreMenuBody}
+        </IosBottomSheet>
+      ) : null}
+
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[960px] flex-1 px-4 pb-20 pt-7 outline-none sm:px-6 sm:pt-9"
+        className="mx-auto w-full max-w-[960px] flex-1 px-[max(16px,var(--safe-left),var(--safe-right))] pb-[calc(88px+var(--safe-bottom))] pt-7 outline-none sm:px-6 sm:pt-9 md:pb-[calc(80px+var(--safe-bottom))]"
       >
         {/* Liquid Glass Journey Hero Card */}
         <section
           aria-label="Course journey summary"
           className="lg-glass-card relative overflow-hidden rounded-[22px] p-6 sm:p-8"
         >
-          {/* Ambient radial accent glow behind hero glass */}
+          {/* Ambient radial accent glow behind hero glass (zero heavy blur filter on mobile) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60 blur-3xl"
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60 max-md:blur-none md:blur-3xl"
             style={{
               background:
                 "radial-gradient(circle, color-mix(in srgb, var(--blue) 22%, transparent) 0%, color-mix(in srgb, var(--fin-cash) 12%, transparent) 55%, transparent 75%)",
@@ -593,7 +610,7 @@ export function CourseJourneyView() {
                     type="button"
                     disabled={unlockPending}
                     onClick={handleToggleUnlockAll}
-                    className="lg-btn-glass h-6 px-2.5 text-[11.5px] font-medium"
+                    className="lg-btn-glass min-h-[44px] px-3 text-[12px] font-medium sm:min-h-0 sm:h-7 sm:px-2.5 sm:text-[11.5px]"
                   >
                     Guided order
                   </button>
@@ -687,7 +704,7 @@ export function CourseJourneyView() {
                 <button
                   type="button"
                   onClick={refreshJourney}
-                  className="lg-btn-glass h-8 gap-1.5 px-3.5 text-[13px] font-medium"
+                  className="lg-btn-glass min-h-[44px] gap-1.5 px-4 text-[13px] font-medium sm:min-h-0 sm:h-8 sm:px-3.5"
                 >
                   <RotateCw aria-hidden="true" className="size-3.5" />
                   Try again
@@ -712,7 +729,7 @@ export function CourseJourneyView() {
                   type="button"
                   disabled={unlockPending}
                   onClick={handleToggleUnlockAll}
-                  className="lg-btn-glass h-7 gap-1.5 px-3 text-[12px] font-medium"
+                  className="lg-btn-glass min-h-[44px] gap-1.5 px-3.5 text-[12.5px] font-medium sm:min-h-0 sm:h-7 sm:px-3 sm:text-[12px]"
                 >
                   <RotateCw aria-hidden="true" className="size-3" />
                   Try again
@@ -805,10 +822,10 @@ export function CourseJourneyView() {
                   aria-pressed={active}
                   onClick={() => setCourseFilter(option.id)}
                   className={cn(
-                    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
+                    "inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background,border-color,color,box-shadow] duration-150 motion-reduce:transition-none sm:min-h-0 sm:h-8",
                     active
                       ? "lg-glass-segment-active text-[var(--ink)]"
-                      : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
+                      : "border border-transparent text-[var(--muted)] [@media(hover:hover)]:hover:text-[var(--ink)]",
                   )}
                 >
                   <span>{option.label}</span>
@@ -849,14 +866,14 @@ export function CourseJourneyView() {
               <button
                 type="button"
                 onClick={() => setCourseFilter("all")}
-                className="lg-btn-glass h-9 px-4 text-[13.5px] font-medium"
+                className="lg-btn-glass min-h-[44px] px-4 text-[13.5px] font-medium sm:min-h-0 sm:h-9"
               >
                 Show all courses
               </button>
               {cta ? (
                 <Link
                   href={cta.href}
-                  className="lg-btn-primary h-9 gap-1.5 px-4 text-[13.5px] font-medium"
+                  className="lg-btn-primary min-h-[44px] gap-1.5 px-4 text-[13.5px] font-medium sm:min-h-0 sm:h-9"
                 >
                   <span>{cta.untouched ? "Start Lesson 1" : "Resume learning"}</span>
                   <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -886,6 +903,38 @@ export function CourseJourneyView() {
           />
         </footer>
       </main>
+
+      {/* Portrait Mobile (< 768px) iOS 26 3-Item Floating Liquid Glass Bottom Tab Dock */}
+      <nav
+        aria-label="Learn navigation"
+        data-testid="journey-mobile-dock"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(8px+var(--safe-bottom))] z-30 flex justify-center px-[max(12px,var(--safe-left),var(--safe-right))] [@media(orientation:landscape)_and_(max-height:500px)]:hidden md:hidden"
+      >
+        <div className="ios-glass-dock pointer-events-auto !bottom-0 grid w-full max-w-[360px] grid-cols-3 gap-1">
+          <Link
+            href="/learn"
+            aria-current="page"
+            className="lg-glass-segment-active flex h-[46px] min-h-[46px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold text-[var(--ink)]"
+          >
+            <Compass aria-hidden="true" className="size-4 shrink-0 text-[var(--blue)]" />
+            <span className="truncate">Journey</span>
+          </Link>
+          <Link
+            href="/curriculum"
+            className="flex h-[46px] min-h-[46px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-[var(--muted)] transition-colors [@media(hover:hover)]:hover:text-[var(--ink)]"
+          >
+            <BookOpen aria-hidden="true" className="size-4 shrink-0" />
+            <span className="truncate">Curriculum</span>
+          </Link>
+          <Link
+            href={OPEN_QA_HREF}
+            className="flex h-[46px] min-h-[46px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-[var(--muted)] transition-colors [@media(hover:hover)]:hover:text-[var(--ink)]"
+          >
+            <MessagesSquare aria-hidden="true" className="size-4 shrink-0" />
+            <span className="truncate">Ask Q&amp;A</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

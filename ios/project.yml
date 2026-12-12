@@ -1,0 +1,135 @@
+name: Diversified
+options:
+  bundleIdPrefix: com.diversified
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.4"
+  createIntermediateGroups: true
+  defaultConfig: Debug
+  minimumXcodeGenVersion: "2.44.0"
+
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: "$(DEVELOPMENT_TEAM)"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+
+packages:
+  DiversifiedShared:
+    path: Packages/DiversifiedShared
+
+targets:
+  DiversifiedApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.diversified.app
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/DiversifiedApp.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+    dependencies:
+      - package: DiversifiedShared
+      - target: DiversifiedWidgetsExtension
+        embed: true
+      - sdk: WebKit.framework
+      - sdk: AuthenticationServices.framework
+      - sdk: CoreHaptics.framework
+      - sdk: ActivityKit.framework
+      - sdk: WidgetKit.framework
+      - sdk: AppIntents.framework
+      - sdk: CoreSpotlight.framework
+      - sdk: SafariServices.framework
+      - sdk: LocalAuthentication.framework
+      - sdk: UserNotifications.framework
+      - sdk: Network.framework
+      - sdk: BackgroundTasks.framework
+
+  DiversifiedWidgetsExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: WidgetsExtension/Sources
+      - path: WidgetsExtension/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.diversified.app.widgets
+        INFOPLIST_FILE: WidgetsExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: WidgetsExtension/DiversifiedWidgetsExtension.entitlements
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    dependencies:
+      - package: DiversifiedShared
+      - sdk: WidgetKit.framework
+      - sdk: ActivityKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: AppIntents.framework
+
+  DiversifiedTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests
+        excludes:
+          - "Fixtures/**"
+      - path: Tests/Fixtures
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.diversified.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: DiversifiedApp
+      - package: DiversifiedShared
+
+  DiversifiedUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: UITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.diversified.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: DiversifiedApp
+    dependencies:
+      - target: DiversifiedApp
+
+schemes:
+  Diversified:
+    build:
+      targets:
+        DiversifiedApp: all
+        DiversifiedWidgetsExtension: all
+        DiversifiedTests: [test]
+        DiversifiedUITests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: DiversifiedTests
+          parallelizable: true
+        - name: DiversifiedUITests
+          parallelizable: false

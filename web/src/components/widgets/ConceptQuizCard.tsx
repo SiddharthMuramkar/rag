@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
-import { CircleCheck, CircleX, HandHelping, Lightbulb, MessageCircleQuestion } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { Check, CircleCheck, CircleX, HandHelping, Lightbulb, MessageCircleQuestion } from "lucide-react";
 import type { ConceptQuizCardProps, QuizOption } from "@/lib/a2ui/schemas";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import {
   useWidgetInteraction,
   WidgetInteractionBar,
@@ -63,8 +64,22 @@ export function ConceptQuizCard({
 }: Props) {
   const idBase = useId();
   const [selected, setSelected] = useState<string | null>(null);
+  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
+  const [isCoarsePointer, setIsCoarsePointer] = useState(false);
   const [explanationOpen, setExplanationOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(pointer: coarse)");
+    const sync = () => setIsCoarsePointer(mq.matches);
+    sync();
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", sync);
+      return () => mq.removeEventListener("change", sync);
+    }
+    return undefined;
+  }, []);
 
   const correctOption = options.find((option) => option.id === correctOptionId);
   // Without a matching answer key there is nothing to grade: options show, but cannot be chosen.
@@ -82,12 +97,24 @@ export function ConceptQuizCard({
     chosenOption && correctOption ? quizReport(question, topicLabel, chosenOption, correctOption) : null;
   const interaction = useWidgetInteraction(report, onAction);
 
-  const choose = (optionId: string) => {
+  const commitAnswer = (optionId: string) => {
     if (!gradable || locked) return;
     setSelected(optionId);
+    setPendingOptionId(null);
+    triggerHaptic(optionId === correctOptionId ? "quiz_correct" : "quiz_wrong");
     // Inside a lesson the check goes straight to the tutor, so it can respond to a hit or a miss.
     const option = options.find((item) => item.id === optionId);
     if (option) interaction.share(quizReport(question, topicLabel, option, correctOption));
+  };
+
+  const choose = (optionId: string) => {
+    if (!gradable || locked) return;
+    if (isCoarsePointer) {
+      triggerHaptic("selection");
+      setPendingOptionId(optionId);
+      return;
+    }
+    commitAnswer(optionId);
   };
 
   return (
@@ -112,9 +139,10 @@ export function ConceptQuizCard({
         />
       }
     >
-      <div role="group" aria-labelledby={`${idBase}-question`} className="flex flex-col gap-2">
+      <div role="group" aria-labelledby={`${idBase}-question`} className="flex flex-col gap-2.5">
         {options.map((option) => {
           const isSelected = selected === option.id;
+          const isPending = !locked && isCoarsePointer && pendingOptionId === option.id;
           const isAnswer = option.id === correctOptionId;
           const showCorrect = locked && isAnswer;
           const showMissed = locked && isSelected && !isAnswer;
@@ -123,11 +151,12 @@ export function ConceptQuizCard({
               key={option.id}
               type="button"
               disabled={locked || !gradable}
-              aria-pressed={isSelected}
+              aria-pressed={isSelected || isPending}
               onClick={() => choose(option.id)}
               data-correct={showCorrect ? "true" : undefined}
               className={cn(
-                "fin-option-card flex w-full items-start gap-3 px-3.5 py-2.5 text-left text-[14px] text-[var(--ink)]",
+                "fin-option-card flex min-h-[48px] w-full items-start gap-3 px-3.5 py-3 text-left text-[14px] text-[var(--ink)]",
+                isPending && "fin-option-card-selected",
                 showCorrect && "fin-option-card-correct",
                 showCorrect && ACCENT_CLASS.cash.soft,
                 showMissed && "fin-option-card-wrong",
@@ -141,7 +170,9 @@ export function ConceptQuizCard({
                     ? ACCENT_CLASS.cash.pill
                     : showMissed
                       ? ACCENT_CLASS.risk.pill
-                      : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]",
+                      : isPending
+                        ? ACCENT_CLASS.equity.pill
+                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)]",
                 )}
               >
                 {option.label}
@@ -159,6 +190,22 @@ export function ConceptQuizCard({
           );
         })}
       </div>
+
+      {isCoarsePointer && gradable && !locked ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={pendingOptionId === null}
+            onClick={() => {
+              if (pendingOptionId !== null) commitAnswer(pendingOptionId);
+            }}
+            className={buttonClass("primary", "min-h-[44px] w-full @sm:w-fit py-2.5 text-[13px]")}
+          >
+            <Check aria-hidden className="size-4" />
+            Check Answer
+          </button>
+        </div>
+      ) : null}
 
       {!gradable ? (
         <p role="status" aria-live="polite" className="text-[13.5px] text-[var(--muted)]">
@@ -196,8 +243,11 @@ export function ConceptQuizCard({
             type="button"
             aria-expanded={hintOpen}
             aria-controls={hintOpen ? hintId : undefined}
-            onClick={() => setHintOpen((open) => !open)}
-            className={buttonClass("ghost", "h-8 px-2.5 py-1 text-[12.5px]")}
+            onClick={() => {
+              triggerHaptic("selection");
+              setHintOpen((open) => !open);
+            }}
+            className={buttonClass("ghost", "min-h-[44px] @md:min-h-8 h-auto px-3 py-2 @md:py-1 text-[12.5px]")}
           >
             <HandHelping aria-hidden className="size-3.5" />
             {hintOpen ? "Hide hint" : "Hint"}
@@ -207,8 +257,11 @@ export function ConceptQuizCard({
           type="button"
           aria-expanded={explanationOpen}
           aria-controls={explanationOpen ? explanationId : undefined}
-          onClick={() => setExplanationOpen((open) => !open)}
-          className={buttonClass(locked ? "secondary" : "ghost", "h-8 px-2.5 py-1 text-[12.5px]")}
+          onClick={() => {
+            triggerHaptic("selection");
+            setExplanationOpen((open) => !open);
+          }}
+          className={buttonClass(locked ? "secondary" : "ghost", "min-h-[44px] @md:min-h-8 h-auto px-3 py-2 @md:py-1 text-[12.5px]")}
         >
           <Lightbulb aria-hidden className="size-3.5" />
           {explanationOpen ? "Hide explanation" : "Show explanation"}
@@ -216,14 +269,15 @@ export function ConceptQuizCard({
         <button
           type="button"
           disabled={topicBlank}
-          onClick={() =>
+          onClick={() => {
+            triggerHaptic("selection");
             onAction?.("explain_quiz_item", {
               chunkId: sourceChunkId,
               question,
               topicLabel,
-            })
-          }
-          className={buttonClass(locked ? "primary" : "secondary", "h-8 py-1 text-[12.5px]")}
+            });
+          }}
+          className={buttonClass(locked ? "primary" : "secondary", "min-h-[44px] @md:min-h-8 h-auto py-2 @md:py-1 text-[12.5px]")}
         >
           <MessageCircleQuestion aria-hidden className="size-3.5" />
           Explain further
@@ -252,8 +306,10 @@ export function ConceptQuizCard({
       ) : null}
 
       {hasSourceLink ? (
-        <div className="border-t border-[var(--rule)] pt-2.5 text-[12px] text-[var(--muted)]">
-          <SafeLink href={sourceUrl}>Source</SafeLink>
+        <div className="border-t border-[var(--rule)] pt-2 text-[12px] text-[var(--muted)]">
+          <SafeLink href={sourceUrl} className="min-h-[44px] @md:min-h-8 py-2 @md:py-0.5">
+            Source
+          </SafeLink>
         </div>
       ) : null}
     </WidgetCard>

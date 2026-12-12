@@ -65,14 +65,24 @@ describe("CurriculumExplorer", () => {
       }
     }
 
-    // Expanding a collapsed course flips aria-expanded cleanly
+    // Expanding a collapsed course flips aria-expanded and clears inert cleanly
     const statsCard = screen.getByTestId("syllabus-course-statistics");
+    const statsPanel = document.getElementById("syllabus-panel-statistics");
+    expect(statsPanel).toHaveAttribute("inert");
     const previewStatsBtn = within(statsCard).getByRole("button", { name: /Preview 6 lessons/i });
     fireEvent.click(previewStatsBtn);
     expect(within(statsCard).getByRole("button", { name: /Hide lessons/i })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
+    expect(statsPanel).not.toHaveAttribute("inert");
+
+    // Search input prevents iOS auto-zoom (>= 16px on coarse pointers)
+    const searchInput = screen.getByRole("searchbox", {
+      name: "Search courses and lesson topics",
+    });
+    expect(searchInput.className).toContain("text-[16px]");
+    expect(searchInput).toHaveAttribute("enterKeyHint", "search");
 
     // Zero institutional course codes, zero /widgets links, zero engineering jargon
     const text = container.textContent ?? "";

@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExcerptComparisonPanelProps } from "@/lib/a2ui/schemas";
+import { _resetHapticThrottleForTests } from "@/lib/ios/haptics";
 import { ExcerptComparisonPanel, splitHighlight } from "./ExcerptComparisonPanel";
 
 const props: ExcerptComparisonPanelProps = {
@@ -49,6 +50,22 @@ describe("splitHighlight", () => {
 });
 
 describe("ExcerptComparisonPanel", () => {
+  let postMessage: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    _resetHapticThrottleForTests();
+    postMessage = vi.fn();
+    Object.defineProperty(window, "webkit", {
+      configurable: true,
+      writable: true,
+      value: { messageHandlers: { diversifiedBridge: { postMessage } } },
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window as unknown as Record<string, unknown>, "webkit");
+  });
+
   it("renders items with highlighted terms in <mark> elements", () => {
     const { container } = render(<ExcerptComparisonPanel {...props} />);
     expect(screen.getByRole("heading", { name: "Beta in two sources" })).toBeInTheDocument();
@@ -57,11 +74,61 @@ describe("ExcerptComparisonPanel", () => {
     expect(marks).toEqual(["Beta", "market risk", "beta", "market risk"]);
   });
 
-  it("renders excerpts as text (no injected elements) and drops unsafe links", () => {
+  it("switches Passage 1 | Passage 2 on compact viewports and fires selection haptic", () => {
+    const { container } = render(<ExcerptComparisonPanel {...props} />);
+    const p1 = screen.getByRole("button", { name: "Passage 1" });
+    const p2 = screen.getByRole("button", { name: "Passage 2" });
+    expect(p1).toHaveAttribute("aria-pressed", "true");
+    expect(p2).toHaveAttribute("aria-pressed", "false");
+    expect(p1.className).toContain("min-h-[44px]");
+
+    const items = container.querySelectorAll("li[data-excerpt-kind]");
+    expect(items[0]).toHaveAttribute("data-active-passage", "true");
+    expect(items[1]).toHaveAttribute("data-active-passage", "false");
+    expect(items[1].className).toContain("hidden");
+    expect(items[1].className).toContain("@lg:flex");
+
+    fireEvent.click(p2);
+    expect(p2).toHaveAttribute("aria-pressed", "true");
+    expect(p1).toHaveAttribute("aria-pressed", "false");
+    expect(items[1]).toHaveAttribute("data-active-passage", "true");
+    expect(items[0]).toHaveAttribute("data-active-passage", "false");
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ method: "haptics.trigger", payload: { pattern: "selection" } }),
+    );
+  });
+
+  it("filters <mark> highlights interactively when clicking Shared terms chips", () => {
+    const { container } = render(<ExcerptComparisonPanel {...props} />);
+    const termButton = screen.getByRole("button", { name: "market risk" });
+    expect(termButton).toHaveAttribute("aria-pressed", "false");
+    expect(termButton.className).toContain("min-h-[44px]");
+
+    fireEvent.click(termButton);
+    expect(termButton).toHaveAttribute("aria-pressed", "true");
+    expect(Array.from(container.querySelectorAll("mark")).map((mark) => mark.textContent)).toEqual([
+      "market risk",
+      "market risk",
+    ]);
+
+    // Clicking the active term clears the filter back to all shared terms
+    fireEvent.click(termButton);
+    expect(termButton).toHaveAttribute("aria-pressed", "false");
+    expect(Array.from(container.querySelectorAll("mark")).map((mark) => mark.textContent)).toEqual([
+      "Beta",
+      "market risk",
+      "beta",
+      "market risk",
+    ]);
+  });
+
+  it("renders excerpts as text (no injected elements) and keeps 44px safe Open source link", () => {
     const { container } = render(<ExcerptComparisonPanel {...props} />);
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText(/is typed as text, not HTML/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].className).toContain("min-h-[44px]");
   });
 
   it("shows an empty state with no items", () => {

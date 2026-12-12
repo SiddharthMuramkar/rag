@@ -1,0 +1,11 @@
+#include "Base.xcconfig"
+
+// Note: `/$()/` escapes `//` so xcconfig does not parse the URL scheme as a comment.
+DIVERSIFIED_BASE_URL = http:/$()/127.0.0.1:3001
+DIVERSIFIED_HOST = 127.0.0.1
+APS_ENV = development
+
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) DEBUG
+GCC_OPTIMIZATION_LEVEL = 0
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+DEBUG_INFORMATION_FORMAT = dwarf

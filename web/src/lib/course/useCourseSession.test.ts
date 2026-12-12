@@ -18,7 +18,16 @@ import {
 } from "@/lib/a2ui/schemas";
 import fixtures from "@/test/fixtures/course-api-responses.json";
 import type { LearnerStateStore } from "./types";
-import { lockReasonOf, shownWidgetsOf, turnLabel, useCourseSession, type SessionLesson } from "./useCourseSession";
+import {
+  ACTIVE_TURN_STORAGE_KEY,
+  clearCourseSessionStorage,
+  lockReasonOf,
+  shownWidgetsOf,
+  THREAD_CACHE_STORAGE_PREFIX,
+  turnLabel,
+  useCourseSession,
+  type SessionLesson,
+} from "./useCourseSession";
 
 const LESSON: SessionLesson = {
   id: "fin-05-equity-and-option-basics",
@@ -256,6 +265,8 @@ function latch(): { wait: Promise<void>; open(): void } {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  clearCourseSessionStorage();
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
 });
 
 describe("welcome", () => {
@@ -599,7 +610,8 @@ describe("\"I don't understand\"", () => {
 
     const failed = result.current.turns[0]?.id ?? "";
     act(() => result.current.retry(failed));
-    await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    expect(result.current.turns).toHaveLength(1);
     expect(api.turns()[1]?.body).toMatchObject({
       action: "still_confused",
       step_id: STEP_1,
@@ -773,7 +785,8 @@ describe("the widgets a step has shown", () => {
     act(() => result.current.stillConfused());
     await waitFor(() => expect(result.current.turns[1]?.status).toBe("error"));
     act(() => result.current.retry(result.current.turns[1]?.id ?? ""));
-    await waitFor(() => expect(result.current.turns[2]?.status).toBe("done"));
+    await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
+    expect(result.current.turns).toHaveLength(2);
     expect(api.turns()[2]?.body?.shown_widgets).toEqual(api.turns()[1]?.body?.shown_widgets);
     expect(api.turns()[2]?.body?.shown_widgets).toEqual(["CashFlowTimelineChart"]);
   });
@@ -909,8 +922,9 @@ describe("retrying a shared experiment", () => {
     await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
 
     act(() => result.current.retry(result.current.turns[0]?.id ?? ""));
-    await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
-    expect(result.current.turns[1]).toMatchObject({ kind: "widget_interaction", question: interaction.summary });
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    expect(result.current.turns).toHaveLength(1);
+    expect(result.current.turns[0]).toMatchObject({ kind: "widget_interaction", question: interaction.summary });
     expect(api.turns()[1]?.body).toMatchObject({ action: "widget_interaction", step_id: STEP_1, widget_interaction: interaction });
     expect(api.turns()[1]?.body?.widget_interaction).toEqual(api.turns()[0]?.body?.widget_interaction);
   });
@@ -928,5 +942,399 @@ describe("retrying a shared experiment", () => {
     act(() => result.current.retry(failed));
     expect(result.current.turns).toHaveLength(0);
     expect(api.turns()).toHaveLength(1);
+  });
+});
+
+describe("resilient mobile SSE, background resume & sessionStorage persistence", () => {
+  it("passes { persisted: true } on v2 lesson_state frames and caches completed turns in sessionStorage", async () => {
+    const storeCalls: unknown[][] = [];
+    const baseStore = memoryStore(startedState());
+    const trackedStore: LearnerStateStore = {
+      get: baseStore.get,
+      set: (...args) => {
+        storeCalls.push(args);
+        baseStore.set(...args);
+      },
+    };
+    installApi({ turn: () => sse(turnFrames("Persisted answer.")) });
+    const { result, unmount } = renderHook(() => useCourseSession({ store: trackedStore }));
+    act(() => result.current.open(LESSON));
+    act(() => result.current.ask("Why discount cash flows?"));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+
+    expect(storeCalls[0]?.[2]).toEqual({ persisted: true });
+    expect(window.sessionStorage.getItem(`${THREAD_CACHE_STORAGE_PREFIX}${LESSON.id}`)).toContain(
+      "Persisted answer.",
+    );
+    expect(window.sessionStorage.getItem(ACTIVE_TURN_STORAGE_KEY)).toBeNull();
+    unmount();
+
+    // Opening the same started lesson after a reload restores the cached turn.
+    const nextHook = renderHook(() => useCourseSession({ store: trackedStore }));
+    act(() => nextHook.result.current.open(LESSON));
+    expect(nextHook.result.current.turns).toHaveLength(1);
+    expect(nextHook.result.current.turns[0]?.answer?.text).toBe("Persisted answer.");
+  });
+
+  it("silences background drops as resuming and resumes via Last-Event-ID on visibilitychange", async () => {
+    const encoder = new TextEncoder();
+    const calls: { url: string; lastEventId: string | null }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const headers = new Headers(init?.headers);
+      calls.push({ url, lastEventId: headers.get("Last-Event-ID") });
+
+      if (url.endsWith("/turn")) {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode('id: evt-1\nevent: answer_delta\ndata: {"delta":"Partial "}\n\n'));
+            // Simulate iOS backgrounding right before EOF drop
+            Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+            controller.close();
+          },
+        });
+        return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+      }
+      if (url.includes("/turns/") && url.endsWith("/events")) {
+        return sse([
+          ["answer_delta", { delta: "complete." }],
+          lessonStateFrame(STEP_1),
+          ["answer", { ...ANSWER, text: "Partial complete." }],
+          ["done", {}],
+        ]);
+      }
+      return new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
+    });
+
+    const { result } = renderHook(() => useCourseSession({ store: memoryStore(startedState()) }));
+    act(() => result.current.open(LESSON));
+    act(() => result.current.ask("Explain NPV"));
+
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("resuming"));
+    expect(result.current.turns[0]?.streamingText).toContain("Partial");
+    expect(window.sessionStorage.getItem(ACTIVE_TURN_STORAGE_KEY)).toContain("evt-1");
+
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    expect(result.current.turns[0]?.answer?.text).toBe("Partial complete.");
+    const resumeCall = calls.find((c) => c.url.includes("/turns/"));
+    expect(resumeCall?.lastEventId).toBe("evt-1");
+  });
+
+  it("falls back to onRefreshJourney when resume returns 404 and supports stop()", async () => {
+    const onRefreshJourney = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/turn")) {
+        Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+        throw new TypeError("socket dropped");
+      }
+      if (url.includes("/turns/") && url.endsWith("/events")) {
+        return new Response(JSON.stringify({ detail: "Turn not found." }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
+    });
+
+    const { result } = renderHook(() =>
+      useCourseSession({ store: memoryStore(startedState()), onRefreshJourney }),
+    );
+    act(() => result.current.open(LESSON));
+    act(() => result.current.ask("Advance check"));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("resuming"));
+
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
+    expect(onRefreshJourney).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops an active streaming turn cleanly via stop()", async () => {
+    const held = latch();
+    installApi({
+      turn: () => sse([["answer_delta", { delta: "Streaming piece" }]], held.wait, [["done", {}]]),
+    });
+    const { result } = renderSession(memoryStore(startedState()));
+    act(() => result.current.ask("Tell me about WACC"));
+    await waitFor(() => expect(result.current.turns[0]?.streamingText).toBe("Streaming piece"));
+    expect(result.current.busy).toBe(true);
+
+    act(() => result.current.stop());
+    expect(result.current.busy).toBe(false);
+    expect(result.current.turns[0]?.status).toBe("done");
+    expect(result.current.turns[0]?.streamingText).toBe("Streaming piece");
+    held.open();
+  });
+
+  it("handles stop() when idle or before partial text, retry() on failed user_message, remediate(), and malformed SSE frames", async () => {
+    let callCount = 0;
+    const api = installApi({
+      turn: () => {
+        callCount += 1;
+        if (callCount === 1) {
+          return new Response(JSON.stringify({ detail: "Temporary issue" }), { status: 503 });
+        }
+        if (callCount === 2) {
+          return sse(turnFrames("Retried user answer."));
+        }
+        if (callCount === 3) {
+          return sse([
+            ["phase", { bad: true }],
+            ["answer", { bad: true }],
+            ["sources", { bad: true }],
+            ["a2ui", { bad: true }],
+            ["lesson_state", { bad: true }],
+            ["adaptive_widget", { bad: true }],
+            ["error", { bad: true }],
+            ["error", { kind: "ask_error", message: "Bad turn", retryable: false }],
+            ["done", {}],
+          ]);
+        }
+        if (callCount === 4) {
+          return sse([["phase", { phase: "retrieving" }]]);
+        }
+        return sse(turnFrames("Remediated concept."));
+      },
+      assessment: () => fixtures.assessment_generate,
+    });
+
+    const { result } = renderSession(memoryStore(startedState()));
+    // stop() when idle is a no-op
+    act(() => result.current.stop());
+    expect(result.current.turns).toHaveLength(0);
+
+    // Failed user_message -> retry() replaces in place
+    act(() => result.current.ask("Why is WACC important?"));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("error"));
+    const failedId = result.current.turns[0]?.id ?? "";
+    act(() => result.current.retry(failedId));
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    expect(result.current.turns).toHaveLength(1);
+    expect(result.current.turns[0]?.answer?.text).toBe("Retried user answer.");
+
+    // Malformed SSE frames -> error status
+    act(() => result.current.ask("Malformed stream"));
+    await waitFor(() => expect(result.current.turns[1]?.status).toBe("error"));
+
+    // Early EOF while visible -> error status
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    act(() => result.current.ask("Truncated stream"));
+    await waitFor(() => expect(result.current.turns[2]?.status).toBe("error"));
+
+    // remediate() clears exam and streams a remediate turn
+    act(() => result.current.remediate(STEP_1));
+    await waitFor(() => expect(result.current.turns[3]?.status).toBe("done"));
+    expect(api.turns().at(-1)?.body).toMatchObject({ action: "remediate", step_id: STEP_1 });
+
+    // advance({ thenStartExam: true }) when activeStepOf() is null starts exam directly
+    const noActiveState = startedState(STEP_1);
+    noActiveState.lessons[LESSON.id]!.active_step_id = null;
+    for (const s of Object.values(noActiveState.lessons[LESSON.id]!.steps)) s.status = "completed";
+    const hook2 = renderSession(memoryStore(noActiveState));
+    act(() => hook2.result.current.advance({ thenStartExam: true }));
+    await waitFor(() => expect(hook2.result.current.exam?.status).toBe("ready"));
+  });
+
+  it("dispatches surface actions (inspect_chunk, all course_action types, follow_up_question, and errors) and syncs native bridge", async () => {
+    const postMessage = vi.fn().mockResolvedValue({ ok: true, data: {} });
+    (window as unknown as { webkit?: unknown }).webkit = {
+      messageHandlers: { diversifiedBridge: { postMessage } },
+    };
+
+    const actionQueue: Array<() => Response> = [
+      () =>
+        new Response(
+          JSON.stringify({
+            messages: [],
+            follow_up_question: null,
+            filter: null,
+            course_action: {
+              type: "report_widget_interaction",
+              lesson_id: LESSON.id,
+              step_id: STEP_1,
+              widget_interaction: {
+                widget_name: "CashFlowTimelineChart",
+                interaction_type: "slider_change",
+                summary: "Set discount to 10%",
+                inputs: { discountRate: 10 },
+                outputs: {},
+                baseline_outputs: {},
+                lesson_id: LESSON.id,
+                step_id: STEP_1,
+              },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      () =>
+        new Response(
+          JSON.stringify({
+            messages: [],
+            follow_up_question: null,
+            filter: null,
+            course_action: { type: "advance_lesson_step", lesson_id: LESSON.id, step_id: STEP_1 },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      () =>
+        new Response(
+          JSON.stringify({
+            messages: [],
+            follow_up_question: null,
+            filter: null,
+            course_action: { type: "remediate_concept", lesson_id: LESSON.id, step_id: STEP_1 },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      () =>
+        new Response(
+          JSON.stringify({
+            messages: [],
+            follow_up_question: null,
+            filter: null,
+            course_action: {
+              type: "still_confused",
+              lesson_id: LESSON.id,
+              step_id: STEP_1,
+              focus_concept: "Discounting",
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      () =>
+        new Response(
+          JSON.stringify({
+            messages: [],
+            follow_up_question: null,
+            filter: null,
+            course_action: { type: "start_lesson_assessment", lesson_id: LESSON.id },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      () =>
+        new Response(
+          JSON.stringify({
+            messages: [],
+            follow_up_question: null,
+            filter: null,
+            course_action: {
+              type: "submit_lesson_assessment",
+              lesson_id: LESSON.id,
+              assessment_id: fixtures.assessment_generate.assessment.assessment_id,
+              answers: [],
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      () =>
+        new Response(
+          JSON.stringify({
+            messages: [],
+            follow_up_question: "Can we check another example?",
+            filter: null,
+            course_action: null,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      () => new Response(JSON.stringify({ detail: "Action rejected" }), { status: 500 }),
+    ];
+
+    try {
+      let actionIdx = 0;
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith("/a2ui/action")) {
+          const factory = actionQueue[actionIdx];
+          actionIdx += 1;
+          return factory
+            ? factory()
+            : new Response(JSON.stringify({ messages: [], follow_up_question: null, filter: null }), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              });
+        }
+        if (url.endsWith("/turn")) {
+          return sse([widgetFrame(), ...turnFrames("Surface turn.")]);
+        }
+        if (url.endsWith("/assessment/generate")) {
+          return new Response(JSON.stringify(fixtures.assessment_generate), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (url.endsWith("/assessment/grade")) {
+          return new Response(JSON.stringify(fixtures.assessment_grade), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response(JSON.stringify({ detail: "not found" }), { status: 404 });
+      });
+
+      const { result } = renderHook(() => useCourseSession({ store: memoryStore(startedState()) }));
+      act(() => result.current.open(LESSON));
+      act(() => result.current.ask("Show timeline"));
+      await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ method: "viewport.setTurnActive" }),
+      );
+
+      const surface = result.current.turns[0]?.processor.getSurfaces().get(WIDGETS_SURFACE_ID);
+      expect(surface).toBeDefined();
+
+      // inspect_chunk stays local
+      await act(async () => {
+        await surface?.dispatchAction(
+          { event: { name: "inspect_chunk", context: { chunkId: "chunk-1" } } },
+          "root",
+        );
+      });
+      await waitFor(() => expect(result.current.inspect?.chunkId).toBe("chunk-1"));
+
+      // Exercise each course action & follow-up & error path sequentially
+      const names = [
+        "report_widget_interaction",
+        "advance_lesson_step",
+        "remediate_concept",
+        "request_simpler_widget",
+        "start_lesson_assessment",
+        "submit_lesson_assessment",
+        "ask_follow_up",
+        "failing_action",
+      ];
+      for (const name of names) {
+        await act(async () => {
+          await surface?.dispatchAction({ event: { name, context: {} } }, "root");
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        });
+      }
+
+      await waitFor(() => expect(result.current.actionError).not.toBeNull());
+      expect(result.current.turns.length).toBeGreaterThanOrEqual(5);
+
+      // native:lifecycleChanged active triggers recovery without throwing
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      act(() => {
+        (
+          window as unknown as {
+            __diversifiedNativeEmit?: (payload: { event: string; detail: unknown }) => void;
+          }
+        ).__diversifiedNativeEmit?.({
+          event: "native:lifecycleChanged",
+          detail: { state: "active" },
+        });
+      });
+    } finally {
+      delete (window as unknown as { webkit?: unknown }).webkit;
+    }
   });
 });

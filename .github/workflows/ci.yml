@@ -22,6 +22,13 @@ env:
   NEXT_PUBLIC_WORKOS_REDIRECT_URI: ""
   DATABASE_URL: ""
   RAGBOT_BFF_HMAC_SECRET: ""
+  APNS_KEY_ID: ""
+  APNS_TEAM_ID: ""
+  APNS_PRIVATE_KEY: ""
+  APNS_BUNDLE_ID: ""
+  APPLE_KEY_ID: ""
+  APPLE_TEAM_ID: ""
+  APPLE_PRIVATE_KEY: ""
   NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
@@ -42,6 +49,7 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import plistlib
           import re
           import subprocess
           import tomllib
@@ -117,6 +125,58 @@ jobs:
           progress_text = Path("PROGRESS.md").read_text(encoding="utf-8")
           for m in [f"V2-M{i}" for i in range(10)]:
               assert f"| {m} |" in progress_text, f"PROGRESS.md missing row for {m}"
+
+          # 8. Static iOS packaging, AASA, Privacy Manifest & offline curriculum guardrails
+          vercelignore_lines = {
+              line.strip() for line in Path(".vercelignore").read_text(encoding="utf-8").splitlines()
+          }
+          assert "/ios/" in vercelignore_lines, ".vercelignore must exclude /ios/"
+          backend_excludes = str(
+              services.get("backend", {}).get("functions", {}).get("app.py", {}).get("excludeFiles", "")
+          )
+          assert "ios/**" in backend_excludes, "vercel.json backend excludeFiles must exclude ios/**"
+
+          aasa_path = Path("web/public/.well-known/apple-app-site-association")
+          assert aasa_path.is_file(), "Missing web/public/.well-known/apple-app-site-association"
+          aasa_bytes = aasa_path.read_bytes()
+          assert len(aasa_bytes) <= 128 * 1024, f"AASA exceeds 128 KB ceiling ({len(aasa_bytes)} bytes)"
+          aasa_json = json.loads(aasa_bytes.decode("utf-8"))
+          assert isinstance(aasa_json.get("applinks"), dict), "AASA missing applinks section"
+
+          proxy_text = Path("web/src/proxy.ts").read_text(encoding="utf-8")
+          assert "apple-app-site-association" in proxy_text, (
+              "web/src/proxy.ts matcher must exclude apple-app-site-association"
+          )
+          assert r"manifest\\.webmanifest" in proxy_text, (
+              "web/src/proxy.ts matcher must exclude manifest.webmanifest"
+          )
+
+          assert Path("ios/project.yml").is_file(), "Missing ios/project.yml"
+
+          def user_defaults_reasons(manifest_path: Path) -> set[str]:
+              assert manifest_path.is_file(), f"Missing privacy manifest: {manifest_path}"
+              parsed = plistlib.loads(manifest_path.read_bytes())
+              reasons: set[str] = set()
+              for entry in parsed.get("NSPrivacyAccessedAPITypes", []):
+                  if entry.get("NSPrivacyAccessedAPIType") == "NSPrivacyAccessedAPICategoryUserDefaults":
+                      reasons.update(entry.get("NSPrivacyAccessedAPITypeReasons", []))
+              return reasons
+
+          app_reasons = user_defaults_reasons(Path("ios/App/Resources/PrivacyInfo.xcprivacy"))
+          widget_reasons = user_defaults_reasons(Path("ios/WidgetsExtension/Resources/PrivacyInfo.xcprivacy"))
+          assert "1C8F.1" in app_reasons, f"App PrivacyInfo.xcprivacy missing 1C8F.1: {sorted(app_reasons)}"
+          assert "CA92.1" in app_reasons, f"App PrivacyInfo.xcprivacy missing CA92.1: {sorted(app_reasons)}"
+          assert "1C8F.1" in widget_reasons, (
+              f"WidgetsExtension PrivacyInfo.xcprivacy missing 1C8F.1: {sorted(widget_reasons)}"
+          )
+
+          offline_curr_path = Path("ios/App/Resources/OfflineCurriculum.json")
+          assert offline_curr_path.is_file(), "Missing ios/App/Resources/OfflineCurriculum.json"
+          offline_curr = json.loads(offline_curr_path.read_text(encoding="utf-8"))
+          offline_courses = offline_curr.get("courses", [])
+          offline_lessons = [l for c in offline_courses for l in c.get("lessons", [])]
+          assert len(offline_courses) == 7, f"OfflineCurriculum.json expected 7 courses, got {len(offline_courses)}"
+          assert len(offline_lessons) == 45, f"OfflineCurriculum.json expected 45 lessons, got {len(offline_lessons)}"
 
           print(f"OK: guardrails passed (branch={target_branch}, py_deps={len(py_names)}, zod={zod_ver})")
           PY
@@ -450,13 +510,82 @@ jobs:
           fi
 
       - name: Run Playwright offline E2E suite (shard ${{ matrix.shard }})
-        run: pnpm --dir web exec playwright test --shard=${{ matrix.shard }}
+        run: pnpm --dir web exec playwright test --project=chromium --shard=${{ matrix.shard }}
 
       - name: Upload Playwright report, traces, screenshots, videos & JUnit XML
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-e2e-shard-${{ matrix.slug }}
+          path: |
+            web/playwright-report/
+            web/test-results/
+          if-no-files-found: warn
+          retention-days: 7
+
+  playwright-webkit-ios:
+    name: Stage 2 · Playwright Mobile WebKit iOS (5 iPhone Profiles)
+    runs-on: ubuntu-latest
+    needs: [guardrails, web-quality]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install web dependencies
+        run: pnpm --dir web install --frozen-lockfile
+
+      - name: Download prebuilt web/.next artifact from web-quality
+        uses: actions/download-artifact@v4
+        with:
+          name: web-next-build
+          path: web/.next
+
+      - name: Cache Playwright WebKit browser
+        id: playwright-webkit-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-webkit-${{ hashFiles('web/pnpm-lock.yaml') }}
+
+      - name: Install Playwright WebKit & system dependencies
+        run: |
+          if [ "${{ steps.playwright-webkit-cache.outputs.cache-hit }}" != "true" ]; then
+            pnpm --dir web exec playwright install --with-deps webkit
+          else
+            pnpm --dir web exec playwright install-deps webkit
+          fi
+
+      - name: Run Playwright Mobile WebKit iOS E2E matrix (all 5 iPhone profiles)
+        run: |
+          pnpm --dir web exec playwright test \
+            --project=webkit-iphone-se \
+            --project=webkit-iphone-15-pro \
+            --project=webkit-iphone-16-pro \
+            --project=webkit-iphone-16-pro-max \
+            --project=webkit-iphone-landscape
+
+      - name: Upload Playwright Mobile WebKit iOS report & traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-webkit-ios-report
           path: |
             web/playwright-report/
             web/test-results/

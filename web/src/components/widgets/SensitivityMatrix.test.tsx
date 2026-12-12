@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { SensitivityMatrixProps } from "@/lib/a2ui/schemas";
 import { cellValue, intensityIndex, SensitivityMatrix } from "./SensitivityMatrix";
@@ -62,5 +62,36 @@ describe("SensitivityMatrix", () => {
     expect(intensityIndex(10, 10, 20)).toBe(0);
     expect(intensityIndex(20, 10, 20)).toBe(4);
     expect(intensityIndex(5, 5, 5)).toBe(2);
+  });
+
+  it("uses sticky row headers, 44pt cells, crosshair highlight, coordinate chips, and Grid|Explorer toggle for >4 cols", () => {
+    const wide: SensitivityMatrixProps = {
+      ...props,
+      colValues: [1, 2, 3, 4, 5],
+      cells: [
+        [35, 40, 45, 50, 55],
+        [28, 30, 33, 36, 40],
+        [22, 25, 27, 29, 31],
+      ],
+      baseRowIdx: 1,
+      baseColIdx: 2,
+    };
+    const { container } = render(<SensitivityMatrix {...wide} />);
+    const rowHeader = screen.getAllByRole("rowheader")[0];
+    expect(rowHeader.className).toContain("sticky");
+    expect(rowHeader.className).toContain("left-0");
+
+    const cellBtn = screen.getByRole("button", { name: /WACC \(%\) 9, Terminal growth \(%\) 1: Value per share \(\$\) 22/ });
+    expect(cellBtn.className).toContain("min-h-[44px]");
+    expect(cellBtn.className).toContain("min-w-[56px]");
+    fireEvent.click(cellBtn);
+
+    expect(container.querySelectorAll('[data-crosshair="true"]')).toHaveLength(2);
+    const selection = screen.getByTestId("matrix-selection");
+    expect(selection.querySelector('[data-coord="row"]')).toHaveTextContent("WACC 9%");
+    expect(selection.querySelector('[data-coord="col"]')).toHaveTextContent("Terminal growth 1%");
+
+    fireEvent.click(screen.getByRole("button", { name: "Explorer" }));
+    expect(screen.getByTestId("matrix-explorer")).toBeInTheDocument();
   });
 });

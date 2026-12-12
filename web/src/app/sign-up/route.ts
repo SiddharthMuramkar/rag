@@ -29,11 +29,20 @@ export async function GET(request: NextRequest) {
   const redirectUri = resolvePreviewRedirectUri(
     request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? request.nextUrl.host,
   );
-  const authorizationUrl = await getSignUpUrl(
-    redirectUri ? { returnTo, redirectUri } : { returnTo },
-  );
-  return NextResponse.redirect(authorizationUrl, {
-    status: 307,
-    headers: { "cache-control": "no-store" },
-  });
+  try {
+    const authorizationUrl = await getSignUpUrl(
+      redirectUri ? { returnTo, redirectUri } : { returnTo },
+    );
+    return NextResponse.redirect(authorizationUrl, {
+      status: 307,
+      headers: { "cache-control": "no-store" },
+    });
+  } catch {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("error", "oauth_failed");
+    return NextResponse.redirect(loginUrl, {
+      status: 307,
+      headers: { "cache-control": "no-store" },
+    });
+  }
 }

@@ -359,4 +359,38 @@ describe("CourseJourneyView", () => {
     expect(header.queryByText("alex@example.com")).toBeNull();
     expect(header.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
   });
+
+  it("renders the 3-item .ios-glass-dock and mobile More IosBottomSheet on < 768px portrait", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query.includes("max-width: 767px"),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+
+    try {
+      installBackend({ journey: () => journeyOf() });
+      await renderReady();
+
+      const dock = screen.getByTestId("journey-mobile-dock");
+      expect(dock.querySelector(".ios-glass-dock")).not.toBeNull();
+      expect(within(dock).getByRole("link", { name: /Journey/i })).toHaveAttribute("href", "/learn");
+      expect(within(dock).getByRole("link", { name: /Curriculum/i })).toHaveAttribute("href", "/curriculum");
+      expect(within(dock).getByRole("link", { name: /Ask Q&A/i })).toHaveAttribute("href", OPEN_QA_HREF);
+
+      // More menu opens inside IosBottomSheet on mobile portrait
+      fireEvent.click(screen.getByRole("button", { name: "Journey options" }));
+      const sheet = screen.getByRole("dialog", { name: "Journey options" });
+      expect(sheet.hasAttribute("data-ios-bottom-sheet")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

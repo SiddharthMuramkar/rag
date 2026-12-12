@@ -422,14 +422,27 @@ export async function assertSingleRowChrome(page: Page, label?: string) {
   expect(headerBox, `Missing header bounding box${suffix}`).not.toBeNull();
   expect(mainBox, `Missing #main-content bounding box${suffix}`).not.toBeNull();
 
+  const headerMetrics = await header.evaluate((el) => {
+    const cs = window.getComputedStyle(el);
+    return {
+      paddingTop: Number.parseFloat(cs.paddingTop) || 0,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    };
+  });
+  const innerRowHeight = headerBox!.height - headerMetrics.paddingTop;
+  const compactLandscape = headerMetrics.innerHeight <= 440 && headerMetrics.innerWidth >= 812;
+  const minRow = compactLandscape ? 38 : 48;
+  const maxRow = compactLandscape ? 50 : 56;
+
   expect(
-    headerBox!.height,
-    `Expected single-row 52px header height >= 48px${suffix}, got ${headerBox!.height}`,
-  ).toBeGreaterThanOrEqual(48);
+    innerRowHeight,
+    `Expected single-row header inner height >= ${minRow}px${suffix}, got ${innerRowHeight} (total=${headerBox!.height}, padTop=${headerMetrics.paddingTop})`,
+  ).toBeGreaterThanOrEqual(minRow);
   expect(
-    headerBox!.height,
-    `Expected single-row 52px header height <= 56px${suffix}, got ${headerBox!.height}`,
-  ).toBeLessThanOrEqual(56);
+    innerRowHeight,
+    `Expected single-row header inner height <= ${maxRow}px${suffix}, got ${innerRowHeight} (total=${headerBox!.height}, padTop=${headerMetrics.paddingTop})`,
+  ).toBeLessThanOrEqual(maxRow);
   expect(
     mainBox!.y,
     `Expected #main-content immediately below single-row header${suffix} (main.y=${mainBox!.y}, header.bottom=${headerBox!.y + headerBox!.height})`,

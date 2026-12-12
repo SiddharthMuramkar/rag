@@ -3,7 +3,8 @@
 
 import { z } from "zod";
 import { RAG_API_BASE } from "@/lib/a2ui/actions";
-import { parseSse, type SseEvent } from "@/lib/a2ui/sse";
+import { parseSse, SseTimeoutError, type SseEvent } from "@/lib/a2ui/sse";
+import { isNativeBridgeHost } from "@/lib/ios/bridge";
 import {
   AssessmentGenerateResponseSchema,
   AssessmentGradeResponseSchema,
@@ -65,13 +66,36 @@ export async function errorOfResponse(response: Response): Promise<ErrorEvent> {
   return { kind: "internal", message, retryable: true };
 }
 
-/** The ErrorEvent for a fetch that threw (network down, aborted, bad body). */
+function clientPlatformHeaders(): Record<string, string> {
+  return isNativeBridgeHost() ? { "X-Client-Platform": "ios-native" } : {};
+}
+
+function generateTurnId(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
+/** The ErrorEvent for a fetch that threw (network down, aborted, bad body, watchdog timeout). */
 export function errorOfThrown(error: unknown): ErrorEvent {
   if (error instanceof CourseApiError) return error.event;
-  if (error instanceof TypeError) {
+  if (error instanceof SseTimeoutError) {
     return {
       kind: "provider_unavailable",
-      message: "The course backend could not be reached. Check that `uv run ragbot serve` is running.",
+      message: "Connection interrupted. Reconnecting…",
+      retryable: true,
+    };
+  }
+  if (error instanceof TypeError) {
+    const devMessage =
+      "The course backend could not be reached. Check that `uv run ragbot serve` is running.";
+    return {
+      kind: "provider_unavailable",
+      message:
+        process.env.NODE_ENV === "development"
+          ? devMessage
+          : "Connection interrupted. Reconnecting…",
       retryable: true,
     };
   }
@@ -85,7 +109,13 @@ export function errorOfThrown(error: unknown): ErrorEvent {
 async function requestJson<T>(
   path: string,
   schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } },
-  init: { method?: "GET" | "POST"; body?: unknown; signal?: AbortSignal; owner?: string } = {},
+  init: {
+    method?: "GET" | "POST";
+    body?: unknown;
+    signal?: AbortSignal;
+    owner?: string;
+    keepalive?: boolean;
+  } = {},
 ): Promise<T> {
   const response = await fetch(`${COURSE_API_BASE}${path}`, {
     method: init.method ?? "GET",
@@ -93,9 +123,11 @@ async function requestJson<T>(
       accept: "application/json",
       ...(init.body === undefined ? {} : { "content-type": "application/json" }),
       ...(init.owner === undefined ? {} : { "x-progress-owner": init.owner }),
+      ...clientPlatformHeaders(),
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     signal: init.signal,
+    ...(init.keepalive ? { keepalive: true } : {}),
   });
   if (!response.ok) {
     throw new CourseApiError(await errorOfResponse(response), response.status);
@@ -174,11 +206,16 @@ export function fetchProgress(learnerId = "default", signal?: AbortSignal): Prom
 }
 
 /** POST /api/course/progress: store the state when the server has a store (`persisted`). */
-export function saveProgress(state: LearnerCourseState, signal?: AbortSignal): Promise<ProgressResponse> {
+export function saveProgress(
+  state: LearnerCourseState,
+  signal?: AbortSignal,
+  options?: { keepalive?: boolean },
+): Promise<ProgressResponse> {
   return requestJson("/progress", ProgressResponseSchema, {
     method: "POST",
     body: { learner_id: state.learner_id, state },
     signal,
+    keepalive: options?.keepalive,
   });
 }
 
@@ -202,13 +239,27 @@ export function setPreferences(
   return requestJson("/preferences", PreferencesResponseSchema, { method: "POST", body, signal, owner });
 }
 
-async function* streamTurn(path: string, body: unknown, signal?: AbortSignal, owner?: string): AsyncGenerator<SseEvent> {
+export type StreamLessonTurnOptions = {
+  turnId?: string;
+  resumable?: boolean;
+};
+
+async function* streamTurn(
+  path: string,
+  body: unknown,
+  signal?: AbortSignal,
+  owner?: string,
+  options?: StreamLessonTurnOptions,
+): AsyncGenerator<SseEvent> {
   const response = await fetch(`${COURSE_API_BASE}${path}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       accept: "text/event-stream",
       ...(owner === undefined ? {} : { "x-progress-owner": owner }),
+      ...(options?.turnId ? { "X-Turn-Id": options.turnId } : {}),
+      ...(options?.resumable ? { "X-Turn-Resumable": "1" } : {}),
+      ...clientPlatformHeaders(),
     },
     body: JSON.stringify(body),
     signal,
@@ -237,6 +288,38 @@ export function streamLessonTurn(
   body: LessonTurnRequest,
   signal?: AbortSignal,
   owner?: string,
+  options?: StreamLessonTurnOptions,
 ): AsyncGenerator<SseEvent> {
-  return streamTurn(`/lessons/${encodeURIComponent(lessonId)}/turn`, body, signal, owner);
+  const turnId = options?.turnId ?? generateTurnId();
+  const resumable = options?.resumable ?? true;
+  return streamTurn(`/lessons/${encodeURIComponent(lessonId)}/turn`, body, signal, owner, {
+    turnId,
+    resumable,
+  });
+}
+
+/**
+ * GET /api/course/turns/{turn_id}/events: replays/resumes an in-flight or recently completed resumable lesson turn
+ * from `lastEventId` via `Last-Event-ID`. Throws `CourseApiError` (status 404) when the turn is no longer available.
+ */
+export async function* resumeLessonTurn(
+  turnId: string,
+  lastEventId?: string | null,
+  signal?: AbortSignal,
+  owner?: string,
+): AsyncGenerator<SseEvent> {
+  const response = await fetch(`${COURSE_API_BASE}/turns/${encodeURIComponent(turnId)}/events`, {
+    method: "GET",
+    headers: {
+      accept: "text/event-stream",
+      ...(lastEventId ? { "Last-Event-ID": lastEventId } : {}),
+      ...(owner === undefined ? {} : { "x-progress-owner": owner }),
+      ...clientPlatformHeaders(),
+    },
+    signal,
+  });
+  if (!response.ok || !response.body) {
+    throw new CourseApiError(await errorOfResponse(response), response.status);
+  }
+  yield* parseSse(response.body);
 }

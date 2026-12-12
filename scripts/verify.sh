@@ -26,6 +26,13 @@ export WORKOS_API_KEY=""
 export NEXT_PUBLIC_WORKOS_REDIRECT_URI=""
 export DATABASE_URL=""
 export RAGBOT_BFF_HMAC_SECRET=""
+export APNS_KEY_ID=""
+export APNS_TEAM_ID=""
+export APNS_PRIVATE_KEY=""
+export APNS_BUNDLE_ID=""
+export APPLE_KEY_ID=""
+export APPLE_TEAM_ID=""
+export APPLE_PRIVATE_KEY=""
 export NODE_OPTIONS="--max-old-space-size=4096"
 
 CURRENT_BRANCH="$(git branch --show-current 2>/dev/null || true)"
@@ -34,6 +41,7 @@ echo "==> [1/5] Guardrails (Services, Secrets, Allowlist, Next.js 16, CSS A11y, 
 CURRENT_BRANCH="$CURRENT_BRANCH" python3 - <<'PY'
 import json
 import os
+import plistlib
 import re
 import subprocess
 import tomllib
@@ -103,6 +111,60 @@ progress_text = Path("PROGRESS.md").read_text(encoding="utf-8")
 for m in [f"V2-M{i}" for i in range(10)]:
     assert f"| {m} |" in progress_text, f"PROGRESS.md missing row for {m}"
 
+# Static iOS packaging, AASA, Privacy Manifest & offline curriculum guardrails
+vercelignore_lines = {
+    line.strip() for line in Path(".vercelignore").read_text(encoding="utf-8").splitlines()
+}
+assert "/ios/" in vercelignore_lines, ".vercelignore must exclude /ios/"
+backend_excludes = str(
+    services.get("backend", {}).get("functions", {}).get("app.py", {}).get("excludeFiles", "")
+)
+assert "ios/**" in backend_excludes, "vercel.json backend excludeFiles must exclude ios/**"
+
+aasa_path = Path("web/public/.well-known/apple-app-site-association")
+assert aasa_path.is_file(), "Missing web/public/.well-known/apple-app-site-association"
+aasa_bytes = aasa_path.read_bytes()
+assert len(aasa_bytes) <= 128 * 1024, f"AASA exceeds 128 KB ceiling ({len(aasa_bytes)} bytes)"
+aasa_json = json.loads(aasa_bytes.decode("utf-8"))
+assert isinstance(aasa_json.get("applinks"), dict), "AASA missing applinks section"
+
+proxy_text = Path("web/src/proxy.ts").read_text(encoding="utf-8")
+assert "apple-app-site-association" in proxy_text, (
+    "web/src/proxy.ts matcher must exclude apple-app-site-association"
+)
+assert r"manifest\\.webmanifest" in proxy_text, (
+    "web/src/proxy.ts matcher must exclude manifest.webmanifest"
+)
+
+assert Path("ios/project.yml").is_file(), "Missing ios/project.yml"
+
+
+def user_defaults_reasons(manifest_path: Path) -> set[str]:
+    assert manifest_path.is_file(), f"Missing privacy manifest: {manifest_path}"
+    parsed = plistlib.loads(manifest_path.read_bytes())
+    reasons: set[str] = set()
+    for entry in parsed.get("NSPrivacyAccessedAPITypes", []):
+        if entry.get("NSPrivacyAccessedAPIType") == "NSPrivacyAccessedAPICategoryUserDefaults":
+            reasons.update(entry.get("NSPrivacyAccessedAPITypeReasons", []))
+    return reasons
+
+
+app_reasons = user_defaults_reasons(Path("ios/App/Resources/PrivacyInfo.xcprivacy"))
+widget_reasons = user_defaults_reasons(Path("ios/WidgetsExtension/Resources/PrivacyInfo.xcprivacy"))
+assert "1C8F.1" in app_reasons, f"App PrivacyInfo.xcprivacy missing 1C8F.1: {sorted(app_reasons)}"
+assert "CA92.1" in app_reasons, f"App PrivacyInfo.xcprivacy missing CA92.1: {sorted(app_reasons)}"
+assert "1C8F.1" in widget_reasons, (
+    f"WidgetsExtension PrivacyInfo.xcprivacy missing 1C8F.1: {sorted(widget_reasons)}"
+)
+
+offline_curr_path = Path("ios/App/Resources/OfflineCurriculum.json")
+assert offline_curr_path.is_file(), "Missing ios/App/Resources/OfflineCurriculum.json"
+offline_curr = json.loads(offline_curr_path.read_text(encoding="utf-8"))
+offline_courses = offline_curr.get("courses", [])
+offline_lessons = [l for c in offline_courses for l in c.get("lessons", [])]
+assert len(offline_courses) == 7, f"OfflineCurriculum.json expected 7 courses, got {len(offline_courses)}"
+assert len(offline_lessons) == 45, f"OfflineCurriculum.json expected 45 lessons, got {len(offline_lessons)}"
+
 print(f"OK: guardrails passed (branch={branch or 'detached'}, py_deps={len(py_names)}, zod={zod_ver})")
 PY
 
@@ -116,6 +178,14 @@ assert isinstance(raw, dict) and raw.get("components"), "Invalid damodaran_catal
 _catalog_configs()
 print(f"OK: A2UI catalog loaded ({len(raw['components'])} components)")
 PY
+
+if command -v swift >/dev/null 2>&1 && [ -f ios/Packages/DiversifiedShared/Package.swift ]; then
+  echo "==> [1/5b] SwiftPM Core Tests (DiversifiedShared · Swift 6 strict concurrency)"
+  swift test \
+    --package-path ios/Packages/DiversifiedShared \
+    -Xswiftc -strict-concurrency=complete \
+    -Xswiftc -warnings-as-errors
+fi
 
 echo "==> [2/5] Pydantic AI 2.80 & Logfire Framework Gate (12 tests)"
 uv run python - <<'PY'

@@ -140,4 +140,40 @@ describe("Auth initiation route handlers (/sign-in, /sign-up)", () => {
     expect(res.headers.get("location")).toBe("http://localhost:3000/login?error=oauth_failed");
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
+
+  it("supports provider=apple, provider=google, and provider=AppleOAuth on /sign-in", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    getSignInUrlMock.mockResolvedValue(
+      "https://api.workos.com/user_management/authorize?provider=authkit&screen_hint=sign-in&state=s1",
+    );
+
+    const appleShort = await signInGet(new NextRequest("http://localhost:3000/sign-in?provider=apple"));
+    expect(new URL(appleShort.headers.get("location")!).searchParams.get("provider")).toBe("AppleOAuth");
+
+    const appleFull = await signInGet(
+      new NextRequest("http://localhost:3000/sign-in?provider=AppleOAuth"),
+    );
+    expect(new URL(appleFull.headers.get("location")!).searchParams.get("provider")).toBe("AppleOAuth");
+
+    const googleShort = await signInGet(
+      new NextRequest("http://localhost:3000/sign-in?provider=google"),
+    );
+    expect(new URL(googleShort.headers.get("location")!).searchParams.get("provider")).toBe("GoogleOAuth");
+  });
+
+  it("redirects /sign-up to /login?error=oauth_failed if getSignUpUrl throws", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    getSignUpUrlMock.mockRejectedValue(new Error("upstream failure"));
+
+    const res = await signUpGet(new NextRequest("http://localhost:3000/sign-up"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login?error=oauth_failed");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
 });

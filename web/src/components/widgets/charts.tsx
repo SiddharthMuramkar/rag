@@ -1,7 +1,9 @@
 // Pure-SVG chart primitives for the finance widgets: scales, ticks, a smooth monotone path and the
 // mastery score ring. No chart library: every chart is plain <svg> with role="img" and an aria-label.
 import type { ReactNode } from "react";
+import { Minus, Plus } from "lucide-react";
 import { formatNumber } from "@/lib/finance/format";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import { cn, finColor, type FinAccent } from "./shared";
 import { useOverflowFocus } from "./useOverflowFocus";
 
@@ -131,21 +133,35 @@ export function ChartScroller({
   children,
   className,
   label,
+  contentKey,
 }: {
-  minWidth: number;
+  minWidth?: number;
   children: ReactNode;
   className?: string;
   label?: string;
+  contentKey?: unknown;
 }) {
-  const { ref, overflowing, focusProps } = useOverflowFocus(label);
+  const { ref, canScrollLeft, canScrollRight, focusProps } = useOverflowFocus(label, contentKey ?? minWidth);
   return (
     <div className="relative min-w-0 max-w-full">
-      <div ref={ref} {...focusProps} className={cn("studio-scroll max-w-full overflow-x-auto", className)}>
-        <div className="relative" style={{ minWidth }}>
+      <div
+        ref={ref}
+        {...focusProps}
+        className={cn("studio-scroll max-w-full overflow-x-auto overscroll-x-contain", className)}
+      >
+        <div className="relative" style={minWidth && minWidth > 0 ? { minWidth } : undefined}>
           {children}
         </div>
       </div>
-      {overflowing ? (
+      {canScrollLeft ? (
+        <span
+          aria-hidden
+          data-scroll-fade="left"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8"
+          style={{ background: "linear-gradient(to left, transparent, var(--paper))" }}
+        />
+      ) : null}
+      {canScrollRight ? (
         <span
           aria-hidden
           data-scroll-fade="right"
@@ -246,11 +262,11 @@ export function ScoreRing({
           </text>
           <text
             x="50"
-            y="65"
+            y="66"
             textAnchor="middle"
-            fontSize="8"
+            fontSize="9.5"
             fontWeight="600"
-            letterSpacing="0.06em"
+            letterSpacing="0.04em"
             fill="var(--muted)"
             className="font-mono"
           >
@@ -265,10 +281,18 @@ export function ScoreRing({
   );
 }
 
+function snapSliderStep(next: number, min: number, max: number, step: number): number {
+  const clamped = Math.min(max, Math.max(min, next));
+  if (!Number.isFinite(step) || step <= 0) return clamped;
+  const decimals = Math.max(0, Math.ceil(-Math.log10(step)) + 1);
+  return Number(clamped.toFixed(Math.min(10, decimals)));
+}
+
 /**
  * A labelled range slider with its live value, for the chart widgets. Supports formatted display
- * values (e.g. "$1,000", "10 years"), an optional baseline hairline mark on the track, and an
- * optional inline trailing slot (e.g. a numeric input pill in ValuationCalculator).
+ * values (e.g. "$1,000", "10 years"), an optional baseline hairline mark on the track, optional
+ * 44×44px −/+ precision steppers for touch devices, and an optional inline trailing slot (e.g. a
+ * numeric input pill in ValuationCalculator).
  */
 export function ChartSlider({
   id,
@@ -285,6 +309,7 @@ export function ChartSlider({
   description,
   descriptionId,
   trailing,
+  showSteppers = false,
   onChange,
 }: {
   id: string;
@@ -304,6 +329,8 @@ export function ChartSlider({
   descriptionId?: string;
   /** Optional custom right-aligned control replacing the read-only value pill (e.g. inline number input). */
   trailing?: ReactNode;
+  /** Shows 44×44px −/+ fine-stepper buttons flanking the slider track for precise touch control. */
+  showSteppers?: boolean;
   onChange: (value: number) => void;
 }) {
   const span = max - min;
@@ -313,6 +340,15 @@ export function ChartSlider({
       ? Math.min(100, Math.max(0, ((baselineValue - min) / span) * 100))
       : null;
   const displayed = formatValue ? formatValue(value) : `${formatChartNumber(value)}${unit}`;
+  const atMin = value <= min + 1e-9;
+  const atMax = value >= max - 1e-9;
+  const stepBy = (direction: -1 | 1) => {
+    const next = snapSliderStep(value + direction * step, min, max, step);
+    if (next !== value) {
+      triggerHaptic("selection", { force: true });
+      onChange(next);
+    }
+  };
   return (
     <div className="fin-metric-tile flex min-w-0 flex-col gap-1.5 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
@@ -333,36 +369,62 @@ export function ChartSlider({
           {description}
         </p>
       ) : null}
-      <div className="relative flex items-center">
-        {baselinePct !== null ? (
-          <span
-            aria-hidden
-            data-baseline-tick=""
-            className="pointer-events-none absolute top-1/2 h-3 w-[1.5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--line)]"
-            style={{ left: `calc(10px + (100% - 20px) * ${baselinePct / 100})` }}
-          />
+      <div className="flex items-center gap-2">
+        {showSteppers ? (
+          <button
+            type="button"
+            aria-label={`Decrease ${label}`}
+            disabled={atMin}
+            onClick={() => stepBy(-1)}
+            className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center @md:size-8 disabled:opacity-40"
+          >
+            <Minus aria-hidden className="size-4 @md:size-3.5" />
+          </button>
         ) : null}
-        <input
-          id={id}
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          aria-valuetext={valueText ?? displayed}
-          aria-describedby={description ? descriptionId : undefined}
-          onChange={(event) => {
-            const raw = event.target.value;
-            const next = Number(raw);
-            if (raw !== "" && Number.isFinite(next)) onChange(next);
-          }}
-          className="fin-slider relative z-10 w-full"
-          style={{
-            accentColor: finColor(accent),
-            ["--slider-accent" as string]: finColor(accent),
-            ["--slider-pct" as string]: `${pct}%`,
-          }}
-        />
+        <div className="relative flex min-w-0 flex-1 items-center">
+          {baselinePct !== null ? (
+            <span
+              aria-hidden
+              data-baseline-tick=""
+              className="pointer-events-none absolute top-1/2 h-3.5 w-[1.5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--line)]"
+              style={{
+                left: `calc(var(--slider-thumb, 20px) / 2 + (100% - var(--slider-thumb, 20px)) * ${baselinePct / 100})`,
+              }}
+            />
+          ) : null}
+          <input
+            id={id}
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            aria-valuetext={valueText ?? displayed}
+            aria-describedby={description ? descriptionId : undefined}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const next = Number(raw);
+              if (raw !== "" && Number.isFinite(next)) onChange(next);
+            }}
+            className="fin-slider relative z-10 w-full"
+            style={{
+              accentColor: finColor(accent),
+              ["--slider-accent" as string]: finColor(accent),
+              ["--slider-pct" as string]: `${pct}%`,
+            }}
+          />
+        </div>
+        {showSteppers ? (
+          <button
+            type="button"
+            aria-label={`Increase ${label}`}
+            disabled={atMax}
+            onClick={() => stepBy(1)}
+            className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center @md:size-8 disabled:opacity-40"
+          >
+            <Plus aria-hidden className="size-4 @md:size-3.5" />
+          </button>
+        ) : null}
       </div>
     </div>
   );

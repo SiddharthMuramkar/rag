@@ -138,6 +138,7 @@ import logging
 import re
 import sqlite3
 import threading
+import time
 import uuid
 from collections import OrderedDict
 from collections.abc import Generator, Iterator, Mapping, Sequence
@@ -145,13 +146,14 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from os import PathLike
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 import logfire
 from pydantic import StringConstraints
 
 from ragbot.a2ui_composer import build_sources_surface, validate_messages
 from ragbot.a2ui_contract import (
+    BFF_ASSET_PREFIX,
     CUSTOM_CATALOG_ID,
     PROTOCOL_VERSION,
     SOURCES_SURFACE_ID,
@@ -221,7 +223,16 @@ from ragbot.course.state import (
     set_unlock_all_mode,
     start_lesson,
 )
-from ragbot.course.storage import ProgressStore, ProgressStoreUnavailable, learner_key, open_state_store
+from ragbot.course.storage import (
+    ProgressStore,
+    ProgressStoreUnavailable,
+    PushEnvironment,
+    PushTokenKind,
+    TurnCheckpointRecord,
+    TurnCheckpointStatus,
+    learner_key,
+    open_state_store,
+)
 from ragbot.dto import answer_event, chunk_dto, sources_event
 from ragbot.filters import MODULE_MAP, SourceKind
 from ragbot.observability import (
@@ -398,15 +409,33 @@ class AssessmentCache:
         self._maxsize = maxsize
         self._tests: OrderedDict[str, GeneratedAssessment] = OrderedDict()
         self._graded: dict[str, str] = {}
+        self._owners: dict[str, str] = {}
         self._lock = threading.Lock()
 
-    def put(self, assessment: GeneratedAssessment) -> None:
+    def put(self, assessment: GeneratedAssessment, learner_id: str | None = None) -> None:
+        owner = learner_key(learner_id) if learner_id is not None else None
         with self._lock:
             self._tests[assessment.assessment_id] = assessment
             self._tests.move_to_end(assessment.assessment_id)
+            if owner is not None:
+                self._owners[assessment.assessment_id] = owner
+            else:
+                self._owners.pop(assessment.assessment_id, None)
             while len(self._tests) > self._maxsize:
                 evicted, _ = self._tests.popitem(last=False)
                 self._graded.pop(evicted, None)
+                self._owners.pop(evicted, None)
+
+    def evict_learner_assessments(self, learner_id: str) -> int:
+        """Remove all cached mastery tests belonging to ``learner_id`` and return how many were evicted."""
+        key = learner_key(learner_id)
+        with self._lock:
+            owned = [aid for aid, owner in self._owners.items() if owner == key]
+            for aid in owned:
+                self._tests.pop(aid, None)
+                self._graded.pop(aid, None)
+                self._owners.pop(aid, None)
+            return len(owned)
 
     def get(self, assessment_id: str) -> GeneratedAssessment | None:
         with self._lock:
@@ -995,7 +1024,7 @@ class CourseOrchestrator:
             # A random id: the runner's content id hashes the test, answer key included, so it could be inverted.
             assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
             if kept is None:
-                self.assessments.put(assessment)
+                self.assessments.put(assessment, learner_id=learner_id)
             else:  # any server instance on this store can grade it
                 key, store = kept
                 with _store_errors():
@@ -1206,6 +1235,174 @@ class CourseOrchestrator:
             stored = store.save(key, state, unlock_all_mode)
         return {"persisted": True, "state": stored.model_dump(mode="json"), "journey": journey_payload(stored)}
 
+    # -----------------------------------------------------------------------------------------------------------
+    # Mobile, push tokens, checkpoints, OAuth tokens & atomic account deletion
+    # -----------------------------------------------------------------------------------------------------------
+
+    def evict_learner_assessments(self, learner_id: str) -> int:
+        """Evict any in-memory stateless mastery tests owned by ``learner_id``."""
+        return self.assessments.evict_learner_assessments(_learner(learner_id))
+
+    def mobile_bootstrap_payload(
+        self,
+        learner_id: str,
+        settings: Settings | None = None,
+        profile: LearnerProfile | None = None,
+    ) -> dict[str, Any]:
+        """``GET /api/mobile/bootstrap``: single-RTT health, catalog, journey, state, and asset base URL."""
+        resolved = settings if settings is not None else self.settings
+        journey_data = self.journey(learner_id, profile)
+        return {
+            "health": {
+                "status": "ok",
+                "index_name": resolved.index_name,
+                "namespace": resolved.namespace,
+                "answer_model": resolved.answer_model,
+                "prompt_version": PROMPT_VERSION,
+                "keys_configured": {
+                    "pinecone": bool(resolved.pinecone_api_key),
+                    "lithosai": bool(resolved.lithosai_api_key),
+                },
+                "mode": backend_mode(resolved),
+            },
+            "catalog": self.catalog_payload(),
+            "journey": journey_data["journey"],
+            "state": journey_data["state"],
+            "persisted": journey_data["persisted"],
+            "storage_backend": journey_data["storage_backend"],
+            "asset_base_url": resolved.assets_base_url or BFF_ASSET_PREFIX,
+        }
+
+    def mobile_session_payload(self, learner_id: str, settings: Settings | None = None) -> dict[str, Any]:
+        """``GET /api/mobile/session``: lightweight authenticated session & storage probe."""
+        resolved = settings if settings is not None else self.settings
+        key = _learner(learner_id)
+        store = self._store()
+        push_tokens_count = 0
+        if store is not None:
+            with _store_errors():
+                push_tokens_count = len(store.list_push_tokens(key))
+        return {
+            "authenticated": True,
+            "learner_id": key,
+            "mode": backend_mode(resolved),
+            "storage_backend": storage_backend(store),
+            "push_tokens_count": push_tokens_count,
+            "apns_configured": not resolved.offline
+            and bool(resolved.apns_key_id and resolved.apns_team_id and resolved.apns_private_key),
+        }
+
+    def register_push_token(
+        self,
+        learner_id: str,
+        *,
+        token: str,
+        kind: PushTokenKind,
+        bundle_id: str,
+        environment: PushEnvironment,
+        activity_id: str | None = None,
+    ) -> dict[str, Any]:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return {"registered": True, "persisted": False}
+        with _store_errors():
+            store.upsert_push_token(
+                key,
+                token=token,
+                kind=kind,
+                bundle_id=bundle_id,
+                environment=environment,
+                activity_id=activity_id,
+            )
+        return {"registered": True, "persisted": True}
+
+    def unregister_push_token(self, learner_id: str, token: str) -> dict[str, Any]:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return {"unregistered": True, "removed": False, "persisted": False}
+        with _store_errors():
+            removed = store.delete_push_token(key, token)
+        return {"unregistered": True, "removed": removed, "persisted": True}
+
+    def save_oauth_token(self, learner_id: str, provider: str, encrypted_refresh_token: str) -> dict[str, Any]:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return {"saved": True, "persisted": False, "provider": provider}
+        with _store_errors():
+            store.save_oauth_token(key, provider, encrypted_refresh_token)
+        return {"saved": True, "persisted": True, "provider": provider}
+
+    def load_oauth_token(self, learner_id: str, provider: str) -> str | None:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return None
+        with _store_errors():
+            return store.load_oauth_token(key, provider)
+
+    def delete_oauth_token(self, learner_id: str, provider: str) -> tuple[bool, bool]:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return False, False
+        with _store_errors():
+            return store.delete_oauth_token(key, provider), True
+
+    def save_turn_checkpoint(
+        self,
+        learner_id: str,
+        *,
+        turn_id: str,
+        lesson_id: str,
+        step_id: str | None,
+        status: TurnCheckpointStatus,
+        last_seq: int,
+        events: list[dict[str, Any]],
+    ) -> bool:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return False
+        with _store_errors():
+            store.save_turn_checkpoint(
+                key,
+                turn_id=turn_id,
+                lesson_id=lesson_id,
+                step_id=step_id,
+                status=status,
+                last_seq=last_seq,
+                events=events,
+            )
+        return True
+
+    def load_turn_checkpoint(self, learner_id: str, turn_id: str) -> TurnCheckpointRecord | None:
+        key = _learner(learner_id)
+        store = self._store()
+        if store is None:
+            return None
+        with _store_errors():
+            return store.load_turn_checkpoint(key, turn_id)
+
+    def delete_learner_data(self, learner_id: str) -> dict[str, Any]:
+        """Atomically delete every stored record for ``learner_id`` and evict in-memory cached assessments."""
+        key = _learner(learner_id)
+        evicted = self.assessments.evict_learner_assessments(key)
+        store = self._store()
+        if store is None:
+            counts: dict[str, int] = {"assessment_cache": evicted}
+            return {"deleted": True, "learner_id": key, "persisted": False, "counts": counts}
+        with _store_errors():
+            counts = store.delete_learner(key)
+        counts["assessment_cache"] = evicted
+        return {"deleted": True, "learner_id": key, "persisted": True, "counts": counts}
+
+    def current_store(self) -> ProgressStore | None:
+        """The active progress store for background dispatch helpers (None when stateless)."""
+        return self._store()
+
     def _loaded_state(
         self, key: str, profile: LearnerProfile | None = None
     ) -> tuple[LearnerCourseState, ProgressStore | None]:
@@ -1277,6 +1474,101 @@ def lesson_state_payload(
 def journey_payload(state: LearnerCourseState) -> dict[str, Any]:
     """The learner's journey through the catalog's courses, in order (``state.course_journey``), as JSON."""
     return course_journey(state, catalog.COURSES).model_dump(mode="json")
+
+
+LiveActivityLessonStep = Literal["welcome", "concept", "visual", "quiz", "mastery"]
+LiveActivityTutorPhase = Literal["idle", "retrieving", "synthesizing", "streaming", "waiting_answer", "mastered"]
+LIVE_ACTIVITY_STATE_MAX_BYTES = 1500
+
+_WIDGET_SHORT_LABELS: dict[str, str] = {
+    "ValuationCalculator": "Valuation Calc",
+    "SensitivityMatrix": "Sensitivity Grid",
+    "FinancialComparisonTable": "Comparison Table",
+    "CashFlowTimelineChart": "Cash Flow Timeline",
+    "CapitalStructureCurveChart": "Capital Structure",
+    "FinancialStatementBridge": "Statement Bridge",
+    "DistributionChart": "Risk Distribution",
+    "CompoundGrowthVisualizer": "Compound Growth",
+    "ConceptBreakdownMap": "Concept Map",
+    "CorporateLifeCycleMap": "Life Cycle Map",
+    "FormulaBreakdownCard": "Formula Breakdown",
+    "ConceptQuizCard": "Concept Check",
+    "LessonAssessmentCard": "Mastery Test",
+    "SlideDeckViewer": "Lecture Slides",
+    "LectureVideoCard": "Lecture Clip",
+    "SourceCitationCard": "Lecture Citation",
+    "ExcerptComparisonPanel": "Notes Excerpt",
+}
+_CALCULATOR_PRESET_LABELS: dict[str, str] = {
+    "wacc": "WACC Calc",
+    "capm_beta": "CAPM Beta",
+    "dcf_tv": "DCF Terminal",
+    "npv_irr": "NPV & IRR",
+    "debt_tradeoff": "Debt Trade-Off",
+    "tvm_pv_fv": "TVM Calc",
+    "bond_valuation": "Bond Pricer",
+    "fcff_reinvestment": "FCFF Model",
+}
+
+
+def short_widget_label(widget_name: str | None, calculator_preset: str | None = None) -> str | None:
+    """Compact <= 28-char widget name for Dynamic Island / Live Activity surfaces."""
+    if not widget_name:
+        return None
+    if widget_name == CALCULATOR_WIDGET and calculator_preset:
+        preset_label = _CALCULATOR_PRESET_LABELS.get(calculator_preset)
+        if preset_label is not None:
+            return preset_label
+    label = _WIDGET_SHORT_LABELS.get(widget_name, widget_name)
+    return label[:28]
+
+
+def build_live_activity_content_state(
+    lesson: LessonSpec,
+    *,
+    lesson_step: LiveActivityLessonStep,
+    tutor_phase: LiveActivityTutorPhase,
+    progress_pct: int,
+    active_widget_name: str | None = None,
+    calculator_preset: str | None = None,
+    is_confusion_mode: bool = False,
+    step_index: int = 1,
+    active_step_id: str | None = None,
+    quiz_answered: int | None = None,
+    quiz_total: int | None = None,
+    exam_score_pct: int | None = None,
+    exam_unlocked: bool = False,
+    streak_count: int = 0,
+    session_started_at_epoch: int | None = None,
+    course_title: str | None = None,
+) -> dict[str, Any]:
+    """Build a compact (< 1,500-byte) dict matching Swift ``DiversifiedLessonAttributes.ContentState``."""
+    resolved_course_title = course_title
+    if resolved_course_title is None:
+        resolved_course_title = catalog.course_for_lesson(lesson.id).short_title
+    clamped_progress = max(0, min(100, int(progress_pct)))
+    clamped_score = None if exam_score_pct is None else max(0, min(100, int(exam_score_pct)))
+    started_epoch = int(time.time()) if session_started_at_epoch is None else int(session_started_at_epoch)
+    payload: dict[str, Any] = {
+        "courseTitle": resolved_course_title[:36],
+        "lessonTitle": lesson.title[:56],
+        "lessonStep": lesson_step,
+        "tutorPhase": tutor_phase,
+        "progressPct": clamped_progress,
+        "activeWidgetName": short_widget_label(active_widget_name, calculator_preset),
+        "isConfusionMode": bool(is_confusion_mode),
+        "stepIndex": max(1, int(step_index)),
+        "activeStepId": active_step_id[:128] if isinstance(active_step_id, str) and active_step_id else None,
+        "quizAnswered": None if quiz_answered is None else max(0, int(quiz_answered)),
+        "quizTotal": None if quiz_total is None else max(0, int(quiz_total)),
+        "examScorePct": clamped_score,
+        "examUnlocked": bool(exam_unlocked),
+        "streakCount": max(0, int(streak_count)),
+        "sessionStartedAtEpoch": started_epoch,
+    }
+    encoded_size = len(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    assert encoded_size < LIVE_ACTIVITY_STATE_MAX_BYTES, f"ContentState too large: {encoded_size} bytes"
+    return payload
 
 
 def storage_backend(store: ProgressStore | None) -> str:
@@ -1842,6 +2134,7 @@ __all__ = [
     "ASSESSMENT_CACHE_SIZE",
     "ASSESSMENT_EXCERPTS_PER_STEP",
     "EVIDENCE_CANDIDATES",
+    "LIVE_ACTIVITY_STATE_MAX_BYTES",
     "MIN_STEP_CHUNKS",
     "MODEL_TRIGGER",
     "AssessmentCache",
@@ -1849,10 +2142,13 @@ __all__ = [
     "CourseRequestError",
     "CourseWidgetInteraction",
     "LessonRetriever",
+    "LiveActivityLessonStep",
+    "LiveActivityTutorPhase",
     "PreparedTurn",
     "TurnRequest",
     "WidgetPlan",
     "assessment_surface",
+    "build_live_activity_content_state",
     "check_step_widget",
     "exam_ready_state",
     "first_widget",
@@ -1861,6 +2157,7 @@ __all__ = [
     "lesson_state_payload",
     "public_assessment",
     "seed_calculator",
+    "short_widget_label",
     "storage_backend",
     "submission_digest",
 ]

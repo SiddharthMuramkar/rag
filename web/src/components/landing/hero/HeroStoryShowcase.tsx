@@ -8,6 +8,8 @@ import {
   HelpCircle,
 } from "lucide-react";
 import {
+  useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -15,6 +17,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { cn } from "@/components/workspace/cn";
 import {
@@ -53,14 +56,14 @@ const COFFEE_TONE_BADGE = {
 function ProfitToCashChart() {
   const minVal = -40;
   const maxVal = 140;
-  const topPad = 26;
-  const plotHeight = 136;
+  const topPad = 28;
+  const plotHeight = 132;
   const yOf = (value: number) =>
     topPad + ((maxVal - value) / (maxVal - minVal)) * plotHeight;
   const zeroY = yOf(0);
 
   return (
-    <div className="lg-glass-tile rounded-[12px] p-4">
+    <div className="lg-glass-tile rounded-[12px] p-3 sm:p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-semibold text-[var(--ink)]">
           From Reported Profit to Cash in the Bank
@@ -69,23 +72,23 @@ function ProfitToCashChart() {
       </div>
 
       <svg
-        viewBox="0 0 420 204"
+        viewBox="0 0 360 222"
         role="img"
         aria-label="Profit to cash bridge showing $120k reported profit minus $55k unpaid invoices and $85k new equipment leaving minus $20k cash change"
         className="mt-3 h-auto w-full"
       >
         <line
-          x1="18"
+          x1="24"
           y1={zeroY}
-          x2="402"
+          x2="348"
           y2={zeroY}
           stroke="var(--line-strong)"
           strokeWidth="1"
         />
         <text
-          x="16"
+          x="4"
           y={zeroY - 5}
-          fontSize="10"
+          fontSize="13.5"
           fill="var(--muted)"
           fontFamily="var(--font-mono)"
         >
@@ -93,13 +96,16 @@ function ProfitToCashChart() {
         </text>
 
         {PROFIT_TO_CASH_BRIDGE.map((bar, index) => {
-          const x = 36 + index * 94;
-          const width = 62;
+          const x = 28 + index * 82;
+          const width = 56;
           const yTop = yOf(Math.max(bar.start, bar.end));
           const yBot = yOf(Math.min(bar.start, bar.end));
           const height = Math.max(8, yBot - yTop);
           const next = PROFIT_TO_CASH_BRIDGE[index + 1];
           const connectorY = yOf(bar.end);
+          const words = bar.label.split(" ");
+          const firstLine = words[0] ?? bar.label;
+          const secondLine = words.slice(1).join(" ");
 
           return (
             <g key={bar.label}>
@@ -107,7 +113,7 @@ function ProfitToCashChart() {
                 <line
                   x1={x + width}
                   y1={connectorY}
-                  x2={x + 94}
+                  x2={x + 82}
                   y2={connectorY}
                   stroke="var(--line-strong)"
                   strokeDasharray="3 3"
@@ -127,7 +133,7 @@ function ProfitToCashChart() {
                 x={x + width / 2}
                 y={yTop - 7}
                 textAnchor="middle"
-                fontSize="11.5"
+                fontSize="14"
                 fontWeight="600"
                 fill="var(--ink)"
                 fontFamily="var(--font-mono)"
@@ -136,13 +142,18 @@ function ProfitToCashChart() {
               </text>
               <text
                 x={x + width / 2}
-                y="192"
+                y="196"
                 textAnchor="middle"
-                fontSize="10.5"
+                fontSize="13.5"
                 fill="var(--ink-2)"
                 fontFamily="var(--font-sans)"
               >
-                {bar.label}
+                <tspan x={x + width / 2}>{firstLine}</tspan>
+                {secondLine ? (
+                  <tspan x={x + width / 2} dy="15">
+                    {` ${secondLine}`}
+                  </tspan>
+                ) : null}
               </text>
             </g>
           );
@@ -166,12 +177,12 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
     [ratePct, years],
   );
 
-  const width = 420;
-  const height = 186;
-  const padL = 18;
-  const padR = 16;
+  const width = 360;
+  const height = 192;
+  const padL = 14;
+  const padR = 14;
   const padT = 18;
-  const padB = 26;
+  const padB = 30;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const maxVal = Math.max(summary.endValue * 1.08, 35_000);
@@ -275,7 +286,7 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
         </p>
       </div>
 
-      <div className="lg-glass-tile rounded-[12px] p-4 lg:col-span-7">
+      <div className="lg-glass-tile rounded-[12px] p-3 sm:p-4 lg:col-span-7">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <p className="text-[11.5px] font-medium text-[var(--muted)]">Ending value</p>
@@ -317,8 +328,8 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
           />
           <text
             x={padL + 4}
-            y={baselineY - 6}
-            fontSize="10"
+            y={baselineY - 7}
+            fontSize="13.5"
             fill="var(--fin-equity-ink)"
             fontFamily="var(--font-mono)"
           >
@@ -345,8 +356,8 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
 
           <text
             x={padL}
-            y={height - 6}
-            fontSize="10.5"
+            y={height - 7}
+            fontSize="13.5"
             fill="var(--muted)"
             fontFamily="var(--font-mono)"
           >
@@ -354,9 +365,9 @@ function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
           </text>
           <text
             x={width - padR}
-            y={height - 6}
+            y={height - 7}
             textAnchor="end"
-            fontSize="10.5"
+            fontSize="13.5"
             fill="var(--muted)"
             fontFamily="var(--font-mono)"
           >
@@ -401,7 +412,7 @@ function ExamCheckChapter({ onInteract }: { onInteract: () => void }) {
                 setSelectedId(choice.id);
               }}
               className={cn(
-                "flex w-full cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3 text-left transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
+                "flex min-h-[48px] w-full cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3 text-left transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
                 isSelected
                   ? choice.correct
                     ? "border-fin-cash-border bg-fin-cash-bg"
@@ -465,7 +476,11 @@ function ExamCheckChapter({ onInteract }: { onInteract: () => void }) {
  */
 export function HeroStoryShowcase() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const tablistRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const swipeStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const justSwipedRef = useRef(false);
+  const [showTabRightFade, setShowTabRightFade] = useState(true);
   const tabBaseId = useId();
 
   const autoScroll = useHeroAutoScroll({
@@ -475,6 +490,25 @@ export function HeroStoryShowcase() {
   });
 
   const currentChapter = HERO_CHAPTERS[autoScroll.activeIndex] ?? HERO_CHAPTERS[0];
+
+  const syncTabFade = useCallback(() => {
+    const el = tablistRef.current;
+    if (!el) return;
+    const remaining = el.scrollWidth - el.clientWidth - el.scrollLeft;
+    setShowTabRightFade(remaining > 4);
+  }, []);
+
+  useEffect(() => {
+    syncTabFade();
+    const el = tablistRef.current;
+    if (!el) return;
+    el.addEventListener("scroll", syncTabFade, { passive: true });
+    window.addEventListener("resize", syncTabFade, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", syncTabFade);
+      window.removeEventListener("resize", syncTabFade);
+    };
+  }, [syncTabFade]);
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let targetIndex: number | null = null;
@@ -495,7 +529,48 @@ export function HeroStoryShowcase() {
     }
   };
 
+  const handleStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    const target =
+      event.target && typeof (event.target as Element).closest === "function"
+        ? (event.target as Element)
+        : null;
+    if (target?.closest('input[type="range"], a, button')) return;
+    const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 0;
+    if (viewportWidth > 0 && (event.clientX < 24 || event.clientX > viewportWidth - 24)) {
+      return;
+    }
+    swipeStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+    };
+  };
+
+  const handleStagePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    swipeStartRef.current = null;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.2 * Math.abs(dy)) {
+      justSwipedRef.current = true;
+      const step = dx < 0 ? 1 : -1;
+      autoScroll.selectChapter(
+        (autoScroll.activeIndex + step + HERO_CHAPTERS.length) % HERO_CHAPTERS.length,
+      );
+    }
+  };
+
+  const handleStagePointerCancel = () => {
+    swipeStartRef.current = null;
+  };
+
   const handleStageClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (justSwipedRef.current) {
+      justSwipedRef.current = false;
+      return;
+    }
     const target =
       event.target && typeof (event.target as Element).closest === "function"
         ? (event.target as Element)
@@ -512,42 +587,51 @@ export function HeroStoryShowcase() {
       onFocusCapture={autoScroll.onFocusCapture}
       onBlurCapture={autoScroll.onBlurCapture}
       aria-label="Interactive learning story preview"
-      className="lg-glass mx-auto w-full max-w-[1160px] rounded-[22px] p-3 sm:p-4 lg:p-5"
+      className="lg-glass mx-auto w-full max-w-[1160px] rounded-[22px] p-2.5 sm:p-4 lg:p-5"
     >
       {/* Top Minimal Liquid Glass Segmented Chapter Switcher + Orbital Playback Control */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 sm:pb-4">
-        <div
-          role="tablist"
-          aria-label="Preview chapters"
-          className="lg-glass-segment no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1"
-        >
-          {HERO_CHAPTERS.map((chapter, index) => {
-            const active = index === autoScroll.activeIndex;
-            return (
-              <button
-                key={chapter.id}
-                ref={(el) => {
-                  tabRefs.current[index] = el;
-                }}
-                id={`${tabBaseId}-tab-${chapter.id}`}
-                type="button"
-                role="tab"
-                tabIndex={active ? 0 : -1}
-                aria-selected={active}
-                aria-controls={`${tabBaseId}-panel-${chapter.id}`}
-                onClick={() => autoScroll.selectChapter(index)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={cn(
-                  "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none",
-                  active
-                    ? "lg-glass-segment-active text-[var(--ink)]"
-                    : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]",
-                )}
-              >
-                {chapter.shortLabel}
-              </button>
-            );
-          })}
+      <div className="flex flex-nowrap items-center justify-between gap-2 pb-3 sm:gap-2.5 sm:pb-4">
+        <div className="relative min-w-0 flex-1 overflow-hidden rounded-full sm:flex-none">
+          <div
+            ref={tablistRef}
+            role="tablist"
+            aria-label="Preview chapters"
+            className="lg-glass-segment no-scrollbar flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-full p-1 pr-6 sm:pr-1"
+          >
+            {HERO_CHAPTERS.map((chapter, index) => {
+              const active = index === autoScroll.activeIndex;
+              return (
+                <button
+                  key={chapter.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  id={`${tabBaseId}-tab-${chapter.id}`}
+                  type="button"
+                  role="tab"
+                  tabIndex={active ? 0 : -1}
+                  aria-selected={active}
+                  aria-controls={`${tabBaseId}-panel-${chapter.id}`}
+                  onClick={() => autoScroll.selectChapter(index)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  className={cn(
+                    "min-h-[44px] shrink-0 cursor-pointer rounded-full border px-3.5 py-2 text-[13px] font-medium transition-[background,border-color,box-shadow,color] duration-[180ms] motion-reduce:transition-none sm:min-h-0 sm:py-1.5",
+                    active
+                      ? "lg-glass-segment-active text-[var(--ink)]"
+                      : "border-transparent text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
+                  )}
+                >
+                  {chapter.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+          {showTabRightFade ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-full bg-gradient-to-l from-[var(--pane)]/95 via-[var(--pane)]/60 to-transparent sm:hidden"
+            />
+          ) : null}
         </div>
 
         <button
@@ -561,7 +645,7 @@ export function HeroStoryShowcase() {
               : "Pause automatic story preview"
           }
           title={autoScroll.isPaused ? "Resume tour" : "Pause tour"}
-          className="lg-btn-icon relative h-[34px] w-[34px] shrink-0 text-[var(--ink)]"
+          className="lg-btn-icon relative h-[34px] w-[34px] shrink-0 text-[var(--ink)] after:absolute after:-inset-[5px] after:content-['']"
         >
           <svg
             aria-hidden="true"
@@ -627,11 +711,14 @@ export function HeroStoryShowcase() {
         data-showcase-stage="true"
         onPointerEnter={autoScroll.onStagePointerEnter}
         onPointerLeave={autoScroll.onStagePointerLeave}
+        onPointerDown={handleStagePointerDown}
+        onPointerUp={handleStagePointerUp}
+        onPointerCancel={handleStagePointerCancel}
         onClick={handleStageClick}
-        className="overflow-hidden rounded-[16px]"
+        className="touch-pan-y overflow-hidden rounded-[16px]"
       >
         <div
-          className="flex transition-transform duration-[650ms] ease-[var(--ease-spring)] motion-reduce:transition-none"
+          className="flex items-start transition-transform duration-[650ms] ease-[var(--ease-spring)] motion-reduce:transition-none lg:items-stretch"
           style={{
             transform: `translate3d(-${autoScroll.activeIndex * 100}%, 0, 0)`,
           }}
@@ -644,7 +731,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 0}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
+            <div className="lg-glass-tile flex flex-col justify-center rounded-[16px] p-3.5 sm:p-7 lg:h-full">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-6">
                   <div className="lg-glass-tint w-fit rounded-2xl rounded-bl-sm px-4 py-2.5 text-[14.5px] font-medium leading-[1.4] text-[var(--ink)]">
@@ -683,7 +770,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 1}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
+            <div className="lg-glass-tile flex flex-col justify-center rounded-[16px] p-3.5 sm:p-7 lg:h-full">
               <CompoundGrowthChapter onInteract={autoScroll.pauseByInteraction} />
             </div>
           </div>
@@ -696,7 +783,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 2}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
+            <div className="lg-glass-tile flex flex-col justify-center rounded-[16px] p-3.5 sm:p-7 lg:h-full">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
                 <div className="flex flex-col gap-4 lg:col-span-5">
                   <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-debt-border bg-fin-debt-bg px-3 py-1 text-[12.5px] font-medium text-fin-debt-ink">
@@ -721,7 +808,7 @@ export function HeroStoryShowcase() {
                   </p>
                 </div>
 
-                <div className="lg-glass-tile rounded-[12px] p-4 lg:col-span-7">
+                <div className="lg-glass-tile rounded-[12px] p-3 sm:p-4 lg:col-span-7">
                   <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[var(--ink)]">
                     <Coffee className="h-4 w-4 text-fin-debt-ink" aria-hidden="true" />
                     <span>Simpler view · Return on your business</span>
@@ -764,7 +851,7 @@ export function HeroStoryShowcase() {
             inert={autoScroll.activeIndex !== 3}
             className="w-full shrink-0"
           >
-            <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
+            <div className="lg-glass-tile flex flex-col justify-center rounded-[16px] p-3.5 sm:p-7 lg:h-full">
               <ExamCheckChapter onInteract={autoScroll.pauseByInteraction} />
             </div>
           </div>
@@ -778,11 +865,11 @@ export function HeroStoryShowcase() {
         </p>
         <Link
           href="/learn/accounting"
-          className="group inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-80"
+          className="group inline-flex min-h-[44px] items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity [@media(hover:hover)]:hover:opacity-80 sm:min-h-0"
         >
           <span>Try Lesson 1 free</span>
           <ArrowRight
-            className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+            className="h-3.5 w-3.5 transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
             strokeWidth={2}
             aria-hidden="true"
           />

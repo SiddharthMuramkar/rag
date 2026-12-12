@@ -31,8 +31,8 @@ export const WIDGET_GUIDES: Record<Exclude<WidgetName, "ValuationCalculator">, W
   },
   ExcerptComparisonPanel: {
     accent: "structure",
-    categoryLabel: "Side-by-side sources",
-    howToRead: "Compare each passage side by side; highlighted words mark the ideas they share.",
+    categoryLabel: "Compared sources",
+    howToRead: "Compare each passage and tap any shared term to filter matching highlights.",
     experimentPrompt: "",
   },
   SensitivityMatrix: {
@@ -62,7 +62,7 @@ export const WIDGET_GUIDES: Record<Exclude<WidgetName, "ValuationCalculator">, W
   CorporateLifeCycleMap: {
     accent: "structure",
     categoryLabel: "Corporate life cycle",
-    howToRead: "Select any stage along the curve to see how financing, risk, and payouts evolve over time.",
+    howToRead: "Select any life-cycle stage to see how financing, risk, and payouts evolve over time.",
     experimentPrompt: "Step through each stage and compare how financing and dividends change.",
   },
   CashFlowTimelineChart: {
@@ -80,7 +80,7 @@ export const WIDGET_GUIDES: Record<Exclude<WidgetName, "ValuationCalculator">, W
   FinancialStatementBridge: {
     accent: "structure",
     categoryLabel: "Statement bridge",
-    howToRead: "Follow left to right to see how each addition or deduction moves the running total.",
+    howToRead: "Follow each step in order to see how additions and deductions move the running total.",
     experimentPrompt: "Select the largest deduction to see why it affects the final figure most.",
   },
   LessonAssessmentCard: {
@@ -92,8 +92,8 @@ export const WIDGET_GUIDES: Record<Exclude<WidgetName, "ValuationCalculator">, W
   ConceptBreakdownMap: {
     accent: "structure",
     categoryLabel: "Concept map",
-    howToRead: "Select any card to trace how it connects to the rest of the idea.",
-    experimentPrompt: "Select a driver card and follow its arrows to the outcome.",
+    howToRead: "Select any card to see how it connects to the rest of the idea.",
+    experimentPrompt: "Select a driver card and trace how it connects to the outcome.",
   },
   DistributionChart: {
     accent: "risk",

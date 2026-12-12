@@ -55,11 +55,11 @@ async function LearnModuleContent({
       <main
         id="main-content"
         tabIndex={-1}
-        className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[var(--paper)] px-4 py-14 text-[var(--ink)] outline-none sm:px-6"
+        className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[var(--paper)] pl-[max(1rem,var(--safe-left))] pr-[max(1rem,var(--safe-right))] pt-[max(3.5rem,var(--safe-top))] pb-[max(3.5rem,var(--safe-bottom))] text-[var(--ink)] outline-none sm:px-6"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-50 blur-3xl"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-50 blur-3xl max-md:blur-none"
           style={{
             background:
               "radial-gradient(circle, color-mix(in srgb, var(--blue) 18%, transparent) 0%, color-mix(in srgb, var(--fin-growth) 10%, transparent) 55%, transparent 75%)",
@@ -93,7 +93,7 @@ async function LearnModuleContent({
               <Link
                 key={item.slug}
                 href={`/learn/${item.slug}`}
-                className="lg-glass-pill inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink)] transition-[background,transform] duration-150 hover:bg-[var(--glass-bg-hover)] active:scale-[0.98] motion-reduce:transition-none"
+                className="lg-glass-pill inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-[12.5px] font-medium text-[var(--ink)] transition-[background,transform] duration-150 [@media(hover:hover)]:hover:bg-[var(--glass-bg-hover)] active:scale-[0.98] motion-reduce:transition-none sm:h-8 sm:min-h-0 sm:px-3"
               >
                 <span className="font-mono text-[11px] tabular-nums text-[var(--muted)]">
                   {String(item.order).padStart(2, "0")}
@@ -104,11 +104,17 @@ async function LearnModuleContent({
           </nav>
 
           <div className="lg-glass-divider mt-7 flex flex-wrap items-center justify-center gap-2.5 border-t pt-6">
-            <Link href="/learn" className="lg-btn-primary h-10 gap-2 px-5 text-[14px] font-medium">
+            <Link
+              href="/learn"
+              className="lg-btn-primary min-h-[44px] gap-2 px-5 text-[14px] font-medium sm:h-10 sm:min-h-0"
+            >
               <span>Open your course journey</span>
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
-            <Link href="/curriculum" className="lg-btn-glass h-10 px-4 text-[14px] font-medium">
+            <Link
+              href="/curriculum"
+              className="lg-btn-glass min-h-[44px] px-4 text-[14px] font-medium sm:h-10 sm:min-h-0"
+            >
               Browse Curriculum
             </Link>
           </div>

@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         code: "auth_unconfigured",
-        message: "In-app email sign-in requires WORKOS_API_KEY on the server.",
+        message: "Email sign-in is temporarily unavailable.",
       },
       { status: 503, headers: NO_STORE_HEADERS },
     );
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         code: "auth_unconfigured",
-        message: "WorkOS client ID is not configured on the server.",
+        message: "Email sign-in is temporarily unavailable.",
       },
       { status: 503, headers: NO_STORE_HEADERS },
     );

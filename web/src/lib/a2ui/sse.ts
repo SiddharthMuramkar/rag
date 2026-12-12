@@ -32,13 +32,28 @@ import {
   type AnswerDeltaEvent,
 } from "@/lib/a2ui/schemas";
 
-export type SseEvent = { event: string; data: unknown };
+export type SseEvent = { event: string; data: unknown; id?: string };
+
+export const DEFAULT_SSE_READ_TIMEOUT_MS = 45_000;
+
+export type ParseSseOptions = {
+  /** Maximum idle wait per chunk before failing a half-open socket (0 disables). Defaults to 45s. */
+  readTimeoutMs?: number;
+};
+
+/** Thrown when an open SSE stream receives neither data nor `: ping` keep-alives within the watchdog window. */
+export class SseTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(`Stream read timed out after ${timeoutMs}ms.`);
+    this.name = "SseTimeoutError";
+  }
+}
 
 const DEFAULT_EVENT = "message";
 const PARSE_ERROR_EVENT = "parse_error";
 
 /** Fields of the frame being assembled. Reset after every dispatch. */
-type PendingFrame = { eventName: string; dataLines: string[] };
+type PendingFrame = { eventName: string; dataLines: string[]; id?: string };
 
 /**
  * Splits complete lines off the front of `buffer`.
@@ -83,13 +98,16 @@ function consumeLine(line: string, frame: PendingFrame): SseEvent | null {
   if (line === "") {
     if (frame.dataLines.length === 0) {
       frame.eventName = "";
+      frame.id = undefined;
       return null;
     }
     const event = frame.eventName || DEFAULT_EVENT;
     const raw = frame.dataLines.join("\n");
+    const id = frame.id;
     frame.eventName = "";
     frame.dataLines = [];
-    return decodeFrame(event, raw);
+    frame.id = undefined;
+    return decodeFrame(event, raw, id);
   }
   if (line.startsWith(":")) return null;
 
@@ -102,21 +120,42 @@ function consumeLine(line: string, frame: PendingFrame): SseEvent | null {
     frame.eventName = value;
   } else if (field === "data") {
     frame.dataLines.push(value);
+  } else if (field === "id" && !value.includes("\0")) {
+    frame.id = value;
   }
   return null;
 }
 
-function decodeFrame(event: string, raw: string): SseEvent {
+function decodeFrame(event: string, raw: string, id?: string): SseEvent {
+  const idPart = id !== undefined ? { id } : {};
   try {
-    return { event, data: JSON.parse(raw) as unknown };
+    return { event, data: JSON.parse(raw) as unknown, ...idPart };
   } catch {
-    return { event: PARSE_ERROR_EVENT, data: raw };
+    return { event: PARSE_ERROR_EVENT, data: raw, ...idPart };
+  }
+}
+
+async function readChunkWithWatchdog(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  timeoutMs: number,
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+  if (timeoutMs <= 0) return reader.read();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new SseTimeoutError(timeoutMs)), timeoutMs);
+  });
+  try {
+    return await Promise.race([reader.read(), timeoutPromise]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
 }
 
 export async function* parseSse(
   stream: ReadableStream<Uint8Array>,
+  options: ParseSseOptions = {},
 ): AsyncGenerator<SseEvent> {
+  const readTimeoutMs = options.readTimeoutMs ?? DEFAULT_SSE_READ_TIMEOUT_MS;
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   const frame: PendingFrame = { eventName: "", dataLines: [] };
@@ -125,7 +164,7 @@ export async function* parseSse(
 
   try {
     for (;;) {
-      const chunk = await reader.read();
+      const chunk = await readChunkWithWatchdog(reader, readTimeoutMs);
       if (chunk.done) {
         ended = true;
         break;

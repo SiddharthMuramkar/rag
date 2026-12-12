@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FormulaBreakdownCardProps } from "@/lib/a2ui/schemas";
 import { FormulaBreakdownCard } from "./FormulaBreakdownCard";
 
@@ -60,5 +60,25 @@ describe("FormulaBreakdownCard", () => {
     const table = screen.getByRole("table");
     expect(table.className).not.toContain("min-w-max");
     expect(table.className).toContain("w-full");
+    expect(within(table).getByRole("columnheader", { name: "Symbol" }).className).toContain("sticky");
+  });
+
+  describe("mobile portrait ergonomics", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("gives variable chips 44px touch targets and renders tappable stacked variable cards below 448px", () => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
+      render(<FormulaBreakdownCard {...props} />);
+      const chip = screen.getByRole("button", { name: "g: Terminal growth" });
+      expect(chip.className).toContain("min-h-[44px]");
+      expect(chip.className).toContain("min-w-[44px]");
+
+      const cards = screen.getByTestId("variables-cards");
+      expect(within(cards).getByRole("button", { name: "Inspect g, Terminal growth" })).toBeInTheDocument();
+      fireEvent.click(within(cards).getByRole("button", { name: "Inspect g, Terminal growth" }));
+      expect(screen.getByTestId("variable-detail")).toHaveTextContent("Terminal growth");
+    });
   });
 });

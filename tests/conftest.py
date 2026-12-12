@@ -23,6 +23,8 @@ BLOCKED_LIVE_HOSTS = (
     "api.lithosai.cloud",
     ".pinecone.io",
     ".pydantic.dev",
+    ".push.apple.com",
+    "appleid.apple.com",
 )
 
 
@@ -61,6 +63,12 @@ def block_live_apis(request, monkeypatch):
         "LOGFIRE_API_KEY",
         "RAGBOT_OFFLINE",
         "RAGBOT_STATE_DB",
+        "APNS_KEY_ID",
+        "APNS_TEAM_ID",
+        "APNS_PRIVATE_KEY",
+        "APNS_BUNDLE_ID",
+        "OAUTH_TOKEN_ENCRYPTION_KEY",
+        "RAGBOT_ASSETS_BASE_URL",
     ):
         monkeypatch.delenv(env_name, raising=False)
 

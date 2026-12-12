@@ -392,7 +392,7 @@ export function ClosingBrandMark({
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute -inset-4 rounded-[44px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
+            "pointer-events-none absolute -inset-4 rounded-[44px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] [@media(hover:hover)]:group-hover:opacity-100 motion-reduce:transition-none",
             surface === "glass" ? "opacity-65" : "opacity-75",
           )}
           style={{
@@ -401,6 +401,7 @@ export function ClosingBrandMark({
           }}
         />
         <div
+          data-brand-emblem={surface === "obsidian" ? "" : undefined}
           className={cn(
             "relative flex h-[136px] w-[136px] items-center justify-center rounded-[38px] p-[10px]",
             surface === "glass"
@@ -441,7 +442,7 @@ export function VisionPill({
       <span className="min-w-0 text-left">{children}</span>
       {href ? (
         <ChevronRight
-          className="h-3 w-3 shrink-0 text-[var(--muted)] transition-transform duration-150 ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+          className="h-3 w-3 shrink-0 text-[var(--muted)] transition-transform duration-150 ease-[var(--ease-spring)] [@media(hover:hover)]:group-hover:translate-x-0.5 [@media(hover:hover)]:group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
           strokeWidth={2.2}
           aria-hidden="true"
         />
@@ -494,7 +495,7 @@ export function StudioPillLink({
 
   if (variant === "secondary") {
     const secondaryClass = cn(
-      "lg-btn-glass group h-[46px] gap-2 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink-2)] whitespace-nowrap hover:text-[var(--ink)] max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
+      "lg-btn-glass group h-[46px] gap-2 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink-2)] whitespace-nowrap [@media(hover:hover)]:hover:text-[var(--ink)] max-[440px]:h-auto max-[440px]:min-h-[44px] max-[440px]:whitespace-normal max-[440px]:px-5 max-[440px]:py-2.5 max-[440px]:text-center",
       className,
     );
 
@@ -517,7 +518,7 @@ export function StudioPillLink({
   }
 
   const primaryClass = cn(
-    "lg-btn-ink group h-[46px] gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.015em] whitespace-nowrap max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
+    "lg-btn-ink group h-[46px] gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.015em] whitespace-nowrap max-[440px]:h-auto max-[440px]:min-h-[44px] max-[440px]:whitespace-normal max-[440px]:px-5 max-[440px]:py-2.5 max-[440px]:text-center",
     className,
   );
 
@@ -526,7 +527,7 @@ export function StudioPillLink({
       {showBars ? <DiversifiedBarsIcon size={16} /> : null}
       <span>{children}</span>
       <ArrowRight
-        className="h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-spring)] group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+        className="h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-spring)] [@media(hover:hover)]:group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
         strokeWidth={2}
         aria-hidden="true"
       />
@@ -553,9 +554,9 @@ export function swissButtonClass(variant: SwissButtonVariant, className?: string
     "primary-lg": "lg-btn-ink h-[46px] gap-2.5 px-6 text-[15px]",
     "primary-sm": "lg-btn-ink h-[36px] gap-2 px-4 text-[13.5px]",
     "quiet-lg":
-      "lg-btn-glass h-[46px] gap-2.5 px-6 text-[15px] text-[var(--ink-2)] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[46px] gap-2.5 px-6 text-[15px] text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
     "quiet-sm":
-      "lg-btn-glass h-[36px] gap-2 px-4 text-[13.5px] text-[var(--ink-2)] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[36px] gap-2 px-4 text-[13.5px] text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
   };
   return cn(base, styles[variant], className);
 }

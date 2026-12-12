@@ -12,8 +12,8 @@ export const THEME_COLOR_DARK = "#10120f";
 // windows, disabled site data), so reads are wrapped in try/catch (decision D11).
 export const THEME_INIT_SCRIPT = `(function(){try{var s=null;try{s=window.localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY,
-)});}catch(e){}var d=s==="dark"||(s!=="light"&&typeof window.matchMedia==="function"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.dataset.theme=d?"dark":"light";var c=d?${JSON.stringify(
+)});}catch(e){}var d=s==="dark"||(s!=="light"&&typeof window.matchMedia==="function"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var t=d?"dark":"light";var r=document.documentElement;r.classList.toggle("dark",d);r.dataset.theme=t;r.style.colorScheme=t;var c=d?${JSON.stringify(
   THEME_COLOR_DARK,
 )}:${JSON.stringify(
   THEME_COLOR_LIGHT,
-)};var m=document.querySelector('meta[name="theme-color"]');if(!m&&document.head){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m);}if(m){m.setAttribute("content",c);}}catch(e){}})();`;
+)};var ms=document.querySelectorAll('meta[name="theme-color"]');if(ms.length===0&&document.head){var m=document.createElement("meta");m.name="theme-color";m.setAttribute("content",c);document.head.appendChild(m);}else{for(var i=0;i<ms.length;i++){ms[i].setAttribute("content",c);}}}catch(e){}})();`;

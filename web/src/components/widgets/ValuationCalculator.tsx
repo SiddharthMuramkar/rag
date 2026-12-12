@@ -3,6 +3,7 @@ import { RotateCcw, Sparkles } from "lucide-react";
 import type { CalculatorInput, CalculatorOutput, ValuationCalculatorProps } from "@/lib/a2ui/schemas";
 import { evaluateOutput } from "@/lib/finance/calculators";
 import { formatNumber } from "@/lib/finance/format";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import {
   useLessonWidget,
   useWidgetInteraction,
@@ -74,10 +75,17 @@ export function outputDelta(
 
 /** Parses a number box's text. Null unless it is a finite number (empty, "-", "1e" are not). */
 function parseDraft(raw: string): number | null {
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/\u2212/g, "-");
   if (trimmed === "") return null;
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function clampToInput(value: number, input: Pick<CalculatorInput, "min" | "max">): number {
+  const low = Number.isFinite(input.min) ? input.min : value;
+  const high = Number.isFinite(input.max) ? input.max : value;
+  if (high < low) return value;
+  return Math.min(high, Math.max(low, value));
 }
 
 export function ValuationCalculator({
@@ -99,22 +107,45 @@ export function ValuationCalculator({
   const values = current.values;
   const drafts = current.drafts;
 
-  // Slider and reset: commit the value and drop any typed draft for that box.
+  const hasNullOutput = (candidateValues: Record<string, number>) =>
+    outputs.some((output) => evaluateOutput(preset, output.formulaKey, candidateValues) === null);
+
+  const emitChangeHaptic = (key: string, nextValue: number, nextValues: Record<string, number>) => {
+    const wasInvalid = hasNullOutput(values);
+    const nowInvalid = hasNullOutput(nextValues);
+    const input = inputs.find((item) => item.key === key);
+    if (!wasInvalid && nowInvalid) {
+      triggerHaptic("error");
+    } else if (input && Math.abs(nextValue - input.value) < 1e-6 && Math.abs((values[key] ?? input.value) - input.value) >= 1e-6) {
+      triggerHaptic("baseline_snap");
+    } else if (nextValue !== (values[key] ?? input?.value)) {
+      triggerHaptic("selection");
+    }
+  };
+
+  // Slider and reset: commit the value (clamped to bounds) and drop any typed draft for that box.
   const setValue = (key: string, next: number) => {
+    const input = inputs.find((item) => item.key === key);
+    const clamped = input ? clampToInput(next, input) : next;
+    const nextValues = { ...values, [key]: clamped };
+    emitChangeHaptic(key, clamped, nextValues);
     setState((previous) => {
       const base = previous.basis === basis ? previous : freshState(inputs, basis);
       const nextDrafts = { ...base.drafts };
       delete nextDrafts[key];
-      return { basis, values: { ...base.values, [key]: next }, drafts: nextDrafts };
+      return { basis, values: { ...base.values, [key]: clamped }, drafts: nextDrafts };
     });
   };
 
   // Number box: keep the typed text as the draft. Commit only while it parses to a finite number,
   // so a "-" or an empty box does not reset the committed value.
   const typeValue = (key: string, raw: string) => {
+    const parsed = parseDraft(raw);
+    if (parsed !== null) {
+      emitChangeHaptic(key, parsed, { ...values, [key]: parsed });
+    }
     setState((previous) => {
       const base = previous.basis === basis ? previous : freshState(inputs, basis);
-      const parsed = parseDraft(raw);
       return {
         basis,
         values: parsed === null ? base.values : { ...base.values, [key]: parsed },
@@ -123,17 +154,65 @@ export function ValuationCalculator({
     });
   };
 
-  // Blur: drop the draft, so the box shows the committed value again.
-  const finishTyping = (key: string) => {
+  // Toggle sign button for iOS decimal keypads (which omit a minus key) whenever input.min < 0.
+  const toggleSign = (input: CalculatorInput) => {
+    const currentRaw = drafts[input.key] ?? String(values[input.key] ?? input.value);
+    const trimmed = currentRaw.trim().replace(/\u2212/g, "-");
+    let nextRaw: string;
+    if (trimmed === "" || trimmed === "0") {
+      nextRaw = "-";
+    } else if (trimmed === "-") {
+      nextRaw = "";
+    } else if (trimmed.startsWith("-")) {
+      nextRaw = trimmed.slice(1);
+    } else {
+      nextRaw = `-${trimmed}`;
+    }
+    const parsed = parseDraft(nextRaw);
+    if (parsed !== null) {
+      const clamped = clampToInput(parsed, input);
+      const nextValues = { ...values, [input.key]: clamped };
+      emitChangeHaptic(input.key, clamped, nextValues);
+      triggerHaptic("selection", { force: true });
+      setState((previous) => {
+        const base = previous.basis === basis ? previous : freshState(inputs, basis);
+        const nextDrafts = { ...base.drafts };
+        delete nextDrafts[input.key];
+        return { basis, values: { ...base.values, [input.key]: clamped }, drafts: nextDrafts };
+      });
+    } else {
+      triggerHaptic("selection", { force: true });
+      setState((previous) => {
+        const base = previous.basis === basis ? previous : freshState(inputs, basis);
+        return { basis, values: base.values, drafts: { ...base.drafts, [input.key]: nextRaw } };
+      });
+    }
+  };
+
+  // Blur: clamp typed values to bounds and drop the draft, so the box shows the committed value again.
+  const finishTyping = (input: CalculatorInput) => {
+    const raw = drafts[input.key];
+    if (raw === undefined) return;
+    const parsed = parseDraft(raw);
+    const currentCommitted = values[input.key] ?? input.value;
+    const finalValue = parsed === null ? currentCommitted : clampToInput(parsed, input);
+    if (parsed !== null && finalValue !== parsed) {
+      triggerHaptic("warning");
+    }
     setState((previous) => {
-      if (previous.drafts[key] === undefined) return previous;
-      const nextDrafts = { ...previous.drafts };
-      delete nextDrafts[key];
-      return { ...previous, drafts: nextDrafts };
+      const base = previous.basis === basis ? previous : freshState(inputs, basis);
+      const nextDrafts = { ...base.drafts };
+      delete nextDrafts[input.key];
+      return {
+        basis,
+        values: { ...base.values, [input.key]: finalValue },
+        drafts: nextDrafts,
+      };
     });
   };
 
   const reset = () => {
+    triggerHaptic("success");
     setState(freshState(inputs, basis));
   };
 
@@ -166,6 +245,7 @@ export function ValuationCalculator({
   const interaction = useWidgetInteraction(report, onAction);
 
   const ask = () => {
+    triggerHaptic("success");
     const liveInputs = Object.fromEntries(
       inputs.map((input) => [input.key, values[input.key] ?? input.value]),
     );
@@ -182,13 +262,15 @@ export function ValuationCalculator({
 
   const trimmedFormula = formulaLatex.trim();
   const isDirty = changedInputs.length > 0;
+  const stickyOutputs = outputValues.filter(({ output }) => output.highlight);
+  const pinnedOutputs = stickyOutputs.length > 0 ? stickyOutputs : outputValues.slice(0, 1);
 
   const dockSecondaryAction = (
     <>
       <button
         type="button"
         disabled={!isDirty}
-        className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+        className={buttonClass("secondary", "py-2 @md:py-1 text-[12.5px]")}
         onClick={reset}
       >
         <RotateCcw aria-hidden className="size-3.5" />
@@ -197,7 +279,7 @@ export function ValuationCalculator({
       {lesson === null ? (
         <button
           type="button"
-          className={buttonClass("primary", "h-8 py-1 text-[12.5px]")}
+          className={buttonClass("primary", "py-2 @md:py-1 text-[12.5px]")}
           onClick={ask}
         >
           <Sparkles aria-hidden className="size-3.5" />
@@ -223,11 +305,61 @@ export function ValuationCalculator({
         </div>
       ) : null}
 
+      {pinnedOutputs.length > 0 ? (
+        <div
+          data-testid="sticky-output-bar"
+          aria-live="polite"
+          className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2.5 shadow-xs @md:hidden"
+        >
+          {pinnedOutputs.map(({ output, value, base }) => {
+            const change = outputDelta(output.unit, value, base);
+            return (
+              <div key={`sticky-${output.key}`} className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)]">
+                  <span
+                    aria-hidden
+                    className="size-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: finColor(accent) }}
+                  />
+                  {output.label}
+                </span>
+                <span
+                  className="inline-flex flex-wrap items-baseline gap-1.5 font-mono text-[18px] font-semibold tabular-nums"
+                  style={{ color: finColor(accent, "ink") }}
+                >
+                  {value === null ? (
+                    <span className="text-[12.5px] font-medium text-fin-risk-ink">not defined</span>
+                  ) : (
+                    <span>
+                      {formatNumber(value)}
+                      {output.unit ? (
+                        <span className="ml-0.5 text-[12px] font-normal text-[var(--muted)]">{output.unit}</span>
+                      ) : null}
+                    </span>
+                  )}
+                  {change ? (
+                    <DeltaBadge
+                      delta={change.delta}
+                      unit={change.unit}
+                      label=""
+                      lowerIsBetter={lowerIsBetter(output)}
+                    />
+                  ) : null}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
         {inputs.map((input) => {
           const value = values[input.key] ?? input.value;
           const rangeId = `${idBase}-${input.key}-range`;
           const descriptionId = `${idBase}-${input.key}-desc`;
+          const allowsNegative = input.min < 0;
+          const rawValue = drafts[input.key] ?? String(value);
+          const isNegativeDraft = rawValue.trim().startsWith("-") || rawValue.trim().startsWith("\u2212");
           return (
             <ChartSlider
               key={input.key}
@@ -243,25 +375,43 @@ export function ValuationCalculator({
               valueText={[formatNumber(value), input.unit].filter(Boolean).join(" ")}
               description={input.description}
               descriptionId={descriptionId}
+              showSteppers
               onChange={(next) => setValue(input.key, next)}
               trailing={
-                <div className="lg-glass-input inline-flex shrink-0 items-center gap-1 px-2 py-0.5">
-                  <input
-                    type="number"
-                    aria-label={`${input.label} value`}
-                    min={input.min}
-                    max={input.max}
-                    step={input.step}
-                    value={drafts[input.key] ?? String(value)}
-                    onChange={(event) => typeValue(input.key, event.target.value)}
-                    onBlur={() => finishTyping(input.key)}
-                    className="w-16 bg-transparent text-right font-mono text-[12.5px] font-semibold tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                  />
-                  {input.unit ? (
-                    <span className="font-mono text-[11px] font-medium text-[var(--muted)]">
-                      {input.unit}
-                    </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {allowsNegative ? (
+                    <button
+                      type="button"
+                      aria-label={`Toggle sign for ${input.label}`}
+                      aria-pressed={isNegativeDraft}
+                      onClick={() => toggleSign(input)}
+                      className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center font-mono text-[14px] font-semibold @md:size-8"
+                    >
+                      ±
+                    </button>
                   ) : null}
+                  <div className="lg-glass-input inline-flex min-h-[44px] shrink-0 items-center gap-1 px-2.5 py-1 @md:min-h-8 @md:py-0.5">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      enterKeyHint="done"
+                      aria-label={`${input.label} value`}
+                      value={rawValue}
+                      onChange={(event) => typeValue(input.key, event.target.value)}
+                      onBlur={() => finishTyping(input)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.currentTarget.blur();
+                        }
+                      }}
+                      className="min-h-[40px] min-w-[76px] w-20 bg-transparent text-right font-mono text-[16px] font-semibold tabular-nums text-[var(--ink)] [@media(hover:hover)_and_(pointer:fine)]:min-h-7 [@media(hover:hover)_and_(pointer:fine)]:text-[13px]"
+                    />
+                    {input.unit ? (
+                      <span className="font-mono text-[11px] font-medium text-[var(--muted)]">
+                        {input.unit}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               }
             />
@@ -269,7 +419,7 @@ export function ValuationCalculator({
         })}
       </div>
 
-      <div aria-live="polite" className="grid grid-cols-1 gap-3 @md:grid-cols-2">
+      <div aria-live="polite" className="grid grid-cols-2 gap-2.5 @md:grid-cols-2 @md:gap-3">
         {outputValues.map(({ output, value, base }) => {
           const kpiAccent: FinAccent | undefined = output.highlight ? accent : undefined;
           const change = outputDelta(output.unit, value, base);
@@ -280,6 +430,7 @@ export function ValuationCalculator({
               accent={kpiAccent}
               containerTestId={`output-${output.key}`}
               size={output.highlight ? "lg" : "md"}
+              className={output.highlight || outputValues.length === 1 ? "col-span-2 @md:col-span-1" : undefined}
             >
               {value === null ? (
                 <span className="text-[13.5px] font-medium text-fin-risk-ink">

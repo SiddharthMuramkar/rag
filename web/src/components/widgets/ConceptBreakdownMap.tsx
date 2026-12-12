@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowDown, Lightbulb, X } from "lucide-react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowDown, ArrowRight, Lightbulb, X } from "lucide-react";
 import {
   CONCEPT_NODE_ROLES,
   type ConceptBreakdownMapProps,
@@ -7,6 +7,7 @@ import {
   type ConceptMapNode,
   type ConceptNodeRole,
 } from "@/lib/a2ui/schemas";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import {
   useWidgetInteraction,
   WidgetInteractionBar,
@@ -104,10 +105,8 @@ export type CardBox = Box & { node: ConceptMapNode };
 
 const WIDTH = 720;
 const HEIGHT = 260;
-/** The map never renders narrower than this many CSS pixels (it scrolls sideways instead), so card text fits. */
-const MAP_MIN_WIDTH = 600;
-/** Below `@sm` (384px), render a clean vertical card-flow fallback instead of a cramped diagram. */
-const NARROW_FALLBACK_PX = 384;
+/** 1:1 viewBox scale on @md:+ so SVG card labels and 12px edge pills stay crisp without downscaling. */
+const MAP_MIN_WIDTH = 720;
 const PAD_X = 8;
 const PAD_Y = 10;
 const CARD_WIDTH = 148;
@@ -630,8 +629,8 @@ function freeLine(boxes: readonly Box[], ideal: number, span: number): number {
 // ---------------------------------------------------------------------------
 
 const LABEL_MAX_CHARS = 20;
-const LABEL_CHAR_WIDTH = 6.5;
-const LABEL_HEIGHT = 16;
+const LABEL_CHAR_WIDTH = 7.4;
+const LABEL_HEIGHT = 20;
 const LABEL_GAP = 3; // the least space between a pill and a card or another pill
 
 /** The text a relationship pill shows: longer text is cut short with an ellipsis (the detail strip has it whole). */
@@ -764,26 +763,7 @@ export function ConceptBreakdownMap({
   const idBase = useId();
   const detailId = `${idBase}-detail`;
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [narrowFlow, setNarrowFlow] = useState(false);
-  const mapHostRef = useRef<HTMLDivElement>(null);
   const cardButtons = useRef(new Map<string, HTMLButtonElement>());
-
-  useEffect(() => {
-    const node = mapHostRef.current;
-    if (!node) return;
-    const sync = () => {
-      const width = node.clientWidth;
-      setNarrowFlow(width > 0 && width < NARROW_FALLBACK_PX);
-    };
-    sync();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", sync);
-      return () => window.removeEventListener("resize", sync);
-    }
-    const observer = new ResizeObserver(sync);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
 
   const model = conceptMapModel(nodes, edges);
   const svgHeight = mapHeight(model.nodes);
@@ -811,12 +791,16 @@ export function ConceptBreakdownMap({
     svgHeight,
   );
 
-  const toggle = (id: string) => setSelectedId((current) => (current === id ? null : id));
-  const clear = () => {
+  const toggle = (id: string) => {
+    triggerHaptic("selection");
+    setSelectedId((current) => (current === id ? null : id));
+  };
+  const clear = (restoreFocus = true) => {
     if (selected === null) return;
+    triggerHaptic("selection");
     setSelectedId(null);
     // The button turns disabled, so focus goes back to the card it cleared.
-    cardButtons.current.get(selected.node.id)?.focus();
+    if (restoreFocus) cardButtons.current.get(selected.node.id)?.focus();
   };
   const onCardKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -847,6 +831,13 @@ export function ConceptBreakdownMap({
     : null;
   const interaction = useWidgetInteraction(report, onAction);
 
+  const flowGroups = FLOW_ROLES.map((role) => ({
+    role,
+    title: role === "input" ? "Inputs" : role === "driver" ? "Drivers" : "Output",
+    cards: cards.filter((card) => card.node.role === role),
+  })).filter((group) => group.cards.length > 0);
+  const pitfallCards = cards.filter((card) => card.node.role === "pitfall");
+
   const drawArrow = ({ route, linked, key, link }: (typeof arrows)[number]) => {
     const color = linked ? finColor(accent) : selected ? "var(--line)" : "var(--muted)";
     return (
@@ -854,6 +845,119 @@ export function ConceptBreakdownMap({
         <path d={route.path} fill="none" stroke={color} strokeWidth={linked ? 2.5 : 1.6} strokeLinecap="round" />
         <polygon points={route.head} fill={color} />
       </g>
+    );
+  };
+
+  const renderPortraitCard = (card: CardBox) => {
+    const { id, role, label } = card.node;
+    const isSelected = selected === card;
+    const roleAccent = ROLE_ACCENT[role];
+    const cardOutgoing = model.links.filter((link) => link.from.id === id);
+    const cardIncoming = model.links.filter((link) => link.to.id === id);
+    const cardFormula = card.node.formulaSnippet?.trim() ?? "";
+    const inlineDetailId = `${idBase}-inline-${id}`;
+    return (
+      <div key={`m-${id}`} className="flex flex-col gap-1.5">
+        <button
+          type="button"
+          data-mobile-node={id}
+          aria-expanded={isSelected}
+          aria-controls={isSelected ? inlineDetailId : undefined}
+          aria-label={`${label}, ${ROLE_LABEL[role].toLowerCase()} card`}
+          onClick={() => toggle(id)}
+          className={cn(
+            "fin-option-card flex min-h-[48px] flex-col items-start gap-1.5 px-3.5 py-2.5 text-left",
+            ACCENT_CLASS[roleAccent].soft,
+            role === "pitfall" && "border-dashed",
+            isSelected && "ring-2 ring-offset-1 ring-offset-[var(--paper)]",
+          )}
+          style={isSelected ? { ["--tw-ring-color" as string]: finColor(roleAccent) } : undefined}
+        >
+          <span
+            className={cn(
+              "font-mono text-[10.5px] font-semibold uppercase leading-none tracking-[0.08em]",
+              ACCENT_CLASS[roleAccent].text,
+            )}
+          >
+            {ROLE_LABEL[role]}
+          </span>
+          <span className="w-full break-words text-[14px] font-semibold leading-snug text-[var(--ink)]">
+            {label}
+          </span>
+          {cardOutgoing.length > 0 ? (
+            <span className="flex flex-wrap gap-1.5 pt-0.5">
+              {cardOutgoing.map((link) => (
+                <span
+                  key={`${id}->${link.to.id}`}
+                  className="fin-pill-glass inline-flex items-center gap-1 border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 text-[11px] text-[var(--ink-2)]"
+                >
+                  <ArrowRight aria-hidden className="size-3 shrink-0 text-[var(--muted)]" />
+                  <span>{link.relationship ? `${link.relationship} → ` : ""}{link.to.label}</span>
+                </span>
+              ))}
+            </span>
+          ) : null}
+        </button>
+        {isSelected ? (
+          <div
+            id={inlineDetailId}
+            data-inline-detail={id}
+            className={cn("flex flex-col gap-2 rounded-[12px] border px-3.5 py-3", ACCENT_CLASS[roleAccent].soft)}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className={cn(sectionLabelClass(), ACCENT_CLASS[roleAccent].text)}>{ROLE_LABEL[role]}</span>
+                <p className="break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]">{label}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close card details"
+                onClick={() => clear(false)}
+                className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center"
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            </div>
+            {card.node.plainExplanation.trim() ? (
+              <p className="break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]">
+                {card.node.plainExplanation}
+              </p>
+            ) : null}
+            {cardFormula ? (
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className={sectionLabelClass()}>Formula</span>
+                <div className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
+                  {looksLikeLatex(cardFormula) ? (
+                    <span className="inline-block max-w-full rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 text-[13px] text-[var(--ink)]">
+                      <KatexFormula latex={cardFormula.replace(/^\$+|\$+$/g, "").trim()} displayMode={false} />
+                    </span>
+                  ) : (
+                    <code className="inline-block max-w-full break-words rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-1 font-mono text-[12.5px] text-[var(--ink)]">
+                      {cardFormula}
+                    </code>
+                  )}
+                </div>
+              </div>
+            ) : null}
+            {cardOutgoing.length + cardIncoming.length > 0 ? (
+              <ul aria-label="Card connections" className="flex flex-col gap-1 border-t border-[var(--rule)] pt-2">
+                {cardOutgoing.map((link) => (
+                  <li key={`m-to-${link.to.id}`} className="text-[13px] leading-snug text-[var(--ink-2)]">
+                    Leads to <span className="font-semibold text-[var(--ink)]">{link.to.label}</span>
+                    {link.relationship ? `: ${link.relationship}` : null}
+                  </li>
+                ))}
+                {cardIncoming.map((link) => (
+                  <li key={`m-from-${link.from.id}`} className="text-[13px] leading-snug text-[var(--ink-2)]">
+                    Comes from <span className="font-semibold text-[var(--ink)]">{link.from.label}</span>
+                    {link.relationship ? `: ${link.relationship}` : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     );
   };
 
@@ -882,164 +986,144 @@ export function ConceptBreakdownMap({
         </div>
       ) : null}
 
-      <div ref={mapHostRef} className="min-w-0">
+      <div className="min-w-0">
         {cards.length === 0 ? (
           <p className="text-[14px] text-[var(--muted)]">No concept cards to map.</p>
-        ) : narrowFlow ? (
-          <div role="group" aria-label="Concept cards" data-layout="vertical" className="flex flex-col gap-2">
-            {cards.map((card, index) => {
-              const { id, role, label } = card.node;
-              const isSelected = selected === card;
-              const roleAccent = ROLE_ACCENT[role];
-              const cardOutgoing = model.links.filter((link) => link.from.id === id);
-              return (
-                <div key={id} className="flex flex-col items-stretch gap-1">
-                  <button
-                    ref={(element) => {
-                      if (!element) return;
-                      cardButtons.current.set(id, element);
-                      return () => {
-                        cardButtons.current.delete(id);
-                      };
-                    }}
-                    type="button"
-                    data-node={id}
-                    aria-pressed={isSelected}
-                    aria-controls={detailId}
-                    aria-label={`${label} (${ROLE_LABEL[role].toLowerCase()})`}
-                    onClick={() => toggle(id)}
-                    onKeyDown={(event) => onCardKeyDown(event, id)}
-                    className={cn(
-                      "fin-option-card flex flex-col items-start gap-1 px-3.5 py-2.5 text-left",
-                      ACCENT_CLASS[roleAccent].soft,
-                      role === "pitfall" && "border-dashed",
-                      isSelected && "ring-2 ring-offset-1 ring-offset-[var(--paper)]",
-                    )}
-                    style={isSelected ? { ["--tw-ring-color" as string]: finColor(roleAccent) } : undefined}
-                  >
-                    <span
-                      className={cn(
-                        "font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em]",
-                        ACCENT_CLASS[roleAccent].text,
-                      )}
-                    >
-                      {ROLE_LABEL[role]}
-                    </span>
-                    <span className="w-full break-words text-[13.5px] font-semibold leading-snug text-[var(--ink)]">
-                      {label}
-                    </span>
-                    {cardOutgoing.length > 0 ? (
-                      <span className="text-[11.5px] text-[var(--muted)]">
-                        Leads to {cardOutgoing.map((link) => link.to.label).join(", ")}
-                      </span>
-                    ) : null}
-                  </button>
-                  {index < cards.length - 1 ? (
-                    <ArrowDown aria-hidden className="mx-auto size-3.5 text-[var(--muted)]" />
+        ) : (
+          <>
+            {/* Zero-CLS portrait layout (< @md): role-grouped Inputs -> Drivers -> Output + Pitfalls with inline accordion detail. */}
+            <div
+              role="region"
+              aria-label="Concept breakdown"
+              data-layout="portrait-groups"
+              className="flex flex-col gap-3 @md:hidden"
+            >
+              {flowGroups.map((group, groupIndex) => (
+                <div key={group.role} className="flex flex-col gap-2">
+                  <span className={cn(sectionLabelClass(), ACCENT_CLASS[ROLE_ACCENT[group.role]].text)}>
+                    {group.title}
+                  </span>
+                  <div className="flex flex-col gap-2">{group.cards.map(renderPortraitCard)}</div>
+                  {groupIndex < flowGroups.length - 1 ? (
+                    <ArrowDown aria-hidden className="mx-auto mt-0.5 size-4 text-[var(--muted)]" />
                   ) : null}
                 </div>
-              );
-            })}
-          </div>
-        ) : (
-          <ChartScroller minWidth={MAP_MIN_WIDTH}>
-            <svg
-              role="img"
-              aria-label={mapDescription(
-                concept,
-                cards.map((card) => card.node),
-                model.links,
-              )}
-              viewBox={`0 0 ${WIDTH} ${svgHeight}`}
-              className="block h-auto w-full"
-              data-chart="concept-map"
-            >
-              {arrows.filter((arrow) => !arrow.linked).map(drawArrow)}
-              {cards.map((card) => {
-                const { id, role } = card.node;
-                const dimmed = selected !== null && selected !== card && !neighbors.has(id);
-                return (
-                  <rect
-                    key={id}
-                    data-card={id}
-                    data-role={role}
-                    x={round(card.x)}
-                    y={round(card.y)}
-                    width={round(card.width)}
-                    height={round(card.height)}
-                    rx="10"
-                    fill={finColor(ROLE_ACCENT[role], "bg")}
-                    stroke={finColor(ROLE_ACCENT[role])}
-                    strokeWidth={selected === card ? 3 : 1.5}
-                    strokeDasharray={role === "pitfall" ? "6 4" : undefined}
-                    opacity={dimmed ? 0.45 : 1}
-                    className="transition-opacity duration-[160ms]"
-                  />
-                );
-              })}
-              {arrows.filter((arrow) => arrow.linked).map(drawArrow)}
-              {labelled.map((arrow, index) => (
-                <EdgeLabel key={arrow.key} box={pills[index]} text={arrow.link.relationship} accent={accent} />
               ))}
-            </svg>
-            {/* The cards' text and controls: real buttons laid exactly over their SVG shapes. */}
-            <div role="group" aria-label="Concept cards" className="pointer-events-none absolute inset-0">
-              {cards.map((card) => {
-                const { id, role, label } = card.node;
-                const isSelected = selected === card;
-                return (
-                  <button
-                    key={id}
-                    ref={(element) => {
-                      if (!element) return;
-                      cardButtons.current.set(id, element);
-                      return () => {
-                        cardButtons.current.delete(id);
-                      };
-                    }}
-                    type="button"
-                    data-node={id}
-                    aria-pressed={isSelected}
-                    aria-controls={detailId}
-                    aria-label={`${label} (${ROLE_LABEL[role].toLowerCase()})`}
-                    onClick={() => toggle(id)}
-                    onKeyDown={(event) => onCardKeyDown(event, id)}
-                    // An unrelated card fades its SVG shape only: faded text would fall below 4.5:1.
-                    className="pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-1 text-left transition-shadow duration-[160ms] hover:shadow-sm hover:ring-1 hover:ring-[var(--line-strong)]"
-                    style={{
-                      left: percent(card.x, WIDTH),
-                      top: percent(card.y, svgHeight),
-                      width: percent(card.width, WIDTH),
-                      height: percent(card.height, svgHeight),
-                    }}
-                  >
-                    {card.height >= TAG_MIN_HEIGHT ? (
-                      <span
-                        className={cn(
-                          "font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em]",
-                          ACCENT_CLASS[ROLE_ACCENT[role]].text,
-                        )}
-                      >
-                        {ROLE_LABEL[role]}
-                      </span>
-                    ) : null}
-                    <span
-                      className={cn(
-                        "w-full break-words text-[12.5px] font-semibold leading-[1.18] text-[var(--ink)]",
-                        card.height >= TWO_LINES_MIN_HEIGHT ? "line-clamp-2" : "line-clamp-1",
-                      )}
-                    >
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
+              {pitfallCards.length > 0 ? (
+                <div className="flex flex-col gap-2 border-t border-dashed border-fin-risk-border pt-3">
+                  <span className={cn(sectionLabelClass(), ACCENT_CLASS.risk.text)}>Watch out for (Pitfalls)</span>
+                  <div className="flex flex-col gap-2">{pitfallCards.map(renderPortraitCard)}</div>
+                </div>
+              ) : null}
+              {!selected ? (
+                <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
+                  Tap any card to see what it means in plain English and how it connects.
+                </p>
+              ) : null}
             </div>
-          </ChartScroller>
+
+            {/* Wide diagram layout (@md:+): 1:1 720px SVG map with accessible button overlays and bottom detail strip. */}
+            <div className="hidden @md:block">
+              <ChartScroller minWidth={MAP_MIN_WIDTH}>
+                <svg
+                  role="img"
+                  aria-label={mapDescription(
+                    concept,
+                    cards.map((card) => card.node),
+                    model.links,
+                  )}
+                  viewBox={`0 0 ${WIDTH} ${svgHeight}`}
+                  className="block h-auto w-full"
+                  data-chart="concept-map"
+                >
+                  {arrows.filter((arrow) => !arrow.linked).map(drawArrow)}
+                  {cards.map((card) => {
+                    const { id, role } = card.node;
+                    const dimmed = selected !== null && selected !== card && !neighbors.has(id);
+                    return (
+                      <rect
+                        key={id}
+                        data-card={id}
+                        data-role={role}
+                        x={round(card.x)}
+                        y={round(card.y)}
+                        width={round(card.width)}
+                        height={round(card.height)}
+                        rx="10"
+                        fill={finColor(ROLE_ACCENT[role], "bg")}
+                        stroke={finColor(ROLE_ACCENT[role])}
+                        strokeWidth={selected === card ? 3 : 1.5}
+                        strokeDasharray={role === "pitfall" ? "6 4" : undefined}
+                        opacity={dimmed ? 0.45 : 1}
+                        className="transition-opacity duration-[160ms]"
+                      />
+                    );
+                  })}
+                  {arrows.filter((arrow) => arrow.linked).map(drawArrow)}
+                  {labelled.map((arrow, index) => (
+                    <EdgeLabel key={arrow.key} box={pills[index]} text={arrow.link.relationship} accent={accent} />
+                  ))}
+                </svg>
+                {/* The cards' text and controls: real buttons laid exactly over their SVG shapes. */}
+                <div role="group" aria-label="Concept cards" className="pointer-events-none absolute inset-0">
+                  {cards.map((card) => {
+                    const { id, role, label } = card.node;
+                    const isSelected = selected === card;
+                    return (
+                      <button
+                        key={id}
+                        ref={(element) => {
+                          if (!element) return;
+                          cardButtons.current.set(id, element);
+                          return () => {
+                            cardButtons.current.delete(id);
+                          };
+                        }}
+                        type="button"
+                        data-node={id}
+                        aria-pressed={isSelected}
+                        aria-controls={detailId}
+                        aria-label={`${label} (${ROLE_LABEL[role].toLowerCase()})`}
+                        onClick={() => toggle(id)}
+                        onKeyDown={(event) => onCardKeyDown(event, id)}
+                        // An unrelated card fades its SVG shape only: faded text would fall below 4.5:1.
+                        className="pointer-events-auto absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded-[10px] px-2.5 py-1 text-left transition-shadow duration-[160ms] [@media(hover:hover)]:hover:shadow-sm [@media(hover:hover)]:hover:ring-1 [@media(hover:hover)]:hover:ring-[var(--line-strong)]"
+                        style={{
+                          left: percent(card.x, WIDTH),
+                          top: percent(card.y, svgHeight),
+                          width: percent(card.width, WIDTH),
+                          height: percent(card.height, svgHeight),
+                        }}
+                      >
+                        {card.height >= TAG_MIN_HEIGHT ? (
+                          <span
+                            className={cn(
+                              "font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em]",
+                              ACCENT_CLASS[ROLE_ACCENT[role]].text,
+                            )}
+                          >
+                            {ROLE_LABEL[role]}
+                          </span>
+                        ) : null}
+                        <span
+                          className={cn(
+                            "w-full break-words text-[12.5px] font-semibold leading-[1.18] text-[var(--ink)]",
+                            card.height >= TWO_LINES_MIN_HEIGHT ? "line-clamp-2" : "line-clamp-1",
+                          )}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </ChartScroller>
+            </div>
+          </>
         )}
       </div>
 
-      <div id={detailId} aria-live="polite" data-testid="concept-detail">
+      <div id={detailId} aria-live="polite" data-testid="concept-detail" className="hidden @md:block">
         {selected ? (
           <div
             data-detail={selected.node.id}
@@ -1057,10 +1141,10 @@ export function ConceptBreakdownMap({
               <button
                 type="button"
                 aria-label="Clear selection"
-                onClick={clear}
-                className="lg-btn-icon size-7 shrink-0"
+                onClick={() => clear(true)}
+                className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center"
               >
-                <X aria-hidden className="size-3.5" />
+                <X aria-hidden className="size-4" />
               </button>
             </div>
             {selected.node.plainExplanation.trim() ? (
@@ -1069,23 +1153,25 @@ export function ConceptBreakdownMap({
               </p>
             ) : null}
             {formula ? (
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className={sectionLabelClass()}>Formula</span>
-                {looksLikeLatex(formula) ? (
-                  <span
-                    data-formula-snippet=""
-                    className="max-w-full rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 text-[13px] text-[var(--ink)]"
-                  >
-                    <KatexFormula latex={formula.replace(/^\$+|\$+$/g, "").trim()} displayMode={false} />
-                  </span>
-                ) : (
-                  <code
-                    data-formula-snippet=""
-                    className="max-w-full break-words rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[12.5px] text-[var(--ink)]"
-                  >
-                    {formula}
-                  </code>
-                )}
+                <div className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain">
+                  {looksLikeLatex(formula) ? (
+                    <span
+                      data-formula-snippet=""
+                      className="inline-block max-w-full rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 text-[13px] text-[var(--ink)]"
+                    >
+                      <KatexFormula latex={formula.replace(/^\$+|\$+$/g, "").trim()} displayMode={false} />
+                    </span>
+                  ) : (
+                    <code
+                      data-formula-snippet=""
+                      className="inline-block max-w-full break-words rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2 py-0.5 font-mono text-[12.5px] text-[var(--ink)]"
+                    >
+                      {formula}
+                    </code>
+                  )}
+                </div>
               </div>
             ) : null}
             {outgoing.length + incoming.length > 0 ? (
@@ -1140,7 +1226,7 @@ function EdgeLabel({ box, text, accent }: { box: Box; text: string; accent: FinA
         y={round(box.y + box.height / 2)}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize="10"
+        fontSize="12"
         fontWeight="600"
         fill={finColor(accent, "ink")}
       >

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, CircleCheck, CircleX, Lightbulb, RotateCcw, Target } from "lucide-react";
 import type {
   AssessmentCardQuestion,
@@ -7,6 +7,7 @@ import type {
   QuestionResult,
 } from "@/lib/a2ui/schemas";
 import { formatNumber } from "@/lib/finance/format";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import { useLessonWidget } from "@/components/studio/WidgetInteractionBar";
 import { ScoreRing, scoreAccent } from "./charts";
 import { WIDGET_GUIDES } from "./guides";
@@ -65,6 +66,51 @@ export function remediationSteps(
 
 type QuestionStatus = "open" | "answered" | "correct" | "missed";
 
+const DRAFT_PREFIX = "diversified:assessment-draft:";
+
+function draftKey(lessonId: string, assessmentId: string): string {
+  return `${DRAFT_PREFIX}${lessonId}:${assessmentId}`;
+}
+
+function readDraftAnswers(key: string): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "string") clean[k] = v;
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+function writeDraftAnswers(key: string, values: Record<string, string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (Object.keys(values).length === 0) {
+      window.sessionStorage.removeItem(key);
+    } else {
+      window.sessionStorage.setItem(key, JSON.stringify(values));
+    }
+  } catch {
+    // Ignore storage quota / private-mode errors.
+  }
+}
+
+function clearDraftAnswers(key: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 /**
  * The lesson's mastery exam. It holds no answer key: "Submit Lesson Test" sends the answers
  * (submit_lesson_assessment) and the lesson studio passes the graded result back through the lesson context
@@ -82,10 +128,15 @@ export function LessonAssessmentCard({
   const idBase = useId();
   const lesson = useLessonWidget();
   const result = lesson?.assessmentResults?.[assessmentId] ?? null;
-  const [values, setValues] = useState<Record<string, string>>({});
+  const storageKey = draftKey(lessonId, assessmentId);
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    result ? {} : readDraftAnswers(storageKey),
+  );
+  const [pendingNegative, setPendingNegative] = useState<Record<string, boolean>>({});
   const [hints, setHints] = useState<Record<string, boolean>>({});
   const [collapsedCorrect, setCollapsedCorrect] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
+  const lastGradedPassedRef = useRef<boolean | null>(result ? result.passed : null);
 
   const graded = result !== null;
   const locked = submitted || graded;
@@ -110,21 +161,84 @@ export function LessonAssessmentCard({
     return shownValue(question).trim() ? "answered" : "open";
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!complete || locked || !onAction) return;
-    setSubmitted(true);
-    onAction("submit_lesson_assessment", { lessonId, assessmentId, answers });
-  };
-
-  const set = (questionId: string, value: string) =>
-    setValues((current) => ({ ...current, [questionId]: value }));
-
   const threshold = result?.pass_threshold ?? passThreshold;
   const thresholdPercent = formatNumber(threshold * 100, 0);
   const answeredCount = questions.filter((question) => statusOf(question) !== "open").length;
   const correctIds = graded ? questions.filter((q) => resultFor(q.id)?.correct).map((q) => q.id) : [];
   const allCorrectCollapsed = correctIds.length > 0 && correctIds.every((id) => collapsedCorrect[id]);
+
+  // Persist draft answers in sessionStorage while ungraded; clear once submitted or graded.
+  useEffect(() => {
+    if (graded || submitted) {
+      clearDraftAnswers(storageKey);
+      return;
+    }
+    writeDraftAnswers(storageKey, values);
+  }, [storageKey, values, graded, submitted]);
+
+  // Report mastery-test progress (answered / total) to LessonWidgetContext for Dynamic Island & status pills.
+  const onQuizProgressRef = useRef(lesson?.onQuizProgress);
+  useEffect(() => {
+    onQuizProgressRef.current = lesson?.onQuizProgress;
+  }, [lesson?.onQuizProgress]);
+
+  useEffect(() => {
+    onQuizProgressRef.current?.(answeredCount, questions.length);
+  }, [answeredCount, questions.length]);
+
+  // Fire haptic celebration or review warning when a graded result arrives.
+  useEffect(() => {
+    if (!result) {
+      lastGradedPassedRef.current = null;
+      return;
+    }
+    if (lastGradedPassedRef.current !== result.passed) {
+      lastGradedPassedRef.current = result.passed;
+      triggerHaptic(result.passed ? "mastery_celebration" : "warning");
+    }
+  }, [result]);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!complete || locked || !onAction) return;
+    triggerHaptic("selection", { force: true });
+    clearDraftAnswers(storageKey);
+    setSubmitted(true);
+    onAction("submit_lesson_assessment", { lessonId, assessmentId, answers });
+  };
+
+  const set = (questionId: string, value: string, haptic = false) => {
+    if (haptic) triggerHaptic("selection");
+    setValues((current) => ({ ...current, [questionId]: value }));
+  };
+
+  const handleNumericChange = (questionId: string, raw: string) => {
+    const normalized = raw.replace(/\u2212/g, "-");
+    if (pendingNegative[questionId] && normalized.trim() !== "" && !normalized.trim().startsWith("-")) {
+      setPendingNegative((current) => ({ ...current, [questionId]: false }));
+      set(questionId, `-${normalized.trim()}`);
+      return;
+    }
+    if (normalized.trim() !== "") {
+      setPendingNegative((current) => (current[questionId] ? { ...current, [questionId]: false } : current));
+    }
+    set(questionId, normalized);
+  };
+
+  const toggleNumericSign = (questionId: string, currentValue: string) => {
+    triggerHaptic("selection", { force: true });
+    const trimmed = currentValue.trim().replace(/\u2212/g, "-");
+    if (trimmed === "") {
+      setPendingNegative((current) => ({ ...current, [questionId]: !current[questionId] }));
+      return;
+    }
+    setPendingNegative((current) => (current[questionId] ? { ...current, [questionId]: false } : current));
+    if (trimmed.startsWith("-")) {
+      set(questionId, trimmed.slice(1));
+    } else {
+      set(questionId, `-${trimmed}`);
+    }
+  };
 
   return (
     <WidgetCard
@@ -148,7 +262,16 @@ export function LessonAssessmentCard({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Question progress">
+            <div
+              className={cn(
+                "flex items-center gap-2",
+                questions.length > 6
+                  ? "studio-scroll max-w-full snap-x overflow-x-auto overscroll-x-contain pb-1"
+                  : "flex-wrap",
+              )}
+              role="group"
+              aria-label="Question progress"
+            >
               {questions.map((question, index) => {
                 const status = statusOf(question);
                 return (
@@ -158,14 +281,16 @@ export function LessonAssessmentCard({
                     data-progress={status}
                     aria-label={`Question ${index + 1}: ${STATUS_LABEL[status]}`}
                     onClick={() => {
+                      triggerHaptic("selection");
                       if (collapsedCorrect[question.id]) {
                         setCollapsedCorrect((current) => ({ ...current, [question.id]: false }));
                       }
                       document.getElementById(`${idBase}-${question.id}-prompt`)?.scrollIntoView?.({ block: "nearest" });
                     }}
                     className={cn(
-                      "fin-pill-glass size-7 justify-center border font-mono text-[12px] font-semibold tabular-nums transition-colors duration-[140ms]",
-                      status === "open" && "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]",
+                      "fin-pill-glass size-11 shrink-0 snap-center justify-center border font-mono text-[13px] font-semibold tabular-nums transition-colors duration-[140ms] @md:size-7 @md:text-[12px]",
+                      status === "open" &&
+                        "border-[var(--line)] bg-[var(--paper)] text-[var(--muted)] [@media(hover:hover)]:hover:border-[var(--line-strong)] [@media(hover:hover)]:hover:text-[var(--ink)]",
                       status === "answered" && ACCENT_CLASS.growth.pill,
                       status === "correct" && ACCENT_CLASS.cash.pill,
                       status === "missed" && ACCENT_CLASS.risk.pill,
@@ -175,7 +300,7 @@ export function LessonAssessmentCard({
                   </button>
                 );
               })}
-              <span className="ml-1 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
+              <span className="ml-1 shrink-0 font-mono text-[11.5px] tabular-nums text-[var(--muted)]">
                 {answeredCount}/{questions.length} answered
               </span>
             </div>
@@ -183,12 +308,13 @@ export function LessonAssessmentCard({
               <button
                 type="button"
                 aria-pressed={allCorrectCollapsed}
-                onClick={() =>
+                onClick={() => {
+                  triggerHaptic("selection");
                   setCollapsedCorrect(
                     Object.fromEntries(correctIds.map((id) => [id, !allCorrectCollapsed])),
-                  )
-                }
-                className={buttonClass("ghost", "h-7 px-2.5 py-0.5 text-[12px]")}
+                  );
+                }}
+                className={buttonClass("ghost", "min-h-[44px] h-auto px-3 py-2.5 text-[12.5px]")}
               >
                 {allCorrectCollapsed ? (
                   <>
@@ -225,6 +351,7 @@ export function LessonAssessmentCard({
               const hintOpen = hints[question.id] === true;
               const hintId = `${name}-hint`;
               const isCollapsed = item?.correct === true && collapsedCorrect[question.id] === true;
+              const isNegative = value.trim().startsWith("-") || pendingNegative[question.id] === true;
               return (
                 <div
                   key={question.id}
@@ -234,7 +361,7 @@ export function LessonAssessmentCard({
                   <div className="flex min-w-0 items-start justify-between gap-2">
                     <h4
                       id={`${name}-prompt`}
-                      className="min-w-0 flex-1 break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]"
+                      className="scroll-mt-4 min-w-0 flex-1 break-words text-[14.5px] font-semibold leading-snug text-[var(--ink)]"
                     >
                       {index + 1}. {question.prompt}
                     </h4>
@@ -242,10 +369,11 @@ export function LessonAssessmentCard({
                       <button
                         type="button"
                         aria-expanded={!isCollapsed}
-                        onClick={() =>
-                          setCollapsedCorrect((current) => ({ ...current, [question.id]: !isCollapsed }))
-                        }
-                        className={buttonClass("ghost", "h-7 shrink-0 px-2 py-0.5 text-[11.5px]")}
+                        onClick={() => {
+                          triggerHaptic("selection");
+                          setCollapsedCorrect((current) => ({ ...current, [question.id]: !isCollapsed }));
+                        }}
+                        className={buttonClass("ghost", "min-h-[44px] h-auto shrink-0 px-3 py-2.5 text-[12px]")}
                       >
                         <CircleCheck aria-hidden className={cn("size-3.5", ACCENT_CLASS.cash.text)} />
                         {isCollapsed ? "Expand" : "Collapse"}
@@ -259,7 +387,7 @@ export function LessonAssessmentCard({
                           {index + 1}. {question.prompt}
                         </legend>
                         {question.options.length > 0 ? (
-                          <div className="flex flex-col gap-2">
+                          <div className="flex flex-col gap-2.5">
                             {question.options.map((option) => {
                               const chosen = value === option.id;
                               const isAnswer = item?.correct_option_id === option.id;
@@ -273,7 +401,7 @@ export function LessonAssessmentCard({
                                     item ? (isAnswer ? "answer" : chosen ? "missed" : "other") : chosen ? "chosen" : "other"
                                   }
                                   className={cn(
-                                    "fin-option-card relative flex items-start gap-3 px-3.5 py-2.5 text-[14px] text-[var(--ink)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ink)]",
+                                    "fin-option-card relative flex min-h-[48px] items-start gap-3 px-3.5 py-3 text-[14px] text-[var(--ink)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ink)]",
                                     showSelected && "fin-option-card-selected",
                                     showCorrect && "fin-option-card-correct",
                                     showWrong && "fin-option-card-wrong",
@@ -286,7 +414,7 @@ export function LessonAssessmentCard({
                                     name={name}
                                     value={option.id}
                                     checked={chosen}
-                                    onChange={() => set(question.id, option.id)}
+                                    onChange={() => set(question.id, option.id, true)}
                                     className="absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
                                   />
                                   <span
@@ -319,25 +447,47 @@ export function LessonAssessmentCard({
                             })}
                           </div>
                         ) : (
-                          <label className="lg-glass-input inline-flex w-fit max-w-full items-center gap-1.5 px-3 py-1.5 text-[14px]">
-                            <span className="sr-only">Answer to question {index + 1}</span>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              step="any"
-                              value={value}
-                              onChange={(event) => set(question.id, event.target.value)}
-                              className="w-36 bg-transparent text-right font-mono text-[14.5px] font-medium tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                            />
-                            {question.expectedUnit ? (
-                              <span
-                                data-unit=""
-                                className="fin-pill-glass border border-[var(--rule)] bg-[var(--wash)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--muted)]"
-                              >
-                                {question.expectedUnit}
-                              </span>
-                            ) : null}
-                          </label>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={locked}
+                              aria-label={`Toggle sign for question ${index + 1}`}
+                              aria-pressed={isNegative}
+                              onClick={() => toggleNumericSign(question.id, value)}
+                              className="lg-btn-icon inline-flex size-11 shrink-0 items-center justify-center font-mono text-[15px] font-semibold disabled:opacity-45"
+                            >
+                              ±
+                            </button>
+                            <label className="lg-glass-input inline-flex min-h-[44px] w-full flex-1 items-center gap-1.5 px-3 py-1.5 text-[14px] @sm:w-fit @sm:flex-none">
+                              <span className="sr-only">Answer to question {index + 1}</span>
+                              {pendingNegative[question.id] && value.trim() === "" ? (
+                                <span
+                                  aria-hidden
+                                  data-pending-sign=""
+                                  className="font-mono text-[16px] font-semibold text-fin-risk-ink"
+                                >
+                                  −
+                                </span>
+                              ) : null}
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                enterKeyHint="done"
+                                step="any"
+                                value={value}
+                                onChange={(event) => handleNumericChange(question.id, event.target.value)}
+                                className="min-h-[40px] w-full min-w-[112px] @sm:w-36 bg-transparent text-right font-mono text-[16px] font-medium tabular-nums text-[var(--ink)] [@media(hover:hover)_and_(pointer:fine)]:text-[14.5px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                              />
+                              {question.expectedUnit ? (
+                                <span
+                                  data-unit=""
+                                  className="fin-pill-glass shrink-0 border border-[var(--rule)] bg-[var(--wash)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--muted)]"
+                                >
+                                  {question.expectedUnit}
+                                </span>
+                              ) : null}
+                            </label>
+                          </div>
                         )}
                       </fieldset>
                       {/* Hint stays outside the disabled fieldset so learners can review hints after grading. */}
@@ -347,8 +497,11 @@ export function LessonAssessmentCard({
                             type="button"
                             aria-expanded={hintOpen}
                             aria-controls={hintOpen ? hintId : undefined}
-                            onClick={() => setHints((current) => ({ ...current, [question.id]: !hintOpen }))}
-                            className={buttonClass("ghost", "h-7 w-fit px-2.5 py-0.5 text-[12px]")}
+                            onClick={() => {
+                              triggerHaptic("selection");
+                              setHints((current) => ({ ...current, [question.id]: !hintOpen }));
+                            }}
+                            className={buttonClass("ghost", "min-h-[44px] h-auto w-fit px-3 py-2.5 text-[12.5px]")}
                           >
                             <Lightbulb aria-hidden className="size-3.5" />
                             {hintOpen ? "Hide hint" : "Hint"}
@@ -376,7 +529,7 @@ export function LessonAssessmentCard({
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="submit"
-                  className={buttonClass("primary")}
+                  className={buttonClass("primary", "min-h-[44px] h-auto w-full @sm:w-fit py-2.5")}
                   disabled={!complete || locked || !onAction}
                 >
                   <Target aria-hidden className="size-4" />
@@ -480,10 +633,13 @@ function ResultPanel({
               key={step.stepId}
               type="button"
               disabled={!onAction}
-              onClick={() => onAction?.("remediate_concept", { lessonId, stepId: step.stepId })}
-              className={buttonClass(index === 0 ? "primary" : "secondary", "h-8 py-1 text-[12.5px]")}
+              onClick={() => {
+                triggerHaptic("selection");
+                onAction?.("remediate_concept", { lessonId, stepId: step.stepId });
+              }}
+              className={buttonClass(index === 0 ? "primary" : "secondary", "min-h-[44px] h-auto py-2.5 text-left text-[12.5px]")}
             >
-              <RotateCcw aria-hidden className="size-3.5" />
+              <RotateCcw aria-hidden className="size-3.5 shrink-0" />
               Review weak concept{step.topic ? `: ${step.topic}` : ""}
             </button>
           ))}
@@ -491,16 +647,26 @@ function ResultPanel({
             <button
               type="button"
               disabled={!onAction}
-              onClick={() => onAction?.("start_lesson_assessment", { lessonId })}
-              className={buttonClass(steps.length === 0 ? "primary" : "secondary", "h-8 py-1 text-[12.5px]")}
+              onClick={() => {
+                triggerHaptic("selection");
+                onAction?.("start_lesson_assessment", { lessonId });
+              }}
+              className={buttonClass(steps.length === 0 ? "primary" : "secondary", "min-h-[44px] h-auto py-2.5 text-[12.5px]")}
             >
               Retake test
             </button>
           ) : null}
           {result.passed && onContinue ? (
-            <button type="button" onClick={onContinue} className={buttonClass("primary", "h-8 py-1 text-[12.5px]")}>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("selection");
+                onContinue();
+              }}
+              className={buttonClass("primary", "min-h-[44px] h-auto w-full @sm:w-fit py-2.5 text-[12.5px]")}
+            >
               Continue to Next Lesson
-              <ArrowRight aria-hidden className="size-3.5" />
+              <ArrowRight aria-hidden className="size-3.5 shrink-0" />
             </button>
           ) : null}
         </div>

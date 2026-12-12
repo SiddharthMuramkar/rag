@@ -7,7 +7,9 @@ import type { CourseJourneySummary, LearnerCourseState, LessonProgress } from "@
 import {
   LEGACY_PROGRESS_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
+  advanceStreak,
   clearUserProgress,
+  localCalendarDate,
   progressStorageKey,
   PROGRESS_SYNC_DELAY_MS,
   learnerStateOf,
@@ -18,6 +20,7 @@ import {
   resetProgressMemoryCache,
   serializeProgress,
   startProgressServerSync,
+  streakStorageKey,
   useCourseProgress,
   type ProgressState,
 } from "./useCourseProgress";
@@ -681,5 +684,160 @@ describe("account-scoped progress", () => {
     });
     expect(window.localStorage.getItem(bKey)).toContain('"userId":"user_B"');
     expect(window.localStorage.getItem(aKey)).toBeNull();
+  });
+
+  it("flushes debounced progress saves with keepalive: true on pagehide and visibilitychange hidden", async () => {
+    const keepaliveFlags: Array<boolean | undefined> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/journey")) {
+        return new Response(
+          JSON.stringify({
+            journey: journeyOf(0, false, PROGRESS_TEST_USER_ID),
+            state: learner({}, false, PROGRESS_TEST_USER_ID),
+            persisted: true,
+            storage_backend: "sqlite",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/progress")) {
+        keepaliveFlags.push(init?.keepalive);
+        const parsed = JSON.parse(String(init?.body)) as { state: LearnerCourseState };
+        return new Response(
+          JSON.stringify({
+            persisted: true,
+            state: parsed.state,
+            journey: journeyOf(0, false, PROGRESS_TEST_USER_ID),
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const { result } = renderHook(() => useCourseProgress({ serverSync: true }), {
+      wrapper: ProgressTestAuth,
+    });
+    await waitFor(() => expect(result.current.journeyStatus).toBe("ready"));
+
+    act(() => result.current.recordVisit("valuation", LESSON));
+    // Flush immediately before 800ms debounce fires via visibilitychange hidden
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(keepaliveFlags).toEqual([true]);
+
+    // Trigger another edit and flush via pagehide
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    act(() => result.current.markCompleted(LESSON));
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(keepaliveFlags).toEqual([true, true]);
+  });
+
+  it("tracks daily local streakCount and lastStudyDate and clears on clearUserProgress", () => {
+    expect(advanceStreak({ streakCount: 0, lastStudyDate: null }, "2026-04-10")).toEqual({
+      streakCount: 1,
+      lastStudyDate: "2026-04-10",
+    });
+    expect(advanceStreak({ streakCount: 1, lastStudyDate: "2026-04-10" }, "2026-04-10")).toEqual({
+      streakCount: 1,
+      lastStudyDate: "2026-04-10",
+    });
+    expect(advanceStreak({ streakCount: 2, lastStudyDate: "2026-04-10" }, "2026-04-11")).toEqual({
+      streakCount: 3,
+      lastStudyDate: "2026-04-11",
+    });
+    expect(advanceStreak({ streakCount: 5, lastStudyDate: "2026-04-10" }, "2026-04-13")).toEqual({
+      streakCount: 1,
+      lastStudyDate: "2026-04-13",
+    });
+
+    const today = localCalendarDate();
+    const { result } = renderHook(() => useCourseProgress(), { wrapper: ProgressTestAuth });
+    expect(result.current.streakCount).toBe(0);
+    expect(result.current.lastStudyDate).toBeNull();
+
+    act(() => result.current.recordVisit("valuation", LESSON));
+    expect(result.current.streakCount).toBe(1);
+    expect(result.current.lastStudyDate).toBe(today);
+    expect(window.localStorage.getItem(streakStorageKey(PROGRESS_TEST_USER_ID))).toContain(today);
+
+    act(() => clearUserProgress(PROGRESS_TEST_USER_ID));
+    expect(window.localStorage.getItem(streakStorageKey(PROGRESS_TEST_USER_ID))).toBeNull();
+  });
+
+  it("supports toggleUnit, courseProgress, overallProgress, export/import, resetProgress, and cross-tab storage sync", () => {
+    const { result } = renderHook(() => useCourseProgress(), { wrapper: ProgressTestAuth });
+
+    // Toggle on, then idempotent markCompleted, then toggle off
+    act(() => result.current.toggleUnit(LESSON));
+    expect(result.current.isCompleted(LESSON)).toBe(true);
+    act(() => result.current.markCompleted(LESSON));
+    expect(result.current.completedUnitIds.filter((id) => id === LESSON)).toHaveLength(1);
+
+    // courseProgress + unknown slug + overallProgress
+    const courseProg = result.current.courseProgress("valuation");
+    expect(courseProg.total).toBeGreaterThan(0);
+    expect(courseProg.completed).toBeGreaterThanOrEqual(1);
+    expect(result.current.courseProgress("does-not-exist")).toEqual({
+      completed: 0,
+      total: 0,
+      percent: 0,
+    });
+    const overall = result.current.overallProgress();
+    expect(overall.completed).toBe(1);
+    expect(overall.total).toBeGreaterThan(0);
+
+    // Idempotent recordVisit
+    act(() => result.current.recordVisit("valuation", LESSON));
+    act(() => result.current.recordVisit("valuation", LESSON));
+    expect(result.current.lastVisited).toEqual({ moduleSlug: "valuation", unitId: LESSON });
+
+    // Export, reset, invalid import, valid import
+    const exported = result.current.exportProgressJson();
+    act(() => result.current.resetProgress());
+    expect(result.current.completedUnitIds).toEqual([]);
+
+    const bad = result.current.importProgressJson("{ not valid");
+    expect(bad.ok).toBe(false);
+
+    let restored: ReturnType<typeof result.current.importProgressJson> | null = null;
+    act(() => {
+      restored = result.current.importProgressJson(exported);
+    });
+    expect(restored).toMatchObject({ ok: true, completedCount: 1 });
+    expect(result.current.isCompleted(LESSON)).toBe(true);
+
+    // Toggle off
+    act(() => result.current.toggleUnit(LESSON));
+    expect(result.current.isCompleted(LESSON)).toBe(false);
+
+    // Cross-tab StorageEvent: update when clean, then clear on null newValue
+    resetProgressMemoryCache();
+    const fresh = renderHook(() => useCourseProgress(), { wrapper: ProgressTestAuth });
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: USER_KEY,
+          newValue: JSON.stringify({
+            userId: PROGRESS_TEST_USER_ID,
+            completedUnitIds: [LESSON],
+            lastVisited: null,
+            lessonStates: {},
+            unlockAllMode: false,
+          }),
+        }),
+      );
+    });
+    expect(fresh.result.current.isCompleted(LESSON)).toBe(true);
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: USER_KEY, newValue: null }));
+    });
+    expect(fresh.result.current.isCompleted(LESSON)).toBe(false);
   });
 });

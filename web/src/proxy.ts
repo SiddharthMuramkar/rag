@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authkit, handleAuthkitProxy } from "@workos-inc/authkit-nextjs";
+import { verifyWorkosBearerToken } from "@/lib/auth/bearer";
 import {
   getOfflineMockUser,
   isOfflineAuthBypassEnabled,
@@ -10,8 +11,20 @@ import {
   sanitizeReturnTo,
 } from "@/lib/auth/config";
 
+const SPOOFABLE_IDENTITY_HEADERS = [
+  "x-learner-id",
+  "x-learner-sig",
+  "x-learner-profile",
+  "x-learner-profile-sig",
+] as const;
+
 function isProtectedApiPath(pathname: string): boolean {
-  return pathname === "/api/rag" || pathname.startsWith("/api/rag/");
+  return (
+    pathname === "/api/rag" ||
+    pathname.startsWith("/api/rag/") ||
+    pathname === "/api/account" ||
+    pathname.startsWith("/api/account/")
+  );
 }
 
 function isProtectedPagePath(pathname: string): boolean {
@@ -23,6 +36,32 @@ function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
     request.nextUrl.pathname === "/login" &&
     !request.nextUrl.searchParams.has("error")
   );
+}
+
+function sanitizeIncomingRequestHeaders(request: NextRequest): Headers {
+  const sanitized = new Headers(request.headers);
+  for (const name of SPOOFABLE_IDENTITY_HEADERS) {
+    sanitized.delete(name);
+  }
+  return sanitized;
+}
+
+function stripSpoofedAuthkitHeaders(headers: Headers): void {
+  for (const name of SPOOFABLE_IDENTITY_HEADERS) {
+    headers.delete(name);
+  }
+}
+
+function copySetCookieHeaders(source: Headers, target: NextResponse): void {
+  const setCookies =
+    typeof source.getSetCookie === "function"
+      ? source.getSetCookie()
+      : source.get("set-cookie")
+        ? [source.get("set-cookie") as string]
+        : [];
+  for (const cookieHeader of setCookies) {
+    target.headers.append("set-cookie", cookieHeader);
+  }
 }
 
 function clearStaleOfflineMockCookie(request: NextRequest, response: NextResponse): NextResponse {
@@ -66,7 +105,9 @@ export async function proxy(request: NextRequest) {
         return redirectResponse;
       }
 
-      const response = NextResponse.next();
+      const response = NextResponse.next({
+        request: { headers: sanitizeIncomingRequestHeaders(request) },
+      });
       if (!pathname.startsWith("/api/")) {
         response.cookies.set(OFFLINE_MOCK_COOKIE_NAME, "1", {
           path: "/",
@@ -77,7 +118,12 @@ export async function proxy(request: NextRequest) {
       return response;
     }
 
-    return clearStaleOfflineMockCookie(request, NextResponse.next());
+    return clearStaleOfflineMockCookie(
+      request,
+      NextResponse.next({
+        request: { headers: sanitizeIncomingRequestHeaders(request) },
+      }),
+    );
   }
 
   if (!isWorkosAuthConfigured()) {
@@ -92,7 +138,12 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("error", "auth_unconfigured");
       return NextResponse.redirect(loginUrl, 307);
     }
-    return clearStaleOfflineMockCookie(request, NextResponse.next());
+    return clearStaleOfflineMockCookie(
+      request,
+      NextResponse.next({
+        request: { headers: sanitizeIncomingRequestHeaders(request) },
+      }),
+    );
   }
 
   const previewRedirectUri = resolvePreviewRedirectUri(
@@ -102,12 +153,26 @@ export async function proxy(request: NextRequest) {
     request,
     previewRedirectUri ? { redirectUri: previewRedirectUri } : undefined,
   );
+  stripSpoofedAuthkitHeaders(headers);
 
   if (isProtectedApiPath(pathname) && !session.user) {
-    return NextResponse.json(
+    const bearerSession = await verifyWorkosBearerToken(request);
+    if (bearerSession) {
+      const sanitizedHeaders = sanitizeIncomingRequestHeaders(request);
+      const allowed = clearStaleOfflineMockCookie(
+        request,
+        NextResponse.next({ request: { headers: sanitizedHeaders } }),
+      );
+      copySetCookieHeaders(headers, allowed);
+      return allowed;
+    }
+
+    const unauthorized = NextResponse.json(
       { message: "Authentication required." },
       { status: 401 },
     );
+    copySetCookieHeaders(headers, unauthorized);
+    return unauthorized;
   }
 
   if (isProtectedPagePath(pathname) && !session.user) {
@@ -131,7 +196,8 @@ export const config = {
   matcher: [
     // Always protect every BFF route, including proxied slide PNG assets under /api/rag/api/assets/*.png.
     "/api/rag/:path*",
-    // Run on all app routes while excluding Next.js static assets and public image/font files.
-    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon\\.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    // Run on all app routes while excluding Next.js static assets, Apple Universal Links AASA,
+    // PWA manifest, crawl metadata, and public image/font files.
+    "/((?!_next/static|_next/image|\\.well-known/apple-app-site-association|apple-app-site-association|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|apple-icon\\.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
   ],
 };

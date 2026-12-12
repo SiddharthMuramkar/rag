@@ -6,25 +6,30 @@ import { SiteHeader } from "@/components/landing/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — Diversified",
-  description: "How Diversified handles your Google sign-in details and saved course progress.",
+  description:
+    "How Diversified handles your Apple, Google, or email sign-in details, iOS push tokens, saved course progress, and account deletion.",
 };
 
 const PRIVACY_SECTIONS = [
   {
     title: "Information we receive",
-    body: "When you sign in with Google, we receive basic profile details such as your name and email address to identify your account. We also store your course progress and lesson quiz completions so you can pick up where you left off.",
+    body: "When you sign in with Apple, Google, or a 6-digit email verification code, we receive basic profile details such as your email address (including Apple Hide My Email private relay addresses) and optional name to identify your account. We also store your course progress, interactive scenario completions, and lesson mastery quiz results so you can pick up where you left off across web and iOS.",
   },
   {
     title: "How we use your data",
-    body: "We use your account details solely to authenticate you, save your learning progress across devices, and keep the service secure. We never sell your personal information or send marketing spam.",
+    body: "We use your account details solely to authenticate you, sync your learning progress across devices, and keep the service secure. We never sell your personal information, never track you across third-party apps or websites, and never send marketing spam.",
   },
   {
-    title: "Session cookies",
-    body: "Diversified uses essential encrypted cookies to keep you signed in and protect Google sign-in redirects against tampering. These cookies are strictly required for authentication and are cleared when you sign out.",
+    title: "iOS notifications & Dynamic Island Live Activities",
+    body: "If you use the Diversified iOS app and enable notifications or Live Activities, we store Apple Push Notification service (APNs) device and Live Activity tokens tied to your account solely to update your Lock Screen and Dynamic Island when a tutor response or lesson step completes while the app is in the background. Push tokens are removed automatically when you sign out, disable notifications, or delete your account.",
   },
   {
-    title: "Your choices",
-    body: "You can sign out at any time from your account menu, or revoke Diversified’s access directly in your Google Account security settings. If you want your saved account and course progress deleted, please contact the Diversified team.",
+    title: "Session cookies & secure tokens",
+    body: "Diversified uses essential encrypted HttpOnly cookies on the web and iOS Keychain tokens in the native app to keep you signed in and protect sign-in redirects against tampering. These credentials are strictly required for authentication and are cleared when you sign out.",
+  },
+  {
+    title: "Deleting your account & choices",
+    body: "You can sign out at any time or permanently delete your account directly inside the app from your Account menu → Delete account. Permanent deletion immediately erases your saved 7-course learning progress, mastery exam history, APNs push tokens, and account profile, and revokes your Sign in with Apple connection with Apple. You may also revoke access anytime in your Apple ID or Google Account security settings.",
   },
 ] as const;
 
@@ -33,9 +38,13 @@ export default function PrivacyPage() {
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 pt-[var(--safe-top)] pb-[var(--safe-bottom)] outline-none"
+      >
         <div className="rex-pane-stack">
-          <section className="rex-pane px-[var(--pane-inset)] py-10 sm:py-14">
+          <section className="rex-pane pl-[max(var(--pane-inset),var(--safe-left))] pr-[max(var(--pane-inset),var(--safe-right))] py-10 sm:py-14">
             <div className="mx-auto w-full max-w-[740px]">
               <nav
                 aria-label="Breadcrumb"
@@ -52,7 +61,8 @@ export default function PrivacyPage() {
                 Privacy Policy
               </h1>
               <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-2)]">
-                How Diversified handles your Google sign-in details and learning progress.
+                How Diversified handles your Apple, Google, or email sign-in details, iOS study
+                notifications, and saved learning progress.
               </p>
               <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
                 Last updated December 2026

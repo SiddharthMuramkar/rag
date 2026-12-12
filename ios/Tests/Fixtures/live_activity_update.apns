@@ -1,0 +1,30 @@
+{
+  "Simulator Target Bundle": "com.diversified.app",
+  "aps": {
+    "timestamp": 1765520420,
+    "event": "update",
+    "stale-date": 1765524020,
+    "relevance-score": 85,
+    "content-state": {
+      "courseTitle": "Accounting",
+      "lessonTitle": "The Statement of Cash Flows",
+      "lessonStep": "visual",
+      "tutorPhase": "waiting_answer",
+      "progressPct": 60,
+      "activeWidgetName": "FCFF Model",
+      "isConfusionMode": false,
+      "stepIndex": 3,
+      "activeStepId": "acc-04-cash-flow-statement--s3",
+      "quizAnswered": null,
+      "quizTotal": null,
+      "examScorePct": null,
+      "examUnlocked": false,
+      "streakCount": 5,
+      "sessionStartedAtEpoch": 1765520000
+    },
+    "alert": {
+      "title": "Diversified Tutor Ready",
+      "body": "Your visual model for The Statement of Cash Flows is ready."
+    }
+  }
+}

@@ -23,6 +23,7 @@ import {
 import { useTheme } from "@/components/theme/theme";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
+import { useIosScrollLock } from "@/lib/ios/useIosScrollLock";
 
 const SCROLL_THRESHOLD = 8;
 const DESKTOP_MEDIA_QUERY = "(min-width: 48rem)";
@@ -144,17 +145,8 @@ export function SiteHeader() {
     [closeMenu],
   );
 
-  // Lock body scroll while the mobile sheet is open and restore previous value on close/unmount.
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [menuOpen]);
+  // Ref-counted iOS-safe body scroll lock while the mobile sheet is open.
+  useIosScrollLock(menuOpen);
 
   // Make background inert, focus dialog on open, trap Tab focus, and dismiss on Escape or md breakpoint.
   useEffect(() => {
@@ -275,15 +267,15 @@ export function SiteHeader() {
     <>
       <header
         data-scrolled={scrolled ? "true" : "false"}
-        className="rex-glass-nav sticky top-0 z-40 h-[54px] w-full"
+        className="rex-glass-nav sticky top-0 z-40 w-full pt-[var(--safe-top)]"
       >
-        <div className="h-full w-full px-[calc(var(--pane-gap)+var(--pane-inset))]">
+        <div className="h-[54px] w-full pl-[max(16px,calc(var(--pane-gap)+var(--pane-inset)),var(--safe-left))] pr-[max(16px,calc(var(--pane-gap)+var(--pane-inset)),var(--safe-right))]">
           <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-4">
             <Link
               href="/"
               aria-label="Diversified home"
               onClick={closeMenu}
-              className="inline-flex shrink-0 items-center rounded-full py-1"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-full py-1"
             >
               <DiversifiedLogo compact />
             </Link>
@@ -333,7 +325,7 @@ export function SiteHeader() {
                 }
                 aria-expanded={menuOpen}
                 aria-controls="mobile-nav-sheet"
-                className="lg-btn-icon h-9 w-9 shrink-0 text-[var(--ink)] md:hidden"
+                className="lg-btn-icon h-11 w-11 shrink-0 text-[var(--ink)] md:hidden"
               >
                 <span className="relative h-4 w-4" aria-hidden="true">
                   <span
@@ -365,7 +357,7 @@ export function SiteHeader() {
             aria-hidden="true"
             data-sheet-backdrop="true"
             onClick={dismissMenuAndRestoreFocus}
-            className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[4px] dark:bg-black/45 md:hidden"
+            className="lg-scrim fixed inset-0 z-50 md:hidden"
           />
 
           <div
@@ -375,18 +367,19 @@ export function SiteHeader() {
             aria-modal="true"
             aria-label="Mobile navigation"
             tabIndex={-1}
-            className="lg-glass-sheet fixed inset-2 z-50 flex flex-col justify-between gap-6 overflow-y-auto rounded-[24px] pb-6 md:hidden"
+            hidden={!menuOpen}
+            className="lg-glass-sheet fixed top-[max(8px,var(--safe-top))] right-[max(8px,var(--safe-right))] bottom-[max(8px,var(--safe-bottom))] left-[max(8px,var(--safe-left))] z-50 flex flex-col justify-between gap-6 overflow-y-auto overscroll-contain rounded-[24px] pb-[max(1.5rem,var(--safe-bottom))] md:hidden"
           >
             <div className="flex flex-col">
               <div
-                className="rex-stagger-in flex h-[54px] shrink-0 items-center justify-between gap-4 border-b lg-glass-divider px-5"
+                className="rex-stagger-in flex min-h-[56px] shrink-0 items-center justify-between gap-4 border-b lg-glass-divider px-5 py-1.5"
                 style={staggerStyle(0, "0.28s")}
               >
                 <Link
                   href="/"
                   aria-label="Diversified home"
                   onClick={closeMenu}
-                  className="inline-flex shrink-0 items-center rounded-full py-1"
+                  className="inline-flex min-h-[44px] shrink-0 items-center rounded-full py-1"
                 >
                   <DiversifiedLogo compact />
                 </Link>
@@ -394,7 +387,7 @@ export function SiteHeader() {
                   type="button"
                   onClick={dismissMenuAndRestoreFocus}
                   aria-label="Dismiss menu"
-                  className="lg-btn-icon h-9 w-9 shrink-0 text-[var(--ink)]"
+                  className="lg-btn-icon h-11 w-11 shrink-0 text-[var(--ink)]"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -414,7 +407,7 @@ export function SiteHeader() {
                       aria-current={active ? "page" : undefined}
                       onClick={closeMenu}
                       className={cn(
-                        "group flex items-center justify-between border-b lg-glass-divider py-3.5 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
+                        "group flex min-h-[48px] items-center justify-between border-b lg-glass-divider py-3.5 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 [@media(hover:hover)]:hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
                         active ? "text-[var(--ink)]" : "text-[var(--rex-ink-2)]",
                       )}
                     >
@@ -427,7 +420,7 @@ export function SiteHeader() {
                         ) : null}
                       </span>
                       <ArrowUpRight
-                        className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
+                        className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] [@media(hover:hover)]:group-hover:translate-x-0.5 [@media(hover:hover)]:group-hover:-translate-y-0.5 [@media(hover:hover)]:group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
@@ -449,10 +442,10 @@ export function SiteHeader() {
                     aria-pressed={theme === "light"}
                     onClick={() => setTheme("light")}
                     className={cn(
-                      "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-150",
+                      "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium transition-colors duration-150",
                       theme === "light"
                         ? "lg-glass-segment-active text-[var(--ink)]"
-                        : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                        : "text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
                     )}
                   >
                     <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -463,10 +456,10 @@ export function SiteHeader() {
                     aria-pressed={theme === "dark"}
                     onClick={() => setTheme("dark")}
                     className={cn(
-                      "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-150",
+                      "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium transition-colors duration-150",
                       theme === "dark"
                         ? "lg-glass-segment-active text-[var(--ink)]"
-                        : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                        : "text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
                     )}
                   >
                     <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

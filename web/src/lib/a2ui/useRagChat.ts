@@ -10,7 +10,8 @@ import {
   postActionEnvelope,
   RAG_API_BASE,
 } from "@/lib/a2ui/actions";
-import { parseSse } from "@/lib/a2ui/sse";
+import { parseSse, SseTimeoutError } from "@/lib/a2ui/sse";
+import { iosBridge, isNativeBridgeHost, onNativeEvent } from "@/lib/ios/bridge";
 import {
   A2uiEventSchema,
   AnswerEventSchema,
@@ -33,7 +34,7 @@ const HISTORY_LIMIT = 6;
 export type Turn = {
   id: string;
   question: string;
-  status: "streaming" | "done" | "error";
+  status: "streaming" | "resuming" | "done" | "error";
   phase: Phase | null;
   answer: AnswerEvent | null;
   sources: SourcesEvent | null;
@@ -53,8 +54,10 @@ export type RagChat = {
   setFilters(f: Partial<RagChat["filters"]>): void;
   send(question: string): void;
   retry(turnId: string): void;
+  stop?: () => void;
   reset(): void;
   inspect: { chunkId: string; nonce: number } | null;
+  actionError?: ErrorEvent | null;
 };
 
 type ChatRequestBody = {
@@ -86,9 +89,15 @@ function networkError(): ErrorEvent {
   return {
     kind: "provider_unavailable",
     message:
-      "The RAG backend could not be reached. Check that `uv run ragbot serve` is running.",
+      process.env.NODE_ENV === "development"
+        ? "The RAG backend could not be reached. Check that `uv run ragbot serve` is running."
+        : "Connection interrupted. Reconnecting…",
     retryable: true,
   };
+}
+
+function isDocumentHidden(): boolean {
+  return typeof document !== "undefined" && document.visibilityState !== "visible";
 }
 
 async function httpError(response: Response): Promise<ErrorEvent> {
@@ -167,8 +176,10 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
   const [facets, setFacets] = useState<FacetsResponse | null>(null);
   const [facetsError, setFacetsError] = useState<string | null>(null);
   const [inspect, setInspect] = useState<RagChat["inspect"]>(null);
+  const [actionError, setActionError] = useState<ErrorEvent | null>(null);
   const controllersRef = useRef(new Map<string, AbortController>());
   const sendRef = useRef<(question: string) => void>(() => undefined);
+  const retryRef = useRef<(turnId: string) => void>(() => undefined);
 
   // Sync module filter when navigating between /learn/[moduleA] and /learn/[moduleB].
   useEffect(() => {
@@ -257,6 +268,7 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
       postActionEnvelope(envelope, controller.signal)
         .then((response) => {
           if (controller.signal.aborted) return;
+          setActionError(null);
           if (response.filter) {
             setFilters(filterPatchOf(response.filter));
           }
@@ -267,7 +279,18 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
             sendRef.current(response.follow_up_question);
           }
         })
-        .catch(() => undefined)
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setActionError(
+            error instanceof TypeError
+              ? networkError()
+              : {
+                  kind: "internal",
+                  message: messageOf(error),
+                  retryable: true,
+                },
+          );
+        })
         .finally(() => {
           controllers.delete(key);
         });
@@ -380,21 +403,29 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
         }
 
         if (!signal.aborted && statusOf() === "streaming") {
-          patch({
-            status: "error",
-            error: {
-              kind: "internal",
-              message: "The answer stream ended before it finished.",
-              retryable: true,
-            },
-          });
+          if (isDocumentHidden()) {
+            patch({ status: "resuming", error: null });
+          } else {
+            patch({
+              status: "error",
+              error: {
+                kind: "internal",
+                message: "The answer stream ended before it finished.",
+                retryable: true,
+              },
+            });
+          }
         }
       } catch (error) {
         if (signal.aborted) return;
+        if (isDocumentHidden()) {
+          patch({ status: "resuming", error: null });
+          return;
+        }
         patch({
           status: "error",
           error:
-            error instanceof TypeError
+            error instanceof TypeError || error instanceof SseTimeoutError
               ? networkError()
               : {
                   kind: "internal",
@@ -407,18 +438,31 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
     [patchTurn],
   );
 
-  const send = useCallback(
-    (question: string) => {
+  const startTurn = useCallback(
+    (question: string, replaceTurnId?: string) => {
       const text = question.trim();
       if (!text) return;
+
+      const current = turnsRef.current;
+      const replaceIndex = replaceTurnId
+        ? current.findIndex((candidate) => candidate.id === replaceTurnId)
+        : -1;
+      if (replaceTurnId && replaceIndex !== -1) {
+        const existingController = controllersRef.current.get(replaceTurnId);
+        if (existingController) {
+          existingController.abort();
+          controllersRef.current.delete(replaceTurnId);
+        }
+      }
 
       const id = newId();
       const processor = createRagProcessor(handleAction);
       const sessionFilters = sessionFiltersOf(filtersRef.current);
+      const historySource = replaceIndex === -1 ? current : current.slice(0, replaceIndex);
       const body: ChatRequestBody = {
         question: text,
         ...(sessionFilters ? { session_filters: sessionFilters } : {}),
-        history: completedHistory(turnsRef.current),
+        history: completedHistory(historySource),
       };
       const turn: Turn = {
         id,
@@ -431,7 +475,13 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
         processor,
         surfaceIds: [],
       };
-      commit([...turnsRef.current, turn]);
+      if (replaceIndex === -1) {
+        commit([...current, turn]);
+      } else {
+        const nextTurns = [...current];
+        nextTurns[replaceIndex] = turn;
+        commit(nextTurns);
+      }
 
       const controller = new AbortController();
       const controllers = controllersRef.current;
@@ -443,21 +493,87 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
     [commit, handleAction, runTurn],
   );
 
+  const send = useCallback(
+    (question: string) => {
+      startTurn(question);
+    },
+    [startTurn],
+  );
+
+  const retry = useCallback(
+    (turnId: string) => {
+      const turn = turnsRef.current.find((candidate) => candidate.id === turnId);
+      if (turn) startTurn(turn.question, turn.id);
+    },
+    [startTurn],
+  );
+
+  const stop = useCallback(() => {
+    const activeIds = new Set(
+      turnsRef.current
+        .filter((turn) => turn.status === "streaming" || turn.status === "resuming")
+        .map((turn) => turn.id),
+    );
+    if (activeIds.size === 0) return;
+    for (const id of activeIds) {
+      controllersRef.current.get(id)?.abort();
+      controllersRef.current.delete(id);
+    }
+    commit(
+      turnsRef.current.flatMap((turn) => {
+        if (!activeIds.has(turn.id)) return [turn];
+        return turn.answer ? [{ ...turn, status: "done" as const }] : [];
+      }),
+    );
+  }, [commit]);
+
   useEffect(() => {
     sendRef.current = send;
-  }, [send]);
-
-  const retry = useCallback((turnId: string) => {
-    const turn = turnsRef.current.find((candidate) => candidate.id === turnId);
-    if (turn) sendRef.current(turn.question);
-  }, []);
+    retryRef.current = retry;
+  }, [retry, send]);
 
   const reset = useCallback(() => {
     const controllers = controllersRef.current;
     for (const controller of controllers.values()) controller.abort();
     controllers.clear();
+    setActionError(null);
     commit([]);
   }, [commit]);
+
+  // Recover background-interrupted Q&A turns on foreground, online, or native lifecycle active.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const recover = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      const pending = turnsRef.current.find((turn) => turn.status === "resuming");
+      if (pending) retryRef.current(pending.id);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") recover();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", recover);
+    const offNative = onNativeEvent("native:lifecycleChanged", (detail) => {
+      if (detail.state === "active") recover();
+    });
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", recover);
+      offNative();
+    };
+  }, []);
+
+  const busy = turns.some((turn) => turn.status === "streaming" || turn.status === "resuming");
+
+  // Inform native WKWebView host when an active stream is running.
+  useEffect(() => {
+    if (!isNativeBridgeHost()) return;
+    const activeTurn = turns.find((turn) => turn.status === "streaming" || turn.status === "resuming");
+    void iosBridge.viewport.setTurnActive({
+      active: busy,
+      ...(activeTurn ? { turnId: activeTurn.id } : {}),
+    });
+  }, [busy, turns]);
 
   // Corpus facets, loaded once on mount.
   useEffect(() => {
@@ -496,14 +612,16 @@ export function useRagChat(options?: UseRagChatOptions): RagChat {
 
   return {
     turns,
-    busy: turns.some((turn) => turn.status === "streaming"),
+    busy,
     facets,
     facetsError,
     filters,
     setFilters,
     send,
     retry,
+    stop,
     reset,
     inspect,
+    actionError,
   };
 }

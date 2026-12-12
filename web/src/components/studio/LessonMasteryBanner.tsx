@@ -75,7 +75,7 @@ export function LessonMasteryBanner({
               <button
                 type="button"
                 onClick={onContinue}
-                className="lg-btn-primary h-9 gap-1.5 px-4 text-[13.5px] font-semibold"
+                className="lg-btn-primary min-h-[44px] h-auto gap-1.5 px-4 py-2.5 text-left text-[13.5px] font-semibold leading-snug @md:min-h-9 @md:py-2"
               >
                 <span>Next lesson: {nextLesson.title}</span>
                 <ArrowRight aria-hidden="true" className="size-4" />
@@ -93,7 +93,7 @@ export function LessonMasteryBanner({
                   type="button"
                   onClick={() => onRemediate(stepId)}
                   className={cn(
-                    "h-9 gap-1.5 px-4 text-[13.5px]",
+                    "min-h-[44px] h-auto gap-1.5 px-4 py-2.5 text-left text-[13.5px] leading-snug @md:min-h-9 @md:py-2",
                     index === 0 ? "lg-btn-primary font-semibold" : "lg-btn-glass font-medium",
                   )}
                 >
@@ -105,7 +105,7 @@ export function LessonMasteryBanner({
                 type="button"
                 onClick={onRetake}
                 className={cn(
-                  "h-9 gap-1.5 px-4 text-[13.5px]",
+                  "min-h-[44px] h-auto gap-1.5 px-4 py-2.5 text-left text-[13.5px] leading-snug @md:min-h-9 @md:py-2",
                   reviewIds.length === 0
                     ? "lg-btn-primary font-semibold"
                     : "lg-btn-glass font-medium",

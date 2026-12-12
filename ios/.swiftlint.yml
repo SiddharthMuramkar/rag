@@ -1,0 +1,68 @@
+included:
+  - App/Sources
+  - WidgetsExtension/Sources
+  - Packages/DiversifiedShared/Sources
+  - Tests
+  - UITests
+
+excluded:
+  - .build
+  - build
+  - DerivedData
+  - "**/*.xcodeproj"
+
+disabled_rules:
+  - trailing_comma
+  - todo
+  - nesting
+  - opening_brace
+
+opt_in_rules:
+  - closure_spacing
+  - empty_count
+  - explicit_init
+  - first_where
+  - force_unwrapping
+  - modifier_order
+  - sorted_imports
+
+line_length:
+  warning: 130
+  error: 160
+  ignores_comments: true
+  ignores_urls: true
+  ignores_interpolated_strings: true
+
+file_length:
+  warning: 600
+  error: 900
+
+type_body_length:
+  warning: 350
+  error: 550
+
+function_body_length:
+  warning: 80
+  error: 140
+
+cyclomatic_complexity:
+  warning: 15
+  error: 25
+
+identifier_name:
+  min_length:
+    warning: 2
+  excluded:
+    - id
+    - ok
+    - v
+    - x
+    - y
+    - r
+    - g
+    - b
+    - i
+    - n
+    - t
+
+reporter: "xcode"

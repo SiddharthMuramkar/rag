@@ -504,7 +504,7 @@ function LessonRow({
                         type="button"
                         disabled={unlockPending}
                         onClick={onUnlockAll}
-                        className="lg-btn-glass inline-flex h-7 items-center gap-1.5 px-3 text-[12px] font-medium"
+                        className="lg-btn-glass inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 text-[12.5px] font-medium sm:min-h-0 sm:h-7 sm:px-3 sm:py-0 sm:text-[12px]"
                       >
                         <LockOpen aria-hidden="true" className="size-3" />
                         <span>Unlock all lessons</span>
@@ -580,7 +580,10 @@ function CourseCard({
             : "lg-glass-card",
       )}
     >
-      <div className="flex items-start gap-3.5 px-4 pb-3.5 pt-4 sm:gap-4 sm:px-5 sm:pt-5">
+      <div
+        onClick={onToggle}
+        className="flex cursor-pointer items-start gap-3.5 px-4 pb-3.5 pt-4 sm:gap-4 sm:px-5 sm:pt-5"
+      >
         <CourseProgressRing
           order={course.order}
           percent={percent}
@@ -643,7 +646,7 @@ function CourseCard({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}
-          className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft)] hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5"
+          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 [@media(hover:hover)]:hover:bg-[var(--fill-soft)] [@media(hover:hover)]:hover:text-[var(--ink)] motion-reduce:transition-none sm:px-5"
         >
           <span className="inline-flex items-center gap-2">
             <span className="sr-only">{course.title}:</span>
@@ -691,7 +694,7 @@ function CourseCard({
                             tabIndex={open ? undefined : -1}
                             disabled={unlockPending}
                             onClick={onUnlockAll}
-                            className="lg-btn-glass inline-flex h-7 shrink-0 items-center gap-1.5 px-3 text-[12px] font-medium"
+                            className="lg-btn-glass inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 py-2 text-[12.5px] font-medium sm:min-h-0 sm:h-7 sm:px-3 sm:py-0 sm:text-[12px]"
                           >
                             <LockOpen aria-hidden="true" className="size-3" />
                             <span>Unlock all</span>

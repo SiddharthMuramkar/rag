@@ -1,6 +1,9 @@
-import { Fragment, useCallback, useState } from "react";
+"use client";
+
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import type { SourceCitationCardProps } from "@/lib/a2ui/schemas";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import {
   buttonClass,
   cn,
@@ -18,6 +21,10 @@ type Props = SourceCitationCardProps & {
   /** Suppresses the self-referential Inspect button when already rendered inside the Sources drawer. */
   inDrawer?: boolean;
 };
+
+/** Fallback truncation threshold when layout measurement is unavailable (SSR / unmocked jsdom). */
+const EXCERPT_FALLBACK_CHAR_LIMIT = 170;
+const CLAMP_TOLERANCE_PX = 1;
 
 export function pageRangeLabel(pageStart: number | null, pageEnd: number | null): string | null {
   if (pageStart === null) return null;
@@ -49,10 +56,61 @@ export function SourceCitationCard({
   inDrawer = false,
 }: Props) {
   const [detectedInDrawer, setDetectedInDrawer] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [expandedState, setExpandedState] = useState<{ text: string; open: boolean }>({
+    text: excerptPreview,
+    open: false,
+  });
+  const expanded = expandedState.text === excerptPreview ? expandedState.open : false;
+  const [excerptNode, setExcerptNode] = useState<HTMLParagraphElement | null>(null);
+  const [measuredState, setMeasuredState] = useState<{ text: string; overflows: boolean | null }>({
+    text: excerptPreview,
+    overflows: null,
+  });
+
   const anchorRef = useCallback((node: HTMLDivElement | null) => {
     if (node) setDetectedInDrawer(node.closest("#evidence-drawer") !== null);
   }, []);
+
+  const measureExcerpt = useCallback(
+    (node: HTMLParagraphElement) => {
+      if (node.clientHeight > 0) {
+        const overflows = node.scrollHeight > node.clientHeight + CLAMP_TOLERANCE_PX;
+        setMeasuredState((previous) =>
+          previous.text === excerptPreview && previous.overflows === overflows
+            ? previous
+            : { text: excerptPreview, overflows },
+        );
+      } else {
+        setMeasuredState((previous) =>
+          previous.text === excerptPreview && previous.overflows === null
+            ? previous
+            : { text: excerptPreview, overflows: null },
+        );
+      }
+    },
+    [excerptPreview],
+  );
+
+  const excerptRef = useCallback(
+    (node: HTMLParagraphElement | null) => {
+      setExcerptNode(node);
+      if (node && !expanded) measureExcerpt(node);
+    },
+    [expanded, measureExcerpt],
+  );
+
+  useEffect(() => {
+    if (!excerptNode || expanded) return;
+    const remeasure = () => measureExcerpt(excerptNode);
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", remeasure);
+      return () => window.removeEventListener("resize", remeasure);
+    }
+    const observer = new ResizeObserver(remeasure);
+    observer.observe(excerptNode);
+    return () => observer.disconnect();
+  }, [excerptNode, expanded, measureExcerpt]);
+
   const insideDrawer = inDrawer || detectedInDrawer;
 
   const pages = pageRangeLabel(pageStart, pageEnd);
@@ -65,7 +123,13 @@ export function SourceCitationCard({
   const hasSourceLink = safeHref(sourceUrl) !== undefined;
   const showInspect = !insideDrawer && onAction !== undefined;
   const accent = SOURCE_KIND_ACCENT[sourceKind];
-  const isLongExcerpt = excerptPreview.trim().length > 240;
+
+  const measuredOverflow = measuredState.text === excerptPreview ? measuredState.overflows : null;
+  const isLongExcerpt =
+    expanded ||
+    (measuredOverflow !== null
+      ? measuredOverflow
+      : excerptPreview.trim().length > EXCERPT_FALLBACK_CHAR_LIMIT);
 
   return (
     <WidgetCard
@@ -99,6 +163,7 @@ export function SourceCitationCard({
       {excerptPreview ? (
         <div className="fin-metric-tile flex min-w-0 flex-col gap-1.5 px-3.5 py-2.5">
           <p
+            ref={excerptRef}
             className={cn(
               "break-words text-[13.5px] leading-relaxed text-[var(--ink-2)]",
               !expanded && "line-clamp-4",
@@ -110,8 +175,14 @@ export function SourceCitationCard({
             <button
               type="button"
               aria-expanded={expanded}
-              onClick={() => setExpanded((open) => !open)}
-              className={buttonClass("ghost", "h-7 w-fit px-2 py-0.5 text-[12px]")}
+              onClick={() => {
+                triggerHaptic("selection");
+                setExpandedState({ text: excerptPreview, open: !expanded });
+              }}
+              className={buttonClass(
+                "ghost",
+                "min-h-[44px] @md:min-h-8 h-auto w-fit px-2.5 py-1.5 @md:px-2 @md:py-1 text-[12px]",
+              )}
             >
               {expanded ? (
                 <>
@@ -137,7 +208,7 @@ export function SourceCitationCard({
                 href={sourceUrl}
                 className={buttonClass(
                   "secondary",
-                  "h-8 py-1 text-[12.5px] text-[var(--ink)] hover:text-[var(--ink)] hover:no-underline",
+                  "min-h-[44px] @md:min-h-8 h-auto py-2 @md:py-1 text-[12.5px] text-[var(--ink)] [@media(hover:hover)]:hover:text-[var(--ink)] [@media(hover:hover)]:hover:no-underline",
                 )}
               >
                 Open source
@@ -147,8 +218,11 @@ export function SourceCitationCard({
           {showInspect ? (
             <button
               type="button"
-              className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-              onClick={() => onAction("inspect_chunk", { chunkId })}
+              className={buttonClass("secondary", "min-h-[44px] @md:min-h-8 h-auto py-2 @md:py-1 text-[12.5px]")}
+              onClick={() => {
+                triggerHaptic("selection");
+                onAction("inspect_chunk", { chunkId });
+              }}
             >
               <Search aria-hidden className="size-3.5" />
               Inspect

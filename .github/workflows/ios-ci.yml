@@ -1,0 +1,194 @@
+name: iOS CI
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - "web/src/test/fixtures/**"
+      - "ragbot/course/catalog.py"
+      - ".github/workflows/ios-ci.yml"
+  push:
+    branches: [main, course-v2, macos, ios]
+    paths:
+      - "ios/**"
+      - "web/src/test/fixtures/**"
+      - "ragbot/course/catalog.py"
+      - ".github/workflows/ios-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RAGBOT_OFFLINE: "1"
+  LITHOSAI_API_KEY: ""
+  PINECONE_API_KEY: ""
+  LOGFIRE_TOKEN: ""
+  LOGFIRE_API_KEY: ""
+  WORKOS_CLIENT_ID: ""
+  WORKOS_COOKIE_PASSWORD: ""
+  WORKOS_API_KEY: ""
+  NEXT_PUBLIC_WORKOS_REDIRECT_URI: ""
+  DATABASE_URL: ""
+  RAGBOT_BFF_HMAC_SECRET: ""
+  APNS_KEY_ID: ""
+  APNS_TEAM_ID: ""
+  APNS_PRIVATE_KEY: ""
+  APNS_BUNDLE_ID: ""
+  APPLE_KEY_ID: ""
+  APPLE_TEAM_ID: ""
+  APPLE_PRIVATE_KEY: ""
+
+jobs:
+  ios-build-and-test:
+    name: iOS · Swift 6, SwiftLint, XcodeGen & Simulator Tests (Xcode 16.4)
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 16.4
+        run: |
+          if [ -d "/Applications/Xcode_16.4.app" ]; then
+            XCODE_APP="/Applications/Xcode_16.4.app"
+          else
+            XCODE_APP="$(ls -d /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Run DiversifiedShared SwiftPM tests (Swift 6 strict concurrency + warnings-as-errors)
+        run: |
+          swift test \
+            --package-path ios/Packages/DiversifiedShared \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+
+      - name: Cache Homebrew bottles (xcodegen, swiftlint)
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: ${{ runner.os }}-brew-ios-tools-v1
+
+      - name: Install XcodeGen & SwiftLint
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen swiftlint
+          xcodegen --version
+          swiftlint version
+
+      - name: SwiftLint strict check
+        run: swiftlint lint --strict --config ios/.swiftlint.yml ios
+
+      - name: Generate Xcode project via XcodeGen
+        run: |
+          xcodegen generate --spec ios/project.yml --project ios
+          test -d ios/Diversified.xcodeproj
+
+      - name: Discover available iPhone Simulator UDID
+        id: sim
+        run: |
+          SIM_UDID="$(python3 - <<'PY'
+          import json, subprocess, sys
+
+          data = json.loads(
+              subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True)
+          )
+          preferred = ["iPhone 16 Pro", "iPhone 16 Pro Max", "iPhone 16", "iPhone 15 Pro"]
+          candidates = []
+          for runtime, devs in sorted(data.get("devices", {}).items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for dev in devs:
+                  if dev.get("isAvailable"):
+                      candidates.append((runtime, dev["name"], dev["udid"]))
+          for target in preferred:
+              for _, name, udid in candidates:
+                  if name == target:
+                      print(udid)
+                      sys.exit(0)
+          for _, name, udid in candidates:
+              if "iPhone" in name:
+                  print(udid)
+                  sys.exit(0)
+          raise SystemExit("No available iPhone Simulator found")
+          PY
+          )"
+          echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+
+      - name: Build-for-testing (DiversifiedApp + DiversifiedWidgetsExtension + Tests)
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project ios/Diversified.xcodeproj \
+            -scheme Diversified \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath ios/build/DerivedData \
+            SWIFT_VERSION=6.0 \
+            SWIFT_STRICT_CONCURRENCY=complete \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Run unit tests without rebuilding
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project ios/Diversified.xcodeproj \
+            -scheme Diversified \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath ios/build/DerivedData \
+            -only-testing:DiversifiedTests \
+            -resultBundlePath ios/build/TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Upload xcresult bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-xcresult
+          path: ios/build/TestResults.xcresult
+          if-no-files-found: warn
+          retention-days: 7
+
+  ios26-sdk-gate:
+    name: iOS · Xcode 26 / iOS 26 SDK Gate (Liquid Glass & LiveActivityIntent.supportedModes)
+    runs-on: macos-26
+    continue-on-error: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Homebrew bottles (xcodegen)
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/Homebrew
+          key: ${{ runner.os }}-brew-xcodegen-v1
+
+      - name: Install XcodeGen & inspect Xcode 26 SDK
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodebuild -version
+          swift --version
+
+      - name: Generate Xcode project & build under iOS 26 SDK (April 28, 2026 App Store mandate)
+        run: |
+          set -o pipefail
+          xcodegen generate --spec ios/project.yml --project ios
+          test -d ios/Diversified.xcodeproj
+          xcodebuild build \
+            -project ios/Diversified.xcodeproj \
+            -scheme Diversified \
+            -configuration Release \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath ios/build/DerivedDataSDK26 \
+            SWIFT_VERSION=6.0 \
+            SWIFT_STRICT_CONCURRENCY=complete \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO

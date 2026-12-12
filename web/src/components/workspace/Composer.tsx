@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "./cn";
 
@@ -10,8 +10,18 @@ const MAX_TEXTAREA_HEIGHT_PX = 128;
 /** Accessible label for the single confusion trigger beneath the tutor's latest reply. */
 export const STILL_CONFUSED_LABEL = "I don't understand — show a simpler visual";
 
+function isCoarsePointer(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches
+  );
+}
+
 type Props = {
   onSend: (question: string) => void;
+  /** Optional handler to cancel an in-flight streaming reply. */
+  onStop?: () => void;
   /** Optional concise context pill shown ONLY when explicitly requested (e.g., active filters in Open Q&A). */
   scopeSummary?: string | null;
   initialDraft?: string | null;
@@ -26,11 +36,14 @@ type Props = {
 };
 
 /**
- * Floating Apple Liquid Glass composer capsule anchored over the bottom of the chat pane.
- * Auto-grows cleanly up to 128px; Enter sends, Shift+Enter adds a newline.
+ * Apple Liquid Glass composer capsule docked cleanly at the bottom of the chat pane.
+ * Auto-grows cleanly up to 128px; 16px on coarse/touch inputs prevents iOS Safari auto-zoom.
+ * Enter sends on desktop hardware keyboards, Shift+Enter adds a newline; coarse touch keyboards
+ * insert newlines on Return and submit via the 44x44px Send orb (blurring to reveal the stream).
  */
 export function Composer({
   onSend,
+  onStop,
   scopeSummary = null,
   initialDraft,
   busy = false,
@@ -43,6 +56,7 @@ export function Composer({
   const trimmed = draft.trim();
   const blocked = sendBlocked !== null;
   const canSend = trimmed.length > 0 && !blocked && !busy;
+  const showStop = busy && typeof onStop === "function";
   const blockedId = useId();
   const inputId = useId();
 
@@ -59,10 +73,18 @@ export function Composer({
     if (!canSend) return;
     onSend(trimmed);
     setDraft("");
+    if (isCoarsePointer()) {
+      textareaRef.current?.blur();
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing &&
+      !isCoarsePointer()
+    ) {
       event.preventDefault();
       submit();
     }
@@ -101,26 +123,39 @@ export function Composer({
           name="question"
           rows={1}
           maxLength={MAX_QUESTION_LENGTH}
+          enterKeyHint="send"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           aria-describedby={blocked ? blockedId : undefined}
           placeholder={busy ? "Tutor is replying…" : placeholder}
-          className="min-h-[38px] max-h-32 min-w-0 flex-1 resize-none bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] [field-sizing:content] focus:outline-none focus-visible:outline-none sm:text-[14px]"
+          className="min-h-[42px] max-h-32 min-w-0 flex-1 resize-none bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] [field-sizing:content] focus:outline-none focus-visible:outline-none [@media(hover:hover)_and_(pointer:fine)]:min-h-[38px] [@media(hover:hover)_and_(pointer:fine)]:text-[14px]"
         />
-        <button
-          type="submit"
-          aria-label="Send"
-          disabled={!canSend}
-          className={cn(
-            "mb-0.5 h-[34px] w-[34px] shrink-0 rounded-full p-0",
-            canSend
-              ? "lg-btn-primary"
-              : "inline-flex cursor-not-allowed items-center justify-center bg-[var(--track)] text-[var(--muted)] opacity-70",
-          )}
-        >
-          <ArrowUp className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
-        </button>
+        {showStop ? (
+          <button
+            type="button"
+            data-testid="composer-stop-btn"
+            aria-label="Stop generating"
+            onClick={onStop}
+            className="lg-btn-glass mb-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-0 text-[var(--ink)] [@media(hover:hover)_and_(pointer:fine)]:h-9 [@media(hover:hover)_and_(pointer:fine)]:w-9"
+          >
+            <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            aria-label="Send"
+            disabled={!canSend}
+            className={cn(
+              "mb-0.5 h-11 w-11 shrink-0 rounded-full p-0 [@media(hover:hover)_and_(pointer:fine)]:h-9 [@media(hover:hover)_and_(pointer:fine)]:w-9",
+              canSend
+                ? "lg-btn-primary"
+                : "inline-flex cursor-not-allowed items-center justify-center bg-[var(--track)] text-[var(--muted)] opacity-70",
+            )}
+          >
+            <ArrowUp className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </form>
   );

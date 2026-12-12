@@ -36,3 +36,11 @@ assets
 
 # eval harness output (eval.py writes it by default; a local run result, not committed)
 eval/summary.json
+
+# iOS generated project & local secrets/build outputs
+ios/Diversified.xcodeproj/
+ios/Config/Local.xcconfig
+ios/Packages/DiversifiedShared/.build/
+ios/Packages/DiversifiedShared/.swiftpm/
+ios/build/
+ios/DerivedData/

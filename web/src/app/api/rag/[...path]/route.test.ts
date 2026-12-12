@@ -2,9 +2,11 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { withAuthMock, getUserMock } = vi.hoisted(() => ({
+const { withAuthMock, getUserMock, verifyBearerMock, afterMock } = vi.hoisted(() => ({
   withAuthMock: vi.fn(),
   getUserMock: vi.fn(),
+  verifyBearerMock: vi.fn(),
+  afterMock: vi.fn(),
 }));
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({
@@ -12,7 +14,19 @@ vi.mock("@workos-inc/authkit-nextjs", () => ({
   getWorkOS: () => ({ userManagement: { getUser: getUserMock } }),
 }));
 
-import { GET, POST } from "@/app/api/rag/[...path]/route";
+vi.mock("@/lib/auth/bearer", () => ({
+  verifyWorkosBearerToken: verifyBearerMock,
+}));
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: afterMock,
+  };
+});
+
+import { GET, maxDuration, POST } from "@/app/api/rag/[...path]/route";
 
 const BACKEND = "http://backend.test:9000";
 // An identity header a browser might forge; the BFF must never forward it.
@@ -42,6 +56,9 @@ beforeEach(() => {
   vi.stubEnv("RAGBOT_OFFLINE", "1");
   withAuthMock.mockReset();
   getUserMock.mockReset();
+  verifyBearerMock.mockReset();
+  verifyBearerMock.mockResolvedValue(null);
+  afterMock.mockReset();
 });
 
 afterEach(() => {
@@ -455,5 +472,128 @@ describe("BFF route learner identity", () => {
     }), context(["api", "course", "history"]));
     expect(history.status).toBe(409);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("exports maxDuration=300 and supports verified Bearer JWT auth while stripping Authorization/Cookie upstream", async () => {
+    expect(maxDuration).toBe(300);
+
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "bff-test-secret");
+    withAuthMock.mockRejectedValueOnce(new Error("no cookie middleware headers"));
+    verifyBearerMock.mockResolvedValueOnce({
+      userId: SIGNED_USER,
+      sessionId: "sess_ios_1",
+      exp: 9_999_999_999,
+      iss: "https://api.workos.com/user_management/client_test_123",
+    });
+
+    const fetchMock = mockFetch(
+      () =>
+        new Response(JSON.stringify({ authenticated: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/rag/api/mobile/session", {
+        headers: {
+          authorization: "Bearer valid.ios.jwt",
+          cookie: "wos-session=stale",
+          "x-client-platform": "ios-native",
+          ...FORGED_IDENTITY,
+        },
+      }),
+      context(["api", "mobile", "session"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = new Headers(init.headers);
+    expect(sent.get("x-learner-id")).toBe(SIGNED_USER);
+    expect(sent.get("x-learner-sig")).toBe(SIGNED_USER_SIG);
+    expect(sent.get("x-client-platform")).toBe("ios-native");
+    expect(sent.get("authorization")).toBeNull();
+    expect(sent.get("cookie")).toBeNull();
+  });
+
+  it("decouples upstream fetch from request.signal and drains SSE cleanly inside after() when x-turn-resumable=1", async () => {
+    const encoder = new TextEncoder();
+    const pendingAfterTasks: Array<Promise<unknown>> = [];
+    afterMock.mockImplementation((task: (() => Promise<unknown>) | Promise<unknown>) => {
+      pendingAfterTasks.push(typeof task === "function" ? task() : task);
+    });
+
+    let upstreamController!: ReadableStreamDefaultController<Uint8Array>;
+    let upstreamChunksEmitted = 0;
+    const upstreamStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        upstreamController = controller;
+        controller.enqueue(encoder.encode("id: turn-1:1\nevent: phase\ndata: {}\n\n"));
+        upstreamChunksEmitted += 1;
+      },
+    });
+
+    const clientAbort = new AbortController();
+    const fetchMock = mockFetch((_url, init) => {
+      // Upstream fetch signal MUST NOT be request.signal for resumable turns.
+      expect(init.signal).not.toBe(clientAbort.signal);
+      const sent = new Headers(init.headers);
+      expect(sent.get("x-turn-id")).toBe("turn-1");
+      expect(sent.get("x-turn-resumable")).toBe("1");
+      expect(sent.get("x-client-platform")).toBe("ios-native");
+      return new Response(upstreamStream, {
+        status: 200,
+        headers: {
+          "content-type": "text/event-stream",
+          "x-turn-id": "turn-1",
+        },
+      });
+    });
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/rag/api/course/lessons/acc-01/turn", {
+        method: "POST",
+        signal: clientAbort.signal,
+        headers: {
+          "content-type": "application/json",
+          accept: "text/event-stream",
+          "x-turn-id": "turn-1",
+          "x-turn-resumable": "1",
+          "x-client-platform": "ios-native",
+        },
+        body: JSON.stringify({ action: "welcome_lesson" }),
+      }),
+      context(["api", "course", "lessons", "acc-01", "turn"]),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-turn-id")).toBe("turn-1");
+
+    // Read first SSE chunk, then simulate iOS backgrounding (client cancels stream mid-turn!)
+    const reader = response.body!.getReader();
+    const first = await reader.read();
+    expect(new TextDecoder().decode(first.value)).toContain("id: turn-1:1");
+
+    clientAbort.abort();
+    await reader.cancel();
+
+    // after() MUST have been scheduled to keep draining FastAPI to completion
+    expect(afterMock).toHaveBeenCalledTimes(1);
+
+    // Push remaining frames + done to upstream after client disconnect
+    upstreamController.enqueue(encoder.encode("id: turn-1:2\nevent: answer\ndata: {\"text\":\"ok\"}\n\n"));
+    upstreamChunksEmitted += 1;
+    upstreamController.enqueue(encoder.encode("id: turn-1:3\nevent: done\ndata: {}\n\n"));
+    upstreamChunksEmitted += 1;
+    upstreamController.close();
+
+    await Promise.all(pendingAfterTasks);
+    expect(upstreamChunksEmitted).toBe(3);
   });
 });

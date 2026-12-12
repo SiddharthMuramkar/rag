@@ -5,6 +5,7 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Award, GraduationCap, LockOpen, Trophy, X } from "lucide-react";
 import { cn } from "@/components/workspace/cn";
+import { IosBottomSheet, useMediaQuery } from "./IosBottomSheet";
 
 /**
  * What the learner just achieved by passing a lesson's Mastery Test:
@@ -142,6 +143,7 @@ function CelebrationDialog({
   onContinue: () => void;
   onClose: () => void;
 }) {
+  const isMobileSheet = useMediaQuery("(max-width: 639px)", false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
@@ -153,6 +155,7 @@ function CelebrationDialog({
   }, [onClose]);
 
   useLayoutEffect(() => {
+    if (isMobileSheet) return;
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (typeof dialog.showModal === "function") {
@@ -193,7 +196,7 @@ function CelebrationDialog({
       dialog.removeAttribute("open");
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [isMobileSheet]);
 
   const { kind, score, lesson, course, next, totals } = celebration;
   const style = KIND_STYLE[kind];
@@ -207,6 +210,157 @@ function CelebrationDialog({
     totals.totalLessons > 0
       ? Math.min(100, Math.round((totals.masteredLessons / totals.totalLessons) * 100))
       : 0;
+
+  const celebrationBody = (
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <div className={cn("flex items-center gap-3 rounded-[14px] border px-4 py-3", style.chip)}>
+          <svg
+            width="44"
+            height="44"
+            viewBox="0 0 44 44"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+            className="shrink-0"
+          >
+            <circle
+              cx="22"
+              cy="22"
+              r={ringRadius}
+              stroke="currentColor"
+              strokeOpacity={0.2}
+              strokeWidth="4"
+            />
+            <circle
+              cx="22"
+              cy="22"
+              r={ringRadius}
+              stroke="currentColor"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+              transform="rotate(-90 22 22)"
+              style={{ "--ring-length": `${ringCircumference}` } as CSSProperties}
+              className="animate-ring-draw"
+            />
+          </svg>
+          <div className="flex flex-col justify-center">
+            <p
+              data-testid="completion-score"
+              className="font-display text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums"
+            >
+              {percent}%
+            </p>
+            <p className="mt-1 text-[12.5px] leading-snug">Mastery Test score</p>
+          </div>
+        </div>
+
+        {next && kind !== "journey" ? (
+          <div
+            data-testid="completion-next"
+            className="lg-glass-tile flex min-w-0 flex-col justify-center rounded-[14px] px-3.5 py-2.5"
+          >
+            <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--muted)]">
+              <LockOpen aria-hidden="true" className="size-3.5 shrink-0" />
+              {kind === "course" ? `Unlocked: ${next.courseTitle}` : "Unlocked next"}
+            </p>
+            <p className="mt-1 text-[14.5px] font-medium leading-snug text-[var(--ink)]">
+              Lesson {next.lessonOrder}: {next.lessonTitle}
+            </p>
+          </div>
+        ) : (
+          <div data-testid="completion-totals" className="grid grid-cols-2 gap-3">
+            <Stat value={totals.masteredLessons} total={totals.totalLessons} label="lessons mastered" />
+            <Stat value={totals.completedCourses} total={totals.totalCourses} label="courses complete" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {next && kind !== "journey" ? (
+          <p data-testid="completion-totals" className="text-[13px] leading-snug text-[var(--muted)]">
+            {totals.masteredLessons} of {totals.totalLessons} lessons mastered · {totals.completedCourses} of{" "}
+            {totals.totalCourses} courses complete
+          </p>
+        ) : null}
+        <div
+          role="progressbar"
+          aria-label="Overall mastery progress"
+          aria-valuemin={0}
+          aria-valuemax={totals.totalLessons}
+          aria-valuenow={totals.masteredLessons}
+          aria-valuetext={`${masteryPercent}% mastered`}
+          className="lg-glass-progress-track h-1.5 w-full"
+        >
+          <div
+            className={cn(
+              "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none",
+              style.bar,
+            )}
+            style={{ width: `${masteryPercent}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+
+  if (isMobileSheet) {
+    return (
+      <IosBottomSheet
+        open
+        onClose={onClose}
+        title={copy.eyebrow}
+        subtitle={copy.summary}
+        detents={["large"]}
+        initialDetent="large"
+        className="pb-[calc(20px+var(--safe-bottom))]"
+        footer={
+          <button
+            ref={continueRef}
+            type="button"
+            data-testid="completion-continue"
+            onClick={onContinue}
+            className="lg-btn-primary h-12 w-full cursor-pointer px-6 text-[15.5px] font-medium tracking-[-0.014em]"
+          >
+            {copy.action}
+          </button>
+        }
+      >
+        <div data-testid="course-completion-modal" data-kind={kind} className="relative flex flex-col gap-5">
+          <div
+            aria-hidden="true"
+            className={cn("pointer-events-none absolute -inset-x-4 -top-3 h-36 rounded-t-[20px]", style.glow)}
+          />
+          <div className="relative">
+            <p
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold",
+                style.chip,
+              )}
+            >
+              <Icon aria-hidden="true" className="size-3.5" />
+              {copy.eyebrow}
+            </p>
+            <h3
+              data-testid="completion-title"
+              className="mt-3 font-display text-[clamp(22px,6vw,28px)] font-semibold leading-[1.14] tracking-[-0.025em] text-[var(--ink)]"
+            >
+              {copy.title}
+            </h3>
+            <p className="mt-2 text-[14.5px] leading-[1.5] text-[var(--ink-2)]">{copy.summary}</p>
+            {kind !== "lesson" ? (
+              <p className="mt-2 text-[12.5px] font-medium text-[var(--muted)]">
+                Course {course.order} · {course.title} · Lesson {lesson.order}
+              </p>
+            ) : null}
+          </div>
+          {celebrationBody}
+        </div>
+      </IosBottomSheet>
+    );
+  }
 
   return (
     <dialog
@@ -227,8 +381,8 @@ function CelebrationDialog({
         if (!("closedBy" in event.currentTarget) && isBackdropPress(event)) onClose();
       }}
       className={cn(
-        "lg-glass-sheet fixed inset-0 z-[70] m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[22px] border-0 p-0 text-[var(--ink)]",
-        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/28 backdrop:backdrop-blur-[4px] dark:backdrop:bg-black/48",
+        "lg-glass-sheet fixed inset-0 z-[70] m-auto h-fit max-h-[calc(var(--vvh,100dvh)-2rem-var(--safe-top)-var(--safe-bottom))] w-[min(31rem,calc(100vw-max(2rem,var(--safe-left)+var(--safe-right))))] max-w-none overflow-y-auto overscroll-contain rounded-[22px] border-0 p-0 text-[var(--ink)]",
+        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/32 [@media(hover:hover)_and_(pointer:fine)]:backdrop:backdrop-blur-[4px] dark:backdrop:bg-black/48",
         "transition-[opacity,scale] duration-300 ease-out starting:open:opacity-0 motion-safe:starting:open:scale-95 motion-reduce:transition-none",
       )}
     >
@@ -242,12 +396,12 @@ function CelebrationDialog({
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="lg-btn-icon absolute right-3.5 top-3.5 z-10 size-9 cursor-pointer"
+        className="lg-btn-icon absolute right-3.5 top-3.5 z-10 h-11 w-11 cursor-pointer sm:size-9"
       >
         <X aria-hidden="true" className="size-4" />
       </button>
 
-      <div className="relative flex flex-col gap-5 px-6 pb-6 pt-6 sm:px-7">
+      <div className="relative flex flex-col gap-5 px-6 pb-[calc(24px+var(--safe-bottom))] pt-6 sm:px-7">
         {/* Clear of the close button. */}
         <div className="pr-10">
           <p
@@ -276,96 +430,7 @@ function CelebrationDialog({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
-          <div className={cn("flex items-center gap-3 rounded-[14px] border px-4 py-3", style.chip)}>
-            <svg
-              width="44"
-              height="44"
-              viewBox="0 0 44 44"
-              fill="none"
-              aria-hidden="true"
-              focusable="false"
-              className="shrink-0"
-            >
-              <circle
-                cx="22"
-                cy="22"
-                r={ringRadius}
-                stroke="currentColor"
-                strokeOpacity={0.2}
-                strokeWidth="4"
-              />
-              <circle
-                cx="22"
-                cy="22"
-                r={ringRadius}
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringOffset}
-                transform="rotate(-90 22 22)"
-                style={{ "--ring-length": `${ringCircumference}` } as CSSProperties}
-                className="animate-ring-draw"
-              />
-            </svg>
-            <div className="flex flex-col justify-center">
-              <p
-                data-testid="completion-score"
-                className="font-display text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums"
-              >
-                {percent}%
-              </p>
-              <p className="mt-1 text-[12.5px] leading-snug">Mastery Test score</p>
-            </div>
-          </div>
-
-          {next && kind !== "journey" ? (
-            <div
-              data-testid="completion-next"
-              className="lg-glass-tile flex min-w-0 flex-col justify-center rounded-[14px] px-3.5 py-2.5"
-            >
-              <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--muted)]">
-                <LockOpen aria-hidden="true" className="size-3.5 shrink-0" />
-                {kind === "course" ? `Unlocked: ${next.courseTitle}` : "Unlocked next"}
-              </p>
-              <p className="mt-1 text-[14.5px] font-medium leading-snug text-[var(--ink)]">
-                Lesson {next.lessonOrder}: {next.lessonTitle}
-              </p>
-            </div>
-          ) : (
-            <div data-testid="completion-totals" className="grid grid-cols-2 gap-3">
-              <Stat value={totals.masteredLessons} total={totals.totalLessons} label="lessons mastered" />
-              <Stat value={totals.completedCourses} total={totals.totalCourses} label="courses complete" />
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          {next && kind !== "journey" ? (
-            <p data-testid="completion-totals" className="text-[13px] leading-snug text-[var(--muted)]">
-              {totals.masteredLessons} of {totals.totalLessons} lessons mastered · {totals.completedCourses} of{" "}
-              {totals.totalCourses} courses complete
-            </p>
-          ) : null}
-          <div
-            role="progressbar"
-            aria-label="Overall mastery progress"
-            aria-valuemin={0}
-            aria-valuemax={totals.totalLessons}
-            aria-valuenow={totals.masteredLessons}
-            aria-valuetext={`${masteryPercent}% mastered`}
-            className="lg-glass-progress-track h-1.5 w-full"
-          >
-            <div
-              className={cn(
-                "h-full rounded-full transition-[width] duration-500 ease-[var(--ease-spring)] motion-reduce:transition-none",
-                style.bar,
-              )}
-              style={{ width: `${masteryPercent}%` }}
-            />
-          </div>
-        </div>
+        {celebrationBody}
 
         <button
           ref={continueRef}

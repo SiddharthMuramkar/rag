@@ -37,7 +37,7 @@ export function FilterStrip({ facets, facetsError, filters, onChange, className 
     <section
       aria-label="Topic filters"
       className={cn(
-        "lg-glass-popover w-[356px] max-w-[calc(100vw-24px)] origin-top-left rounded-[18px] p-3.5 text-[var(--ink)]",
+        "lg-glass-popover studio-scroll max-h-[calc(var(--vvh,100dvh)-8rem)] w-full max-w-[calc(100vw-max(24px,var(--safe-left)+var(--safe-right)))] origin-top-left overflow-y-auto overscroll-contain rounded-[18px] p-3.5 text-[var(--ink)] sm:w-[356px]",
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function FilterStrip({ facets, facetsError, filters, onChange, className 
               <button
                 type="button"
                 onClick={() => onChange({ module: null, sourceKind: null })}
-                className="cursor-pointer text-[12px] font-medium text-[var(--blue)] transition-opacity hover:opacity-80"
+                className="inline-flex min-h-[44px] cursor-pointer items-center px-1 text-[12.5px] font-medium text-[var(--blue)] transition-opacity [@media(hover:hover)]:hover:opacity-80 md:min-h-0 md:text-[12px]"
               >
                 Clear filters
               </button>
@@ -71,10 +71,10 @@ export function FilterStrip({ facets, facetsError, filters, onChange, className 
                   aria-pressed={pressed}
                   onClick={() => onChange({ sourceKind: option.value })}
                   className={cn(
-                    "h-7 cursor-pointer rounded-full px-2 text-[12px] font-medium transition-[background-color,border-color,color,box-shadow] duration-150 motion-reduce:transition-none",
+                    "min-h-[44px] cursor-pointer rounded-full px-2 text-[12.5px] font-medium transition-[background-color,border-color,color,box-shadow] duration-150 motion-reduce:transition-none md:min-h-7 md:text-[12px]",
                     pressed
                       ? "lg-glass-segment-active text-[var(--ink)]"
-                      : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
+                      : "border border-transparent text-[var(--muted)] [@media(hover:hover)]:hover:text-[var(--ink)]",
                   )}
                 >
                   {option.label}
@@ -102,17 +102,17 @@ export function FilterStrip({ facets, facetsError, filters, onChange, className 
               aria-pressed={filters.module === null}
               onClick={() => onChange({ module: null })}
               className={cn(
-                "inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[12px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-reduce:transition-none",
+                "inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-3.5 text-[12.5px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-reduce:transition-none md:min-h-7 md:px-2.5 md:text-[12px]",
                 filters.module === null
-                  ? "lg-btn-primary px-3 font-semibold"
-                  : "lg-glass-tile text-[var(--ink-2)] hover:text-[var(--ink)]",
+                  ? "lg-btn-primary px-4 font-semibold md:px-3"
+                  : "lg-glass-tile text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
               )}
             >
               All courses
             </button>
 
             {facets === null && facetsError === null ? (
-              <span className="inline-flex h-7 items-center px-1 text-[12px] text-[var(--muted)]">
+              <span className="inline-flex min-h-[44px] items-center px-1 text-[12px] text-[var(--muted)] md:min-h-7">
                 Loading courses…
               </span>
             ) : null}
@@ -126,10 +126,10 @@ export function FilterStrip({ facets, facetsError, filters, onChange, className 
                   aria-pressed={selected}
                   onClick={() => onChange({ module: selected ? null : course.slug })}
                   className={cn(
-                    "inline-flex h-7 max-w-full cursor-pointer items-center rounded-full px-2.5 text-left text-[12px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-reduce:transition-none",
+                    "inline-flex min-h-[44px] max-w-full cursor-pointer items-center rounded-full px-3.5 text-left text-[12.5px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-reduce:transition-none md:min-h-7 md:px-2.5 md:text-[12px]",
                     selected
-                      ? "lg-btn-primary px-3 font-semibold"
-                      : "lg-glass-tile text-[var(--ink-2)] hover:text-[var(--ink)]",
+                      ? "lg-btn-primary px-4 font-semibold md:px-3"
+                      : "lg-glass-tile text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
                   )}
                 >
                   <span className="truncate">{course.displayLabel}</span>

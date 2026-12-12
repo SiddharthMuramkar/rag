@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/landing/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Terms of Use — Diversified",
-  description: "Terms of use for Diversified financial education courses.",
+  description: "Terms of use for Diversified financial education courses on web and iOS.",
 };
 
 const TERMS_SECTIONS = [
@@ -15,8 +15,12 @@ const TERMS_SECTIONS = [
     body: "Diversified provides structured financial education inspired by Prof. Aswath Damodaran’s publicly available NYU Stern course materials. Nothing on Diversified is investment, financial, tax, or legal advice, and we never recommend buying or selling any security.",
   },
   {
-    title: "Your account",
-    body: "You sign in with your Google account so we can save your course progress and lesson checks across sessions. Please keep your account secure and do not attempt to disrupt, scrape, or abuse the service.",
+    title: "Your account & deletion",
+    body: "You may sign in with Apple, Google, or a 6-digit email verification code so we can save your course progress and lesson checks across sessions on web and iOS. You can permanently delete your account and all saved learning data at any time from your Account menu → Delete account. Please keep your account secure and do not attempt to disrupt, scrape, or abuse the service.",
+  },
+  {
+    title: "iOS notifications & offline features",
+    body: "Optional iOS Live Activities, Home Screen widgets, and push notifications are provided solely to display your active lesson progress and alert you when a backgrounded tutor explanation completes. Offline syllabus and calculator tools run locally on your device for personal study.",
   },
   {
     title: "Course content & attribution",
@@ -33,9 +37,13 @@ export default function TermsPage() {
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
       <SiteHeader />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 pt-[var(--safe-top)] pb-[var(--safe-bottom)] outline-none"
+      >
         <div className="rex-pane-stack">
-          <section className="rex-pane px-[var(--pane-inset)] py-10 sm:py-14">
+          <section className="rex-pane pl-[max(var(--pane-inset),var(--safe-left))] pr-[max(var(--pane-inset),var(--safe-right))] py-10 sm:py-14">
             <div className="mx-auto w-full max-w-[740px]">
               <nav
                 aria-label="Breadcrumb"
@@ -52,7 +60,7 @@ export default function TermsPage() {
                 Terms of Use
               </h1>
               <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-2)]">
-                Plain-English terms for studying with Diversified.
+                Plain-English terms for studying with Diversified on the web and iOS.
               </p>
               <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
                 Last updated December 2026

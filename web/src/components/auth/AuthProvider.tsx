@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-nextjs/components";
 import { signOutAction } from "@/app/auth/actions";
 import {
   OFFLINE_MOCK_COOKIE_NAME,
   OFFLINE_MOCK_SESSION_PATH,
 } from "@/lib/auth/config";
+import { iosBridge, isNativeBridgeHost } from "@/lib/ios/bridge";
 import {
   DISABLED_AUTH_STATE,
   DiversifiedAuthContext,
   type AuthUser,
   type DiversifiedAuthState,
 } from "./authContext";
+
+const SESSION_RECOVERY_DELAY_MS = 1500;
 
 function hasOfflineMockCookie(): boolean {
   if (typeof document === "undefined" || !document.cookie) {
@@ -132,12 +135,47 @@ export function AuthProvider({
   mockUser?: AuthUser | null;
   children: ReactNode;
 }) {
+  const recoveryTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (recoveryTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(recoveryTimerRef.current);
+        recoveryTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  /**
+   * Non-reloading `onSessionExpired` handler for `<AuthKitProvider>`.
+   * Prevents iOS WKWebView / Mobile Safari wake-up `window.location.reload()` storms when
+   * `checkSessionAction()` hits a transient `Failed to fetch` before network radios reconnect.
+   */
+  const handleSessionExpired = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return;
+    }
+    if (recoveryTimerRef.current !== null) {
+      return;
+    }
+    recoveryTimerRef.current = window.setTimeout(() => {
+      recoveryTimerRef.current = null;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        return;
+      }
+      if (isNativeBridgeHost()) {
+        void iosBridge.auth.refreshSession();
+      }
+    }, SESSION_RECOVERY_DELAY_MS);
+  }, []);
+
   if (!enabled) {
     return <OfflineAuthBridge mockUser={mockUser}>{children}</OfflineAuthBridge>;
   }
 
   return (
-    <AuthKitProvider>
+    <AuthKitProvider onSessionExpired={handleSessionExpired}>
       <AuthKitBridge>{children}</AuthKitBridge>
     </AuthKitProvider>
   );

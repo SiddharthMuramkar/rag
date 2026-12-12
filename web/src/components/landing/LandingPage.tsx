@@ -123,7 +123,7 @@ export function LandingPage() {
               <div className="mt-6 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-end min-[1101px]:gap-x-8">
                 <div className="min-w-0 min-[1101px]:col-span-7">
                   <h1
-                    className="rex-stagger-in font-display text-[clamp(2.5rem,5.2vw,5.25rem)] font-semibold leading-[0.96] tracking-[-0.04em] text-[var(--ink)]"
+                    className="rex-stagger-in font-display text-[clamp(2rem,8.2vw,5.25rem)] font-semibold leading-[0.96] tracking-[-0.04em] text-[var(--ink)]"
                     style={staggerStyle(0)}
                   >
                     <span className="block">Understand money,</span>
@@ -228,11 +228,11 @@ export function LandingPage() {
                 </div>
                 <Link
                   href="/learn/accounting"
-                  className="group inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-75"
+                  className="group inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink)] transition-opacity [@media(hover:hover)]:hover:opacity-75 sm:min-h-0"
                 >
                   <span>Try Lesson 1</span>
                   <ArrowRight
-                    className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                    className="h-3.5 w-3.5 transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5 motion-reduce:transition-none"
                     aria-hidden="true"
                   />
                 </Link>
@@ -267,11 +267,11 @@ export function LandingPage() {
 
                 <Link
                   href="/curriculum"
-                  className="lg-btn-glass group h-[38px] gap-2 px-4 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+                  className="lg-btn-glass group min-h-[44px] gap-2 px-4 text-[13.5px] font-medium text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)] sm:h-[38px] sm:min-h-0"
                 >
                   <span>Explore all {totalLessons} lessons</span>
                   <ArrowRight
-                    className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                    className="h-3.5 w-3.5 transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
                     strokeWidth={2}
                     aria-hidden="true"
                   />
@@ -287,10 +287,10 @@ export function LandingPage() {
                       <li key={course.slug} className={cn(isCapstone && "sm:col-span-2")}>
                         <Link
                           href={`/learn/${course.slug}`}
-                          className="group flex h-full flex-col justify-between gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] transition-[border-color,box-shadow,transform] duration-[180ms] ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:border-[var(--line-strong)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_8px_24px_-12px_rgba(24,29,22,0.16)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] dark:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_10px_28px_-12px_rgba(0,0,0,0.55)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                          className="group flex h-full flex-col justify-between gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] transition-[border-color,box-shadow,transform] duration-[180ms] ease-[var(--ease-spring)] [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:border-[var(--line-strong)] [@media(hover:hover)]:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_8px_24px_-12px_rgba(24,29,22,0.16)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] dark:[@media(hover:hover)]:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_10px_28px_-12px_rgba(0,0,0,0.55)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                         >
                           <div>
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                               <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--muted)]">
                                 <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--pane)] font-mono text-[11.5px] font-semibold tabular-nums text-[var(--ink)]">
                                   {course.order}
@@ -317,10 +317,10 @@ export function LandingPage() {
                             </p>
                           </div>
 
-                          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--ink)]">
+                          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--muted)] transition-colors [@media(hover:hover)]:group-hover:text-[var(--ink)]">
                             <span>Open course</span>
                             <ArrowRight
-                              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                              className="h-3.5 w-3.5 transition-transform duration-150 [@media(hover:hover)]:group-hover:translate-x-0.5 motion-reduce:transition-none"
                               aria-hidden="true"
                             />
                           </span>

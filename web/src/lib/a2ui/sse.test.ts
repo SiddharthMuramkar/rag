@@ -6,6 +6,7 @@ import {
   readAdaptiveWidget,
   readAnswerDelta,
   readAnswerDeltaFrame,
+  SseTimeoutError,
   type SseEvent,
 } from "@/lib/a2ui/sse";
 import fixtures from "@/test/fixtures/course-api-responses.json";
@@ -112,6 +113,52 @@ describe("parseSse", () => {
       streamOf(['event: done\ndata: {}\n\nevent: error\ndata: {"kind":"x"}\n']),
     );
     expect(events).toEqual([{ event: "done", data: {} }]);
+  });
+
+  it("parses id: lines into SseEvent.id, ignores null-containing ids and : ping frames", async () => {
+    const events = await collect(
+      streamOf([
+        ": ping\n\n",
+        'id: turn-1:1\nevent: phase\ndata: {"phase":"generating"}\n\n',
+        'id: bad\0id\nevent: answer_delta\ndata: {"delta":"hi"}\n\n',
+        'id: turn-1:3\nevent: done\ndata: {}\n\n',
+      ]),
+    );
+    expect(events).toEqual([
+      { event: "phase", data: { phase: "generating" }, id: "turn-1:1" },
+      { event: "answer_delta", data: { delta: "hi" } },
+      { event: "done", data: {}, id: "turn-1:3" },
+    ]);
+  });
+
+  it("fails with SseTimeoutError when a stalled socket exceeds readTimeoutMs", async () => {
+    let cancelCalled = false;
+    const stalled = new ReadableStream<Uint8Array>({
+      start() {
+        // Never enqueues or closes.
+      },
+      cancel() {
+        cancelCalled = true;
+      },
+    });
+    const iter = parseSse(stalled, { readTimeoutMs: 25 });
+    await expect(iter.next()).rejects.toBeInstanceOf(SseTimeoutError);
+    expect(cancelCalled).toBe(true);
+  });
+
+  it("resets the read watchdog when : ping comments arrive between events", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        await new Promise((r) => setTimeout(r, 20));
+        controller.enqueue(encoder.encode(": ping\n\n"));
+        await new Promise((r) => setTimeout(r, 20));
+        controller.enqueue(encoder.encode('id: evt-1\nevent: done\ndata: {}\n\n'));
+        controller.close();
+      },
+    });
+    const events: SseEvent[] = [];
+    for await (const ev of parseSse(stream, { readTimeoutMs: 60 })) events.push(ev);
+    expect(events).toEqual([{ event: "done", data: {}, id: "evt-1" }]);
   });
 });
 

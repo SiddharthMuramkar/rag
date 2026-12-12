@@ -181,6 +181,9 @@ describe("SyllabusDrawer", () => {
     for (const btn of within(stepList).getAllByRole("button")) {
       expect(btn).toBeDisabled();
     }
+    // Inline lock reason is visible below locked sibling rows for touch screens (not title-only)
+    expect(screen.getAllByTestId("syllabus-lock-reason").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Master the previous lesson first.").length).toBeGreaterThan(0);
   });
 
   it("lets learners pick sibling lessons and switch between This course and All 7 courses", () => {

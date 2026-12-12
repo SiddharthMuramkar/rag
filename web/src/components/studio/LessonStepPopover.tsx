@@ -19,6 +19,7 @@ import {
   type LessonCta,
 } from "@/lib/course/lessonFlow";
 import type { LessonUnit } from "@/lib/curriculum/curriculum";
+import { IosBottomSheet, useMediaQuery } from "./IosBottomSheet";
 
 export type LessonStepPopoverProps = {
   unit: LessonUnit;
@@ -64,6 +65,7 @@ export function LessonStepPopover({
 }: LessonStepPopoverProps) {
   const [open, setOpen] = useState(false);
   const [anchorPos, setAnchorPos] = useState<{ top: number; left: number } | null>(null);
+  const isMobileSheet = useMediaQuery("(max-width: 767px)", false);
   const popoverId = useId();
   const headingId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -120,7 +122,7 @@ export function LessonStepPopover({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || isMobileSheet) return;
 
     const buttons = getEnabledButtons(popoverRef.current);
     if (buttons.length > 0) {
@@ -164,7 +166,7 @@ export function LessonStepPopover({
       window.removeEventListener("resize", updateAnchor);
       window.removeEventListener("scroll", updateAnchor, true);
     };
-  }, [open, close, updateAnchor]);
+  }, [open, isMobileSheet, close, updateAnchor]);
 
   function handleTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
     if (event.key === "ArrowDown") {
@@ -206,6 +208,117 @@ export function LessonStepPopover({
     }
   }
 
+  const stepListContent = (
+    <nav aria-label="Lesson steps">
+      <ol className="flex flex-col gap-0.5">
+        {unit.steps.map((step, index) => {
+          const status = statuses[step.id] ?? "locked";
+          const isActive = step.id === activeStepId && !examOpen;
+          const reachable = status !== "locked" || (!started && index === 0);
+          const isDisabled = !reachable || busy || locked;
+          const tooltip = isActive && objective ? `${step.title} — ${objective}` : step.title;
+
+          return (
+            <li key={step.id}>
+              <button
+                type="button"
+                data-step-status={status}
+                aria-current={isActive ? "step" : undefined}
+                aria-label={`Step ${index + 1}: ${step.title} (${STATUS_LABEL[status]})`}
+                title={tooltip}
+                disabled={isDisabled}
+                onClick={() => {
+                  close(false);
+                  onSelectStep(step.id);
+                }}
+                className={cn(
+                  "flex min-h-[48px] w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2.5 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none motion-reduce:transition-none md:min-h-0 md:py-2",
+                  isActive
+                    ? "lg-glass-tile-active text-[var(--ink)]"
+                    : "border border-transparent enabled:cursor-pointer [@media(hover:hover)]:enabled:hover:bg-[var(--glass-tile-hover)] enabled:focus-visible:bg-[var(--glass-tile-hover)]",
+                  isDisabled && "cursor-not-allowed opacity-55",
+                )}
+              >
+                <StepMarker index={index} status={status} active={isActive} />
+                <span className="min-w-0 flex-1 pt-0.5">
+                  <span className="block text-[13px] font-medium leading-snug text-[var(--ink)]">
+                    {step.title}
+                  </span>
+                  {isActive && objective && isMobileSheet ? (
+                    <span className="mt-0.5 block text-[12px] font-normal leading-snug text-[var(--muted)]">
+                      {objective}
+                    </span>
+                  ) : null}
+                </span>
+                {status === "needs_review" ? (
+                  <span className="mt-0.5 shrink-0 text-[11px] font-medium text-fin-debt-ink">
+                    Review
+                  </span>
+                ) : isActive ? (
+                  <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">
+                    Now
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+
+        <li className="mt-1 pt-1">
+          <hr className="lg-glass-divider mb-1.5" />
+          <button
+            type="button"
+            data-step-status={examStatus}
+            aria-current={examOpen ? "step" : undefined}
+            aria-label={`Mastery Test (${examLabel})`}
+            disabled={!examUnlocked || busy || locked}
+            onClick={() => {
+              close(false);
+              onOpenExam();
+            }}
+            className={cn(
+              "flex min-h-[48px] w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2.5 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none motion-reduce:transition-none md:min-h-0 md:py-2",
+              examOpen
+                ? "lg-glass-tile-active text-[var(--ink)]"
+                : "border border-transparent enabled:cursor-pointer [@media(hover:hover)]:enabled:hover:bg-[var(--glass-tile-hover)] enabled:focus-visible:bg-[var(--glass-tile-hover)]",
+              (!examUnlocked || busy || locked) && "cursor-not-allowed opacity-55",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
+                mastered
+                  ? "border border-fin-cash-border/60 bg-fin-cash-bg text-fin-cash-ink"
+                  : examOpen || examUnlocked
+                    ? "border border-fin-growth-border/60 bg-fin-growth-bg text-fin-growth-ink"
+                    : "bg-[var(--fill-soft)] text-[var(--muted)]",
+              )}
+            >
+              {mastered ? (
+                <Check className="size-3.5" strokeWidth={2.5} />
+              ) : (
+                <GraduationCap className="size-3.5" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-[var(--ink)]">
+              Mastery Test
+            </span>
+            {mastered && saved ? (
+              <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-fin-cash-ink">
+                {Math.round(saved.best_score * 100)}%
+              </span>
+            ) : saved && saved.attempts > 0 ? (
+              <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-fin-debt-ink">
+                {Math.round(saved.best_score * 100)}%
+              </span>
+            ) : null}
+          </button>
+        </li>
+      </ol>
+    </nav>
+  );
+
   return (
     <div ref={rootRef} className="relative inline-flex shrink-0 items-center">
       <button
@@ -222,10 +335,10 @@ export function LessonStepPopover({
         }}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "lg-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12.5px] font-medium tabular-nums tracking-[-0.01em] transition-[background-color,color,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+          "lg-glass-pill relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[12.5px] font-medium tabular-nums tracking-[-0.01em] transition-[background-color,color,transform] duration-150 after:absolute after:-inset-1.5 after:content-[''] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
           open
             ? "text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
-            : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+            : "text-[var(--ink-2)] [@media(hover:hover)]:hover:text-[var(--ink)]",
         )}
       >
         {mastered ? (
@@ -250,7 +363,42 @@ export function LessonStepPopover({
         />
       </button>
 
-      {open && typeof document !== "undefined"
+      {isMobileSheet ? (
+        <IosBottomSheet
+          open={open}
+          onClose={() => close(true)}
+          id={popoverId}
+          title={unit.title}
+          subtitle={`${completedCount}/${unit.steps.length} concepts complete`}
+          detents={["medium", "large"]}
+          footer={
+            cta ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  close(false);
+                  onCta(cta);
+                }}
+                className="lg-btn-primary flex min-h-[48px] w-full items-center justify-center gap-2 px-4 py-2.5 text-[14px] font-medium tracking-[-0.01em]"
+              >
+                {cta.kind === "start" || cta.kind === "resume" ? (
+                  <Play aria-hidden="true" className="size-3.5 fill-current" />
+                ) : null}
+                <span className="truncate">{conversationalCtaLabel(unit, cta, activeStepId)}</span>
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </button>
+            ) : undefined
+          }
+        >
+          {objective ? (
+            <p className="mb-3 rounded-[12px] bg-[var(--fill-soft)]/70 px-3 py-2 text-[12.5px] leading-relaxed text-[var(--ink-2)]">
+              {objective}
+            </p>
+          ) : null}
+          {stepListContent}
+        </IosBottomSheet>
+      ) : open && typeof document !== "undefined"
         ? createPortal(
             <div
               className="fixed z-50"
@@ -266,151 +414,55 @@ export function LessonStepPopover({
                 role="dialog"
                 aria-labelledby={headingId}
                 onKeyDown={handlePopoverKeyDown}
-                className="lg-glass-popover w-[320px] max-w-[calc(100vw-24px)] origin-top-left overflow-hidden rounded-[18px] p-2.5 text-[var(--ink)]"
+                className="lg-glass-popover studio-scroll max-h-[calc(var(--vvh,100dvh)-76px-var(--safe-bottom))] w-[320px] max-w-[calc(100vw-max(24px,var(--safe-left)+var(--safe-right)))] origin-top-left overflow-y-auto overscroll-contain rounded-[18px] p-2.5 text-[var(--ink)]"
               >
-            {/* Lesson title + active concept objective */}
-            <div className="px-2 pb-2.5 pt-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2
-                  id={headingId}
-                  className="text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-[var(--ink)]"
-                >
-                  {unit.title}
-                </h2>
-                <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-[var(--muted)]">
-                  {completedCount}/{unit.steps.length}
-                </span>
-              </div>
-              {objective ? (
-                <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-2)]">{objective}</p>
-              ) : null}
-            </div>
-
-            <hr className="lg-glass-divider mb-2" />
-
-            <nav aria-label="Lesson steps">
-              <ol className="flex flex-col gap-0.5">
-                {unit.steps.map((step, index) => {
-                  const status = statuses[step.id] ?? "locked";
-                  const isActive = step.id === activeStepId && !examOpen;
-                  const reachable = status !== "locked" || (!started && index === 0);
-                  const isDisabled = !reachable || busy || locked;
-                  const tooltip = isActive && objective ? `${step.title} — ${objective}` : step.title;
-
-                  return (
-                    <li key={step.id}>
-                      <button
-                        type="button"
-                        data-step-status={status}
-                        aria-current={isActive ? "step" : undefined}
-                        aria-label={`Step ${index + 1}: ${step.title} (${STATUS_LABEL[status]})`}
-                        title={tooltip}
-                        disabled={isDisabled}
-                        onClick={() => {
-                          close(false);
-                          onSelectStep(step.id);
-                        }}
-                        className={cn(
-                          "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none motion-reduce:transition-none",
-                          isActive
-                            ? "lg-glass-tile-active text-[var(--ink)]"
-                            : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)] enabled:focus-visible:bg-[var(--glass-tile-hover)]",
-                          isDisabled && "cursor-not-allowed opacity-55",
-                        )}
-                      >
-                        <StepMarker index={index} status={status} active={isActive} />
-                        <span className="min-w-0 flex-1 pt-0.5 text-[13px] font-medium leading-snug text-[var(--ink)]">
-                          {step.title}
-                        </span>
-                        {status === "needs_review" ? (
-                          <span className="mt-0.5 shrink-0 text-[11px] font-medium text-fin-debt-ink">
-                            Review
-                          </span>
-                        ) : isActive ? (
-                          <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">
-                            Now
-                          </span>
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })}
-
-                <li className="mt-1 pt-1">
-                  <hr className="lg-glass-divider mb-1.5" />
-                  <button
-                    type="button"
-                    data-step-status={examStatus}
-                    aria-current={examOpen ? "step" : undefined}
-                    aria-label={`Mastery Test (${examLabel})`}
-                    disabled={!examUnlocked || busy || locked}
-                    onClick={() => {
-                      close(false);
-                      onOpenExam();
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none motion-reduce:transition-none",
-                      examOpen
-                        ? "lg-glass-tile-active text-[var(--ink)]"
-                        : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)] enabled:focus-visible:bg-[var(--glass-tile-hover)]",
-                      (!examUnlocked || busy || locked) && "cursor-not-allowed opacity-55",
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
-                        mastered
-                          ? "border border-fin-cash-border/60 bg-fin-cash-bg text-fin-cash-ink"
-                          : examOpen || examUnlocked
-                            ? "border border-fin-growth-border/60 bg-fin-growth-bg text-fin-growth-ink"
-                            : "bg-[var(--fill-soft)] text-[var(--muted)]",
-                      )}
+                {/* Lesson title + active concept objective */}
+                <div className="px-2 pb-2.5 pt-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2
+                      id={headingId}
+                      className="text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-[var(--ink)]"
                     >
-                      {mastered ? (
-                        <Check className="size-3.5" strokeWidth={2.5} />
-                      ) : (
-                        <GraduationCap className="size-3.5" />
-                      )}
+                      {unit.title}
+                    </h2>
+                    <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-[var(--muted)]">
+                      {completedCount}/{unit.steps.length}
                     </span>
-                    <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-[var(--ink)]">
-                      Mastery Test
-                    </span>
-                    {mastered && saved ? (
-                      <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-fin-cash-ink">
-                        {Math.round(saved.best_score * 100)}%
-                      </span>
-                    ) : saved && saved.attempts > 0 ? (
-                      <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-fin-debt-ink">
-                        {Math.round(saved.best_score * 100)}%
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
-              </ol>
-            </nav>
-
-            {/* Quiet fallback progression action (primary [data-cta] lives in LessonStage) */}
-            {cta ? (
-              <div className="mt-2 pt-2">
-                <hr className="lg-glass-divider mb-2" />
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    close(false);
-                    onCta(cta);
-                  }}
-                  className="lg-btn-glass h-9 w-full gap-1.5 px-3 text-[12.5px] font-medium tracking-[-0.01em]"
-                >
-                  {cta.kind === "start" || cta.kind === "resume" ? (
-                    <Play aria-hidden="true" className="size-3 fill-current" />
+                  </div>
+                  {objective ? (
+                    <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-2)]">
+                      {objective}
+                    </p>
                   ) : null}
-                  <span className="truncate">{conversationalCtaLabel(unit, cta, activeStepId)}</span>
-                  <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
-                </button>
-              </div>
-            ) : null}
+                </div>
+
+                <hr className="lg-glass-divider mb-2" />
+
+                {stepListContent}
+
+                {/* Quiet fallback progression action (primary [data-cta] lives in LessonStage) */}
+                {cta ? (
+                  <div className="mt-2 pt-2">
+                    <hr className="lg-glass-divider mb-2" />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        close(false);
+                        onCta(cta);
+                      }}
+                      className="lg-btn-glass min-h-[44px] w-full gap-1.5 px-3 py-2 text-[12.5px] font-medium tracking-[-0.01em] md:min-h-9 md:py-0"
+                    >
+                      {cta.kind === "start" || cta.kind === "resume" ? (
+                        <Play aria-hidden="true" className="size-3 fill-current" />
+                      ) : null}
+                      <span className="truncate">
+                        {conversationalCtaLabel(unit, cta, activeStepId)}
+                      </span>
+                      <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </div>,
             document.body,

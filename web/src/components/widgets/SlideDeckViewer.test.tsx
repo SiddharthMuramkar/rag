@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SlideDeckViewerProps, SlideFrame } from "@/lib/a2ui/schemas";
+import { _resetHapticThrottleForTests } from "@/lib/ios/haptics";
 import { SlideDeckViewer } from "./SlideDeckViewer";
 
 const props: SlideDeckViewerProps = {
@@ -16,12 +17,34 @@ const props: SlideDeckViewerProps = {
 };
 
 describe("SlideDeckViewer", () => {
-  it("renders the slide image with the asset URL", () => {
-    render(<SlideDeckViewer {...props} />);
+  let postMessage: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    _resetHapticThrottleForTests();
+    postMessage = vi.fn();
+    Object.defineProperty(window, "webkit", {
+      configurable: true,
+      writable: true,
+      value: { messageHandlers: { diversifiedBridge: { postMessage } } },
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window as unknown as Record<string, unknown>, "webkit");
+    vi.restoreAllMocks();
+  });
+
+  it("renders the slide image with the asset URL, 60dvh cap, data-slide-canvas, and always-accessible Open PDF", () => {
+    const { container } = render(<SlideDeckViewer {...props} />);
     const image = screen.getByRole("img");
     expect(image).toHaveAttribute("src", props.assetUrl);
     expect(image).toHaveAttribute("alt", "Slide 10 from Foundations of Finance");
+    expect(image.className).toContain("max-h-[min(60dvh,520px)]");
+    expect(container.querySelector("[data-slide-canvas]")).toBeInTheDocument();
     expect(screen.queryByTestId("slide-placeholder")).not.toBeInTheDocument();
+    const pdfLink = screen.getByRole("link", { name: /Open PDF/ });
+    expect(pdfLink).toHaveAttribute("href", props.sourceUrl);
+    expect(pdfLink.className).toContain("min-h-[44px]");
   });
 
   it("shows the placeholder with page, slide notes and PDF link when the image fails, keeping chunkId only on data-chunk-id", () => {
@@ -99,7 +122,7 @@ describe("SlideDeckViewer", () => {
       expect(screen.getByRole("button", { name: "Previous slide" })).toBeDisabled();
     });
 
-    it("moves to a slide when its thumbnail is clicked", () => {
+    it("moves to a slide when its thumbnail is clicked and triggers selection haptic", () => {
       render(<SlideDeckViewer {...deckProps} />);
       fireEvent.click(screen.getByRole("button", { name: "Show slide 3, page 12" }));
 
@@ -110,6 +133,85 @@ describe("SlideDeckViewer", () => {
       expect(screen.getByTestId("slide-counter")).toHaveTextContent("Slide 3 of 4");
       expect(screen.getByRole("button", { name: "Show slide 3, page 12" })).toHaveAttribute("aria-current", "true");
       expect(screen.getByRole("button", { name: "Show slide 1, page 10" })).not.toHaveAttribute("aria-current");
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ method: "haptics.trigger", payload: { pattern: "selection" } }),
+      );
+    });
+
+    it("navigates on horizontal touch swipe exceeding threshold and ignores vertical gestures", () => {
+      const { container } = render(<SlideDeckViewer {...deckProps} />);
+      const canvas = container.querySelector("[data-slide-canvas]") as HTMLElement;
+
+      // Vertical scroll gesture should NOT switch slide
+      fireEvent.touchStart(canvas, { touches: [{ clientX: 200, clientY: 100 }] });
+      fireEvent.touchEnd(canvas, { changedTouches: [{ clientX: 190, clientY: 180 }] });
+      expect(screen.getByTestId("slide-counter")).toHaveTextContent("Slide 1 of 4");
+
+      // Left swipe (dx = -80) advances to slide 2
+      fireEvent.touchStart(canvas, { touches: [{ clientX: 240, clientY: 100 }] });
+      fireEvent.touchEnd(canvas, { changedTouches: [{ clientX: 160, clientY: 105 }] });
+      expect(screen.getByTestId("slide-counter")).toHaveTextContent("Slide 2 of 4");
+
+      // Right swipe (dx = +80) goes back to slide 1
+      fireEvent.touchStart(canvas, { touches: [{ clientX: 120, clientY: 100 }] });
+      fireEvent.touchEnd(canvas, { changedTouches: [{ clientX: 200, clientY: 102 }] });
+      expect(screen.getByTestId("slide-counter")).toHaveTextContent("Slide 1 of 4");
+    });
+
+    it("opens React Portal fullscreen lightbox with double-tap zoom, pinch zoom, pan, notes drawer, and safe-area close", () => {
+      render(<SlideDeckViewer {...deckProps} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Open slide fullscreen" }));
+      const lightbox = screen.getByTestId("slide-lightbox");
+      expect(lightbox).toHaveAttribute("role", "dialog");
+      expect(within(lightbox).getByTestId("lightbox-slide-counter")).toHaveTextContent("Slide 1 of 4");
+
+      const closeBtn = within(lightbox).getByRole("button", { name: "Close fullscreen slide" });
+      expect(closeBtn.className).toContain("min-h-[44px]");
+      expect(closeBtn.className).toContain("min-w-[44px]");
+
+      // Double-click toggles 1x <-> 2.2x zoom
+      const stage = within(lightbox).getByTestId("slide-lightbox-stage");
+      fireEvent.doubleClick(stage);
+      expect(within(lightbox).getByTestId("lightbox-zoom-level")).toHaveTextContent("220%");
+
+      // Pan while zoomed
+      fireEvent.touchStart(stage, { touches: [{ clientX: 100, clientY: 100 }] });
+      fireEvent.touchMove(stage, { touches: [{ clientX: 140, clientY: 120 }] });
+      fireEvent.touchEnd(stage, { touches: [], changedTouches: [{ clientX: 140, clientY: 120 }] });
+
+      // Double-click resets zoom to 1x
+      fireEvent.doubleClick(stage);
+      expect(within(lightbox).queryByTestId("lightbox-zoom-level")).not.toBeInTheDocument();
+
+      // 2-finger pinch zoom from 100px to 200px => 200%
+      fireEvent.touchStart(stage, {
+        touches: [
+          { clientX: 100, clientY: 100 },
+          { clientX: 200, clientY: 100 },
+        ],
+      });
+      fireEvent.touchMove(stage, {
+        touches: [
+          { clientX: 50, clientY: 100 },
+          { clientX: 250, clientY: 100 },
+        ],
+      });
+      fireEvent.touchEnd(stage, { touches: [], changedTouches: [{ clientX: 250, clientY: 100 }] });
+      expect(within(lightbox).getByTestId("lightbox-zoom-level")).toHaveTextContent("200%");
+
+      // Notes drawer inside lightbox
+      fireEvent.click(within(lightbox).getByRole("button", { name: /Slide notes/ }));
+      expect(within(lightbox).getByTestId("lightbox-slide-notes")).toHaveTextContent("Bond ratings by coverage ratio.");
+
+      // Keyboard navigation inside lightbox resets zoom and switches slide
+      fireEvent.keyDown(document, { key: "ArrowRight" });
+      expect(within(lightbox).getByTestId("lightbox-slide-counter")).toHaveTextContent("Slide 2 of 4");
+      expect(within(lightbox).queryByTestId("lightbox-zoom-level")).not.toBeInTheDocument();
+
+      // Close via Escape
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByTestId("slide-lightbox")).not.toBeInTheDocument();
     });
 
     it("pages with the previous and next buttons and the arrow, Home and End keys", () => {

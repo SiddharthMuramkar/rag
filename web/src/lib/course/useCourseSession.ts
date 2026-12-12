@@ -42,13 +42,21 @@ import {
   type LessonView,
   type TurnAction,
 } from "@/lib/a2ui/schemas";
-import { ADAPTIVE_WIDGET_EVENT, ANSWER_DELTA_EVENT, readAdaptiveWidget, readAnswerDeltaFrame } from "@/lib/a2ui/sse";
+import {
+  ADAPTIVE_WIDGET_EVENT,
+  ANSWER_DELTA_EVENT,
+  readAdaptiveWidget,
+  readAnswerDeltaFrame,
+  type SseEvent,
+} from "@/lib/a2ui/sse";
+import { iosBridge, isNativeBridgeHost, onNativeEvent } from "@/lib/ios/bridge";
 import {
   CourseApiError,
   errorOfThrown,
   fetchLessonDetail,
   generateAssessment,
   gradeAssessment,
+  resumeLessonTurn,
   streamLessonTurn,
 } from "./api";
 import type { CourseTurn, ExamSession, LearnerStateStore } from "./types";
@@ -57,6 +65,102 @@ const HISTORY_LIMIT = 6;
 const COURSE_ACTIONS: ReadonlySet<string> = new Set(COURSE_ACTION_NAMES);
 /** The least time between two draws of a streaming answer: the pieces that arrive in between are drawn together. */
 const STREAM_DRAW_MS = 40;
+export const ACTIVE_TURN_STORAGE_KEY = "diversified:active-turn";
+export const THREAD_CACHE_STORAGE_PREFIX = "diversified:lesson-thread:";
+const MAX_CACHED_TURNS = 20;
+
+export type ActiveTurnPointer = {
+  turnId: string;
+  lessonId: string;
+  stepId: string;
+  kind: TurnAction;
+  lastEventId: string | null;
+  owner?: string;
+  question?: string;
+  focusConcept?: string | null;
+};
+
+type CachedTurnRecord = {
+  id: string;
+  question: string;
+  status: "done" | "resuming";
+  phase: CourseTurn["phase"];
+  answer: CourseTurn["answer"];
+  sources: CourseTurn["sources"];
+  kind: TurnAction;
+  stepId: string;
+  focusStepId: string;
+  lessonState: CourseTurn["lessonState"];
+  courseAnswer: CourseTurn["courseAnswer"];
+  streamingText: string;
+  adaptiveWidget: CourseTurn["adaptiveWidget"];
+  focusConcept: string | null;
+  a2uiMessages: unknown[][];
+};
+
+type CachedThreadSnapshot = {
+  lessonId: string;
+  learnerId: string;
+  view: LessonView | null;
+  turns: CachedTurnRecord[];
+};
+
+function readSessionStorage<T>(key: string): T | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionStorage(key: string, value: unknown): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore quota or disabled sessionStorage errors.
+  }
+}
+
+function removeSessionStorage(key: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Ignore disabled sessionStorage errors.
+  }
+}
+
+/** Clears cached lesson threads and active-turn pointers from sessionStorage. */
+export function clearCourseSessionStorage(lessonId?: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (lessonId) {
+      window.sessionStorage.removeItem(`${THREAD_CACHE_STORAGE_PREFIX}${lessonId}`);
+      const pointer = readSessionStorage<ActiveTurnPointer>(ACTIVE_TURN_STORAGE_KEY);
+      if (pointer?.lessonId === lessonId) {
+        window.sessionStorage.removeItem(ACTIVE_TURN_STORAGE_KEY);
+      }
+      return;
+    }
+    window.sessionStorage.removeItem(ACTIVE_TURN_STORAGE_KEY);
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.sessionStorage.length; i += 1) {
+      const k = window.sessionStorage.key(i);
+      if (k?.startsWith(THREAD_CACHE_STORAGE_PREFIX)) keysToRemove.push(k);
+    }
+    for (const k of keysToRemove) window.sessionStorage.removeItem(k);
+  } catch {
+    // Ignore disabled sessionStorage errors.
+  }
+}
+
+function isDocumentHidden(): boolean {
+  return typeof document !== "undefined" && document.visibilityState !== "visible";
+}
 
 /** What the studio knows of the lesson before the server answers: its id, course, steps and exam step. */
 export type SessionLesson = {
@@ -108,6 +212,7 @@ export type CourseSession = {
   startExam(): void;
   submitExam(assessmentId: string, answers: AssessmentAnswer[]): void;
   retry(turnId: string): void;
+  stop(): void;
 };
 
 function newId(): string {
@@ -231,13 +336,19 @@ export type UseCourseSessionOptions = {
   store: LearnerStateStore;
   /** Called with the next lesson after a passed test, and when the learner continues to it. */
   onLessonMastered?: (lessonId: string, nextLessonId: string | null) => void;
+  /** Optional callback to refresh the server journey when a resumable turn expires (404). */
+  onRefreshJourney?: () => void;
 };
 
 function requestState(store: LearnerStateStore) {
   return store.getForRequest ? store.getForRequest() : { state: store.get(), owner: undefined };
 }
 
-export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOptions): CourseSession {
+export function useCourseSession({
+  store,
+  onLessonMastered,
+  onRefreshJourney,
+}: UseCourseSessionOptions): CourseSession {
   const [lesson, setLesson] = useState<SessionLesson | null>(null);
   const lessonRef = useRef<SessionLesson | null>(null);
   const [detail, setDetail] = useState<LessonDetailResponse | null>(null);
@@ -253,10 +364,16 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   const controllersRef = useRef(new Map<string, AbortController>());
   // What the learner shared with the tutor, by the turn that carried it: a failed one can be sent again.
   const interactionsRef = useRef(new Map<string, CourseWidgetInteraction>());
+  // Raw A2UI messages received per turn, so cached threads rehydrate widgets cleanly after WebView jetsam.
+  const a2uiMessagesRef = useRef(new Map<string, unknown[][]>());
+  // Last SSE event id observed per turn for Last-Event-ID resumption.
+  const lastEventIdRef = useRef(new Map<string, string>());
   // The lesson whose blueprint is loaded or on its way, so coming back to the lesson asks at most once more.
   const detailRef = useRef<{ lessonId: string; loaded: boolean } | null>(null);
   const storeRef = useRef(store);
   const masteredRef = useRef(onLessonMastered);
+  const refreshJourneyRef = useRef(onRefreshJourney);
+  const resumingTurnIdsRef = useRef(new Set<string>());
   // The session's own entry points, for the action bridge (created before them).
   const bridgeRef = useRef<{
     run(
@@ -271,7 +388,52 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   useEffect(() => {
     storeRef.current = store;
     masteredRef.current = onLessonMastered;
-  }, [store, onLessonMastered]);
+    refreshJourneyRef.current = onRefreshJourney;
+  }, [store, onLessonMastered, onRefreshJourney]);
+
+  const persistThreadCache = useCallback((nextTurns: CourseTurn[], nextView: LessonView | null) => {
+    const current = lessonRef.current;
+    if (!current) return;
+    const cacheable = nextTurns
+      .filter((turn) => turn.status === "done" || turn.status === "resuming")
+      .slice(-MAX_CACHED_TURNS);
+    if (cacheable.length === 0) {
+      removeSessionStorage(`${THREAD_CACHE_STORAGE_PREFIX}${current.id}`);
+      return;
+    }
+    const learnerId = storeRef.current.get().learner_id;
+    const snapshot: CachedThreadSnapshot = {
+      lessonId: current.id,
+      learnerId,
+      view: nextView,
+      turns: cacheable.map((turn) => ({
+        id: turn.id,
+        question: turn.question,
+        status: turn.status === "resuming" ? "resuming" : "done",
+        phase: turn.phase,
+        answer: turn.answer,
+        sources: turn.sources,
+        kind: turn.kind,
+        stepId: turn.stepId,
+        focusStepId: turn.focusStepId,
+        lessonState: turn.lessonState,
+        courseAnswer: turn.courseAnswer,
+        streamingText: turn.streamingText,
+        adaptiveWidget: turn.adaptiveWidget,
+        focusConcept: turn.focusConcept,
+        a2uiMessages: a2uiMessagesRef.current.get(turn.id) ?? [],
+      })),
+    };
+    writeSessionStorage(`${THREAD_CACHE_STORAGE_PREFIX}${current.id}`, snapshot);
+  }, []);
+
+  const clearActivePointerIfMatch = useCallback((turnId?: string) => {
+    const existing = readSessionStorage<ActiveTurnPointer>(ACTIVE_TURN_STORAGE_KEY);
+    if (!existing) return;
+    if (!turnId || existing.turnId === turnId) {
+      removeSessionStorage(ACTIVE_TURN_STORAGE_KEY);
+    }
+  }, []);
 
   const commitTurns = useCallback((next: CourseTurn[]) => {
     turnsRef.current = next;
@@ -377,29 +539,63 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     [dispatchCourseAction, track],
   );
 
-  const runTurn = useCallback(
+  const consumeTurnStream = useCallback(
     async (
-      lessonId: string,
-      turnId: string,
-      stepId: string,
-      processor: RagProcessor,
-      body: LessonTurnRequest,
-      signal: AbortSignal,
-      owner?: string,
+      stream: AsyncGenerator<SseEvent>,
+      context: {
+        lessonId: string;
+        turnId: string;
+        stepId: string;
+        action: TurnAction;
+        processor: RagProcessor;
+        signal: AbortSignal;
+        owner?: string;
+        initialText?: string;
+        question?: string;
+        focusConcept?: string | null;
+      },
     ) => {
+      const { lessonId, turnId, stepId, action, processor, signal, owner } = context;
       const patch = (changes: Partial<CourseTurn>) => {
         if (!signal.aborted) patchTurn(turnId, changes);
       };
-      const statusOf = () => turnsRef.current.find((turn) => turn.id === turnId)?.status;
+      const currentTurn = () => turnsRef.current.find((turn) => turn.id === turnId);
+      const statusOf = () => currentTurn()?.status;
       const writing = answerStream((text) => patch({ streamingText: text }));
-      let answered = false;
+      if (context.initialText) {
+        writing.restart(context.initialText);
+      }
+      let answered = Boolean(currentTurn()?.answer);
+
+      const updatePointer = (lastEventId: string | null) => {
+        writeSessionStorage(ACTIVE_TURN_STORAGE_KEY, {
+          turnId,
+          lessonId,
+          stepId,
+          kind: action,
+          lastEventId,
+          owner,
+          question: context.question,
+          focusConcept: context.focusConcept ?? null,
+        } satisfies ActiveTurnPointer);
+      };
+
+      updatePointer(lastEventIdRef.current.get(turnId) ?? null);
+
       try {
-        for await (const event of streamLessonTurn(lessonId, body, signal, owner)) {
+        for await (const event of stream) {
           if (signal.aborted) return;
+          if (event.id !== undefined) {
+            lastEventIdRef.current.set(turnId, event.id);
+            updatePointer(event.id);
+          }
           switch (event.event) {
             case "phase": {
               const parsed = PhaseEventSchema.safeParse(event.data);
-              if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
+              if (!parsed.success) {
+                clearActivePointerIfMatch(turnId);
+                return patch({ status: "error", error: invalidEvent(event.event) });
+              }
               patch({ phase: parsed.data.phase });
               break;
             }
@@ -414,9 +610,12 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
             }
             case "lesson_state": {
               const parsed = LessonStateEventSchema.safeParse(event.data);
-              if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
+              if (!parsed.success) {
+                clearActivePointerIfMatch(turnId);
+                return patch({ status: "error", error: invalidEvent(event.event) });
+              }
               const { state, journey, ...lessonView } = parsed.data;
-              storeRef.current.set(state, journey);
+              storeRef.current.set(state, journey, { persisted: true });
               viewRef.current = lessonView;
               setView(lessonView);
               const current = lessonRef.current;
@@ -424,7 +623,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
                 lessonView.active_step_id && current?.stepIds.includes(lessonView.active_step_id)
                   ? lessonView.active_step_id
                   : null;
-              if (body.action === "welcome_lesson" && current && active && active !== stepId) {
+              if (action === "welcome_lesson" && current && active && active !== stepId) {
                 // The server chose the step the welcome teaches (the lesson's active one): the turn follows it.
                 patch({
                   lessonState: parsed.data,
@@ -434,12 +633,15 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
                 });
                 break;
               }
-              patch({ lessonState: parsed.data, focusStepId: body.action === "advance_step" && active ? active : stepId });
+              patch({ lessonState: parsed.data, focusStepId: action === "advance_step" && active ? active : stepId });
               break;
             }
             case "answer": {
               const parsed = CourseAnswerEventSchema.safeParse(event.data);
-              if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
+              if (!parsed.success) {
+                clearActivePointerIfMatch(turnId);
+                return patch({ status: "error", error: invalidEvent(event.event) });
+              }
               // The whole answer replaces the text drawn so far, in one render.
               answered = true;
               writing.end(false);
@@ -448,7 +650,10 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
             }
             case "sources": {
               const parsed = SourcesEventSchema.safeParse(event.data);
-              if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
+              if (!parsed.success) {
+                clearActivePointerIfMatch(turnId);
+                return patch({ status: "error", error: invalidEvent(event.event) });
+              }
               patch({ sources: parsed.data });
               break;
             }
@@ -461,55 +666,213 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
             }
             case "a2ui": {
               const parsed = A2uiEventSchema.safeParse(event.data);
-              if (!parsed.success) return patch({ status: "error", error: invalidEvent(event.event) });
+              if (!parsed.success) {
+                clearActivePointerIfMatch(turnId);
+                return patch({ status: "error", error: invalidEvent(event.event) });
+              }
               try {
                 processor.processMessages(parsed.data.messages as ProcessableMessagePayload);
               } catch {
+                clearActivePointerIfMatch(turnId);
                 return patch({
                   status: "error",
                   error: { kind: "internal", message: "The visual couldn't update right now.", retryable: false },
                 });
               }
+              const list = a2uiMessagesRef.current.get(turnId) ?? [];
+              list.push(parsed.data.messages);
+              a2uiMessagesRef.current.set(turnId, list);
               patch({ surfaceIds: surfaceIdsOf(processor) });
               break;
             }
             case "error": {
               const parsed = ErrorEventSchema.safeParse(event.data);
+              clearActivePointerIfMatch(turnId);
               patch({ status: "error", error: parsed.success ? parsed.data : invalidEvent(event.event) });
               break;
             }
             case "done": {
-              if (statusOf() !== "error") patch({ status: "done" });
+              clearActivePointerIfMatch(turnId);
+              if (statusOf() !== "error") {
+                patch({ status: "done" });
+                persistThreadCache(turnsRef.current, viewRef.current);
+              }
               break;
             }
             case "parse_error":
+              clearActivePointerIfMatch(turnId);
               return patch({ status: "error", error: invalidEvent(event.event) });
             default:
               break;
           }
         }
         if (!signal.aborted && statusOf() === "streaming") {
-          patch({
-            status: "error",
-            error: { kind: "internal", message: "The lesson stream ended before it finished.", retryable: true },
-          });
+          if (isDocumentHidden()) {
+            writing.end(!answered);
+            patch({ status: "resuming", error: null });
+            persistThreadCache(turnsRef.current, viewRef.current);
+          } else {
+            clearActivePointerIfMatch(turnId);
+            patch({
+              status: "error",
+              error: { kind: "internal", message: "The lesson stream ended before it finished.", retryable: true },
+            });
+          }
         }
       } catch (error) {
         if (signal.aborted) return;
-        if (body.action === "welcome_lesson" && error instanceof CourseApiError && error.status === 409) {
+        if (action === "welcome_lesson" && error instanceof CourseApiError && error.status === 409) {
           // The journey keeps the lesson locked. That is not a failed turn: the lesson has not begun, so the turn
           // leaves the thread and the studio shows why the lesson is locked.
+          clearActivePointerIfMatch(turnId);
           setLockedReason(lockReasonOf(error.event.message, lessonId));
           commitTurns(turnsRef.current.filter((turn) => turn.id !== turnId));
           return;
         }
-        patch({ status: "error", error: errorOfThrown(error) });
+        if (isDocumentHidden()) {
+          writing.end(!answered);
+          patch({ status: "resuming", error: null });
+          persistThreadCache(turnsRef.current, viewRef.current);
+          return;
+        }
+        throw error;
       } finally {
         // A turn that ends without its answer keeps every piece it received.
         writing.end(!answered);
       }
     },
-    [commitTurns, patchTurn],
+    [clearActivePointerIfMatch, commitTurns, patchTurn, persistThreadCache],
+  );
+
+  const runTurn = useCallback(
+    async (
+      lessonId: string,
+      turnId: string,
+      stepId: string,
+      processor: RagProcessor,
+      body: LessonTurnRequest,
+      signal: AbortSignal,
+      owner?: string,
+      question?: string,
+      focusConcept?: string | null,
+    ) => {
+      try {
+        const stream = streamLessonTurn(lessonId, body, signal, owner, { turnId, resumable: true });
+        await consumeTurnStream(stream, {
+          lessonId,
+          turnId,
+          stepId,
+          action: body.action,
+          processor,
+          signal,
+          owner,
+          question,
+          focusConcept,
+        });
+      } catch (error) {
+        if (signal.aborted) return;
+        clearActivePointerIfMatch(turnId);
+        patchTurn(turnId, { status: "error", error: errorOfThrown(error) });
+      }
+    },
+    [clearActivePointerIfMatch, consumeTurnStream, patchTurn],
+  );
+
+  const resumeTurnPointer = useCallback(
+    (pointer: ActiveTurnPointer) => {
+      const current = lessonRef.current;
+      if (!current || current.id !== pointer.lessonId) return;
+      if (resumingTurnIdsRef.current.has(pointer.turnId)) return;
+
+      let targetTurn = turnsRef.current.find((turn) => turn.id === pointer.turnId);
+      if (!targetTurn) {
+        const processor = createRagProcessor(handleAction);
+        targetTurn = {
+          id: pointer.turnId,
+          question:
+            pointer.question ??
+            turnLabel(current, pointer.kind, pointer.stepId, {
+              focusConcept: pointer.focusConcept ?? undefined,
+            }),
+          status: "streaming",
+          phase: null,
+          answer: null,
+          sources: null,
+          error: null,
+          processor,
+          surfaceIds: [],
+          kind: pointer.kind,
+          stepId: pointer.stepId,
+          focusStepId: pointer.stepId,
+          lessonState: null,
+          courseAnswer: null,
+          streamingText: "",
+          adaptiveWidget: null,
+          focusConcept: pointer.focusConcept ?? null,
+        };
+        commitTurns([...turnsRef.current, targetTurn]);
+      } else {
+        patchTurn(pointer.turnId, { status: "streaming", error: null });
+      }
+
+      const processor = targetTurn.processor;
+      const initialText = targetTurn.streamingText;
+      const lastEventId = lastEventIdRef.current.get(pointer.turnId) ?? pointer.lastEventId;
+      resumingTurnIdsRef.current.add(pointer.turnId);
+      const { signal, done } = track(pointer.turnId);
+
+      void (async () => {
+        try {
+          const stream = resumeLessonTurn(pointer.turnId, lastEventId, signal, pointer.owner);
+          await consumeTurnStream(stream, {
+            lessonId: pointer.lessonId,
+            turnId: pointer.turnId,
+            stepId: pointer.stepId,
+            action: pointer.kind,
+            processor,
+            signal,
+            owner: pointer.owner,
+            initialText,
+            question: targetTurn.question,
+            focusConcept: pointer.focusConcept,
+          });
+        } catch (error) {
+          if (signal.aborted) return;
+          clearActivePointerIfMatch(pointer.turnId);
+          if (error instanceof CourseApiError && error.status === 404) {
+            refreshJourneyRef.current?.();
+            const existing = turnsRef.current.find((turn) => turn.id === pointer.turnId);
+            if (existing?.answer) {
+              patchTurn(pointer.turnId, { status: "done", error: null });
+              persistThreadCache(turnsRef.current, viewRef.current);
+            } else {
+              patchTurn(pointer.turnId, {
+                status: "error",
+                error: {
+                  kind: "provider_unavailable",
+                  message: "Connection interrupted. Try again to continue.",
+                  retryable: true,
+                },
+              });
+            }
+            return;
+          }
+          patchTurn(pointer.turnId, { status: "error", error: errorOfThrown(error) });
+        } finally {
+          resumingTurnIdsRef.current.delete(pointer.turnId);
+          done();
+        }
+      })();
+    },
+    [
+      clearActivePointerIfMatch,
+      commitTurns,
+      consumeTurnStream,
+      handleAction,
+      patchTurn,
+      persistThreadCache,
+      track,
+    ],
   );
 
   const run = useCallback(
@@ -521,6 +884,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         interaction?: CourseWidgetInteraction;
         focusConcept?: string;
         then?: () => void;
+        replaceTurnId?: string;
       } = {},
     ) => {
       const current = lessonRef.current;
@@ -533,9 +897,26 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         kind === "still_confused"
           ? (extra.focusConcept ?? "").replace(/\s+/g, " ").trim().slice(0, FOCUS_CONCEPT_MAX_CHARS)
           : "";
+
+      const priorTurns = turnsRef.current;
+      const replaceIndex = extra.replaceTurnId
+        ? priorTurns.findIndex((candidate) => candidate.id === extra.replaceTurnId)
+        : -1;
+      if (extra.replaceTurnId && replaceIndex !== -1) {
+        const prevController = controllersRef.current.get(extra.replaceTurnId);
+        if (prevController) {
+          prevController.abort();
+          controllersRef.current.delete(extra.replaceTurnId);
+        }
+        interactionsRef.current.delete(extra.replaceTurnId);
+        a2uiMessagesRef.current.delete(extra.replaceTurnId);
+        lastEventIdRef.current.delete(extra.replaceTurnId);
+      }
+
+      const contextTurns = replaceIndex === -1 ? priorTurns : priorTurns.slice(0, replaceIndex);
       const id = newId();
       const processor = createRagProcessor(handleAction);
-      const history = turnsRef.current
+      const history = contextTurns
         .flatMap((turn) =>
           turn.status === "done" && turn.answer ? [{ question: turn.question, answer: turn.answer.text }] : [],
         )
@@ -548,7 +929,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         ...(extra.interaction ? { widget_interaction: extra.interaction } : {}),
         ...(focusConcept ? { focus_concept: focusConcept } : {}),
         // What the learner has seen on this step, so that every press shows another visual.
-        ...(kind === "still_confused" ? { shown_widgets: shownWidgetsOf(turnsRef.current, current, stepId) } : {}),
+        ...(kind === "still_confused" ? { shown_widgets: shownWidgetsOf(contextTurns, current, stepId) } : {}),
         session_state: request.state,
         history,
         session_filters: { module: current.courseSlug },
@@ -578,13 +959,29 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       };
       if (kind === "welcome_lesson") setLockedReason(null);
       if (extra.interaction) interactionsRef.current.set(id, extra.interaction);
-      commitTurns([...turnsRef.current, turn]);
+      if (replaceIndex === -1) {
+        commitTurns([...priorTurns, turn]);
+      } else {
+        const nextTurns = [...priorTurns];
+        nextTurns[replaceIndex] = turn;
+        commitTurns(nextTurns);
+      }
       const { signal, done } = track(id);
       // The request starts on the next microtask (see the top of this file): cancelled before then, it is never
       // made.
       queueMicrotask(() => {
         if (signal.aborted) return;
-        void runTurn(current.id, id, stepId, processor, body, signal, request.owner).finally(() => {
+        void runTurn(
+          current.id,
+          id,
+          stepId,
+          processor,
+          body,
+          signal,
+          request.owner,
+          turn.question,
+          focusConcept || null,
+        ).finally(() => {
           done();
           if (!signal.aborted && turnsRef.current.find((item) => item.id === id)?.status === "done") extra.then?.();
         });
@@ -663,18 +1060,28 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     bridgeRef.current = { run, startExam, submitExam };
   }, [run, startExam, submitExam]);
 
-  const reset = useCallback(() => {
-    abortAll();
-    interactionsRef.current.clear();
-    commitTurns([]);
-    viewRef.current = null;
-    setView(null);
-    setExam(null);
-    detailRef.current = null;
-    setDetail(null);
-    setActionError(null);
-    setLockedReason(null);
-  }, [abortAll, commitTurns, setExam]);
+  const reset = useCallback(
+    (clearCache = false) => {
+      const activeLessonId = lessonRef.current?.id;
+      abortAll();
+      interactionsRef.current.clear();
+      a2uiMessagesRef.current.clear();
+      lastEventIdRef.current.clear();
+      resumingTurnIdsRef.current.clear();
+      commitTurns([]);
+      viewRef.current = null;
+      setView(null);
+      setExam(null);
+      detailRef.current = null;
+      setDetail(null);
+      setActionError(null);
+      setLockedReason(null);
+      if (clearCache && activeLessonId) {
+        clearCourseSessionStorage(activeLessonId);
+      }
+    },
+    [abortAll, commitTurns, setExam],
+  );
 
   /** Asks for the lesson's blueprint unless it is loaded or on its way: the studio works without it. */
   const loadDetail = useCallback(
@@ -705,17 +1112,88 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         loadDetail(next.id);
         return;
       }
-      reset();
+      reset(false);
       lessonRef.current = next;
       setLesson(next);
+
+      // Rehydrate sessionStorage thread cache & active turn pointer if this lesson already has progress
+      // or was mid-stream before a WKWebView reload / jetsam.
+      const learnerState = storeRef.current.get();
+      const savedLesson = learnerState.lessons[next.id];
+      const activePointer = readSessionStorage<ActiveTurnPointer>(ACTIVE_TURN_STORAGE_KEY);
+      const reqInfo = requestState(storeRef.current);
+      const pointerMatches =
+        activePointer !== null &&
+        activePointer.lessonId === next.id &&
+        (activePointer.owner === undefined || activePointer.owner === reqInfo?.owner);
+      const cached = readSessionStorage<CachedThreadSnapshot>(
+        `${THREAD_CACHE_STORAGE_PREFIX}${next.id}`,
+      );
+      const cacheMatches =
+        cached !== null &&
+        cached.lessonId === next.id &&
+        cached.learnerId === learnerState.learner_id &&
+        (pointerMatches ||
+          (savedLesson !== undefined &&
+            savedLesson.status !== "not_started" &&
+            savedLesson.status !== "passed"));
+
+      if (cacheMatches && cached.turns.length > 0) {
+        const rehydrated: CourseTurn[] = cached.turns.map((rec) => {
+          const processor = createRagProcessor(handleAction);
+          const validMessages: unknown[][] = [];
+          for (const batch of rec.a2uiMessages) {
+            try {
+              processor.processMessages(batch as ProcessableMessagePayload);
+              validMessages.push(batch);
+            } catch {
+              // Skip any cached surface message that fails validation.
+            }
+          }
+          if (validMessages.length > 0) a2uiMessagesRef.current.set(rec.id, validMessages);
+          return {
+            id: rec.id,
+            question: rec.question,
+            status: rec.status,
+            phase: rec.phase,
+            answer: rec.answer,
+            sources: rec.sources,
+            error: null,
+            processor,
+            surfaceIds: surfaceIdsOf(processor),
+            kind: rec.kind,
+            stepId: rec.stepId,
+            focusStepId: rec.focusStepId,
+            lessonState: rec.lessonState,
+            courseAnswer: rec.courseAnswer,
+            streamingText: rec.streamingText,
+            adaptiveWidget: rec.adaptiveWidget,
+            focusConcept: rec.focusConcept,
+          };
+        });
+        commitTurns(rehydrated);
+        if (cached.view) {
+          viewRef.current = cached.view;
+          setView(cached.view);
+        }
+      }
+
+      if (pointerMatches && activePointer) {
+        queueMicrotask(() => {
+          if (lessonRef.current?.id === next.id) {
+            resumeTurnPointer(activePointer);
+          }
+        });
+      }
+
       // The blueprint adds the corpus and post-class coverage.
       loadDetail(next.id);
     },
-    [loadDetail, reset],
+    [commitTurns, handleAction, loadDetail, reset, resumeTurnPointer],
   );
 
   const close = useCallback(() => {
-    reset();
+    reset(true);
     lessonRef.current = null;
     setLesson(null);
   }, [reset]);
@@ -832,15 +1310,102 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     (turnId: string) => {
       const turn = turnsRef.current.find((candidate) => candidate.id === turnId);
       if (!turn) return;
-      if (turn.kind === "user_message") run("user_message", turn.stepId, { message: turn.question });
-      else if (turn.kind === "widget_interaction") {
+      if (turn.kind === "user_message") {
+        run("user_message", turn.stepId, { message: turn.question, replaceTurnId: turn.id });
+      } else if (turn.kind === "widget_interaction") {
         // The experiment is sent again as the learner shared it; a turn that carried none has nothing to send.
         const interaction = interactionsRef.current.get(turn.id);
-        if (interaction) run("widget_interaction", turn.stepId, { interaction });
-      } else run(turn.kind, turn.stepId, { focusConcept: turn.focusConcept ?? undefined });
+        if (interaction) run("widget_interaction", turn.stepId, { interaction, replaceTurnId: turn.id });
+      } else {
+        run(turn.kind, turn.stepId, { focusConcept: turn.focusConcept ?? undefined, replaceTurnId: turn.id });
+      }
     },
     [run],
   );
+
+  const stop = useCallback(() => {
+    const activeIds = new Set(
+      turnsRef.current
+        .filter((turn) => turn.status === "streaming" || turn.status === "resuming")
+        .map((turn) => turn.id),
+    );
+    if (activeIds.size === 0) return;
+    for (const id of activeIds) {
+      controllersRef.current.get(id)?.abort();
+      controllersRef.current.delete(id);
+      resumingTurnIdsRef.current.delete(id);
+      clearActivePointerIfMatch(id);
+    }
+    const nextTurns = turnsRef.current.flatMap((turn) => {
+      if (!activeIds.has(turn.id)) return [turn];
+      if (turn.answer || turn.streamingText) {
+        return [{ ...turn, status: "done" as const }];
+      }
+      return [];
+    });
+    commitTurns(nextTurns);
+    persistThreadCache(nextTurns, viewRef.current);
+  }, [clearActivePointerIfMatch, commitTurns, persistThreadCache]);
+
+  // Resume interrupted turns when returning to foreground, regaining connectivity, or native lifecycle active.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const recover = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      const current = lessonRef.current;
+      if (!current) return;
+      const pointer = readSessionStorage<ActiveTurnPointer>(ACTIVE_TURN_STORAGE_KEY);
+      if (pointer && pointer.lessonId === current.id) {
+        const existing = turnsRef.current.find((turn) => turn.id === pointer.turnId);
+        if (!existing || existing.status === "resuming") {
+          resumeTurnPointer(pointer);
+          return;
+        }
+      }
+      const resuming = turnsRef.current.find((turn) => turn.status === "resuming");
+      if (resuming) {
+        resumeTurnPointer({
+          turnId: resuming.id,
+          lessonId: current.id,
+          stepId: resuming.stepId,
+          kind: resuming.kind,
+          lastEventId: lastEventIdRef.current.get(resuming.id) ?? null,
+          owner: requestState(storeRef.current)?.owner,
+          question: resuming.question,
+          focusConcept: resuming.focusConcept,
+        });
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") recover();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", recover);
+    const offNative = onNativeEvent("native:lifecycleChanged", (detail) => {
+      if (detail.state === "active") recover();
+    });
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", recover);
+      offNative();
+    };
+  }, [resumeTurnPointer]);
+
+  const busy =
+    turns.some((turn) => turn.status === "streaming" || turn.status === "resuming") ||
+    exam?.status === "loading" ||
+    exam?.status === "grading";
+
+  // Inform native WKWebView host when a turn is active so iOS can protect background execution.
+  useEffect(() => {
+    if (!isNativeBridgeHost()) return;
+    const activeTurn = turns.find((turn) => turn.status === "streaming" || turn.status === "resuming");
+    void iosBridge.viewport.setTurnActive({
+      active: busy,
+      ...(activeTurn ? { turnId: activeTurn.id } : {}),
+    });
+  }, [busy, turns]);
 
   // Leaving the studio (an unmount, a page Next hides, React's development double effect) aborts every request
   // and takes back what was not finished, so that coming back finds nothing waiting on a request that is gone
@@ -848,6 +1413,9 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   useEffect(
     () => () => {
       abortAll();
+      if (!isDocumentHidden()) {
+        clearActivePointerIfMatch();
+      }
       if (detailRef.current && !detailRef.current.loaded) detailRef.current = null;
       if (turnsRef.current.some((turn) => turn.status === "streaming")) {
         commitTurns(turnsRef.current.filter((turn) => turn.status !== "streaming"));
@@ -857,7 +1425,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       else if (test?.status === "grading") setExam({ ...test, status: "ready" });
       setLockedReason(null);
     },
-    [abortAll, commitTurns, setExam],
+    [abortAll, clearActivePointerIfMatch, commitTurns, setExam],
   );
 
   return {
@@ -865,7 +1433,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     detail,
     turns,
     view,
-    busy: turns.some((turn) => turn.status === "streaming") || exam?.status === "loading" || exam?.status === "grading",
+    busy,
     exam,
     inspect,
     actionError,
@@ -882,6 +1450,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     startExam,
     submitExam,
     retry,
+    stop,
   };
 }
 

@@ -149,5 +149,13 @@ describe("SiteHeader", () => {
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
 
     expect(dialog.textContent).not.toMatch(/studio|pure-svg|widgets|ACC-101/i);
+
+    // Uses iOS-safe body scroll lock, .lg-scrim backdrop, safe-area sheet offsets, and overscroll-contain
+    expect(document.body.style.position).toBe("fixed");
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(dialog.className).toContain("overscroll-contain");
+    expect(dialog.className).toContain("var(--safe-top)");
+    const backdrop = document.querySelector('[data-sheet-backdrop="true"]');
+    expect(backdrop?.className).toContain("lg-scrim");
   });
 });

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { fetchJourney, saveProgress, setPreferences } from "@/lib/course/api";
+import { clearCourseSessionStorage } from "@/lib/course/useCourseSession";
 import type { LearnerStateStore } from "@/lib/course/types";
 import {
   LearnerCourseStateSchema,
@@ -20,6 +21,63 @@ export const LEGACY_PROGRESS_STORAGE_KEY = "diversified-progress-v1";
 export const PROGRESS_EXPORT_FORMAT = "diversified-progress";
 export const PROGRESS_VERSION = 2;
 export const DEFAULT_LEARNER_ID = "default";
+export const STREAK_STORAGE_PREFIX = "course-streak:v1:";
+
+export type StreakSnapshot = {
+  streakCount: number;
+  lastStudyDate: string | null;
+};
+
+const EMPTY_STREAK: StreakSnapshot = { streakCount: 0, lastStudyDate: null };
+
+const StreakSchema = z.object({
+  streakCount: z.number().int().nonnegative(),
+  lastStudyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+});
+
+export function streakStorageKey(userId: string | null): string {
+  return `${STREAK_STORAGE_PREFIX}${userId ?? "anonymous"}`;
+}
+
+/** Local calendar date (`YYYY-MM-DD`) used for daily local study streaks. */
+export function localCalendarDate(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function previousIsoDate(isoDate: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return null;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Advances a daily study streak when the learner studies on `today` (`YYYY-MM-DD`). */
+export function advanceStreak(current: StreakSnapshot, today: string): StreakSnapshot {
+  if (current.lastStudyDate === today) {
+    return current.streakCount >= 1 ? current : { streakCount: 1, lastStudyDate: today };
+  }
+  const yesterday = previousIsoDate(today);
+  if (yesterday && current.lastStudyDate === yesterday) {
+    return { streakCount: current.streakCount + 1, lastStudyDate: today };
+  }
+  return { streakCount: 1, lastStudyDate: today };
+}
+
+function readStoredStreak(userId: string | null): StreakSnapshot {
+  if (typeof window === "undefined") return EMPTY_STREAK;
+  try {
+    const raw = window.localStorage.getItem(streakStorageKey(userId));
+    if (!raw) return EMPTY_STREAK;
+    const parsed = StreakSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : EMPTY_STREAK;
+  } catch {
+    return EMPTY_STREAK;
+  }
+}
 
 export type LastVisited = { moduleSlug: string; unitId: string };
 
@@ -221,6 +279,7 @@ function progressFromServer(state: LearnerCourseState): ProgressState {
 
 class ProgressSession {
   private state: ProgressState | undefined;
+  private streak: StreakSnapshot | undefined;
   private journey: JourneySnapshot = NO_JOURNEY;
   private readonly listeners = new Set<() => void>();
   private readonly controller = new AbortController();
@@ -247,18 +306,72 @@ class ProgressSession {
     return this.state;
   };
 
+  readStreak = (): StreakSnapshot => {
+    if (this.streak !== undefined) return this.streak;
+    if (!this.userId || typeof window === "undefined") return EMPTY_STREAK;
+    this.streak = readStoredStreak(this.userId);
+    return this.streak;
+  };
+
   readJourney = (): JourneySnapshot => this.journey;
 
   isOpen = (): boolean => !this.controller.signal.aborted;
 
   subscribe = (listener: () => void): (() => void) => {
+    const wasEmpty = this.listeners.size === 0;
     this.listeners.add(listener);
-    window.addEventListener("storage", this.onStorage);
+    if (wasEmpty) {
+      window.addEventListener("storage", this.onStorage);
+      window.addEventListener("pagehide", this.onPageHide);
+      document.addEventListener("visibilitychange", this.onVisibilityChange);
+    }
     return () => {
       this.listeners.delete(listener);
-      if (this.listeners.size === 0) window.removeEventListener("storage", this.onStorage);
+      if (this.listeners.size === 0) {
+        window.removeEventListener("storage", this.onStorage);
+        window.removeEventListener("pagehide", this.onPageHide);
+        document.removeEventListener("visibilitychange", this.onVisibilityChange);
+      }
     };
   };
+
+  private onPageHide = (): void => {
+    this.flushPendingSave();
+  };
+
+  private onVisibilityChange = (): void => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      this.flushPendingSave();
+    }
+  };
+
+  flushPendingSave(): void {
+    if (this.timer === null || !this.userId || !this.reachable || this.savingPreference || !this.isOpen()) {
+      return;
+    }
+    this.cancelSave();
+    const state = this.getRequestState()?.state;
+    if (!state) return;
+    void saveProgress(state, undefined, { keepalive: true }).catch(() => undefined);
+  }
+
+  recordStudyActivity(now: Date = new Date()): void {
+    if (this.controller.signal.aborted || typeof window === "undefined") return;
+    const current = this.readStreak();
+    const next = advanceStreak(current, localCalendarDate(now));
+    if (next.streakCount === current.streakCount && next.lastStudyDate === current.lastStudyDate) {
+      return;
+    }
+    this.streak = next;
+    if (this.userId) {
+      try {
+        window.localStorage.setItem(streakStorageKey(this.userId), JSON.stringify(next));
+      } catch {
+        // Keep session usable if storage is disabled.
+      }
+    }
+    this.emit();
+  }
 
   private onStorage = (event: StorageEvent): void => {
     if (!this.userId || (event.key !== null && event.key !== progressStorageKey(this.userId))) return;
@@ -361,6 +474,7 @@ class ProgressSession {
     if (this.controller.signal.aborted) return;
     if (this.userId && (incoming.learner_id !== this.userId || (journey && journey.learner_id !== this.userId))) return;
     if (!this.userId && incoming.learner_id !== DEFAULT_LEARNER_ID && incoming.learner_id !== "offline-learner") return;
+    this.recordStudyActivity();
     if (this.userId && (!this.reachable || options?.persisted)) {
       this.cancelSave();
       if (!this.reachable && this.loading) {
@@ -467,7 +581,15 @@ class ProgressSession {
     this.controller.abort();
     this.loading?.abort();
     this.cancelSave();
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", this.onStorage);
+      window.removeEventListener("pagehide", this.onPageHide);
+    }
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    }
     this.state = EMPTY_STATE;
+    this.streak = EMPTY_STREAK;
     this.journey = NO_JOURNEY;
     if (publish) this.emit();
   }
@@ -491,6 +613,7 @@ export function clearUserProgress(userId: string): void {
   sessions.get(userId)?.close();
   try {
     window.localStorage.removeItem(progressStorageKey(userId));
+    window.localStorage.removeItem(streakStorageKey(userId));
   } catch {
     // The in-memory progress was still cleared.
   }
@@ -501,6 +624,7 @@ export function resetProgressMemoryCache(): void {
   for (const session of sessions.values()) session.close(false);
   sessions.clear();
   observedUserId = undefined;
+  clearCourseSessionStorage();
 }
 
 export function startProgressServerSync(userId: string): () => void {
@@ -514,6 +638,7 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
   const userId = user?.id ?? null;
   const session = sessionFor(userId);
   const state = useSyncExternalStore(session.subscribe, session.readSnapshot, () => EMPTY_STATE);
+  const streak = useSyncExternalStore(session.subscribe, session.readStreak, () => EMPTY_STREAK);
   const journeyState = useSyncExternalStore(session.subscribe, session.readJourney, () => NO_JOURNEY);
   const progressSessionOpen = useSyncExternalStore(session.subscribe, session.isOpen, () => true);
   const requestState = useCallback(() => session.getRequestState(!enabled && !loading), [enabled, loading, session]);
@@ -548,17 +673,20 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
     const nextIds = current.completedUnitIds.includes(unitId)
       ? current.completedUnitIds.filter((id) => id !== unitId)
       : [...current.completedUnitIds, unitId];
+    session.recordStudyActivity();
     session.update({ ...current, completedUnitIds: nextIds });
   }, [session]);
 
   const markCompleted = useCallback((unitId: string) => {
     const current = session.readSnapshot();
     if (current.completedUnitIds.includes(unitId)) return;
+    session.recordStudyActivity();
     session.update({ ...current, completedUnitIds: [...current.completedUnitIds, unitId] });
   }, [session]);
 
   const recordVisit = useCallback((moduleSlug: string, unitId: string) => {
     const current = session.readSnapshot();
+    session.recordStudyActivity();
     if (current.lastVisited?.moduleSlug === moduleSlug && current.lastVisited?.unitId === unitId) return;
     session.update({ ...current, lastVisited: { moduleSlug, unitId } });
   }, [session]);
@@ -640,5 +768,7 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
     resetProgress,
     exportProgressJson,
     importProgressJson,
+    streakCount: streak.streakCount,
+    lastStudyDate: streak.lastStudyDate,
   };
 }

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConceptQuizCardProps } from "@/lib/a2ui/schemas";
+import { _resetHapticThrottleForTests } from "@/lib/ios/haptics";
 import { ConceptQuizCard } from "./ConceptQuizCard";
 
 const props: ConceptQuizCardProps = {
@@ -95,5 +96,48 @@ describe("ConceptQuizCard", () => {
 
     rerender(<ConceptQuizCard {...props} onAction={onAction} />);
     expect(screen.getByRole("button", { name: "Explain further" })).toBeEnabled();
+  });
+
+  describe("coarse pointer confirmation and haptics", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      _resetHapticThrottleForTests();
+      delete (window as unknown as { webkit?: unknown }).webkit;
+    });
+
+    it("uses tap-to-select + Check Answer on coarse pointers so scroll taps never lock prematurely", () => {
+      const postMessage = vi.fn();
+      (window as unknown as { webkit?: unknown }).webkit = {
+        messageHandlers: { diversifiedBridge: { postMessage } },
+      };
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(pointer: coarse)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+
+      render(<ConceptQuizCard {...props} />);
+      const checkBtn = screen.getByRole("button", { name: "Check Answer" });
+      expect(checkBtn).toBeDisabled();
+      expect(checkBtn.className).toContain("min-h-[44px]");
+
+      const totalRisk = screen.getByRole("button", { name: /Total risk/ });
+      expect(totalRisk.className).toContain("min-h-[48px]");
+      fireEvent.click(totalRisk);
+      // Not locked yet; user can switch selection before checking.
+      expect(totalRisk).toHaveAttribute("aria-pressed", "true");
+      expect(totalRisk).toBeEnabled();
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(checkBtn).toBeEnabled();
+
+      fireEvent.click(screen.getByRole("button", { name: /Market risk/ }));
+      fireEvent.click(checkBtn);
+
+      expect(screen.getByRole("status")).toHaveTextContent("Correct.");
+      expect(screen.queryByRole("button", { name: "Check Answer" })).toBeNull();
+      const patterns = postMessage.mock.calls.map((c) => (c[0] as { payload?: { pattern?: string } }).payload?.pattern);
+      expect(patterns).toContain("quiz_correct");
+    });
   });
 });

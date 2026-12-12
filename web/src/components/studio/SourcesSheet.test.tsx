@@ -166,4 +166,34 @@ describe("SourcesSheet", () => {
     render(<SourcesSheet open={true} turns={[]} inspect={null} onClose={vi.fn()} />);
     expect(screen.getByText(/No sources for this lesson yet/i)).toBeInTheDocument();
   });
+
+  it("uses IosBottomSheet with keepMounted on mobile (<768px) preserving #evidence-drawer", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query.includes("max-width: 767px"),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      })),
+    );
+    try {
+      const turn = makeTurnWithSource("t-mob", "Cost of equity", "acc-mob-1");
+      const { rerender } = render(
+        <SourcesSheet open={false} turns={[turn]} activeTurnId="t-mob" inspect={null} onClose={vi.fn()} />,
+      );
+      const drawer = document.getElementById(EVIDENCE_DRAWER_ID)!;
+      expect(drawer).toHaveAttribute("hidden");
+      expect(drawer.hasAttribute("data-ios-bottom-sheet")).toBe(true);
+
+      rerender(
+        <SourcesSheet open={true} turns={[turn]} activeTurnId="t-mob" inspect={null} onClose={vi.fn()} />,
+      );
+      expect(drawer).not.toHaveAttribute("hidden");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

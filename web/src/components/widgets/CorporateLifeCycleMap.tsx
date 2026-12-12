@@ -6,6 +6,7 @@ import {
   type FocusDimension,
   type LifecycleStage,
 } from "@/lib/a2ui/schemas";
+import { triggerHaptic } from "@/lib/ios/haptics";
 import {
   useWidgetInteraction,
   WidgetInteractionBar,
@@ -49,10 +50,20 @@ export const STAGE_SUMMARY: Record<LifecycleStage, string> = {
 };
 
 // The silhouette: stylized revenue and cash-flow paths over the six stages (shapes, not data).
-const SIL_WIDTH = 600;
-const SIL_HEIGHT = 120;
+// 360×104 keeps stage markers >=11px effective size and natural height >=84px on 375px portrait viewports.
+const SIL_WIDTH = 360;
+const SIL_HEIGHT = 104;
 const REVENUE = [0.06, 0.2, 0.5, 0.78, 0.9, 0.62];
 const CASH_FLOW = [-0.22, -0.3, -0.05, 0.38, 0.55, 0.3];
+
+const STAGE_SHORT_MARKER: Record<LifecycleStage, string> = {
+  startup: "1",
+  young_growth: "2",
+  high_growth: "3",
+  mature_growth: "4",
+  mature_stable: "5",
+  decline: "6",
+};
 
 export const STAGE_LABEL: Record<LifecycleStage, string> = {
   startup: "Startup",
@@ -76,8 +87,8 @@ function stageX(index: number): number {
 }
 
 function silhouetteY(share: number): number {
-  // Zero sits at 62% of the height; +1 at the top margin.
-  const zero = SIL_HEIGHT * 0.62;
+  // Zero sits at 54% of the height; reserve bottom 22 units for stage marker labels.
+  const zero = SIL_HEIGHT * 0.54;
   return zero - share * (zero - 10);
 }
 
@@ -89,6 +100,10 @@ export function CorporateLifeCycleMap({
   onAction,
 }: Props) {
   const [selected, setSelected] = useState<LifecycleStage | null>(null);
+  const selectStage = (stage: LifecycleStage) => {
+    triggerHaptic("selection");
+    setSelected(stage);
+  };
   const isActive = (stage: LifecycleStage) => activeStages.includes(stage);
   const insights = [...stageInsights].sort(
     (a, b) => LIFECYCLE_STAGES.indexOf(a.stage) - LIFECYCLE_STAGES.indexOf(b.stage),
@@ -134,7 +149,7 @@ export function CorporateLifeCycleMap({
           activeLabels.length ? ` Highlighted: ${activeLabels.join(", ")}.` : ""
         }`}
         viewBox={`0 0 ${SIL_WIDTH} ${SIL_HEIGHT}`}
-        className="block h-auto w-full"
+        className="block h-auto min-h-[84px] w-full"
         data-chart="life-cycle"
       >
         {LIFECYCLE_STAGES.map((stage, index) => (
@@ -149,9 +164,10 @@ export function CorporateLifeCycleMap({
             fill={finColor(STAGE_ACCENT[stage], "bg")}
             stroke={selected === stage ? finColor(STAGE_ACCENT[stage]) : "none"}
             strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
             opacity={isActive(stage) || selected === stage ? 1 : 0.55}
             className="cursor-pointer transition-opacity duration-[140ms]"
-            onClick={() => setSelected(stage)}
+            onClick={() => selectStage(stage)}
           />
         ))}
         <line
@@ -161,13 +177,15 @@ export function CorporateLifeCycleMap({
           y2={silhouetteY(0)}
           stroke="var(--line)"
           strokeDasharray="4 4"
+          vectorEffect="non-scaling-stroke"
         />
         <path
           d={revenuePath}
           fill="none"
           stroke="var(--fin-equity)"
-          strokeWidth="3"
+          strokeWidth="2.5"
           strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
           className="pointer-events-none"
           data-line="revenue"
         />
@@ -175,25 +193,39 @@ export function CorporateLifeCycleMap({
           d={cashPath}
           fill="none"
           stroke="var(--fin-cash)"
-          strokeWidth="3"
+          strokeWidth="2.5"
           strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
           className="pointer-events-none"
           data-line="cash-flow"
         />
         {LIFECYCLE_STAGES.map((stage, index) => (
-          <circle
-            key={stage}
-            cx={stageX(index)}
-            cy={silhouetteY(REVENUE[index])}
-            r={isActive(stage) ? 5 : 3}
-            fill={finColor(STAGE_ACCENT[stage])}
-            stroke="var(--paper)"
-            strokeWidth="1.5"
-            className="pointer-events-none"
-          />
+          <g key={stage} className="pointer-events-none">
+            <circle
+              cx={stageX(index)}
+              cy={silhouetteY(REVENUE[index])}
+              r={isActive(stage) ? 6 : 4.5}
+              fill={finColor(STAGE_ACCENT[stage])}
+              stroke="var(--paper)"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+            />
+            <text
+              x={stageX(index)}
+              y={SIL_HEIGHT - 7}
+              textAnchor="middle"
+              fontSize="12.5"
+              fontWeight={isActive(stage) || selected === stage ? "700" : "600"}
+              fill={isActive(stage) || selected === stage ? finColor(STAGE_ACCENT[stage], "ink") : "var(--muted)"}
+              className="font-mono"
+              data-stage-marker={stage}
+            >
+              {STAGE_SHORT_MARKER[stage]}
+            </text>
+          </g>
         ))}
       </svg>
-      <p aria-hidden className="-mt-2 flex gap-4 font-mono text-[10.5px] uppercase tracking-[0.06em] text-[var(--muted)]">
+      <p aria-hidden className="-mt-2 flex gap-4 font-mono text-[12px] uppercase tracking-[0.06em] text-[var(--muted)]">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-[3px] w-4 rounded-full" style={{ backgroundColor: "var(--fin-equity)" }} />
           Revenue
@@ -204,10 +236,10 @@ export function CorporateLifeCycleMap({
         </span>
       </p>
 
-      {/* Responsive segmented stage rail: vertical stack on narrow panes, horizontal grid at @lg+. */}
+      {/* Responsive segmented stage rail: 2×3 touch grid on narrow panes, 6-col rail at @lg+. */}
       <ol
         aria-label="Corporate life cycle stages"
-        className="lg-glass-segment grid grid-cols-1 gap-1 rounded-[12px] p-1.5 @lg:grid-cols-6"
+        className="lg-glass-segment grid grid-cols-2 gap-1.5 rounded-[12px] p-1.5 @lg:grid-cols-6 @lg:gap-1"
       >
         {LIFECYCLE_STAGES.map((stage) => {
           const active = isActive(stage);
@@ -224,12 +256,12 @@ export function CorporateLifeCycleMap({
               <button
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => setSelected(stage)}
+                onClick={() => selectStage(stage)}
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-left transition-all duration-[140ms] @lg:flex-col @lg:justify-center @lg:gap-1.5 @lg:px-1.5 @lg:text-center",
+                  "flex min-h-[44px] w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left transition-all duration-[140ms] @lg:flex-col @lg:justify-center @lg:gap-1.5 @lg:px-1.5 @lg:py-2 @lg:text-center",
                   isSelected
                     ? "lg-glass-segment-active"
-                    : "border border-transparent hover:bg-[var(--paper)]/50",
+                    : "border border-transparent [@media(hover:hover)]:hover:bg-[var(--paper)]/50",
                 )}
               >
                 <span
@@ -255,8 +287,8 @@ export function CorporateLifeCycleMap({
         })}
       </ol>
 
-      {/* Fallback detail card ONLY when the selected stage has no lesson insight card below. */}
-      {selected && !selectedInsight ? (
+      {/* Synchronized active-stage summary directly below the rail so tapping any stage gives instant visible feedback. */}
+      {selected ? (
         <div
           aria-live="polite"
           data-testid="stage-detail"
@@ -274,7 +306,21 @@ export function CorporateLifeCycleMap({
             {STAGE_LABEL[selected]}
             {isActive(selected) ? " · this lesson's firm" : ""}
           </span>
-          <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">{STAGE_SUMMARY[selected]}</p>
+          {selectedInsight ? (
+            <>
+              <p className="font-display text-[15.5px] font-semibold leading-snug text-[var(--ink)]">
+                {selectedInsight.headline}
+              </p>
+              <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">{selectedInsight.detail}</p>
+              {selectedInsight.keyMetric ? (
+                <p className="font-mono text-[12px] font-medium tabular-nums text-[var(--ink)]">
+                  {selectedInsight.keyMetric}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">{STAGE_SUMMARY[selected]}</p>
+          )}
         </div>
       ) : null}
 
@@ -290,8 +336,6 @@ export function CorporateLifeCycleMap({
               <article
                 key={`${insight.stage}-${index}`}
                 data-stage={insight.stage}
-                data-testid={isSelectedCard && selectedInsight === insight ? "stage-detail" : undefined}
-                aria-live={isSelectedCard && selectedInsight === insight ? "polite" : undefined}
                 className={cn(
                   "fin-metric-tile flex min-w-0 flex-col gap-2 p-3.5 transition-all duration-[160ms]",
                   active && ACCENT_CLASS[accent].soft,

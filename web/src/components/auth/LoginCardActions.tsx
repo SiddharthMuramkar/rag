@@ -4,20 +4,42 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { sanitizeReturnTo } from "@/lib/auth/config";
 import {
+  APPLE_OAUTH_PROVIDER,
   FRIENDLY_LOGIN_ERRORS,
   getFriendlyLoginErrorMessage,
+  getProviderOAuthErrorMessage,
+  GOOGLE_OAUTH_PROVIDER,
   sanitizeClientAuthMessage,
 } from "@/lib/auth/googleOAuth";
+import { useIosBridge } from "@/lib/ios/useIosBridge";
 
-interface GoogleSignInResponse {
+interface OAuthStartResponse {
   ok?: boolean;
   url?: string;
   code?: string;
   message?: string;
 }
 
+type ActiveProvider = "apple" | "google";
+
 function defaultNavigate(url: string) {
   window.location.assign(url);
+}
+
+export function AppleLogo({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={18}
+      height={18}
+      fill="currentColor"
+      aria-hidden="true"
+      data-testid="apple-logo"
+      className={className}
+    >
+      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+    </svg>
+  );
 }
 
 export function GoogleLogo({ className }: { className?: string }) {
@@ -61,13 +83,16 @@ export function LoginCardActions({
   error,
   onNavigate = defaultNavigate,
 }: LoginCardActionsProps) {
+  const { isNative, bridge } = useIosBridge();
   const returnTo = sanitizeReturnTo(rawReturnTo);
-  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [redirectingProvider, setRedirectingProvider] = useState<ActiveProvider | null>(null);
   const [errorOverride, setErrorOverride] = useState<{
     forInitialError: string | null | undefined;
     message: string | null;
   } | null>(null);
   const inFlightRef = useRef(false);
+
+  const isRedirecting = redirectingProvider !== null;
 
   const activeError =
     errorOverride && errorOverride.forInitialError === error
@@ -78,43 +103,75 @@ export function LoginCardActions({
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
         inFlightRef.current = false;
-        setIsRedirecting(false);
+        setRedirectingProvider(null);
       }
     };
     window.addEventListener("pageshow", handlePageShow);
     return () => window.removeEventListener("pageshow", handlePageShow);
   }, []);
 
-  const handleGoogleSignIn = async () => {
+  const handleOAuthSignIn = async (provider: ActiveProvider) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
-    setIsRedirecting(true);
+    setRedirectingProvider(provider);
     setErrorOverride({ forInitialError: error, message: null });
 
+    const oauthProvider =
+      provider === "apple" ? APPLE_OAUTH_PROVIDER : GOOGLE_OAUTH_PROVIDER;
+    const defaultFallbackMessage =
+      provider === "apple"
+        ? getProviderOAuthErrorMessage("oauth_failed", APPLE_OAUTH_PROVIDER)
+        : FRIENDLY_LOGIN_ERRORS.oauth_failed;
+
+    if (isNative) {
+      try {
+        const result = await bridge.auth.signIn({ provider, returnTo });
+        if (!result.ok) {
+          inFlightRef.current = false;
+          setRedirectingProvider(null);
+          const message =
+            result.error.code === "user_cancelled"
+              ? getProviderOAuthErrorMessage("oauth_cancelled", oauthProvider)
+              : sanitizeClientAuthMessage(result.error.message, defaultFallbackMessage);
+          setErrorOverride({ forInitialError: error, message });
+          return;
+        }
+        onNavigate(sanitizeReturnTo(result.data.redirectTo ?? returnTo));
+        return;
+      } catch {
+        inFlightRef.current = false;
+        setRedirectingProvider(null);
+        setErrorOverride({
+          forInitialError: error,
+          message: "We couldn’t reach the sign-in service. Check your connection and try again.",
+        });
+        return;
+      }
+    }
+
+    const endpoint = provider === "apple" ? "/api/auth/apple" : "/api/auth/google";
+
     try {
-      const response = await fetch("/api/auth/google", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         body: JSON.stringify({ returnTo }),
       });
 
-      let payload: GoogleSignInResponse = {};
+      let payload: OAuthStartResponse = {};
       try {
-        payload = (await response.json()) as GoogleSignInResponse;
+        payload = (await response.json()) as OAuthStartResponse;
       } catch {
         payload = {};
       }
 
       if (!response.ok || !payload.ok || typeof payload.url !== "string" || !payload.url) {
         inFlightRef.current = false;
-        setIsRedirecting(false);
+        setRedirectingProvider(null);
         setErrorOverride({
           forInitialError: error,
-          message: sanitizeClientAuthMessage(
-            payload.message,
-            FRIENDLY_LOGIN_ERRORS.oauth_failed,
-          ),
+          message: sanitizeClientAuthMessage(payload.message, defaultFallbackMessage),
         });
         return;
       }
@@ -122,7 +179,7 @@ export function LoginCardActions({
       onNavigate(payload.url);
     } catch {
       inFlightRef.current = false;
-      setIsRedirecting(false);
+      setRedirectingProvider(null);
       setErrorOverride({
         forInitialError: error,
         message: "We couldn’t reach the sign-in service. Check your connection and try again.",
@@ -131,25 +188,46 @@ export function LoginCardActions({
   };
 
   return (
-    <div className="mt-7 flex w-full flex-col gap-4">
+    <div className="mt-7 flex w-full flex-col gap-3">
       {activeError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[12px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] px-3.5 py-3 text-left text-[13px] leading-[1.45] text-[var(--fin-risk-ink)]"
+          className="mb-1 flex items-start gap-2.5 rounded-[12px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] px-3.5 py-3 text-left text-[13px] leading-[1.45] text-[var(--fin-risk-ink)]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{activeError}</span>
         </div>
       ) : null}
 
+      {/* Apple App Store Guideline 4.8: Sign in with Apple above Google, equal prominence >= 46px */}
       <button
         type="button"
-        onClick={() => void handleGoogleSignIn()}
+        onClick={() => void handleOAuthSignIn("apple")}
         disabled={isRedirecting}
-        aria-busy={isRedirecting}
-        className="lg-btn-glass h-[46px] w-full gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink)]"
+        aria-busy={redirectingProvider === "apple"}
+        className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--ink)] px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--paper)] transition-opacity duration-150 hover:opacity-90 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isRedirecting ? (
+        {redirectingProvider === "apple" ? (
+          <>
+            <Loader2 className="h-[18px] w-[18px] animate-spin opacity-80" aria-hidden="true" />
+            <span>Redirecting to Apple…</span>
+          </>
+        ) : (
+          <>
+            <AppleLogo className="h-[18px] w-[18px] shrink-0" />
+            <span>Continue with Apple</span>
+          </>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => void handleOAuthSignIn("google")}
+        disabled={isRedirecting}
+        aria-busy={redirectingProvider === "google"}
+        className="lg-btn-glass min-h-[46px] w-full gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink)]"
+      >
+        {redirectingProvider === "google" ? (
           <>
             <Loader2
               className="h-[18px] w-[18px] animate-spin text-[var(--muted)]"

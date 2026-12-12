@@ -270,7 +270,7 @@
       box-shadow 0.2s var(--ease-spring);
   }
 
-  .rex-cta-primary:is(:hover, :focus-visible)::before {
+  .rex-cta-primary:focus-visible::before {
     background: var(--btn-ink-bg-hover);
     box-shadow: var(--btn-ink-shadow-hover);
     clip-path: inset(0 round 999px);
@@ -293,13 +293,22 @@
       box-shadow 0.2s var(--ease-spring);
   }
 
-  .rex-cta-primary-mirror:is(:hover, :focus-visible)::before {
+  .rex-cta-primary-mirror:focus-visible::before {
     background: var(--btn-ink-bg-hover);
     box-shadow: var(--btn-ink-shadow-hover);
     clip-path: inset(0 round 999px);
   }
 
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .rex-cta-primary:hover::before,
+    .rex-cta-primary-mirror:hover::before {
+      background: var(--btn-ink-bg-hover);
+      box-shadow: var(--btn-ink-shadow-hover);
+      clip-path: inset(0 round 999px);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
     :is(.rex-cta-primary, .rex-cta-primary-mirror):active {
       transform: scale(0.985);
     }
@@ -335,13 +344,22 @@
     transition: transform 0.32s var(--ease-spring);
   }
 
-  .rex-cta-primary:not(.rex-cta-primary-mirror):is(:hover, :focus-visible)
-    .rex-cta-label {
+  .rex-cta-primary:not(.rex-cta-primary-mirror):focus-visible .rex-cta-label {
     transform: translateX(7px);
   }
 
-  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-label {
+  .rex-cta-primary-mirror:focus-visible .rex-cta-label {
     transform: translateX(2px);
+  }
+
+  @media (hover: hover) {
+    .rex-cta-primary:not(.rex-cta-primary-mirror):hover .rex-cta-label {
+      transform: translateX(7px);
+    }
+
+    .rex-cta-primary-mirror:hover .rex-cta-label {
+      transform: translateX(2px);
+    }
   }
 
   /* Circular glyph slot + hover disc */
@@ -360,7 +378,7 @@
     transition: transform 0.32s var(--ease-spring);
   }
 
-  .rex-cta-primary-mirror:is(:hover, :focus-visible) .rex-cta-glyph {
+  .rex-cta-primary-mirror:focus-visible .rex-cta-glyph {
     transform: translateX(4px);
   }
 
@@ -373,11 +391,20 @@
       transform 0.32s var(--ease-spring);
   }
 
-  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
-    .rex-cta-glyph
-    > svg {
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible .rex-cta-glyph > svg {
     color: var(--fill);
     transform: translateX(1px);
+  }
+
+  @media (hover: hover) {
+    .rex-cta-primary-mirror:hover .rex-cta-glyph {
+      transform: translateX(4px);
+    }
+
+    :is(.rex-cta-primary, .rex-cta-primary-mirror):hover .rex-cta-glyph > svg {
+      color: var(--fill);
+      transform: translateX(1px);
+    }
   }
 
   .rex-cta-disc {
@@ -418,13 +445,11 @@
     z-index: 1;
   }
 
-  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
-    .rex-cta-disc:not(:empty) {
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible .rex-cta-disc:not(:empty) {
     color: var(--fill);
   }
 
-  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
-    .rex-cta-disc:not(:empty)::before {
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible .rex-cta-disc:not(:empty)::before {
     opacity: 1;
     transform: scale(1);
   }
@@ -441,19 +466,39 @@
       opacity 0.24s var(--ease-spring);
   }
 
-  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
-    .rex-cta-disc:empty {
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible .rex-cta-disc:empty {
     opacity: 1;
     transform: scale(1);
   }
 
-  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible
     .rex-cta-disc:empty
     + :not(.rex-cta-label),
-  :is(.rex-cta-primary, .rex-cta-primary-mirror):is(:hover, :focus-visible)
-    .rex-cta-disc:empty
-    ~ svg {
+  :is(.rex-cta-primary, .rex-cta-primary-mirror):focus-visible .rex-cta-disc:empty ~ svg {
     color: var(--fill);
+  }
+
+  @media (hover: hover) {
+    :is(.rex-cta-primary, .rex-cta-primary-mirror):hover .rex-cta-disc:not(:empty) {
+      color: var(--fill);
+    }
+
+    :is(.rex-cta-primary, .rex-cta-primary-mirror):hover .rex-cta-disc:not(:empty)::before {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    :is(.rex-cta-primary, .rex-cta-primary-mirror):hover .rex-cta-disc:empty {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    :is(.rex-cta-primary, .rex-cta-primary-mirror):hover
+      .rex-cta-disc:empty
+      + :not(.rex-cta-label),
+    :is(.rex-cta-primary, .rex-cta-primary-mirror):hover .rex-cta-disc:empty ~ svg {
+      color: var(--fill);
+    }
   }
 
   /* Secondary CTA harmonized with .lg-btn-glass (no sibling layout shift on hover) */
@@ -487,13 +532,21 @@
       transform 180ms var(--ease-spring);
   }
 
-  .rex-cta-secondary:is(:hover, :focus-visible) {
+  .rex-cta-secondary:focus-visible {
     background: var(--glass-bg-hover);
     box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
     color: var(--ink);
   }
 
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .rex-cta-secondary:hover {
+      background: var(--glass-bg-hover);
+      box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+      color: var(--ink);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
     .rex-cta-secondary:active {
       transform: scale(0.985);
     }
@@ -510,8 +563,8 @@
     border-radius: 999px;
     border: 1px solid var(--glass-border);
     background: var(--glass-bg-subtle);
-    -webkit-backdrop-filter: blur(12px) saturate(var(--glass-saturate-thin));
-    backdrop-filter: blur(12px) saturate(var(--glass-saturate-thin));
+    -webkit-backdrop-filter: blur(var(--glass-blur-subtle)) saturate(var(--glass-saturate-thin));
+    backdrop-filter: blur(var(--glass-blur-subtle)) saturate(var(--glass-saturate-thin));
     box-shadow: var(--glass-inner-glow), var(--glass-shadow-sm);
     color: var(--ink);
     font-size: 12px;
@@ -527,11 +580,20 @@
       box-shadow 160ms var(--ease-spring);
   }
 
-  a.rex-vision-pill:is(:hover, :focus-visible),
-  button.rex-vision-pill:is(:hover, :focus-visible) {
+  a.rex-vision-pill:focus-visible,
+  button.rex-vision-pill:focus-visible {
     border-color: var(--line-strong);
     background: var(--glass-bg-hover);
     box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+  }
+
+  @media (hover: hover) {
+    a.rex-vision-pill:hover,
+    button.rex-vision-pill:hover {
+      border-color: var(--line-strong);
+      background: var(--glass-bg-hover);
+      box-shadow: var(--glass-inner-glow), var(--glass-shadow-md);
+    }
   }
 
   .rex-vision-dot {
@@ -869,12 +931,17 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .group:hover .diversified-bar-mid-v,
-    a:hover .diversified-bar-mid-v,
-    button:hover .diversified-bar-mid-v,
     .group:focus-visible .diversified-bar-mid-v,
     a:focus-visible .diversified-bar-mid-v,
     button:focus-visible .diversified-bar-mid-v {
+      transform: scaleY(1);
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .group:hover .diversified-bar-mid-v,
+    a:hover .diversified-bar-mid-v,
+    button:hover .diversified-bar-mid-v {
       transform: scaleY(1);
     }
   }
@@ -911,10 +978,18 @@
       color 160ms ease;
   }
 
-  .rex-route-link:not([aria-current="page"]):is(:hover, :focus-visible) {
+  .rex-route-link:not([aria-current="page"]):focus-visible {
     background: var(--btn-ghost-hover-bg);
     border-color: var(--btn-ghost-hover-border);
     color: var(--ink);
+  }
+
+  @media (hover: hover) {
+    .rex-route-link:not([aria-current="page"]):hover {
+      background: var(--btn-ghost-hover-bg);
+      border-color: var(--btn-ghost-hover-border);
+      color: var(--ink);
+    }
   }
 
   .rex-route-link[aria-current="page"] {
@@ -984,8 +1059,29 @@
   }
 }
 
+@keyframes rex-stagger-in-coarse {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--stagger-distance, 10px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --stagger-blur: 0px;
+  }
+
+  .rex-stagger-in {
+    animation-name: rex-stagger-in-coarse;
+  }
+}
+
 /* Compact wrapping pill CTAs on narrow viewports (unlayered to override utility sizing) */
-@media (max-width: 400px) {
+@media (max-width: 440px) {
   .rex-cta-group {
     max-width: 100%;
   }

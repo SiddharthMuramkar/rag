@@ -9,7 +9,7 @@ export function SiteFooter() {
   const businessCourses = COURSE_MODULES.slice(3);
 
   return (
-    <footer className="px-[var(--pane-gap)] pb-6 pt-0">
+    <footer className="pl-[max(var(--pane-gap),var(--safe-left))] pr-[max(var(--pane-gap),var(--safe-right))] pb-[calc(1.5rem+var(--safe-bottom))] pt-0">
       <div className="rex-pane px-[var(--pane-inset)] py-12 lg:py-14">
         <div className="mx-auto w-full max-w-[1240px]">
           <h2 className="sr-only">Site navigation</h2>
@@ -20,7 +20,7 @@ export function SiteFooter() {
               <Link
                 href="/"
                 aria-label="Diversified home"
-                className="inline-flex w-fit items-center rounded-full"
+                className="inline-flex min-h-[44px] w-fit items-center rounded-full sm:min-h-0"
               >
                 <DiversifiedLogo compact />
               </Link>
@@ -31,19 +31,19 @@ export function SiteFooter() {
               </p>
             </div>
 
-            {/* 3 Clean Navigation Columns */}
+            {/* 3 Balanced Navigation Columns */}
             <nav
               aria-label="Footer"
-              className="grid grid-cols-2 gap-8 min-[641px]:grid-cols-3 min-[1101px]:col-span-7"
+              className="grid grid-cols-2 gap-x-6 gap-y-8 min-[641px]:grid-cols-3 min-[641px]:gap-8 min-[1101px]:col-span-7"
             >
               <div>
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">Foundations</h3>
-                <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
+                <ul className="mt-3 space-y-0.5 text-[14px] text-[var(--muted)] min-[641px]:mt-4 min-[641px]:space-y-3">
                   {foundationCourses.map((course) => (
                     <li key={course.slug}>
                       <Link
                         href={`/learn/${course.slug}`}
-                        className="transition-colors hover:text-[var(--ink)]"
+                        className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] min-[641px]:min-h-0 min-[641px]:py-0"
                       >
                         {course.title}
                       </Link>
@@ -56,12 +56,12 @@ export function SiteFooter() {
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">
                   Business &amp; Value
                 </h3>
-                <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
+                <ul className="mt-3 space-y-0.5 text-[14px] text-[var(--muted)] min-[641px]:mt-4 min-[641px]:space-y-3">
                   {businessCourses.map((course) => (
                     <li key={course.slug}>
                       <Link
                         href={`/learn/${course.slug}`}
-                        className="transition-colors hover:text-[var(--ink)]"
+                        className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] min-[641px]:min-h-0 min-[641px]:py-0"
                       >
                         {course.title}
                       </Link>
@@ -70,13 +70,13 @@ export function SiteFooter() {
                 </ul>
               </div>
 
-              <div>
+              <div className="col-span-2 border-t border-[var(--rule)] pt-6 min-[641px]:col-span-1 min-[641px]:border-t-0 min-[641px]:pt-0">
                 <h3 className="text-[14px] font-semibold text-[var(--ink)]">Explore</h3>
-                <ul className="mt-4 space-y-3 text-[14px] text-[var(--muted)]">
+                <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-0.5 text-[14px] text-[var(--muted)] min-[641px]:mt-4 min-[641px]:block min-[641px]:space-y-3">
                   <li>
                     <Link
                       href="/curriculum"
-                      className="transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] min-[641px]:min-h-0 min-[641px]:py-0"
                     >
                       Curriculum
                     </Link>
@@ -84,7 +84,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href="/how-it-works"
-                      className="transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] min-[641px]:min-h-0 min-[641px]:py-0"
                     >
                       How It Works
                     </Link>
@@ -92,7 +92,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       href="/learn"
-                      className="transition-colors hover:text-[var(--ink)]"
+                      className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] min-[641px]:min-h-0 min-[641px]:py-0"
                     >
                       Start Learning
                     </Link>
@@ -111,13 +111,22 @@ export function SiteFooter() {
               </span>
               <nav aria-label="Account and legal" className="flex items-center gap-x-4">
                 {/* Native anchor prevents prefetch on auth route */}
-                <a href="/login" className="transition-colors hover:text-[var(--ink)]">
+                <a
+                  href="/login"
+                  className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] sm:min-h-0 sm:py-0"
+                >
                   Sign in
                 </a>
-                <Link href="/privacy" className="transition-colors hover:text-[var(--ink)]">
+                <Link
+                  href="/privacy"
+                  className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] sm:min-h-0 sm:py-0"
+                >
                   Privacy
                 </Link>
-                <Link href="/terms" className="transition-colors hover:text-[var(--ink)]">
+                <Link
+                  href="/terms"
+                  className="inline-flex min-h-[44px] items-center py-1.5 transition-colors [@media(hover:hover)]:hover:text-[var(--ink)] sm:min-h-0 sm:py-0"
+                >
                   Terms
                 </Link>
               </nav>

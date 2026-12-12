@@ -90,6 +90,12 @@ LEARNER_ID_ECHO_CHARS = 40  # of a refused learner id, in the error message
 ASSESSMENTS_TABLE = "course_assessments"
 ASSESSMENT_TTL_SECONDS = 24 * 3600  # a generated mastery test can be graded for a day
 ASSESSMENTS_PER_LEARNER_MAX = 20  # the newest tests kept per learner
+PUSH_TOKENS_TABLE = "learner_push_tokens"
+PUSH_TOKENS_PER_LEARNER_MAX = 10  # LRU cap per learner
+TURN_CHECKPOINTS_TABLE = "turn_checkpoints"
+TURN_CHECKPOINT_TTL_SECONDS = 3600  # 1 hour replay window for backgrounded SSE turns
+TURN_CHECKPOINTS_PER_LEARNER_MAX = 10  # the newest turn checkpoints kept per learner
+OAUTH_TOKENS_TABLE = "learner_oauth_tokens"
 
 _CREATE_TABLE = f"""
 CREATE TABLE IF NOT EXISTS {TABLE} (
@@ -138,7 +144,53 @@ _SQLITE_HISTORY_SCHEMA = (
     """,
     "CREATE INDEX IF NOT EXISTS test_attempts_user_submitted ON test_attempts (workos_user_id, submitted_at DESC)",
 )
-_SCHEMA = (_CREATE_TABLE, _CREATE_ASSESSMENTS, _CREATE_ASSESSMENTS_INDEX, *_SQLITE_HISTORY_SCHEMA)
+_CORE_SCHEMA = (_CREATE_TABLE, _CREATE_ASSESSMENTS, _CREATE_ASSESSMENTS_INDEX, *_SQLITE_HISTORY_SCHEMA)
+_CREATE_PUSH_TOKENS = f"""
+CREATE TABLE IF NOT EXISTS {PUSH_TOKENS_TABLE} (
+    token TEXT PRIMARY KEY,
+    learner_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    activity_id TEXT,
+    bundle_id TEXT NOT NULL,
+    environment TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)
+"""
+_CREATE_PUSH_TOKENS_INDEX = (
+    f"CREATE INDEX IF NOT EXISTS {PUSH_TOKENS_TABLE}_learner ON {PUSH_TOKENS_TABLE} (learner_id, updated_at)"
+)
+_CREATE_TURN_CHECKPOINTS = f"""
+CREATE TABLE IF NOT EXISTS {TURN_CHECKPOINTS_TABLE} (
+    turn_id TEXT PRIMARY KEY,
+    learner_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    step_id TEXT,
+    status TEXT NOT NULL,
+    last_seq INTEGER NOT NULL,
+    events_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)
+"""
+_CREATE_TURN_CHECKPOINTS_INDEX = (
+    f"CREATE INDEX IF NOT EXISTS {TURN_CHECKPOINTS_TABLE}_learner ON {TURN_CHECKPOINTS_TABLE} (learner_id, updated_at)"
+)
+_CREATE_OAUTH_TOKENS = f"""
+CREATE TABLE IF NOT EXISTS {OAUTH_TOKENS_TABLE} (
+    learner_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    encrypted_refresh_token TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (learner_id, provider)
+)
+"""
+_MOBILE_SCHEMA = (
+    _CREATE_PUSH_TOKENS,
+    _CREATE_PUSH_TOKENS_INDEX,
+    _CREATE_TURN_CHECKPOINTS,
+    _CREATE_TURN_CHECKPOINTS_INDEX,
+    _CREATE_OAUTH_TOKENS,
+)
+_SCHEMA = (*_CORE_SCHEMA, *_MOBILE_SCHEMA)
 _INSERT_ASSESSMENT = f"""
 INSERT INTO {ASSESSMENTS_TABLE} (assessment_id, learner_id, lesson_id, assessment_json, graded_digest, created_at)
 VALUES (?, ?, ?, ?, NULL, ?)
@@ -224,7 +276,58 @@ PG_HISTORY_SCHEMA = (
     """,
     "CREATE INDEX IF NOT EXISTS test_attempts_user_submitted ON test_attempts (workos_user_id, submitted_at DESC)",
 )
-PG_SCHEMA = (PG_CREATE_TABLE, PG_CREATE_ASSESSMENTS, PG_CREATE_ASSESSMENTS_INDEX, *PG_HISTORY_SCHEMA)
+PG_CREATE_PUSH_TOKENS = f"""
+CREATE TABLE IF NOT EXISTS {PUSH_TOKENS_TABLE} (
+    token TEXT PRIMARY KEY,
+    learner_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    activity_id TEXT,
+    bundle_id TEXT NOT NULL,
+    environment TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+)
+"""
+PG_CREATE_PUSH_TOKENS_INDEX = (
+    f"CREATE INDEX IF NOT EXISTS {PUSH_TOKENS_TABLE}_learner ON {PUSH_TOKENS_TABLE} (learner_id, updated_at)"
+)
+PG_CREATE_TURN_CHECKPOINTS = f"""
+CREATE TABLE IF NOT EXISTS {TURN_CHECKPOINTS_TABLE} (
+    turn_id TEXT PRIMARY KEY,
+    learner_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    step_id TEXT,
+    status TEXT NOT NULL,
+    last_seq INTEGER NOT NULL,
+    events_json JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+)
+"""
+PG_CREATE_TURN_CHECKPOINTS_INDEX = (
+    f"CREATE INDEX IF NOT EXISTS {TURN_CHECKPOINTS_TABLE}_learner ON {TURN_CHECKPOINTS_TABLE} (learner_id, updated_at)"
+)
+PG_CREATE_OAUTH_TOKENS = f"""
+CREATE TABLE IF NOT EXISTS {OAUTH_TOKENS_TABLE} (
+    learner_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    encrypted_refresh_token TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (learner_id, provider)
+)
+"""
+PG_MOBILE_SCHEMA = (
+    PG_CREATE_PUSH_TOKENS,
+    PG_CREATE_PUSH_TOKENS_INDEX,
+    PG_CREATE_TURN_CHECKPOINTS,
+    PG_CREATE_TURN_CHECKPOINTS_INDEX,
+    PG_CREATE_OAUTH_TOKENS,
+)
+PG_SCHEMA = (
+    PG_CREATE_TABLE,
+    PG_CREATE_ASSESSMENTS,
+    PG_CREATE_ASSESSMENTS_INDEX,
+    *PG_HISTORY_SCHEMA,
+    *PG_MOBILE_SCHEMA,
+)
 PG_SCHEMA_LOCK = "SELECT pg_advisory_xact_lock(hashtextextended('ragbot.course.storage.schema', 0))"
 PG_INSERT_ASSESSMENT = f"""
 INSERT INTO {ASSESSMENTS_TABLE} (assessment_id, learner_id, lesson_id, assessment_json, graded_digest, created_at)
@@ -275,6 +378,135 @@ SELECT lesson_id, assessment_id, score, max_score, passed, submitted_at FROM tes
 WHERE workos_user_id = ? ORDER BY submitted_at DESC, assessment_id DESC LIMIT ? OFFSET ?
 """
 PG_SELECT_ATTEMPTS = _SELECT_ATTEMPTS.replace("?", "%s")
+
+# Push tokens
+_UPSERT_PUSH_TOKEN = f"""
+INSERT INTO {PUSH_TOKENS_TABLE} (token, learner_id, kind, activity_id, bundle_id, environment, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (token) DO UPDATE SET
+    learner_id = excluded.learner_id,
+    kind = excluded.kind,
+    activity_id = excluded.activity_id,
+    bundle_id = excluded.bundle_id,
+    environment = excluded.environment,
+    updated_at = excluded.updated_at
+"""
+PG_UPSERT_PUSH_TOKEN = _UPSERT_PUSH_TOKEN.replace("?", "%s")
+_DELETE_EXCESS_PUSH_TOKENS = f"""
+DELETE FROM {PUSH_TOKENS_TABLE} WHERE learner_id = ? AND token NOT IN (
+    SELECT token FROM {PUSH_TOKENS_TABLE} WHERE learner_id = ?
+    ORDER BY updated_at DESC, token DESC LIMIT ?
+)
+"""
+PG_DELETE_EXCESS_PUSH_TOKENS = _DELETE_EXCESS_PUSH_TOKENS.replace("?", "%s")
+_SELECT_PUSH_TOKENS = f"""
+SELECT token, learner_id, kind, activity_id, bundle_id, environment, updated_at FROM {PUSH_TOKENS_TABLE}
+WHERE learner_id = ?
+ORDER BY updated_at DESC, token DESC
+"""
+PG_SELECT_PUSH_TOKENS = _SELECT_PUSH_TOKENS.replace("?", "%s")
+_DELETE_PUSH_TOKEN = f"DELETE FROM {PUSH_TOKENS_TABLE} WHERE token = ? AND learner_id = ?"
+PG_DELETE_PUSH_TOKEN = _DELETE_PUSH_TOKEN.replace("?", "%s")
+_PRUNE_PUSH_TOKEN_BY_VALUE = f"DELETE FROM {PUSH_TOKENS_TABLE} WHERE token = ?"
+PG_PRUNE_PUSH_TOKEN_BY_VALUE = _PRUNE_PUSH_TOKEN_BY_VALUE.replace("?", "%s")
+
+# Turn checkpoints
+_UPSERT_TURN_CHECKPOINT = f"""
+INSERT INTO {TURN_CHECKPOINTS_TABLE} (turn_id, learner_id, lesson_id, step_id, status, last_seq, events_json, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (turn_id) DO UPDATE SET
+    lesson_id = excluded.lesson_id,
+    step_id = excluded.step_id,
+    status = excluded.status,
+    last_seq = excluded.last_seq,
+    events_json = excluded.events_json,
+    updated_at = excluded.updated_at
+WHERE {TURN_CHECKPOINTS_TABLE}.learner_id = excluded.learner_id
+"""
+PG_UPSERT_TURN_CHECKPOINT = f"""
+INSERT INTO {TURN_CHECKPOINTS_TABLE} (turn_id, learner_id, lesson_id, step_id, status, last_seq, events_json, updated_at)
+VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s)
+ON CONFLICT (turn_id) DO UPDATE SET
+    lesson_id = EXCLUDED.lesson_id,
+    step_id = EXCLUDED.step_id,
+    status = EXCLUDED.status,
+    last_seq = EXCLUDED.last_seq,
+    events_json = EXCLUDED.events_json,
+    updated_at = EXCLUDED.updated_at
+WHERE {TURN_CHECKPOINTS_TABLE}.learner_id = EXCLUDED.learner_id
+"""
+_DELETE_EXPIRED_CHECKPOINTS = f"DELETE FROM {TURN_CHECKPOINTS_TABLE} WHERE updated_at < ?"
+PG_DELETE_EXPIRED_CHECKPOINTS = _DELETE_EXPIRED_CHECKPOINTS.replace("?", "%s")
+_DELETE_EXCESS_CHECKPOINTS = f"""
+DELETE FROM {TURN_CHECKPOINTS_TABLE} WHERE learner_id = ? AND turn_id NOT IN (
+    SELECT turn_id FROM {TURN_CHECKPOINTS_TABLE} WHERE learner_id = ?
+    ORDER BY updated_at DESC, turn_id DESC LIMIT ?
+)
+"""
+PG_DELETE_EXCESS_CHECKPOINTS = _DELETE_EXCESS_CHECKPOINTS.replace("?", "%s")
+_SELECT_TURN_CHECKPOINT = f"""
+SELECT turn_id, learner_id, lesson_id, step_id, status, last_seq, events_json, updated_at
+FROM {TURN_CHECKPOINTS_TABLE}
+WHERE turn_id = ? AND learner_id = ? AND updated_at >= ?
+"""
+PG_SELECT_TURN_CHECKPOINT = _SELECT_TURN_CHECKPOINT.replace("?", "%s")
+
+# OAuth refresh tokens (encrypted at rest)
+_UPSERT_OAUTH_TOKEN = f"""
+INSERT INTO {OAUTH_TOKENS_TABLE} (learner_id, provider, encrypted_refresh_token, updated_at)
+VALUES (?, ?, ?, ?)
+ON CONFLICT (learner_id, provider) DO UPDATE SET
+    encrypted_refresh_token = excluded.encrypted_refresh_token,
+    updated_at = excluded.updated_at
+"""
+PG_UPSERT_OAUTH_TOKEN = _UPSERT_OAUTH_TOKEN.replace("?", "%s")
+_SELECT_OAUTH_TOKEN = f"""
+SELECT encrypted_refresh_token FROM {OAUTH_TOKENS_TABLE}
+WHERE learner_id = ? AND provider = ?
+"""
+PG_SELECT_OAUTH_TOKEN = _SELECT_OAUTH_TOKEN.replace("?", "%s")
+_DELETE_OAUTH_TOKEN = f"DELETE FROM {OAUTH_TOKENS_TABLE} WHERE learner_id = ? AND provider = ?"
+PG_DELETE_OAUTH_TOKEN = _DELETE_OAUTH_TOKEN.replace("?", "%s")
+
+# Atomic learner cascade delete (test_attempts MUST precede user_profiles due to FK constraint)
+_DELETE_LEARNER_TABLES: tuple[tuple[str, str], ...] = (
+    (TABLE, f"DELETE FROM {TABLE} WHERE learner_id = ?"),
+    (ASSESSMENTS_TABLE, f"DELETE FROM {ASSESSMENTS_TABLE} WHERE learner_id = ?"),
+    ("test_attempts", "DELETE FROM test_attempts WHERE workos_user_id = ?"),
+    ("user_profiles", "DELETE FROM user_profiles WHERE workos_user_id = ?"),
+    (PUSH_TOKENS_TABLE, f"DELETE FROM {PUSH_TOKENS_TABLE} WHERE learner_id = ?"),
+    (TURN_CHECKPOINTS_TABLE, f"DELETE FROM {TURN_CHECKPOINTS_TABLE} WHERE learner_id = ?"),
+    (OAUTH_TOKENS_TABLE, f"DELETE FROM {OAUTH_TOKENS_TABLE} WHERE learner_id = ?"),
+)
+PG_DELETE_LEARNER_TABLES: tuple[tuple[str, str], ...] = tuple(
+    (name, sql.replace("?", "%s")) for name, sql in _DELETE_LEARNER_TABLES
+)
+
+
+PushTokenKind = Literal["apns_alert", "live_activity_start", "live_activity_update"]
+PushEnvironment = Literal["sandbox", "production"]
+TurnCheckpointStatus = Literal["running", "done", "error"]
+
+
+class PushTokenRecord(TypedDict):
+    token: str
+    learner_id: str
+    kind: str
+    activity_id: str | None
+    bundle_id: str
+    environment: str
+    updated_at: str
+
+
+class TurnCheckpointRecord(TypedDict):
+    turn_id: str
+    learner_id: str
+    lesson_id: str
+    step_id: str | None
+    status: str
+    last_seq: int
+    events: list[dict[str, Any]]
+    updated_at: str
 
 
 class TestAttempt(TypedDict):
@@ -335,6 +567,51 @@ class ProgressStore(Protocol):
         or one graded before, with this digest or another)."""
         ...
 
+    def upsert_push_token(
+        self,
+        learner_id: str,
+        *,
+        token: str,
+        kind: PushTokenKind,
+        bundle_id: str,
+        environment: PushEnvironment,
+        activity_id: str | None = None,
+    ) -> None: ...
+
+    def list_push_tokens(
+        self,
+        learner_id: str,
+        *,
+        kind: PushTokenKind | None = None,
+        activity_id: str | None = None,
+    ) -> list[PushTokenRecord]: ...
+
+    def delete_push_token(self, learner_id: str, token: str) -> bool: ...
+
+    def prune_push_token_by_value(self, token: str) -> bool: ...
+
+    def save_turn_checkpoint(
+        self,
+        learner_id: str,
+        *,
+        turn_id: str,
+        lesson_id: str,
+        step_id: str | None,
+        status: TurnCheckpointStatus,
+        last_seq: int,
+        events: list[dict[str, Any]],
+    ) -> None: ...
+
+    def load_turn_checkpoint(self, learner_id: str, turn_id: str) -> TurnCheckpointRecord | None: ...
+
+    def save_oauth_token(self, learner_id: str, provider: str, encrypted_refresh_token: str) -> None: ...
+
+    def load_oauth_token(self, learner_id: str, provider: str) -> str | None: ...
+
+    def delete_oauth_token(self, learner_id: str, provider: str) -> bool: ...
+
+    def delete_learner(self, learner_id: str) -> dict[str, int]: ...
+
 
 class ProgressStoreUnavailable(RuntimeError):
     """The Postgres progress store cannot be reached, read or written; the driver's error is the cause."""
@@ -350,6 +627,7 @@ class SQLiteStateStore:
             raise ValueError("the progress store needs a database file, not ':memory:' (one connection per operation)")
         self._timeout = timeout
         self._ready = False  # the tables are made (and WAL set) by the first operation, never here
+        self._mobile_ready = False  # additive mobile tables are made lazily on first mobile/delete op
         self._ready_lock = threading.Lock()
 
     @property
@@ -456,21 +734,175 @@ class SQLiteStateStore:
 
         return self._run(write)
 
-    def _run[T](self, work: Callable[[sqlite3.Connection], T]) -> T:
+    def upsert_push_token(
+        self,
+        learner_id: str,
+        *,
+        token: str,
+        kind: PushTokenKind,
+        bundle_id: str,
+        environment: PushEnvironment,
+        activity_id: str | None = None,
+    ) -> None:
+        key = learner_key(learner_id)
+        cleaned_token = _non_empty_field("token", token)
+        cleaned_bundle = _non_empty_field("bundle_id", bundle_id)
+        cleaned_activity = activity_id.strip() if isinstance(activity_id, str) and activity_id.strip() else None
+        now = _stamp(_now())
+
+        def write(connection: sqlite3.Connection) -> None:
+            with connection:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(
+                    _UPSERT_PUSH_TOKEN,
+                    (cleaned_token, key, kind, cleaned_activity, cleaned_bundle, environment, now),
+                )
+                connection.execute(_DELETE_EXCESS_PUSH_TOKENS, (key, key, PUSH_TOKENS_PER_LEARNER_MAX))
+
+        self._run(write, mobile=True)
+
+    def list_push_tokens(
+        self,
+        learner_id: str,
+        *,
+        kind: PushTokenKind | None = None,
+        activity_id: str | None = None,
+    ) -> list[PushTokenRecord]:
+        key = learner_key(learner_id)
+        rows = self._run(
+            lambda connection: connection.execute(_SELECT_PUSH_TOKENS, (key,)).fetchall(),
+            mobile=True,
+        )
+        records = [_push_token_row(row) for row in rows]
+        if kind is not None:
+            records = [item for item in records if item["kind"] == kind]
+        if activity_id is not None:
+            records = [item for item in records if item["activity_id"] == activity_id]
+        return records
+
+    def delete_push_token(self, learner_id: str, token: str) -> bool:
+        key = learner_key(learner_id)
+        cleaned_token = _non_empty_field("token", token)
+
+        def write(connection: sqlite3.Connection) -> bool:
+            with connection:
+                cursor = connection.execute(_DELETE_PUSH_TOKEN, (cleaned_token, key))
+                return cursor.rowcount > 0
+
+        return self._run(write, mobile=True)
+
+    def prune_push_token_by_value(self, token: str) -> bool:
+        cleaned_token = _non_empty_field("token", token)
+
+        def write(connection: sqlite3.Connection) -> bool:
+            with connection:
+                cursor = connection.execute(_PRUNE_PUSH_TOKEN_BY_VALUE, (cleaned_token,))
+                return cursor.rowcount > 0
+
+        return self._run(write, mobile=True)
+
+    def save_turn_checkpoint(
+        self,
+        learner_id: str,
+        *,
+        turn_id: str,
+        lesson_id: str,
+        step_id: str | None,
+        status: TurnCheckpointStatus,
+        last_seq: int,
+        events: list[dict[str, Any]],
+    ) -> None:
+        key = learner_key(learner_id)
+        cleaned_turn = _non_empty_field("turn_id", turn_id)
+        cleaned_lesson = _non_empty_field("lesson_id", lesson_id)
+        now = _now()
+        events_json = json.dumps(events, ensure_ascii=False)
+
+        def write(connection: sqlite3.Connection) -> None:
+            with connection:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(
+                    _UPSERT_TURN_CHECKPOINT,
+                    (cleaned_turn, key, cleaned_lesson, step_id, status, int(last_seq), events_json, _stamp(now)),
+                )
+                connection.execute(_DELETE_EXPIRED_CHECKPOINTS, (_stamp(_checkpoint_expiry(now)),))
+                connection.execute(_DELETE_EXCESS_CHECKPOINTS, (key, key, TURN_CHECKPOINTS_PER_LEARNER_MAX))
+
+        self._run(write, mobile=True)
+
+    def load_turn_checkpoint(self, learner_id: str, turn_id: str) -> TurnCheckpointRecord | None:
+        key = learner_key(learner_id)
+        cleaned_turn = _non_empty_field("turn_id", turn_id)
+        cutoff = _stamp(_checkpoint_expiry(_now()))
+        row = self._run(
+            lambda connection: connection.execute(_SELECT_TURN_CHECKPOINT, (cleaned_turn, key, cutoff)).fetchone(),
+            mobile=True,
+        )
+        return None if row is None else _checkpoint_row(row)
+
+    def save_oauth_token(self, learner_id: str, provider: str, encrypted_refresh_token: str) -> None:
+        key = learner_key(learner_id)
+        cleaned_provider = _non_empty_field("provider", provider)
+        cleaned_secret = _non_empty_field("encrypted_refresh_token", encrypted_refresh_token)
+        now = _stamp(_now())
+
+        def write(connection: sqlite3.Connection) -> None:
+            with connection:
+                connection.execute(_UPSERT_OAUTH_TOKEN, (key, cleaned_provider, cleaned_secret, now))
+
+        self._run(write, mobile=True)
+
+    def load_oauth_token(self, learner_id: str, provider: str) -> str | None:
+        key = learner_key(learner_id)
+        cleaned_provider = _non_empty_field("provider", provider)
+        row = self._run(
+            lambda connection: connection.execute(_SELECT_OAUTH_TOKEN, (key, cleaned_provider)).fetchone(),
+            mobile=True,
+        )
+        return None if row is None else str(row[0])
+
+    def delete_oauth_token(self, learner_id: str, provider: str) -> bool:
+        key = learner_key(learner_id)
+        cleaned_provider = _non_empty_field("provider", provider)
+
+        def write(connection: sqlite3.Connection) -> bool:
+            with connection:
+                cursor = connection.execute(_DELETE_OAUTH_TOKEN, (key, cleaned_provider))
+                return cursor.rowcount > 0
+
+        return self._run(write, mobile=True)
+
+    def delete_learner(self, learner_id: str) -> dict[str, int]:
+        """Atomically delete all rows for ``learner_id`` across every learner table in one transaction."""
+        key = learner_key(learner_id)
+
+        def write(connection: sqlite3.Connection) -> dict[str, int]:
+            with connection:
+                connection.execute("BEGIN IMMEDIATE")
+                counts: dict[str, int] = {}
+                for table_name, sql in _DELETE_LEARNER_TABLES:
+                    cursor = connection.execute(sql, (key,))
+                    counts[table_name] = max(0, cursor.rowcount)
+                return counts
+
+        return self._run(write, mobile=True)
+
+    def _run[T](self, work: Callable[[sqlite3.Connection], T], *, mobile: bool = False) -> T:
         """``work`` on a connection of its own, always closed. When a table has gone missing since this store made
         it (the file was removed or replaced while the server ran), the tables are made again and ``work`` is tried
         once more."""
         try:
-            with closing(self._connect()) as connection:
+            with closing(self._connect(mobile=mobile)) as connection:
                 return work(connection)
         except sqlite3.OperationalError as error:
             if _MISSING_TABLE not in str(error):
                 raise
         self._ready = False
-        with closing(self._connect()) as connection:
+        self._mobile_ready = False
+        with closing(self._connect(mobile=mobile)) as connection:
             return work(connection)
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self, *, mobile: bool = False) -> sqlite3.Connection:
         """A new connection to the database, its directory made first when missing; the store's first connection
         also sets up the file (``_prepare``)."""
         try:
@@ -481,25 +913,29 @@ class SQLiteStateStore:
         connection = sqlite3.connect(self._path, timeout=self._timeout)
         try:
             connection.execute("PRAGMA foreign_keys=ON")
-            self._prepare(connection)
+            self._prepare(connection, mobile=mobile)
         except BaseException:
             connection.close()
             raise
         return connection
 
-    def _prepare(self, connection: sqlite3.Connection) -> None:
+    def _prepare(self, connection: sqlite3.Connection, *, mobile: bool = False) -> None:
         """Once per store (and again after ``_run`` found a table missing): write-ahead logging and the tables.
         On every connection: ``synchronous=NORMAL``, safe with WAL and one fsync fewer per commit."""
-        if not self._ready:
+        if not self._ready or (mobile and not self._mobile_ready):
             with self._ready_lock:
                 if not self._ready:
                     try:
                         connection.execute("PRAGMA journal_mode=WAL").fetchone()
                     except sqlite3.Error:
                         pass  # WAL is unavailable here (a read-only or network filesystem): the journal it has
-                    for statement in _SCHEMA:
+                    for statement in _CORE_SCHEMA:
                         connection.execute(statement)  # raises what really is wrong with the database
                     self._ready = True
+                if mobile and not self._mobile_ready:
+                    for statement in _MOBILE_SCHEMA:
+                        connection.execute(statement)
+                    self._mobile_ready = True
         connection.execute("PRAGMA synchronous=NORMAL")
 
 
@@ -619,6 +1055,154 @@ class PostgresStateStore:
 
         return self._run(write)
 
+    def upsert_push_token(
+        self,
+        learner_id: str,
+        *,
+        token: str,
+        kind: PushTokenKind,
+        bundle_id: str,
+        environment: PushEnvironment,
+        activity_id: str | None = None,
+    ) -> None:
+        key = learner_key(learner_id)
+        cleaned_token = _non_empty_field("token", token)
+        cleaned_bundle = _non_empty_field("bundle_id", bundle_id)
+        cleaned_activity = activity_id.strip() if isinstance(activity_id, str) and activity_id.strip() else None
+        now = _now()
+
+        def write(cursor: Any) -> None:
+            cursor.execute(
+                PG_UPSERT_PUSH_TOKEN,
+                (cleaned_token, key, kind, cleaned_activity, cleaned_bundle, environment, now),
+            )
+            cursor.execute(PG_DELETE_EXCESS_PUSH_TOKENS, (key, key, PUSH_TOKENS_PER_LEARNER_MAX))
+
+        self._run(write)
+
+    def list_push_tokens(
+        self,
+        learner_id: str,
+        *,
+        kind: PushTokenKind | None = None,
+        activity_id: str | None = None,
+    ) -> list[PushTokenRecord]:
+        key = learner_key(learner_id)
+
+        def read(cursor: Any) -> list[PushTokenRecord]:
+            cursor.execute(PG_SELECT_PUSH_TOKENS, (key,))
+            return [_push_token_row(row) for row in cursor.fetchall()]
+
+        records = self._run(read)
+        if kind is not None:
+            records = [item for item in records if item["kind"] == kind]
+        if activity_id is not None:
+            records = [item for item in records if item["activity_id"] == activity_id]
+        return records
+
+    def delete_push_token(self, learner_id: str, token: str) -> bool:
+        key = learner_key(learner_id)
+        cleaned_token = _non_empty_field("token", token)
+
+        def write(cursor: Any) -> bool:
+            cursor.execute(PG_DELETE_PUSH_TOKEN, (cleaned_token, key))
+            return _cursor_rowcount(cursor) > 0
+
+        return self._run(write)
+
+    def prune_push_token_by_value(self, token: str) -> bool:
+        cleaned_token = _non_empty_field("token", token)
+
+        def write(cursor: Any) -> bool:
+            cursor.execute(PG_PRUNE_PUSH_TOKEN_BY_VALUE, (cleaned_token,))
+            return _cursor_rowcount(cursor) > 0
+
+        return self._run(write)
+
+    def save_turn_checkpoint(
+        self,
+        learner_id: str,
+        *,
+        turn_id: str,
+        lesson_id: str,
+        step_id: str | None,
+        status: TurnCheckpointStatus,
+        last_seq: int,
+        events: list[dict[str, Any]],
+    ) -> None:
+        key = learner_key(learner_id)
+        cleaned_turn = _non_empty_field("turn_id", turn_id)
+        cleaned_lesson = _non_empty_field("lesson_id", lesson_id)
+        now = _now()
+        events_json = json.dumps(events, ensure_ascii=False)
+
+        def write(cursor: Any) -> None:
+            cursor.execute(
+                PG_UPSERT_TURN_CHECKPOINT,
+                (cleaned_turn, key, cleaned_lesson, step_id, status, int(last_seq), events_json, now),
+            )
+            cursor.execute(PG_DELETE_EXPIRED_CHECKPOINTS, (_checkpoint_expiry(now),))
+            cursor.execute(PG_DELETE_EXCESS_CHECKPOINTS, (key, key, TURN_CHECKPOINTS_PER_LEARNER_MAX))
+
+        self._run(write)
+
+    def load_turn_checkpoint(self, learner_id: str, turn_id: str) -> TurnCheckpointRecord | None:
+        key = learner_key(learner_id)
+        cleaned_turn = _non_empty_field("turn_id", turn_id)
+        cutoff = _checkpoint_expiry(_now())
+
+        def read(cursor: Any) -> Any:
+            cursor.execute(PG_SELECT_TURN_CHECKPOINT, (cleaned_turn, key, cutoff))
+            return cursor.fetchone()
+
+        row = self._run(read)
+        return None if row is None else _checkpoint_row(row)
+
+    def save_oauth_token(self, learner_id: str, provider: str, encrypted_refresh_token: str) -> None:
+        key = learner_key(learner_id)
+        cleaned_provider = _non_empty_field("provider", provider)
+        cleaned_secret = _non_empty_field("encrypted_refresh_token", encrypted_refresh_token)
+        now = _now()
+
+        def write(cursor: Any) -> None:
+            cursor.execute(PG_UPSERT_OAUTH_TOKEN, (key, cleaned_provider, cleaned_secret, now))
+
+        self._run(write)
+
+    def load_oauth_token(self, learner_id: str, provider: str) -> str | None:
+        key = learner_key(learner_id)
+        cleaned_provider = _non_empty_field("provider", provider)
+
+        def read(cursor: Any) -> Any:
+            cursor.execute(PG_SELECT_OAUTH_TOKEN, (key, cleaned_provider))
+            return cursor.fetchone()
+
+        row = self._run(read)
+        return None if row is None else str(row[0])
+
+    def delete_oauth_token(self, learner_id: str, provider: str) -> bool:
+        key = learner_key(learner_id)
+        cleaned_provider = _non_empty_field("provider", provider)
+
+        def write(cursor: Any) -> bool:
+            cursor.execute(PG_DELETE_OAUTH_TOKEN, (key, cleaned_provider))
+            return _cursor_rowcount(cursor) > 0
+
+        return self._run(write)
+
+    def delete_learner(self, learner_id: str) -> dict[str, int]:
+        """Atomically delete all rows for ``learner_id`` across every learner table in one transaction."""
+        key = learner_key(learner_id)
+
+        def write(cursor: Any) -> dict[str, int]:
+            counts: dict[str, int] = {}
+            for table_name, sql in PG_DELETE_LEARNER_TABLES:
+                cursor.execute(sql, (key,))
+                counts[table_name] = _cursor_rowcount(cursor)
+            return counts
+
+        return self._run(write)
+
     def _run[T](self, work: Callable[[Any], T]) -> T:
         """``work(cursor)`` in one transaction on a new connection (``_transaction``). When a table has gone missing
         since this store made it, the tables are made again and ``work`` is tried once more. Any other driver error
@@ -680,6 +1264,71 @@ def _now() -> datetime:
 def _expiry(now: datetime) -> datetime:
     """The creation time before which a mastery test has expired."""
     return now - timedelta(seconds=ASSESSMENT_TTL_SECONDS)
+
+
+def _checkpoint_expiry(now: datetime) -> datetime:
+    """The update time before which a turn checkpoint has expired."""
+    return now - timedelta(seconds=TURN_CHECKPOINT_TTL_SECONDS)
+
+
+def _non_empty_field(name: str, value: str) -> str:
+    cleaned = value.strip() if isinstance(value, str) else ""
+    if not cleaned:
+        raise ValueError(f"{name} must be a non-empty string")
+    return cleaned
+
+
+def _cursor_rowcount(cursor: Any) -> int:
+    raw = getattr(cursor, "rowcount", 0)
+    return max(0, int(raw)) if isinstance(raw, int) else 0
+
+
+def _iso_text(value: Any) -> str:
+    return value.isoformat() if isinstance(value, datetime) else str(value)
+
+
+def _push_token_row(row: tuple[Any, ...]) -> PushTokenRecord:
+    token, learner_id, kind, activity_id, bundle_id, environment, updated_at = row
+    return {
+        "token": str(token),
+        "learner_id": str(learner_id),
+        "kind": str(kind),
+        "activity_id": None if activity_id is None else str(activity_id),
+        "bundle_id": str(bundle_id),
+        "environment": str(environment),
+        "updated_at": _iso_text(updated_at),
+    }
+
+
+def _checkpoint_row(row: tuple[Any, ...]) -> TurnCheckpointRecord | None:
+    turn_id, learner_id, lesson_id, step_id, status, last_seq, raw_events, updated_at = row
+    try:
+        if isinstance(raw_events, bytes | bytearray):
+            decoded: Any = json.loads(raw_events.decode("utf-8"))
+        elif isinstance(raw_events, str):
+            decoded = json.loads(raw_events)
+        else:
+            decoded = raw_events
+        if not isinstance(decoded, list):
+            raise ValueError("checkpoint events must be a JSON list")
+        events: list[dict[str, Any]] = [item for item in decoded if isinstance(item, dict)]
+    except (ValueError, TypeError) as error:
+        logfire.warn(
+            "Unreadable turn checkpoint {turn_id}: {reason}",
+            turn_id=str(turn_id),
+            reason=_reason(error),
+        )
+        return None
+    return {
+        "turn_id": str(turn_id),
+        "learner_id": str(learner_id),
+        "lesson_id": str(lesson_id),
+        "step_id": None if step_id is None else str(step_id),
+        "status": str(status),
+        "last_seq": int(last_seq),
+        "events": events,
+        "updated_at": _iso_text(updated_at),
+    }
 
 
 def _stamp(moment: datetime) -> str:
@@ -835,12 +1484,23 @@ __all__ = [
     "ASSESSMENT_TTL_SECONDS",
     "BUSY_TIMEOUT_SECONDS",
     "CONNECT_TIMEOUT_SECONDS",
+    "OAUTH_TOKENS_TABLE",
+    "PUSH_TOKENS_PER_LEARNER_MAX",
+    "PUSH_TOKENS_TABLE",
     "TABLE",
+    "TURN_CHECKPOINTS_PER_LEARNER_MAX",
+    "TURN_CHECKPOINTS_TABLE",
+    "TURN_CHECKPOINT_TTL_SECONDS",
     "PostgresStateStore",
     "ProgressStore",
     "ProgressStoreUnavailable",
+    "PushEnvironment",
+    "PushTokenKind",
+    "PushTokenRecord",
     "SQLiteStateStore",
     "StoreBackend",
+    "TurnCheckpointRecord",
+    "TurnCheckpointStatus",
     "learner_key",
     "open_state_store",
 ]

@@ -8,7 +8,6 @@ import {
   useState,
   type ClipboardEvent,
   type FormEvent,
-  type KeyboardEvent,
 } from "react";
 import {
   AlertCircle,
@@ -25,7 +24,6 @@ import { DEFAULT_POST_LOGIN_PATH, sanitizeReturnTo } from "@/lib/auth/config";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 30;
-const EMPTY_DIGITS: readonly string[] = ["", "", "", "", "", ""];
 
 type AuthStep = "email" | "code" | "verified";
 
@@ -60,10 +58,12 @@ function sanitizeUserAuthMessage(message: string | undefined, fallback: string):
 export function InlineMagicAuthForm({
   returnTo: rawReturnTo,
   error: initialError,
+  showInitialError = true,
   onNavigate = defaultNavigate,
 }: {
   returnTo?: string | null;
   error?: string | null;
+  showInitialError?: boolean;
   onNavigate?: (url: string) => void;
 }) {
   const returnTo = sanitizeReturnTo(rawReturnTo);
@@ -74,7 +74,8 @@ export function InlineMagicAuthForm({
   const [step, setStep] = useState<AuthStep>("email");
   const [email, setEmail] = useState("");
   const [submittedEmail, setSubmittedEmail] = useState("");
-  const [digits, setDigits] = useState<string[]>(() => [...EMPTY_DIGITS]);
+  const [code, setCode] = useState("");
+  const [otpFocused, setOtpFocused] = useState(false);
 
   const [isSending, setIsSending] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -87,13 +88,18 @@ export function InlineMagicAuthForm({
   );
 
   const emailInputRef = useRef<HTMLInputElement | null>(null);
-  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const otpInputRef = useRef<HTMLInputElement | null>(null);
+  const codeRef = useRef("");
   const verifyInFlightRef = useRef(false);
+
+  useEffect(() => {
+    codeRef.current = code;
+  }, [code]);
 
   // Move focus cleanly when switching between Email and 6-digit OTP steps.
   useEffect(() => {
     if (step === "code") {
-      otpRefs.current[0]?.focus();
+      otpInputRef.current?.focus();
     } else if (step === "email" && submittedEmail) {
       emailInputRef.current?.focus();
     }
@@ -160,20 +166,18 @@ export function InlineMagicAuthForm({
         }
 
         if (payload.offlineBypass) {
-          navigateToStudio(
-            payload.redirectTo,
-            "Ready — opening your lessons…",
-          );
+          navigateToStudio(payload.redirectTo, "Ready — opening your lessons…");
           return;
         }
 
         setSubmittedEmail(normalized);
-        setDigits([...EMPTY_DIGITS]);
+        codeRef.current = "";
+        setCode("");
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
 
         if (isResend) {
           setStatusMessage("Fresh 6-digit code sent. Check your inbox.");
-          otpRefs.current[0]?.focus();
+          otpInputRef.current?.focus();
         } else {
           setStep("code");
         }
@@ -252,120 +256,35 @@ export function InlineMagicAuthForm({
   const handleVerifySubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isVerifying) return;
-    void verifyCode(digits.join(""));
+    void verifyCode(code);
   };
 
-  const applyDigitSequence = (startIndex: number, rawText: string) => {
-    const cleaned = rawText.replace(/\D/g, "");
-    if (!cleaned) return;
-
-    const nextDigits = [...digits];
-    // Full 6-digit paste or OS one-time-code autofill always starts at cell 0.
-    const effectiveStart = cleaned.length >= OTP_LENGTH ? 0 : startIndex;
-    const slice = cleaned.slice(0, OTP_LENGTH - effectiveStart);
-
-    for (let offset = 0; offset < slice.length; offset += 1) {
-      nextDigits[effectiveStart + offset] = slice[offset] ?? "";
-    }
-
-    setDigits(nextDigits);
-    setFormError(null);
-
-    const joined = nextDigits.join("");
-    if (joined.length === OTP_LENGTH && nextDigits.every((digit) => digit.length === 1)) {
-      otpRefs.current[OTP_LENGTH - 1]?.focus();
-      void verifyCode(joined);
-      return;
-    }
-
-    const nextFocusIndex = Math.min(effectiveStart + slice.length, OTP_LENGTH - 1);
-    otpRefs.current[nextFocusIndex]?.focus();
-  };
-
-  const handleDigitChange = (index: number, rawValue: string) => {
-    const cleaned = rawValue.replace(/\D/g, "");
-
-    if (!cleaned) {
-      const nextDigits = [...digits];
-      nextDigits[index] = "";
-      setDigits(nextDigits);
+  const syncOtpValue = useCallback(
+    (rawValue: string) => {
+      const cleaned = rawValue.replace(/\D/g, "").slice(0, OTP_LENGTH);
+      if (cleaned === codeRef.current) return;
+      codeRef.current = cleaned;
+      setCode(cleaned);
       setFormError(null);
-      return;
-    }
-
-    if (cleaned.length > 1) {
-      applyDigitSequence(index, cleaned);
-      return;
-    }
-
-    const nextDigits = [...digits];
-    nextDigits[index] = cleaned;
-    setDigits(nextDigits);
-    setFormError(null);
-
-    const joined = nextDigits.join("");
-    if (joined.length === OTP_LENGTH && nextDigits.every((digit) => digit.length === 1)) {
-      void verifyCode(joined);
-      return;
-    }
-
-    if (index < OTP_LENGTH - 1) {
-      otpRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleDigitKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Backspace") {
-      event.preventDefault();
-      const nextDigits = [...digits];
-      if (nextDigits[index]) {
-        nextDigits[index] = "";
-        setDigits(nextDigits);
-        setFormError(null);
-      } else if (index > 0) {
-        nextDigits[index - 1] = "";
-        setDigits(nextDigits);
-        setFormError(null);
-        otpRefs.current[index - 1]?.focus();
+      if (cleaned.length === OTP_LENGTH) {
+        void verifyCode(cleaned);
       }
-      return;
-    }
+    },
+    [verifyCode],
+  );
 
-    if (event.key === "ArrowLeft" && index > 0) {
-      event.preventDefault();
-      otpRefs.current[index - 1]?.focus();
-      return;
-    }
-
-    if (event.key === "ArrowRight" && index < OTP_LENGTH - 1) {
-      event.preventDefault();
-      otpRefs.current[index + 1]?.focus();
-      return;
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-      otpRefs.current[0]?.focus();
-      return;
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-      otpRefs.current[OTP_LENGTH - 1]?.focus();
-    }
-  };
-
-  const handleDigitPaste = (index: number, event: ClipboardEvent<HTMLInputElement>) => {
+  const handleOtpPaste = (event: ClipboardEvent<HTMLInputElement>) => {
     const pasted = event.clipboardData.getData("text");
     if (!pasted) return;
     event.preventDefault();
-    applyDigitSequence(index, pasted);
+    syncOtpValue(pasted);
   };
 
   const handleChangeEmail = () => {
     setFormError(null);
     setStatusMessage(null);
-    setDigits([...EMPTY_DIGITS]);
+    codeRef.current = "";
+    setCode("");
     setStep("email");
   };
 
@@ -374,7 +293,7 @@ export function InlineMagicAuthForm({
     void requestCode(submittedEmail, { isResend: true });
   };
 
-  const filledCount = digits.filter(Boolean).length;
+  const filledCount = code.length;
   const isCodeComplete = filledCount === OTP_LENGTH;
 
   if (step === "verified") {
@@ -382,7 +301,7 @@ export function InlineMagicAuthForm({
       <div
         role="status"
         aria-live="polite"
-        className="animate-order-filed mt-7 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-5"
+        className="animate-order-filed mt-6 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-5"
       >
         <div className="flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fin-cash-bg)] text-[var(--positive)]">
@@ -402,8 +321,8 @@ export function InlineMagicAuthForm({
   }
 
   return (
-    <div className="mt-6">
-      {initialError === "auth_unconfigured" ? (
+    <div className="mt-5">
+      {showInitialError && initialError === "auth_unconfigured" ? (
         <div
           role="alert"
           className="mb-5 flex items-start gap-2.5 rounded-[14px] border border-[var(--rule)] bg-[var(--fill-soft)] px-3.5 py-3 text-[13px] leading-[1.45] text-[var(--ink)]"
@@ -444,6 +363,7 @@ export function InlineMagicAuthForm({
                 name="email"
                 type="email"
                 inputMode="email"
+                enterKeyHint="send"
                 autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -457,7 +377,7 @@ export function InlineMagicAuthForm({
                 aria-invalid={Boolean(formError)}
                 aria-describedby={formError ? emailErrorId : undefined}
                 className={cn(
-                  "h-[48px] w-full rounded-[12px] border bg-[var(--pane)] pl-10 pr-4 text-[15px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:bg-[var(--paper)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--blue)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-60",
+                  "h-[48px] w-full rounded-[12px] border bg-[var(--pane)] pl-10 pr-4 text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:bg-[var(--paper)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--blue)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-60",
                   formError
                     ? "border-[var(--fin-risk)] focus:border-[var(--fin-risk)]"
                     : "border-[var(--line)] focus:border-[var(--ink)]",
@@ -480,7 +400,7 @@ export function InlineMagicAuthForm({
           <button
             type="submit"
             disabled={isSending}
-            className={swissButtonClass("primary-lg", "w-full")}
+            className={swissButtonClass("primary-lg", "min-h-[46px] w-full")}
           >
             {isSending ? (
               <>
@@ -517,7 +437,7 @@ export function InlineMagicAuthForm({
           noValidate
           className="animate-order-filed flex flex-col gap-4"
         >
-          <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--fill-soft)] text-[var(--ink-2)]">
                 <Mail className="h-3.5 w-3.5" aria-hidden="true" />
@@ -535,7 +455,7 @@ export function InlineMagicAuthForm({
               type="button"
               onClick={handleChangeEmail}
               disabled={isVerifying}
-              className="shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] disabled:opacity-50"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] disabled:opacity-50"
             >
               Change
             </button>
@@ -551,38 +471,57 @@ export function InlineMagicAuthForm({
               </span>
             </div>
 
-            <div className="grid grid-cols-6 gap-2 sm:gap-2.5">
-              {digits.map((digit, index) => (
-                <input
-                  key={index}
-                  ref={(node) => {
-                    otpRefs.current[index] = node;
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete={index === 0 ? "one-time-code" : "off"}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  aria-label={`Digit ${index + 1} of ${OTP_LENGTH}`}
-                  aria-invalid={Boolean(formError)}
-                  aria-describedby={formError ? otpErrorId : undefined}
-                  value={digit}
-                  disabled={isVerifying}
-                  onFocus={(event) => event.currentTarget.select()}
-                  onChange={(event) => handleDigitChange(index, event.target.value)}
-                  onKeyDown={(event) => handleDigitKeyDown(index, event)}
-                  onPaste={(event) => handleDigitPaste(index, event)}
-                  className={cn(
-                    "h-[52px] min-w-0 w-full rounded-[12px] border text-center font-mono text-[22px] font-semibold tabular-nums text-[var(--ink)] transition-[border-color,box-shadow,background-color] duration-150 focus:bg-[var(--paper)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--blue)_28%,transparent)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-[56px]",
-                    formError
-                      ? "border-[var(--fin-risk)] bg-[var(--fin-risk-bg)]/45 focus:border-[var(--fin-risk)]"
-                      : digit
-                        ? "border-[var(--ink)] bg-[var(--paper)]"
-                        : "border-[var(--line)] bg-[var(--pane)] focus:border-[var(--ink)]",
-                  )}
-                />
-              ))}
+            {/* Single transparent overlay input guarantees reliable iOS QuickType Mail AutoFill */}
+            <div className="relative">
+              <input
+                ref={otpInputRef}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="one-time-code"
+                maxLength={OTP_LENGTH}
+                enterKeyHint="done"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="Enter 6-digit verification code"
+                aria-invalid={Boolean(formError)}
+                aria-describedby={formError ? otpErrorId : undefined}
+                value={code}
+                disabled={isVerifying}
+                onFocus={() => setOtpFocused(true)}
+                onBlur={() => setOtpFocused(false)}
+                onChange={(event) => syncOtpValue(event.target.value)}
+                onInput={(event) => syncOtpValue(event.currentTarget.value)}
+                onPaste={handleOtpPaste}
+                className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0 text-[16px] tracking-[1em] caret-transparent disabled:cursor-not-allowed"
+              />
+              <div aria-hidden="true" className="grid grid-cols-6 gap-2 sm:gap-2.5">
+                {Array.from({ length: OTP_LENGTH }, (_, index) => {
+                  const digit = code[index] ?? "";
+                  const isActive =
+                    otpFocused && index === Math.min(code.length, OTP_LENGTH - 1);
+                  return (
+                    <div
+                      key={index}
+                      data-testid={`otp-cell-${index}`}
+                      className={cn(
+                        "flex min-h-[52px] items-center justify-center rounded-[12px] border font-mono text-[22px] font-semibold tabular-nums text-[var(--ink)] transition-[border-color,box-shadow,background-color] duration-150 sm:min-h-[56px]",
+                        isVerifying && "opacity-60",
+                        formError
+                          ? "border-[var(--fin-risk)] bg-[var(--fin-risk-bg)]/45"
+                          : isActive
+                            ? "border-[var(--ink)] bg-[var(--paper)] ring-2 ring-[color-mix(in_srgb,var(--blue)_28%,transparent)]"
+                            : digit
+                              ? "border-[var(--ink)] bg-[var(--paper)]"
+                              : "border-[var(--line)] bg-[var(--pane)]",
+                      )}
+                    >
+                      {digit}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </fieldset>
 
@@ -600,7 +539,7 @@ export function InlineMagicAuthForm({
           <button
             type="submit"
             disabled={!isCodeComplete || isVerifying}
-            className={swissButtonClass("primary-lg", "w-full")}
+            className={swissButtonClass("primary-lg", "min-h-[46px] w-full")}
           >
             {isVerifying ? (
               <>
@@ -620,13 +559,13 @@ export function InlineMagicAuthForm({
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[12.5px] leading-[1.45] text-[var(--muted)]">
             <span aria-live="polite" className="min-w-0">
-              {statusMessage ?? "Tip: paste all 6 digits directly into the first box."}
+              {statusMessage ?? "Tip: tap or paste your 6-digit code from email."}
             </span>
             <button
               type="button"
               onClick={handleResend}
               disabled={resendCooldown > 0 || isResending || isVerifying}
-              className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--ink)] tabular-nums transition-colors duration-150 hover:text-[var(--blue)] disabled:cursor-not-allowed disabled:text-[var(--muted)]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 font-medium text-[var(--ink)] tabular-nums transition-colors duration-150 hover:text-[var(--blue)] disabled:cursor-not-allowed disabled:text-[var(--muted)]"
             >
               <RotateCw
                 className={cn("h-3.5 w-3.5", isResending && "animate-spin")}

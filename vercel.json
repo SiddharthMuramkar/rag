@@ -17,7 +17,7 @@
       "entrypoint": "app:app",
       "functions": {
         "app.py": {
-          "excludeFiles": "{web/**,assets/**,tests/**,docs/**,eval/**,transcripts/**,prepared/text/**,.ragbot-cache/**,.venv/**,node_modules/**,.git/**,.env,.env.*}"
+          "excludeFiles": "{web/**,ios/**,assets/**,tests/**,docs/**,eval/**,transcripts/**,prepared/text/**,.ragbot-cache/**,.venv/**,node_modules/**,.git/**,.env,.env.*}"
         }
       }
     }
