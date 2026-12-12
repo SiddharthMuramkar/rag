@@ -64,6 +64,13 @@ export interface PageDiagnostics {
   clear: () => void;
 }
 
+export type RectBox = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 /**
  * Attaches strict browser diagnostics to any Playwright Page:
  * zero pageerror, zero console.error, zero React hydration/key/nesting console.warn,
@@ -177,7 +184,13 @@ export async function assertViewportFit(page: Page, options: ViewportFitOptions 
           }
           const controls = Array.from(header.querySelectorAll("a, button, input, select"));
           for (const control of controls) {
-            if (control.closest('[role="menu"], [role="dialog"], [role="alertdialog"]')) continue;
+            if (
+              control.closest(
+                '[role="menu"], [role="dialog"], [role="alertdialog"], .lg-glass-popover, .lg-glass-sheet',
+              )
+            ) {
+              continue;
+            }
             const cStyle = window.getComputedStyle(control);
             if (cStyle.display === "none" || cStyle.visibility === "hidden") continue;
             const cRect = control.getBoundingClientRect();
@@ -339,7 +352,7 @@ export async function resetOfflineLearner(
 }
 
 // ---------------------------------------------------------------------------
-// Shared DOM helpers (cacheComponents-safe visibility filters)
+// Shared DOM helpers (Option A single-row studio + cacheComponents-safe filters)
 // ---------------------------------------------------------------------------
 
 /** Visible elements matching `selector` (skips hidden Next.js cacheComponents pages). */
@@ -352,12 +365,94 @@ export function shown(page: Page, testId: string): Locator {
   return seen(page, `[data-testid="${testId}"]`);
 }
 
-export function rail(page: Page): Locator {
+export function thread(page: Page): Locator {
+  return page.getByRole("main", { name: "Conversation" });
+}
+
+/** Primary conversational progression `[data-cta]` button inside the active Conversation pane. */
+export function cta(page: Page): Locator {
+  return thread(page).locator("[data-cta]");
+}
+
+/** Step list navigation inside the opened `LessonStepPopover`. */
+export function lessonStepsNav(page: Page): Locator {
   return page.getByRole("navigation", { name: "Lesson steps" });
 }
 
-export function thread(page: Page): Locator {
-  return page.getByRole("main", { name: "Conversation" });
+/** Waits for the single-row Lesson Studio header + breadcrumb trigger + Conversation main pane. */
+export async function lessonWorkspaceReady(page: Page) {
+  await expect(seen(page, "header.lg-glass-bar").first()).toBeVisible();
+  await expect(shown(page, "lesson-breadcrumb-trigger")).toBeVisible();
+  await expect(thread(page)).toBeVisible();
+}
+
+/** Opens the header `LessonStepPopover` (if not already open) and returns `nav[aria-label="Lesson steps"]`. */
+export async function openLessonSteps(page: Page): Promise<Locator> {
+  const trigger = shown(page, "lesson-step-trigger");
+  await expect(trigger).toBeVisible();
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") {
+    await trigger.click();
+  }
+  const nav = lessonStepsNav(page);
+  await expect(nav).toBeVisible();
+  return nav;
+}
+
+/** Closes `LessonStepPopover` via Escape if currently expanded. */
+export async function closeLessonSteps(page: Page) {
+  const trigger = shown(page, "lesson-step-trigger");
+  if ((await trigger.count()) > 0 && (await trigger.getAttribute("aria-expanded")) === "true") {
+    await page.keyboard.press("Escape");
+    await expect(lessonStepsNav(page)).toHaveCount(0);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  }
+}
+
+/**
+ * Enforces Option A single-row 52px Liquid Glass studio chrome:
+ * - Visible `header.lg-glass-bar` height is in `[48, 56]` px.
+ * - `#main-content` starts immediately beneath the header (`y <= header.y + header.height + 4`),
+ *   proving Row 2 `LessonFlowRail` is permanently gone.
+ */
+export async function assertSingleRowChrome(page: Page, label?: string) {
+  const suffix = label ? ` (${label})` : "";
+  const header = seen(page, "header.lg-glass-bar").first();
+  await expect(header, `Expected visible header.lg-glass-bar${suffix}`).toBeVisible();
+  const main = seen(page, "#main-content").first();
+  await expect(main, `Expected visible #main-content${suffix}`).toBeVisible();
+
+  const headerBox = await header.boundingBox();
+  const mainBox = await main.boundingBox();
+  expect(headerBox, `Missing header bounding box${suffix}`).not.toBeNull();
+  expect(mainBox, `Missing #main-content bounding box${suffix}`).not.toBeNull();
+
+  expect(
+    headerBox!.height,
+    `Expected single-row 52px header height >= 48px${suffix}, got ${headerBox!.height}`,
+  ).toBeGreaterThanOrEqual(48);
+  expect(
+    headerBox!.height,
+    `Expected single-row 52px header height <= 56px${suffix}, got ${headerBox!.height}`,
+  ).toBeLessThanOrEqual(56);
+  expect(
+    mainBox!.y,
+    `Expected #main-content immediately below single-row header${suffix} (main.y=${mainBox!.y}, header.bottom=${headerBox!.y + headerBox!.height})`,
+  ).toBeLessThanOrEqual(headerBox!.y + headerBox!.height + 4);
+}
+
+/** Asserts that two bounding boxes are non-null and do not overlap (> 1px tolerance). */
+export function assertNoOverlap(boxA: RectBox | null, boxB: RectBox | null, label: string) {
+  expect(boxA, `Missing first bounding box for overlap check (${label})`).not.toBeNull();
+  expect(boxB, `Missing second bounding box for overlap check (${label})`).not.toBeNull();
+  const a = boxA!;
+  const b = boxB!;
+  const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  const overlaps = overlapX > 1 && overlapY > 1;
+  expect(
+    overlaps,
+    `Expected zero overlap for ${label}, got overlapX=${overlapX.toFixed(1)}px, overlapY=${overlapY.toFixed(1)}px (A=${JSON.stringify(a)}, B=${JSON.stringify(b)})`,
+  ).toBe(false);
 }
 
 export function journeyList(page: Page): Locator {
@@ -371,9 +466,9 @@ export async function journeyReady(page: Page): Promise<Locator> {
   return courses;
 }
 
-/** Waits until the active tutor turn finishes streaming (rail CTA enabled again). */
+/** Waits until the active tutor turn finishes streaming (`data-busy="false"` on Conversation). */
 export async function settled(page: Page) {
-  await expect(rail(page).locator("[data-cta]")).toBeEnabled();
+  await expect(thread(page)).toHaveAttribute("data-busy", "false");
 }
 
 /** Switches Light/Dark theme via the header ThemeToggle button and verifies html class + data-theme. */
@@ -391,6 +486,14 @@ export async function switchTheme(page: Page, theme: "light" | "dark") {
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
     await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
   }
+  // Wait for any color/background CSS transitions triggered by the theme flip to settle
+  // so subsequent contrast/optical inspections never sample mid-interpolation frames.
+  await page.evaluate(async () => {
+    const running = document
+      .getAnimations()
+      .filter((anim) => anim instanceof CSSTransition && anim.playState === "running");
+    await Promise.all(running.map((anim) => anim.finished.catch(() => undefined)));
+  });
 }
 
 // ---------------------------------------------------------------------------

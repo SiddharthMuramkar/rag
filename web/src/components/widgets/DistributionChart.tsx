@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import {
   DISTRIBUTION_PRESETS,
@@ -17,11 +17,11 @@ import {
   buttonClass,
   DeltaBadge,
   finColor,
+  MetricTile,
   sectionLabelClass,
   signedNumber,
   WidgetCard,
   WidgetHeading,
-  type FinAccent,
   type WidgetActionHandler,
 } from "./shared";
 
@@ -287,9 +287,9 @@ const LABEL_CHAR_WIDTH = 7.4; // a 12-unit mono glyph, generously
  * other way, closer set, for the tail, so the two are told apart without color. `step` is the distance between
  * hatch lines, `angle` their lean in degrees, `tint` the opacity of the color beneath them.
  */
-export const SIGMA_HATCH = { step: 8, angle: 45, tint: 0.16 } as const;
-export const TAIL_HATCH = { step: 6, angle: -45, tint: 0.22 } as const;
-const HATCH_LINE_WIDTH = 2;
+export const SIGMA_HATCH = { step: 11, angle: 45, tint: 0.14 } as const;
+export const TAIL_HATCH = { step: 8, angle: -45, tint: 0.18 } as const;
+const HATCH_LINE_WIDTH = 1.5;
 const AREA_OUTLINE_WIDTH = 1.5;
 /** The outcome axis spans the lesson's mean ± 4.5 lesson σ and stays put, so the sliders visibly move the curve. */
 const AXIS_SPAN = 4.5;
@@ -583,6 +583,18 @@ export function DistributionChart({
   const note = typeof assumptionsNote === "string" ? assumptionsNote.trim() : "";
   const subtitleText = typeof subtitle === "string" ? subtitle.trim() : "";
 
+  const resetAction = (
+    <button
+      type="button"
+      className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+      disabled={!changed}
+      onClick={() => update({ mean: lesson.mean, stdDev: lesson.stdDev, skewness: lesson.skewness })}
+    >
+      <RotateCcw aria-hidden className="size-3.5" />
+      Reset to lesson values
+    </button>
+  );
+
   return (
     <WidgetCard
       name="DistributionChart"
@@ -592,6 +604,7 @@ export function DistributionChart({
       heading={
         <WidgetHeading
           title={typeof title === "string" ? title : ""}
+          accent={GUIDE.accent}
           subtitle={
             <>
               {subtitleText ? (
@@ -605,7 +618,6 @@ export function DistributionChart({
           }
         />
       }
-      className="flex flex-col gap-4"
     >
       <div className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
         <ChartSlider
@@ -617,6 +629,8 @@ export function DistributionChart({
           step={ranges.mean.step}
           unit={sliderUnit}
           accent="equity"
+          baselineValue={lesson.mean}
+          formatValue={format}
           valueText={format(model.mean)}
           onChange={(next) => update({ mean: clamp(next, ranges.mean.min, ranges.mean.max) })}
         />
@@ -629,6 +643,8 @@ export function DistributionChart({
           step={ranges.stdDev.step}
           unit={sliderUnit}
           accent="cash"
+          baselineValue={lesson.stdDev}
+          formatValue={format}
           valueText={format(model.stdDev)}
           onChange={(next) => update({ stdDev: clamp(next, ranges.stdDev.min, ranges.stdDev.max) })}
         />
@@ -641,27 +657,29 @@ export function DistributionChart({
           step={ranges.skewness.step}
           unit=""
           accent="growth"
+          baselineValue={lesson.skewness}
+          formatValue={(next) => signedNumber(next)}
           valueText={`${signedNumber(model.skewness)}, ${shape.toLowerCase()}`}
           onChange={(next) => update({ skewness: clamp(next, -SKEWNESS_LIMIT, SKEWNESS_LIMIT) })}
         />
       </div>
 
       <div aria-live="polite" className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
-        <Readout label="Mean" accent="equity" testId="distribution-mean" caption="the balance point">
+        <MetricTile label="Mean" accent="equity" testId="distribution-mean" caption="the balance point">
           {format(live.mean)}
-        </Readout>
-        <Readout label="Median" accent="debt" testId="distribution-median" caption={medianGap(live, format)}>
+        </MetricTile>
+        <MetricTile label="Median" accent="debt" testId="distribution-median" caption={medianGap(live, format)}>
           {format(live.median)}
-        </Readout>
-        <Readout
+        </MetricTile>
+        <MetricTile
           label="Spread (σ)"
           accent="cash"
           testId="distribution-sigma"
           caption={`${percentText(live.withinOneSigma)} within ±1σ`}
         >
           {format(live.stdDev)}
-        </Readout>
-        <Readout
+        </MetricTile>
+        <MetricTile
           label="Tail risk"
           accent="risk"
           testId="distribution-tail"
@@ -675,7 +693,7 @@ export function DistributionChart({
             digits={1}
             lowerIsBetter
           />
-        </Readout>
+        </MetricTile>
       </div>
 
       <ChartScroller minWidth={MIN_WIDTH} label="Distribution chart">
@@ -906,24 +924,16 @@ export function DistributionChart({
       <p
         aria-live="polite"
         data-testid="distribution-insight"
-        className="rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-[13px] leading-relaxed text-[var(--ink-2)]"
+        className="fin-metric-tile px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--ink-2)]"
       >
         {shapeInsight(live, model, format)}
       </p>
 
-      <WidgetInteractionBar interaction={interaction} accent={GUIDE.accent} />
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-          disabled={!changed}
-          onClick={() => update({ mean: lesson.mean, stdDev: lesson.stdDev, skewness: lesson.skewness })}
-        >
-          <RotateCcw aria-hidden className="size-3.5" />
-          Reset to lesson values
-        </button>
-      </div>
+      <WidgetInteractionBar
+        interaction={interaction}
+        accent={GUIDE.accent}
+        secondaryAction={resetAction}
+      />
 
       {note ? (
         <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">
@@ -932,40 +942,6 @@ export function DistributionChart({
         </div>
       ) : null}
     </WidgetCard>
-  );
-}
-
-function Readout({
-  label,
-  accent,
-  testId,
-  caption,
-  children,
-}: {
-  label: string;
-  accent: FinAccent;
-  testId: string;
-  caption: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="flex min-w-0 flex-col gap-1 rounded-[8px] border p-3"
-      style={{
-        borderColor: finColor(accent, "border"),
-        background: `linear-gradient(135deg, ${finColor(accent, "bg")}, var(--paper))`,
-      }}
-    >
-      <span className={sectionLabelClass()}>{label}</span>
-      <div
-        data-testid={testId}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[19px] font-semibold leading-tight tabular-nums"
-        style={{ color: finColor(accent, "ink") }}
-      >
-        {children}
-      </div>
-      <span className="min-w-0 break-words text-[11.5px] leading-snug text-[var(--muted)]">{caption}</span>
-    </div>
   );
 }
 

@@ -12,7 +12,7 @@
 // lesson and a concept step, and the server would refuse it without them.
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Check, Send } from "lucide-react";
+import { Check, Loader2, Send } from "lucide-react";
 import {
   INTERACTION_KEY_MAX_CHARS,
   INTERACTION_MAX_ENTRIES,
@@ -23,7 +23,6 @@ import {
   type WidgetName,
 } from "@/lib/a2ui/schemas";
 import {
-  ACCENT_CLASS,
   buttonClass,
   cn,
   finColor,
@@ -40,6 +39,8 @@ export type LessonWidgetContextValue = {
   assessmentResults?: Readonly<Record<string, AssessmentResult>>;
   /** Opens the next lesson; LessonAssessmentCard offers it after a passed test. */
   onContinue?: () => void;
+  /** True while the tutor is currently responding to a turn or widget share. */
+  busy?: boolean;
 };
 
 const LessonWidgetContext = createContext<LessonWidgetContextValue | null>(null);
@@ -181,55 +182,77 @@ export function WidgetInteractionBar({
   interaction,
   accent,
   shareLabel = "Share with Tutor",
+  secondaryAction,
   className,
 }: {
   interaction: WidgetInteraction;
   accent: FinAccent;
   shareLabel?: string;
+  /** Optional inline Reset/Clear control kept mounted in the unified dock to prevent stacked footers. */
+  secondaryAction?: ReactNode;
   className?: string;
 }) {
+  const lesson = useLessonWidget();
   const { report, canShare, shared } = interaction;
-  if (report === null) return null;
+  const responding = shared && lesson?.busy === true;
+  if (report === null && !secondaryAction) return null;
   return (
     <div
-      data-interaction-bar={report.interactionType}
+      data-interaction-bar={report ? report.interactionType : undefined}
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border px-3.5 py-2.5",
-        ACCENT_CLASS[accent].soft,
+        report
+          ? "fin-action-dock flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5"
+          : "flex flex-wrap items-center justify-end gap-2",
         className,
       )}
+      style={report ? { ["--fin-dock-accent" as string]: finColor(accent) } : undefined}
     >
-      <span
-        aria-hidden
-        className="size-2 shrink-0 rounded-full"
-        style={{ backgroundColor: finColor(accent) }}
-      />
-      <p
-        aria-live="polite"
-        data-interaction-summary=""
-        className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-[var(--ink)]"
-      >
-        {report.summary}
-      </p>
-      {canShare ? (
-        <button
-          type="button"
-          disabled={shared}
-          onClick={() => interaction.share()}
-          className={buttonClass("primary", "h-8 shrink-0 py-1 text-[12.5px]")}
-        >
-          {shared ? (
-            <>
-              <Check aria-hidden className="size-3.5" />
-              Sent to tutor
-            </>
-          ) : (
-            <>
-              <Send aria-hidden className="size-3.5" />
-              {shareLabel} <span aria-hidden>→</span>
-            </>
-          )}
-        </button>
+      {report !== null ? (
+        <>
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full"
+            style={{ backgroundColor: finColor(accent) }}
+          />
+          <p
+            aria-live="polite"
+            data-interaction-summary=""
+            className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-[var(--ink)]"
+          >
+            {report.summary}
+          </p>
+        </>
+      ) : null}
+      {secondaryAction || canShare ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {secondaryAction}
+          {canShare ? (
+            <button
+              type="button"
+              disabled={shared}
+              aria-busy={responding ? "true" : undefined}
+              onClick={() => interaction.share()}
+              className={buttonClass("primary", "h-8 shrink-0 py-1 text-[12.5px]")}
+            >
+              {responding ? (
+                <>
+                  <Loader2 aria-hidden className="size-3.5 animate-spin" />
+                  Tutor is responding…
+                </>
+              ) : shared ? (
+                <>
+                  <Check aria-hidden className="size-3.5" />
+                  Sent to tutor
+                </>
+              ) : (
+                <>
+                  <Send aria-hidden className="size-3.5" />
+                  {shareLabel} <span aria-hidden>→</span>
+                </>
+              )}
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

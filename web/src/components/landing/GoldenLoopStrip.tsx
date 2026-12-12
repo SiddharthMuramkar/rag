@@ -8,7 +8,6 @@ import {
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
-import { VisionPill } from "@/components/brand/BrandMark";
 
 interface LearningStep {
   step: string;
@@ -86,10 +85,12 @@ export function GoldenLoopStrip() {
         {/* Header Row */}
         <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
           <div className="max-w-[44rem]">
-            <VisionPill href="/how-it-works">How Every Lesson Works</VisionPill>
+            <p className="text-[12.5px] font-medium text-[var(--muted)]">
+              How Every Lesson Works
+            </p>
             <h2
               id={headingId}
-              className="mt-4 font-display text-[clamp(26px,3.2vw,40px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]"
+              className="mt-2.5 font-display text-[clamp(26px,3.2vw,40px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)]"
             >
               Active learning from minute one. Tested at every step.
             </h2>
@@ -97,7 +98,7 @@ export function GoldenLoopStrip() {
 
           <Link
             href="/how-it-works"
-            className="group inline-flex items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--paper)] px-4 py-2.5 text-[13.5px] font-medium text-[var(--ink-2)] transition-[border-color,background-color,color] duration-150 hover:border-[var(--line)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)]"
+            className="lg-btn-glass group h-[38px] gap-2 px-4 text-[13.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
           >
             <span>See inside a 25-minute lesson</span>
             <ArrowRight
@@ -108,27 +109,27 @@ export function GoldenLoopStrip() {
           </Link>
         </div>
 
-        {/* 4 Calm Steps */}
+        {/* 4 Calm Steps — connector hairline cleanly masked around each icon + label */}
         <div className="relative mt-9">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-[10%] right-[10%] top-[22px] hidden h-px bg-[linear-gradient(90deg,var(--fin-equity-border),var(--fin-structure-border)_35%,var(--fin-growth-border)_68%,var(--fin-cash-border))] lg:block"
+            className="pointer-events-none absolute left-[22px] right-[calc(25%-22px)] top-[22px] hidden h-px bg-[linear-gradient(90deg,var(--fin-equity-border),var(--fin-structure-border)_35%,var(--fin-growth-border)_68%,var(--fin-cash-border))] lg:block"
           />
 
           <ol className="relative grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {LEARNING_STEPS.map(({ step, label, title, body, icon: Icon, tone }) => (
               <li key={step} className="flex flex-col gap-3">
-                <div className="flex items-center gap-2.5">
+                <div className="relative z-10 inline-flex w-fit items-center gap-2.5 bg-[var(--pane)] pr-3.5">
                   <span
                     aria-hidden="true"
-                    className={`relative z-10 inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border ${tone.border} ${tone.bg} ${tone.ink} shadow-[0_0_0_4px_var(--pane)]`}
+                    className={`inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border ${tone.border} ${tone.bg} ${tone.ink}`}
                   >
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.85} />
                   </span>
                   <span className={`text-[13px] font-semibold ${tone.ink}`}>{label}</span>
                 </div>
 
-                <div className="flex flex-1 flex-col rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-5">
+                <div className="flex flex-1 flex-col rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
                   <h3 className="font-display text-[17.5px] font-semibold leading-[1.25] tracking-[-0.018em] text-[var(--ink)]">
                     {title}
                   </h3>

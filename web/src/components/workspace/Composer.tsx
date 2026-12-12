@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "./cn";
 
 const MAX_QUESTION_LENGTH = 2000;
+const MAX_TEXTAREA_HEIGHT_PX = 128;
 
-/** The single "I don't understand" button label used beneath the tutor's latest message. */
+/** Accessible label for the single confusion trigger beneath the tutor's latest reply. */
 export const STILL_CONFUSED_LABEL = "I don't understand — show a simpler visual";
 
 type Props = {
@@ -25,8 +26,8 @@ type Props = {
 };
 
 /**
- * Floating Apple Liquid Glass composer capsule anchored at the bottom of the chat pane.
- * Enter sends, Shift+Enter adds a newline.
+ * Floating Apple Liquid Glass composer capsule anchored over the bottom of the chat pane.
+ * Auto-grows cleanly up to 128px; Enter sends, Shift+Enter adds a newline.
  */
 export function Composer({
   onSend,
@@ -38,13 +39,24 @@ export function Composer({
   className,
 }: Props) {
   const [draft, setDraft] = useState(initialDraft ?? "");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const trimmed = draft.trim();
   const blocked = sendBlocked !== null;
+  const canSend = trimmed.length > 0 && !blocked && !busy;
   const blockedId = useId();
   const inputId = useId();
 
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight > 0) {
+      el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`;
+    }
+  }, [draft]);
+
   function submit() {
-    if (!trimmed || blocked) return;
+    if (!canSend) return;
     onSend(trimmed);
     setDraft("");
   }
@@ -64,7 +76,7 @@ export function Composer({
         submit();
       }}
       className={cn(
-        "lg-glass rounded-[20px] p-2 pl-4 transition-[box-shadow] duration-200 focus-within:ring-2 focus-within:ring-[var(--ink)]/25",
+        "lg-glass rounded-[24px] p-2 pl-4 transition-[box-shadow,transform] duration-200 ease-[var(--ease-spring)] focus-within:shadow-[var(--glass-inner-glow),var(--glass-shadow-md),0_0_0_1px_var(--blue),0_0_0_4px_color-mix(in_srgb,var(--blue)_16%,transparent)] motion-reduce:transition-none",
         className,
       )}
     >
@@ -84,6 +96,7 @@ export function Composer({
           Ask a question
         </label>
         <textarea
+          ref={textareaRef}
           id={inputId}
           name="question"
           rows={1}
@@ -93,16 +106,20 @@ export function Composer({
           onKeyDown={onKeyDown}
           aria-describedby={blocked ? blockedId : undefined}
           placeholder={busy ? "Tutor is replying…" : placeholder}
-          className="min-h-[38px] max-h-32 min-w-0 flex-1 resize-none bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus-visible:outline-none sm:text-[14px]"
+          className="min-h-[38px] max-h-32 min-w-0 flex-1 resize-none bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] [field-sizing:content] focus:outline-none focus-visible:outline-none sm:text-[14px]"
         />
         <button
           type="submit"
           aria-label="Send"
-          disabled={trimmed.length === 0 || blocked}
-          className="inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--fill)] px-3.5 text-[13px] font-medium text-[var(--on-fill)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--fill-hover)] active:scale-[0.96] active:bg-[var(--fill-active)] disabled:cursor-not-allowed disabled:bg-[var(--track)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--track)] disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100"
+          disabled={!canSend}
+          className={cn(
+            "mb-0.5 h-[34px] w-[34px] shrink-0 rounded-full p-0",
+            canSend
+              ? "lg-btn-primary"
+              : "inline-flex cursor-not-allowed items-center justify-center bg-[var(--track)] text-[var(--muted)] opacity-70",
+          )}
         >
-          <span>Send</span>
-          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowUp className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
         </button>
       </div>
     </form>

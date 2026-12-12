@@ -79,14 +79,36 @@ export function FinancialStatementBridge({
     basis: "",
     index: null,
   });
+  const [preview, setPreview] = useState<{ basis: string; index: number | null }>({
+    basis: "",
+    index: null,
+  });
   const basis = steps.map((step) => `${step.id}:${step.amount}`).join(",");
   const active = selection.basis === basis ? selection.index : null;
-  const select = (index: number) => setSelection({ basis, index });
+  const previewIndex = preview.basis === basis ? preview.index : null;
+  const select = (index: number) => {
+    setSelection({ basis, index });
+    setPreview({ basis, index: null });
+  };
 
   const bridge = computeStatementBridge(steps);
   const bars = bridge.bars;
+  // Calmly preview the largest mover (or final total) on load so the explanation strip starts educational,
+  // without triggering WidgetInteractionBar until an explicit click/activation.
+  let defaultMoverIndex: number | null = null;
+  let largestMove = -1;
+  bars.forEach((bar, index) => {
+    if ((bar.kind === "add" || bar.kind === "subtract") && Math.abs(bar.value) > largestMove) {
+      largestMove = Math.abs(bar.value);
+      defaultMoverIndex = index;
+    }
+  });
+  if (defaultMoverIndex === null && bars.length > 0) defaultMoverIndex = bars.length - 1;
+
   const activeBar = active !== null ? bars[active] ?? null : null;
-  const activeStep = active !== null ? steps[active] ?? null : null;
+  const shownIndex = previewIndex ?? active ?? defaultMoverIndex;
+  const shownBar = shownIndex !== null ? bars[shownIndex] ?? null : null;
+  const shownStep = shownIndex !== null ? steps[shownIndex] ?? null : null;
   const u = unit ? ` ${unit}` : "";
 
   const report: InteractionReport | null = activeBar
@@ -127,8 +149,7 @@ export function FinancialStatementBridge({
       accent={GUIDE.accent}
       howToRead={GUIDE.howToRead}
       experimentPrompt={experimentPrompt.trim() || GUIDE.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={headingSubtitle} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} subtitle={headingSubtitle} accent={GUIDE.accent} />}
     >
       {bars.length === 0 ? (
         <p className="text-[14px] text-[var(--muted)]">No line items to bridge.</p>
@@ -161,7 +182,7 @@ export function FinancialStatementBridge({
               const center = GUTTER + band * (index + 0.5);
               const top = y(Math.max(bar.from, bar.to));
               const height = Math.max(Math.abs(y(bar.from) - y(bar.to)), bar.value === 0 ? 0 : 1);
-              const isActive = active === index;
+              const isHighlighted = (previewIndex ?? active) === index;
               const next = bars[index + 1];
               const level = next ? y(connectorLevel(bars, index)) : null;
               return (
@@ -174,7 +195,7 @@ export function FinancialStatementBridge({
                     height={height}
                     rx="3"
                     fill={finColor(BRIDGE_ACCENT[bar.kind])}
-                    stroke={isActive ? "var(--ink)" : "none"}
+                    stroke={isHighlighted ? finColor(BRIDGE_ACCENT[bar.kind], "ink") : "none"}
                     strokeWidth="2"
                     className="fin-geometry cursor-pointer"
                     onClick={() => select(index)}
@@ -196,39 +217,48 @@ export function FinancialStatementBridge({
             <line x1={GUTTER} x2={WIDTH - RIGHT} y1={y(0)} y2={y(0)} stroke="var(--ink)" data-zero-line="" />
           </svg>
           <div
-            role="group"
-            aria-label="Bridge line items"
-            className="grid gap-1 pt-1.5"
+            className="pt-1.5"
             style={{
               paddingLeft: `${(GUTTER / WIDTH) * 100}%`,
               paddingRight: `${(RIGHT / WIDTH) * 100}%`,
-              gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))`,
             }}
           >
-            {bars.map((bar, index) => (
-              <button
-                key={bar.id || index}
-                type="button"
-                aria-pressed={active === index}
-                title={bar.label}
-                onClick={() => select(index)}
-                onFocus={() => select(index)}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-0.5 rounded-[6px] border px-1 py-1 text-center transition-colors duration-[140ms]",
-                  active === index ? "border-[var(--ink)] bg-[var(--wash)]" : "border-transparent hover:border-[var(--line)]",
-                )}
-              >
-                <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight text-[var(--ink)]">
-                  {bar.label}
-                </span>
-                <span
-                  className="font-mono text-[11px] font-semibold tabular-nums"
-                  style={{ color: finColor(BRIDGE_ACCENT[bar.kind], "ink") }}
+            <div
+              role="group"
+              aria-label="Bridge line items"
+              className="lg-glass-segment grid gap-1 rounded-[10px] p-1"
+              style={{
+                gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {bars.map((bar, index) => (
+                <button
+                  key={bar.id || index}
+                  type="button"
+                  aria-pressed={active === index}
+                  title={bar.label}
+                  onClick={() => select(index)}
+                  onFocus={() => setPreview({ basis, index })}
+                  onBlur={() => setPreview((cur) => (cur.index === index ? { basis, index: null } : cur))}
+                  className={cn(
+                    "flex min-w-0 flex-col items-center gap-0.5 rounded-[7px] px-1 py-1 text-center transition-all duration-[140ms]",
+                    active === index
+                      ? "lg-glass-segment-active"
+                      : "border border-transparent hover:bg-[var(--paper)]/50",
+                  )}
                 >
-                  {bridgeAmount(bar)}
-                </span>
-              </button>
-            ))}
+                  <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight text-[var(--ink)]">
+                    {bar.label}
+                  </span>
+                  <span
+                    className="font-mono text-[11px] font-semibold tabular-nums"
+                    style={{ color: finColor(BRIDGE_ACCENT[bar.kind], "ink") }}
+                  >
+                    {bridgeAmount(bar)}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </ChartScroller>
       )}
@@ -239,48 +269,42 @@ export function FinancialStatementBridge({
         </p>
       )}
 
-      <div
-        aria-live="polite"
-        data-testid="bridge-explanation"
-        className={cn(
-          "flex min-h-[4.5rem] flex-col gap-1.5 rounded-[8px] border px-3.5 py-3",
-          activeBar ? ACCENT_CLASS[BRIDGE_ACCENT[activeBar.kind]].soft : "border-[var(--rule)] bg-[var(--wash)]",
-        )}
-      >
-        {activeBar ? (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  "rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em]",
-                  ACCENT_CLASS[BRIDGE_ACCENT[activeBar.kind]].pill,
-                )}
-              >
-                {KIND_LABEL[activeBar.kind]}
-              </span>
-              <span className="text-[14.5px] font-semibold text-[var(--ink)]">{activeBar.label}</span>
-              <span
-                className="font-mono text-[14px] font-semibold tabular-nums"
-                style={{ color: finColor(BRIDGE_ACCENT[activeBar.kind], "ink") }}
-              >
-                {bridgeAmount(activeBar)}
-                {u}
-              </span>
-            </div>
-            <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">
-              {activeStep?.explanation.trim() || "The course material has no explanation for this line."}
-            </p>
-            <p className="font-mono text-[12px] tabular-nums text-[var(--muted)]">
-              Running total after this line: {formatNumber(activeBar.runningTotal)}
+      {shownBar ? (
+        <div
+          aria-live="polite"
+          data-testid="bridge-explanation"
+          className={cn(
+            "flex flex-col gap-1.5 rounded-[12px] border px-3.5 py-3",
+            ACCENT_CLASS[BRIDGE_ACCENT[shownBar.kind]].soft,
+          )}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "fin-pill-glass border px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em]",
+                ACCENT_CLASS[BRIDGE_ACCENT[shownBar.kind]].pill,
+              )}
+            >
+              {KIND_LABEL[shownBar.kind]}
+            </span>
+            <span className="text-[14.5px] font-semibold text-[var(--ink)]">{shownBar.label}</span>
+            <span
+              className="font-mono text-[14px] font-semibold tabular-nums"
+              style={{ color: finColor(BRIDGE_ACCENT[shownBar.kind], "ink") }}
+            >
+              {bridgeAmount(shownBar)}
               {u}
-            </p>
-          </>
-        ) : (
-          <p className="text-[13px] text-[var(--muted)]">
-            Click a bar, or tab to its label, to read what that line means and how it moves the total.
+            </span>
+          </div>
+          <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">
+            {shownStep?.explanation.trim() || "The course material has no explanation for this line."}
           </p>
-        )}
-      </div>
+          <p className="font-mono text-[12px] tabular-nums text-[var(--muted)]">
+            Running total after this line: {formatNumber(shownBar.runningTotal)}
+            {u}
+          </p>
+        </div>
+      ) : null}
 
       <WidgetInteractionBar interaction={interaction} accent="structure" shareLabel="Ask Tutor about this line" />
     </WidgetCard>

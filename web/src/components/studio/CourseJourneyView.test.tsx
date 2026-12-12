@@ -46,7 +46,14 @@ describe("CourseJourneyView", () => {
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 
-    const cards = within(screen.getByRole("list", { name: "Courses in order" })).getAllByTestId(/^journey-course-/);
+    const list = screen.getByRole("list", { name: "Courses in order" });
+    // Grouped under the 3 curriculum track chapter dividers.
+    const trackHeaders = Array.from(list.children)
+      .filter((el) => el.getAttribute("role") === "presentation")
+      .map((el) => el.textContent?.trim());
+    expect(trackHeaders).toEqual(["Foundations", "Corporate Finance", "Valuation & Investing"]);
+
+    const cards = within(list).getAllByTestId(/^journey-course-/);
     expect(cards.map((card) => card.getAttribute("data-testid"))).toEqual(
       COURSE_MODULES.map((item) => `journey-course-${item.slug}`),
     );
@@ -56,10 +63,13 @@ describe("CourseJourneyView", () => {
       expect(card.getByText(`0${index + 1}`)).toBeInTheDocument();
       expect(card.queryByText(item.code)).toBeNull();
       expect(card.getByRole("heading", { level: 2, name: item.title })).toBeInTheDocument();
-      // The lessons sit in a native disclosure, whose summary names the course it opens.
+      // The lessons sit in a controlled accordion button naming the course it opens.
       const toggle = card.getByTestId(`journey-toggle-${item.slug}`);
-      expect(toggle.tagName).toBe("SUMMARY");
-      expect(toggle).toHaveTextContent(`${item.title}: ${item.units.length} lessons`);
+      expect(toggle.tagName).toBe("BUTTON");
+      expect(toggle).toHaveAttribute("aria-expanded", index === 0 ? "true" : "false");
+      expect(toggle).toHaveTextContent(
+        new RegExp(`${item.title}:\\s*${index === 0 ? "Hide" : "Show"} lessons`),
+      );
       const bar = card.getByRole("progressbar", { name: `${item.title} progress` });
       expect(bar).toHaveAttribute("aria-valuemin", "0");
       expect(bar).toHaveAttribute("aria-valuemax", String(item.units.length));
@@ -67,7 +77,9 @@ describe("CourseJourneyView", () => {
       expect(bar).toHaveAttribute("aria-valuetext", `0 of ${item.units.length} lessons mastered`);
       expect(card.getByText(`0 of ${item.units.length} lessons mastered`)).toBeInTheDocument();
       // Every lesson of the course, in order, under its curriculum title.
-      const rows = within(card.getByRole("list", { name: `${item.title} lessons` })).getAllByRole("listitem");
+      const rows = within(card.getByRole("list", { name: `${item.title} lessons` })).getAllByTestId(
+        /^journey-lesson-/,
+      );
       expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual(
         item.units.map((unit) => `journey-lesson-${unit.id}`),
       );
@@ -93,38 +105,52 @@ describe("CourseJourneyView", () => {
     expect(course("accounting")).toHaveAttribute("data-completed", "false");
     expect(lesson(first.id)).toHaveAttribute("data-locked", "false");
     expect(lesson(first.id)).toHaveAttribute("data-mastered", "false");
-    const link = within(lesson(first.id)).getByRole("link", { name: `Lesson 1 ${first.title} Up next` });
+    const link = within(lesson(first.id)).getByRole("link", {
+      name: new RegExp(`^Lesson 1 ${first.title}\\s*${first.duration}\\s*Up next$`),
+    });
     expect(link).toHaveAttribute("href", `/learn/accounting?lesson=${first.id}`);
     // The recommended course starts open; the others keep their lessons in the document, collapsed.
-    expect(within(course("accounting")).getByRole("group")).toHaveAttribute("open");
-    expect(within(course("statistics")).getByRole("group")).not.toHaveAttribute("open");
+    expect(screen.getByTestId("journey-toggle-accounting")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("journey-toggle-statistics")).toHaveAttribute("aria-expanded", "false");
 
-    // Lesson 2 is locked: not a link, shows subtle lock icon & prerequisite reason.
+    // Single calm unlock hint sits above the locked lessons inside Course 1.
+    expect(course("accounting")).toHaveTextContent(
+      "Complete Lesson 1 to unlock the rest — or unlock all anytime.",
+    );
+
+    // Lesson 2 is locked: not a link, shows subtle lock icon & mist-glass expandable preview.
     expect(lesson(second.id)).toHaveAttribute("data-locked", "true");
     expect(within(lesson(second.id)).queryByRole("link")).toBeNull();
     expect(within(lesson(second.id)).getByLabelText("Locked")).toBeInTheDocument();
-    expect(lesson(second.id)).toHaveTextContent(
-      `Pass '${first.title}' (>= 75%) or enable Unlock All to start this lesson.`,
-    );
+    const previewBtn = within(lesson(second.id)).getByRole("button", {
+      name: new RegExp(second.title),
+    });
+    expect(previewBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(previewBtn);
+    expect(previewBtn).toHaveAttribute("aria-expanded", "true");
+    expect(lesson(second.id)).toHaveTextContent(second.summary);
 
-    // Course 2 is locked with the server's reason, and none of its lessons is a link.
+    // Course 2 is locked with a calm prerequisite caption, and none of its lessons is a link.
     expect(course("statistics")).toHaveAttribute("data-locked", "true");
-    expect(course("statistics")).toHaveTextContent("Complete 'Accounting' or enable Unlock All to start this course.");
+    expect(course("statistics")).toHaveTextContent("Unlocks after Accounting");
     expect(within(course("statistics")).queryAllByRole("link")).toHaveLength(0);
     expect(lesson(STAT.units[0].id)).toHaveAttribute("data-locked", "true");
     // In the whole list exactly one lesson can be opened.
     expect(within(screen.getByRole("list", { name: "Courses in order" })).getAllByRole("link")).toHaveLength(1);
   });
 
-  it("gives a learner mid-course Continue: Lesson N for the recommended lesson", async () => {
+  it("gives a learner mid-course an explicit course and lesson resume CTA", async () => {
     const [one, two, three] = ACC.units;
     installBackend({ journey: () => journeyOf({ mastered: [one.id, two.id], started: [three.id] }) });
     await renderReady();
 
     const cta = screen.getByTestId("journey-primary-cta");
-    expect(cta).toHaveTextContent(/^Continue: Lesson 3$/);
+    const shortThree = three.title.split(":")[0]?.trim() ?? three.title;
+    expect(cta).toHaveTextContent(`Continue ${ACC.shortTitle} · Lesson 3: ${shortThree}`);
     expect(cta).toHaveAttribute("href", `/learn/accounting?lesson=${three.id}`);
-    expect(cta).toHaveAccessibleDescription(`Course 1 · Accounting · Lesson 3: ${three.title}`);
+    expect(cta).toHaveAccessibleDescription(
+      new RegExp(`Course 1 · Accounting · Lesson 3: ${three.title}`),
+    );
 
     expect(lesson(one.id)).toHaveAttribute("data-mastered", "true");
     expect(lesson(one.id)).toHaveTextContent("Mastered");
@@ -135,10 +161,11 @@ describe("CourseJourneyView", () => {
     expect(screen.getByTestId("journey-summary")).toHaveTextContent(`2 of ${getTotalUnitCount()} lessons mastered`);
   });
 
-  it("labels the button from the recommended lesson, whichever course it is in", () => {
+  it("labels the button with explicit course and lesson context, whichever course it is in", () => {
     const accounting = ACC.units.map((unit) => unit.id);
     const cta = journeyCta(journeyOf({ mastered: accounting }));
-    expect(cta?.label).toBe("Continue: Lesson 1");
+    const statShort = STAT.units[0].title.split(":")[0]?.trim() ?? STAT.units[0].title;
+    expect(cta?.label).toBe(`Continue ${STAT.shortTitle} · Lesson 1: ${statShort}`);
     expect(cta?.href).toBe(`/learn/statistics?lesson=${STAT.units[0].id}`);
     expect(cta?.detail).toBe(`Course 2 · Statistics · Lesson 1: ${STAT.units[0].title}`);
     // Unlock All with nothing begun still starts at the lesson the journey recommends.
@@ -153,9 +180,10 @@ describe("CourseJourneyView", () => {
     });
     await renderReady();
 
-    const toggle = screen.getByRole("switch", {
-      name: /Already know the basics\? Unlock all lessons/i,
-    });
+    const toggle = screen.getByRole("switch", { name: "Unlock all lessons" });
+    expect(toggle).toHaveAccessibleDescription(
+      /Already know the basics\? Open all 45 lessons in any order\./i,
+    );
     expect(screen.getAllByTestId("unlock-all-toggle")).toEqual([toggle]);
     expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(screen.getAllByTestId(/^journey-lesson-/).filter((row) => row.dataset.locked === "true")).toHaveLength(
@@ -282,7 +310,7 @@ describe("CourseJourneyView", () => {
     await waitFor(() => expect(screen.getByTestId("journey-primary-cta")).toBeInTheDocument());
 
     const headerEl = screen.getByRole("banner");
-    expect(headerEl.className).toContain("lg-glass");
+    expect(headerEl.className).toContain("lg-glass-bar");
     const header = within(headerEl);
     expect(header.getByRole("link", { name: "Back to Diversified home" })).toHaveAttribute("href", "/");
     // AuthNavControl, signed out: its native link to /login?returnTo=%2Flearn.
@@ -297,9 +325,10 @@ describe("CourseJourneyView", () => {
     const qa = header.getByRole("link", { name: "Ask a Question" });
     expect(OPEN_QA_HREF).toBe("/learn?mode=qa");
     expect(qa).toHaveAttribute("href", OPEN_QA_HREF);
-    // It does not compete with the course path: the one filled button on the page is the primary link.
-    expect(qa.className).not.toContain("bg-[var(--fill)]");
-    expect(screen.getByTestId("journey-primary-cta").className).toContain("bg-[var(--fill)]");
+    // It does not compete with the course path: Ask a Question uses glass chrome while the hero CTA is primary.
+    expect(qa.className).toContain("lg-btn-glass");
+    expect(qa.className).not.toContain("lg-btn-primary");
+    expect(screen.getByTestId("journey-primary-cta").className).toContain("lg-btn-primary");
   });
 
   it("hides standalone ThemeToggle and renders ONLY the 30px avatar menu in the header when signed in", async () => {

@@ -25,8 +25,8 @@ type Props = {
   rightHeader?: ReactNode;
   leftLabel?: string;
   rightLabel?: string;
-  leftBadge?: string | number | null;
-  rightBadge?: string | number | null;
+  leftBadge?: string | number | boolean | null;
+  rightBadge?: string | number | boolean | null;
   defaultRatio?: number;
   minRatio?: number;
   maxRatio?: number;
@@ -120,6 +120,22 @@ export function useSplitRatio(
   return [ratio, setRatio];
 }
 
+function TabBadge({ value }: { value: string | number | boolean | null | undefined }) {
+  if (value === null || value === undefined || value === false || value === 0) return null;
+  if (value === true) {
+    return (
+      <span
+        aria-hidden="true"
+        data-testid="pane-tab-dot"
+        className="size-1.5 shrink-0 rounded-full bg-[var(--blue)]"
+      />
+    );
+  }
+  return (
+    <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-80">{value}</span>
+  );
+}
+
 /**
  * Calm headerless two-pane resizable workspace:
  * - Left pane = Tutor conversation, Right pane = Interactive visual stage.
@@ -127,7 +143,7 @@ export function useSplitRatio(
  * - Double-click handle resets to 50/50; full keyboard resize support.
  * - Optional pane headers render only when explicitly passed.
  * - CSS @container on both pane bodies so internal grids adapt dynamically.
- * - Clean Liquid Glass segmented pane tabs ("Tutor" / "Visual") below lg (1024px).
+ * - Unified Liquid Glass segmented pane tabs ("Tutor" / "Visual") below lg (1024px).
  */
 export function ResizableSplitPane({
   left,
@@ -278,12 +294,12 @@ export function ResizableSplitPane({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--paper)]">
-      {/* Mobile / Narrow Segmented Switcher (< lg) */}
+      {/* Mobile / Narrow Segmented Switcher (< lg) unified on .lg-glass-segment */}
       <div className="shrink-0 bg-[var(--paper)] px-3 pb-1.5 pt-2 lg:hidden">
         <div
           role="tablist"
           aria-label="Workspace panes"
-          className="lg-glass-pill flex items-center gap-1 p-1"
+          className="lg-glass-segment grid grid-cols-2 gap-0.5 rounded-full p-[3px]"
         >
           <button
             ref={leftTabRef}
@@ -296,18 +312,14 @@ export function ResizableSplitPane({
             onClick={() => setMobilePane("left")}
             onKeyDown={(event) => handleMobileTabKeyDown(event, "left")}
             className={cn(
-              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+              "flex h-8 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-[13px] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
               mobilePane === "left"
-                ? "bg-[var(--fill)] text-[var(--on-fill)] shadow-xs"
-                : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                ? "lg-glass-segment-active font-semibold text-[var(--ink)]"
+                : "border border-transparent font-medium text-[var(--muted)] hover:text-[var(--ink)]",
             )}
           >
             <span className="min-w-0 truncate">{leftLabel}</span>
-            {leftBadge !== null && leftBadge !== 0 ? (
-              <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-80">
-                {leftBadge}
-              </span>
-            ) : null}
+            <TabBadge value={leftBadge} />
           </button>
 
           <button
@@ -321,18 +333,14 @@ export function ResizableSplitPane({
             onClick={() => setMobilePane("right")}
             onKeyDown={(event) => handleMobileTabKeyDown(event, "right")}
             className={cn(
-              "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+              "flex h-8 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-[13px] transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
               mobilePane === "right"
-                ? "bg-[var(--fill)] text-[var(--on-fill)] shadow-xs"
-                : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                ? "lg-glass-segment-active font-semibold text-[var(--ink)]"
+                : "border border-transparent font-medium text-[var(--muted)] hover:text-[var(--ink)]",
             )}
           >
             <span className="min-w-0 truncate">{rightLabel}</span>
-            {rightBadge !== null && rightBadge !== 0 ? (
-              <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-80">
-                {rightBadge}
-              </span>
-            ) : null}
+            <TabBadge value={rightBadge} />
           </button>
         </div>
       </div>
@@ -374,7 +382,7 @@ export function ResizableSplitPane({
                 aria-label={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
                 title={maximize === "left" ? "Restore split view" : "Maximize tutor pane"}
                 onClick={() => setMaximize(maximize === "left" ? "split" : "left")}
-                className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
+                className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
               >
                 {maximize === "left" ? (
                   <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -413,22 +421,22 @@ export function ResizableSplitPane({
               setRatio(50);
             }}
             onKeyDown={handleKeyDown}
-            className="group relative hidden w-[10px] shrink-0 cursor-col-resize select-none items-center justify-center focus-visible:outline-none lg:flex"
+            className="group relative hidden w-[10px] shrink-0 cursor-col-resize select-none items-center justify-center before:absolute before:inset-y-0 before:-inset-x-1.5 before:content-[''] focus-visible:outline-none lg:flex"
           >
-            {/* Sleek vertical pill indicator */}
+            {/* Whisper-quiet vertical pill grip that blooms on hover/focus/drag */}
             <span
               aria-hidden="true"
               className={cn(
                 "w-[3px] rounded-full transition-[height,width,opacity,background-color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
                 dragging
                   ? "h-24 w-[4px] bg-[var(--blue)] opacity-100"
-                  : "h-10 bg-[var(--line-strong)] opacity-60 group-hover:h-20 group-hover:bg-[var(--ink)] group-hover:opacity-100 group-focus-visible:h-20 group-focus-visible:w-[4px] group-focus-visible:bg-[var(--blue)] group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-[var(--blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--paper)]",
+                  : "h-8 bg-[var(--line-strong)] opacity-30 group-hover:h-16 group-hover:bg-[var(--ink)] group-hover:opacity-90 group-focus-visible:h-16 group-focus-visible:w-[4px] group-focus-visible:bg-[var(--blue)] group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-[var(--blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--paper)]",
               )}
             />
             {dragging ? (
               <span
                 aria-live="polite"
-                className="lg-glass-pill pointer-events-none absolute top-3 z-20 whitespace-nowrap px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-[var(--ink)]"
+                className="lg-glass-pill pointer-events-none absolute top-1/2 z-20 -translate-y-1/2 whitespace-nowrap px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-[var(--ink)]"
               >
                 {ratio}% · {100 - ratio}%
               </span>
@@ -455,7 +463,7 @@ export function ResizableSplitPane({
                 aria-label={maximize === "right" ? "Restore split view" : "Maximize visual pane"}
                 title={maximize === "right" ? "Restore split view" : "Maximize visual pane"}
                 onClick={() => setMaximize(maximize === "right" ? "split" : "right")}
-                className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
+                className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 lg:inline-flex"
               >
                 {maximize === "right" ? (
                   <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />

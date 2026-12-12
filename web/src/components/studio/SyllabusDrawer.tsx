@@ -1,15 +1,24 @@
 "use client";
 
-import { Award, Lock, Play, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Award, Check, GraduationCap, Lock, Play, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/components/workspace/cn";
-import type { CourseJourneySummary, LessonProgress } from "@/lib/a2ui/schemas";
+import type {
+  CourseJourneySummary,
+  LessonProgress,
+  LessonView,
+  StepStatus,
+} from "@/lib/a2ui/schemas";
+import { STATUS_LABEL, stepStatuses } from "@/lib/course/lessonFlow";
 import {
   getTracksWithCourses,
   type CourseModule,
   type LessonUnit,
 } from "@/lib/curriculum/curriculum";
 import { courseNumber } from "./CourseJourneyList";
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 type Props = {
   open: boolean;
@@ -24,6 +33,13 @@ type Props = {
   onClose: () => void;
   /** Saved state of a lesson, for its mastery badge and action label. */
   lessonState?: (lessonId: string) => LessonProgress | null;
+  /** Live session state for the active lesson so its concept steps expand inline. */
+  activeLessonView?: LessonView | null;
+  activeStepId?: string | null;
+  examOpen?: boolean;
+  busy?: boolean;
+  onSelectStep?: (stepId: string) => void;
+  onOpenExam?: () => void;
 };
 
 /** What a lesson card's call to action says, from its saved state. */
@@ -58,7 +74,8 @@ function journeyCourseLocked(
 
 /**
  * Collapsible Apple Liquid Glass Course Syllabus drawer.
- * Clean course & lesson directory without manual completion checkboxes or institutional codes.
+ * Condenses sibling lessons to calm 2-line rows and expands the active lesson inline
+ * with its concept steps and Mastery Test so learners can orient and jump directly.
  */
 export function SyllabusDrawer({
   open,
@@ -71,13 +88,21 @@ export function SyllabusDrawer({
   onSelectCourse,
   onClose,
   lessonState,
+  activeLessonView = null,
+  activeStepId = null,
+  examOpen = false,
+  busy = false,
+  onSelectStep,
+  onOpenExam,
 }: Props) {
   const activeSlug = activeCourse?.slug ?? null;
   const [viewChoice, setViewChoice] = useState<{
     courseSlug: string | null;
     view: "units" | "courses";
   } | null>(null);
+  const drawerRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const defaultView = activeCourse ? "units" : "courses";
   const view =
@@ -85,18 +110,55 @@ export function SyllabusDrawer({
   const setView = (nextView: "units" | "courses") =>
     setViewChoice({ courseSlug: activeSlug, view: nextView });
 
+  const restoreTriggerFocus = useCallback(() => {
+    const breadcrumb = document.getElementById("lesson-breadcrumb-trigger");
+    if (breadcrumb instanceof HTMLElement) {
+      breadcrumb.focus();
+    } else if (previousFocusRef.current?.isConnected) {
+      previousFocusRef.current.focus();
+    }
+    previousFocusRef.current = null;
+  }, []);
+
+  const dismissWithFocusRestore = useCallback(() => {
+    onClose();
+    restoreTriggerFocus();
+  }, [onClose, restoreTriggerFocus]);
+
   useEffect(() => {
     if (!open) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeButtonRef.current?.focus();
+
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        dismissWithFocusRestore();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const root = drawerRef.current;
+      if (!root) return;
+      const focusable = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const inside = root.contains(active);
+      if (event.shiftKey && (active === first || !inside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !inside)) {
+        event.preventDefault();
+        first.focus();
       }
     }
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open, dismissWithFocusRestore]);
 
   if (!open) return null;
 
@@ -105,16 +167,17 @@ export function SyllabusDrawer({
 
   return (
     <>
-      {/* Translucent overlay scrim */}
+      {/* Unified translucent overlay scrim */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-40 bg-black/18 backdrop-blur-[3px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/32"
+        className="fixed inset-0 z-40 bg-black/22 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:bg-black/38"
       />
 
       <aside
+        ref={drawerRef}
         aria-label="Course syllabus"
-        className="lg-glass-sheet fixed inset-y-2 left-2 z-50 flex w-[328px] max-w-[calc(100vw-16px)] shrink-0 flex-col overflow-hidden rounded-[20px] text-[var(--ink)]"
+        className="lg-glass-sheet fixed inset-y-2 left-2 z-50 flex w-[336px] max-w-[calc(100vw-16px)] shrink-0 flex-col overflow-hidden rounded-[20px] text-[var(--ink)] starting:-translate-x-4 starting:opacity-0"
       >
         {/* Top bar */}
         <div className="lg-glass-divider flex h-[50px] shrink-0 items-center justify-between border-b px-4">
@@ -125,8 +188,8 @@ export function SyllabusDrawer({
             ref={closeButtonRef}
             type="button"
             aria-label="Close syllabus"
-            onClick={onClose}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--fill-soft-hover)] hover:text-[var(--ink)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
+            onClick={dismissWithFocusRestore}
+            className="lg-btn-icon h-8 w-8"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -140,9 +203,9 @@ export function SyllabusDrawer({
               {overallProgress.completed} / {overallProgress.total} lessons
             </span>
           </div>
-          <div className="mt-2 h-[4px] w-full overflow-hidden rounded-full bg-[var(--track)]">
+          <div className="lg-glass-progress-track mt-2 h-[5px] w-full">
             <div
-              className="h-full rounded-full bg-[var(--blue)] transition-[width] duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none"
+              className="lg-glass-progress-fill motion-reduce:transition-none"
               style={{ width: `${overallProgress.percent}%` }}
             />
           </div>
@@ -197,11 +260,170 @@ export function SyllabusDrawer({
                 </p>
               </div>
 
-              <ol className="flex flex-col gap-2">
+              <ol className="flex flex-col gap-1.5">
                 {activeCourse.units.map((unit) => {
                   const active = activeUnitId === unit.id;
                   const saved = lessonState?.(unit.id) ?? null;
                   const lockInfo = journeyLessonLocked(journey, unit.id);
+
+                  if (active) {
+                    const statuses = stepStatuses(unit, activeLessonView, saved);
+                    const started =
+                      Boolean(activeLessonView) || (saved !== null && saved.status !== "not_started");
+                    const examUnlocked =
+                      activeLessonView?.exam_unlocked ?? saved?.exam_unlocked ?? false;
+                    const mastered = saved?.mastered ?? false;
+                    const examStatus: StepStatus = mastered
+                      ? "completed"
+                      : examUnlocked
+                        ? "active"
+                        : "locked";
+                    const examLabel = mastered
+                      ? "mastered"
+                      : examUnlocked
+                        ? "unlocked"
+                        : "locked";
+
+                    return (
+                      <li key={unit.id}>
+                        <div className="lg-glass-tile lg-glass-tile-active overflow-hidden rounded-[14px]">
+                          <button
+                            type="button"
+                            onClick={() => onSelectUnit(activeCourse.slug, unit)}
+                            className="flex w-full cursor-pointer flex-col p-3 text-left transition-colors duration-150 hover:bg-[var(--glass-tile-hover)]/40"
+                          >
+                            <span className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">
+                              <span className="font-medium text-[var(--blue)]">
+                                Lesson {unit.order}
+                              </span>
+                              <span>{unit.duration}</span>
+                            </span>
+                            <span className="mt-0.5 text-[13.5px] font-semibold leading-snug text-[var(--ink)]">
+                              {unit.title}
+                            </span>
+                            <span className="mt-1.5 flex flex-wrap items-center gap-2">
+                              {lockInfo.locked ? (
+                                <span className="text-[11.5px] text-[var(--muted)]">Locked</span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--blue)]">
+                                  <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                                  <span>{lessonActionLabel(saved)}</span>
+                                </span>
+                              )}
+                              {saved?.mastered ? (
+                                <span
+                                  data-mastered="true"
+                                  className="inline-flex items-center gap-1 rounded-full border border-fin-cash-border bg-fin-cash-bg px-2 py-px text-[11px] font-semibold text-fin-cash-ink"
+                                >
+                                  <Award className="h-3 w-3" aria-hidden="true" />
+                                  Mastered {Math.round(saved.best_score * 100)}%
+                                </span>
+                              ) : saved && saved.attempts > 0 ? (
+                                <span className="rounded-full border border-fin-debt-border bg-fin-debt-bg px-2 py-px text-[11px] font-semibold text-fin-debt-ink">
+                                  Best {Math.round(saved.best_score * 100)}%
+                                </span>
+                              ) : null}
+                            </span>
+                          </button>
+
+                          {/* Active lesson concept steps + Mastery Test expanded inline */}
+                          <div className="lg-glass-divider border-t px-2 py-2">
+                            <ol className="flex flex-col gap-0.5" aria-label="Active lesson steps">
+                              {unit.steps.map((step, index) => {
+                                const status = statuses[step.id] ?? "locked";
+                                const isCurrent = step.id === activeStepId && !examOpen;
+                                const reachable =
+                                  status !== "locked" || (!started && index === 0);
+                                const isDisabled =
+                                  !reachable || busy || lockInfo.locked || !onSelectStep;
+                                return (
+                                  <li key={step.id}>
+                                    <button
+                                      type="button"
+                                      data-step-status={status}
+                                      aria-current={isCurrent ? "step" : undefined}
+                                      aria-label={`Step ${index + 1}: ${step.title} (${STATUS_LABEL[status]})`}
+                                      disabled={isDisabled}
+                                      onClick={() => {
+                                        onSelectStep?.(step.id);
+                                        onClose();
+                                      }}
+                                      className={cn(
+                                        "flex w-full items-start gap-2 rounded-[10px] px-2 py-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
+                                        isCurrent
+                                          ? "bg-[var(--blue-wash)] text-[var(--ink)]"
+                                          : "enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
+                                        isDisabled && "cursor-not-allowed opacity-55",
+                                      )}
+                                    >
+                                      <SyllabusStepBadge
+                                        index={index}
+                                        status={status}
+                                        active={isCurrent}
+                                      />
+                                      <span className="min-w-0 flex-1 pt-0.5 text-[12.5px] font-medium leading-snug text-[var(--ink)]">
+                                        {step.title}
+                                      </span>
+                                    </button>
+                                  </li>
+                                );
+                              })}
+
+                              <li className="mt-0.5">
+                                <button
+                                  type="button"
+                                  data-step-status={examStatus}
+                                  aria-current={examOpen ? "step" : undefined}
+                                  aria-label={`Mastery Test (${examLabel})`}
+                                  disabled={!examUnlocked || busy || lockInfo.locked || !onOpenExam}
+                                  onClick={() => {
+                                    onOpenExam?.();
+                                    onClose();
+                                  }}
+                                  className={cn(
+                                    "flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
+                                    examOpen
+                                      ? "bg-[var(--blue-wash)] text-[var(--ink)]"
+                                      : "enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
+                                    (!examUnlocked || busy || lockInfo.locked || !onOpenExam) &&
+                                      "cursor-not-allowed opacity-55",
+                                  )}
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                      "inline-flex size-5 shrink-0 items-center justify-center rounded-full",
+                                      mastered
+                                        ? "bg-fin-cash-bg text-fin-cash-ink"
+                                        : examUnlocked || examOpen
+                                          ? "bg-fin-growth-bg text-fin-growth-ink"
+                                          : "bg-[var(--fill-soft)] text-[var(--muted)]",
+                                    )}
+                                  >
+                                    {mastered ? (
+                                      <Check className="size-3" strokeWidth={2.5} />
+                                    ) : (
+                                      <GraduationCap className="size-3" />
+                                    )}
+                                  </span>
+                                  <span className="min-w-0 flex-1 text-[12.5px] font-semibold leading-snug text-[var(--ink)]">
+                                    Mastery Test
+                                  </span>
+                                  {mastered && saved ? (
+                                    <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-fin-cash-ink">
+                                      {Math.round(saved.best_score * 100)}%
+                                    </span>
+                                  ) : null}
+                                </button>
+                              </li>
+                            </ol>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  }
+
+                  // Calm, scannable 2-line row for non-active lessons
                   return (
                     <li key={unit.id}>
                       <button
@@ -209,51 +431,52 @@ export function SyllabusDrawer({
                         onClick={() => onSelectUnit(activeCourse.slug, unit)}
                         title={lockInfo.locked && lockInfo.reason ? lockInfo.reason : undefined}
                         className={cn(
-                          "lg-glass-tile flex w-full cursor-pointer flex-col rounded-[14px] p-3 text-left transition-[background-color,border-color,box-shadow,opacity] duration-150 motion-reduce:transition-none",
-                          active
-                            ? "lg-glass-tile-active"
-                            : lockInfo.locked
-                              ? "opacity-75 hover:opacity-100"
-                              : null,
+                          "lg-glass-tile flex w-full cursor-pointer items-start gap-2.5 rounded-[14px] px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow,opacity] duration-150 motion-reduce:transition-none",
+                          lockInfo.locked && "opacity-70 hover:opacity-100",
                         )}
                       >
-                        <span className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">
-                          <span className="font-medium">Lesson {unit.order}</span>
-                          <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums",
+                            saved?.mastered
+                              ? "border border-fin-cash-border/60 bg-fin-cash-bg text-fin-cash-ink"
+                              : "bg-[var(--fill-soft)] text-[var(--muted)]",
+                          )}
+                        >
+                          {saved?.mastered ? (
+                            <Check className="size-3.5" strokeWidth={2.5} />
+                          ) : lockInfo.locked ? (
+                            <Lock className="size-3 text-[var(--faint)]" />
+                          ) : (
+                            String(unit.order).padStart(2, "0")
+                          )}
+                        </span>
+
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="truncate text-[13.5px] font-semibold leading-snug text-[var(--ink)]">
+                            {unit.title}
+                          </span>
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[var(--muted)]">
                             <span>{unit.duration}</span>
-                            {lockInfo.locked ? (
-                              <Lock className="h-3 w-3 text-[var(--faint)]" aria-label="Locked" />
+                            {saved?.mastered ? (
+                              <span
+                                data-mastered="true"
+                                className="inline-flex items-center gap-1 rounded-full border border-fin-cash-border bg-fin-cash-bg px-2 py-px text-[11px] font-semibold text-fin-cash-ink"
+                              >
+                                <Award className="h-2.5 w-2.5" aria-hidden="true" />
+                                Mastered {Math.round(saved.best_score * 100)}%
+                              </span>
+                            ) : saved && saved.attempts > 0 ? (
+                              <span className="rounded-full border border-fin-debt-border bg-fin-debt-bg px-2 py-px text-[11px] font-semibold text-fin-debt-ink">
+                                Best {Math.round(saved.best_score * 100)}%
+                              </span>
+                            ) : lockInfo.locked ? (
+                              <span className="text-[var(--faint)]">Locked</span>
+                            ) : saved && saved.status !== "not_started" ? (
+                              <span className="font-medium text-[var(--blue)]">In progress</span>
                             ) : null}
                           </span>
-                        </span>
-                        <span className="mt-1 text-[13.5px] font-semibold leading-snug text-[var(--ink)]">
-                          {unit.title}
-                        </span>
-                        <span className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--muted)]">
-                          {unit.summary}
-                        </span>
-                        <span className="mt-2 flex flex-wrap items-center gap-2">
-                          {lockInfo.locked ? (
-                            <span className="text-[11.5px] text-[var(--muted)]">Locked</span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--blue)]">
-                              <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
-                              <span>{lessonActionLabel(saved)}</span>
-                            </span>
-                          )}
-                          {saved?.mastered ? (
-                            <span
-                              data-mastered="true"
-                              className="inline-flex items-center gap-1 rounded-full border border-fin-cash-border bg-fin-cash-bg px-2 py-px text-[11px] font-semibold text-fin-cash-ink"
-                            >
-                              <Award className="h-3 w-3" aria-hidden="true" />
-                              Mastered {Math.round(saved.best_score * 100)}%
-                            </span>
-                          ) : saved && saved.attempts > 0 ? (
-                            <span className="rounded-full border border-fin-debt-border bg-fin-debt-bg px-2 py-px text-[11px] font-semibold text-fin-debt-ink">
-                              Best {Math.round(saved.best_score * 100)}%
-                            </span>
-                          ) : null}
                         </span>
                       </button>
                     </li>
@@ -312,7 +535,7 @@ export function SyllabusDrawer({
                             </span>
                             <div
                               aria-hidden="true"
-                              className="mt-0.5 h-[3px] w-full overflow-hidden rounded-full bg-[var(--track)]"
+                              className="lg-glass-progress-track mt-0.5 h-[3px] w-full"
                             >
                               <div
                                 className={cn(
@@ -334,5 +557,54 @@ export function SyllabusDrawer({
         </div>
       </aside>
     </>
+  );
+}
+
+function SyllabusStepBadge({
+  index,
+  status,
+  active,
+}: {
+  index: number;
+  status: StepStatus;
+  active: boolean;
+}) {
+  if (status === "completed") {
+    return (
+      <span
+        aria-hidden="true"
+        className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-fin-cash-bg text-fin-cash-ink"
+      >
+        <Check className="size-3" strokeWidth={2.5} />
+      </span>
+    );
+  }
+  if (status === "needs_review") {
+    return (
+      <span
+        aria-hidden="true"
+        className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-fin-debt-bg"
+      >
+        <span className="size-1.5 rounded-full bg-fin-debt" />
+      </span>
+    );
+  }
+  if (active) {
+    return (
+      <span
+        aria-hidden="true"
+        className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--blue-wash)] ring-1 ring-[var(--blue)]/35"
+      >
+        <span className="size-1.5 rounded-full bg-[var(--blue)]" />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] font-mono text-[10.5px] font-medium tabular-nums text-[var(--muted)]"
+    >
+      {index + 1}
+    </span>
   );
 }

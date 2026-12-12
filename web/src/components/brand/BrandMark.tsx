@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { cn } from "@/components/workspace/cn";
 
 /**
@@ -388,11 +388,11 @@ export function ClosingBrandMark({
       data-surface={surface}
       className={cn("group shrink-0", className)}
     >
-      <div className="relative flex h-[152px] w-[152px] items-center justify-center">
+      <div className="relative flex h-[144px] w-[144px] items-center justify-center">
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute -inset-4 rounded-[40px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
+            "pointer-events-none absolute -inset-4 rounded-[44px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
             surface === "glass" ? "opacity-65" : "opacity-75",
           )}
           style={{
@@ -402,7 +402,7 @@ export function ClosingBrandMark({
         />
         <div
           className={cn(
-            "relative flex h-[144px] w-[144px] items-center justify-center rounded-[34px] p-3",
+            "relative flex h-[136px] w-[136px] items-center justify-center rounded-[38px] p-[10px]",
             surface === "glass"
               ? "lg-glass"
               : "border border-white/[0.14] bg-[linear-gradient(180deg,rgba(25,27,24,0.88),rgba(11,13,10,0.94))] shadow-[0_28px_60px_-20px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md",
@@ -418,6 +418,7 @@ export function ClosingBrandMark({
 /**
  * Inline pill chip with 7px iridescent gradient dot (geometry & hover states owned by rex-fusion.css).
  * Renders as Next.js <Link> for internal `/` routes, <a> for `#`/external URLs, or <span>.
+ * Includes a subtle trailing chevron when interactive (`href` set) and wraps cleanly on <420px viewports.
  */
 export function VisionPill({
   children,
@@ -429,15 +430,22 @@ export function VisionPill({
   className?: string;
 }) {
   const pillClass = cn(
-    "rex-vision-pill",
-    href ? "h-[24px] min-h-[24px] cursor-pointer" : "h-[22px]",
+    "rex-vision-pill group max-w-full min-h-[26px]",
+    href ? "cursor-pointer pr-2.5" : undefined,
     className,
   );
 
   const inner = (
     <>
       <span aria-hidden="true" className="rex-vision-dot" />
-      <span>{children}</span>
+      <span className="min-w-0 text-left">{children}</span>
+      {href ? (
+        <ChevronRight
+          className="h-3 w-3 shrink-0 text-[var(--muted)] transition-transform duration-150 ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+          strokeWidth={2.2}
+          aria-hidden="true"
+        />
+      ) : null}
     </>
   );
 
@@ -463,16 +471,14 @@ export function VisionPill({
 export type StudioPillVariant = "primary" | "secondary";
 
 /**
- * Expanding pill CTA link (geometry, clip-path expansion, disc & single 7px label shift
- * owned authoritatively by `.rex-cta-*` in rex-fusion.css):
- * - "primary": expanding 999px pill (.rex-cta-primary / .rex-cta-primary-mirror) with
- *   animated circular arrow disc and smooth spring label shift.
- * - "secondary": soft 5% -> 9% translucent ink pill (.rex-cta-secondary).
+ * Unified macOS Tahoe Liquid Glass pill CTA link:
+ * - "primary": Obsidian/Ivory specular glass pill (.lg-btn-ink) with calm trailing arrow nudge.
+ * - "secondary": Frosted translucent Liquid Glass pill (.lg-btn-glass).
+ * Zero layout-shifting `:has()` hover pushes and consistent trailing arrow direction.
  */
 export function StudioPillLink({
   href,
   variant = "primary",
-  mirror = false,
   showBars = false,
   children,
   className,
@@ -488,7 +494,7 @@ export function StudioPillLink({
 
   if (variant === "secondary") {
     const secondaryClass = cn(
-      "rex-cta-secondary group h-[46px] px-[24px] text-[15.5px] leading-none tracking-[-0.015em]",
+      "lg-btn-glass group h-[46px] gap-2 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink-2)] whitespace-nowrap hover:text-[var(--ink)] max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
       className,
     );
 
@@ -511,26 +517,19 @@ export function StudioPillLink({
   }
 
   const primaryClass = cn(
-    "group h-[46px] text-[15.5px] leading-none tracking-[-0.02em]",
-    mirror
-      ? "rex-cta-primary-mirror pl-[22px] pr-[48px]"
-      : "rex-cta-primary pl-[48px] pr-[22px]",
+    "lg-btn-ink group h-[46px] gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.015em] whitespace-nowrap max-[400px]:h-auto max-[400px]:min-h-[44px] max-[400px]:whitespace-normal max-[400px]:px-5 max-[400px]:py-2.5 max-[400px]:text-center",
     className,
   );
 
   const primaryInner = (
     <>
-      <span
+      {showBars ? <DiversifiedBarsIcon size={16} /> : null}
+      <span>{children}</span>
+      <ArrowRight
+        className="h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-spring)] group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+        strokeWidth={2}
         aria-hidden="true"
-        className={cn("rex-cta-glyph", mirror ? "right-[6px]" : "left-[6px]")}
-      >
-        <span className="rex-cta-disc" />
-        <ArrowRight className="relative z-10 h-[16px] w-[16px]" strokeWidth={2} />
-      </span>
-      <span className="rex-cta-label">
-        {showBars ? <DiversifiedBarsIcon size={16} /> : null}
-        <span>{children}</span>
-      </span>
+      />
     </>
   );
 
@@ -549,16 +548,14 @@ export type SwissButtonVariant = "primary-lg" | "primary-sm" | "quiet-lg" | "qui
 
 export function swissButtonClass(variant: SwissButtonVariant, className?: string): string {
   const base =
-    "group inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-medium leading-none tracking-[-0.014em] transition-[background-color,color,border-color,opacity,transform] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--track)] disabled:text-[var(--muted)] disabled:hover:border-transparent disabled:hover:bg-[var(--track)] disabled:hover:text-[var(--muted)]";
+    "group whitespace-nowrap font-medium leading-none tracking-[-0.014em] motion-reduce:transition-none";
   const styles: Record<SwissButtonVariant, string> = {
-    "primary-lg":
-      "h-[48px] bg-[var(--fill)] px-[24px] text-[15.5px] text-[var(--on-fill)] hover:bg-[var(--fill-hover,color-mix(in_srgb,var(--fill)_86%,transparent))] active:bg-[var(--fill-active,color-mix(in_srgb,var(--fill)_78%,transparent))]",
-    "primary-sm":
-      "h-[36px] bg-[var(--fill)] px-[16px] text-[14px] text-[var(--on-fill)] hover:bg-[var(--fill-hover,color-mix(in_srgb,var(--fill)_86%,transparent))] active:bg-[var(--fill-active,color-mix(in_srgb,var(--fill)_78%,transparent))]",
+    "primary-lg": "lg-btn-ink h-[46px] gap-2.5 px-6 text-[15px]",
+    "primary-sm": "lg-btn-ink h-[36px] gap-2 px-4 text-[13.5px]",
     "quiet-lg":
-      "h-[48px] border border-transparent bg-[var(--fill-soft,color-mix(in_srgb,var(--ink)_5%,transparent))] px-[24px] text-[15.5px] font-normal text-[var(--ink-2)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover,color-mix(in_srgb,var(--ink)_9%,transparent))] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[46px] gap-2.5 px-6 text-[15px] text-[var(--ink-2)] hover:text-[var(--ink)]",
     "quiet-sm":
-      "h-[36px] border border-transparent bg-[var(--fill-soft,color-mix(in_srgb,var(--ink)_5%,transparent))] px-[16px] text-[14px] font-normal text-[var(--ink-2)] hover:border-[var(--rule)] hover:bg-[var(--fill-soft-hover,color-mix(in_srgb,var(--ink)_9%,transparent))] hover:text-[var(--ink)]",
+      "lg-btn-glass h-[36px] gap-2 px-4 text-[13.5px] text-[var(--ink-2)] hover:text-[var(--ink)]",
   };
   return cn(base, styles[variant], className);
 }

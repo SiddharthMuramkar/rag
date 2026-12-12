@@ -76,13 +76,14 @@ export function FormulaBreakdownCard({
       accent={GUIDE.accent}
       howToRead={variables.length > 0 ? GUIDE.howToRead : undefined}
       experimentPrompt={variables.length > 0 ? GUIDE.experimentPrompt : undefined}
-      heading={<WidgetHeading title={title} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} accent={GUIDE.accent} />}
     >
       <div
         data-formula-box=""
-        className={cn("min-w-0 rounded-[12px] border border-l-[4px] px-4 py-2.5", ACCENT_CLASS.growth.soft)}
-        style={{ borderLeftColor: finColor("growth") }}
+        className={cn(
+          "min-w-0 rounded-[12px] border px-4 py-3 shadow-xs",
+          ACCENT_CLASS.growth.soft,
+        )}
       >
         <KatexFormula latex={latex} displayMode fadeColor={finColor("growth", "bg")} />
       </div>
@@ -107,7 +108,7 @@ export function FormulaBreakdownCard({
                     aria-label={`${variable.symbol}: ${variable.name}`}
                     onClick={() => setFocused(isFocused ? null : index)}
                     className={cn(
-                      "rounded-full border px-2.5 py-0.5 font-mono text-[12.5px] font-semibold transition-colors duration-[140ms]",
+                      "fin-pill-glass border px-2.5 py-0.5 font-mono text-[12.5px] font-semibold transition-all duration-[140ms]",
                       ACCENT_CLASS[accent].pill,
                       isFocused && "ring-2 ring-offset-1 ring-offset-[var(--paper)]",
                     )}
@@ -124,7 +125,7 @@ export function FormulaBreakdownCard({
               aria-live="polite"
               data-testid="variable-detail"
               className={cn(
-                "rounded-[10px] border px-3 py-2 text-[13.5px] leading-relaxed",
+                "rounded-[12px] border px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink)]",
                 ACCENT_CLASS[variableAccent(focused ?? 0)].soft,
               )}
             >
@@ -155,7 +156,7 @@ export function FormulaBreakdownCard({
             <div
               ref={variablesRef}
               {...variablesProps}
-              className="studio-scroll max-w-full overflow-x-auto rounded-[10px] border border-[var(--line)]"
+              className="studio-scroll max-w-full overflow-x-auto rounded-[12px] border border-[var(--line)]"
             >
               <table className="w-full border-collapse text-[13.5px]">
                 <caption className="sr-only">The variables of this formula</caption>
@@ -203,7 +204,7 @@ export function FormulaBreakdownCard({
                       key={`${variable.symbol}-${index}`}
                       data-focused={focused === index ? "true" : undefined}
                       className={cn(
-                        "transition-colors duration-[120ms] hover:bg-[var(--wash)]/60",
+                        "transition-colors duration-[120ms]",
                         focused === index && ACCENT_CLASS[variableAccent(index)].soft,
                       )}
                     >
@@ -239,7 +240,7 @@ export function FormulaBreakdownCard({
               <span
                 aria-hidden
                 data-scroll-fade="right"
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[10px]"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-[12px]"
                 style={{ background: "linear-gradient(to right, transparent, var(--paper))" }}
               />
             ) : null}
@@ -250,10 +251,17 @@ export function FormulaBreakdownCard({
       {workedExample ? (
         <div
           data-worked-example=""
-          className={cn("min-w-0 flex flex-col gap-2 rounded-[10px] border px-3.5 py-3", ACCENT_CLASS.growth.soft)}
+          className="fin-metric-tile min-w-0 flex flex-col gap-2 px-3.5 py-3"
         >
-          <span className={cn(sectionLabelClass(), ACCENT_CLASS.growth.text)}>Worked example</span>
-          <MarkdownAnswer text={workedExample} />
+          <span className={cn("inline-flex items-center gap-1.5", sectionLabelClass(), ACCENT_CLASS.growth.text)}>
+            <span
+              aria-hidden
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: finColor("growth") }}
+            />
+            Worked example
+          </span>
+          <MarkdownAnswer text={workedExample} size="sm" />
         </div>
       ) : null}
     </WidgetCard>

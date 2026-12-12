@@ -1,24 +1,22 @@
 "use client";
 
 // The lesson-mode pieces of the workspace panes: lesson intro, locked lesson panel,
-// "Try this experiment" callout, mastery-test stage, key takeaway with follow-up chips,
-// the single "I don't understand" button, and the "Simpler view" note over an adapted visual.
+// calm translucent glass experiment & adaptation notes, mastery-test stage,
+// editorial key takeaway, and the unified Post-Reply Action Row.
 
 import {
   ArrowLeft,
-  BookOpenCheck,
-  CircleHelp,
+  ArrowRight,
   Clock,
   FlaskConical,
   GraduationCap,
-  Lightbulb,
   Lock,
   LockOpen,
   Play,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/components/workspace/cn";
 import { STILL_CONFUSED_LABEL } from "@/components/workspace/Composer";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
@@ -26,15 +24,17 @@ import { RagSurface } from "@/lib/a2ui/catalog";
 import {
   WIDGETS_SURFACE_ID,
   type AdaptiveWidgetEvent,
-  type LessonDetailResponse,
   type LessonProgress,
 } from "@/lib/a2ui/schemas";
+import { conversationalCtaLabel, type LessonCta } from "@/lib/course/lessonFlow";
 import { JOURNEY_HREF } from "@/lib/course/routes";
 import type { CourseTurn, ExamSession } from "@/lib/course/types";
 import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
 import { LessonWidgetProvider, type LessonWidgetContextValue } from "./WidgetInteractionBar";
 
-/** Follow-up question offered under the latest tutor turn in every course (single confusion trigger lives above). */
+export { STILL_CONFUSED_LABEL };
+
+/** Follow-up question offered under the latest tutor turn in every course. */
 export const COMMON_FOLLOW_UP_CHIPS = ["Walk me through a numeric example"] as const;
 
 /**
@@ -67,8 +67,7 @@ export const DEFAULT_LOCK_REASON =
   "Master the lessons before this one, or turn on Unlock All, to start this lesson.";
 
 /**
- * Clean lesson overview shown before the first turn arrives or when reopening a completed lesson.
- * Free of internal course codes, passage counts, and component names.
+ * Clean lesson overview shown when resuming or restarting a lesson with an empty thread.
  */
 export function LessonIntro({
   course,
@@ -76,23 +75,34 @@ export function LessonIntro({
   saved,
   busy,
   opening = false,
+  cta = null,
   onStart,
+  onCta,
 }: {
   course: CourseModule;
   unit: LessonUnit;
   saved: LessonProgress | null;
-  detail?: LessonDetailResponse | null;
   busy: boolean;
   /** The lesson is about to start automatically: the start button waits and says so. */
   opening?: boolean;
+  cta?: LessonCta;
   onStart: () => void;
-  onOpenQa?: () => void;
+  onCta?: (cta: NonNullable<LessonCta>) => void;
 }) {
   const started = saved !== null && saved.status !== "not_started";
+  const ctaKind = cta?.kind ?? (started ? "resume" : "start");
+  const buttonLabel = opening
+    ? "Opening your lesson…"
+    : cta && onCta
+      ? conversationalCtaLabel(unit, cta, null)
+      : started
+        ? "Resume Lesson"
+        : "Start Lesson";
+
   return (
     <section aria-label="Lesson overview" className="flex flex-col gap-5 py-2">
       <div className="flex flex-col gap-2">
-        <p className="text-[12.5px] font-medium text-fin-equity-ink">
+        <p className="text-[12.5px] font-medium text-[var(--blue)]">
           {course.title} · Lesson {unit.order} of {course.units.length}
         </p>
         <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)]">
@@ -101,7 +111,7 @@ export function LessonIntro({
         <p className="text-[14.5px] leading-relaxed text-[var(--ink-2)]">{unit.summary}</p>
         <p className="flex flex-wrap items-center gap-3 text-[12.5px] text-[var(--muted)]">
           <span className="inline-flex items-center gap-1">
-            <Clock aria-hidden className="size-3.5" />
+            <Clock aria-hidden="true" className="size-3.5" />
             {unit.duration}
           </span>
           <span>{unit.steps.length} concepts + mastery test</span>
@@ -114,15 +124,15 @@ export function LessonIntro({
           return (
             <li
               key={step.id}
-              className="flex items-center gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2.5"
+              className="flex items-center gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] px-3.5 py-2.5"
             >
               <span
-                aria-hidden
+                aria-hidden="true"
                 className={cn(
-                  "inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11.5px] font-semibold",
+                  "inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11.5px] font-semibold tabular-nums",
                   status === "completed"
                     ? "bg-fin-cash-bg text-fin-cash-ink"
-                    : "bg-fin-equity-bg text-fin-equity-ink",
+                    : "bg-[var(--fill-soft)] text-[var(--ink-2)]",
                 )}
               >
                 {step.order}
@@ -133,11 +143,16 @@ export function LessonIntro({
             </li>
           );
         })}
-        <li className="flex items-center gap-3 rounded-[12px] border border-fin-growth-border bg-fin-growth-bg px-3.5 py-2.5">
-          <GraduationCap aria-hidden className="size-5 shrink-0 text-fin-growth-ink" />
+        <li className="flex items-center gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] px-3.5 py-2.5">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-fin-growth-bg text-fin-growth-ink"
+          >
+            <GraduationCap className="size-3.5" />
+          </span>
           <span className="text-[14px] font-medium text-[var(--ink)]">Mastery Test</span>
           {saved?.mastered ? (
-            <span className="ml-auto font-mono text-[11px] font-semibold text-fin-cash-ink">
+            <span className="ml-auto font-mono text-[11px] font-semibold tabular-nums text-fin-cash-ink">
               Mastered {Math.round(saved.best_score * 100)}%
             </span>
           ) : null}
@@ -147,12 +162,17 @@ export function LessonIntro({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
+          data-cta={opening ? undefined : ctaKind}
           disabled={busy || opening}
-          onClick={onStart}
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--fill)] px-5 text-[14px] font-semibold text-[var(--on-fill)] transition-[background-color,opacity,transform] duration-150 hover:bg-[var(--fill-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
+          onClick={() => {
+            if (cta && onCta) onCta(cta);
+            else onStart();
+          }}
+          className="lg-btn-primary h-10 gap-2 px-5 text-[14px] font-semibold"
         >
-          <Play aria-hidden className="size-4 fill-current" />
-          {started ? "Resume Lesson" : opening ? "Opening your lesson…" : "Start Lesson"}
+          <Play aria-hidden="true" className="size-3.5 fill-current" />
+          <span>{buttonLabel}</span>
+          {!opening ? <ArrowRight aria-hidden="true" className="size-4" /> : null}
         </button>
       </div>
     </section>
@@ -205,8 +225,8 @@ export function LessonLocked({
         </h2>
       </div>
 
-      <div className="flex items-start gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4 py-3.5">
-        <Lock aria-hidden className="mt-0.5 size-5 shrink-0 text-[var(--ink-2)]" />
+      <div className="flex items-start gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--raised)] px-4 py-3.5">
+        <Lock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-[var(--ink-2)]" />
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-[var(--ink)]">This lesson is locked</p>
           <p
@@ -219,11 +239,8 @@ export function LessonLocked({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Link
-          href={JOURNEY_HREF}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--fill)] px-5 text-[14px] font-semibold text-[var(--on-fill)] transition-colors hover:bg-[var(--fill-hover)]"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
+        <Link href={JOURNEY_HREF} className="lg-btn-primary h-10 gap-2 px-5 text-[14px] font-semibold">
+          <ArrowLeft aria-hidden="true" className="size-4" />
           Back to your lessons
         </Link>
         <button
@@ -232,15 +249,15 @@ export function LessonLocked({
           disabled={unlocking}
           aria-describedby={hintId}
           onClick={unlock}
-          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 text-[14px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="lg-btn-glass h-10 gap-2 px-4 text-[14px] font-medium"
         >
-          <LockOpen aria-hidden className="size-4" />
+          <LockOpen aria-hidden="true" className="size-4" />
           {unlocking ? "Unlocking…" : "Unlock all lessons"}
         </button>
       </div>
       <p id={hintId} className="text-[13px] leading-relaxed text-[var(--muted)]">
-        Unlocking opens every lesson across all 7 courses in any order. You can turn it off
-        anytime in your menu.
+        Unlocking opens every lesson across all 7 courses in any order. You can turn it off anytime
+        in your menu.
       </p>
       {failed ? (
         <p role="alert" className="text-[13.5px] leading-relaxed text-[var(--danger)]">
@@ -252,28 +269,27 @@ export function LessonLocked({
 }
 
 /**
- * Single "I don't understand — show a simpler visual" trigger placed directly beneath
- * the tutor's latest reply.
+ * Concise secondary "Simpler visual" Liquid Glass pill inside the unified Post-Reply Action Row.
+ * Preserves `data-testid="still-confused-btn"` and accessible name `STILL_CONFUSED_LABEL`.
  */
 export function StillConfusedButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
   return (
-    <div>
-      <button
-        type="button"
-        data-testid="still-confused-btn"
-        disabled={busy}
-        onClick={onClick}
-        className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-fin-structure-border bg-fin-structure-bg px-3.5 py-1.5 text-left text-[13px] font-medium text-fin-structure-ink transition-colors duration-150 hover:border-fin-structure disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
-      >
-        <CircleHelp aria-hidden className="size-4 shrink-0" />
-        <span>{STILL_CONFUSED_LABEL}</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      data-testid="still-confused-btn"
+      aria-label={STILL_CONFUSED_LABEL}
+      disabled={busy}
+      onClick={onClick}
+      className="lg-btn-glass h-[34px] gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+    >
+      <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-[var(--blue)]" />
+      <span>Simpler visual</span>
+    </button>
   );
 }
 
 /**
- * Calm note shown over a simpler visual swapped in when the learner clicks "I don't understand".
+ * Calm translucent glass-tinted note shown over a simpler visual swapped in after confusion.
  */
 export function AdaptiveWidgetBadge({ adaptive }: { adaptive: AdaptiveWidgetEvent }) {
   return (
@@ -281,42 +297,48 @@ export function AdaptiveWidgetBadge({ adaptive }: { adaptive: AdaptiveWidgetEven
       role="status"
       data-testid="adaptive-widget-badge"
       data-simplification-angle={adaptive.simplification_angle}
-      className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-[12px] border border-fin-structure-border bg-fin-structure-bg px-3.5 py-2.5"
+      style={{ "--glass-tint": "var(--fin-structure)" } as CSSProperties}
+      className="lg-glass-tint flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-[14px] px-3.5 py-2.5 text-[var(--ink)]"
     >
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-fin-structure-border bg-[var(--paper)] px-2.5 py-0.5 text-[12px] font-semibold text-fin-structure-ink">
-        <Sparkles aria-hidden className="size-3.5" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--glass-border)] bg-[var(--raised)]/85 px-2.5 py-0.5 text-[12px] font-semibold text-fin-structure-ink">
+        <Sparkles aria-hidden="true" className="size-3.5" />
         Simpler view
       </span>
-      <p className="min-w-0 flex-1 basis-56 text-[13.5px] leading-relaxed text-[var(--ink)]">
+      <p className="min-w-0 flex-1 basis-56 text-[13px] leading-relaxed text-[var(--ink)]">
         {adaptive.reason}
       </p>
     </div>
   );
 }
 
-/** Shown over the held visual while the tutor prepares a simpler one. */
+/** Calm translucent pending strip shown over the held visual while a simpler one loads. */
 export function SimplerVisualPending() {
   return (
     <p
       data-testid="simpler-visual-pending"
-      className="flex items-center gap-2 rounded-[12px] border border-dashed border-fin-structure-border bg-fin-structure-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-fin-structure-ink"
+      style={{ "--glass-tint": "var(--fin-structure)" } as CSSProperties}
+      className="lg-glass-tint flex items-center gap-2 rounded-[14px] border-dashed px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--ink-2)]"
     >
-      <Sparkles aria-hidden className="size-3.5 shrink-0" />
+      <Sparkles
+        aria-hidden="true"
+        className="size-3.5 shrink-0 text-fin-structure-ink motion-safe:animate-pulse"
+      />
       Preparing a simpler visual of this concept…
     </p>
   );
 }
 
-/** Single "Try this experiment" prompt above the visual until the learner explores it. */
+/** Calm translucent glass-tinted "Try this experiment" prompt above an active visual. */
 export function ExperimentBanner({ experiment }: { experiment: string }) {
   return (
     <div
       data-testid="experiment-banner"
-      className="flex items-start gap-2.5 rounded-[12px] border border-fin-growth-border bg-fin-growth-bg px-3.5 py-2.5"
+      style={{ "--glass-tint": "var(--fin-growth)" } as CSSProperties}
+      className="lg-glass-tint flex items-start gap-2.5 rounded-[14px] px-3.5 py-2.5 text-[var(--ink)]"
     >
-      <FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0 text-fin-growth-ink" />
-      <p className="text-[13.5px] leading-relaxed text-[var(--ink)]">
-        <span className="font-semibold text-fin-growth-ink">Try this experiment: </span>
+      <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-fin-growth-ink" />
+      <p className="text-[13px] leading-relaxed text-[var(--ink-2)]">
+        <span className="font-semibold text-[var(--ink)]">Try this experiment: </span>
         {experiment}
       </p>
     </div>
@@ -326,8 +348,8 @@ export function ExperimentBanner({ experiment }: { experiment: string }) {
 /** Calm stage placeholder before the first turn of a lesson opens a visual. */
 export function LessonStageEmpty({ unit }: { unit: LessonUnit }) {
   return (
-    <div className="rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-5">
-      <p className="text-[12.5px] font-medium text-fin-equity-ink">{unit.title}</p>
+    <div className="rounded-[16px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.03)]">
+      <p className="text-[12.5px] font-medium text-[var(--blue)]">{unit.title}</p>
       <h2 className="mt-1.5 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]">
         Explore this lesson&apos;s visual here.
       </h2>
@@ -355,7 +377,10 @@ export function ExamStage({
     <section aria-label="Mastery test" className="flex min-w-0 flex-col gap-4">
       {banner}
       {exam.status === "loading" ? (
-        <div className="flex flex-col gap-2.5 rounded-[14px] border border-fin-growth-border bg-fin-growth-bg p-5">
+        <div
+          style={{ "--glass-tint": "var(--fin-growth)" } as CSSProperties}
+          className="lg-glass-tint flex flex-col gap-2 rounded-[16px] p-5 text-[var(--ink)]"
+        >
           <p className="flex items-center gap-2 text-[13px] font-semibold text-fin-growth-ink">
             <span className="size-2 rounded-full bg-fin-growth motion-safe:animate-pulse" />
             Preparing your mastery test
@@ -375,55 +400,96 @@ export function ExamStage({
   );
 }
 
-/** Under a tutor turn: key takeaway, next step hint, and course-tailored follow-up chips. */
+/**
+ * Calm post-reply hierarchy beneath a completed tutor turn:
+ * 1. Understated editorial Key Takeaway directly beneath the prose.
+ * 2. ONE unified Post-Reply Action Row (latest completed turn only) pairing the primary
+ *    conversational progression CTA (`[data-cta]`) with secondary `.lg-btn-glass` pills
+ *    (`Simpler visual` + quiet follow-up prompts).
+ */
 export function CourseTurnFooter({
   turn,
   latest,
   busy,
   courseSlug = null,
   onAsk,
+  unit = null,
+  activeStepId = null,
+  cta = null,
+  onCta,
+  canBeConfused = false,
+  onStillConfused,
 }: {
   turn: CourseTurn;
   latest: boolean;
   busy: boolean;
   courseSlug?: string | null;
   onAsk: (question: string) => void;
+  unit?: LessonUnit | null;
+  activeStepId?: string | null;
+  cta?: LessonCta;
+  onCta?: (cta: NonNullable<LessonCta>) => void;
+  canBeConfused?: boolean;
+  onStillConfused?: () => void;
 }) {
+  if (turn.status !== "done") return null;
+
   const answer = turn.courseAnswer;
-  if (!answer || answer.refusal || turn.status !== "done") return null;
+  const showAnswerExtras = Boolean(answer && !answer.refusal);
+  const showCta = latest && Boolean(cta && unit && onCta);
+  const showConfused = latest && canBeConfused && Boolean(onStillConfused);
+
+  if (!showAnswerExtras && !showCta && !showConfused) return null;
+
   return (
-    <div className="flex flex-col gap-2.5">
-      {answer.key_takeaway ? (
+    <div className="flex flex-col gap-3 pt-0.5">
+      {showAnswerExtras && answer?.key_takeaway ? (
         <p
           data-testid="key-takeaway"
-          className="flex items-start gap-2 rounded-[12px] border border-fin-cash-border bg-fin-cash-bg px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink)]"
+          className="border-l-2 border-fin-cash/70 py-0.5 pl-3.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
         >
-          <Lightbulb aria-hidden className="mt-0.5 size-4 shrink-0 text-fin-cash-ink" />
-          <span>
-            <span className="font-semibold text-fin-cash-ink">Key takeaway: </span>
-            {answer.key_takeaway}
-          </span>
+          <span className="font-semibold text-[var(--ink)]">Key takeaway: </span>
+          {answer.key_takeaway}
         </p>
       ) : null}
-      {latest && answer.next_action_hint ? (
-        <p className="flex items-start gap-2 text-[13px] leading-relaxed text-[var(--muted)]">
-          <BookOpenCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {answer.next_action_hint}
-        </p>
-      ) : null}
-      {latest ? (
-        <div role="group" aria-label="Follow-up questions" className="flex flex-wrap gap-1.5">
-          {followUpChipsFor(courseSlug).map((chip) => (
+
+      {latest && (showCta || showConfused || showAnswerExtras) ? (
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          {showCta && cta && unit && onCta ? (
             <button
-              key={chip}
               type="button"
+              data-cta={cta.kind}
               disabled={busy}
-              onClick={() => onAsk(chip)}
-              className="cursor-pointer rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => onCta(cta)}
+              className="lg-btn-primary h-9 gap-1.5 px-4 text-[13px] font-semibold tracking-[-0.01em]"
             >
-              {chip}
+              {cta.kind === "start" || cta.kind === "resume" ? (
+                <Play aria-hidden="true" className="size-3.5 fill-current" />
+              ) : null}
+              <span>{conversationalCtaLabel(unit, cta, activeStepId)}</span>
+              <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
             </button>
-          ))}
+          ) : null}
+
+          {showConfused && onStillConfused ? (
+            <StillConfusedButton busy={busy} onClick={onStillConfused} />
+          ) : null}
+
+          {showAnswerExtras ? (
+            <div role="group" aria-label="Follow-up questions" className="flex flex-wrap gap-1.5">
+              {followUpChipsFor(courseSlug).map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onAsk(chip)}
+                  className="lg-btn-glass h-[34px] px-3 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

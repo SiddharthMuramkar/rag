@@ -312,7 +312,7 @@ describe("RagWorkspace", () => {
     expect(screen.getByRole("complementary", { name: "Course syllabus" })).toBeInTheDocument();
   });
 
-  it("starts nothing in a lesson while the journey is on its way: the overview waits, and so does the composer", () => {
+  it("starts nothing in a lesson while the journey is on its way: suppresses LessonIntro flash, marks busy, and disables controls", () => {
     setChat({ turns: [], filters: { module: "valuation", sourceKind: null } });
     render(<RagWorkspace initialModule="valuation" />);
 
@@ -320,13 +320,25 @@ describe("RagWorkspace", () => {
     expect(requested).toContain("/api/rag/api/course/journey");
     expect(requested.some((url) => url.endsWith("/turn"))).toBe(false);
 
-    const overview = screen.getByRole("region", { name: "Lesson overview" });
-    expect(within(overview).getByRole("button", { name: "Opening your lesson…" })).toBeDisabled();
+    const conversation = screen.getByRole("main", { name: "Conversation" });
+    expect(conversation).toHaveAttribute("data-busy", "true");
+    // Suppresses the single-tick LessonIntro flash while auto-welcome is pending
+    expect(screen.queryByRole("region", { name: "Lesson overview" })).toBeNull();
+    const openingStatus = screen.getByRole("status", { name: "Opening lesson" });
+    expect(openingStatus).toHaveTextContent("Opening your lesson…");
+
+    // Step popover controls (including fallback start button) stay disabled while opening
+    fireEvent.click(screen.getByTestId("lesson-step-trigger"));
+    const stepDialog = screen.getByRole("dialog");
     expect(
-      within(screen.getByRole("navigation", { name: "Lesson steps" })).getByRole("button", {
-        name: "Start Lesson",
-      }),
+      within(stepDialog).getByRole("button", { name: "Start this lesson" }),
     ).toBeDisabled();
+    for (const stepBtn of within(
+      within(stepDialog).getByRole("navigation", { name: "Lesson steps" }),
+    ).getAllByRole("button")) {
+      expect(stepBtn).toBeDisabled();
+    }
+
     expect(screen.queryByTestId("lesson-locked")).toBeNull();
     // A question typed now is kept, not sent: the lesson's lock state is not known yet.
     const textbox = screen.getByRole("textbox", { name: "Ask a question" });

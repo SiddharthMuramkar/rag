@@ -126,8 +126,7 @@ export function CorporateLifeCycleMap({
       accent={GUIDE.accent}
       howToRead={GUIDE.howToRead}
       experimentPrompt={GUIDE.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={focus ? `Focus: ${focus}` : undefined} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} subtitle={focus ? `Focus: ${focus}` : undefined} accent={GUIDE.accent} />}
     >
       <svg
         role="img"
@@ -205,15 +204,11 @@ export function CorporateLifeCycleMap({
         </span>
       </p>
 
-      {/* Horizontal timeline when right pane is @lg or wider; vertical rail when narrow. */}
+      {/* Responsive segmented stage rail: vertical stack on narrow panes, horizontal grid at @lg+. */}
       <ol
         aria-label="Corporate life cycle stages"
-        className="relative flex flex-col gap-3.5 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] p-3.5 @lg:flex-row @lg:gap-0"
+        className="lg-glass-segment grid grid-cols-1 gap-1 rounded-[12px] p-1.5 @lg:grid-cols-6"
       >
-        <span
-          aria-hidden
-          className="absolute bottom-6 left-[27px] top-6 w-px bg-[var(--line)] @lg:bottom-auto @lg:left-10 @lg:right-10 @lg:top-[25px] @lg:h-px @lg:w-auto"
-        />
         {LIFECYCLE_STAGES.map((stage) => {
           const active = isActive(stage);
           const accent = STAGE_ACCENT[stage];
@@ -224,20 +219,22 @@ export function CorporateLifeCycleMap({
               aria-current={active ? "step" : undefined}
               data-active={active ? "true" : "false"}
               data-selected={isSelected ? "true" : undefined}
-              className="relative z-10 flex flex-1 @lg:justify-center"
+              className="flex min-w-0"
             >
               <button
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelected(stage)}
                 className={cn(
-                  "flex items-start gap-3 rounded-[8px] border px-1.5 py-1 text-left transition-colors duration-[140ms] @lg:flex-col @lg:items-center @lg:gap-2 @lg:text-center",
-                  isSelected ? ACCENT_CLASS[accent].soft : "border-transparent hover:border-[var(--line)]",
+                  "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-left transition-all duration-[140ms] @lg:flex-col @lg:justify-center @lg:gap-1.5 @lg:px-1.5 @lg:text-center",
+                  isSelected
+                    ? "lg-glass-segment-active"
+                    : "border border-transparent hover:bg-[var(--paper)]/50",
                 )}
               >
                 <span
                   aria-hidden
-                  className="mt-0.5 size-3.5 shrink-0 rounded-full border-2 @lg:mt-0"
+                  className="size-3 shrink-0 rounded-full border-2"
                   style={{
                     borderColor: finColor(accent),
                     backgroundColor: active || isSelected ? finColor(accent) : "var(--paper)",
@@ -246,7 +243,7 @@ export function CorporateLifeCycleMap({
                 <span
                   className={cn(
                     "text-[12.5px] leading-tight",
-                    active ? "font-semibold text-[var(--ink)]" : "text-[var(--muted)]",
+                    active || isSelected ? "font-semibold text-[var(--ink)]" : "text-[var(--muted)]",
                   )}
                   style={active ? { color: finColor(accent, "ink") } : undefined}
                 >
@@ -258,22 +255,26 @@ export function CorporateLifeCycleMap({
         })}
       </ol>
 
-      {selected ? (
+      {/* Fallback detail card ONLY when the selected stage has no lesson insight card below. */}
+      {selected && !selectedInsight ? (
         <div
           aria-live="polite"
           data-testid="stage-detail"
-          className={cn("flex flex-col gap-1.5 rounded-[8px] border px-3.5 py-3", ACCENT_CLASS[STAGE_ACCENT[selected]].soft)}
+          className={cn(
+            "flex flex-col gap-1.5 rounded-[12px] border px-3.5 py-3",
+            ACCENT_CLASS[STAGE_ACCENT[selected]].soft,
+          )}
         >
-          <span className={cn(sectionLabelClass(), ACCENT_CLASS[STAGE_ACCENT[selected]].text)}>
+          <span className={cn("inline-flex items-center gap-1.5", sectionLabelClass(), ACCENT_CLASS[STAGE_ACCENT[selected]].text)}>
+            <span
+              aria-hidden
+              className="size-1.5 shrink-0 rounded-full"
+              style={{ backgroundColor: finColor(STAGE_ACCENT[selected]) }}
+            />
             {STAGE_LABEL[selected]}
             {isActive(selected) ? " · this lesson's firm" : ""}
           </span>
-          {selectedInsight ? (
-            <p className="text-[13.5px] font-semibold text-[var(--ink)]">{selectedInsight.headline}</p>
-          ) : null}
-          <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">
-            {selectedInsight?.detail || STAGE_SUMMARY[selected]}
-          </p>
+          <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">{STAGE_SUMMARY[selected]}</p>
         </div>
       ) : null}
 
@@ -283,18 +284,29 @@ export function CorporateLifeCycleMap({
         <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
           {insights.map((insight, index) => {
             const active = isActive(insight.stage);
+            const isSelectedCard = selected === insight.stage;
+            const accent = STAGE_ACCENT[insight.stage];
             return (
               <article
                 key={`${insight.stage}-${index}`}
                 data-stage={insight.stage}
+                data-testid={isSelectedCard && selectedInsight === insight ? "stage-detail" : undefined}
+                aria-live={isSelectedCard && selectedInsight === insight ? "polite" : undefined}
                 className={cn(
-                  "flex min-w-0 flex-col gap-2 rounded-[10px] border border-t-[3px] p-3.5",
-                  active ? ACCENT_CLASS[STAGE_ACCENT[insight.stage]].soft : "border-[var(--rule)] bg-[var(--wash)]/50",
+                  "fin-metric-tile flex min-w-0 flex-col gap-2 p-3.5 transition-all duration-[160ms]",
+                  active && ACCENT_CLASS[accent].soft,
+                  isSelectedCard && "ring-2 ring-offset-1 ring-offset-[var(--paper)]",
                 )}
-                style={{ borderTopColor: finColor(STAGE_ACCENT[insight.stage]) }}
+                style={isSelectedCard ? { ["--tw-ring-color" as string]: finColor(accent) } : undefined}
               >
-                <span className={cn(sectionLabelClass(), ACCENT_CLASS[STAGE_ACCENT[insight.stage]].text)}>
+                <span className={cn("inline-flex items-center gap-1.5", sectionLabelClass(), ACCENT_CLASS[accent].text)}>
+                  <span
+                    aria-hidden
+                    className="size-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: finColor(accent) }}
+                  />
                   {STAGE_LABEL[insight.stage]}
+                  {active ? " · this lesson's firm" : ""}
                 </span>
                 <h4 className="break-words font-display text-[16px] font-semibold leading-snug text-[var(--ink)]">
                   {insight.headline}

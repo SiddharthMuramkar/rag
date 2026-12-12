@@ -8,7 +8,7 @@ export function SignInCard({ children }: { children: ReactNode }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="relative w-full max-w-[420px] rounded-[20px] border border-[var(--rule)] bg-[var(--paper)] p-7 shadow-[0_24px_60px_-28px_rgba(24,29,22,0.18),0_2px_8px_-2px_rgba(24,29,22,0.06)] dark:bg-[var(--pane)] dark:shadow-[0_28px_72px_-24px_rgba(0,0,0,0.72)] sm:p-9"
+      className="lg-glass-sheet relative w-full max-w-[420px] rounded-[24px] p-7 sm:p-9"
     >
       <div className="flex flex-col items-center text-center">
         <DiversifiedAppMark size={52} />
@@ -27,7 +27,9 @@ export function SignInCard({ children }: { children: ReactNode }) {
 
       {children}
 
-      <p className="mt-7 border-t border-[var(--rule)] pt-5 text-center text-[12px] leading-[1.55] text-[var(--muted)]">
+      <hr aria-hidden="true" className="lg-glass-divider mt-7" />
+
+      <p className="pt-5 text-center text-[12px] leading-[1.55] text-[var(--muted)]">
         By continuing, you agree to our{" "}
         <Link
           href="/terms"

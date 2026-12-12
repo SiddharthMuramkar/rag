@@ -2,9 +2,12 @@ import { readFile } from "node:fs/promises";
 import type { BrowserContext, Page, Request, Response } from "@playwright/test";
 import {
   assertCleanDiagnostics,
+  assertSingleRowChrome,
   assertViewportFit,
   attachPageDiagnostics,
+  closeLessonSteps,
   COURSES,
+  cta,
   expect,
   GRADE_API,
   JOURNEY_API,
@@ -16,9 +19,11 @@ import {
   LESSON_2,
   LESSON_2_TITLE,
   LESSON_3,
+  lessonStepsNav,
+  lessonWorkspaceReady,
+  openLessonSteps,
   PREFERENCES_API,
   PROGRESS_API,
-  rail,
   resetOfflineLearner,
   seen,
   settled,
@@ -33,25 +38,26 @@ import {
   type PageDiagnostics,
 } from "./fixtures";
 
-// Golden Learner Journey E2E Suite (100% parity with legacy course-flow.spec.ts + Apple-Simplicity
-// & Liquid Glass redesign coverage):
+// Golden Learner Journey E2E Suite (Option A Single-Row 52px Liquid Glass Studio):
 //   1. Landing (/) Hero Story interaction (chapter tabs, Compound Growth slider, Exam Check,
 //      Honesty Demo) -> /learn Journey (52px Liquid Glass header, zero course codes, 7 courses
 //      in order, only Course 1 Lesson 1 open, locked Lesson 2 guard).
-//   2. Course 1 Lesson 1 auto-welcome: 2-row (~88px) chrome, PhaseStepper disappears on done,
-//      zero UsageChip telemetry, clickable ConceptBreakdownMap, Share with Tutor, and Composer
-//      submission via both Enter key and Send button.
-//   3. Single "I don't understand — show a simpler visual" button (no duplicate above composer),
-//      still_confused x2 verifying distinct widget rotation, calm "Simpler view" badge, and
-//      zero KaTeX clipping on FormulaBreakdownCard.
-//   4. Step progression -> Failed Mastery Test (ONLY ONE ScoreRing, no stacked duplicate banner)
-//      -> Remediation -> Passed Retake -> Celebration modal (Tab + Escape keyboard hygiene) ->
-//      hard reload proving immediate backend SQLite persistence.
+//   2. Course 1 Lesson 1 auto-welcome: single-row 52px chrome (zero Row 2 rail), header
+//      LessonStepPopover inspection & Escape focus restoration, SyllabusDrawer expanded active
+//      steps, PhaseStepper disappears on done, zero UsageChip telemetry, clickable
+//      ConceptBreakdownMap, Share with Tutor, and Composer submission (Enter + Send).
+//   3. Single "Simpler visual" button (`still-confused-btn`), still_confused x2 verifying
+//      distinct widget rotation, calm "Simpler view" badge, and zero KaTeX clipping on
+//      FormulaBreakdownCard.
+//   4. Conversational `[data-cta]` progression (`Continue to: ...` -> `Take Mastery Test` ->
+//      Failed Mastery Test with ONLY ONE ScoreRing -> Remediation -> Passed Retake ->
+//      Celebration modal -> hard reload proving immediate backend SQLite persistence).
 //   5. Reload & fresh browser SQLite persistence proof.
 //   6. Unlock All via quiet bottom toggle on /learn -> Course 2..7 unlocked & persisted across reload.
 //   7. Later lesson slider (fin-05-equity-and-option-basics), quiet SourcesSheet (#evidence-drawer,
 //      zero raw chunkId/videoId text, Escape close), Progress Export/Import inside Lesson options
-//      menu, and Open Q&A with working inline Filters toggle + grounded answer + SourcesSheet.
+//      menu, and Open Q&A single-row 52px chrome with floating header Filters popover + grounded
+//      answer + SourcesSheet.
 
 type Answers = [string, string, string, string, string];
 const WRONG: Answers = [
@@ -159,7 +165,9 @@ async function expectLessonOneMastered(page: Page) {
     "true",
   );
   await expect(shown(page, "journey-summary")).toContainText("1 of 45 lessons mastered");
-  await expect(shown(page, "journey-primary-cta")).toContainText("Continue: Lesson 2");
+  await expect(shown(page, "journey-primary-cta")).toContainText(
+    "Continue Accounting · Lesson 2: The Income Statement",
+  );
 }
 
 async function assertSourcesSheetClean(page: Page) {
@@ -258,8 +266,8 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     const chapterTabs = story.getByRole("tablist", { name: "Preview chapters" });
 
     // Chapter 2: interactive Compound Growth slider updates ending value live.
-    await chapterTabs.getByRole("tab", { name: /2\. See Numbers Live/i }).click();
-    await expect(chapterTabs.getByRole("tab", { name: /2\. See Numbers Live/i })).toHaveAttribute(
+    await chapterTabs.getByRole("tab", { name: "Live Models" }).click();
+    await expect(chapterTabs.getByRole("tab", { name: "Live Models" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -269,7 +277,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(story).toContainText("$96,463");
 
     // Chapter 4: real NYU Stern exam check awards immediate confirmation.
-    await chapterTabs.getByRole("tab", { name: /4\. Real Exam Check/i }).click();
+    await chapterTabs.getByRole("tab", { name: "Exam Check" }).click();
     await story
       .getByRole("button", {
         name: /The Income Statement records the \$50,000 sale, while Cash waits until January/i,
@@ -292,7 +300,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
 
     // Closing pill and footer "Start Learning" both route to the /learn 7-course hub.
     await expect(
-      page.getByRole("link", { name: /Free to start · No credit card required/i }),
+      page.getByRole("link", { name: /Free to start · Sign in with Google/i }),
     ).toHaveAttribute("href", "/learn");
     await page
       .getByRole("navigation", { name: "Footer" })
@@ -302,7 +310,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(page.getByRole("heading", { level: 1, name: "Your course journey" })).toBeVisible();
 
     // Calm 52px Liquid Glass header on /learn.
-    const journeyHeader = page.locator("header.lg-glass").first();
+    const journeyHeader = seen(page, "header.lg-glass-bar").first();
     await expect(journeyHeader).toBeVisible();
     const headerBox = await journeyHeader.boundingBox();
     expect(headerBox?.height ?? 0).toBeGreaterThanOrEqual(48);
@@ -349,27 +357,39 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     // Locked Lesson 2 direct URL refuses cleanly without firing any tutor turn.
     await inNewBrowser(async (fresh, turns) => {
       await fresh.goto(`/learn/accounting?lesson=${LESSON_2}`);
+      await lessonWorkspaceReady(fresh);
+      await assertSingleRowChrome(fresh, "locked Lesson 2");
+      await settled(fresh);
+
       await expect(fresh.getByTestId("lesson-locked")).toBeVisible();
       await expect(fresh.getByTestId("lesson-lock-reason")).toContainText(
         `Pass '${LESSON_1_TITLE}' (>= 75%)`,
       );
-      await expect(rail(fresh).getByRole("button", { name: "Mastery Test (locked)" })).toBeDisabled();
       await expect(fresh.getByRole("link", { name: "Back to your lessons" })).toHaveAttribute(
         "href",
         "/learn",
       );
-      await expect(rail(fresh).locator("[data-cta]")).toHaveCount(0);
+      await expect(cta(fresh)).toHaveCount(0);
+      await expect(seen(fresh, "[data-cta]")).toHaveCount(0);
+
+      const lockedSteps = await openLessonSteps(fresh);
+      await expect(lockedSteps.getByRole("button", { name: /^Step 1: / })).toBeDisabled();
+      await expect(
+        lockedSteps.getByRole("button", { name: "Mastery Test (locked)" }),
+      ).toBeDisabled();
+      await closeLessonSteps(fresh);
+
       expect(turns).toEqual([]);
     });
   });
 
-  test("2. Lesson 1 auto-welcome: 2-row (~88px) chrome, clean streaming, visual interaction & Composer (Enter + Send)", async () => {
+  test("2. Lesson 1 auto-welcome: single-row 52px chrome, LessonStepPopover, SyllabusDrawer steps, visual interaction & Composer", async () => {
     const welcome = nextTurn(page, "welcome_lesson");
     await shown(page, "journey-primary-cta").click();
     await expect(page).toHaveURL(new RegExp(`/learn/accounting\\?lesson=${LESSON_1}$`));
-    await expect(
-      thread(page).getByRole("heading", { name: `Step 1 of 4: ${STEP_TITLES[0]}` }),
-    ).toBeVisible();
+    await lessonWorkspaceReady(page);
+    await expect(thread(page).getByText("Concept 1 of 4")).toBeVisible();
+    await expect(thread(page).getByRole("heading", { name: STEP_TITLES[0] })).toBeVisible();
     await settled(page);
     expect(turnActions).toEqual(["welcome_lesson"]);
 
@@ -380,12 +400,9 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     expect(events).not.toContain("adaptive_widget");
     expect(events.at(-1)).toBe("done");
 
-    // Verify collapsed 2-row (~88px) top chrome (52px header + ~36px step rail).
-    const headerBox = await seen(page, "header.lg-glass").first().boundingBox();
-    const railBox = await rail(page).boundingBox();
-    expect(headerBox?.height ?? 0).toBeGreaterThanOrEqual(48);
-    expect(headerBox?.height ?? 0).toBeLessThanOrEqual(56);
-    expect((headerBox?.height ?? 0) + (railBox?.height ?? 0)).toBeLessThanOrEqual(104);
+    // Verify single-row 52px chrome (Row 2 LessonFlowRail permanently removed).
+    await assertSingleRowChrome(page, "Lesson 1");
+    await expect(lessonStepsNav(page)).toHaveCount(0);
 
     // PhaseStepper disappears after done; zero UsageChip telemetry; single confusion button.
     await expect(page.locator('[aria-label="Answer progress"]:visible')).toHaveCount(0);
@@ -394,11 +411,50 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(shown(page, "key-takeaway")).toBeVisible();
     await expect(shown(page, "experiment-banner")).toBeVisible();
     await expect(shown(page, "streaming-answer")).toHaveCount(0);
-    await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
+
+    // Conversational primary [data-cta] sits cleanly at the end of the tutor's reply.
+    await expect(cta(page)).toBeVisible();
+    await expect(cta(page)).toHaveAttribute("data-cta", "next");
+    await expect(cta(page)).toContainText(`Continue to: ${STEP_TITLES[1]}`);
+
+    // Open header LessonStepPopover: full untruncated step titles, active marker, locked Mastery Test.
+    const stepTrigger = shown(page, "lesson-step-trigger");
+    await expect(stepTrigger).toContainText("1 / 4");
+    const stepsNav = await openLessonSteps(page);
+    for (const title of STEP_TITLES) {
+      await expect(stepsNav).toContainText(title);
+    }
+    await expect(stepsNav.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
       "aria-current",
       "step",
     );
-    await expect(rail(page).getByRole("button", { name: "Mastery Test (locked)" })).toBeDisabled();
+    await expect(stepsNav.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
+      "data-step-status",
+      "active",
+    );
+    await expect(stepsNav.getByRole("button", { name: "Mastery Test (locked)" })).toBeDisabled();
+    await closeLessonSteps(page);
+    await expect(stepTrigger).toBeFocused();
+
+    // Open SyllabusDrawer: active lesson expands inline with all concept steps + Mastery Test.
+    const breadcrumb = shown(page, "lesson-breadcrumb-trigger");
+    await breadcrumb.click();
+    const syllabus = page.getByRole("complementary", { name: "Course syllabus" });
+    await expect(syllabus).toBeVisible();
+    const activeLessonSteps = syllabus.getByRole("list", { name: "Active lesson steps" });
+    await expect(activeLessonSteps).toBeVisible();
+    for (const title of STEP_TITLES) {
+      await expect(activeLessonSteps).toContainText(title);
+    }
+    await expect(activeLessonSteps.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    await expect(
+      activeLessonSteps.getByRole("button", { name: "Mastery Test (locked)" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(syllabus).toBeHidden();
 
     // Right pane interactive visual: ConceptBreakdownMap renders with multi-role clickable cards.
     const map = seen(page, '[data-widget="ConceptBreakdownMap"]');
@@ -424,10 +480,13 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(page.getByText("What your experiment shows:")).toBeVisible();
     await settled(page);
     expect(turnActions.at(-1)).toBe("widget_interaction");
-    await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
+
+    const afterInteractSteps = await openLessonSteps(page);
+    await expect(afterInteractSteps.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
       "data-step-status",
       "interacted",
     );
+    await closeLessonSteps(page);
 
     // Floating Liquid Glass Composer: send via Enter key AND send via Send button.
     const composer = page.getByRole("form", { name: "Ask a question" });
@@ -455,12 +514,13 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await assertViewportFit(page, { label: "Lesson 1 after composer turns" });
   });
 
-  test("3. \"I don't understand\" x2 rotates widgets cleanly under calm \"Simpler view\" badge with single trigger", async () => {
+  test("3. \"Simpler visual\" x2 rotates widgets cleanly under calm \"Simpler view\" badge with single trigger", async () => {
     await expect(shown(page, "adaptive-widget-badge")).toHaveCount(0);
     await expect(shown(page, "still-confused-btn")).toHaveCount(1);
 
     const confused = shown(page, "still-confused-btn");
     await expect(confused).toHaveAccessibleName(/I don't understand — show a simpler visual/);
+    await expect(confused).toHaveText("Simpler visual");
     await expect(confused).toBeEnabled();
 
     // First confusion click -> FormulaBreakdownCard
@@ -516,33 +576,47 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(seen(page, `[data-widget="${secondAdapt.widget}"]`)).toBeVisible();
     await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toHaveCount(0);
     await expect(shown(page, "still-confused-btn")).toHaveCount(1);
-    await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
+
+    const stepsAfterAdapt = await openLessonSteps(page);
+    await expect(stepsAfterAdapt.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
       "data-step-status",
       "interacted",
     );
+    await closeLessonSteps(page);
   });
 
-  test("4. Concept steps -> Failed Mastery Test (single ScoreRing) -> Remediation -> Passed Retake -> Celebration & SQLite proof", async () => {
+  test("4. Conversational CTA progression -> Failed Mastery Test (single ScoreRing) -> Remediation -> Passed Retake -> Celebration & SQLite proof", async () => {
     for (const index of [1, 2, 3]) {
-      await rail(page).getByRole("button", { name: "Next Concept" }).click();
-      await expect(
-        thread(page).getByRole("heading", {
-          name: `Step ${index + 1} of 4: ${STEP_TITLES[index]}`,
-        }),
-      ).toBeVisible();
+      await expect(cta(page)).toHaveAttribute("data-cta", "next");
+      await expect(cta(page)).toContainText(`Continue to: ${STEP_TITLES[index]}`);
+      await cta(page).click();
+
+      await expect(thread(page).getByText(`Concept ${index + 1} of 4`)).toBeVisible();
+      await expect(thread(page).getByRole("heading", { name: STEP_TITLES[index] })).toBeVisible();
       await settled(page);
+
+      const stepsNav = await openLessonSteps(page);
       await expect(
-        rail(page).getByRole("button", { name: new RegExp(`^Step ${index}: `) }),
+        stepsNav.getByRole("button", { name: new RegExp(`^Step ${index}: `) }),
       ).toHaveAttribute("data-step-status", "completed");
+      await expect(
+        stepsNav.getByRole("button", { name: new RegExp(`^Step ${index + 1}: `) }),
+      ).toHaveAttribute("aria-current", "step");
+      await closeLessonSteps(page);
     }
     await expect(shown(page, "adaptive-widget-badge")).toHaveCount(0);
 
-    await rail(page).getByRole("button", { name: "Take Mastery Test" }).click();
+    await expect(cta(page)).toHaveAttribute("data-cta", "exam");
+    await expect(cta(page)).toContainText("Take Mastery Test");
+    await cta(page).click();
+
     await expect(page.getByRole("form", { name: /Mastery Test$/ })).toBeVisible();
-    await expect(rail(page).getByRole("button", { name: "Mastery Test (unlocked)" })).toHaveAttribute(
-      "aria-current",
-      "step",
-    );
+    await expect(cta(page)).toHaveCount(0);
+    const examSteps = await openLessonSteps(page);
+    await expect(
+      examSteps.getByRole("button", { name: "Mastery Test (unlocked)" }),
+    ).toHaveAttribute("aria-current", "step");
+    await closeLessonSteps(page);
 
     // Failed attempt: single ResultPanel ScoreRing (duplicate LessonMasteryBanner suppressed).
     await answerMasteryTest(page, WRONG);
@@ -556,16 +630,17 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
 
     // Remediate weak concept.
     await failedResult.getByRole("button", { name: /Review weak concept/i }).first().click();
-    await expect(
-      thread(page).getByRole("heading", { name: `Review Step 1 of 4: ${STEP_TITLES[0]}` }),
-    ).toBeVisible();
+    await expect(thread(page).getByText("Review · Concept 1 of 4")).toBeVisible();
     await settled(page);
     expect(turnActions.at(-1)).toBe("remediate");
     await expect(page.getByRole("form", { name: /Mastery Test$/ })).toHaveCount(0);
-    await expect(rail(page).getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
+
+    const reviewSteps = await openLessonSteps(page);
+    await expect(reviewSteps.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
       "aria-current",
       "step",
     );
+    await closeLessonSteps(page);
 
     // Retake & pass Mastery Test; verify server-side SQLite persistence before browser saves anything.
     const masterySaves: string[] = [];
@@ -582,7 +657,9 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
       (response) =>
         response.request().method() === "POST" && new URL(response.url()).pathname === GRADE_API,
     );
-    await rail(page).getByRole("button", { name: "Retake Mastery Test" }).click();
+    await expect(cta(page)).toHaveAttribute("data-cta", "retake");
+    await expect(cta(page)).toContainText("Retake Mastery Test");
+    await cta(page).click();
     await answerMasteryTest(page, RIGHT);
     const grade = await graded;
     expect(grade.status()).toBe(200);
@@ -606,21 +683,34 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await page.keyboard.press("Escape");
     await expect(celebration).toHaveCount(0);
 
-    // Passed result panel: still strictly ONE ScoreRing.
+    // Passed result panel: still strictly ONE ScoreRing; header step popover marks Mastery Test mastered.
     const passedResult = page.getByRole("region", { name: "Test result" });
     await expect(passedResult).toHaveAttribute("data-result", "passed");
     await expect(passedResult).toContainText("Mastery reached");
     await expect(seen(page, "[data-score-ring]")).toHaveCount(1);
     await expect(page.getByRole("region", { name: "Mastery result" })).toHaveCount(0);
-    await expect(rail(page).getByRole("button", { name: "Mastery Test (mastered)" })).toBeVisible();
+    await expect(shown(page, "lesson-step-trigger")).toContainText("Done");
+    const masteredSteps = await openLessonSteps(page);
+    await expect(
+      masteredSteps.getByRole("button", { name: "Mastery Test (mastered)" }),
+    ).toBeVisible();
+    await closeLessonSteps(page);
 
     // Immediate hard reload proves SQLite persistence with zero redundant browser mastery POST.
     expect(masterySaves, "Browser should not redundantly POST mastery after grade").toEqual([]);
     page.off("request", recordMasterySave);
     const turnsBeforeReload = turnActions.length;
     await page.reload();
-    await expect(rail(page).getByRole("button", { name: "Mastery Test (mastered)" })).toBeVisible();
+    await lessonWorkspaceReady(page);
+    await assertSingleRowChrome(page, "Lesson 1 after reload");
+    const reloadedSteps = await openLessonSteps(page);
+    await expect(
+      reloadedSteps.getByRole("button", { name: "Mastery Test (mastered)" }),
+    ).toBeVisible();
+    await closeLessonSteps(page);
     await expect(page.getByRole("region", { name: "Lesson overview" })).toContainText("Mastered 100%");
+    await expect(cta(page)).toHaveAttribute("data-cta", "next_lesson");
+    await expect(cta(page)).toContainText("Next Lesson");
     await expect(shown(page, "course-completion-modal")).toHaveCount(0);
     expect(turnActions.length).toBe(turnsBeforeReload);
 
@@ -648,10 +738,17 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
       await expectLessonOneMastered(fresh);
 
       await fresh.goto(LESSON_1_URL);
-      await expect(rail(fresh).getByRole("button", { name: "Mastery Test (mastered)" })).toBeVisible();
+      await lessonWorkspaceReady(fresh);
+      const freshSteps = await openLessonSteps(fresh);
+      await expect(
+        freshSteps.getByRole("button", { name: "Mastery Test (mastered)" }),
+      ).toBeVisible();
+      await closeLessonSteps(fresh);
       await expect(fresh.getByRole("region", { name: "Lesson overview" })).toContainText(
         "Mastered 100%",
       );
+      await expect(cta(fresh)).toHaveAttribute("data-cta", "next_lesson");
+      await expect(cta(fresh)).toContainText("Next Lesson");
       await expect(fresh.getByTestId("course-completion-modal")).toHaveCount(0);
       expect(turns).toEqual([]);
     });
@@ -673,6 +770,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     );
     await unlockSwitch.click();
     await expect(unlockSwitch).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText("Free-explore mode · All 45 lessons open")).toBeVisible();
 
     for (const course of COURSES) {
       await expect(courses.getByTestId(`journey-course-${course.slug}`)).toHaveAttribute(
@@ -706,16 +804,16 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     );
   });
 
-  test("7. Later lesson slider, quiet SourcesSheet, Progress export/import & Open Q&A inline Filters", async () => {
+  test("7. Later lesson slider, quiet SourcesSheet, Progress export/import & Open Q&A single-row floating Filters popover", async () => {
     const courses = await journeyReady(page);
     await courses.getByTestId("journey-toggle-foundations-of-finance").click();
     await courses.getByTestId(`journey-lesson-${SLIDER_LESSON}`).getByRole("link").click();
     await expect(page).toHaveURL(
       new RegExp(`/learn/foundations-of-finance\\?lesson=${SLIDER_LESSON}$`),
     );
-    await expect(
-      thread(page).getByRole("heading", { name: `Step 1 of 4: ${SLIDER_STEP_TITLE}` }),
-    ).toBeVisible();
+    await lessonWorkspaceReady(page);
+    await expect(thread(page).getByText("Concept 1 of 4")).toBeVisible();
+    await expect(thread(page).getByRole("heading", { name: SLIDER_STEP_TITLE })).toBeVisible();
     await settled(page);
 
     await expect(seen(page, '[data-chart="cash-flow-timeline"]')).toBeVisible();
@@ -800,21 +898,24 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(validImport)),
     });
-    await expect(moreMenu.getByRole("status")).toContainText(
-      "Imported 1 completed lesson and 1 lesson state.",
-    );
+    await expect(moreMenu.getByRole("status")).toContainText("Progress restored for 1 lesson.");
 
-    // Switch to Open Q&A via the menu item.
+    // Switch to Open Q&A via the menu item: zero step trigger, zero step nav, zero [data-cta], single-row 52px chrome.
     await moreMenu.getByRole("menuitem", { name: /Ask anything \(Open Q&A\)/i }).click();
-    await expect(rail(page)).toHaveCount(0);
+    await expect(shown(page, "lesson-step-trigger")).toHaveCount(0);
+    await expect(lessonStepsNav(page)).toHaveCount(0);
+    await expect(cta(page)).toHaveCount(0);
+    await expect(seen(page, "[data-cta]")).toHaveCount(0);
+    await assertSingleRowChrome(page, "Open Q&A mode");
 
-    // Inline Filters button works in Open Q&A (fixes old dead button bug).
+    // Header Filters button opens floating .lg-glass-popover Topic filters without adding a second bar.
     const filtersBtn = page.getByRole("button", { name: /^Filters\b/i });
     await expect(filtersBtn).toHaveAttribute("aria-expanded", "false");
     await filtersBtn.click();
     await expect(filtersBtn).toHaveAttribute("aria-expanded", "true");
     const filterStrip = page.getByRole("region", { name: "Topic filters" });
     await expect(filterStrip).toBeVisible();
+    await expect(filterStrip).toHaveClass(/\blg-glass-popover\b/);
     await filterStrip.getByRole("button", { name: "Slides" }).click();
     await expect(filterStrip.getByRole("button", { name: "Slides" })).toHaveAttribute(
       "aria-pressed",
@@ -832,6 +933,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(
       thread(page).getByRole("heading", { name: "How do you estimate the cost of capital?" }),
     ).toBeVisible();
+    await settled(page);
     await expect(shown(page, "sources-trigger")).toBeVisible();
     await shown(page, "sources-trigger").click();
     await assertSourcesSheetClean(page);

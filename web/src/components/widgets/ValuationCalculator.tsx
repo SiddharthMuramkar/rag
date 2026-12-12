@@ -9,7 +9,7 @@ import {
   WidgetInteractionBar,
   type InteractionReport,
 } from "@/components/studio/WidgetInteractionBar";
-import { relativeChange } from "./charts";
+import { ChartSlider, relativeChange } from "./charts";
 import { PRESET_GUIDES } from "./guides";
 import {
   ACCENT_CLASS,
@@ -18,6 +18,7 @@ import {
   DeltaBadge,
   finColor,
   KatexFormula,
+  MetricTile,
   sectionLabelClass,
   WidgetCard,
   WidgetHeading,
@@ -180,6 +181,31 @@ export function ValuationCalculator({
   };
 
   const trimmedFormula = formulaLatex.trim();
+  const isDirty = changedInputs.length > 0;
+
+  const dockSecondaryAction = (
+    <>
+      <button
+        type="button"
+        disabled={!isDirty}
+        className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+        onClick={reset}
+      >
+        <RotateCcw aria-hidden className="size-3.5" />
+        Reset to Course Values
+      </button>
+      {lesson === null ? (
+        <button
+          type="button"
+          className={buttonClass("primary", "h-8 py-1 text-[12.5px]")}
+          onClick={ask}
+        >
+          <Sparkles aria-hidden className="size-3.5" />
+          Ask Tutor about this scenario
+        </button>
+      ) : null}
+    </>
+  );
 
   return (
     <WidgetCard
@@ -187,13 +213,11 @@ export function ValuationCalculator({
       accent={accent}
       howToRead={guide.howToRead}
       experimentPrompt={guide.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={subtitle} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} subtitle={subtitle} accent={accent} />}
     >
       {trimmedFormula ? (
         <div
-          className={cn("min-w-0 rounded-[10px] border border-l-[3px] px-3.5 py-2", ACCENT_CLASS[accent].soft)}
-          style={{ borderLeftColor: finColor(accent) }}
+          className={cn("min-w-0 rounded-[12px] border px-3.5 py-2.5", ACCENT_CLASS[accent].soft)}
         >
           <KatexFormula latex={trimmedFormula} displayMode fadeColor={finColor(accent, "bg")} />
         </div>
@@ -204,99 +228,72 @@ export function ValuationCalculator({
           const value = values[input.key] ?? input.value;
           const rangeId = `${idBase}-${input.key}-range`;
           const descriptionId = `${idBase}-${input.key}-desc`;
-          const span = input.max - input.min;
-          const sliderPct =
-            span > 0 && Number.isFinite(value)
-              ? Math.min(100, Math.max(0, ((value - input.min) / span) * 100))
-              : 0;
           return (
-            <div
+            <ChartSlider
               key={input.key}
-              className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)]/60 p-3"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <label
-                  htmlFor={rangeId}
-                  className="text-[13.5px] font-medium text-[var(--ink)]"
-                >
-                  {input.label}
-                </label>
-                <span className="font-mono text-[11px] text-[var(--muted)]">{input.unit}</span>
-              </div>
-              <p id={descriptionId} className="text-[12px] leading-relaxed text-[var(--muted)]">
-                {input.description}
-              </p>
-              <div className="flex items-center gap-3">
-                <input
-                  id={rangeId}
-                  type="range"
-                  min={input.min}
-                  max={input.max}
-                  step={input.step}
-                  value={value}
-                  aria-valuetext={[formatNumber(value), input.unit].filter(Boolean).join(" ")}
-                  aria-describedby={descriptionId}
-                  onChange={(event) => {
-                    const raw = event.target.value;
-                    const next = Number(raw);
-                    if (raw !== "" && Number.isFinite(next)) setValue(input.key, next);
-                  }}
-                  className="fin-slider min-w-0 flex-1"
-                  style={{
-                    accentColor: finColor(accent),
-                    ["--slider-accent" as string]: finColor(accent),
-                    ["--slider-pct" as string]: `${sliderPct}%`,
-                  }}
-                />
-                <input
-                  type="number"
-                  aria-label={`${input.label} value`}
-                  min={input.min}
-                  max={input.max}
-                  step={input.step}
-                  value={drafts[input.key] ?? String(value)}
-                  onChange={(event) => typeValue(input.key, event.target.value)}
-                  onBlur={() => finishTyping(input.key)}
-                  className="w-20 shrink-0 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-right font-mono text-[13px] tabular-nums text-[var(--ink)] focus:border-[var(--ink)]"
-                />
-              </div>
-            </div>
+              id={rangeId}
+              label={input.label}
+              value={value}
+              min={input.min}
+              max={input.max}
+              step={input.step}
+              unit={input.unit}
+              accent={accent}
+              baselineValue={input.value}
+              valueText={[formatNumber(value), input.unit].filter(Boolean).join(" ")}
+              description={input.description}
+              descriptionId={descriptionId}
+              onChange={(next) => setValue(input.key, next)}
+              trailing={
+                <div className="lg-glass-input inline-flex shrink-0 items-center gap-1 px-2 py-0.5">
+                  <input
+                    type="number"
+                    aria-label={`${input.label} value`}
+                    min={input.min}
+                    max={input.max}
+                    step={input.step}
+                    value={drafts[input.key] ?? String(value)}
+                    onChange={(event) => typeValue(input.key, event.target.value)}
+                    onBlur={() => finishTyping(input.key)}
+                    className="w-16 bg-transparent text-right font-mono text-[12.5px] font-semibold tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                  {input.unit ? (
+                    <span className="font-mono text-[11px] font-medium text-[var(--muted)]">
+                      {input.unit}
+                    </span>
+                  ) : null}
+                </div>
+              }
+            />
           );
         })}
       </div>
 
       <div aria-live="polite" className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         {outputValues.map(({ output, value, base }) => {
-          const kpiAccent: FinAccent = output.highlight ? accent : "cash";
+          const kpiAccent: FinAccent | undefined = output.highlight ? accent : undefined;
           const change = outputDelta(output.unit, value, base);
           return (
-            <div
+            <MetricTile
               key={output.key}
-              data-testid={`output-${output.key}`}
-              data-accent={kpiAccent}
-              className="flex min-w-0 flex-col gap-1 rounded-[10px] border p-3.5"
-              style={{
-                borderColor: finColor(kpiAccent, "border"),
-                background: `linear-gradient(135deg, ${finColor(kpiAccent, "bg")}, var(--paper))`,
-              }}
+              label={output.label}
+              accent={kpiAccent}
+              containerTestId={`output-${output.key}`}
+              size={output.highlight ? "lg" : "md"}
             >
-              <span className={sectionLabelClass()}>{output.label}</span>
               {value === null ? (
-                <p className="text-[13.5px] font-medium text-fin-risk-ink">
+                <span className="text-[13.5px] font-medium text-fin-risk-ink">
                   not defined for these inputs
-                </p>
+                </span>
               ) : (
-                <p
-                  className="font-mono text-[26px] font-semibold leading-tight tabular-nums wrap-anywhere"
-                  style={{ color: finColor(kpiAccent, "ink") }}
-                >
+                <span>
                   {formatNumber(value)}
                   {output.unit ? (
                     <span className="ml-1 text-[13px] font-normal text-[var(--muted)]">
                       {output.unit}
                     </span>
                   ) : null}
-                </p>
+                </span>
               )}
               {change ? (
                 <DeltaBadge
@@ -306,25 +303,16 @@ export function ValuationCalculator({
                   lowerIsBetter={lowerIsBetter(output)}
                 />
               ) : null}
-            </div>
+            </MetricTile>
           );
         })}
       </div>
 
-      <WidgetInteractionBar interaction={interaction} accent={accent} />
-
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={buttonClass("secondary")} onClick={reset}>
-          <RotateCcw aria-hidden className="size-3.5" />
-          Reset to Course Values
-        </button>
-        {lesson === null ? (
-          <button type="button" className={buttonClass("primary")} onClick={ask}>
-            <Sparkles aria-hidden className="size-3.5" />
-            Ask Tutor about this scenario
-          </button>
-        ) : null}
-      </div>
+      <WidgetInteractionBar
+        interaction={interaction}
+        accent={accent}
+        secondaryAction={dockSecondaryAction}
+      />
 
       {assumptionsNote ? (
         <div className="flex flex-col gap-1 border-t border-[var(--rule)] pt-3">

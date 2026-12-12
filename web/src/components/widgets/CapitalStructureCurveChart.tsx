@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { RotateCcw, TriangleAlert } from "lucide-react";
 import type { CapitalStructureCurveChartProps } from "@/lib/a2ui/schemas";
 import { computeCapitalStructureCurve, type CurvePoint } from "@/lib/finance/calculators";
@@ -25,6 +25,7 @@ import {
   cn,
   DeltaBadge,
   finColor,
+  MetricTile,
   sectionLabelClass,
   WidgetCard,
   WidgetHeading,
@@ -160,14 +161,25 @@ export function CapitalStructureCurveChart({
     sorted.map((point) => `${pct(point.debtRatio)} debt ${formatNumber(point.firmValue)} (${point.creditRating})`).join(", ") +
     ".";
 
+  const resetAction = (
+    <button
+      type="button"
+      className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+      disabled={!changed}
+      onClick={() => update({ debt: start, method: "slider_change" })}
+    >
+      <RotateCcw aria-hidden className="size-3.5" />
+      Reset
+    </button>
+  );
+
   return (
     <WidgetCard
       name="CapitalStructureCurveChart"
       accent={GUIDE.accent}
       howToRead={GUIDE.howToRead}
       experimentPrompt={experimentPrompt.trim() || GUIDE.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={subtitle} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} subtitle={subtitle} accent={GUIDE.accent} />}
     >
       <p className="text-[13px] text-[var(--muted)]">
         {firmName}: debt ratio today {pct(currentDebtRatio)}
@@ -183,6 +195,7 @@ export function CapitalStructureCurveChart({
         step={high - low <= 20 ? 0.5 : 1}
         unit="%"
         accent="debt"
+        baselineValue={start}
         valueText={
           selected
             ? `${pct(selected.debtRatio)} debt, WACC ${pct(selected.wacc)}, rating ${selected.creditRating}`
@@ -193,10 +206,10 @@ export function CapitalStructureCurveChart({
 
       {selected && today ? (
         <div aria-live="polite" className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
-          <Readout label="Debt ratio" accent="debt" testId="curve-debt">
+          <MetricTile label="Debt ratio" accent="debt" testId="curve-debt">
             {pct(selected.debtRatio)}
-          </Readout>
-          <Readout label="WACC" accent="risk" testId="curve-wacc">
+          </MetricTile>
+          <MetricTile label="WACC" accent="risk" testId="curve-wacc">
             {pct(selected.wacc)}
             <DeltaBadge
               delta={selected.wacc - today.wacc}
@@ -204,8 +217,8 @@ export function CapitalStructureCurveChart({
               label="vs. today"
               lowerIsBetter
             />
-          </Readout>
-          <Readout label="Firm value" accent="cash" testId="curve-value">
+          </MetricTile>
+          <MetricTile label="Firm value" accent="cash" testId="curve-value">
             {formatNumber(selected.firmValue, 1)}
             <DeltaBadge
               delta={relativeChange(selected.firmValue, today.firmValue)}
@@ -213,13 +226,13 @@ export function CapitalStructureCurveChart({
               label="vs. today"
               digits={1}
             />
-          </Readout>
-          <Readout label="Credit rating" accent={curve.ratingChanged ? "risk" : "equity"} testId="curve-rating">
+          </MetricTile>
+          <MetricTile label="Credit rating" accent={curve.ratingChanged ? "risk" : "equity"} testId="curve-rating">
             {selected.creditRating}
             {curve.ratingChanged ? (
               <span className="text-[11.5px] font-medium text-[var(--muted)]">from {today.creditRating}</span>
             ) : null}
-          </Readout>
+          </MetricTile>
         </div>
       ) : null}
 
@@ -227,17 +240,22 @@ export function CapitalStructureCurveChart({
         <p
           data-testid="curve-rating-cliff"
           className={cn(
-            "flex items-start gap-2 rounded-[8px] border px-3 py-2 text-[13px]",
-            ACCENT_CLASS.risk.pill,
+            "flex items-start gap-2 rounded-[12px] border px-3.5 py-2.5 text-[13px] text-[var(--ink)]",
+            ACCENT_CLASS.risk.soft,
           )}
         >
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          Rating cliff: at {pct(selected.debtRatio)} debt the rating moves from {today.creditRating} to{" "}
-          {selected.creditRating}, and the cost of debt jumps with it.
+          <TriangleAlert aria-hidden className={cn("mt-0.5 size-4 shrink-0", ACCENT_CLASS.risk.text)} />
+          <span>
+            Rating cliff: at {pct(selected.debtRatio)} debt the rating moves from {today.creditRating} to{" "}
+            {selected.creditRating}, and the cost of debt jumps with it.
+          </span>
         </p>
       ) : null}
 
       <ChartScroller minWidth={Math.max(WIDTH, GUTTER + RIGHT + sorted.length * COLUMN_MIN)}>
+        <p aria-hidden className={cn("pb-1 pl-1", sectionLabelClass())}>
+          Cost of capital (%)
+        </p>
         <svg
           role="img"
           aria-label={curveLabel}
@@ -340,11 +358,14 @@ export function CapitalStructureCurveChart({
             />
           ) : null}
         </svg>
+        <p aria-hidden className={cn("pb-1 pl-1 pt-2", sectionLabelClass())}>
+          Firm value
+        </p>
         <svg
           role="img"
           aria-label={valueLabel}
           viewBox={`0 0 ${WIDTH} ${VALUE_HEIGHT}`}
-          className="mt-2 block h-auto w-full overflow-visible"
+          className="block h-auto w-full overflow-visible"
           data-chart="firm-value"
         >
           {valueTicks.map((tick) => (
@@ -375,8 +396,8 @@ export function CapitalStructureCurveChart({
                 height={Math.max(0, VALUE_HEIGHT - BOTTOM - top)}
                 rx="3"
                 fill={isOptimal ? "var(--fin-cash)" : "var(--fin-cash-border)"}
-                stroke={point.debtRatio === current.debt ? "var(--ink)" : "none"}
-                strokeWidth="1.5"
+                stroke={point.debtRatio === current.debt ? "var(--fin-debt)" : "none"}
+                strokeWidth="1.75"
                 className="fin-geometry cursor-pointer"
                 data-bar="firm-value"
                 data-optimal={isOptimal ? "true" : undefined}
@@ -416,44 +437,63 @@ export function CapitalStructureCurveChart({
           />
         </svg>
         <div
-          role="group"
-          aria-label="Debt ratios"
-          className="grid gap-1 pt-1.5"
+          className="pt-1.5"
           style={{
             paddingLeft: `${(GUTTER / WIDTH) * 100}%`,
             paddingRight: `${(RIGHT / WIDTH) * 100}%`,
-            gridTemplateColumns: `repeat(${sorted.length}, minmax(0, 1fr))`,
           }}
         >
-          {sorted.map((point) => {
-            const isOptimal = optimal !== null && point.debtRatio === optimal.debtRatio;
-            const isSelected = point.debtRatio === current.debt;
-            return (
-              <button
-                key={point.debtRatio}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => update({ debt: point.debtRatio, method: "scenario_select" })}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-0.5 rounded-[6px] border px-0.5 py-1 transition-colors duration-[140ms]",
-                  isSelected ? "border-[var(--ink)] bg-[var(--wash)]" : "border-transparent hover:border-[var(--line)]",
-                )}
-              >
-                <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[var(--ink)]">
-                  {formatNumber(point.debtRatio)}%
-                </span>
-                <span
+          <div
+            role="group"
+            aria-label="Debt ratios"
+            className="lg-glass-segment grid gap-1 rounded-[10px] p-1"
+            style={{
+              gridTemplateColumns: `repeat(${sorted.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {sorted.map((point, index) => {
+              const isOptimal = optimal !== null && point.debtRatio === optimal.debtRatio;
+              const isSelected = point.debtRatio === current.debt;
+              const isTransition = index > 0 && sorted[index - 1]?.creditRating !== point.creditRating;
+              const accent = ratingAccent(point.creditRating);
+              return (
+                <button
+                  key={point.debtRatio}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => update({ debt: point.debtRatio, method: "scenario_select" })}
                   className={cn(
-                    "max-w-full truncate rounded-full border px-1.5 font-mono text-[10px] font-semibold leading-[1.5]",
-                    ratingClass(point.creditRating),
+                    "flex min-w-0 flex-col items-center gap-0.5 rounded-[7px] px-0.5 py-1 transition-all duration-[140ms]",
+                    isSelected
+                      ? "lg-glass-segment-active"
+                      : "border border-transparent hover:bg-[var(--paper)]/50",
                   )}
                 >
-                  {point.creditRating}
-                </span>
-                {isOptimal ? <span className="sr-only">(lowest WACC)</span> : null}
-              </button>
-            );
-          })}
+                  <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[var(--ink)]">
+                    {formatNumber(point.debtRatio)}%
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex max-w-full items-center gap-1 truncate font-mono text-[10px] font-semibold leading-[1.4]",
+                      isSelected || isTransition
+                        ? cn("fin-pill-glass border px-1.5", ACCENT_CLASS[accent].pill)
+                        : "text-[var(--muted)]",
+                    )}
+                  >
+                    {!(isSelected || isTransition) ? (
+                      <span
+                        aria-hidden
+                        className="size-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: finColor(accent) }}
+                      />
+                    ) : null}
+                    <span className="truncate">{point.creditRating}</span>
+                  </span>
+                  {isOptimal ? <span className="sr-only">(lowest WACC)</span> : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </ChartScroller>
 
@@ -471,19 +511,11 @@ export function CapitalStructureCurveChart({
         </p>
       ) : null}
 
-      <WidgetInteractionBar interaction={interaction} accent="debt" />
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-          disabled={!changed}
-          onClick={() => update({ debt: start, method: "slider_change" })}
-        >
-          <RotateCcw aria-hidden className="size-3.5" />
-          Reset
-        </button>
-      </div>
+      <WidgetInteractionBar
+        interaction={interaction}
+        accent="debt"
+        secondaryAction={resetAction}
+      />
     </WidgetCard>
   );
 }
@@ -497,10 +529,6 @@ export function ratingAccent(rating: string): FinAccent {
   if (/^(AAA|AA|A|BBB|BAA)$/.test(grade)) return "cash";
   if (/^(BB|BA|B)$/.test(grade)) return "debt";
   return "risk";
-}
-
-function ratingClass(rating: string): string {
-  return ACCENT_CLASS[ratingAccent(rating)].pill;
 }
 
 function pointOutputs(point: CurvePoint): Record<string, number | string> {
@@ -532,37 +560,6 @@ function curveSummary(selected: CurvePoint, today: CurvePoint, ratingChanged: bo
     ? `rating ${selected.creditRating} (was ${today.creditRating})`
     : `rating ${selected.creditRating}`;
   return `You moved the debt ratio to ${pct(selected.debtRatio)} → ${wacc}, ${value}, ${rating}.`;
-}
-
-function Readout({
-  label,
-  accent,
-  testId,
-  children,
-}: {
-  label: string;
-  accent: FinAccent;
-  testId: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="flex min-w-0 flex-col gap-1 rounded-[8px] border p-3"
-      style={{
-        borderColor: finColor(accent, "border"),
-        background: `linear-gradient(135deg, ${finColor(accent, "bg")}, var(--paper))`,
-      }}
-    >
-      <span className={sectionLabelClass()}>{label}</span>
-      <div
-        data-testid={testId}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[19px] font-semibold leading-tight tabular-nums wrap-anywhere"
-        style={{ color: finColor(accent, "ink") }}
-      >
-        {children}
-      </div>
-    </div>
-  );
 }
 
 function LegendItem({ color, label }: { color: string; label: string }) {

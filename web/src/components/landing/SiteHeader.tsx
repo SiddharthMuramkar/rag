@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, BookOpen, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, Moon, Sun, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -16,10 +16,11 @@ import {
 import { AuthNavControl, type AuthMenuItem } from "@/components/auth/AuthNavControl";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import {
+  DiversifiedBarsIcon,
   DiversifiedLogo,
-  StudioPillLink,
   swissButtonClass,
 } from "@/components/brand/BrandMark";
+import { useTheme } from "@/components/theme/theme";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
 
@@ -80,6 +81,7 @@ function getServerScrollSnapshot(): boolean {
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
   const auth = useDiversifiedAuth();
+  const [theme, setTheme] = useTheme();
   const showStandaloneThemeToggle = !(auth.enabled && Boolean(auth.user));
 
   const scrolled = useSyncExternalStore(
@@ -174,7 +176,8 @@ export function SiteHeader() {
         if (
           child === current ||
           !(child instanceof HTMLElement) ||
-          NON_INTERACTIVE_TAGS.has(child.tagName)
+          NON_INTERACTIVE_TAGS.has(child.tagName) ||
+          child.hasAttribute("data-sheet-backdrop")
         ) {
           continue;
         }
@@ -271,7 +274,7 @@ export function SiteHeader() {
     <>
       <header
         data-scrolled={scrolled ? "true" : "false"}
-        className="lg-glass rex-glass-nav sticky top-0 z-40 h-[54px] w-full"
+        className="rex-glass-nav sticky top-0 z-40 h-[54px] w-full"
       >
         <div className="h-full w-full px-[calc(var(--pane-gap)+var(--pane-inset))]">
           <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-4">
@@ -286,7 +289,7 @@ export function SiteHeader() {
 
             <nav
               aria-label="Primary"
-              className="hidden items-center gap-1.5 md:flex lg:gap-2.5"
+              className="lg-glass-segment hidden h-9 items-center gap-0.5 rounded-full p-[3px] md:inline-flex"
             >
               {NAV_LINKS.map((item, index) => {
                 const active = isRouteActive(pathname, item.href);
@@ -296,7 +299,10 @@ export function SiteHeader() {
                     ref={index === 0 ? desktopNavFirstLinkRef : undefined}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className="rex-route-link"
+                    className={cn(
+                      "rex-route-link h-full px-3.5 py-0 text-[13.5px]",
+                      active && "lg-glass-segment-active",
+                    )}
                   >
                     {item.label}
                   </Link>
@@ -326,12 +332,7 @@ export function SiteHeader() {
                 }
                 aria-expanded={menuOpen}
                 aria-controls="mobile-nav-sheet"
-                className={cn(
-                  "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] text-[var(--ink)] transition-[background-color,box-shadow,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 md:hidden",
-                  scrolled &&
-                    !menuOpen &&
-                    "ring-1 ring-[var(--rule)] shadow-[0_2px_8px_-2px_rgba(24,29,22,0.14)] dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.45)]",
-                )}
+                className="lg-btn-icon h-9 w-9 shrink-0 text-[var(--ink)] md:hidden"
               >
                 <span className="relative h-4 w-4" aria-hidden="true">
                   <span
@@ -358,83 +359,142 @@ export function SiteHeader() {
       </header>
 
       {menuOpen ? (
-        <div
-          ref={dialogRef}
-          id="mobile-nav-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-          tabIndex={-1}
-          className="lg-glass-sheet fixed inset-0 z-50 flex flex-col justify-between gap-8 overflow-y-auto px-[calc(var(--pane-gap)+var(--pane-inset))] py-6 md:hidden"
-        >
-          <div className="flex flex-col gap-6">
-            <div
-              className="rex-stagger-in flex items-center justify-between gap-4"
-              style={staggerStyle(0, "0.28s")}
-            >
-              <DiversifiedLogo compact />
-              <button
-                type="button"
-                onClick={dismissMenuAndRestoreFocus}
-                aria-label="Dismiss menu"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] text-[var(--ink)] transition-[background-color,scale,transform] duration-[220ms] ease-[var(--ease-spring)] hover:bg-[var(--fill-soft-hover)] active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100"
-              >
-                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-
-            <nav
-              aria-label="Mobile sections"
-              className="rex-stagger-in flex flex-col"
-              style={staggerStyle(1, "0.32s")}
-            >
-              {MOBILE_NAV_LINKS.map((item) => {
-                const active = isRouteActive(pathname, item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    onClick={closeMenu}
-                    className={cn(
-                      "group flex items-center justify-between border-b border-[var(--rule)] py-3.5 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
-                      active ? "text-[var(--ink)]" : "text-[var(--rex-ink-2)]",
-                    )}
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <span>{item.label}</span>
-                      {active ? (
-                        <span className="inline-flex items-center rounded-full bg-[var(--fill-soft-hover)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
-                          Current
-                        </span>
-                      ) : null}
-                    </span>
-                    <ArrowUpRight
-                      className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+        <>
+          <div
+            aria-hidden="true"
+            data-sheet-backdrop="true"
+            onClick={dismissMenuAndRestoreFocus}
+            className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[4px] dark:bg-black/45 md:hidden"
+          />
 
           <div
-            className="rex-stagger-in flex flex-col gap-3 pt-2"
-            style={staggerStyle(2, "0.36s")}
-            onClickCapture={handleSheetCtaClick}
+            ref={dialogRef}
+            id="mobile-nav-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            tabIndex={-1}
+            className="lg-glass-sheet fixed inset-2 z-50 flex flex-col justify-between gap-6 overflow-y-auto rounded-[24px] pb-6 md:hidden"
           >
-            <AuthNavControl variant="mobile" />
-            <StudioPillLink href="/learn" showBars className="w-fit">
-              Start Learning
-            </StudioPillLink>
-            <p className="text-[13px] leading-[1.45] text-[var(--muted)]">
-              7 structured finance courses taught from Prof. Aswath Damodaran&apos;s NYU Stern
-              curriculum.
-            </p>
+            <div className="flex flex-col">
+              <div
+                className="rex-stagger-in flex h-[54px] shrink-0 items-center justify-between gap-4 border-b lg-glass-divider px-5"
+                style={staggerStyle(0, "0.28s")}
+              >
+                <Link
+                  href="/"
+                  aria-label="Diversified home"
+                  onClick={closeMenu}
+                  className="inline-flex shrink-0 items-center rounded-full py-1"
+                >
+                  <DiversifiedLogo compact />
+                </Link>
+                <button
+                  type="button"
+                  onClick={dismissMenuAndRestoreFocus}
+                  aria-label="Dismiss menu"
+                  className="lg-btn-icon h-9 w-9 shrink-0 text-[var(--ink)]"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+
+              <nav
+                aria-label="Mobile sections"
+                className="rex-stagger-in flex flex-col px-5 pt-2"
+                style={staggerStyle(1, "0.32s")}
+              >
+                {MOBILE_NAV_LINKS.map((item) => {
+                  const active = isRouteActive(pathname, item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={closeMenu}
+                      className={cn(
+                        "group flex items-center justify-between border-b lg-glass-divider py-3.5 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
+                        active ? "text-[var(--ink)]" : "text-[var(--rex-ink-2)]",
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <span>{item.label}</span>
+                        {active ? (
+                          <span className="lg-glass-pill inline-flex items-center px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
+                            Current
+                          </span>
+                        ) : null}
+                      </span>
+                      <ArrowUpRight
+                        className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-[220ms] ease-[var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              <div
+                className="rex-stagger-in mt-4 flex items-center justify-between gap-3 px-5"
+                style={staggerStyle(2, "0.34s")}
+                role="group"
+                aria-label="Appearance"
+              >
+                <span className="text-[13.5px] font-medium text-[var(--muted)]">Appearance</span>
+                <div className="lg-glass-segment inline-grid grid-cols-2 gap-0.5 rounded-full p-0.5">
+                  <button
+                    type="button"
+                    aria-pressed={theme === "light"}
+                    onClick={() => setTheme("light")}
+                    className={cn(
+                      "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-150",
+                      theme === "light"
+                        ? "lg-glass-segment-active text-[var(--ink)]"
+                        : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                    )}
+                  >
+                    <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Light</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={theme === "dark"}
+                    onClick={() => setTheme("dark")}
+                    className={cn(
+                      "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-150",
+                      theme === "dark"
+                        ? "lg-glass-segment-active text-[var(--ink)]"
+                        : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                    )}
+                  >
+                    <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Dark</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="rex-stagger-in flex flex-col gap-3 px-5 pt-2"
+              style={staggerStyle(3, "0.36s")}
+              onClickCapture={handleSheetCtaClick}
+            >
+              <Link
+                href="/learn"
+                className="lg-btn-ink h-[46px] w-full gap-2 px-5 text-[15px] font-medium leading-none tracking-[-0.015em]"
+              >
+                <DiversifiedBarsIcon size={16} />
+                <span>Start Learning</span>
+              </Link>
+              <AuthNavControl variant="mobile" />
+              <p className="pt-1 text-[13px] leading-[1.45] text-[var(--muted)]">
+                7 structured finance courses taught from Prof. Aswath Damodaran&apos;s NYU Stern
+                curriculum.
+              </p>
+            </div>
           </div>
-        </div>
+        </>
       ) : null}
     </>
   );

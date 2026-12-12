@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ChevronRight } from "lucide-react";
 import { StudioPillLink, VisionPill } from "@/components/brand/BrandMark";
+import { cn } from "@/components/workspace/cn";
 
 export interface PageHeroStat {
   label: string;
@@ -120,23 +121,28 @@ export function PageHeroBand({
           </div>
         </div>
 
-        {/* Optional Key Learner Facts Strip */}
+        {/* Optional Key Learner Facts Strip — clean typographic hairline columns */}
         {stats && stats.length > 0 ? (
           <dl
-            className="rex-stagger-in mt-8 grid grid-cols-2 gap-4 border-t border-[var(--rule)] pt-6 sm:grid-cols-4"
+            className="rex-stagger-in mt-9 grid grid-cols-2 gap-y-6 border-t border-[var(--rule)] pt-6 sm:grid-cols-4 sm:gap-y-0 sm:divide-x sm:divide-[var(--rule)]"
             style={staggerStyle(3)}
           >
-            {stats.map((stat) => (
+            {stats.map((stat, idx) => (
               <div
                 key={stat.label}
-                className="flex flex-col gap-1 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-4 py-3.5"
+                className={cn(
+                  "flex flex-col gap-1",
+                  idx % 2 === 1 ? "border-l border-[var(--rule)] pl-4 sm:border-l-0" : "pr-4",
+                  idx === 0 ? "sm:pl-0 sm:pr-6" : "sm:px-6",
+                  idx === stats.length - 1 && "sm:pr-0",
+                )}
               >
                 <dt className="text-[12px] font-medium text-[var(--muted)]">{stat.label}</dt>
-                <dd className="font-display text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] tabular-nums">
+                <dd className="font-display text-[26px] font-semibold leading-[1.12] tracking-[-0.028em] text-[var(--ink)] tabular-nums sm:text-[28px]">
                   {stat.value}
                 </dd>
                 {stat.detail ? (
-                  <dd className="text-[12.5px] leading-[1.4] text-[var(--muted)]">
+                  <dd className="mt-0.5 text-[12.5px] leading-[1.45] text-[var(--muted)]">
                     {stat.detail}
                   </dd>
                 ) : null}

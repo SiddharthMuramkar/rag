@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { CashFlowTimelineChartProps } from "@/lib/a2ui/schemas";
 import { computeCashFlowTimeline, type CashFlowTimeline } from "@/lib/finance/calculators";
@@ -23,6 +23,7 @@ import {
   cn,
   DeltaBadge,
   finColor,
+  MetricTile,
   sectionLabelClass,
   WidgetCard,
   WidgetHeading,
@@ -142,6 +143,7 @@ export function CashFlowTimelineChart({
   const basis = `${discountRate}|${terminalGrowth}|${initialOutflow}|${periods.length}`;
   const fresh = (): ChartState => ({ basis, rate: discountRate, growth: terminalGrowth, active: null });
   const [state, setState] = useState<ChartState>(fresh);
+  const [hovered, setHovered] = useState<number | null>(null);
   const current = state.basis === basis ? state : fresh();
   const update = (patch: Partial<ChartState>) =>
     setState((previous) => ({ ...(previous.basis === basis ? previous : fresh()), ...patch }));
@@ -201,7 +203,12 @@ export function CashFlowTimelineChart({
       }
     : null;
   const interaction = useWidgetInteraction(report, onAction);
-  const activeColumn = active !== null ? columns[active] ?? null : null;
+  const defaultPreviewIndex =
+    columns.findIndex((column) => column.kind === "terminal") !== -1
+      ? columns.findIndex((column) => column.kind === "terminal")
+      : columns.findIndex((column) => column.kind === "operating");
+  const shownIndex = hovered ?? active ?? (defaultPreviewIndex >= 0 ? defaultPreviewIndex : null);
+  const shownColumn = shownIndex !== null ? columns[shownIndex] ?? null : null;
 
   const total = timeline.totalPresentValue;
   const ariaLabel =
@@ -220,14 +227,25 @@ export function CashFlowTimelineChart({
   const undefY = Math.max(TOP, zero - maxUndefH);
   const undefH = Math.max(18, Math.min(maxUndefH, HEIGHT - BOTTOM - undefY));
 
+  const resetAction = (
+    <button
+      type="button"
+      className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
+      disabled={!changed}
+      onClick={() => update({ rate: discountRate, growth: terminalGrowth })}
+    >
+      <RotateCcw aria-hidden className="size-3.5" />
+      Reset to lesson values
+    </button>
+  );
+
   return (
     <WidgetCard
       name="CashFlowTimelineChart"
       accent={GUIDE.accent}
       howToRead={GUIDE.howToRead}
       experimentPrompt={experimentPrompt.trim() || GUIDE.experimentPrompt}
-      heading={<WidgetHeading title={title} subtitle={subtitle} />}
-      className="flex flex-col gap-4"
+      heading={<WidgetHeading title={title} subtitle={subtitle} accent={GUIDE.accent} />}
     >
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         <ChartSlider
@@ -239,6 +257,7 @@ export function CashFlowTimelineChart({
           step={0.25}
           unit="%"
           accent="cash"
+          baselineValue={discountRate}
           onChange={(next) => update({ rate: next })}
         />
         {hasTerminal ? (
@@ -251,20 +270,21 @@ export function CashFlowTimelineChart({
             step={0.25}
             unit="%"
             accent="growth"
+            baselineValue={terminalGrowth}
             onChange={(next) => update({ growth: next })}
           />
         ) : null}
       </div>
 
       <div aria-live="polite" className="grid grid-cols-1 gap-3 @lg:grid-cols-3">
-        <Kpi label="Value today" accent="cash" testId="timeline-total">
+        <MetricTile label="Value today" accent="cash" testId="timeline-total" size="lg">
           {total === null ? (
             <span className="text-[13.5px] font-medium text-fin-risk-ink">not defined</span>
           ) : (
-            <>
+            <span>
               {formatNumber(total)}
               {unit ? <span className="ml-1 text-[12px] font-normal text-[var(--muted)]">{unit}</span> : null}
-            </>
+            </span>
           )}
           <DeltaBadge
             delta={relativeChange(total, baseline.totalPresentValue)}
@@ -272,9 +292,9 @@ export function CashFlowTimelineChart({
             label="vs. lesson"
             digits={1}
           />
-        </Kpi>
+        </MetricTile>
         {outflow ? (
-          <Kpi label="Net present value" accent="equity" testId="timeline-npv">
+          <MetricTile label="Net present value" accent="equity" testId="timeline-npv">
             {timeline.netPresentValue === null ? "—" : formatNumber(timeline.netPresentValue)}
             <DeltaBadge
               delta={relativeChange(timeline.netPresentValue, baseline.netPresentValue)}
@@ -282,10 +302,10 @@ export function CashFlowTimelineChart({
               label="vs. lesson"
               digits={1}
             />
-          </Kpi>
+          </MetricTile>
         ) : null}
         {hasTerminal ? (
-          <Kpi label="Terminal value share" accent="growth" testId="timeline-tv-share">
+          <MetricTile label="Terminal value share" accent="growth" testId="timeline-tv-share">
             {share === null ? "—" : `${formatNumber(share, 1)}%`}
             <DeltaBadge
               delta={share !== null && baseline.terminalShare !== null ? share - baseline.terminalShare : null}
@@ -294,7 +314,7 @@ export function CashFlowTimelineChart({
               digits={1}
               lowerIsBetter
             />
-          </Kpi>
+          </MetricTile>
         ) : null}
       </div>
 
@@ -302,12 +322,16 @@ export function CashFlowTimelineChart({
         <p className="text-[14px] text-[var(--muted)]">No cash flows to chart.</p>
       ) : (
         <ChartScroller minWidth={Math.max(WIDTH, GUTTER + RIGHT + columns.length * COLUMN_MIN)}>
+          <p aria-hidden className={cn("pb-1 pl-1", sectionLabelClass())}>
+            Cash flow vs. present value{unit ? ` (${unit})` : ""}
+          </p>
           <svg
             role="img"
             aria-label={ariaLabel}
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="block h-auto w-full overflow-visible"
             data-chart="cash-flow-timeline"
+            onMouseLeave={() => setHovered(null)}
           >
             {ticks.map((tick) => (
               <g key={tick}>
@@ -338,13 +362,13 @@ export function CashFlowTimelineChart({
               const colors = TIMELINE_COLORS[column.kind];
               const nominal = bar(column.nominal, center - barWidth - 1.5);
               const present = bar(column.presentValue, center + 1.5);
-              const isActive = active === index;
+              const isHighlighted = (hovered ?? active) === index;
               return (
                 <g
                   key={`${index}-${column.label}`}
                   data-column={column.kind}
                   className="cursor-pointer"
-                  onMouseEnter={() => update({ active: index })}
+                  onMouseEnter={() => setHovered(index)}
                   onClick={() => update({ active: index })}
                 >
                   <rect
@@ -353,7 +377,7 @@ export function CashFlowTimelineChart({
                     width={band - 4}
                     height={HEIGHT - TOP - BOTTOM}
                     rx="6"
-                    fill={isActive ? "var(--wash)" : "transparent"}
+                    fill={isHighlighted ? "var(--wash)" : "transparent"}
                   />
                   {nominal ? (
                     <rect
@@ -399,67 +423,67 @@ export function CashFlowTimelineChart({
             />
           </svg>
           <div
-            className="grid gap-1 pt-1.5"
+            className="pt-1.5"
             style={{
               paddingLeft: `${(GUTTER / WIDTH) * 100}%`,
               paddingRight: `${(RIGHT / WIDTH) * 100}%`,
-              gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
             }}
           >
-            {columns.map((column, index) => (
-              <button
-                key={`${index}-${column.label}`}
-                type="button"
-                aria-pressed={active === index}
-                onClick={() => update({ active: index })}
-                onFocus={() => update({ active: index })}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-0.5 rounded-[6px] border px-1 py-1 text-center transition-colors duration-[140ms]",
-                  active === index
-                    ? "border-[var(--ink)] bg-[var(--wash)]"
-                    : "border-transparent hover:border-[var(--line)]",
-                )}
-              >
-                <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight text-[var(--ink)]">
-                  {column.label}
-                </span>
-                <span
-                  className="font-mono text-[11px] tabular-nums"
-                  style={{ color: finColor(TIMELINE_COLORS[column.kind].accent, "ink") }}
+            <div
+              className="lg-glass-segment grid gap-1 rounded-[10px] p-1"
+              style={{
+                gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {columns.map((column, index) => (
+                <button
+                  key={`${index}-${column.label}`}
+                  type="button"
+                  aria-pressed={active === index}
+                  onClick={() => update({ active: index })}
+                  onFocus={() => update({ active: index })}
+                  onMouseEnter={() => setHovered(index)}
+                  onMouseLeave={() => setHovered(null)}
+                  className={cn(
+                    "flex min-w-0 flex-col items-center gap-0.5 rounded-[7px] px-1 py-1 text-center transition-all duration-[140ms]",
+                    active === index
+                      ? "lg-glass-segment-active"
+                      : "border border-transparent hover:bg-[var(--paper)]/50",
+                  )}
                 >
-                  {column.presentValue === null ? "n/a" : formatNumber(column.presentValue, 1)}
-                </span>
-              </button>
-            ))}
+                  <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight text-[var(--ink)]">
+                    {column.label}
+                  </span>
+                  <span
+                    className="font-mono text-[11px] font-semibold tabular-nums"
+                    style={{ color: finColor(TIMELINE_COLORS[column.kind].accent, "ink") }}
+                  >
+                    {column.presentValue === null ? "n/a" : formatNumber(column.presentValue, 1)}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </ChartScroller>
       )}
 
       <Legend />
 
-      <p
-        aria-live="polite"
-        data-testid="timeline-math"
-        className="min-h-[2.75rem] rounded-[8px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 font-mono text-[12px] leading-relaxed text-[var(--ink-2)]"
-      >
-        {activeColumn
-          ? columnMath(activeColumn, rate, growth, unit)
-          : "Point at or select a year to see its discounting math: present value = cash flow ÷ (1 + r)^t."}
-      </p>
-
-      <WidgetInteractionBar interaction={interaction} accent="cash" />
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={buttonClass("secondary", "h-8 py-1 text-[12.5px]")}
-          disabled={!changed}
-          onClick={() => update({ rate: discountRate, growth: terminalGrowth })}
+      {shownColumn ? (
+        <p
+          aria-live="polite"
+          data-testid="timeline-math"
+          className="fin-metric-tile px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-[var(--ink-2)]"
         >
-          <RotateCcw aria-hidden className="size-3.5" />
-          Reset to lesson values
-        </button>
-      </div>
+          {columnMath(shownColumn, rate, growth, unit)}
+        </p>
+      ) : null}
+
+      <WidgetInteractionBar
+        interaction={interaction}
+        accent="cash"
+        secondaryAction={resetAction}
+      />
     </WidgetCard>
   );
 }
@@ -496,37 +520,6 @@ function timelineSummary({
       : ` (${change > 0 ? "+" : change < 0 ? "−" : ""}${formatNumber(Math.abs(change), 1)}% vs. the lesson's ${formatNumber(baseTotal)})`;
   const tail = share === null ? "" : `; the terminal value is ${formatNumber(share, 1)}% of it`;
   return `${moved} → the value today ${direction} ${formatNumber(total)}${u}${versus}${tail}.`;
-}
-
-function Kpi({
-  label,
-  accent,
-  testId,
-  children,
-}: {
-  label: string;
-  accent: FinAccent;
-  testId: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="flex min-w-0 flex-col gap-1 rounded-[8px] border p-3"
-      style={{
-        borderColor: finColor(accent, "border"),
-        background: `linear-gradient(135deg, ${finColor(accent, "bg")}, var(--paper))`,
-      }}
-    >
-      <span className={sectionLabelClass()}>{label}</span>
-      <div
-        data-testid={testId}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[22px] font-semibold leading-tight tabular-nums wrap-anywhere"
-        style={{ color: finColor(accent, "ink") }}
-      >
-        {children}
-      </div>
-    </div>
-  );
 }
 
 function Legend() {

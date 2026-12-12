@@ -48,26 +48,38 @@ const COMPONENTS: Components = {
   },
 };
 
-const PROSE_CLASSES = cn(
-  "markdown-answer min-w-0 break-words text-[15px] leading-[1.62] text-[var(--ink-2)]",
-  "space-y-3",
+const PROSE_BASE = cn(
+  "markdown-answer min-w-0 break-words leading-[1.62] text-[var(--ink-2)]",
   "[&_strong]:font-semibold [&_strong]:text-[var(--ink)]",
-  "[&_h1]:font-display [&_h1]:text-[21px] [&_h1]:font-semibold [&_h1]:tracking-[-0.02em] [&_h1]:text-[var(--ink)]",
-  "[&_h2]:font-display [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--ink)]",
-  "[&_h3]:font-display [&_h3]:text-[16px] [&_h3]:font-semibold [&_h3]:text-[var(--ink)]",
+  "[&_h1]:font-display [&_h1]:font-semibold [&_h1]:tracking-[-0.02em] [&_h1]:text-[var(--ink)]",
+  "[&_h2]:font-display [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--ink)]",
+  "[&_h3]:font-display [&_h3]:font-semibold [&_h3]:text-[var(--ink)]",
   "[&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-[var(--blue)] [&_blockquote]:pl-3.5 [&_blockquote]:text-[var(--muted)]",
-  "[&_code]:rounded-[4px] [&_code]:bg-[var(--wash)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.86em] [&_code]:text-[var(--ink)]",
-  "[&_pre]:studio-scroll [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-[var(--rule)] [&_pre]:bg-[var(--wash)] [&_pre]:p-3 [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+  "[&_code]:rounded-[6px] [&_code]:bg-[var(--wash)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.86em] [&_code]:text-[var(--ink)]",
+  "[&_pre]:studio-scroll [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-[10px] [&_pre]:border [&_pre]:border-[var(--rule)] [&_pre]:bg-[var(--wash)] [&_pre]:p-3 [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0",
   "[&_th]:border-b [&_th]:border-[var(--rule)] [&_th]:bg-[var(--wash)] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11.5px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-[0.05em] [&_th]:text-[var(--muted)]",
   "[&_td]:border-t [&_td]:border-[var(--rule)] [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_td]:text-[var(--ink)]",
   "[&_.katex]:max-w-full [&_.katex]:whitespace-normal [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1",
 );
 
-export function MarkdownAnswer({ text }: { text: string }) {
+const PROSE_SIZE = {
+  md: "space-y-3 text-[15px] [&_h1]:text-[21px] [&_h2]:text-[18px] [&_h3]:text-[16px]",
+  sm: "space-y-2 text-[13.5px] [&_h1]:text-[17px] [&_h2]:text-[15.5px] [&_h3]:text-[14.5px]",
+} as const;
+
+export function MarkdownAnswer({
+  text,
+  size = "md",
+  className,
+}: {
+  text: string;
+  size?: "sm" | "md";
+  className?: string;
+}) {
   const normalized = useMemo(() => normalizeDamodaranMarkdown(text), [text]);
   return (
-    <div className={PROSE_CLASSES} data-markdown-answer="">
+    <div className={cn(PROSE_BASE, PROSE_SIZE[size], className)} data-markdown-answer="">
       <Markdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}

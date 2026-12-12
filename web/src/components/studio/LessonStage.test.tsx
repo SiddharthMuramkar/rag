@@ -49,10 +49,8 @@ function intro(props: Partial<Parameters<typeof LessonIntro>[0]> = {}) {
       course={course}
       unit={unit}
       saved={null}
-      detail={null}
       busy={false}
       onStart={onStart}
-      onOpenQa={vi.fn()}
       {...props}
     />,
   );
@@ -80,6 +78,16 @@ describe("LessonIntro", () => {
     const { onStart, overview } = intro();
     fireEvent.click(overview.getByRole("button", { name: "Start Lesson" }));
     expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders conversational CTA copy with data-cta when cta and onCta are provided", () => {
+    const onCta = vi.fn();
+    const cta = { kind: "resume" as const, label: "Resume Lesson →" as const };
+    const { overview } = intro({ saved: saved({}), cta, onCta });
+    const button = overview.getByRole("button", { name: "Resume lesson" });
+    expect(button).toHaveAttribute("data-cta", "resume");
+    fireEvent.click(button);
+    expect(onCta).toHaveBeenCalledWith(cta);
   });
 });
 
@@ -151,6 +159,7 @@ describe("StillConfusedButton", () => {
     const button = screen.getByTestId("still-confused-btn");
     expect(STILL_CONFUSED_LABEL).toBe("I don't understand — show a simpler visual");
     expect(button).toHaveAccessibleName(STILL_CONFUSED_LABEL);
+    expect(button).toHaveTextContent("Simpler visual");
     expect(button).toHaveAttribute("type", "button");
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -265,5 +274,58 @@ describe("follow-up chips", () => {
     for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
     rerender(<CourseTurnFooter turn={answeredTurn()} latest={false} busy={false} courseSlug="accounting" onAsk={vi.fn()} />);
     expect(screen.queryByRole("group", { name: "Follow-up questions" })).toBeNull();
+  });
+
+  it("renders the conversational primary [data-cta] button and Simpler visual pill on the latest turn only", () => {
+    const onCta = vi.fn();
+    const onStillConfused = vi.fn();
+    const cta = { kind: "next" as const, label: "Next Concept →" as const };
+    const { rerender } = render(
+      <CourseTurnFooter
+        turn={answeredTurn()}
+        latest
+        busy={false}
+        courseSlug={course.slug}
+        onAsk={vi.fn()}
+        unit={unit}
+        activeStepId={unit.steps[0]?.id ?? null}
+        cta={cta}
+        onCta={onCta}
+        canBeConfused
+        onStillConfused={onStillConfused}
+      />,
+    );
+
+    const ctaBtn = screen.getByRole("button", {
+      name: `Continue to: ${unit.steps[1]?.title}`,
+    });
+    expect(ctaBtn).toHaveAttribute("data-cta", "next");
+    expect(ctaBtn.className).toContain("lg-btn-primary");
+    fireEvent.click(ctaBtn);
+    expect(onCta).toHaveBeenCalledWith(cta);
+
+    const confusedBtn = screen.getByTestId("still-confused-btn");
+    expect(confusedBtn).toHaveTextContent("Simpler visual");
+    expect(confusedBtn).toHaveAccessibleName(STILL_CONFUSED_LABEL);
+    fireEvent.click(confusedBtn);
+    expect(onStillConfused).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <CourseTurnFooter
+        turn={answeredTurn()}
+        latest={false}
+        busy={false}
+        courseSlug={course.slug}
+        onAsk={vi.fn()}
+        unit={unit}
+        activeStepId={unit.steps[0]?.id ?? null}
+        cta={cta}
+        onCta={onCta}
+        canBeConfused
+        onStillConfused={onStillConfused}
+      />,
+    );
+    expect(document.querySelector("[data-cta]")).toBeNull();
+    expect(screen.queryByTestId("still-confused-btn")).toBeNull();
   });
 });

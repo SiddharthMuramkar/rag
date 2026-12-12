@@ -180,77 +180,95 @@ export function ScoreRing({
 }) {
   const clamped = Math.min(1, Math.max(0, Number.isFinite(score) ? score : 0));
   const threshold = Math.min(1, Math.max(0, passThreshold));
-  const stroke = 10;
-  const radius = 50 - stroke / 2;
+  const stroke = 8.5;
+  const radius = 50 - stroke / 2 - 2;
   const length = 2 * Math.PI * radius;
   const accent = scoreAccent(clamped, threshold);
   const percent = Math.round(clamped * 100);
+  const passPercent = Math.round(threshold * 100);
   const passed = accent === "cash";
   const angle = -Math.PI / 2 + threshold * 2 * Math.PI;
   const tick = (r: number) => [50 + r * Math.cos(angle), 50 + r * Math.sin(angle)] as const;
   const [tx1, ty1] = tick(radius - stroke / 2 - 2);
   const [tx2, ty2] = tick(radius + stroke / 2 + 2);
   return (
-    <svg
-      role="img"
-      aria-label={
-        label ??
-        `Score ${percent}%, pass mark ${Math.round(threshold * 100)}%: ${passed ? "passed" : "needs review"}`
-      }
-      viewBox="0 0 100 100"
-      width={size}
-      height={size}
-      data-score-ring={accent}
-      className="shrink-0"
-    >
-      <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--track)" strokeWidth={stroke} />
-      <circle
-        data-ring-arc=""
-        cx="50"
-        cy="50"
-        r={radius}
-        fill="none"
-        stroke={finColor(accent)}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={length}
-        strokeDashoffset={length * (1 - clamped)}
-        transform="rotate(-90 50 50)"
-        className="animate-ring-draw"
-        style={{ ["--ring-length" as string]: `${length}` }}
-      />
-      <line
-        data-ring-threshold=""
-        x1={tx1}
-        y1={ty1}
-        x2={tx2}
-        y2={ty2}
-        stroke="var(--ink)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <text
-        x="50"
-        y="49"
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fontSize="22"
-        fontWeight="700"
-        fill={finColor(accent, "ink")}
-        className="font-mono"
-      >
-        {percent}%
-      </text>
-      <text x="50" y="67" textAnchor="middle" fontSize="8.5" fill="var(--muted)" className="font-mono">
-        {passed ? "MASTERED" : "REVIEW"}
-      </text>
-    </svg>
+    <div className="flex shrink-0 flex-col items-center gap-1.5">
+      <div className="fin-score-medallion p-2">
+        <svg
+          role="img"
+          aria-label={
+            label ??
+            `Score ${percent}%, pass mark ${passPercent}%: ${passed ? "passed" : "needs review"}`
+          }
+          viewBox="0 0 100 100"
+          width={size}
+          height={size}
+          data-score-ring={accent}
+          className="block shrink-0"
+        >
+          <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--track)" strokeWidth={stroke} />
+          <circle
+            data-ring-arc=""
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            stroke={finColor(accent)}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={length}
+            strokeDashoffset={length * (1 - clamped)}
+            transform="rotate(-90 50 50)"
+            className="animate-ring-draw"
+            style={{ ["--ring-length" as string]: `${length}` }}
+          />
+          <line
+            data-ring-threshold=""
+            x1={tx1}
+            y1={ty1}
+            x2={tx2}
+            y2={ty2}
+            stroke="var(--ink-2)"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          />
+          <text
+            x="50"
+            y="47"
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize="21"
+            fontWeight="700"
+            fill={finColor(accent, "ink")}
+            className="font-mono"
+          >
+            {percent}%
+          </text>
+          <text
+            x="50"
+            y="65"
+            textAnchor="middle"
+            fontSize="8"
+            fontWeight="600"
+            letterSpacing="0.06em"
+            fill="var(--muted)"
+            className="font-mono"
+          >
+            {passed ? "MASTERED" : "REVIEW"}
+          </text>
+        </svg>
+      </div>
+      <span className="fin-pill-glass px-2 py-0.5 font-mono text-[10.5px] font-medium tabular-nums text-[var(--muted)]">
+        Pass {passPercent}%
+      </span>
+    </div>
   );
 }
 
 /**
- * A labelled range slider with its live value, for the chart widgets. The label names the slider
- * ("Discount rate"); the value shows beside it with its unit.
+ * A labelled range slider with its live value, for the chart widgets. Supports formatted display
+ * values (e.g. "$1,000", "10 years"), an optional baseline hairline mark on the track, and an
+ * optional inline trailing slot (e.g. a numeric input pill in ValuationCalculator).
  */
 export function ChartSlider({
   id,
@@ -262,6 +280,11 @@ export function ChartSlider({
   unit,
   accent,
   valueText,
+  formatValue,
+  baselineValue,
+  description,
+  descriptionId,
+  trailing,
   onChange,
 }: {
   id: string;
@@ -273,44 +296,74 @@ export function ChartSlider({
   unit: string;
   accent: FinAccent;
   valueText?: string;
+  /** Formats the visible value readout pill when units are prefixes (e.g. "$") or words ("10 years"). */
+  formatValue?: (value: number) => string;
+  /** Optional lesson starting value: draws a subtle hairline tick mark along the slider track. */
+  baselineValue?: number;
+  description?: string;
+  descriptionId?: string;
+  /** Optional custom right-aligned control replacing the read-only value pill (e.g. inline number input). */
+  trailing?: ReactNode;
   onChange: (value: number) => void;
 }) {
   const span = max - min;
   const pct = span > 0 && Number.isFinite(value) ? Math.min(100, Math.max(0, ((value - min) / span) * 100)) : 0;
+  const baselinePct =
+    baselineValue !== undefined && span > 0 && Number.isFinite(baselineValue)
+      ? Math.min(100, Math.max(0, ((baselineValue - min) / span) * 100))
+      : null;
+  const displayed = formatValue ? formatValue(value) : `${formatChartNumber(value)}${unit}`;
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-[var(--rule)] bg-[var(--wash)]/60 px-3 py-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] font-medium text-[var(--ink)]">
+    <div className="fin-metric-tile flex min-w-0 flex-col gap-1.5 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="min-w-0 truncate text-[13px] font-medium text-[var(--ink)]">
           {label}
         </label>
-        <span
-          className="font-mono text-[13px] font-semibold tabular-nums"
-          style={{ color: finColor(accent, "ink") }}
-        >
-          {formatChartNumber(value)}
-          {unit}
-        </span>
+        {trailing ?? (
+          <span
+            className="fin-pill-glass shrink-0 px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums"
+            style={{ color: finColor(accent, "ink") }}
+          >
+            {displayed}
+          </span>
+        )}
       </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        aria-valuetext={valueText ?? `${formatChartNumber(value)}${unit}`}
-        onChange={(event) => {
-          const raw = event.target.value;
-          const next = Number(raw);
-          if (raw !== "" && Number.isFinite(next)) onChange(next);
-        }}
-        className="fin-slider w-full"
-        style={{
-          accentColor: finColor(accent),
-          ["--slider-accent" as string]: finColor(accent),
-          ["--slider-pct" as string]: `${pct}%`,
-        }}
-      />
+      {description ? (
+        <p id={descriptionId} className="text-[11.5px] leading-snug text-[var(--muted)]">
+          {description}
+        </p>
+      ) : null}
+      <div className="relative flex items-center">
+        {baselinePct !== null ? (
+          <span
+            aria-hidden
+            data-baseline-tick=""
+            className="pointer-events-none absolute top-1/2 h-3 w-[1.5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--line)]"
+            style={{ left: `calc(10px + (100% - 20px) * ${baselinePct / 100})` }}
+          />
+        ) : null}
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-valuetext={valueText ?? displayed}
+          aria-describedby={description ? descriptionId : undefined}
+          onChange={(event) => {
+            const raw = event.target.value;
+            const next = Number(raw);
+            if (raw !== "" && Number.isFinite(next)) onChange(next);
+          }}
+          className="fin-slider relative z-10 w-full"
+          style={{
+            accentColor: finColor(accent),
+            ["--slider-accent" as string]: finColor(accent),
+            ["--slider-pct" as string]: `${pct}%`,
+          }}
+        />
+      </div>
     </div>
   );
 }

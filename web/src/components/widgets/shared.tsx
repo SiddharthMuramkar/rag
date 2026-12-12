@@ -224,9 +224,12 @@ function WidgetHelpButton({ hint }: { hint: string }) {
         aria-expanded={open}
         aria-controls={open ? helpId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex size-7 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--paper)] text-[var(--muted)] transition-colors duration-[140ms] hover:border-[var(--line)] hover:bg-[var(--wash)] hover:text-[var(--ink)]"
+        className={cn(
+          "lg-btn-icon size-8",
+          open && "text-[var(--ink)] ring-2 ring-[var(--blue)]/35",
+        )}
       >
-        <CircleHelp aria-hidden className="size-3.5" />
+        <CircleHelp aria-hidden className="size-4" />
       </button>
       {open ? (
         <div className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-3rem)]">
@@ -234,7 +237,7 @@ function WidgetHelpButton({ hint }: { hint: string }) {
             id={helpId}
             role="note"
             data-how-to-read=""
-            className="lg-glass-sheet rounded-[14px] p-3 text-[13px] leading-relaxed text-[var(--ink)]"
+            className="lg-glass-popover rounded-[14px] p-3.5 text-[13px] leading-relaxed text-[var(--ink)]"
           >
             {hint}
           </div>
@@ -245,8 +248,8 @@ function WidgetHelpButton({ hint }: { hint: string }) {
 }
 
 /**
- * The solid-canvas frame of every widget: crisp `--paper` surface (`rounded-[14px]`) with a subtle
- * domain accent bar, optional `?` Liquid Glass help popover, and a single subtle experiment cue.
+ * The solid-canvas frame of every widget: crisp `--paper` surface styled by `.fin-widget-card` with a subtle
+ * specular top hairline glow, optional `?` Liquid Glass help popover, and a single subtle experiment cue.
  */
 export function WidgetCard({
   name,
@@ -279,22 +282,23 @@ export function WidgetCard({
       data-accent={accent}
       data-chunk-id={cleanChunkId}
       className={cn(
-        "relative min-w-0 rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 text-[var(--ink)] transition-colors duration-[160ms] @md:p-5",
+        "fin-widget-card flex min-w-0 flex-col gap-4 overflow-visible p-4 text-[var(--ink)] @md:p-5",
         className,
       )}
+      style={accent ? { ["--fin-card-accent" as string]: finColor(accent) } : undefined}
     >
       {accent ? (
         <span
           aria-hidden
           data-accent-bar=""
-          className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[13px]",
-            ACCENT_CLASS[accent].bar,
-          )}
+          className="pointer-events-none absolute inset-x-10 top-0 h-[2px] rounded-full"
+          style={{
+            background: `linear-gradient(90deg, transparent 0%, ${finColor(accent)} 50%, transparent 100%)`,
+          }}
         />
       ) : null}
       {heading || helpText ? (
-        <div className="flex min-w-0 items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start justify-between gap-2.5">
           <div className="min-w-0 flex-1">{heading}</div>
           {helpText ? <WidgetHelpButton hint={helpText} /> : null}
         </div>
@@ -313,30 +317,118 @@ export function WidgetCard({
   );
 }
 
-/** The heading of a widget: its title and an optional subtitle. */
+/** The heading of a widget: optional eyebrow, domain indicator dot, title and subtitle. */
 export function WidgetHeading({
   title,
   subtitle,
   id,
   aside,
+  accent,
+  compact = false,
+  eyebrow,
 }: {
   title: string;
   subtitle?: ReactNode;
   id?: string;
   aside?: ReactNode;
+  accent?: FinAccent;
+  compact?: boolean;
+  eyebrow?: ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="flex min-w-0 flex-col gap-1">
+        {eyebrow ? <div className="flex flex-wrap items-center gap-1.5">{eyebrow}</div> : null}
         <h3
           id={id}
-          className="break-words font-display text-[21px] font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)]"
+          className={cn(
+            "flex min-w-0 items-baseline gap-2 break-words font-display font-semibold leading-snug text-[var(--ink)]",
+            compact
+              ? "text-[17.5px] tracking-[-0.015em]"
+              : "text-[21px] tracking-[-0.02em]",
+          )}
         >
-          {title}
+          {accent ? (
+            <span
+              aria-hidden
+              className="mb-[2px] inline-block size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: finColor(accent) }}
+            />
+          ) : null}
+          <span className="min-w-0 break-words">{title}</span>
         </h3>
-        {subtitle ? <p className="text-[14px] text-[var(--muted)]">{subtitle}</p> : null}
+        {subtitle ? (
+          <p className={cn("text-[var(--muted)]", compact ? "text-[13px]" : "text-[14px]")}>{subtitle}</p>
+        ) : null}
       </div>
       {aside}
+    </div>
+  );
+}
+
+/**
+ * Calm, elevated KPI readout tile shared across interactive calculators and charts:
+ * neutral `.fin-metric-tile` surface with top specular catchlight, optional 6px semantic indicator dot,
+ * crisp tabular numerals and optional caption.
+ */
+export function MetricTile({
+  label,
+  accent,
+  testId,
+  containerTestId,
+  caption,
+  captionTestId,
+  size = "md",
+  className,
+  children,
+}: {
+  label: string;
+  accent?: FinAccent;
+  /** Placed on the live value container (matches chart/distribution/growth test IDs). */
+  testId?: string;
+  /** Placed on the outer tile container (matches calculator `output-*` test IDs). */
+  containerTestId?: string;
+  caption?: ReactNode;
+  captionTestId?: string;
+  size?: "md" | "lg";
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-testid={containerTestId}
+      data-accent={accent}
+      className={cn("fin-metric-tile flex min-w-0 flex-col gap-1 p-3 @md:p-3.5", className)}
+    >
+      <span className={cn("inline-flex items-center gap-1.5", sectionLabelClass())}>
+        {accent ? (
+          <span
+            aria-hidden
+            className="size-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: finColor(accent) }}
+          />
+        ) : null}
+        <span className="min-w-0 truncate">{label}</span>
+      </span>
+      <div
+        data-testid={testId}
+        className={cn(
+          "flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono font-semibold leading-tight tabular-nums wrap-anywhere",
+          size === "lg" ? "text-[24px]" : "text-[20px]",
+          !accent && "text-[var(--ink)]",
+        )}
+        style={accent ? { color: finColor(accent, "ink") } : undefined}
+      >
+        {children}
+      </div>
+      {caption ? (
+        <p
+          data-testid={captionTestId}
+          className="min-w-0 break-words text-[11.5px] leading-snug text-[var(--muted)]"
+        >
+          {caption}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -383,7 +475,7 @@ export function DeltaBadge({
     <span
       data-delta={tone}
       className={cn(
-        "inline-flex w-fit items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-[1.45]",
+        "fin-pill-glass w-fit border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-[1.45]",
         tone === "good" ? ACCENT_CLASS.cash.pill : ACCENT_CLASS.risk.pill,
         className,
       )}
@@ -421,7 +513,7 @@ export function Chip({
       title={title}
       {...rest}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-[6px] border px-2 py-0.5 font-mono text-[11px] leading-[1.35]",
+        "fin-pill-glass max-w-full gap-1 border px-2.5 py-0.5 font-mono text-[11px] leading-[1.35]",
         toneClass,
         className,
       )}
@@ -448,7 +540,7 @@ export function SourceKindBadge({ kind }: { kind: SourceKind }) {
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.06em]",
+        "fin-pill-glass max-w-full gap-1 border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.06em]",
         ACCENT_CLASS[SOURCE_KIND_ACCENT[kind]].pill,
       )}
     >
@@ -488,14 +580,16 @@ export function SafeLink({
   );
 }
 
-export type ButtonVariant = "primary" | "secondary";
+export type ButtonVariant = "primary" | "secondary" | "ghost";
 
 export function buttonClass(variant: ButtonVariant = "secondary", className?: string): string {
   return cn(
-    "inline-flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-[13.5px] font-semibold leading-none transition-colors duration-[140ms] disabled:cursor-not-allowed disabled:opacity-40",
+    "gap-1.5 px-3.5 py-2 text-[13.5px] font-semibold leading-none",
     variant === "primary"
-      ? "border-[var(--fill)] bg-[var(--fill)] text-[var(--on-fill)] hover:bg-[var(--fill-hover)] active:bg-[var(--fill-active)]"
-      : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)] hover:bg-[var(--wash)]",
+      ? "fin-btn-primary"
+      : variant === "ghost"
+        ? "lg-btn-ghost"
+        : "fin-btn-secondary",
     className,
   );
 }

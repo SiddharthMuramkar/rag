@@ -46,13 +46,13 @@ describe("LandingPage", () => {
     const hero = within(screen.getByRole("region", { name: "Diversified overview" }));
     expect(
       hero.getByRole("link", {
-        name: /Prof\. Aswath Damodaran's NYU Stern Curriculum · Made Interactive/i,
+        name: /NYU Stern Finance · Made Interactive/i,
       }),
     ).toHaveAttribute("href", "/curriculum");
 
     const primaryCta = hero.getByRole("link", { name: "Start Course 1: Accounting" });
     expect(primaryCta).toHaveAttribute("href", "/learn/accounting");
-    expect(primaryCta.className).toContain("rex-cta-primary");
+    expect(primaryCta.className).toContain("lg-btn-ink");
 
     const secondaryCta = hero.getByRole("link", { name: "Browse the 7 courses" });
     expect(secondaryCta).toHaveAttribute("href", "/curriculum");
@@ -127,15 +127,20 @@ describe("LandingPage", () => {
       "/learn/accounting",
     );
 
-    // Pane 3: ProductManifesto 3-column comparison + Honesty Demo toggle
+    // Pane 3: ProductManifesto scannable comparison table + Honesty Demo toggle
     const manifesto = within(
       screen.getByRole("region", {
         name: /Not a generic chatbot\. Not 200 hours of passive videos\./i,
       }),
     );
-    expect(manifesto.getByRole("heading", { level: 3, name: "Generic AI Chat" })).toBeInTheDocument();
-    expect(manifesto.getByRole("heading", { level: 3, name: "YouTube + Notes" })).toBeInTheDocument();
-    expect(manifesto.getByRole("heading", { level: 3, name: "Diversified" })).toBeInTheDocument();
+    expect(manifesto.getByText("Generic AI Chat")).toBeInTheDocument();
+    expect(manifesto.getByText("YouTube + Notes")).toBeInTheDocument();
+    expect(manifesto.getByText("Diversified")).toBeInTheDocument();
+    expect(manifesto.getByText("Trusted accuracy")).toBeInTheDocument();
+    expect(manifesto.getByText("Clear step-by-step order")).toBeInTheDocument();
+    expect(manifesto.getByText("Hands-on visuals")).toBeInTheDocument();
+    expect(manifesto.getByText("Real exam checks")).toBeInTheDocument();
+    expect(manifesto.getByText("Time to fluency")).toBeInTheDocument();
 
     const promptGroup = within(manifesto.getByRole("group", { name: "Compare tutor answers" }));
     const courseBtn = promptGroup.getByRole("button", {
@@ -193,7 +198,11 @@ describe("LandingPage", () => {
     );
     for (const course of COURSE_MODULES) {
       expect(roadmap.getByRole("heading", { level: 3, name: course.title })).toBeInTheDocument();
-      expect(roadmap.getByText(`Course ${course.order}`)).toBeInTheDocument();
+      const expectedLabel =
+        course.order === COURSE_MODULES.length
+          ? `Course ${course.order} · Capstone`
+          : `Course ${course.order}`;
+      expect(roadmap.getByText(expectedLabel)).toBeInTheDocument();
     }
     const competencies = within(
       roadmap.getByRole("complementary", {
@@ -212,10 +221,10 @@ describe("LandingPage", () => {
 
     const valueSection = within(screen.getByRole("region", { name: "Value and getting started" }));
     expect(
-      valueSection.getByText(/Free to start with your email — no credit card required\./i),
+      valueSection.getByText(/Free to start · Sign in with Google\./i),
     ).toBeInTheDocument();
     expect(
-      valueSection.getByRole("link", { name: /Free to start · No credit card required/i }),
+      valueSection.getByRole("link", { name: /Free to start · Sign in with Google/i }),
     ).toHaveAttribute("href", "/learn");
 
     const closingHeading = valueSection.getByRole("heading", {
@@ -232,12 +241,12 @@ describe("LandingPage", () => {
 
     const closingPrimary = valueSection.getByRole("link", { name: "Start Course 1: Accounting" });
     expect(closingPrimary).toHaveAttribute("href", "/learn/accounting");
-    expect(closingPrimary.className).toContain("rex-cta-primary-mirror");
+    expect(closingPrimary.className).toContain("lg-btn-ink");
     expect(
       valueSection.getByRole("link", { name: "Browse the full curriculum" }),
     ).toHaveAttribute("href", "/curriculum");
 
-    // Footer: plain courses, zero /widgets or legacy labels
+    // Footer: plain courses, legal + Sign in links, zero /widgets or legacy labels
     const footer = within(screen.getByRole("contentinfo"));
     expect(footer.getByRole("link", { name: "Curriculum" })).toHaveAttribute("href", "/curriculum");
     expect(footer.getByRole("link", { name: "How It Works" })).toHaveAttribute(
@@ -246,6 +255,9 @@ describe("LandingPage", () => {
     );
     expect(footer.queryByRole("link", { name: "All Lessons" })).not.toBeInTheDocument();
     expect(footer.getByRole("link", { name: "Start Learning" })).toHaveAttribute("href", "/learn");
+    expect(footer.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+    expect(footer.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+    expect(footer.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
     expect(footer.getByRole("link", { name: "Accounting" })).toHaveAttribute(
       "href",
       "/learn/accounting",
@@ -274,7 +286,7 @@ describe("LandingPage", () => {
     fireEvent.click(themeBtn);
     expect(themeBtn).toHaveAttribute("aria-pressed", "false");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(document.documentElement.getAttribute("data-theme")).toBeNull();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
 
   it("wires SiteHeader primary routes and handles mobile drawer focus trap, inert background, and resize dismissal", () => {
@@ -352,13 +364,13 @@ describe("LandingPage", () => {
       );
 
       // Focus starts on first focusable and wraps cleanly at both Tab / Shift+Tab boundaries
-      const dismissBtn = within(dialog).getByRole("button", { name: "Dismiss menu" });
+      const firstFocusable = within(dialog).getByRole("link", { name: "Diversified home" });
       const lastSheetLink = within(dialog).getByRole("link", { name: "Start Learning" });
-      expect(dismissBtn).toHaveFocus();
+      expect(firstFocusable).toHaveFocus();
       fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
       expect(lastSheetLink).toHaveFocus();
       fireEvent.keyDown(window, { key: "Tab" });
-      expect(dismissBtn).toHaveFocus();
+      expect(firstFocusable).toHaveFocus();
 
       // Close via Escape removes inert and restores focus to opener
       fireEvent.keyDown(window, { key: "Escape" });
