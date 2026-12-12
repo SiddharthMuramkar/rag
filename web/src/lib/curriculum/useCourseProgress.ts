@@ -228,6 +228,7 @@ class ProgressSession {
   private loading: AbortController | null = null;
   private subscribers = 0;
   private reachable = false;
+  private anonymousStateless = false;
   private revision = 0;
   private requestVersion = 0;
   private dirty = false;
@@ -248,9 +249,7 @@ class ProgressSession {
 
   readJourney = (): JourneySnapshot => this.journey;
 
-  isOpen(): boolean {
-    return !this.controller.signal.aborted;
-  }
+  isOpen = (): boolean => !this.controller.signal.aborted;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -314,13 +313,14 @@ class ProgressSession {
   getLearnerState = (): LearnerCourseState =>
     learnerStateOf(this.readSnapshot(), this.userId ?? DEFAULT_LEARNER_ID);
 
-  getRequestState: NonNullable<LearnerStateStore["getForRequest"]> = () => {
+  getRequestState(allowStatelessAnonymous = false): ReturnType<NonNullable<LearnerStateStore["getForRequest"]>> {
     if (this.controller.signal.aborted) return null;
+    const includeState = this.userId ? this.reachable : allowStatelessAnonymous && this.anonymousStateless;
     return {
       owner: this.userId ?? undefined,
-      state: this.userId && this.reachable ? this.getLearnerState() : null,
+      state: includeState ? this.getLearnerState() : null,
     };
-  };
+  }
 
   private cancelSave(): void {
     if (this.timer !== null) clearTimeout(this.timer);
@@ -337,6 +337,7 @@ class ProgressSession {
   }
 
   private async postState(): Promise<void> {
+    if (!this.userId) return;
     const state = this.getRequestState()?.state;
     if (!state) return;
     const version = ++this.requestVersion;
@@ -362,6 +363,12 @@ class ProgressSession {
     if (!this.userId && incoming.learner_id !== DEFAULT_LEARNER_ID && incoming.learner_id !== "offline-learner") return;
     if (this.userId && (!this.reachable || options?.persisted)) {
       this.cancelSave();
+      if (!this.reachable && this.loading) {
+        // A real lesson response supersedes the in-flight initial read, even though browser edits cannot.
+        this.loading.abort();
+        this.loading = null;
+        if (!journey) this.setJourney("ready");
+      }
       this.accept(incoming, journey);
       return;
     }
@@ -380,12 +387,25 @@ class ProgressSession {
     void fetchJourney(controller.signal, this.userId ?? undefined)
       .then((response) => {
         if (controller.signal.aborted || version !== this.requestVersion) return;
-        if (this.userId) this.requireOwner(response.state, response.journey);
+        if (!this.userId) {
+          const stateless = !response.persisted && response.storage_backend === "none";
+          // An offline backend without a store has no later copy of the active lesson.
+          const keepMemory = stateless && (this.anonymousStateless || revision !== this.revision);
+          const changedBackend = this.anonymousStateless && !stateless;
+          this.anonymousStateless = stateless;
+          this.reachable = true;
+          if (!keepMemory && (changedBackend || revision === this.revision)) {
+            this.commit(progressFromServer(response.state));
+          }
+          const journey = keepMemory ? this.journey.journey ?? response.journey : response.journey;
+          this.setJourney("ready", journey);
+          return;
+        }
+        this.requireOwner(response.state, response.journey);
         this.reachable = true;
-        if (this.userId && (firstLoad || (!this.dirty && revision === this.revision))) {
+        if (firstLoad || (!this.dirty && revision === this.revision)) {
           this.accept(response.state, response.journey);
         } else {
-          if (!this.userId && revision === this.revision) this.commit(progressFromServer(response.state));
           this.setJourney("ready", response.journey);
           if (this.dirty) this.scheduleSave();
         }
@@ -495,6 +515,8 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
   const session = sessionFor(userId);
   const state = useSyncExternalStore(session.subscribe, session.readSnapshot, () => EMPTY_STATE);
   const journeyState = useSyncExternalStore(session.subscribe, session.readJourney, () => NO_JOURNEY);
+  const progressSessionOpen = useSyncExternalStore(session.subscribe, session.isOpen, () => true);
+  const requestState = useCallback(() => session.getRequestState(!enabled && !loading), [enabled, loading, session]);
   const syncWithServer = options.serverSync ?? false;
 
   useEffect(() => {
@@ -610,8 +632,8 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
     recordVisit,
     lessonState,
     learnerState: session.getLearnerState,
-    progressSessionOpen: session.isOpen(),
-    requestState: session.getRequestState,
+    progressSessionOpen,
+    requestState,
     applyLearnerState: session.applyLearnerState,
     courseProgress,
     overallProgress,

@@ -292,6 +292,67 @@ describe("server sync", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("keeps a welcome response when an older initial journey arrives afterward", async () => {
+    let resolveLoad: (value: unknown) => void = () => undefined;
+    const pending = new Promise((resolve) => { resolveLoad = resolve; });
+    const calls = installBackend({ journey: () => pending });
+    const { result } = renderHook(() => useCourseProgress({ serverSync: true }), { wrapper: ProgressTestAuth });
+    expect(result.current.requestState()).toEqual({ owner: PROGRESS_TEST_USER_ID, state: null });
+
+    const started = learner({ [LESSON]: lesson() });
+    const welcomed = { ...journeyOf(0), recommended_lesson_id: "from-the-welcome" };
+    act(() => result.current.applyLearnerState(started, welcomed));
+
+    await act(async () => {
+      resolveLoad({ journey: journeyOf(0), state: learner({}), persisted: true, storage_backend: "postgres" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(result.current.journey?.recommended_lesson_id).toBe("from-the-welcome");
+    expect(result.current.requestState()?.state?.lessons[LESSON]?.active_step_id).toBe(`${LESSON}--s1`);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("uses anonymous turn state only after a stateless offline backend answers", async () => {
+    let backend: "none" | "sqlite" = "none";
+    let enabled = false;
+    const calls = installBackend({
+      journey: () => ({
+        journey: journeyOf(0),
+        state: learner({}),
+        persisted: backend !== "none",
+        storage_backend: backend,
+      }),
+    });
+    function Auth({ children }: { children: ReactNode }) {
+      return createElement(DiversifiedAuthContext.Provider, { value: { enabled, loading: false, user: null } }, children);
+    }
+    const { result, rerender } = renderHook(() => useCourseProgress({ serverSync: true }), { wrapper: Auth });
+    expect(result.current.requestState()?.state).toBeNull();
+    await waitFor(() => expect(result.current.journeyStatus).toBe("ready"));
+    act(() => result.current.applyLearnerState(learner({ [LESSON]: lesson() }), journeyOf(0)));
+    expect(result.current.requestState()?.state?.lessons[LESSON]?.active_step_id).toBe(`${LESSON}--s1`);
+
+    act(() => result.current.refreshJourney());
+    await waitFor(() => expect(calls).toHaveLength(2));
+    await waitFor(() => expect(result.current.journeyStatus).toBe("ready"));
+    expect(result.current.requestState()?.state?.lessons[LESSON]?.active_step_id).toBe(`${LESSON}--s1`);
+    expect(window.localStorage.length).toBe(0);
+
+    enabled = true;
+    rerender();
+    expect(result.current.requestState()?.state).toBeNull();
+    enabled = false;
+    rerender();
+
+    backend = "sqlite";
+    act(() => result.current.refreshJourney());
+    await waitFor(() => expect(calls).toHaveLength(3));
+    await waitFor(() => expect(result.current.journeyStatus).toBe("ready"));
+    expect(result.current.requestState()?.state).toBeNull();
+    expect(result.current.lessonState(LESSON)).toBeNull();
+    expect(calls.every((call) => call.method === "GET")).toBe(true);
+  });
+
   it("replaces the browser copy with the merged state returned by a save", async () => {
     const serverLesson = lesson({ attempts: 3, mastered: true, status: "passed", best_score: 1 });
     const calls = installBackend({

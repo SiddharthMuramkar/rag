@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { fetchCourseHistory, HISTORY_PAGE_SIZE, type CourseHistory } from "@/lib/course/api";
+import { useCourseProgress } from "@/lib/curriculum/useCourseProgress";
 
 type HistoryState = { status: "loading" } | { status: "error" } | { status: "ready"; data: CourseHistory };
 
@@ -132,12 +132,13 @@ function SignedInHistory({ userId }: { userId: string }) {
 
 export function HistoryView() {
   const { loading, user } = useDiversifiedAuth();
+  const { progressSessionOpen } = useCourseProgress();
   if (loading) return <p role="status" className="mt-6 text-[var(--muted)]">Loading history…</p>;
-  if (!user) {
+  if (!user || !progressSessionOpen) {
     return (
       <div className="mt-6 space-y-3">
         <p className="text-[var(--muted)]">Sign in to see your lessons and test attempts.</p>
-        <Link href="/login?returnTo=%2Fhistory" className="lg-btn-glass px-3 py-2 text-sm">Sign in</Link>
+        <a href="/login?returnTo=%2Fhistory" className="lg-btn-glass px-3 py-2 text-sm">Sign in</a>
       </div>
     );
   }

@@ -795,6 +795,24 @@ describe("Lesson Flow studio", () => {
     vi.restoreAllMocks();
   });
 
+  it("advances an anonymous offline lesson with ephemeral turn state only", async () => {
+    const server = installServer();
+    const storageWrite = vi.spyOn(Storage.prototype, "setItem");
+    render(<RagWorkspace initialModule="foundations-of-finance" initialLessonId={LESSON} />);
+    await findStepHeading(0);
+    await settled();
+
+    fireEvent.click(primaryCta(`Continue to: ${STEP_TITLES[1]}`));
+    await findStepHeading(1);
+    await settled();
+    expect(turnBodies(server)[1]).toMatchObject({
+      action: "advance_step",
+      session_state: { lessons: { [LESSON]: { active_step_id: STEPS[0], status: "in_progress" } } },
+    });
+    expect(storageWrite.mock.calls.map(([key]) => key).filter((key) => key.startsWith("course-progress:"))).toEqual([]);
+    expect(server.calls("/course/progress")).toHaveLength(0);
+  });
+
   it("opens the lesson with its step popover, welcomes it by itself and flows through every concept into the mastery test", async () => {
     const server = installServer({ holdJourney: true });
     renderLesson();
