@@ -17,7 +17,7 @@
 // The handler reads request.url, so it is dynamic and runs on the Node runtime.
 
 import { createHmac } from "node:crypto";
-import { withAuth } from "@workos-inc/authkit-nextjs";
+import { getWorkOS, withAuth } from "@workos-inc/authkit-nextjs";
 import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
 
 const DEFAULT_BACKEND_URL = "http://127.0.0.1:8000";
@@ -28,6 +28,9 @@ const FORWARDED_REQUEST_HEADERS = [
 ] as const;
 const LEARNER_ID_HEADER = "x-learner-id";
 const LEARNER_SIG_HEADER = "x-learner-sig";
+const LEARNER_PROFILE_HEADER = "x-learner-profile";
+const LEARNER_PROFILE_SIG_HEADER = "x-learner-profile-sig";
+const EXPECTED_OWNER_HEADER = "x-progress-owner";
 const OFFLINE_LEARNER_ID = "offline-learner";
 const UNREACHABLE_MESSAGE =
   "The RAG backend is not reachable. Start it with: uv run ragbot serve";
@@ -55,7 +58,7 @@ function targetUrl(path: string[], search: string): string | null {
   return `${backendBaseUrl()}/${joined}${search}`;
 }
 
-function relay(upstream: Response): Response {
+function relay(upstream: Response, privateData: boolean): Response {
   const contentType = upstream.headers.get("content-type") ?? "";
 
   if (contentType.startsWith("text/event-stream")) {
@@ -80,9 +83,12 @@ function relay(upstream: Response): Response {
     });
   }
 
+  const headers = new Headers();
+  if (contentType) headers.set("content-type", contentType);
+  if (privateData) headers.set("cache-control", "private, no-store");
   return new Response(upstream.body, {
     status: upstream.status,
-    headers: contentType ? { "content-type": contentType } : undefined,
+    headers,
   });
 }
 
@@ -100,8 +106,37 @@ function setLearnerIdentity(headers: Headers, userId: string | null): void {
   }
 }
 
+type SessionUser = NonNullable<Awaited<ReturnType<typeof withAuth>>["user"]>;
+
+async function setLearnerProfile(headers: Headers, user: SessionUser): Promise<void> {
+  const secret = process.env.RAGBOT_BFF_HMAC_SECRET?.trim();
+  if (!secret) return;
+  const profile = user.email ? user : await getWorkOS().userManagement.getUser(user.id);
+  const encoded = Buffer.from(JSON.stringify({
+    email: profile.email,
+    first_name: profile.firstName ?? null,
+    last_name: profile.lastName ?? null,
+  })).toString("base64url");
+  const signature = createHmac("sha256", secret)
+    .update(`learner-profile\0${user.id}\0${encoded}`)
+    .digest("hex");
+  headers.set(LEARNER_PROFILE_HEADER, encoded);
+  headers.set(LEARNER_PROFILE_SIG_HEADER, signature);
+}
+
+/** A course tab can outlive its session. Refuse its state when the cookie now belongs to someone else. */
+function carriesOtherLearner(body: string, isProgressSave: boolean, userId: string): boolean {
+  try {
+    const parsed = JSON.parse(body);
+    const state = isProgressSave ? parsed?.state : parsed?.session_state;
+    return typeof state?.learner_id === "string" && state.learner_id !== userId;
+  } catch {
+    return false; // The backend reports malformed JSON.
+  }
+}
+
 async function proxy(request: Request, context: ProxyContext): Promise<Response> {
-  let userId: string | null = null;
+  let sessionUser: SessionUser | null = null;
   if (isAuthEnforced()) {
     if (!isWorkosAuthConfigured()) {
       return jsonResponse(503, { message: "Authentication is not configured." });
@@ -110,13 +145,21 @@ async function proxy(request: Request, context: ProxyContext): Promise<Response>
     if (!user) {
       return jsonResponse(401, { message: "Authentication required." });
     }
-    userId = user.id;
+    sessionUser = user;
   }
 
   const { path } = await context.params;
   const target = targetUrl(path, new URL(request.url).search);
   if (target === null) {
     return jsonResponse(400, { message: "Invalid path." });
+  }
+  const courseRoute = path[0] === "api" && path[1] === "course" ? path.slice(2).join("/") : null;
+  if (courseRoute === "history" && !sessionUser) {
+    return jsonResponse(401, { message: "Authentication required." });
+  }
+  const expectedOwner = request.headers.get(EXPECTED_OWNER_HEADER);
+  if (courseRoute && sessionUser && expectedOwner !== null && expectedOwner !== sessionUser.id) {
+    return jsonResponse(409, { message: "Your session changed. Refresh and try again." });
   }
 
   // Built from the allowlist only, so no identity header the browser sent is copied.
@@ -125,10 +168,23 @@ async function proxy(request: Request, context: ProxyContext): Promise<Response>
     const value = request.headers.get(name);
     if (value !== null) headers.set(name, value);
   }
-  setLearnerIdentity(headers, userId);
+  setLearnerIdentity(headers, sessionUser?.id ?? null);
 
   const method = request.method;
   const body = method === "POST" ? await request.text() : undefined;
+  if (courseRoute && sessionUser && body && carriesOtherLearner(body, courseRoute === "progress", sessionUser.id)) {
+    return jsonResponse(409, { message: "Your session changed. Refresh and try again." });
+  }
+  const progressRead = method === "GET" && (
+    courseRoute === "progress" || courseRoute === "journey" || courseRoute === "history"
+  );
+  if (sessionUser && (progressRead || courseRoute === "assessment/grade")) {
+    try {
+      await setLearnerProfile(headers, sessionUser);
+    } catch {
+      return jsonResponse(502, { message: "Your account profile could not be loaded." });
+    }
+  }
 
   let upstream: Response;
   try {
@@ -142,7 +198,7 @@ async function proxy(request: Request, context: ProxyContext): Promise<Response>
   } catch {
     return jsonResponse(502, { message: UNREACHABLE_MESSAGE });
   }
-  return relay(upstream);
+  return relay(upstream, progressRead || courseRoute === "progress" || courseRoute === "assessment/grade");
 }
 
 export async function GET(request: Request, context: ProxyContext) {

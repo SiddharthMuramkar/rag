@@ -74,6 +74,8 @@ class FakePostgres:
     def __init__(self) -> None:
         self.rows: dict[str, tuple[Any, datetime]] = {}
         self.tests: dict[str, dict[str, Any]] = {}  # course_assessments, by assessment_id
+        self.profiles: dict[str, tuple[Any, ...]] = {}
+        self.attempts: dict[str, tuple[Any, ...]] = {}
         self.dropped = False
         self.statements: list[str] = []
         self.connections: list[FakeConnection] = []
@@ -94,6 +96,8 @@ class FakeConnection:
         self.database = database
         self.pending: dict[str, tuple[Any, datetime]] = {}
         self.tests = copy.deepcopy(database.tests)  # this transaction's view of course_assessments
+        self.profiles = database.profiles.copy()
+        self.attempts = database.attempts.copy()
         self.recreated = False
         self.committed = self.rolled_back = self.closed = False
 
@@ -104,6 +108,8 @@ class FakeConnection:
         if exc_type is None:
             self.database.rows.update(self.pending)
             self.database.tests = self.tests
+            self.database.profiles = self.profiles
+            self.database.attempts = self.attempts
             self.database.dropped = self.database.dropped and not self.recreated
             self.committed = True
         else:
@@ -118,6 +124,7 @@ class FakeCursor:
     def __init__(self, connection: FakeConnection) -> None:
         self.connection = connection
         self.row: tuple[Any, ...] | None = None
+        self.rows: list[tuple[Any, ...]] = []
 
     def __enter__(self) -> FakeCursor:
         return self
@@ -130,15 +137,40 @@ class FakeCursor:
         database.statements.append(sql)
         if database.fail_on is not None and database.fail_on in sql:
             raise psycopg.OperationalError("server closed the connection unexpectedly")
+        if sql == storage.PG_SCHEMA_LOCK:
+            return
         if sql in PG_SCHEMA:
             self.connection.recreated = True
             return
         if database.dropped and not self.connection.recreated:
             raise psycopg.errors.UndefinedTable('relation "learner_state" does not exist')
-        if sql == PG_SELECT:
+        if sql in (PG_SELECT, storage.PG_LOCK_STATE):
             (key,) = params
             found = self.connection.pending.get(key) or database.rows.get(key)
             self.row = None if found is None else (found[0],)
+            return
+        if sql == storage.PG_SEED_STATE:
+            key, updated_at = params
+            if key not in database.rows:
+                self.connection.pending.setdefault(key, ({}, updated_at))
+            return
+        if sql == storage.PG_UPSERT_PROFILE:
+            key, *_profile = params
+            self.connection.profiles[key] = params
+            return
+        if sql == storage.PG_INSERT_ATTEMPT:
+            key, _, assessment_id, *_attempt = params
+            assert key in self.connection.profiles  # the profile foreign key
+            self.connection.attempts.setdefault(assessment_id, params)
+            return
+        if sql == storage.PG_SELECT_ATTEMPTS:
+            key, limit, offset = params
+            owned = sorted(
+                (attempt for attempt in self.connection.attempts.values() if attempt[0] == key),
+                key=lambda attempt: (attempt[7], attempt[2]),
+                reverse=True,
+            )
+            self.rows = [(*attempt[1:6], attempt[7]) for attempt in owned[offset : offset + limit]]
             return
         if sql != PG_UPSERT:
             return self._assessments(sql, params)
@@ -179,7 +211,9 @@ class FakeCursor:
             assessment_id, learner, cutoff = params
             row = tests.get(assessment_id)
             found = row is not None and row["learner_id"] == learner and row["created_at"] >= cutoff
-            self.row = (row["assessment_json"], row["graded_digest"]) if row is not None and found else None
+            self.row = (
+                (row["assessment_json"], row["graded_digest"], row["created_at"]) if row is not None and found else None
+            )
         else:
             assert sql == PG_MARK_GRADED, sql
             digest, assessment_id, learner = params
@@ -189,6 +223,9 @@ class FakeCursor:
 
     def fetchone(self) -> tuple[Any, ...] | None:
         return self.row
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return self.rows
 
 
 @pytest.fixture
@@ -234,7 +271,7 @@ def test_each_backend_is_a_progress_store_that_keeps_progress_and_unlock_all(bac
     assert saved == progressed("ada", unlock_all=True)  # the row's learner owns what is stored
     assert store.load("ada") == saved
     assert store.load("ada").unlock_all_mode is True
-    store.save("ada", set_unlock_all_mode(saved, False))
+    store.save("ada", saved, unlock_all_mode=False)
     assert store.load("ada") == progressed("ada")  # the last save wins; the progress is kept
     assert store.load(DEFAULT_LEARNER_ID) == LearnerCourseState()  # learners never share a row
 
@@ -251,7 +288,7 @@ def test_a_learner_state_without_unlock_all_mode_reads_as_sequential():
 
 def test_postgres_makes_its_table_then_reads_in_one_committed_transaction(postgres):
     assert pg_store(postgres).load("ada") == LearnerCourseState(learner_id="ada")
-    assert postgres.statements == [*PG_SCHEMA, PG_SELECT]  # the store's first transaction makes its tables
+    assert postgres.statements == [storage.PG_SCHEMA_LOCK, *PG_SCHEMA, PG_SELECT]
     assert postgres.dsns == [DSN]
     (connection,) = postgres.connections
     assert connection.committed and connection.closed and not connection.rolled_back
@@ -271,7 +308,7 @@ def test_postgres_save_upserts_one_row_per_learner(postgres):
     store = pg_store(postgres)
     store.save("  ada  ", progressed("ada"))
     first_saved_at = postgres.rows["ada"][1]
-    store.save("ada", progressed("ada", unlock_all=True))
+    store.save("ada", progressed("ada"), unlock_all_mode=True)
 
     assert list(postgres.rows) == ["ada"]  # the stripped id is the key; the second save replaced the first
     state_json, saved_at = postgres.rows["ada"]
@@ -721,11 +758,12 @@ def test_postgres_makes_its_tables_once_per_store_and_again_when_they_are_gone(p
     store.load("ada")
     store.save("ada", progressed("ada"))
     assert store.load("ada") == progressed("ada")
-    assert [postgres.statements.count(ddl) for ddl in PG_SCHEMA] == [1, 1, 1]  # in the first transaction only
+    assert all(postgres.statements.count(ddl) == 1 for ddl in PG_SCHEMA)  # in the first transaction only
 
     postgres.dropped = True  # the tables are dropped under the running server
     assert store.load("ada") == progressed("ada")  # made again, and the read tried once more
-    assert [postgres.statements.count(ddl) for ddl in PG_SCHEMA] == [2, 2, 2]
+    assert all(postgres.statements.count(ddl) == 2 for ddl in PG_SCHEMA)
+    assert postgres.statements[-len(PG_SCHEMA) - 2 :] == [storage.PG_SCHEMA_LOCK, *PG_SCHEMA, PG_SELECT]
     failed, retried = postgres.connections[-2:]
     assert failed.rolled_back and failed.closed and retried.committed and retried.closed
     store.load("ada")
@@ -734,7 +772,7 @@ def test_postgres_makes_its_tables_once_per_store_and_again_when_they_are_gone(p
 
 def test_postgres_that_fails_in_its_first_transaction_makes_its_tables_in_the_next(postgres):
     store = pg_store(postgres)
-    postgres.fail_on = "SELECT"
+    postgres.fail_on = PG_SELECT
     with pytest.raises(ProgressStoreUnavailable):
         store.load("ada")
     postgres.fail_on = None

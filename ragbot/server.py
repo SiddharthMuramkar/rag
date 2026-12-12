@@ -33,6 +33,7 @@ blueprints stay open. Otherwise the header is used when it is a valid learner id
 """
 
 import asyncio
+import base64
 import hashlib
 import hmac
 import importlib
@@ -48,11 +49,11 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Self
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, model_validator
 from pydantic_core import PydanticSerializationError
 
 from ragbot.a2ui_composer import (
@@ -82,6 +83,7 @@ from ragbot.course.models import (
     DEFAULT_LEARNER_ID,
     AssessmentAnswer,
     LearnerCourseState,
+    LearnerProfile,
     TurnAction,
 )
 from ragbot.course.service import (
@@ -361,7 +363,10 @@ def _frame(event: str, data: dict[str, Any]) -> str:
 
 LEARNER_ID_HEADER = "x-learner-id"
 LEARNER_SIG_HEADER = "x-learner-sig"
+LEARNER_PROFILE_HEADER = "x-learner-profile"
+LEARNER_PROFILE_SIG_HEADER = "x-learner-profile-sig"
 INVALID_LEARNER_SIGNATURE = "Invalid learner identity signature."
+_LEARNER_PROFILE_ADAPTER = TypeAdapter(LearnerProfile)
 
 
 def learner_signature(learner_id: str, secret: str) -> str:
@@ -394,6 +399,25 @@ def require_learner(request: Request, settings: Settings) -> None:
     """Refuse an unsigned caller (HTTPException 401) where the backend checks signatures: live with
     RAGBOT_BFF_HMAC_SECRET set (``resolve_request_learner_id``). For the routes that act for no learner."""
     resolve_request_learner_id(request, settings)
+
+
+def _session_profile(request: Request, settings: Settings, learner_id: str) -> LearnerProfile | None:
+    """Accept profile data only when the BFF signed it for this learner."""
+    token = request.headers.get(LEARNER_PROFILE_HEADER)
+    secret = settings.bff_hmac_secret
+    if settings.offline or not secret or token is None:
+        return None
+    signed = request.headers.get(LEARNER_PROFILE_SIG_HEADER, "")
+    if len(token) > 4096:
+        raise HTTPException(status_code=400, detail="Invalid learner profile.")
+    expected = hmac.new(secret.encode(), f"learner-profile\0{learner_id}\0{token}".encode(), hashlib.sha256)
+    if not hmac.compare_digest(signed.encode("latin-1"), expected.hexdigest().encode()):
+        raise HTTPException(status_code=401, detail="Invalid learner profile signature.")
+    try:
+        raw = base64.b64decode(token + "=" * (-len(token) % 4), altchars=b"-_", validate=True)
+        return _LEARNER_PROFILE_ADAPTER.validate_json(raw)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail="Invalid learner profile.") from error
 
 
 def _session_filters(body: SessionFiltersRequest | None) -> dict[str, Any] | None:
@@ -798,11 +822,15 @@ def create_app(
     @app.post("/api/course/assessment/grade", max_body_size=COURSE_BODY_MAX_BYTES)
     def course_assessment_grade(request: Request, body: AssessmentGradeRequest) -> dict[str, Any]:
         learner = resolve_request_learner_id(request, resolved, _own_learner(body.session_state))
-        return _course_call(course.grade, body.lesson_id, body.assessment_id, body.answers, body.session_state, learner)
+        profile = _session_profile(request, resolved, learner)
+        return _course_call(
+            course.grade, body.lesson_id, body.assessment_id, body.answers, body.session_state, learner, profile
+        )
 
     @app.get("/api/course/progress")
     def course_progress(request: Request, learner_id: str | None = None) -> dict[str, Any]:
-        return _course_call(course.load_progress, resolve_request_learner_id(request, resolved, learner_id))
+        learner = resolve_request_learner_id(request, resolved, learner_id)
+        return _course_call(course.load_progress, learner, _session_profile(request, resolved, learner))
 
     @app.post("/api/course/progress", max_body_size=COURSE_BODY_MAX_BYTES)
     def course_progress_save(request: Request, body: ProgressRequest, learner_id: str | None = None) -> dict[str, Any]:
@@ -812,7 +840,21 @@ def create_app(
 
     @app.get("/api/course/journey")
     def course_journey(request: Request, learner_id: str | None = None) -> dict[str, Any]:
-        return _course_call(course.journey, resolve_request_learner_id(request, resolved, learner_id))
+        learner = resolve_request_learner_id(request, resolved, learner_id)
+        return _course_call(course.journey, learner, _session_profile(request, resolved, learner))
+
+    @app.get("/api/course/history")
+    def course_history(
+        request: Request,
+        response: Response,
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        offset: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
+    ) -> dict[str, Any]:
+        if resolved.offline or not resolved.bff_hmac_secret:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        learner = resolve_request_learner_id(request, resolved)
+        response.headers["Cache-Control"] = "private, no-store"
+        return _course_call(course.history, learner, limit, offset, _session_profile(request, resolved, learner))
 
     @app.post("/api/course/preferences", max_body_size=COURSE_BODY_MAX_BYTES)
     def course_preferences(request: Request, body: PreferencesRequest, learner_id: str | None = None) -> dict[str, Any]:

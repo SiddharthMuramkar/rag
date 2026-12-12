@@ -349,7 +349,7 @@ def test_the_lesson_route_starts_from_and_saves_the_learners_stored_progress(tmp
     assert client.get(PROGRESS, headers={"x-learner-id": "bo"}).json()["state"]["lessons"] == {}
 
 
-def test_a_posted_session_state_wins_over_the_stored_one(tmp_path):
+def test_a_posted_session_state_guides_the_turn_without_erasing_stored_steps(tmp_path):
     client = stored_client(tmp_path)
     lesson_turn(client, FIRST.id, {"action": "welcome_lesson"}, ANA)
     lesson_turn(client, FIRST.id, {"step_id": FIRST.steps[0].id, "action": "advance_step"}, ANA)
@@ -358,7 +358,10 @@ def test_a_posted_session_state_wins_over_the_stored_one(tmp_path):
     streamed = lesson_turn(client, FIRST.id, {"action": "welcome_lesson", "session_state": fresh}, ANA)
 
     assert streamed.view["active_step_id"] == FIRST.steps[0].id
-    assert client.get(PROGRESS, headers=ANA).json()["state"] == streamed.state == fresh
+    assert client.get(PROGRESS, headers=ANA).json()["state"] == streamed.state
+    steps = streamed.state["lessons"][FIRST.id]["steps"]
+    assert steps[FIRST.steps[0].id]["status"] == "completed"
+    assert steps[FIRST.steps[1].id]["status"] == "active"
 
 
 def test_a_failed_turn_saves_nothing(tmp_path):

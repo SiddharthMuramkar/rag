@@ -44,6 +44,7 @@ const MOBILE_NAV_LINKS = [
   { href: "/how-it-works", label: "How It Works" },
   { href: "/learn", label: "All Lessons" },
 ] as const;
+const HISTORY_LINK = { href: "/history", label: "History" } as const;
 
 function isRouteActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
@@ -291,7 +292,7 @@ export function SiteHeader() {
               aria-label="Primary"
               className="lg-glass-segment hidden h-9 items-center gap-0.5 rounded-full p-[3px] md:inline-flex"
             >
-              {NAV_LINKS.map((item, index) => {
+              {(auth.user ? [...NAV_LINKS, HISTORY_LINK] : NAV_LINKS).map((item, index) => {
                 const active = isRouteActive(pathname, item.href);
                 return (
                   <Link
@@ -404,7 +405,7 @@ export function SiteHeader() {
                 className="rex-stagger-in flex flex-col px-5 pt-2"
                 style={staggerStyle(1, "0.32s")}
               >
-                {MOBILE_NAV_LINKS.map((item) => {
+                {(auth.user ? [...MOBILE_NAV_LINKS, HISTORY_LINK] : MOBILE_NAV_LINKS).map((item) => {
                   const active = isRouteActive(pathname, item.href);
                   return (
                     <Link

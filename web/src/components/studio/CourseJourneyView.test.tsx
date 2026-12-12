@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPEN_QA_HREF } from "@/lib/course/routes";
 import { DiversifiedAuthContext } from "@/components/auth/authContext";
 import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
+import { ProgressTestAuth } from "@/test/progressAuth";
 import { resetProgressMemoryCache } from "@/lib/curriculum/useCourseProgress";
 import { CourseJourneyView, journeyCta } from "./CourseJourneyView";
 import { installCourseBackend as installBackend, journeyOf } from "@/test/journeyFixture";
@@ -21,7 +22,7 @@ function lesson(lessonId: string): HTMLElement {
 
 /** The page once the server's journey is on it. */
 async function renderReady(): Promise<void> {
-  render(<CourseJourneyView />);
+  render(<CourseJourneyView />, { wrapper: ProgressTestAuth });
   await waitFor(() =>
     expect(screen.getByRole("list", { name: "Courses in order" })).toHaveAttribute("data-journey", "ready"),
   );
@@ -238,7 +239,7 @@ describe("CourseJourneyView", () => {
   it("shows the static courses, busy and with nothing to click, until the journey arrives", () => {
     // A server that never answers.
     vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>(() => undefined));
-    render(<CourseJourneyView />);
+    render(<CourseJourneyView />, { wrapper: ProgressTestAuth });
 
     const list = screen.getByRole("list", { name: "Courses in order" });
     expect(list).toHaveAttribute("aria-busy", "true");
@@ -258,7 +259,7 @@ describe("CourseJourneyView", () => {
   it("reports a journey that could not be loaded and asks again on Try again", async () => {
     let up = false;
     const calls = installBackend({ journey: () => (up ? journeyOf() : undefined) });
-    render(<CourseJourneyView />);
+    render(<CourseJourneyView />, { wrapper: ProgressTestAuth });
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/We couldn't load your saved progress right now\./i);
@@ -307,7 +308,7 @@ describe("CourseJourneyView", () => {
         <CourseJourneyView />
       </DiversifiedAuthContext.Provider>,
     );
-    await waitFor(() => expect(screen.getByTestId("journey-primary-cta")).toBeInTheDocument());
+    expect(screen.queryByTestId("journey-primary-cta")).not.toBeInTheDocument();
 
     const headerEl = screen.getByRole("banner");
     expect(headerEl.className).toContain("lg-glass-bar");
@@ -328,7 +329,7 @@ describe("CourseJourneyView", () => {
     // It does not compete with the course path: Ask a Question uses glass chrome while the hero CTA is primary.
     expect(qa.className).toContain("lg-btn-glass");
     expect(qa.className).not.toContain("lg-btn-primary");
-    expect(screen.getByTestId("journey-primary-cta").className).toContain("lg-btn-primary");
+
   });
 
   it("hides standalone ThemeToggle and renders ONLY the 30px avatar menu in the header when signed in", async () => {
@@ -339,7 +340,7 @@ describe("CourseJourneyView", () => {
           enabled: true,
           loading: false,
           user: {
-            id: "u-1",
+            id: "default",
             email: "alex@example.com",
             firstName: "Alex",
             lastName: "Learner",

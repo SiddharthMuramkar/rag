@@ -11,9 +11,10 @@ ID conventions (the course API and the web app rely on them):
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from ragbot.a2ui_contract import CalculatorPreset, WidgetName
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SourceKind
@@ -353,6 +354,15 @@ LearnerId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1
 Score = Annotated[float, Field(ge=0.0, le=1.0, allow_inf_nan=False)]  # a share of questions, 0..1
 
 
+@dataclass(frozen=True)
+class LearnerProfile:
+    """Profile fields from the authenticated WorkOS session."""
+
+    email: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+
+
 class _State(BaseModel):
     """Learner progress. The client keeps it (localStorage) and posts it back as ``session_state``.
 
@@ -389,9 +399,18 @@ class LessonProgress(_State):
     attempts: int = Field(default=0, ge=0)
     best_score: Score = 0.0
     last_score: Score | None = None
+    last_attempt_at: AwareDatetime | None = None
     mastered: bool = False
     remediation_step_ids: tuple[str, ...] = ()
     remediation_summary: str = ""
+
+    @property
+    def started(self) -> bool:
+        return self.status != "not_started" or self.finished
+
+    @property
+    def finished(self) -> bool:
+        return self.exam_unlocked or self.mastered or self.status in {"ready_for_exam", "passed", "needs_remediation"}
 
 
 class LearnerCourseState(_State):
@@ -578,6 +597,7 @@ __all__ = [
     "CourseUnlockStatus",
     "InteractionType",
     "LearnerCourseState",
+    "LearnerProfile",
     "LessonLevel",
     "LessonProgress",
     "LessonSpec",

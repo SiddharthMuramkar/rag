@@ -71,7 +71,7 @@ def test_the_table_has_exactly_the_specified_schema(tmp_path: Path) -> None:
         (1, "state_json", "TEXT", 1, None, 0),
         (2, "updated_at", "TEXT", 1, None, 0),
     ]
-    assert tables == [(TABLE,), (ASSESSMENTS_TABLE,)]  # learner progress, and the generated mastery tests
+    assert tables == [(TABLE,), (ASSESSMENTS_TABLE,), ("user_profiles",), ("test_attempts",)]
     assert [(name, kind, notnull, key) for _cid, name, kind, notnull, _default, key in tests] == [
         ("assessment_id", "TEXT", 0, 1),
         ("learner_id", "TEXT", 1, 0),
@@ -253,11 +253,16 @@ def test_an_in_memory_database_is_rejected() -> None:
         open_state_store(Settings.from_env({"RAGBOT_STATE_DB": ":memory:"}))
 
 
-def test_unknown_keys_in_a_saved_state_are_dropped(tmp_path: Path) -> None:
+def test_unknown_keys_in_a_saved_state_remain_stored(tmp_path: Path) -> None:
     store = SQLiteStateStore(tmp_path / "state.db")
     store.load()
-    _write_raw(store.path, "ada", '{"learner_id": "ada", "theme": "dark", "lessons": {}}')
-    assert store.load("ada") == LearnerCourseState(learner_id="ada")
+    raw = {"learner_id": "ada", "theme": "dark", "lessons": {LESSON_ID: {"new_field": {"value": 8}}}}
+    _write_raw(store.path, "ada", json.dumps(raw))
+    assert store.load("ada").lessons[LESSON_ID] == LessonProgress(lesson_id=LESSON_ID)
+    store.save("ada", _progressed("ada"))
+    saved = json.loads(_rows(store.path)[0][1])
+    assert saved["theme"] == "dark"
+    assert saved["lessons"][LESSON_ID]["new_field"] == {"value": 8}
 
 
 def test_concurrent_saves_from_threads_all_land(tmp_path: Path) -> None:
@@ -327,7 +332,7 @@ def test_the_tables_are_made_once_per_store_and_the_file_uses_wal(tmp_path: Path
     store.save("ada", _progressed("ada"))
     assert store.load("ada") == _progressed("ada")
 
-    assert sum("CREATE TABLE" in statement for statement in statements) == 2  # learner_state, course_assessments
+    assert sum("CREATE TABLE" in statement for statement in statements) == 4
     assert sum("journal_mode" in statement for statement in statements) == 1
     assert sum("synchronous" in statement for statement in statements) == 3  # a connection's setting: each one
     with closing(real(path)) as connection:
@@ -345,7 +350,7 @@ def test_concurrent_first_use_makes_the_tables_once(tmp_path: Path, monkeypatch)
     for thread in threads:
         thread.join()
 
-    assert sum("CREATE TABLE" in statement for statement in statements) == 2
+    assert sum("CREATE TABLE" in statement for statement in statements) == 4
     assert all(store.load(f"learner-{n}") == _progressed(f"learner-{n}") for n in range(8))
 
 

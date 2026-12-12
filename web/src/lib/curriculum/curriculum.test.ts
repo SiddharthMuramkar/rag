@@ -1,3 +1,4 @@
+import { ProgressTestAuth, PROGRESS_TEST_USER_ID } from "@/test/progressAuth";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -9,7 +10,7 @@ import {
   getTracksWithCourses,
 } from "./curriculum";
 import {
-  PROGRESS_STORAGE_KEY,
+  progressStorageKey,
   resetProgressMemoryCache,
   useCourseProgress,
 } from "./useCourseProgress";
@@ -93,7 +94,7 @@ describe("curriculum catalog", () => {
 
 describe("useCourseProgress", () => {
   it("toggles unit completion, persists to localStorage, and computes course progress", () => {
-    const { result } = renderHook(() => useCourseProgress());
+    const { result } = renderHook(() => useCourseProgress(), { wrapper: ProgressTestAuth });
     expect(result.current.isCompleted("acc-01-financial-statements-overview")).toBe(false);
 
     act(() => {
@@ -112,7 +113,7 @@ describe("useCourseProgress", () => {
       unitId: "acc-01-financial-statements-overview",
     });
 
-    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(progressStorageKey(PROGRESS_TEST_USER_ID));
     expect(raw).toContain("acc-01-financial-statements-overview");
 
     act(() => {
@@ -129,7 +130,7 @@ describe("useCourseProgress", () => {
       throw new Error("blocked");
     });
 
-    const { result } = renderHook(() => useCourseProgress());
+    const { result } = renderHook(() => useCourseProgress(), { wrapper: ProgressTestAuth });
     expect(() => {
       act(() => {
         result.current.markCompleted("val-01-intrinsic-value-narrative-numbers");

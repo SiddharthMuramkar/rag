@@ -1,6 +1,7 @@
 // Course API client (SPEC 5.2). Every call goes through the BFF (RAG_API_BASE) and validates the response
 // with the Zod DTOs, so the studio never works on a shape the server did not promise.
 
+import { z } from "zod";
 import { RAG_API_BASE } from "@/lib/a2ui/actions";
 import { parseSse, type SseEvent } from "@/lib/a2ui/sse";
 import {
@@ -84,14 +85,15 @@ export function errorOfThrown(error: unknown): ErrorEvent {
 async function requestJson<T>(
   path: string,
   schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } },
-  init: { method?: "GET" | "POST"; body?: unknown; signal?: AbortSignal } = {},
+  init: { method?: "GET" | "POST"; body?: unknown; signal?: AbortSignal; owner?: string } = {},
 ): Promise<T> {
   const response = await fetch(`${COURSE_API_BASE}${path}`, {
     method: init.method ?? "GET",
-    headers:
-      init.body === undefined
-        ? { accept: "application/json" }
-        : { "content-type": "application/json", accept: "application/json" },
+    headers: {
+      accept: "application/json",
+      ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      ...(init.owner === undefined ? {} : { "x-progress-owner": init.owner }),
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     signal: init.signal,
   });
@@ -108,6 +110,36 @@ async function requestJson<T>(
   return parsed.data;
 }
 
+const CourseHistorySchema = z.object({
+  lessons: z.array(z.object({
+    lesson_id: z.string(),
+    title: z.string(),
+    started: z.boolean(),
+    finished: z.boolean(),
+    mastered: z.boolean(),
+    attempts: z.number().int().nonnegative(),
+    best_score: z.number(),
+    last_score: z.number().nullable(),
+  })),
+  attempts: z.array(z.object({
+    lesson_id: z.string(),
+    title: z.string(),
+    assessment_id: z.string(),
+    submitted_at: z.string().datetime({ offset: true }),
+    score: z.number().nullable(),
+    max_score: z.number().nullable(),
+    passed: z.boolean().nullable(),
+  })),
+  next_offset: z.number().int().nonnegative().nullable(),
+});
+
+export type CourseHistory = z.infer<typeof CourseHistorySchema>;
+export const HISTORY_PAGE_SIZE = 20;
+
+export function fetchCourseHistory(owner: string, offset: number, signal?: AbortSignal): Promise<CourseHistory> {
+  return requestJson(`/history?limit=${HISTORY_PAGE_SIZE}&offset=${offset}`, CourseHistorySchema, { owner, signal });
+}
+
 /** GET /api/course/catalog: tracks, courses, lessons and step previews. */
 export function fetchCourseCatalog(signal?: AbortSignal): Promise<CourseCatalogResponse> {
   return requestJson("/catalog", CourseCatalogResponseSchema, { signal });
@@ -122,13 +154,18 @@ export function fetchLessonDetail(lessonId: string, signal?: AbortSignal): Promi
 export function generateAssessment(
   body: AssessmentGenerateRequest,
   signal?: AbortSignal,
+  owner?: string,
 ): Promise<AssessmentGenerateResponse> {
-  return requestJson("/assessment/generate", AssessmentGenerateResponseSchema, { method: "POST", body, signal });
+  return requestJson("/assessment/generate", AssessmentGenerateResponseSchema, { method: "POST", body, signal, owner });
 }
 
 /** POST /api/course/assessment/grade: the graded attempt and the learner state after it. */
-export function gradeAssessment(body: AssessmentGradeRequest, signal?: AbortSignal): Promise<AssessmentGradeResponse> {
-  return requestJson("/assessment/grade", AssessmentGradeResponseSchema, { method: "POST", body, signal });
+export function gradeAssessment(
+  body: AssessmentGradeRequest,
+  signal?: AbortSignal,
+  owner?: string,
+): Promise<AssessmentGradeResponse> {
+  return requestJson("/assessment/grade", AssessmentGradeResponseSchema, { method: "POST", body, signal, owner });
 }
 
 /** GET /api/course/progress: the stored state (`persisted`), or a fresh one when the server keeps none. */
@@ -149,22 +186,30 @@ export function saveProgress(state: LearnerCourseState, signal?: AbortSignal): P
  * GET /api/course/journey (v2 SPEC 7.1): the learner's journey through the 7 courses, the state it was worked out
  * from, and whether the server keeps progress (`persisted`). The BFF names the learner.
  */
-export function fetchJourney(signal?: AbortSignal): Promise<JourneyResponse> {
-  return requestJson("/journey", JourneyResponseSchema, { signal });
+export function fetchJourney(signal?: AbortSignal, owner?: string): Promise<JourneyResponse> {
+  return requestJson("/journey", JourneyResponseSchema, { signal, owner });
 }
 
 /**
  * POST /api/course/preferences (v2 SPEC 7.1): Unlock All on or off. With a `session_state` the server sets it on
  * that state (this browser's copy), else on the stored one; it answers the state and its journey.
  */
-export function setPreferences(body: PreferencesRequest, signal?: AbortSignal): Promise<PreferencesResponse> {
-  return requestJson("/preferences", PreferencesResponseSchema, { method: "POST", body, signal });
+export function setPreferences(
+  body: PreferencesRequest,
+  signal?: AbortSignal,
+  owner?: string,
+): Promise<PreferencesResponse> {
+  return requestJson("/preferences", PreferencesResponseSchema, { method: "POST", body, signal, owner });
 }
 
-async function* streamTurn(path: string, body: unknown, signal?: AbortSignal): AsyncGenerator<SseEvent> {
+async function* streamTurn(path: string, body: unknown, signal?: AbortSignal, owner?: string): AsyncGenerator<SseEvent> {
   const response = await fetch(`${COURSE_API_BASE}${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "text/event-stream" },
+    headers: {
+      "content-type": "application/json",
+      accept: "text/event-stream",
+      ...(owner === undefined ? {} : { "x-progress-owner": owner }),
+    },
     body: JSON.stringify(body),
     signal,
   });
@@ -191,6 +236,7 @@ export function streamLessonTurn(
   lessonId: string,
   body: LessonTurnRequest,
   signal?: AbortSignal,
+  owner?: string,
 ): AsyncGenerator<SseEvent> {
-  return streamTurn(`/lessons/${encodeURIComponent(lessonId)}/turn`, body, signal);
+  return streamTurn(`/lessons/${encodeURIComponent(lessonId)}/turn`, body, signal, owner);
 }

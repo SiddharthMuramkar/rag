@@ -16,6 +16,7 @@ import {
   Check,
   ChevronDown,
   GraduationCap,
+  History,
   LockOpen,
   MessageCircleQuestion,
   MoreHorizontal,
@@ -225,7 +226,9 @@ export function StudioHeader({
   }, [onToggleUnlockAll, unlockAllMode, unlockPending]);
 
   const lessonMenuItems = useMemo<AuthMenuItem[]>(() => {
-    const items: AuthMenuItem[] = [];
+    const items: AuthMenuItem[] = signedIn
+      ? [{ id: "history", label: "History", href: "/history", icon: <History className="size-3.5" /> }]
+      : [];
 
     if (onSwitchMode) {
       items.push(
@@ -275,6 +278,7 @@ export function StudioHeader({
     onSwitchMode,
     onToggleUnlockAll,
     requestReset,
+    signedIn,
     unlockAllMode,
     unlockPending,
   ]);

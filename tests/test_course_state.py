@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -941,3 +942,50 @@ def test_merge_progress_keeps_what_only_the_stored_state_knows():
     assert (merged.last_lesson_id, merged.unlock_all_mode) == ("y", True)  # everything else is the incoming state's
     assert merge_progress(incoming, incoming) is incoming
     assert merge_progress(LearnerCourseState(lessons={"x": stale}), stored).lessons["x"] == mastered
+
+
+def test_merge_progress_keeps_completion_and_best_score_but_uses_newest_grade():
+    from ragbot.course.state import merge_progress
+
+    submitted_at = datetime(2026, 12, 12, tzinfo=UTC)
+    stored = LearnerCourseState(
+        lessons={
+            "test": LessonProgress(
+                lesson_id="test",
+                status="passed",
+                exam_unlocked=True,
+                mastered=True,
+                attempts=3,
+                best_score=1,
+                last_score=0.75,
+                last_attempt_at=submitted_at,
+            )
+        }
+    )
+    stale = LessonProgress(
+        lesson_id="test",
+        status="not_started",
+        attempts=1,
+        best_score=0.5,
+        last_score=0.25,
+        last_attempt_at=submitted_at - timedelta(days=1),
+    )
+    incoming = LearnerCourseState(lessons={"test": stale})
+    assert merge_progress(stored, incoming) == stored
+    assert merge_progress(stored, LearnerCourseState()) == stored
+
+    newest = stale.model_copy(
+        update={
+            "last_attempt_at": submitted_at + timedelta(days=1),
+            "status": "needs_remediation",
+            "attempts": 4,
+        }
+    )
+    combined = merge_progress(stored, incoming.model_copy(update={"lessons": {"test": newest}})).lessons["test"]
+    assert combined.started and combined.finished and combined.mastered
+    assert (combined.attempts, combined.best_score, combined.last_score, combined.last_attempt_at) == (
+        4,
+        1,
+        0.25,
+        newest.last_attempt_at,
+    )
