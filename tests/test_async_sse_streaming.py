@@ -409,6 +409,23 @@ def test_concurrent_multi_learner_async_streams_keep_state_isolated(tmp_path):
             )
             assert status1 == 200
             assert_turn_frames(sse_frames(b"".join(chunks1).decode("utf-8")))
+            status_chk, _ = await _asgi_post_sse(
+                app,
+                path,
+                {
+                    "step_id": FIRST_LESSON.steps[0].id,
+                    "action": "widget_interaction",
+                    "widget_interaction": {
+                        "widget_name": FIRST_LESSON.steps[0].target_widget,
+                        "interaction_type": "predict_answer",
+                        "summary": "Predicted recording past transactions",
+                        "inputs": {"correct": True},
+                        "outputs": {"is_correct": 1.0},
+                    },
+                },
+                headers={"x-learner-id": "ana"},
+            )
+            assert status_chk == 200
             status2, chunks2 = await _asgi_post_sse(
                 app,
                 path,

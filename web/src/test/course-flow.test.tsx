@@ -116,7 +116,18 @@ function newLesson(lessonId: string = LESSON): LessonProgress {
     status: "not_started",
     active_step_id: null,
     steps: Object.fromEntries(
-      stepsOf(lessonId).map((id) => [id, { status: "locked", interaction_count: 0, visited: false }]),
+      stepsOf(lessonId).map((id) => [
+        id,
+        {
+          status: "locked",
+          interaction_count: 0,
+          visited: false,
+          misconception_tags: [],
+          check_status: "pending",
+          attempt_count: 0,
+          revealed_answer: false,
+        },
+      ]),
     ),
     exam_unlocked: false,
     attempts: 0,
@@ -125,6 +136,8 @@ function newLesson(lessonId: string = LESSON): LessonProgress {
     mastered: false,
     remediation_step_ids: [],
     remediation_summary: "",
+    warmup_completed: false,
+    seen_question_ids: [],
   };
 }
 
@@ -137,7 +150,16 @@ function withLesson(state: LearnerCourseState, lesson: LessonProgress): LearnerC
 }
 
 function emptyState(): LearnerCourseState {
-  return { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
+  return {
+    schema_version: 1,
+    learner_id: "default",
+    lessons: {},
+    last_lesson_id: null,
+    unlock_all_mode: false,
+    world_context: "",
+    weak_concepts: {},
+    active_detour: null,
+  };
 }
 
 /**
@@ -259,6 +281,10 @@ function lessonStateFrame(state: LearnerCourseState, lessonId: string, locked: R
     next_step_id: index >= 0 ? (steps[index + 1] ?? exam) : null,
     guided_experiment: activeStatus === "active" ? EXPERIMENT : null,
     key_takeaway: TAKEAWAY,
+    world_context: "",
+    active_detour: null,
+    active_step_check_status: "pending",
+    warmup_pending: false,
     state,
     journey: journeyOf(state, locked),
   };
@@ -729,7 +755,14 @@ function seedProgress(lesson: Partial<LessonProgress>, completed: string[] = [])
     lessonStates: { [LESSON]: { ...newLesson(), ...lesson } },
   };
   window.localStorage.setItem(USER_KEY, JSON.stringify({ ...state, userId: PROGRESS_TEST_USER_ID }));
-  seededServerState = learnerStateOf({ ...state, version: 2, unlockAllMode: false });
+  seededServerState = learnerStateOf({
+    ...state,
+    version: 2,
+    unlockAllMode: false,
+    worldContext: "",
+    weakConcepts: {},
+    activeDetour: null,
+  });
 }
 
 function savedProgress(): { completedUnitIds: string[]; lessonStates: Record<string, LessonProgress> } {
@@ -973,7 +1006,20 @@ describe("Lesson Flow studio", () => {
       status: "ready_for_exam" as const,
       active_step_id: EXAM,
       exam_unlocked: true,
-      steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed" as const, interaction_count: 1, visited: true }])),
+      steps: Object.fromEntries(
+        STEPS.map((id) => [
+          id,
+          {
+            status: "completed" as const,
+            interaction_count: 1,
+            visited: true,
+            misconception_tags: [],
+            check_status: "passed" as const,
+            attempt_count: 1,
+            revealed_answer: false,
+          },
+        ]),
+      ),
     };
     const server = installServer({ persisted: true, gradePersists: true });
     seedProgress(ready);
@@ -1007,7 +1053,20 @@ describe("Lesson Flow studio", () => {
       status: "ready_for_exam",
       active_step_id: EXAM,
       exam_unlocked: true,
-      steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed", interaction_count: 1, visited: true }])),
+      steps: Object.fromEntries(
+        STEPS.map((id) => [
+          id,
+          {
+            status: "completed",
+            interaction_count: 1,
+            visited: true,
+            misconception_tags: [],
+            check_status: "passed",
+            attempt_count: 1,
+            revealed_answer: false,
+          },
+        ]),
+      ),
     });
     renderLesson();
 
@@ -1134,8 +1193,8 @@ describe("Lesson Flow studio", () => {
     await waitFor(() => expect(window.localStorage.getItem(LEGACY_PROGRESS_STORAGE_KEY)).toBeNull());
     fireEvent.click(screen.getByTestId("lesson-breadcrumb-trigger"));
     const syllabus = within(screen.getByRole("complementary", { name: "Course syllabus" }));
-    expect(syllabus.getByText("0 / 45 lessons")).toBeInTheDocument();
-    expect(syllabus.getByText("0/6 mastered")).toBeInTheDocument();
+    expect(syllabus.getByText("0 / 47 lessons")).toBeInTheDocument();
+    expect(syllabus.getByText("0/8 mastered")).toBeInTheDocument();
     expect(server.calls("/course/progress")).toHaveLength(0);
   });
 
@@ -1295,8 +1354,24 @@ describe("Lesson auto-welcome (v2 SPEC 9.2)", () => {
       active_step_id: STEPS[1] ?? null,
       steps: {
         ...newLesson().steps,
-        [STEPS[0] ?? ""]: { status: "completed", interaction_count: 1, visited: true },
-        [STEPS[1] ?? ""]: { status: "active", interaction_count: 0, visited: true },
+        [STEPS[0] ?? ""]: {
+          status: "completed",
+          interaction_count: 1,
+          visited: true,
+          misconception_tags: [],
+          check_status: "passed",
+          attempt_count: 1,
+          revealed_answer: false,
+        },
+        [STEPS[1] ?? ""]: {
+          status: "active",
+          interaction_count: 0,
+          visited: true,
+          misconception_tags: [],
+          check_status: "pending",
+          attempt_count: 0,
+          revealed_answer: false,
+        },
       },
     });
     renderLesson();
@@ -1495,7 +1570,7 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
 
     const button = screen.getByTestId("still-confused-btn");
     expect(button).toHaveAccessibleName("I don't understand — show a simpler visual");
-    expect(button).toHaveTextContent("Simpler visual");
+    expect(button).toHaveTextContent("I don't understand");
     expect(button).toBeEnabled();
     expect(screen.queryByTestId("composer-still-confused-btn")).toBeNull();
     // In the unified Post-Reply Action Row beneath the answer and key takeaway.
@@ -1644,7 +1719,20 @@ describe("\"I don't understand\" (v2 SPEC 9.2)", () => {
       status: "ready_for_exam",
       active_step_id: EXAM,
       exam_unlocked: true,
-      steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed", interaction_count: 1, visited: true }])),
+      steps: Object.fromEntries(
+        STEPS.map((id) => [
+          id,
+          {
+            status: "completed",
+            interaction_count: 1,
+            visited: true,
+            misconception_tags: [],
+            check_status: "passed",
+            attempt_count: 1,
+            revealed_answer: false,
+          },
+        ]),
+      ),
     });
     renderLesson();
 
@@ -1662,7 +1750,20 @@ describe("Mastery celebration (v2 SPEC 9.3)", () => {
     status: "ready_for_exam",
     active_step_id: EXAM,
     exam_unlocked: true,
-    steps: Object.fromEntries(STEPS.map((id) => [id, { status: "completed", interaction_count: 1, visited: true }])),
+    steps: Object.fromEntries(
+      STEPS.map((id) => [
+        id,
+        {
+          status: "completed",
+          interaction_count: 1,
+          visited: true,
+          misconception_tags: [],
+          check_status: "passed",
+          attempt_count: 1,
+          revealed_answer: false,
+        },
+      ]),
+    ),
   };
 
   beforeEach(() => {
@@ -1697,7 +1798,7 @@ describe("Mastery celebration (v2 SPEC 9.3)", () => {
     expect(within(modal).getByTestId("completion-next")).toHaveTextContent(
       `Lesson 6: ${findLesson(NEXT_LESSON)?.unit.title}`,
     );
-    expect(within(modal).getByTestId("completion-totals")).toHaveTextContent("1 of 45 lessons mastered");
+    expect(within(modal).getByTestId("completion-totals")).toHaveTextContent("1 of 47 lessons mastered");
     // The way on has the focus, so Enter moves the learner along.
     const onward = within(modal).getByRole("button", { name: "Next Lesson →" });
     expect(onward).toHaveFocus();
@@ -1778,7 +1879,7 @@ describe("Mastery celebration (v2 SPEC 9.3)", () => {
     expect(modal).toHaveAttribute("data-kind", "journey");
     expect(modal).toHaveAccessibleName("All 7 classes complete!");
     // The journey's totals are two figures side by side, each over its label.
-    expect(within(modal).getByTestId("completion-totals")).toHaveTextContent(/45 of 45\s*lessons mastered/);
+    expect(within(modal).getByTestId("completion-totals")).toHaveTextContent(/47 of 47\s*lessons mastered/);
     expect(within(modal).getByTestId("completion-totals")).toHaveTextContent(/7 of 7\s*courses complete/);
 
     fireEvent.click(within(modal).getByRole("button", { name: "Back to your journey" }));

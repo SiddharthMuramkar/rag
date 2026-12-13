@@ -81,6 +81,7 @@ from ragbot.course.models import (
     ASSESSMENT_ANSWERS_MAX_ITEMS,
     COURSE_ID_MAX_CHARS,
     DEFAULT_LEARNER_ID,
+    WORLD_CONTEXT_MAX_CHARS,
     AssessmentAnswer,
     LearnerCourseState,
     LearnerProfile,
@@ -326,10 +327,17 @@ class ProgressRequest(_CourseBody):
 
 
 class PreferencesRequest(_CourseBody):
-    """v2 SPEC 7.1: Unlock All on or off, for ``session_state`` when given (else the learner's stored state)."""
+    """Unlock All toggle and/or optional everyday world context for personalized examples."""
 
-    unlock_all_mode: bool
+    unlock_all_mode: bool | None = None
+    world_context: Annotated[str, StringConstraints(max_length=WORLD_CONTEXT_MAX_CHARS)] | None = None
     session_state: CourseState | None = None
+
+    @model_validator(mode="after")
+    def _require_preference_change(self) -> Self:
+        if self.unlock_all_mode is None and self.world_context is None:
+            raise ValueError("Provide unlock_all_mode or world_context.")
+        return self
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -901,7 +909,13 @@ def create_app(
     def course_preferences(request: Request, body: PreferencesRequest, learner_id: str | None = None) -> dict[str, Any]:
         own = body.session_state.learner_id if body.session_state is not None else None
         learner = resolve_request_learner_id(request, resolved, learner_id if learner_id is not None else own)
-        return _course_call(course.set_preferences, learner, body.unlock_all_mode, body.session_state)
+        return _course_call(
+            course.set_preferences,
+            learner,
+            body.unlock_all_mode,
+            body.session_state,
+            body.world_context,
+        )
 
     return app
 

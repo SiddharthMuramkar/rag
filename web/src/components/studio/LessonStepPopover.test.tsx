@@ -23,6 +23,8 @@ function makeSaved(overrides: Partial<LessonProgress> = {}): LessonProgress {
     mastered: false,
     remediation_step_ids: [],
     remediation_summary: "",
+    warmup_completed: false,
+    seen_question_ids: [],
     ...overrides,
   };
 }
@@ -40,6 +42,10 @@ function makeView(overrides: Partial<LessonView> = {}): LessonView {
     next_step_id: s2 ?? null,
     guided_experiment: null,
     key_takeaway: null,
+    world_context: "",
+    active_detour: null,
+    active_step_check_status: "pending",
+    warmup_pending: false,
     ...overrides,
   };
 }

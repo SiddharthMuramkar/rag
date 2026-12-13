@@ -16,6 +16,7 @@ import {
 import {
   CapitalStructureCurveChart,
   CashFlowTimelineChart,
+  ClassifySortActivity,
   CompoundGrowthVisualizer,
   ConceptBreakdownMap,
   ConceptQuizCard,
@@ -24,9 +25,11 @@ import {
   ExcerptComparisonPanel,
   FinancialComparisonTable,
   FinancialStatementBridge,
+  FinancialStatementViewer,
   FormulaBreakdownCard,
   LectureVideoCard,
   LessonAssessmentCard,
+  PredictCheckCard,
   SensitivityMatrix,
   SlideDeckViewer,
   SourceCitationCard,
@@ -69,6 +72,7 @@ import {
   type AssessmentResult,
   type CapitalStructureCurveChartProps,
   type CashFlowTimelineChartProps,
+  type ClassifySortActivityProps,
   type CompoundGrowthVisualizerProps,
   type ConceptBreakdownMapProps,
   type ConceptQuizCardProps,
@@ -77,10 +81,12 @@ import {
   type ExcerptComparisonPanelProps,
   type FinancialComparisonTableProps,
   type FinancialStatementBridgeProps,
+  type FinancialStatementViewerProps,
   type FormulaBreakdownCardProps,
   type InteractionType,
   type LectureVideoCardProps,
   type LessonAssessmentCardProps,
+  type PredictCheckCardProps,
   type SensitivityMatrixProps,
   type SlideDeckViewerProps,
   type SourceCitationCardProps,
@@ -423,6 +429,55 @@ const growthProps: CompoundGrowthVisualizerProps = {
   sourceChunkId: "slide-7",
 };
 
+const statementViewerProps: FinancialStatementViewerProps = {
+  companyName: "Harbor Roasters Inc.",
+  filingBadge: "2019 Annual Filing (FY17–FY19)",
+  isIllustrative: false,
+  unitLabel: "$ in millions",
+  mode: "explore",
+  prompt: "Inspect Harbor Roasters' multi-year Balance Sheet.",
+  statements: [
+    {
+      id: "bs",
+      label: "Balance Sheet",
+      periods: ["Year 1", "Year 2"],
+      rows: [
+        { key: "cash", label: "Cash", values: [30, 25], role: "line" },
+        { key: "total_assets", label: "Total Assets", values: [320, 365], role: "total" },
+        { key: "total_liabilities_and_equity", label: "Total Liabilities & Equity", values: [320, 365], role: "total" },
+      ],
+    },
+  ],
+  sourceChunkIds: ["slide-7"],
+};
+
+const classifyProps: ClassifySortActivityProps = {
+  title: "Sort Statement Items",
+  prompt: "Assign each business event to the right scorecard.",
+  buckets: [
+    { id: "inc", label: "Income Statement" },
+    { id: "bs", label: "Balance Sheet" },
+  ],
+  items: [
+    { id: "sales", label: "Meals served today", correctBucketId: "inc", explanation: "Earned revenue goes on the Income Statement." },
+    { id: "oven", label: "Pizza oven owned today", correctBucketId: "bs", explanation: "Long-lived gear belongs on the Balance Sheet." },
+  ],
+  sourceChunkIds: ["slide-7"],
+};
+
+const predictProps: PredictCheckCardProps = {
+  mode: "predict",
+  title: "Predict Before We Calculate",
+  prompt: "If customers buy $500 of gift cards today, how much revenue is earned today?",
+  options: [
+    { id: "a", label: "A", text: "$500 today" },
+    { id: "b", label: "B", text: "$0 until delivered" },
+  ],
+  correctOptionId: "b",
+  revealExplanation: "Cash arrives today, creating Deferred Revenue until the goods are delivered.",
+  sourceChunkId: "slide-7",
+};
+
 /** Every widget with sample props (and, for the lesson-only ones, nothing else needed to render). */
 const ALL_WIDGETS: Record<WidgetName, () => ReactElement> = {
   SourceCitationCard: () => <SourceCitationCard {...citationProps} />,
@@ -442,6 +497,9 @@ const ALL_WIDGETS: Record<WidgetName, () => ReactElement> = {
   ConceptBreakdownMap: () => <ConceptBreakdownMap {...conceptMapProps} />,
   DistributionChart: () => <DistributionChart {...distributionProps} />,
   CompoundGrowthVisualizer: () => <CompoundGrowthVisualizer {...growthProps} />,
+  FinancialStatementViewer: () => <FinancialStatementViewer {...statementViewerProps} />,
+  ClassifySortActivity: () => <ClassifySortActivity {...classifyProps} />,
+  PredictCheckCard: () => <PredictCheckCard {...predictProps} />,
 };
 
 /** The widgets a learner works with; each shows "How to read this" and, but the exam, an experiment. */
@@ -458,6 +516,9 @@ const INTERACTIVE: readonly WidgetName[] = [
   "ConceptBreakdownMap",
   "DistributionChart",
   "CompoundGrowthVisualizer",
+  "FinancialStatementViewer",
+  "ClassifySortActivity",
+  "PredictCheckCard",
 ];
 
 function inLesson(ui: ReactElement, extra: Partial<LessonWidgetContextValue> = {}) {
@@ -1114,6 +1175,41 @@ describe("FinancialStatementBridge", () => {
     expect(bridgeAmount({ kind: "add", value: 50 })).toBe("+50");
     expect(bridgeAmount({ kind: "subtract", value: -600 })).toBe("−600");
     expect(bridgeAmount({ kind: "total", value: 300 })).toBe("300");
+  });
+
+  it("checks targetStepId selection and supports Show me the answer", () => {
+    const onAction = vi.fn();
+    inLesson(<FinancialStatementBridge {...bridgeProps} targetStepId="opex" onAction={onAction} />);
+    fireEvent.click(screen.getByRole("button", { name: /^COGS/ }));
+    expect(onAction).toHaveBeenLastCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "bridge_stage_click",
+        inputs: expect.objectContaining({ stepId: "cogs", targetStepId: "opex" }),
+        outputs: expect.objectContaining({ is_correct: 0 }),
+      }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/Not "COGS"/);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Operating expenses/ }));
+    expect(onAction).toHaveBeenLastCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "bridge_stage_click",
+        outputs: expect.objectContaining({ is_correct: 1 }),
+      }),
+    );
+
+    const onRevealAction = vi.fn();
+    inLesson(<FinancialStatementBridge {...bridgeProps} targetStepId="opex" onAction={onRevealAction} />);
+    fireEvent.click(screen.getByRole("button", { name: /Show me the answer/i }));
+    expect(onRevealAction).toHaveBeenLastCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "reveal_answer",
+        outputs: { revealed: 1 },
+      }),
+    );
   });
 });
 

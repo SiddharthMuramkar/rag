@@ -27,6 +27,34 @@ InteractionType = Literal[
     "bridge_stage_click",
     "quiz_answer",
     "experiment_complete",
+    "predict_answer",
+    "classify_submit",
+    "statement_spot",
+    "statement_fill",
+    "statement_what_if",
+    "reveal_answer",
+    "confusion_diagnosis",
+    "warmup_submit",
+    "detour_complete",
+]
+StepCheckKind = Literal[
+    "predict_mcq",
+    "predict_numeric",
+    "classify_sort",
+    "statement_spot",
+    "statement_fill",
+    "statement_what_if",
+    "concept_quiz",
+]
+StepCheckStatus = Literal["pending", "attempted_wrong", "revealed", "passed"]
+WeakConceptReason = Literal["revealed", "wrong_check", "failed_exam"]
+ConfusionGapKind = Literal[
+    "needs_diagnosis",
+    "vocab_gap",
+    "math_gap",
+    "misconception",
+    "prerequisite_gap",
+    "example_gap",
 ]
 # What a learner's turn asks of the tutor inside a lesson: the v1 actions, plus the warm lesson welcome and the
 # "I don't understand" button (v2 SPEC 7.1), in the order of ragbot.ai.deps.TutorAction.
@@ -41,12 +69,13 @@ TurnAction = Literal[
 ]
 
 MIN_LESSON_STEPS = 3
-MAX_LESSON_STEPS = 4
-# The seven unified courses (v2 SPEC 5.1): five to eight lessons each, in course order 1..7.
+MAX_LESSON_STEPS = 6
+# The seven unified courses: five to twelve lessons each, in course order 1..7.
 MIN_LESSONS_PER_COURSE = 5
-MAX_LESSONS_PER_COURSE = 8
-MAX_LESSON_ORDER = 8
+MAX_LESSONS_PER_COURSE = 12
+MAX_LESSON_ORDER = 12
 COURSE_COUNT = 7
+WORLD_CONTEXT_MAX_CHARS = 64
 ASSESSMENT_QUESTION_COUNTS = (4, 5)
 DEFAULT_PASS_THRESHOLD = 0.75
 CALCULATOR_WIDGET: WidgetName = "ValuationCalculator"
@@ -91,6 +120,33 @@ class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class TermDefinition(_Frozen):
+    """A finance word first defined in plain English on a specific step."""
+
+    term: Text
+    plain_definition: Text
+    aliases: tuple[str, ...] = ()
+
+
+class MisconceptionSpec(_Frozen):
+    """A planted beginner wrong belief attached to a step so the tutor can spot and counter it."""
+
+    tag: Text
+    wrong_belief: Text
+    counter_example: Text
+    remediation_focus: Text
+
+
+class StepCheckSpec(_Frozen):
+    """An active in-lesson check on a step that must be tried or revealed before advancing."""
+
+    check_id: Text
+    kind: StepCheckKind
+    prompt: Text
+    misconception_tags: tuple[str, ...] = ()
+    expected_answer_summary: str = ""
+
+
 class ConceptStepSpec(_Frozen):
     """One concept step of a lesson: what to learn, how to retrieve evidence, and which widget to use."""
 
@@ -104,6 +160,13 @@ class ConceptStepSpec(_Frozen):
     guided_experiment: Text
     key_takeaway: Text
     preferred_source_kind: SourceKind | None = None
+    everyday_hook: str = ""
+    remember_line: str = ""
+    introduces_terms: tuple[TermDefinition, ...] = ()
+    prerequisite_step_ids: tuple[str, ...] = ()
+    misconceptions: tuple[MisconceptionSpec, ...] = ()
+    check_spec: StepCheckSpec | None = None
+    concept_tags: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _preset_matches_widget(self) -> ConceptStepSpec:
@@ -346,7 +409,7 @@ LessonStatus = Literal["not_started", "in_progress", "ready_for_exam", "passed",
 STEP_STATUSES: tuple[StepStatus, ...] = get_args(StepStatus)
 LESSON_STATUSES: tuple[LessonStatus, ...] = get_args(LessonStatus)
 
-LEARNER_STATE_SCHEMA_VERSION = 1
+LEARNER_STATE_SCHEMA_VERSION = 2
 DEFAULT_LEARNER_ID = "default"
 MAX_LEARNER_ID_LENGTH = 128
 
@@ -377,12 +440,38 @@ class _State(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
 
 
+class WeakConceptRecord(_State):
+    """A concept revealed via 'Show me the answer' or missed in a check/test so spaced review brings it back."""
+
+    concept_id: Text
+    lesson_id: Text
+    step_id: Text
+    reason: WeakConceptReason = "revealed"
+    times_missed: int = Field(default=1, ge=1)
+    next_review_lesson_order: int = Field(default=2, ge=1)
+
+
+class PrerequisiteDetour(_State):
+    """An active mini-detour back to an earlier concept step to repair a missing prerequisite."""
+
+    prereq_lesson_id: Text
+    prereq_step_id: Text
+    return_lesson_id: Text
+    return_step_id: Text
+    reason: str = ""
+    completed: bool = False
+
+
 class StepProgress(_State):
-    """One concept step's progress: its status, how often the learner used its widget, whether they opened it."""
+    """One concept step's progress: its status, active check state, widget interactions, and misconceptions."""
 
     status: StepStatus
     interaction_count: int = Field(default=0, ge=0)
     visited: bool = False
+    check_status: StepCheckStatus = "pending"
+    attempt_count: int = Field(default=0, ge=0)
+    revealed_answer: bool = False
+    misconception_tags: tuple[str, ...] = ()
 
 
 class LessonProgress(_State):
@@ -403,6 +492,8 @@ class LessonProgress(_State):
     mastered: bool = False
     remediation_step_ids: tuple[str, ...] = ()
     remediation_summary: str = ""
+    warmup_completed: bool = False
+    seen_question_ids: tuple[str, ...] = ()
 
     @property
     def started(self) -> bool:
@@ -423,7 +514,15 @@ class LearnerCourseState(_State):
     learner_id: LearnerId = DEFAULT_LEARNER_ID
     lessons: dict[str, LessonProgress] = Field(default_factory=dict)
     last_lesson_id: str | None = None
-    unlock_all_mode: bool = False  # v2 SPEC 6.3: every lesson open instead of the sequential Course 1 -> N order
+    unlock_all_mode: bool = False  # every lesson open instead of the sequential Course 1 -> N order
+    world_context: str = ""
+    weak_concepts: dict[str, WeakConceptRecord] = Field(default_factory=dict)
+    active_detour: PrerequisiteDetour | None = None
+
+    @field_validator("world_context")
+    @classmethod
+    def _clean_world(cls, value: str) -> str:
+        return " ".join(value.split())[:WORLD_CONTEXT_MAX_CHARS]
 
     @model_validator(mode="before")
     @classmethod
@@ -561,6 +660,10 @@ class LessonView(_Frozen):
     next_step_id: str | None
     guided_experiment: str | None
     key_takeaway: str | None
+    active_step_check_status: StepCheckStatus = "pending"
+    warmup_pending: bool = False
+    active_detour: PrerequisiteDetour | None = None
+    world_context: str = ""
 
 
 __all__ = [
@@ -585,11 +688,13 @@ __all__ = [
     "MIN_LESSON_STEPS",
     "STEP_STATUSES",
     "TRACK_IDS",
+    "WORLD_CONTEXT_MAX_CHARS",
     "AssessmentAnswer",
     "AssessmentBlueprint",
     "AssessmentResult",
     "AssessmentSubmission",
     "ConceptStepSpec",
+    "ConfusionGapKind",
     "CourseJourneySummary",
     "CourseLevel",
     "CourseSpec",
@@ -604,13 +709,21 @@ __all__ = [
     "LessonStatus",
     "LessonUnlockStatus",
     "LessonView",
+    "MisconceptionSpec",
     "PostClassOption",
     "PostClassQuestionItem",
+    "PrerequisiteDetour",
     "QuestionResult",
+    "StepCheckKind",
+    "StepCheckSpec",
+    "StepCheckStatus",
     "StepProgress",
     "StepStatus",
+    "TermDefinition",
     "TrackId",
     "TurnAction",
+    "WeakConceptReason",
+    "WeakConceptRecord",
     "WidgetInteractionEvent",
     "exam_step_id_for",
     "step_id_for",

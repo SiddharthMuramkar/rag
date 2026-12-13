@@ -132,7 +132,7 @@ def test_the_live_app_wires_pinecone_into_the_course_routes_and_answers_without_
         catalog = client.get("/api/course/catalog")
         assert catalog.status_code == 200
         assert len(catalog.json()["courses"]) == 7
-        assert catalog.json()["total_lessons"] == 45
+        assert catalog.json()["total_lessons"] == 47
 
         lesson = client.get("/api/course/lessons/acc-01-financial-statements-overview")
         assert lesson.status_code == 200
@@ -215,7 +215,7 @@ def test_the_live_app_keeps_the_journey_and_unlock_all_in_postgres_without_a_net
         body = first.json()
         assert (body["persisted"], body["storage_backend"]) == (True, "postgres")
         journey = body["journey"]
-        assert (journey["total_courses"], journey["total_lessons"], journey["unlock_all_mode"]) == (7, 45, False)
+        assert (journey["total_courses"], journey["total_lessons"], journey["unlock_all_mode"]) == (7, 47, False)
         assert [course["unlocked"] for course in journey["courses"]] == [True] + [False] * 6
         assert postgres.statements == [PG_SCHEMA_LOCK, *PG_SCHEMA, PG_SELECT]
         assert postgres.rows == {}

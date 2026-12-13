@@ -302,7 +302,12 @@ class ProgressStore(Protocol):
     ) -> LearnerCourseState: ...
 
     def save(
-        self, learner_id: str, state: LearnerCourseState, unlock_all_mode: bool | None = None
+        self,
+        learner_id: str,
+        state: LearnerCourseState,
+        unlock_all_mode: bool | None = None,
+        *,
+        clear_detour: bool = False,
     ) -> LearnerCourseState: ...
 
     def history(
@@ -373,7 +378,12 @@ class SQLiteStateStore:
         return self._run(read)
 
     def save(
-        self, learner_id: str, state: LearnerCourseState, unlock_all_mode: bool | None = None
+        self,
+        learner_id: str,
+        state: LearnerCourseState,
+        unlock_all_mode: bool | None = None,
+        *,
+        clear_detour: bool = False,
     ) -> LearnerCourseState:
         """Merge the state under a SQLite write lock and return what was stored."""
         key = learner_key(learner_id)
@@ -382,7 +392,7 @@ class SQLiteStateStore:
             with connection:
                 connection.execute("BEGIN IMMEDIATE")
                 current, raw = _state_snapshot(_sqlite_state(connection, key), key)
-                merged = _merged_state(current, raw, state, unlock_all_mode)
+                merged = _merged_state(current, raw, state, unlock_all_mode, clear_detour=clear_detour)
                 connection.execute(_UPSERT, (key, _merged_json(raw, merged), _stamp(_now())))
                 return merged
 
@@ -537,14 +547,19 @@ class PostgresStateStore:
         return self._run(read)
 
     def save(
-        self, learner_id: str, state: LearnerCourseState, unlock_all_mode: bool | None = None
+        self,
+        learner_id: str,
+        state: LearnerCourseState,
+        unlock_all_mode: bool | None = None,
+        *,
+        clear_detour: bool = False,
     ) -> LearnerCourseState:
         """Merge the state under its row lock and return what was stored."""
         key = learner_key(learner_id)
 
         def write(cursor: Any) -> LearnerCourseState:
             current, raw = _state_snapshot(_postgres_locked_state(cursor, key), key)
-            merged = _merged_state(current, raw, state, unlock_all_mode)
+            merged = _merged_state(current, raw, state, unlock_all_mode, clear_detour=clear_detour)
             cursor.execute(PG_UPSERT, (key, _merged_json(raw, merged), _now()))
             return merged
 
@@ -748,8 +763,10 @@ def _merged_state(
     raw: dict[str, Any] | None,
     incoming: LearnerCourseState,
     unlock_all_mode: bool | None = None,
+    *,
+    clear_detour: bool = False,
 ) -> LearnerCourseState:
-    merged = merge_progress(current, incoming, trust_attempt_times=False)
+    merged = merge_progress(current, incoming, trust_attempt_times=False, clear_detour=clear_detour)
     preference = current.unlock_all_mode if raw else incoming.unlock_all_mode
     return merged.model_copy(
         update={

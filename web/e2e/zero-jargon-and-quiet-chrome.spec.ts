@@ -206,7 +206,7 @@ test.describe("Zero-jargon guardrail across all learner-facing routes", () => {
     await expect(page.locator('[aria-label="Token usage"]')).toHaveCount(0);
     await expect(shown(page, "lesson-objective")).toHaveCount(0);
     await expect(shown(page, "still-confused-btn")).toHaveCount(1);
-    await expect(shown(page, "still-confused-btn")).toHaveText("Simpler visual");
+    await expect(shown(page, "still-confused-btn")).toHaveText("I don't understand");
 
     await assertZeroJargon(page, "/learn/accounting (after auto-welcome)");
 
@@ -223,12 +223,18 @@ test.describe("Zero-jargon guardrail across all learner-facing routes", () => {
     await page.keyboard.press("Escape");
     await expect(syllabus).toBeHidden();
 
-    // Trigger "Simpler visual" -> check adapted FormulaBreakdownCard + badge.
+    // Trigger "I don't understand" -> check ConceptBreakdownMap then FormulaBreakdownCard + badge.
+    await shown(page, "still-confused-btn").click();
+    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toBeVisible();
+    await settled(page);
+    await expect(shown(page, "still-confused-btn")).toHaveCount(1);
+    await assertZeroJargon(page, "/learn/accounting (after still_confused #1)");
+
     await shown(page, "still-confused-btn").click();
     await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
     await settled(page);
     await expect(shown(page, "still-confused-btn")).toHaveCount(1);
-    await assertZeroJargon(page, "/learn/accounting (after still_confused)");
+    await assertZeroJargon(page, "/learn/accounting (after still_confused #2)");
 
     // Open quiet SourcesSheet -> verify zero jargon and zero raw chunkId/videoId strings.
     await shown(page, "sources-trigger").click();

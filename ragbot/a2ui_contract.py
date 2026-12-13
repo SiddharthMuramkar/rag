@@ -38,9 +38,8 @@ COURSE_ACTION_NAMES = ACTION_NAMES[4:]
 
 BFF_ASSET_PREFIX = "/api/rag/api/assets/"
 
-# The 17 custom widgets of the finance course: the catalog's custom components, in the order of the JSON
-# catalog and of WIDGET_NAMES in schemas.ts (tests/test_contract_sync.py keeps the three in step). The last three
-# are the beginner-first visuals of SPEC 8.
+# The 20 custom widgets of the finance course: the catalog's custom components, in the order of the JSON
+# catalog and of WIDGET_NAMES in schemas.ts (tests/test_contract_sync.py keeps the three in step).
 WidgetName = Literal[
     "SourceCitationCard",
     "SlideDeckViewer",
@@ -59,6 +58,9 @@ WidgetName = Literal[
     "ConceptBreakdownMap",
     "DistributionChart",
     "CompoundGrowthVisualizer",
+    "FinancialStatementViewer",
+    "ClassifySortActivity",
+    "PredictCheckCard",
 ]
 WIDGET_NAMES: tuple[WidgetName, ...] = get_args(WidgetName)
 

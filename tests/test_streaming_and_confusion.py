@@ -645,7 +645,7 @@ def test_the_adaptive_block_names_the_widgets_shown_and_counts_the_attempt():
     third = adaptive_context(lesson_deps(shown_widgets=shown), None)
 
     assert (first["shown_widgets"], first["attempt"], first["current_widget"]) == ([], 1, "ValuationCalculator")
-    assert first["adaptive_widget"]["widget"] == "FormulaBreakdownCard"
+    assert first["adaptive_widget"]["widget"] == "PredictCheckCard"
     assert (third["shown_widgets"], third["attempt"], third["current_widget"]) == (
         list(shown),
         3,
@@ -658,6 +658,8 @@ def test_the_adaptive_block_names_the_widgets_shown_and_counts_the_attempt():
         "reason",
         "current_widget",
         "adaptive_widget",
+        "diagnosis",
+        "world_context",
         "shown_widgets",
         "attempt",
     }
@@ -673,14 +675,15 @@ def test_the_shown_widgets_reach_the_prompt_and_the_offline_parser():
     [block] = re.findall(rf"<{ADAPTIVE_TAG}>\n(.*?)\n</{ADAPTIVE_TAG}>", rendered, re.DOTALL)
     assert json.loads(block)["shown_widgets"] == ["ValuationCalculator", "FormulaBreakdownCard"]
     parsed = parse_tutor_prompt(rendered, "").adaptive
-    assert parsed == context and (parsed["attempt"], adaptive_directive(parsed).widget) == (2, "ConceptBreakdownMap")
+    expected_diag = adaptive_directive(parsed)
+    assert parsed == context and (parsed["attempt"], expected_diag.widget) == (2, "ConceptBreakdownMap")
     assert "adaptive_context.shown_widgets" in CONFUSION_INSTRUCTIONS and "attempt" in CONFUSION_INSTRUCTIONS
 
 
 def test_the_offline_tutor_rotates_over_repeated_presses(no_network):
     shown = ["ValuationCalculator"]
     outputs = []
-    for _ in range(6):
+    for _ in range(7):
         output = run_tutor_turn(lesson_deps(shown_widgets=tuple(shown)), "").output
         outputs.append(output)
         widget = output.adaptive_widget.widget
@@ -690,10 +693,11 @@ def test_the_offline_tutor_rotates_over_repeated_presses(no_network):
 
     widgets = [output.adaptive_widget.widget for output in outputs]
     assert all(output.confusion_detected for output in outputs)
-    assert sorted(widgets[:5]) == sorted(ANGLE_WIDGET_NAMES)
-    assert widgets[5] == widgets[0] == "FormulaBreakdownCard"
+    assert widgets[0] == "PredictCheckCard"
+    assert sorted(widgets[1:6]) == sorted(ANGLE_WIDGET_NAMES)
+    assert widgets[6] == widgets[1] == "FormulaBreakdownCard"
     assert all(now != before for before, now in itertools.pairwise(widgets))
-    assert len({output.adaptive_widget.reason for output in outputs[:5]}) == 5
+    assert len({output.adaptive_widget.reason for output in outputs[:6]}) == 6
 
 
 @pytest.mark.parametrize(

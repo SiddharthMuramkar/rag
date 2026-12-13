@@ -32,8 +32,8 @@ from tests.test_contract_sync import python_curriculum, ts_curriculum
 MIN_GROUNDED_CHUNKS = 2  # v2 SPEC 5.2: every step's query retrieves at least two grounded chunks
 CATALOG_PY = REPO_ROOT / "ragbot" / "course" / "catalog.py"
 
-# The beginner-first visuals of SPEC 8 and how many SPEC steps teach with each.
-BEGINNER_VISUALS = {"ConceptBreakdownMap": 23, "DistributionChart": 14, "CompoundGrowthVisualizer": 8}
+# The beginner-first visuals of SPEC 8 and how many SPEC steps teach with each across Courses 1-7.
+BEGINNER_VISUALS = {"ConceptBreakdownMap": 19, "DistributionChart": 14, "CompoundGrowthVisualizer": 8}
 
 
 class SpecLesson(NamedTuple):
@@ -67,68 +67,92 @@ SPEC_COURSES: tuple[SpecCourse, ...] = (
         (
             SpecLesson(
                 "acc-01-financial-statements-overview",
-                "Financial Statements: The Language of Business",
+                "First Look: What Accounting Actually Records",
+                (),
+                (
+                    ("Why Accountants Are Historians", "PredictCheckCard"),
+                    ("Three Plain Questions: Own, Owe, Made", "ClassifySortActivity"),
+                    ("The Three Financial Scorecards", "ClassifySortActivity"),
+                    ("Read Coca-Cola's First Real Filing", "FinancialStatementViewer"),
+                ),
+            ),
+            SpecLesson(
+                "acc-02-cash-vs-profit",
+                "Cash vs. Profit: Why Bank Cash and Profit Disagree",
+                ("2",),
+                (
+                    ("Credit Sales: Earned Today, Paid Later", "PredictCheckCard"),
+                    ("Buying Gear vs. Using Gear Over Years", "PredictCheckCard"),
+                    ("Gift Cards, Stock on Shelves, and Bills You Owe", "ClassifySortActivity"),
+                    ("Watch Profit and Cash Split at Netflix", "FinancialStatementViewer"),
+                ),
+            ),
+            SpecLesson(
+                "acc-03-income-statement",
+                "The Income Statement: How Profit Is Built Layer by Layer",
                 ("2", "2A"),
                 (
-                    ("Why Accounting Exists", "ConceptBreakdownMap"),
-                    ("The Three Core Statements", "FinancialStatementBridge"),
-                    ("Cash vs. Accrual Thinking", "FinancialComparisonTable"),
-                    ("Reading a Real Filing", "SlideDeckViewer"),
+                    ("From Sales to Gross Profit (Peloton)", "FinancialStatementViewer"),
+                    ("Running Costs and Operating Income", "ClassifySortActivity"),
+                    ("Operations vs. Borrowing: Coca-Cola's Bottom Line", "FinancialStatementViewer"),
+                    ("Tracing Margins Down the Income Statement", "FinancialStatementBridge"),
+                    ("One-Time Surprises vs. Young Growth Losses", "PredictCheckCard"),
                 ),
             ),
             SpecLesson(
-                "acc-02-income-statement",
-                "The Income Statement: Revenue to Net Income",
+                "acc-04-balance-sheet",
+                "The Balance Sheet: What a Company Owns, Owes, and Actually Built",
                 ("3", "3A"),
                 (
-                    ("Revenue Recognition", "ConceptBreakdownMap"),
-                    ("Operating vs. Financing Expenses", "FinancialStatementBridge"),
-                    ("Gross, Operating & Net Margins", "FormulaBreakdownCard"),
-                    ("One-Time Items & Earnings Quality", "ConceptQuizCard"),
+                    ("Short-Term vs. Long-Term Items (Coca-Cola)", "FinancialStatementViewer"),
+                    ("The Balance Sheet Always Balances — On Book Value", "PredictCheckCard"),
+                    ("Non-Cash Working Capital: Cash Tied Up in Daily Operations", "PredictCheckCard"),
+                    ("Why Negative Book Equity Isn't Bankruptcy (Peloton)", "FinancialStatementViewer"),
+                    ("Intangibles, Amortization, and What Goodwill Really Is", "PredictCheckCard"),
                 ),
             ),
             SpecLesson(
-                "acc-03-balance-sheet",
-                "The Balance Sheet: Assets, Debt & Equity",
-                ("4", "4A"),
+                "acc-05-cash-flow-statement",
+                "The Cash Flow Statement: Following Every Dollar",
+                ("4",),
                 (
-                    ("The Accounting Identity A = L + E", "FormulaBreakdownCard"),
-                    ("Current Assets & Working Capital", "FinancialStatementBridge"),
-                    ("Book Value vs. Market Value", "FinancialComparisonTable"),
-                    ("Goodwill & Intangibles", "SlideDeckViewer"),
+                    ("Three Cash Buckets: Operations, Investing, Financing", "ClassifySortActivity"),
+                    ("From Profit to Operating Cash Flow and CapEx (Netflix)", "FinancialStatementViewer"),
+                    ("Free Cash Flow vs. EBITDA", "PredictCheckCard"),
+                    ("Cash Flow Across a Company's Life", "FinancialStatementViewer"),
                 ),
             ),
             SpecLesson(
-                "acc-04-cash-flow-statement",
-                "The Statement of Cash Flows: Following the Cash",
-                ("5",),
+                "acc-06-how-statements-connect",
+                "How the Three Financial Statements Lock Together",
+                ("3", "4"),
                 (
-                    ("Why Profit Is Not Cash", "ConceptBreakdownMap"),
-                    ("Operating, Investing & Financing Flows", "FinancialStatementBridge"),
-                    ("Working Capital & CapEx Cash Impact", "CashFlowTimelineChart"),
-                    ("Free Cash Flow Bridge", "ValuationCalculator:fcff_reinvestment"),
+                    ("Trace One Sale and Machine Purchase Across All Three", "FinancialStatementViewer"),
+                    ("How Net Income Feeds Equity & Cash Closes (Coca-Cola)", "FinancialStatementViewer"),
+                    ("The Working Capital Cash Trap", "PredictCheckCard"),
+                    ("The Equipment Roll-Forward Link", "PredictCheckCard"),
                 ),
             ),
             SpecLesson(
-                "acc-05-accounting-inconsistencies",
-                "Fixing Accounting: R&D, Operating Leases & Adjustments",
-                ("5", "6"),
+                "acc-07-fixing-accounting",
+                "Fixing Accounting Distortions Like an Analyst",
+                ("4A", "5"),
                 (
-                    ("Why R&D Is Really CapEx", "ConceptBreakdownMap"),
-                    ("Capitalizing R&D Effect on EBIT & Equity", "FinancialStatementBridge"),
-                    ("Operating Leases as Debt", "FinancialComparisonTable"),
-                    ("Adjusted Book Capital & Earnings", "FormulaBreakdownCard"),
+                    ("Why Accountants Expense Research & Development Like Rent", "PredictCheckCard"),
+                    ("Capitalizing R&D Back Into Operating Income and Assets", "PredictCheckCard"),
+                    ("Converting Operating Leases Into Real Debt", "PredictCheckCard"),
+                    ("Stock-Based Compensation Reality (Peloton)", "FinancialStatementViewer"),
                 ),
             ),
             SpecLesson(
-                "acc-06-financial-ratios-roic",
-                "Financial Ratios, Profitability & Return on Capital",
+                "acc-08-ratios-and-real-filings",
+                "Judging Any Real Company With Ratios and Filings",
                 ("6",),
                 (
-                    ("Liquidity & Solvency Ratios", "FinancialComparisonTable"),
-                    ("ROE vs. ROIC", "FormulaBreakdownCard"),
-                    ("Margin vs. Turnover Drivers", "SensitivityMatrix"),
-                    ("Putting Accounting Together", "ConceptQuizCard"),
+                    ("Can They Pay Tomorrow's Bills? Liquidity (Coca-Cola)", "FinancialStatementViewer"),
+                    ("Surviving Debt Over the Long Haul: Solvency (Netflix)", "FinancialStatementViewer"),
+                    ("How Hard Each Dollar Works: ROE, ROIC, and Turnover", "PredictCheckCard"),
+                    ("Capstone: Read Netflix's Full Three Filings Yourself", "FinancialStatementViewer"),
                 ),
             ),
         ),
@@ -663,8 +687,8 @@ def test_seven_courses_in_order_each_requiring_the_one_before() -> None:
     assert [track.code for track in catalog.TRACKS] == ["TRK-01", "TRK-02", "TRK-03"]
 
 
-def test_forty_five_lessons_with_the_spec_ids_titles_and_sessions() -> None:
-    assert catalog.total_lessons() == len(SPEC_LESSONS) == 45
+def test_forty_seven_lessons_with_the_spec_ids_titles_and_sessions() -> None:
+    assert catalog.total_lessons() == len(SPEC_LESSONS) == 47
     for course, spec in zip(catalog.COURSES, SPEC_COURSES, strict=True):
         assert 5 <= len(course.lessons) <= 8
         assert [lesson.id for lesson in course.lessons] == [lesson.id for lesson in spec.lessons]
@@ -673,12 +697,12 @@ def test_forty_five_lessons_with_the_spec_ids_titles_and_sessions() -> None:
         for lesson, spec_lesson in zip(course.lessons, spec.lessons, strict=True):
             assert lesson.assessment.postclass_sessions == spec_lesson.postclass_sessions, lesson.id
             assert lesson.assessment.step_id == f"{lesson.id}--exam"
-            assert lesson.assessment.question_count == 5
+            assert lesson.assessment.question_count in (4, 5)
             assert lesson.assessment.pass_threshold == 0.75
 
 
 def test_every_step_has_the_spec_title_widget_and_preset() -> None:
-    assert 155 <= catalog.total_steps() == len(SPEC_STEPS) <= 175
+    assert 155 <= catalog.total_steps() == len(SPEC_STEPS) <= 185
     for _course, spec_lesson, n, title, spec_widget in SPEC_STEPS:
         step = catalog.get_step(f"{spec_lesson.id}--s{n}")
         assert step.title == title, step.id
@@ -732,7 +756,12 @@ def test_every_postclass_session_of_courses_1_to_6_holds_a_keyed_question() -> N
                 assert all(item.options and item.correct_option_id for item in keyed)
     assert [course.slug for course in catalog.COURSES if not has_postclass(course.slug)] == ["corporate-life-cycle"]
     assert all(not lesson.assessment.postclass_sessions for lesson in catalog.COURSES[-1].lessons)
-    assert all(lesson.assessment.postclass_sessions for course in catalog.COURSES[:-1] for lesson in course.lessons)
+    assert all(
+        lesson.assessment.postclass_sessions
+        for course in catalog.COURSES[:-1]
+        for lesson in course.lessons
+        if lesson.id != "acc-01-financial-statements-overview"
+    )
 
 
 # --- the web syllabus ---------------------------------------------------------------------------------------------
@@ -760,7 +789,7 @@ def test_the_web_syllabus_is_the_spec_curriculum() -> None:
 # --- V2-A1: the three reworded step queries stay on topic ------------------------------------------------------
 
 REWORDED_QUERY_STEPS = (
-    "acc-02-income-statement--s1",
+    "acc-03-income-statement--s1",
     "stat-04-correlation-and-regression--s3",
     "inv-04-growth-investing-ipos-garp--s2",
 )
@@ -865,7 +894,7 @@ def test_the_analogy_round_follows_the_attempt_and_the_widgets_already_shown() -
     assert _analogy_round({"attempt": 2, "shown_widgets": "FormulaBreakdownCard"}, directive) == 0  # not a list
 
 
-def test_every_simpler_widget_is_built_as_itself_on_every_step_of_the_45_lessons() -> None:
+def test_every_simpler_widget_is_built_as_itself_on_every_step_of_the_47_lessons() -> None:
     """Repeated "I don't understand" presses rotate through the five angle widgets: on any step, each one the
     confusion capability can name must be planned and built as itself from a grounded excerpt, never as a stand-in."""
     from ragbot.a2ui_composer import validate_messages
@@ -882,7 +911,7 @@ def test_every_simpler_widget_is_built_as_itself_on_every_step_of_the_45_lessons
         module="01-Accounting-101",
     )
     steps = [(course, step) for course in catalog.COURSES for lesson in course.lessons for step in lesson.steps]
-    assert len(catalog.LESSONS) == 45 and len(steps) == 169
+    assert len(catalog.LESSONS) == 47 and len(steps) == 179
     built: set[str] = set()
     for course, step in steps:
         for angle in ANGLE_WIDGETS:

@@ -119,6 +119,9 @@ INTERACTIVE_WIDGETS = {
     "ConceptBreakdownMap",  # clickable cards (SPEC 8.1)
     "DistributionChart",  # mean, spread and skew sliders (SPEC 8.2)
     "CompoundGrowthVisualizer",  # amount, rate and years sliders (SPEC 8.3)
+    "FinancialStatementViewer",  # interactive multi-period financial filings
+    "ClassifySortActivity",  # drag/bucket sorting with feedback
+    "PredictCheckCard",  # predict-before-reveal & diagnostic card
 }
 NAMED_PRESETS = set(CALCULATOR_PRESET_NAMES) - {"custom"}
 
@@ -155,18 +158,18 @@ def test_seven_courses_in_track_order_teach_every_corpus_module_once() -> None:
     assert sorted(taught) == sorted(MODULE_MAP)  # every corpus module, in exactly one course
 
 
-def test_forty_five_lessons_of_three_or_four_steps() -> None:
-    assert total_lessons() == len(LESSONS) == 45
+def test_forty_seven_lessons_of_three_to_five_steps() -> None:
+    assert total_lessons() == len(LESSONS) == 47
     assert list(LESSONS) == [lesson.id for course in COURSES for lesson in course.lessons]
     for course in COURSES:
         assert 5 <= len(course.lessons) <= 8
         assert [lesson.order for lesson in course.lessons] == list(range(1, len(course.lessons) + 1))
         assert all(lesson.course_slug == course.slug for lesson in course.lessons)
     for lesson in LESSONS.values():
-        assert 3 <= len(lesson.steps) <= 4
+        assert 3 <= len(lesson.steps) <= 5
         assert [step.order for step in lesson.steps] == list(range(1, len(lesson.steps) + 1))
     assert total_steps() == sum(len(lesson.steps) for lesson in LESSONS.values())
-    assert 155 <= total_steps() <= 175
+    assert 155 <= total_steps() <= 185
 
 
 def test_course_copy_is_complete() -> None:
@@ -194,13 +197,13 @@ def test_ids_follow_the_conventions() -> None:
     assert (example.course_slug, example.order, example.title) == (
         "accounting",
         1,
-        "Financial Statements: The Language of Business",
+        "First Look: What Accounting Actually Records",
     )
 
 
 def test_no_id_is_used_twice() -> None:
     ids = [item for lesson in LESSONS.values() for item in (lesson.id, *lesson.step_ids, lesson.assessment.step_id)]
-    assert len(ids) == len(set(ids)) == 45 * 2 + total_steps()
+    assert len(ids) == len(set(ids)) == 47 * 2 + total_steps()
     codes = [course.code for course in COURSES]
     assert len(codes) == len(set(codes))
     assert not set(ids) & (set(MODULE_MAP) | set(COURSE_CORPUS_MODULES))
@@ -269,7 +272,7 @@ def test_prerequisites_point_to_earlier_lessons_of_the_same_course_or_track() ->
 
 def test_next_and_previous_lesson_walk_the_catalog() -> None:
     ids = ordered_lesson_ids()
-    assert ids == tuple(LESSONS) and len(ids) == 45
+    assert ids == tuple(LESSONS) and len(ids) == 47
     for before, after in zip(ids, ids[1:], strict=False):
         assert next_lesson_id(before) == after
         assert previous_lesson_id(after) == before
@@ -277,7 +280,7 @@ def test_next_and_previous_lesson_walk_the_catalog() -> None:
     assert next_lesson_id(ids[-1]) is None
     first_valuation = "val-01-intrinsic-value-narrative-numbers"
     assert next_lesson_id(first_valuation) == "val-02-discount-rates-country-risk"  # within the course
-    assert next_lesson_id("acc-06-financial-ratios-roic") == "stat-01-data-and-sampling"  # the next course
+    assert next_lesson_id("acc-08-ratios-and-real-filings") == "stat-01-data-and-sampling"  # the next course
     assert next_lesson_id("fin-06-inflation-rates-currencies") == "cf-01-objective-function-governance"  # next track
     assert previous_lesson_id(first_valuation) == "cf-08-dividend-policy-returning-cash"
     for course in COURSES:  # inside a course it walks the course's own lesson order
@@ -345,7 +348,7 @@ def test_assessment_blueprints() -> None:
     for lesson in LESSONS.values():
         assessment = lesson.assessment
         assert assessment.title == f"{lesson.title} Mastery Test"
-        assert assessment.question_count == 5
+        assert assessment.question_count in (4, 5)
         assert assessment.pass_threshold == 0.75
         assert 3 <= len(assessment.topics) <= 5
         assert len(set(assessment.topics)) == len(assessment.topics)
@@ -360,7 +363,9 @@ def test_mastery_tests_use_the_courses_own_postclass_sessions() -> None:
             sessions = lesson.assessment.postclass_sessions
             assert len(set(sessions)) == len(sessions), lesson.id
             assert set(sessions) <= set(available), (lesson.id, sorted(set(sessions) - set(available)))
-            if course.slug in POSTCLASS_COURSES:
+            if lesson.id == "acc-01-financial-statements-overview":
+                assert sessions == ()  # Accounting Session 1 has no post-class test file in Damodaran's corpus
+            elif course.slug in POSTCLASS_COURSES:
                 assert sessions, lesson.id
                 assert {item.session for item in items_for_course(course.slug, sessions)} == set(sessions)
             else:
@@ -374,7 +379,8 @@ def test_mastery_test_sessions_hold_gradable_questions() -> None:
         for course in COURSES
         if course.slug in POSTCLASS_COURSES
         for lesson in course.lessons
-        if not any(
+        if lesson.assessment.postclass_sessions
+        and not any(
             item.correct_option_id for item in items_for_course(course.slug, lesson.assessment.postclass_sessions)
         )
     }
@@ -387,12 +393,13 @@ def test_mastery_test_sessions_hold_gradable_questions() -> None:
 # A step, one per widget family, and the passages its query must keep in its top five (the step's own retrieval:
 # its course's corpus, LESSON_DOC_TYPES and its preferred source kind), so a tuned query cannot drift off topic.
 GOLDEN_PASSAGES: dict[str, tuple[str, ...]] = {
-    "acc-02-income-statement--s2": ("01-Accounting-101/slides/session2.md#0001",),  # the income statement, line by line
-    "acc-03-balance-sheet--s1": ("transcripts/02_accounting/cSuc2HHQpxc#0000",),  # what a balance sheet holds
-    "acc-03-balance-sheet--s3": (  # dueling views; book equity mixes original cost and fair value
-        "01-Accounting-101/slides/session3.md#0000",
-        "01-Accounting-101/slides/session3.md#0003",
-    ),
+    "acc-01-financial-statements-overview--s1": (
+        "transcripts/02_accounting/7rW7lpQZpqY#0000",
+    ),  # accountant is a historian
+    "acc-01-financial-statements-overview--s2": (
+        "transcripts/02_accounting/7rW7lpQZpqY#0002",
+    ),  # three questions: own, owe, made
+    "acc-03-income-statement--s1": ("transcripts/02_accounting/ZXXF-rSaE9E#0001",),  # revenues to gross profit
     "stat-03-distributions-and-tails--s4": (  # the normal distribution, and testing returns for it
         "02-Statistics-101/slides/Session4A.md#0000",
         "02-Statistics-101/slides/Session4A.md#0001",
@@ -439,8 +446,6 @@ def test_golden_steps_keep_their_teaching_passages(retriever: LocalCorpusRetriev
 # own retrieval (its course's corpus and LESSON_DOC_TYPES; slide steps prefer no source kind) must return that slide,
 # or nothing on the stage or in the explanation can ground the experiment.
 OPENED_SLIDES: dict[str, str] = {
-    "acc-01-financial-statements-overview--s4": "01-Accounting-101/slides/session2A.md#0000",  # income statements
-    "acc-03-balance-sheet--s4": "01-Accounting-101/slides/session3.md#0001",  # minority stakes and goodwill
     "stat-01-data-and-sampling--s3": "02-Statistics-101/slides/Session2.md#0000",  # samples and populations
     "stat-03-distributions-and-tails--s4": "02-Statistics-101/slides/Session4A.md#0001",  # a histogram of returns
     "fin-02-understanding-measuring-risk--s4": "03-Foundations-of-Finance/slides/session7.md#0002",  # default spreads
@@ -543,7 +548,7 @@ def test_guided_experiments_are_short_inviting_and_jargon_free() -> None:
             assert not any(widget in text for widget in WIDGET_NAMES), (step.id, text)
             if step.target_widget == "ConceptBreakdownMap":
                 assert not _BANNED_CONCEPT_MAP_JARGON.search(text), (step.id, text)
-    assert checked == total_steps() == 169
+    assert checked == total_steps() == 179
 
 
 SINGLE_OFFERING_COURSES = frozenset(
@@ -565,7 +570,7 @@ def test_preferred_sessions_exist_in_single_offering_courses(retriever: LocalCor
         lesson.id for course in COURSES if course.slug in SINGLE_OFFERING_COURSES for lesson in course.lessons
     }
     assert set(LESSON_TEACHING_SESSIONS) == expected_lessons
-    assert len(LESSON_TEACHING_SESSIONS) == 29
+    assert len(LESSON_TEACHING_SESSIONS) == 31
 
     for lesson_id, sessions in LESSON_TEACHING_SESSIONS.items():
         assert sessions, lesson_id
@@ -730,13 +735,13 @@ def test_validate_catalog_checks_the_course_sequence() -> None:
 def test_validate_catalog_checks_ids_and_prerequisites() -> None:
     copied = _with_lesson(COURSES[1], 0, id=COURSES[0].lessons[0].id)
     assert "id 'acc-01-financial-statements-overview' is used twice" in _problems(courses=_courses(1, copied))
-    forward = _with_lesson(COURSES[0], 0, prerequisites=("acc-02-income-statement",))
+    forward = _with_lesson(COURSES[0], 0, prerequisites=("acc-03-income-statement",))
     assert _problems(courses=_courses(0, forward)) == (
-        "lesson acc-01-financial-statements-overview: prerequisite 'acc-02-income-statement' is not an earlier lesson",
+        "lesson acc-01-financial-statements-overview: prerequisite 'acc-03-income-statement' is not an earlier lesson",
     )
-    across = _with_lesson(COURSES[3], 0, prerequisites=("acc-06-financial-ratios-roic",))
+    across = _with_lesson(COURSES[3], 0, prerequisites=("acc-08-ratios-and-real-filings",))
     assert _problems(courses=_courses(3, across)) == (
-        "lesson cf-01-objective-function-governance: prerequisite 'acc-06-financial-ratios-roic' is outside its track",
+        "lesson cf-01-objective-function-governance: prerequisite 'acc-08-ratios-and-real-filings' is outside its track",
     )
     same_track = _with_lesson(COURSES[5], 0, prerequisites=("val-08-real-options-synergy-acquisitions",))
     validate_catalog(TRACKS, _courses(5, same_track))  # an earlier lesson of the same track is fine

@@ -35,7 +35,7 @@ describe("HowItWorksPage (/how-it-works)", () => {
     expect(hero.getByText("Courses")).toBeInTheDocument();
     expect(hero.getByText("7")).toBeInTheDocument();
     expect(hero.getByText("Guided Lessons")).toBeInTheDocument();
-    expect(hero.getByText("45")).toBeInTheDocument();
+    expect(hero.getByText("47")).toBeInTheDocument();
     expect(hero.getByText("Exam Questions")).toBeInTheDocument();
     expect(hero.getByText("559")).toBeInTheDocument();
     expect(hero.getByText("Course Grounding")).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe("HowItWorksPage (/how-it-works)", () => {
       "href",
       "/learn/accounting",
     );
-    expect(about.getByRole("link", { name: "Explore all 45 lessons" })).toHaveAttribute(
+    expect(about.getByRole("link", { name: "Explore all 47 lessons" })).toHaveAttribute(
       "href",
       "/curriculum",
     );

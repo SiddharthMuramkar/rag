@@ -1,0 +1,355 @@
+{
+  "version": "1.0",
+  "terms": [
+    {
+      "id": "financial_statement",
+      "term": "financial statement",
+      "aliases": ["financial statements"],
+      "plain_definition": "A formal scorecard summarizing what a business owns, what it owes, or how much money it earned over a period.",
+      "course": "accounting"
+    },
+    {
+      "id": "income_statement",
+      "term": "income statement",
+      "aliases": ["income statements"],
+      "plain_definition": "The business scorecard showing revenues earned minus expenses incurred over a period of time.",
+      "course": "accounting"
+    },
+    {
+      "id": "balance_sheet",
+      "term": "balance sheet",
+      "aliases": ["balance sheets"],
+      "plain_definition": "A snapshot on one specific day showing what a business owns (assets) and who has a claim on it (liabilities and equity).",
+      "course": "accounting"
+    },
+    {
+      "id": "cash_flow_statement",
+      "term": "cash flow statement",
+      "aliases": ["statement of cash flows", "cash flow statements"],
+      "plain_definition": "The scorecard tracking every dollar of actual cash entering and leaving the bank account during a period.",
+      "course": "accounting"
+    },
+    {
+      "id": "revenue",
+      "term": "revenue",
+      "aliases": ["revenues"],
+      "plain_definition": "The value of goods or services a business delivered to customers during the period.",
+      "course": "accounting"
+    },
+    {
+      "id": "expense",
+      "term": "expense",
+      "aliases": ["expenses"],
+      "plain_definition": "A cost used up during the period to make goods, run the business, or deliver a service.",
+      "course": "accounting"
+    },
+    {
+      "id": "profit",
+      "term": "profit",
+      "aliases": ["profits", "earnings"],
+      "plain_definition": "What remains after subtracting costs earned against sales from the sales generated in a period.",
+      "course": "accounting"
+    },
+    {
+      "id": "asset",
+      "term": "asset",
+      "aliases": ["assets", "current assets", "fixed assets", "long-term assets"],
+      "plain_definition": "Something the business owns or controls that can bring future value, such as cash, inventory, equipment, or unpaid customer bills.",
+      "course": "accounting"
+    },
+    {
+      "id": "liability",
+      "term": "liability",
+      "aliases": ["liabilities", "current liabilities", "long-term liabilities"],
+      "plain_definition": "An obligation the business owes to outside people or lenders, such as unpaid supplier bills, loans, or undelivered customer orders.",
+      "course": "accounting"
+    },
+    {
+      "id": "equity",
+      "term": "equity",
+      "aliases": ["book equity", "shareholders' equity", "stockholders' equity", "owners' equity"],
+      "plain_definition": "What belongs to the owners on paper after subtracting everything the business owes from everything it owns.",
+      "course": "accounting"
+    },
+    {
+      "id": "accrual_accounting",
+      "term": "accrual accounting",
+      "aliases": ["accrual", "accruals"],
+      "plain_definition": "Recording sales when goods or services are delivered and matching expenses to the period they helped earn, even if cash moves on a different day.",
+      "course": "accounting"
+    },
+    {
+      "id": "cash_accounting",
+      "term": "cash accounting",
+      "aliases": ["cash basis"],
+      "plain_definition": "Recording income and costs only on the exact day cash enters or leaves the bank account, like a simple checkbook.",
+      "course": "accounting"
+    },
+    {
+      "id": "accounts_receivable",
+      "term": "accounts receivable",
+      "aliases": ["receivables"],
+      "plain_definition": "Money customers already owe you because you delivered the goods or service on credit, even though they have not paid cash yet.",
+      "course": "accounting"
+    },
+    {
+      "id": "accounts_payable",
+      "term": "accounts payable",
+      "aliases": ["payables"],
+      "plain_definition": "Unpaid bills the business owes suppliers for goods or services already received.",
+      "course": "accounting"
+    },
+    {
+      "id": "inventory",
+      "term": "inventory",
+      "aliases": ["inventories"],
+      "plain_definition": "Unsold goods sitting in a warehouse or store waiting to be sold to customers.",
+      "course": "accounting"
+    },
+    {
+      "id": "deferred_revenue",
+      "term": "deferred revenue",
+      "aliases": ["unearned revenue"],
+      "plain_definition": "Cash collected from customers in advance (like gift cards or annual plans) that is still a promise owed until delivered.",
+      "course": "accounting"
+    },
+    {
+      "id": "revenue_recognition",
+      "term": "revenue recognition",
+      "aliases": [],
+      "plain_definition": "The rule stating a business only counts revenue once it delivers the promised product or service, not merely when cash arrives.",
+      "course": "accounting"
+    },
+    {
+      "id": "cogs",
+      "term": "cost of goods sold",
+      "aliases": ["cogs", "cost of revenue", "direct costs"],
+      "plain_definition": "The direct cost of making or buying the exact items sold to customers during the period.",
+      "course": "accounting"
+    },
+    {
+      "id": "gross_profit",
+      "term": "gross profit",
+      "aliases": ["gross margin"],
+      "plain_definition": "Sales minus the direct cost of making those items; what is left over to run the rest of the company.",
+      "course": "accounting"
+    },
+    {
+      "id": "operating_expense",
+      "term": "operating expense",
+      "aliases": ["operating expenses", "opex", "sg&a"],
+      "plain_definition": "Day-to-day costs needed to keep the business running, such as staff salaries, store rent, and marketing.",
+      "course": "accounting"
+    },
+    {
+      "id": "operating_income",
+      "term": "operating income",
+      "aliases": ["operating profit", "ebit", "operating margin"],
+      "plain_definition": "Profit from the core business itself before paying lenders interest or the government income taxes.",
+      "course": "accounting"
+    },
+    {
+      "id": "financing_expense",
+      "term": "financing expense",
+      "aliases": ["financing expenses", "interest expense"],
+      "plain_definition": "The cost of borrowing money—mainly interest paid to banks or bondholders—listed below operating profit.",
+      "course": "accounting"
+    },
+    {
+      "id": "net_income",
+      "term": "net income",
+      "aliases": ["net profit", "net loss", "net margin", "bottom line"],
+      "plain_definition": "The final accounting profit left for owners after all operating costs, interest, and income taxes are subtracted.",
+      "course": "accounting"
+    },
+    {
+      "id": "depreciation",
+      "term": "depreciation",
+      "aliases": ["depreciate"],
+      "plain_definition": "Spreading the upfront cost of long-lasting physical gear (like an oven or machine) across the years you use it, with no cash leaving on that line.",
+      "course": "accounting"
+    },
+    {
+      "id": "amortization",
+      "term": "amortization",
+      "aliases": ["amortize"],
+      "plain_definition": "Spreading the upfront cost of a non-physical asset (like a patent, software license, or capitalized research) across several years.",
+      "course": "accounting"
+    },
+    {
+      "id": "retained_earnings",
+      "term": "retained earnings",
+      "aliases": [],
+      "plain_definition": "Past profits the business kept and reinvested inside the company instead of paying out to owners as dividends.",
+      "course": "accounting"
+    },
+    {
+      "id": "non_cash_working_capital",
+      "term": "non-cash working capital",
+      "aliases": ["working capital", "change in working capital"],
+      "plain_definition": "Cash tied up in day-to-day operations—customer IOUs plus unsold inventory minus unpaid supplier bills and deferred revenue.",
+      "course": "accounting"
+    },
+    {
+      "id": "book_value",
+      "term": "book value",
+      "aliases": [],
+      "plain_definition": "The historical accountant-recorded value of assets or owner equity sitting on the balance sheet.",
+      "course": "accounting"
+    },
+    {
+      "id": "market_value",
+      "term": "market value",
+      "aliases": ["market capitalization", "market cap"],
+      "plain_definition": "What investors actually value the business at right now based on expected future cash flows.",
+      "course": "accounting"
+    },
+    {
+      "id": "intangible_asset",
+      "term": "intangible asset",
+      "aliases": ["intangible assets", "intangibles"],
+      "plain_definition": "Assets you cannot physically touch, such as patents, copyrights, licenses, or acquired brand names.",
+      "course": "accounting"
+    },
+    {
+      "id": "goodwill",
+      "term": "goodwill",
+      "aliases": [],
+      "plain_definition": "A plug number created only when one company buys another for more than the fair accounting value of its identifiable assets minus debts.",
+      "course": "accounting"
+    },
+    {
+      "id": "operating_cash_flow",
+      "term": "operating cash flow",
+      "aliases": ["cash flow from operations", "cfo"],
+      "plain_definition": "Actual cash generated (or burned) by core day-to-day selling and running the business after non-cash charges and working capital shifts.",
+      "course": "accounting"
+    },
+    {
+      "id": "investing_cash_flow",
+      "term": "investing cash flow",
+      "aliases": ["cash flow from investing", "cfi"],
+      "plain_definition": "Cash spent to buy long-term equipment, factories, or other companies—or cash received from selling them.",
+      "course": "accounting"
+    },
+    {
+      "id": "financing_cash_flow",
+      "term": "financing cash flow",
+      "aliases": ["cash flow from financing", "cff"],
+      "plain_definition": "Cash moving between the company and its lenders or shareholders (new loans, debt repayments, issuing stock, dividends, buybacks).",
+      "course": "accounting"
+    },
+    {
+      "id": "capital_expenditure",
+      "term": "capital expenditure",
+      "aliases": ["capital expenditures", "capex"],
+      "plain_definition": "Cash spent today to buy or upgrade long-lasting physical assets (equipment, buildings, machinery) expected to produce value for years.",
+      "course": "accounting"
+    },
+    {
+      "id": "free_cash_flow",
+      "term": "free cash flow",
+      "aliases": ["fcff", "fcf"],
+      "plain_definition": "Cash the business actually generated from operations after paying for the capital investments needed to keep running and growing.",
+      "course": "accounting"
+    },
+    {
+      "id": "ebitda",
+      "term": "ebitda",
+      "aliases": [],
+      "plain_definition": "Operating profit plus non-cash depreciation and amortization added back—an approximation of pre-tax, pre-reinvestment cash earnings.",
+      "course": "accounting"
+    },
+    {
+      "id": "research_and_development",
+      "term": "research and development",
+      "aliases": ["r&d"],
+      "plain_definition": "Spending meant to create future products, drugs, or software—often treated as a current expense by accountants even though its benefit lasts years.",
+      "course": "accounting"
+    },
+    {
+      "id": "operating_lease",
+      "term": "operating lease",
+      "aliases": ["operating leases", "lease commitment", "lease commitments"],
+      "plain_definition": "A multi-year rental promise (for stores, planes, or warehouses) that commits the company to fixed future payments just like debt.",
+      "course": "accounting"
+    },
+    {
+      "id": "stock_based_compensation",
+      "term": "stock-based compensation",
+      "aliases": ["stock based compensation", "sbc"],
+      "plain_definition": "Paying employees with company shares or options instead of cash—it skips immediate cash outflow on the cash flow statement, yet dilutes existing owners.",
+      "course": "accounting"
+    },
+    {
+      "id": "liquidity",
+      "term": "liquidity",
+      "aliases": ["current ratio", "quick ratio"],
+      "plain_definition": "Whether a business has enough cash and near-cash items on hand to cover bills coming due within the next year.",
+      "course": "accounting"
+    },
+    {
+      "id": "solvency",
+      "term": "solvency",
+      "aliases": ["interest coverage", "interest coverage ratio"],
+      "plain_definition": "Whether a business makes enough ongoing operating profit and cash to handle its long-term debts over many years.",
+      "course": "accounting"
+    },
+    {
+      "id": "invested_capital",
+      "term": "invested capital",
+      "aliases": ["roe", "roic", "return on equity", "return on invested capital", "asset turnover"],
+      "plain_definition": "Total owner and lender money actually put into operations (Equity + Debt - Cash), used to measure how efficiently a company earns returns.",
+      "course": "accounting"
+    },
+    {
+      "id": "variance",
+      "term": "variance",
+      "aliases": ["standard deviation"],
+      "plain_definition": "A measure of how widely individual outcomes spread out away from the average.",
+      "course": "statistics"
+    },
+    {
+      "id": "skewness",
+      "term": "skewness",
+      "aliases": ["fat tails"],
+      "plain_definition": "Whether extreme outcomes pull farther to one side of the middle (or happen much more often than a simple bell curve expects).",
+      "course": "statistics"
+    },
+    {
+      "id": "correlation",
+      "term": "correlation",
+      "aliases": ["covariance", "r-squared"],
+      "plain_definition": "A scaled number from -1 to +1 showing how strongly two variables tend to move in the same or opposite directions.",
+      "course": "statistics"
+    },
+    {
+      "id": "present_value",
+      "term": "present value",
+      "aliases": ["future value", "discount rate", "time value of money"],
+      "plain_definition": "What a future dollar amount is worth in today's dollars after accounting for waiting and risk.",
+      "course": "foundations-of-finance"
+    },
+    {
+      "id": "wacc",
+      "term": "wacc",
+      "aliases": ["cost of capital", "cost of equity", "cost of debt", "beta", "capm"],
+      "plain_definition": "The blended annual return required by both lenders and shareholders to compensate them for risk.",
+      "course": "corporate-finance"
+    },
+    {
+      "id": "npv",
+      "term": "net present value",
+      "aliases": ["npv", "internal rate of return", "irr"],
+      "plain_definition": "Value created in today's dollars after paying a project's upfront cost and covering investors' required return.",
+      "course": "corporate-finance"
+    },
+    {
+      "id": "terminal_value",
+      "term": "terminal value",
+      "aliases": ["enterprise value", "ev/ebitda", "pe ratio"],
+      "plain_definition": "The estimated value of a business at the end of a detailed multi-year cash flow forecast period.",
+      "course": "valuation"
+    }
+  ]
+}

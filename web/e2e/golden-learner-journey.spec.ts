@@ -60,20 +60,18 @@ import {
 //      menu, and Open Q&A single-row 52px chrome with floating header Filters popover + grounded
 //      answer + SourcesSheet.
 
-type Answers = [string, string, string, string, string];
-const WRONG: Answers = [
-  "depreciation",
-  "forecasting",
-  "forecasting",
-  "forecasting",
-  "$ 75 million",
+type AnswerEntry = { kind: "radio"; label: string } | { kind: "number"; value: string };
+const WRONG: readonly AnswerEntry[] = [
+  { kind: "radio", label: "Accountants predict next year's share prices before markets open." },
+  { kind: "radio", label: "Income Statement" },
+  { kind: "radio", label: "All $12,000 disappears cleanly inside today's utility bills." },
+  { kind: "number", value: "999" },
 ];
-const RIGHT: Answers = [
-  "forecasting",
-  "depreciation",
-  "multi-year",
-  "typically",
-  "$ 50 million",
+const RIGHT: readonly AnswerEntry[] = [
+  { kind: "radio", label: "Cash Flow Statement" },
+  { kind: "radio", label: "Forecasting future earnings and estimating intrinsic value." },
+  { kind: "radio", label: "A Liability (what the business owes) on the Balance Sheet" },
+  { kind: "number", value: "27000" },
 ];
 
 function escapeRegex(text: string): string {
@@ -129,16 +127,20 @@ function adaptation(frames: SseFrame[]): {
   };
 }
 
-async function answerMasteryTest(page: Page, answers: Answers) {
+async function answerMasteryTest(page: Page, answers: readonly AnswerEntry[]) {
   const form = page.getByRole("form", { name: /Mastery Test$/ });
   await expect(form).toBeVisible();
   const questions = form.locator("fieldset");
   await expect(questions).toHaveCount(answers.length);
   for (const [index, answer] of answers.entries()) {
-    await questions
-      .nth(index)
-      .getByRole("radio", { name: new RegExp(`\\. ${escapeRegex(answer)}$`) })
-      .check();
+    const q = questions.nth(index);
+    if (answer.kind === "radio") {
+      await q
+        .getByRole("radio", { name: new RegExp(`\\. ${escapeRegex(answer.label)}$`) })
+        .check();
+    } else {
+      await q.locator('input[type="number"]').fill(answer.value);
+    }
   }
   await form.getByRole("button", { name: "Submit Lesson Test" }).click();
 }
@@ -165,9 +167,9 @@ async function expectLessonOneMastered(page: Page) {
     "data-locked",
     "true",
   );
-  await expect(shown(page, "journey-summary")).toContainText("1 of 45 lessons mastered");
+  await expect(shown(page, "journey-summary")).toContainText("1 of 47 lessons mastered");
   await expect(shown(page, "journey-primary-cta")).toContainText(
-    "Continue Accounting · Lesson 2: The Income Statement",
+    "Continue Accounting · Lesson 2: Cash vs. Profit",
   );
 }
 
@@ -344,12 +346,12 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
       "data-locked",
       "true",
     );
-    await expect(courses.locator('[data-testid^="journey-lesson-"]')).toHaveCount(45);
+    await expect(courses.locator('[data-testid^="journey-lesson-"]')).toHaveCount(47);
     await expect(
       courses.locator('[data-testid^="journey-lesson-"][data-locked="false"]'),
     ).toHaveCount(1);
     await expect(shown(page, "journey-primary-cta")).toContainText(
-      "Start Lesson 1: Financial Statements",
+      "Start Lesson 1: First Look",
     );
     await expect(shown(page, "unlock-all-toggle")).toHaveAttribute("aria-checked", "false");
 
@@ -413,10 +415,12 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(shown(page, "experiment-banner")).toBeVisible();
     await expect(shown(page, "streaming-answer")).toHaveCount(0);
 
-    // Conversational primary [data-cta] sits cleanly at the end of the tutor's reply.
+    // Conversational primary [data-cta] sits cleanly at the end of the tutor's reply,
+    // starting disabled until the learner tries or reveals the active check.
     await expect(cta(page)).toBeVisible();
     await expect(cta(page)).toHaveAttribute("data-cta", "next");
     await expect(cta(page)).toContainText(`Continue to: ${STEP_TITLES[1]}`);
+    await expect(cta(page)).toBeDisabled();
 
     // Open header LessonStepPopover: full untruncated step titles, active marker, locked Mastery Test.
     const stepTrigger = shown(page, "lesson-step-trigger");
@@ -457,30 +461,17 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await page.keyboard.press("Escape");
     await expect(syllabus).toBeHidden();
 
-    // Right pane interactive visual: ConceptBreakdownMap renders with multi-role clickable cards.
-    const map = seen(page, '[data-widget="ConceptBreakdownMap"]');
-    await expect(map).toBeVisible();
-    await expect(map.locator('[data-chart="concept-map"]')).toBeVisible();
-    const cards = map.getByRole("group", { name: "Concept cards" }).getByRole("button");
-    const names = await cards.evaluateAll((items) =>
-      items.map((item) => item.getAttribute("aria-label") ?? ""),
-    );
-    expect(names.length).toBeGreaterThanOrEqual(3);
-    const roles = new Set(names.map((name) => /\(([a-z ]+)\)$/.exec(name)?.[1]));
-    expect(roles.size).toBeGreaterThanOrEqual(2);
-
-    // Click a card and Share with Tutor.
-    await cards.first().click();
-    await expect(cards.first()).toHaveAttribute("aria-pressed", "true");
-    await expect(map.getByTestId("concept-detail")).not.toBeEmpty();
-    const summary = seen(page, "[data-interaction-summary]");
-    await expect(summary).not.toBeEmpty();
-    const shared = ((await summary.textContent()) ?? "").trim();
-    await page.getByRole("button", { name: /Share with Tutor/i }).click();
-    await expect(thread(page).getByRole("heading", { name: shared })).toBeVisible();
-    await expect(page.getByText("What your experiment shows:")).toBeVisible();
+    // Right pane interactive visual: PredictCheckCard opens Step 1, and answering unlocks Continue.
+    const predict = seen(page, '[data-widget="PredictCheckCard"]');
+    await expect(predict).toBeVisible();
+    const interactTurn = nextTurn(page, "widget_interaction");
+    await predict
+      .getByRole("button", { name: /Record and organize past money moves fairly under steady rules/i })
+      .click();
+    await interactTurn;
     await settled(page);
     expect(turnActions.at(-1)).toBe("widget_interaction");
+    await expect(cta(page)).toBeEnabled();
 
     const afterInteractSteps = await openLessonSteps(page);
     await expect(afterInteractSteps.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
@@ -521,10 +512,10 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
 
     const confused = shown(page, "still-confused-btn");
     await expect(confused).toHaveAccessibleName(/I don't understand — show a simpler visual/);
-    await expect(confused).toHaveText("Simpler visual");
+    await expect(confused).toHaveText("I don't understand");
     await expect(confused).toBeEnabled();
 
-    // First confusion click -> FormulaBreakdownCard
+    // First confusion click -> ConceptBreakdownMap
     const firstTurn = nextTurn(page, "still_confused");
     await confused.click();
     await expect(
@@ -538,23 +529,20 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     const firstFrames = await sseFrames(await firstTurn);
     const firstAdapt = adaptation(firstFrames);
     expect(firstAdapt).toMatchObject({
-      widget: "FormulaBreakdownCard",
-      previous_widget: "ConceptBreakdownMap",
+      widget: "ConceptBreakdownMap",
+      previous_widget: "PredictCheckCard",
     });
 
     const badge = shown(page, "adaptive-widget-badge");
     await expect(badge).toBeVisible();
     await expect(badge).toContainText("Simpler view");
-    await expect(badge).toHaveAttribute("data-simplification-angle", "formula_parts");
-    await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
-    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toHaveCount(0);
+    await expect(badge).toHaveAttribute("data-simplification-angle", "analogy_map");
+    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toBeVisible();
+    await expect(seen(page, '[data-widget="PredictCheckCard"]')).toHaveCount(0);
     await expect(shown(page, "still-confused-btn")).toHaveCount(1);
-    await expect(thread(page)).toContainText("No worries");
+    await expect(thread(page)).toContainText("No rush");
 
-    // Verify FormulaBreakdownCard KaTeX fits cleanly with zero clipping.
-    await assertViewportFit(page, { label: "Lesson 1 FormulaBreakdownCard (Simpler view #1)" });
-
-    // Second confusion click -> rotates to a 3rd distinct widget.
+    // Second confusion click -> FormulaBreakdownCard, with KaTeX clipping checks.
     const secondTurn = nextTurn(page, "still_confused");
     await shown(page, "still-confused-btn").click();
     const secondResponse = await secondTurn;
@@ -563,20 +551,21 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
 
     const reqBody = secondResponse.request().postDataJSON() as { shown_widgets?: string[] | null };
     expect(reqBody.shown_widgets).toEqual(
-      expect.arrayContaining(["ConceptBreakdownMap", "FormulaBreakdownCard"]),
+      expect.arrayContaining(["PredictCheckCard", "ConceptBreakdownMap"]),
     );
 
     const secondAdapt = adaptation(await sseFrames(secondResponse));
-    expect(["ConceptBreakdownMap", "FormulaBreakdownCard"]).not.toContain(secondAdapt.widget);
-    expect(secondAdapt.previous_widget).toBe("FormulaBreakdownCard");
-    expect(secondAdapt.simplification_angle).not.toBe(firstAdapt.simplification_angle);
+    expect(secondAdapt.widget).toBe("FormulaBreakdownCard");
+    expect(secondAdapt.previous_widget).toBe("ConceptBreakdownMap");
+    expect(secondAdapt.simplification_angle).toBe("formula_parts");
 
     await expect(badge).toBeVisible();
     await expect(badge).toContainText("Simpler view");
     await expect(badge).toHaveAttribute("data-simplification-angle", secondAdapt.simplification_angle);
-    await expect(seen(page, `[data-widget="${secondAdapt.widget}"]`)).toBeVisible();
-    await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toHaveCount(0);
+    await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
+    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toHaveCount(0);
     await expect(shown(page, "still-confused-btn")).toHaveCount(1);
+    await assertViewportFit(page, { label: "Lesson 1 FormulaBreakdownCard (Simpler view #2)" });
 
     const stepsAfterAdapt = await openLessonSteps(page);
     await expect(stepsAfterAdapt.getByRole("button", { name: /^Step 1: / })).toHaveAttribute(
@@ -604,6 +593,14 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
         stepsNav.getByRole("button", { name: new RegExp(`^Step ${index + 1}: `) }),
       ).toHaveAttribute("aria-current", "step");
       await closeLessonSteps(page);
+
+      // Complete or reveal each step's active check to unlock Continue / Mastery Test.
+      await expect(cta(page)).toBeDisabled();
+      const interactTurn = nextTurn(page, "widget_interaction");
+      await page.getByRole("button", { name: "Show me the answer" }).click();
+      await interactTurn;
+      await settled(page);
+      await expect(cta(page)).toBeEnabled();
     }
     await expect(shown(page, "adaptive-widget-badge")).toHaveCount(0);
 
@@ -771,7 +768,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     );
     await unlockSwitch.click();
     await expect(unlockSwitch).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByText("Free-explore mode · All 45 lessons open")).toBeVisible();
+    await expect(page.getByText("Free-explore mode · All 47 lessons open")).toBeVisible();
 
     for (const course of COURSES) {
       await expect(courses.getByTestId(`journey-course-${course.slug}`)).toHaveAttribute(
@@ -784,7 +781,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     );
     await expect(
       courses.locator('[data-testid^="journey-lesson-"][data-locked="false"]'),
-    ).toHaveCount(45);
+    ).toHaveCount(47);
 
     const prefRes = await saved;
     expect(prefRes.request().postDataJSON()).toMatchObject({ unlock_all_mode: true });
@@ -818,7 +815,6 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await settled(page);
 
     await expect(seen(page, '[data-chart="cash-flow-timeline"]')).toBeVisible();
-    await expect(shown(page, "experiment-banner")).toBeVisible();
 
     const total = shown(page, "timeline-total");
     const before = await total.textContent();

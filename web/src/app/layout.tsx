@@ -32,7 +32,7 @@ const data = JetBrains_Mono({
 
 const SITE_TITLE = "Diversified — Learn Finance, Step by Step";
 const SITE_DESCRIPTION =
-  "Understand accounting, cash flow, investing, and business valuation through 7 interactive courses and 45 guided lessons based on Prof. Aswath Damodaran's NYU Stern curriculum — with a patient personal tutor, hands-on visual models, and real exam checks.";
+  "Understand accounting, cash flow, investing, and business valuation through 7 interactive courses and 47 guided lessons based on Prof. Aswath Damodaran's NYU Stern curriculum — with a patient personal tutor, hands-on visual models, and real exam checks.";
 
 export const metadata: Metadata = {
   title: SITE_TITLE,

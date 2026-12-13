@@ -30,7 +30,7 @@ describe("masteryCelebrationOf", () => {
         courseCode: "ACC-101",
         courseTitle: "Accounting",
       },
-      totals: { masteredLessons: 1, totalLessons: 45, completedCourses: 0, totalCourses: 7 },
+      totals: { masteredLessons: 1, totalLessons: 47, completedCourses: 0, totalCourses: 7 },
     });
   });
 
@@ -59,7 +59,7 @@ describe("masteryCelebrationOf", () => {
       kind: "journey",
       next: null,
       course: { code: "CLC-501", order: 7 },
-      totals: { masteredLessons: 45, totalLessons: 45, completedCourses: 7, totalCourses: 7 },
+      totals: { masteredLessons: 47, totalLessons: 47, completedCourses: 7, totalCourses: 7 },
     });
   });
 

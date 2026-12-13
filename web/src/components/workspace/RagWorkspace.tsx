@@ -11,6 +11,7 @@ import {
   AdaptiveWidgetBadge,
   CourseTurnFooter,
   DEFAULT_LOCK_REASON,
+  DetourBanner,
   ExamStage,
   ExperimentBanner,
   LessonIntro,
@@ -633,6 +634,8 @@ function Workspace({
         hasTurns={turns.length > 0}
         unlockAllMode={progress.unlockAllMode}
         onToggleUnlockAll={handleHeaderToggleUnlockAll}
+        worldContext={progress.worldContext}
+        onChangeWorldContext={progress.setWorldContext}
         exportProgressJson={progress.exportProgressJson}
         importProgressJson={progress.importProgressJson}
         returnTo={returnToPath}
@@ -787,6 +790,8 @@ function Workspace({
                                   unit={lessonUnit}
                                   activeStepId={activeStepId}
                                   cta={latest ? cta : null}
+                                  canAdvance={view ? view.can_advance : true}
+                                  examUnlocked={examUnlocked}
                                   onCta={handleLessonCta}
                                   canBeConfused={latest && canBeConfused}
                                   onStillConfused={() => session.stillConfused()}
@@ -868,7 +873,29 @@ function Workspace({
                 setMaximize((current) => (current === "right" ? "split" : "right"))
               }
               stageTop={
-                showExperiment && experiment ? <ExperimentBanner experiment={experiment} /> : null
+                <>
+                  {view?.active_detour && !view.active_detour.completed ? (
+                    <DetourBanner
+                      detour={view.active_detour}
+                      busy={isBusy}
+                      onReturn={() => {
+                        if (!activeStepId || !view.active_detour) return;
+                        const widget =
+                          lessonUnit?.steps.find((s) => s.id === activeStepId)?.widget ??
+                          "PredictCheckCard";
+                        session.reportInteraction(activeStepId, {
+                          widget_name: widget,
+                          interaction_type: "detour_complete",
+                          summary: "Completed earlier idea refresher and returned to lesson",
+                          inputs: { prereq_step_id: view.active_detour.prereq_step_id },
+                          outputs: { passed: 1 },
+                          baseline_outputs: {},
+                        });
+                      }}
+                    />
+                  ) : null}
+                  {showExperiment && experiment ? <ExperimentBanner experiment={experiment} /> : null}
+                </>
               }
               widgetNote={
                 <>

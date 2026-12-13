@@ -56,6 +56,9 @@ from ragbot.course.models import (
     CourseTrackSpec,
     LessonLevel,
     LessonSpec,
+    MisconceptionSpec,
+    StepCheckSpec,
+    TermDefinition,
     TrackId,
     exam_step_id_for,
     step_id_for,
@@ -88,6 +91,13 @@ class _Step(NamedTuple):
     takeaway: str
     preset: CalculatorPreset | None
     source: SourceKind | None
+    everyday_hook: str = ""
+    remember_line: str = ""
+    introduces_terms: tuple[TermDefinition, ...] = ()
+    prerequisite_step_ids: tuple[str, ...] = ()
+    misconceptions: tuple[MisconceptionSpec, ...] = ()
+    check_spec: StepCheckSpec | None = None
+    concept_tags: tuple[str, ...] = ()
 
 
 class _Exam(NamedTuple):
@@ -116,8 +126,31 @@ def _step(
     takeaway: str,
     preset: CalculatorPreset | None = None,
     source: SourceKind | None = None,
+    everyday_hook: str = "",
+    remember_line: str = "",
+    introduces_terms: tuple[TermDefinition, ...] = (),
+    prerequisite_step_ids: tuple[str, ...] = (),
+    misconceptions: tuple[MisconceptionSpec, ...] = (),
+    check_spec: StepCheckSpec | None = None,
+    concept_tags: tuple[str, ...] = (),
 ) -> _Step:
-    return _Step(title, objective, query, widget, experiment, takeaway, preset, source)
+    return _Step(
+        title,
+        objective,
+        query,
+        widget,
+        experiment,
+        takeaway,
+        preset,
+        source,
+        everyday_hook,
+        remember_line,
+        introduces_terms,
+        prerequisite_step_ids,
+        misconceptions,
+        check_spec,
+        concept_tags,
+    )
 
 
 def _exam(question_count: int, *, sessions: tuple[str, ...] = (), topics: tuple[str, ...]) -> _Exam:
@@ -142,6 +175,13 @@ def _concept_step(lesson_id: str, order: int, step: _Step) -> ConceptStepSpec:
         guided_experiment=step.experiment,
         key_takeaway=step.takeaway,
         preferred_source_kind=step.source,
+        everyday_hook=step.everyday_hook,
+        remember_line=step.remember_line,
+        introduces_terms=step.introduces_terms,
+        prerequisite_step_ids=step.prerequisite_step_ids,
+        misconceptions=step.misconceptions,
+        check_spec=step.check_spec,
+        concept_tags=step.concept_tags,
     )
 
 
@@ -247,7 +287,7 @@ TRACKS: tuple[CourseTrackSpec, ...] = (
 # TRACK 01: Foundations (Courses 1-3)
 # ---------------------------------------------------------------------------------------------------------------
 
-# ACC-101 accounting (Course 1): Slides and lecture transcripts; post-class tests with solutions for 2-6, 2A-6A.
+# ACC-101 accounting (Course 1): Rebuilt beginner-first 8-lesson sequence (34 active steps); post-class tests for 2-6, 2A-6A.
 _ACCOUNTING = _course(
     "accounting",
     "ACC-101",
@@ -257,601 +297,1277 @@ _ACCOUNTING = _course(
     title="Accounting",
     short_title="Accounting",
     level="Introductory",
-    hours="3 hrs",
-    tagline="Read income statements, balance sheets and cash flows the way a financial analyst does, not a bookkeeper.",
+    hours="5 hrs",
+    tagline="Read real financial scorecards in plain English — starting from what a shop owns, owes, and makes.",
     outcome=(
-        "Turn accrual earnings into cash flows, restate R&D and leases, and judge a company with a few well-chosen "
-        "ratios."
+        "Separate paper profit from bank cash, read any company's three financial statements together, "
+        "adjust distortions like R&D and leases, and judge financial health in your own words."
     ),
     lessons=(
         _lesson(
             "acc-01-financial-statements-overview",
-            "Financial Statements: The Language of Business",
+            "First Look: What Accounting Actually Records",
             summary=(
-                "Accountants are historians: they record what a business owns, what it owes and what it earned in "
-                "three linked financial statements. This lesson shows how those statements fit together, why "
-                "accrual income is not the same as cash, and how to read a real company's income statement."
+                "Start from an everyday business with zero jargon. Learn why accountants look backward like historians, "
+                "what the three plain business questions are (own, owe, made), and how to spot those numbers on Coca-Cola's filing."
             ),
-            minutes=25,
+            minutes=30,
             level="Introductory",
             steps=(
                 _step(
-                    "Why Accounting Exists",
+                    "Why Accountants Are Historians",
                     objective=(
-                        "Explain why an accountant acts as a historian who checks, records and reports past "
-                        "transactions under consistent rules, and how the statements answer what a business owns, "
-                        "what it owes and how much money it made."
+                        "Understand that accounting looks backward at money moves that already happened under steady rules, "
+                        "while guessing tomorrow belongs to analysts."
                     ),
                     query="accountant historian check record report transactions three questions own owe make",
-                    widget="ConceptBreakdownMap",
-                    experiment=(
-                        "Explore how past transactions become financial statements under consistent rules, and see why forecasting belongs to analysts instead."
+                    widget="PredictCheckCard",
+                    experiment="First guess whether accounting predicts tomorrow's stock price or records yesterday's facts.",
+                    takeaway="An accountant is a historian: financial statements record what happened last year, not next year.",
+                    everyday_hook="Imagine running a busy corner coffee shop and dumping every receipt into a shoebox.",
+                    remember_line="an accountant is a historian",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="financial statement",
+                            plain_definition="an official written scorecard summarizing a business's past money moves under steady rules",
+                            aliases=("financial statements",),
+                        ),
                     ),
-                    takeaway=(
-                        "Accounting is a record of what has already happened, so its statements tell you what a "
-                        "business owns, owes and earned, while forecasting the future and valuing assets are left to "
-                        "the analyst."
-                    ),
-                ),
-                _step(
-                    "The Three Core Statements",
-                    objective=(
-                        "Trace how net income from the income statement flows through the statement of cash flows "
-                        "and ends as the change in the cash balance on the balance sheet, tying the three statements "
-                        "together."
-                    ),
-                    query=(
-                        "balance sheet income statement statement of cash flows interconnections depreciation change "
-                        "cash balance"
-                    ),
-                    widget="FinancialStatementBridge",
-                    experiment=(
-                        "Walk from Net income through depreciation, working capital, capital expenditures, and new debt to trace the change in cash."
-                    ),
-                    takeaway=(
-                        "The statements interlock: net income opens the statement of cash flows, depreciation is "
-                        "added back as a non-cash charge, and the statement ends with the change in cash that the "
-                        "balance sheet reports."
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-01-s1",
+                        kind="predict_mcq",
+                        prompt="Before turning the page: is an accountant's main job guessing next year's stock price, or recording what already happened?",
+                        expected_answer_summary="Recording past transactions accurately under consistent rules.",
                     ),
                 ),
                 _step(
-                    "Cash vs. Accrual Thinking",
+                    "Three Plain Questions: Own, Owe, Made",
                     objective=(
-                        "Distinguish accrual accounting, which records revenues when a sale is made and expenses when "
-                        "they are incurred, from cash accounting, which records them only when cash changes hands."
+                        "Map everyday shop items into the six plain building blocks answering what a business owns, "
+                        "what it owes outsiders, what belongs to owners, and what it sold and spent."
                     ),
-                    query="accrual accounting cash accounting checkbook record revenues sold not paid expenses",
-                    widget="FinancialComparisonTable",
-                    experiment=(
-                        "Compare Accrual and Cash Accounting on an upfront three-year contract and a year-end credit sale to see how timing diverges."
+                    query="three questions what business owns owes made assets liabilities equity revenue expense profit",
+                    widget="ClassifySortActivity",
+                    experiment="Sort coffee-shop items (espresso machine, unpaid bean bill, customer latte sales, daily supplies) into the right bucket.",
+                    takeaway="Every business number answers one of three questions: what you own, what you owe, or what you made.",
+                    source="transcript",
+                    everyday_hook="Your friend asks how your coffee shop is really doing. You only need three plain answers.",
+                    remember_line="every business question comes down to own, owe, or made",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="asset",
+                            plain_definition="something useful the business owns or has a right to collect, like cash or an espresso machine",
+                            aliases=("assets", "current assets", "fixed assets", "long-term assets"),
+                        ),
+                        TermDefinition(
+                            term="liability",
+                            plain_definition="money the business owes to lenders, suppliers, or landlords",
+                            aliases=("liabilities", "current liabilities", "long-term liabilities"),
+                        ),
+                        TermDefinition(
+                            term="equity",
+                            plain_definition="what belongs to the owners after paying off everything owed to outsiders",
+                            aliases=("book equity", "shareholders' equity", "stockholders' equity", "owners' equity"),
+                        ),
+                        TermDefinition(
+                            term="revenue",
+                            plain_definition="total sales earned by delivering goods or services to customers",
+                            aliases=("revenues",),
+                        ),
+                        TermDefinition(
+                            term="expense",
+                            plain_definition="the cost of ingredients, wages, rent, and supplies used up to earn those sales",
+                            aliases=("expenses",),
+                        ),
+                        TermDefinition(
+                            term="profit",
+                            plain_definition="what is left over from revenues after subtracting expenses",
+                            aliases=("profits", "earnings"),
+                        ),
                     ),
-                    takeaway=(
-                        "Accrual income measures what a business earned in a period rather than the cash it "
-                        "collected, so credit sales and multi-year contracts paid up front make revenues and cash "
-                        "diverge."
+                    prerequisite_step_ids=("acc-01-financial-statements-overview--s1",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-01-s2",
+                        kind="classify_sort",
+                        prompt="Sort each everyday shop item into What You Own (Assets), What You Owe (Liabilities), Owners' Stake (Equity), Sales Earned (Revenue), or Costs Used (Expenses).",
+                        expected_answer_summary="Machine->Asset, Unpaid Loan->Liability, Starter Cash Put In->Equity, Latte Sales->Revenue, Milk & Cups Used->Expense.",
                     ),
                 ),
                 _step(
-                    "Reading a Real Filing",
+                    "The Three Financial Scorecards",
                     objective=(
-                        "Read a young company's income statement from its prospectus, following revenues down to "
-                        "gross profit, operating income and net income, and explain why fast growth can come with "
-                        "losses."
+                        "Match the three core scorecards to the questions they answer: period revenues vs. expenses, "
+                        "one-day assets vs. liabilities and equity, and real bank cash in and out."
                     ),
-                    query="Peloton income statement prospectus young company revenues gross profits losing money",
-                    widget="SlideDeckViewer",
-                    experiment=(
-                        "Inspect Peloton's 2019 prospectus income statement to see how fast revenue growth and healthy gross profit coexist with losses."
+                    query="income statement balance sheet cash flow statement snapshot period",
+                    widget="ClassifySortActivity",
+                    experiment="Match each everyday business question to the single scorecard where an analyst looks first.",
+                    takeaway="Three scorecards divide the story: one takes a one-day photo of what you own and owe, and two film sales and cash over a full year.",
+                    source="transcript",
+                    everyday_hook="Trying to cram what you own, what you sold, and bank deposits into one list creates a mess—so accountants split them into three scorecards.",
+                    remember_line="one scorecard is a one-day photo; two are full-year movies",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="income statement",
+                            plain_definition="a scorecard showing revenues, expenses, and profit over a stretch of time like a quarter or year",
+                            aliases=("income statements",),
+                        ),
+                        TermDefinition(
+                            term="balance sheet",
+                            plain_definition="a snapshot on one specific calendar day listing what the business owns, what it owes, and what owners have left",
+                            aliases=("balance sheets",),
+                        ),
+                        TermDefinition(
+                            term="cash flow statement",
+                            plain_definition="a scorecard tracking every actual dollar that flowed into or out of the bank account over a stretch of time",
+                            aliases=("statement of cash flows", "cash flow statements"),
+                        ),
                     ),
-                    takeaway=(
-                        "A young company typically shows high revenue growth and decent gross profits alongside "
-                        "operating and net losses, which is what you should expect early in the life cycle rather than "
-                        "a sign of a bad business."
+                    prerequisite_step_ids=("acc-01-financial-statements-overview--s2",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-01-s3",
+                        kind="classify_sort",
+                        prompt="Sort each question onto the right scorecard: Income Statement, Balance Sheet, or Cash Flow Statement.",
+                        expected_answer_summary="Revenues & Expenses over 2019 -> Income Statement; Assets & Liabilities on Dec 31 -> Balance Sheet; Bank Cash In/Out -> Cash Flow Statement.",
+                    ),
+                ),
+                _step(
+                    "Read Coca-Cola's First Real Filing",
+                    objective=(
+                        "Open a real multi-billion-dollar company's three scorecards and read Total Assets, Total Liabilities, "
+                        "Revenues, and Profit cleanly without getting intimidated by big numbers."
+                    ),
+                    query="coca-cola financial statements balance sheet income statement total assets",
+                    widget="FinancialStatementViewer",
+                    experiment="Flip through Coca-Cola's Balance Sheet, Income Statement, and Cash Flow overview, then select 2019 Total Assets.",
+                    takeaway="Real corporate filings answer the exact same own, owe, and made questions as a neighborhood shop—just with extra zeros.",
+                    everyday_hook="Your corner coffee shop and Coca-Cola fill out the exact same three scorecards.",
+                    remember_line="big companies use the exact same three scorecards as a corner shop",
+                    prerequisite_step_ids=(
+                        "acc-01-financial-statements-overview--s2",
+                        "acc-01-financial-statements-overview--s3",
+                    ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-01-s4",
+                        kind="statement_spot",
+                        prompt="Open Coca-Cola's 2019 Balance Sheet and click the Total Assets row.",
+                        expected_answer_summary="Coca-Cola owned $86,381M of Total Assets at year-end 2019.",
                     ),
                 ),
             ),
             exam=_exam(
-                5,
+                4,
+                sessions=(),
+                topics=(
+                    "Accountant as historian",
+                    "Three core questions: own, owe, made",
+                    "Income Statement vs. Balance Sheet snapshot vs. Cash Flow Statement",
+                    "Basic ownership balance on real filings",
+                ),
+            ),
+        ),
+        _lesson(
+            "acc-02-cash-vs-profit",
+            "Cash vs. Profit: Why Bank Cash and Profit Disagree",
+            summary=(
+                "Understand why a profitable business can run low on cash, and why cash in the till isn't always revenue. "
+                "Master unpaid customer tabs, spreading big gear costs over years, upfront gift cards, and Netflix's cash burn."
+            ),
+            minutes=35,
+            level="Introductory",
+            steps=(
+                _step(
+                    "Credit Sales: Earned Today, Paid Later",
+                    objective=(
+                        "Distinguish tracking bank deposits from matching revenue when delivered, and recognize why "
+                        "an unpaid customer invoice raises profit without adding bank cash yet."
+                    ),
+                    query="accrual accounting cash accounting accounts receivable timing credit sale",
+                    widget="PredictCheckCard",
+                    experiment="Predict both today's profit and today's bank cash when a cafe orders $500 of beans to pay next month.",
+                    takeaway="Profit tracks when work is earned and delivered, while bank cash waits until money actually arrives.",
+                    source="transcript",
+                    everyday_hook="You hand a regular office $500 of sandwiches today and let them pay their invoice 30 days later.",
+                    remember_line="profit follows when you earn it; cash follows when money moves",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="cash accounting",
+                            plain_definition="recording revenues and expenses only on the exact day cash enters or leaves the bank",
+                            aliases=("cash basis",),
+                        ),
+                        TermDefinition(
+                            term="accrual accounting",
+                            plain_definition="recording revenues when earned and matching expenses when used, even before or after cash moves",
+                            aliases=("accrual", "accruals"),
+                        ),
+                        TermDefinition(
+                            term="accounts receivable",
+                            plain_definition="money customers owe you right now for goods or services you already delivered",
+                            aliases=("receivables",),
+                        ),
+                    ),
+                    prerequisite_step_ids=("acc-01-financial-statements-overview--s3",),
+                    misconceptions=(
+                        MisconceptionSpec(
+                            tag="profit_equals_cash",
+                            wrong_belief="If a business reports $500 profit this month, its bank cash must rise by $500 too.",
+                            counter_example="Delivering $500 of coffee beans on 30-day credit records $500 Revenue today while cash stays $0 until next month's payment arrives.",
+                            remediation_focus="Trace Accounts Receivable and multi-year gear purchases separately from bank cash.",
+                        ),
+                    ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-02-s1",
+                        kind="predict_mcq",
+                        prompt="You deliver $500 of beans today on a 30-day unpaid tab. Under accrual rules, how much revenue and cash change today?",
+                        misconception_tags=("profit_equals_cash",),
+                        expected_answer_summary="$500 revenue recorded on the Income Statement and $500 Accounts Receivable, with $0 new bank cash yet.",
+                    ),
+                    concept_tags=("profit_vs_cash", "revenue_recognition"),
+                ),
+                _step(
+                    "Buying Gear vs. Using Gear Over Years",
+                    objective=(
+                        "Calculate straight-line annual wear on long-lived equipment and explain why buying an oven drains cash immediately "
+                        "while only one slice hits each year's expenses."
+                    ),
+                    query="depreciation long term equipment spreading cost over useful life cash vs profit",
+                    widget="PredictCheckCard",
+                    experiment="Predict how much hits this year's expenses when Maya buys a $20,000 oven that bakes bread for 4 years.",
+                    takeaway="Long-lasting gear drains cash on day one, while accrual rules spread its cost evenly across the years it works.",
+                    source="transcript",
+                    everyday_hook="A pizza oven costs $20,000 cash today, but it will bake pizzas for four full years—not just this Tuesday.",
+                    remember_line="buying a tool drains cash once; using it splits the expense over years",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="depreciation",
+                            plain_definition="spreading the cost of physical long-lasting gear like ovens or trucks across the years it works",
+                            aliases=("depreciate",),
+                        ),
+                    ),
+                    prerequisite_step_ids=("acc-02-cash-vs-profit--s1",),
+                    misconceptions=(
+                        MisconceptionSpec(
+                            tag="profit_equals_cash",
+                            wrong_belief="All $20,000 paid for a 4-year oven reduces this year's accounting profit right away.",
+                            counter_example="Paying $20,000 cash lowers bank cash by $20,000 today, but straight-line depreciation charges $5,000 per year across 4 years.",
+                            remediation_focus="Separate the day-one equipment cash outflow from annual non-cash depreciation.",
+                        ),
+                    ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-02-s2",
+                        kind="predict_numeric",
+                        prompt="Maya pays $20,000 cash for an oven with a 4-year life ($0 resale). How much depreciation expense hits Year 1's Income Statement (in $)?",
+                        misconception_tags=("profit_equals_cash",),
+                        expected_answer_summary="$5,000 ($20,000 / 4 years).",
+                    ),
+                    concept_tags=("profit_vs_cash",),
+                ),
+                _step(
+                    "Gift Cards, Stock on Shelves, and Bills You Owe",
+                    objective=(
+                        "Explain why upfront customer cash is an owed promise until delivery, why unsold shelf stock waits as an asset, "
+                        "and why unpaid supplier bills delay cash outflow."
+                    ),
+                    query="deferred revenue revenue recognition inventory accounts payable gift cards",
+                    widget="ClassifySortActivity",
+                    experiment="Sort timing events like gift cards, unsold shelves, and unpaid bills into Today's Sales versus Balance Sheet Waitlist.",
+                    takeaway="Collecting gift-card cash creates a promise owed to the customer, not instant revenue; revenue waits until delivery.",
+                    source="transcript",
+                    everyday_hook="A loyal customer pays $1,200 cash up front for a whole year of daily coffees starting next month.",
+                    remember_line="cash before delivery is a promise owed, not earned revenue",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="revenue recognition",
+                            plain_definition="the rule that a business counts sales only as goods or services are actually delivered",
+                            aliases=(),
+                        ),
+                        TermDefinition(
+                            term="deferred revenue",
+                            plain_definition="cash collected in advance for a promise you still owe the customer, making it a liability until delivered",
+                            aliases=("unearned revenue",),
+                        ),
+                        TermDefinition(
+                            term="inventory",
+                            plain_definition="unsold ingredients or products sitting on your shelves waiting to be sold",
+                            aliases=("inventories",),
+                        ),
+                        TermDefinition(
+                            term="accounts payable",
+                            plain_definition="unpaid bills you owe to suppliers for goods or utilities already received",
+                            aliases=("payables",),
+                        ),
+                    ),
+                    prerequisite_step_ids=("acc-02-cash-vs-profit--s1",),
+                    misconceptions=(
+                        MisconceptionSpec(
+                            tag="upfront_cash_is_revenue",
+                            wrong_belief="As soon as a customer pays $1,200 cash for a 12-month pass, you can count $1,200 as today's revenue.",
+                            counter_example="On Day 1 you still owe 12 months of service, so the $1,200 sits in Deferred Revenue (a liability) and turns into $100/month of revenue as each month is delivered.",
+                            remediation_focus="Contrast upfront cash collection with month-by-month revenue recognition.",
+                        ),
+                    ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-02-s3",
+                        kind="classify_sort",
+                        prompt="Sort these timing events between Counted as Revenue/Expense Now vs. Waits on the Balance Sheet.",
+                        misconception_tags=("upfront_cash_is_revenue",),
+                        expected_answer_summary="Delivered sale on credit -> Revenue Now; Gift card cash before service -> Deferred Revenue; Unsold coffee bags -> Inventory; Unpaid electricity bill -> Liability/Expense timing.",
+                    ),
+                    concept_tags=("revenue_recognition", "profit_vs_cash"),
+                ),
+                _step(
+                    "Watch Profit and Cash Split at Netflix",
+                    objective=(
+                        "Inspect Netflix's real 2017–2019 figures to see how spreading show costs created rising profit "
+                        "while heavy upfront show production drained billions in cash."
+                    ),
+                    query="netflix profit vs cash content additions amortization divergence",
+                    widget="FinancialStatementViewer",
+                    experiment="Inspect Netflix's two scorecards side-by-side and select the line showing real cash burned running streaming in 2019.",
+                    takeaway="A fast-growing firm can report rising accounting profit for years while burning billions of cash up front.",
+                    everyday_hook="Netflix spent cash today filming shows that audiences stream for years.",
+                    remember_line="growing firms often show shiny profits while spending cash up front",
+                    prerequisite_step_ids=(
+                        "acc-02-cash-vs-profit--s1",
+                        "acc-02-cash-vs-profit--s2",
+                        "acc-02-cash-vs-profit--s3",
+                    ),
+                    misconceptions=(
+                        MisconceptionSpec(
+                            tag="profit_equals_cash",
+                            wrong_belief="If Netflix earned $1.87B of profit in 2019, its bank balance must have surged by roughly $1.87B too.",
+                            counter_example="Netflix paid $13.9B cash up front producing new shows while spreading only $9.2B of prior show expense into 2019 profit, leaving -$2.89B real cash burn.",
+                            remediation_focus="Compare upfront show cash outlays against spread-out multi-year expense on Netflix's books.",
+                        ),
+                    ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-02-s4",
+                        kind="statement_spot",
+                        prompt="Click the line on Netflix's 2019 Cash Reality statement showing actual cash burned running streaming.",
+                        misconception_tags=("profit_equals_cash",),
+                        expected_answer_summary="Actual cash generated (burned) running streaming was -$2,887,322K even though Accounting Profit was $1,866,916K.",
+                    ),
+                    concept_tags=("profit_vs_cash",),
+                ),
+            ),
+            exam=_exam(
+                4,
+                sessions=("2",),
+                topics=(
+                    "Accrual credit sales and Accounts Receivable",
+                    "Equipment depreciation timing vs. cash outflow",
+                    "Gift cards and Deferred Revenue recognition",
+                    "Why growing companies show profit while burning cash",
+                ),
+            ),
+        ),
+        _lesson(
+            "acc-03-income-statement",
+            "The Income Statement: How Profit Is Built Layer by Layer",
+            summary=(
+                "Walk down a real Income Statement from top-line sales through making costs, running expenses, "
+                "lender interest, and bottom-line Net Income on Peloton and Coca-Cola filings."
+            ),
+            minutes=35,
+            level="Introductory",
+            steps=(
+                _step(
+                    "From Sales to Gross Profit (Peloton)",
+                    objective=(
+                        "Separate making/delivering the product from running the corporate office and compute Gross Profit "
+                        "directly on Peloton's real IPO filing."
+                    ),
+                    query="cost of goods sold gross profit gross margin peloton revenue",
+                    widget="FinancialStatementViewer",
+                    experiment="Look at Peloton's 2019 Revenue ($915.0M) and Cost of Revenue ($531.4M), then fill in 2019 Gross Profit.",
+                    takeaway="Cost of Goods Sold pays to build or deliver each unit sold; Gross Profit measures what is left before running headquarters.",
+                    source="transcript",
+                    everyday_hook="Every $3 latte needs $0.80 of beans, milk, and cup before you ever pay shop rent or advertising.",
+                    remember_line="gross profit asks if making one more sale actually pays off",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="cost of goods sold",
+                            plain_definition="what it directly costs to make or deliver the items customers bought, like ingredients or factory parts",
+                            aliases=("cogs", "cost of revenue", "direct costs"),
+                        ),
+                        TermDefinition(
+                            term="gross profit",
+                            plain_definition="revenues minus cost of goods sold, showing profit before corporate office, marketing, and borrowing costs",
+                            aliases=("gross margin",),
+                        ),
+                    ),
+                    prerequisite_step_ids=("acc-02-cash-vs-profit--s3",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-03-s1",
+                        kind="statement_fill",
+                        prompt="Fill in Peloton's 2019 Gross Profit ($M) on the real IPO Income Statement ($915.0M Revenue minus $531.4M Cost of Revenue).",
+                        expected_answer_summary="383.6 ($M), representing a 41.9% gross margin.",
+                    ),
+                    concept_tags=("gross_profit_cogs", "income_statement_structure"),
+                ),
+                _step(
+                    "Running Costs and Operating Income",
+                    objective=(
+                        "Distinguish Cost of Goods Sold from ongoing Operating Expenses like rent, marketing, and salaries "
+                        "to arrive at core business Operating Income."
+                    ),
+                    query="operating expense sg&a opex operating income ebit core business profit",
+                    widget="ClassifySortActivity",
+                    experiment="Sort coffee-shop and Peloton costs between direct product Cost of Goods Sold and ongoing Operating Expenses.",
+                    takeaway="Operating Income shows how much the core business itself earns before choosing how much debt to carry or paying taxes.",
+                    source="transcript",
+                    everyday_hook="Your lattes cover their beans easily—now can those leftover dollars pay shop rent, manager pay, and flyers?",
+                    remember_line="operating income tests whether the core business works on its own",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="operating expense",
+                            plain_definition="ongoing costs to run the business like rent, marketing, management salaries, and office bills",
+                            aliases=("operating expenses", "opex", "sg&a"),
+                        ),
+                        TermDefinition(
+                            term="operating income",
+                            plain_definition="gross profit minus operating expenses — core business profit before borrowing interest and income taxes",
+                            aliases=("operating profit", "ebit", "operating margin"),
+                        ),
+                    ),
+                    prerequisite_step_ids=("acc-03-income-statement--s1",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-03-s2",
+                        kind="classify_sort",
+                        prompt="Sort these expenses into Cost of Goods Sold (making/delivering product) vs. Operating Expense (running the business).",
+                        expected_answer_summary="Bike parts & warehouse shipping -> COGS; HQ salaries, rent & TV ads -> Operating Expense.",
+                    ),
+                    concept_tags=("operating_vs_financing", "income_statement_structure"),
+                ),
+                _step(
+                    "Operations vs. Borrowing: Coca-Cola's Bottom Line",
+                    objective=(
+                        "Locate Interest Expense below Operating Income on Coca-Cola's filing to separate how well a business runs "
+                        "from how it is financed, arriving at Net Income."
+                    ),
+                    query="financing expense interest expense net income coca-cola operating vs financing",
+                    widget="FinancialStatementViewer",
+                    experiment="Scan Coca-Cola's full Income Statement from Operating Income down to Consolidated Net Income and click Interest Expense.",
+                    takeaway="Interest sits below Operating Income because how a company is borrowed is a financing choice, leaving Net Income for shareholders.",
+                    source="transcript",
+                    everyday_hook="Two identical corner cafes bake the same muffins—one owns its building debt-free, the other pays heavy bank interest.",
+                    remember_line="how well a company runs comes above interest; how it borrows sits below",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="financing expense",
+                            plain_definition="interest paid to banks and bondholders for borrowed money, reported below operating income",
+                            aliases=("financing expenses", "interest expense"),
+                        ),
+                        TermDefinition(
+                            term="net income",
+                            plain_definition="final profit left for owners after operating expenses, interest, and income taxes",
+                            aliases=("net profit", "net loss", "net margin", "bottom line"),
+                        ),
+                    ),
+                    prerequisite_step_ids=("acc-03-income-statement--s2",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-03-s3",
+                        kind="statement_spot",
+                        prompt="Click Coca-Cola's Interest expense line on the 2019 Income Statement to verify it sits below Operating Income.",
+                        expected_answer_summary="Interest expense ($946M in 2019) reduces Operating Income ($10,086M) on the way to Net Income ($8,985M).",
+                    ),
+                    concept_tags=("operating_vs_financing", "income_statement_structure"),
+                ),
+                _step(
+                    "Tracing Margins Down the Income Statement",
+                    objective=(
+                        "Watch Revenue flow step-by-step down to Gross Profit, Operating Income, and Net Income, "
+                        "and turn dollar profits into comparable percentage margins."
+                    ),
+                    query="income statement bridge gross margin operating margin net margin waterfall",
+                    widget="FinancialStatementBridge",
+                    experiment="Walk down the waterfall from Sales to Net Income and compare how much out of each sales dollar stays at each layer.",
+                    takeaway="Turning dollar profits into percentages—Gross Margin, Operating Margin, Net Margin—lets you compare big and small companies fairly.",
+                    everyday_hook="Keeping $100k on $1M of sales is healthier than keeping $150k on $10M—cents kept per dollar sold tell the story.",
+                    remember_line="margins turn raw dollar profits into cents kept per dollar sold",
+                    prerequisite_step_ids=("acc-03-income-statement--s3",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-03-s4",
+                        kind="concept_quiz",
+                        prompt="Inspect how Revenue cascades through COGS, Operating Expense, Interest, and Taxes into Net Income on the bridge, then pick the step that removes borrowing costs.",
+                        expected_answer_summary="Financing/interest expense and taxes turn Operating Income into Net Income.",
+                    ),
+                    concept_tags=("gross_profit_cogs", "income_statement_structure"),
+                ),
+                _step(
+                    "One-Time Surprises vs. Young Growth Losses",
+                    objective=(
+                        "Separate normal repeating operating performance from one-off lawsuits or 'restructuring' charges, "
+                        "and interpret why healthy young firms show positive Gross Profit but negative Operating Income."
+                    ),
+                    query="one-time extraordinary items restructuring young growth negative operating income",
+                    widget="PredictCheckCard",
+                    experiment="Decide which surprise gain or charge repeats next year, and why Peloton could boast healthy Gross Margin yet negative Net Income.",
+                    takeaway="Never trust 'one-time' charges that show up every year, and separate healthy product margins from heavy startup marketing.",
+                    source="transcript",
+                    everyday_hook="If a shop claims an 'unexpected one-time flood repair' four years running, that cost is really part of doing business.",
+                    remember_line="separate one-off noise from the repeating engine",
+                    prerequisite_step_ids=("acc-03-income-statement--s2", "acc-03-income-statement--s3"),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-03-s5",
+                        kind="predict_mcq",
+                        prompt="A young subscription business shows +42% Gross Margin but -21% Operating Margin. What is happening?",
+                        expected_answer_summary="Unit economics cover direct product costs, while upfront marketing and product overhead exceed current sales as it scales.",
+                    ),
+                    concept_tags=("earnings_quality", "income_statement_structure"),
+                ),
+            ),
+            exam=_exam(
+                4,
                 sessions=("2", "2A"),
                 topics=(
-                    "Three financial statements",
-                    "Accrual versus cash accounting",
-                    "Revenues to net income",
-                    "Young company income statements",
+                    "COGS vs. Operating Expenses",
+                    "Gross Profit and Gross Margin %",
+                    "Operating Income vs. Financing Interest Expense",
+                    "Net Income, Margins, and One-Time Items",
                 ),
             ),
         ),
         _lesson(
-            "acc-02-income-statement",
-            "The Income Statement: Revenue to Net Income",
+            "acc-04-balance-sheet",
+            "The Balance Sheet: What a Company Owns, Owes, and Actually Built",
             summary=(
-                "The income statement starts with revenues and nets out costs layer by layer until it reaches net "
-                "income. This lesson covers when revenue is recognized, how expenses are sorted into operating, "
-                "financing and capital items, what each margin reveals, and how one-time items can distort earnings."
+                "Read a Balance Sheet the way a financial analyst does: solve the accounting identity, isolate cash tied up "
+                "in daily operations, see why strong companies like Peloton can have negative Book Equity, and decode Goodwill."
             ),
-            minutes=30,
+            minutes=40,
             level="Introductory",
             steps=(
                 _step(
-                    "Revenue Recognition",
+                    "Short-Term vs. Long-Term Items (Coca-Cola)",
                     objective=(
-                        "Explain how revenue recognition rules record revenue as promised goods or services are "
-                        "delivered, so a multi-year contract paid up front shows partly as revenue and partly as "
-                        "deferred revenue."
+                        "Classify Coca-Cola's Balance Sheet rows into short-term assets/obligations settling within a year "
+                        "versus multi-year equipment, buildings, and long-term debt."
                     ),
-                    query="revenue recognition accrual accounting when revenues are recognized deferred revenue",
-                    widget="ConceptBreakdownMap",
-                    experiment=(
-                        "Trace how upfront customer cash turns into monthly revenue as service is delivered, and spot the trap of booking early."
+                    query="balance sheet current assets fixed assets current liabilities long term debt coca-cola",
+                    widget="FinancialStatementViewer",
+                    experiment="Scan Coca-Cola's 2019 Balance Sheet from Cash and Inventories down through Long-Term Debt and compute 2019 Total Equity.",
+                    takeaway="Accountants order Balance Sheet lines by time: cash and short-term bills due within 12 months come first; multi-year factories and long loans follow.",
+                    source="transcript",
+                    everyday_hook="Your milk spoils this week while your espresso machine lasts six years—your Balance Sheet separates quick stuff from multi-year gear.",
+                    remember_line="short-term items move within a year; long-term items stick for years",
+                    prerequisite_step_ids=("acc-01-financial-statements-overview--s3",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-04-s1",
+                        kind="statement_fill",
+                        prompt="On Coca-Cola's 2019 Balance Sheet, Total Assets are $86,381M and Total Liabilities are $65,283M. Fill in Total Equity ($M).",
+                        expected_answer_summary="21098 ($86,381M Assets - $65,283M Liabilities).",
                     ),
-                    takeaway=(
-                        "Revenue is recognized as the promised goods or services are delivered, not when cash "
-                        "arrives, so cash collected in advance sits as deferred revenue, a current liability, until "
-                        "the service is provided."
-                    ),
+                    concept_tags=("balance_sheet_structure",),
                 ),
                 _step(
-                    "Operating vs. Financing Expenses",
+                    "The Balance Sheet Always Balances — On Book Value",
                     objective=(
-                        "Classify expenses as operating, financing or capital, and walk the income statement from "
-                        "revenues to operating income, then past interest expense and income from minority holdings "
-                        "to taxable income and net income."
+                        "Use Assets = Liabilities + Equity to solve any missing side and recognize that accounting Equity "
+                        "reflects historical recorded book cost rather than today's stock price."
                     ),
-                    query=(
-                        "operating expenses financing expenses interest expense operating income taxable income net "
-                        "income"
+                    query="balance sheet identity assets liabilities equity book value historical cost",
+                    widget="PredictCheckCard",
+                    experiment="Solve Equity from $120M Assets and $75M Liabilities, and predict why two sides of the Balance Sheet can never disagree.",
+                    takeaway="Because every asset was funded by either lenders or owners, Assets always equal Liabilities plus Book Value of Equity.",
+                    source="transcript",
+                    everyday_hook="If your food truck costs $120,000 and you owe the bank $75,000, the remaining $45,000 slice belongs to you—on paper at original purchase cost.",
+                    remember_line="everything owned came from either lenders or owners, so both sides always match",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="book value",
+                            plain_definition="the value of an asset or owner stake recorded in historical accounting ledgers rather than today's market price",
+                            aliases=(),
+                        ),
                     ),
-                    widget="FinancialStatementBridge",
-                    experiment=(
-                        "Follow Revenues past operating expenses, interest, minority holdings, and taxes to see where operating and financing costs split."
+                    prerequisite_step_ids=("acc-04-balance-sheet--s1",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-04-s2",
+                        kind="predict_numeric",
+                        prompt="A business holds $120M in Total Assets and owes $75M in Total Liabilities. What is its Equity Book Value ($M)?",
+                        expected_answer_summary="$45M ($120M Assets - $75M Liabilities).",
                     ),
-                    takeaway=(
-                        "Operating expenses generate this period's revenues and come before operating income, "
-                        "financing expenses such as interest come after it, and capital expenses are spread over the "
-                        "years they benefit through depreciation."
-                    ),
+                    concept_tags=("balance_sheet_identity", "balance_sheet_structure"),
                 ),
                 _step(
-                    "Gross, Operating & Net Margins",
+                    "Non-Cash Working Capital: Cash Tied Up in Daily Operations",
                     objective=(
-                        "Calculate gross, operating and net margins by dividing each level of profit by revenues, and "
-                        "read what the gap between gross and operating margins says about fixed costs and economies "
-                        "of scale."
+                        "Calculate Non-Cash Working Capital cleanly by stripping out Cash and Short-Term Debt so only "
+                        "day-to-day operational cash tied up in receivables, inventory, and payables remains."
                     ),
-                    query="gross margin operating margin net margin economies of scale revenues",
-                    widget="FormulaBreakdownCard",
-                    experiment=(
-                        "Inspect each margin formula, then double revenues while holding fixed costs steady to see how economies of scale lift margins."
+                    query="non-cash working capital exclude cash short term debt accounts receivable inventory payable",
+                    widget="PredictCheckCard",
+                    experiment="Compute Non-Cash Working Capital from Current Assets ($60M including $15M Cash) minus Current Liabilities ($35M including $10M Short-Term Debt).",
+                    takeaway="Analysts leave out Cash and Short-Term Debt to measure how much cash everyday operations trap in unpaid bills and unsold shelves.",
+                    source="transcript",
+                    everyday_hook="Your bakery has $15k sitting in the bank plus $20k of flour and unpaid tabs, while owing $15k to suppliers and $10k on a bank line.",
+                    remember_line="strip out cash and bank loans to see cash trapped in daily operations",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="non-cash working capital",
+                            plain_definition="day-to-day operating assets like accounts receivable and inventory minus operating payables (excluding cash and short-term debt)",
+                            aliases=("working capital", "change in working capital"),
+                        ),
                     ),
-                    takeaway=(
-                        "Gross margin measures the economics of each extra unit sold, operating margin the "
-                        "profitability of the whole business, and a high gross margin with a low operating margin "
-                        "points to fixed costs that can deliver economies of scale."
+                    prerequisite_step_ids=(
+                        "acc-02-cash-vs-profit--s1",
+                        "acc-02-cash-vs-profit--s3",
+                        "acc-04-balance-sheet--s1",
                     ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-04-s3",
+                        kind="predict_numeric",
+                        prompt="Current Assets = $60M (incl. $15M Cash). Current Liabilities = $35M (incl. $10M Short-Term Debt). What is Non-Cash Working Capital ($M)?",
+                        expected_answer_summary="$20M (($60M - $15M Cash) - ($35M - $10M Short-Term Debt) = $45M - $25M = $20M).",
+                    ),
+                    concept_tags=("working_capital", "balance_sheet_structure"),
                 ),
                 _step(
-                    "One-Time Items & Earnings Quality",
+                    "Why Negative Book Equity Isn't Bankruptcy (Peloton)",
                     objective=(
-                        "Identify extraordinary items and pro-forma adjustments, and judge whether a charge such as a "
-                        "currency loss or a goodwill impairment on an old acquisition really belongs outside operating "
-                        "earnings."
+                        "Explain how Retained Earnings accumulate profits minus dividends, why buybacks or early losses "
+                        "can push Book Equity below zero, and why Market Value prices future expectations instead."
                     ),
-                    query="extraordinary items one-time expense write offs goodwill impairment pro-forma earnings",
-                    widget="ConceptQuizCard",
-                    experiment=(
-                        "Decide whether Netflix's recurring foreign currency loss belongs outside operating earnings, then check the reasoning behind the answer."
+                    query="book value market value negative book equity retained earnings treasury stock peloton",
+                    widget="FinancialStatementViewer",
+                    experiment="Inspect Peloton's 2019 IPO Balance Sheet where Book Equity hit -$538.6M months before public investors valued Peloton at billions.",
+                    takeaway="Accounting Book Value records past accumulated profits (Retained Earnings), buybacks, and losses—never what buyers will pay for future growth.",
+                    source="transcript",
+                    everyday_hook="Before going public, a fast-growing company or a share-buying cash cow can look negative on paper while shoppers line up out the door.",
+                    remember_line="book equity records past accounting history; market value prices future cash",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="retained earnings",
+                            plain_definition="all past net profits kept inside the business instead of paid out to owners as dividends",
+                            aliases=(),
+                        ),
+                        TermDefinition(
+                            term="market value",
+                            plain_definition="what public buyers are willing to pay today for all of a company's shares combined",
+                            aliases=("market capitalization", "market cap"),
+                        ),
                     ),
-                    takeaway=(
-                        "An item is extraordinary only if it is truly one-time, so charges that show up year after "
-                        "year belong in operating earnings, and pro-forma earnings that strip out expenses deserve the "
-                        "same skepticism."
+                    prerequisite_step_ids=("acc-04-balance-sheet--s2",),
+                    misconceptions=(
+                        MisconceptionSpec(
+                            tag="book_equity_is_market_worth",
+                            wrong_belief="Negative Book Equity means a company is worthless or automatically going bankrupt.",
+                            counter_example="Negative Book Equity reflects historical losses or heavy share buybacks under accountant rules; Peloton went public worth billions despite -$538.6M Book Equity.",
+                            remediation_focus="Contrast historical ledger Retained Earnings/buybacks against forward-looking Market Value.",
+                        ),
                     ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-04-s4",
+                        kind="statement_spot",
+                        prompt="Click Peloton's negative Total Stockholders' Deficit (Book Equity) line on its 2019 Balance Sheet.",
+                        misconception_tags=("book_equity_is_market_worth",),
+                        expected_answer_summary="Peloton reported -$538.6M Book Equity in 2019 simply from cumulative accounting losses and preferred structure—not insolvency.",
+                    ),
+                    concept_tags=("book_vs_market_value", "balance_sheet_structure"),
+                ),
+                _step(
+                    "Intangibles, Amortization, and What Goodwill Really Is",
+                    objective=(
+                        "Recognize non-physical assets like patents and customer lists, see how limited-life intangibles lose value via amortization, "
+                        "and debunk the myth that Goodwill measures home-grown brand fame."
+                    ),
+                    query="intangible assets amortization goodwill acquisition plug brand value",
+                    widget="PredictCheckCard",
+                    experiment="Predict why Coca-Cola carries Goodwill from buying bottlers while home-grown Apple or Nike brand fame barely shows up on a Balance Sheet.",
+                    takeaway="Accountants only record Goodwill when one company buys another for more than its physical assets—never for a beloved brand built inside.",
+                    source="transcript",
+                    everyday_hook="You spend $800k buying a rival bakery whose ovens are only worth $300k—where does the extra $500k go so Assets still balance?",
+                    remember_line="goodwill measures deal-day overpayment for a bought company, never organic brand value",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="intangible asset",
+                            plain_definition="non-physical long-lasting business rights like patents, software, licenses, or acquired brand names",
+                            aliases=("intangible assets", "intangibles"),
+                        ),
+                        TermDefinition(
+                            term="amortization",
+                            plain_definition="spreading the cost of a limited-life intangible asset (like a patent or film right) over its useful years",
+                            aliases=("amortize",),
+                        ),
+                        TermDefinition(
+                            term="goodwill",
+                            plain_definition="an accounting plug recorded ONLY when buying another company above the fair value of its identifiable assets",
+                            aliases=(),
+                        ),
+                    ),
+                    prerequisite_step_ids=("acc-04-balance-sheet--s1", "acc-04-balance-sheet--s4"),
+                    misconceptions=(
+                        MisconceptionSpec(
+                            tag="goodwill_is_brand_value",
+                            wrong_belief="Goodwill on a Balance Sheet measures how famous or loved a company's own brand is.",
+                            counter_example="Home-grown brands like Coca-Cola's core trademark sit at tiny historical cost; Goodwill is an acquisition accounting plug equal to price paid minus bought net assets.",
+                            remediation_focus="Contrast acquired M&A overpayment plug against self-built brand equity.",
+                        ),
+                    ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-04-s5",
+                        kind="predict_mcq",
+                        prompt="Firm A builds the world's most famous coffee brand in-house; Firm B buys a small rival for $50M above its net assets. Which shows $50M of Goodwill?",
+                        misconception_tags=("goodwill_is_brand_value",),
+                        expected_answer_summary="Only Firm B, because Goodwill records the excess price paid in an acquisition.",
+                    ),
+                    concept_tags=("goodwill_intangibles", "balance_sheet_structure"),
                 ),
             ),
             exam=_exam(
-                5,
+                4,
                 sessions=("3", "3A"),
                 topics=(
-                    "Revenue recognition",
-                    "Operating and financing expenses",
-                    "Gross, operating and net margins",
-                    "Extraordinary items and pro-forma earnings",
+                    "Balance Sheet identity and historical Book Value",
+                    "Non-Cash Working Capital excluding cash and short-term debt",
+                    "Negative Book Equity vs. Market Value",
+                    "Intangibles, Amortization, and Acquisition Goodwill",
                 ),
             ),
         ),
         _lesson(
-            "acc-03-balance-sheet",
-            "The Balance Sheet: Assets, Debt & Equity",
+            "acc-05-cash-flow-statement",
+            "The Cash Flow Statement: Following Every Dollar",
             summary=(
-                "A balance sheet lists what a business owns and what it owes at a point in time, with equity as the "
-                "difference. This lesson covers the accounting identity, current assets and non-cash working capital, "
-                "why book values drift from market values, and why goodwill is the most dangerous intangible."
+                "Sort every bank movement into Operating, Investing, and Financing buckets, adjust Net Income for non-cash costs "
+                "and Working Capital swings on Netflix, and distinguish Free Cash Flow from EBITDA."
             ),
-            minutes=30,
+            minutes=35,
             level="Introductory",
             steps=(
                 _step(
-                    "The Accounting Identity A = L + E",
+                    "Three Cash Buckets: Operations, Investing, Financing",
                     objective=(
-                        "Apply the accounting identity, assets equal liabilities plus equity, and explain why "
-                        "shareholders' equity is a plug that measures the difference between what a business owns "
-                        "and what it owes."
+                        "Sort real cash inflows and outflows cleanly into daily Operating Cash Flow, long-term Investing Cash Flow, "
+                        "and lender/owner Financing Cash Flow."
                     ),
-                    query="balance sheet assets liabilities equity plug what you own what you owe",
-                    widget="FormulaBreakdownCard",
-                    experiment=(
-                        "Inspect assets, liabilities, and equity, then raise liabilities above assets to see why book equity can turn negative."
+                    query="cash flow statement operating investing financing cash flow three buckets",
+                    widget="ClassifySortActivity",
+                    experiment="Drop six bank transactions from your shop into Operations, Investing, or Financing buckets.",
+                    takeaway="Every single dollar touching the bank account falls into one of three buckets: running the business, buying long-term tools, or dealing with lenders and owners.",
+                    source="transcript",
+                    everyday_hook="Open your business checking account statement—hundreds of transactions only do three basic jobs.",
+                    remember_line="bank cash moves only from running, building, or funding the business",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="operating cash flow",
+                            plain_definition="net cash generated or burned by everyday operations after adjusting profit for non-cash items and working capital shifts",
+                            aliases=("cash flow from operations", "cfo"),
+                        ),
+                        TermDefinition(
+                            term="investing cash flow",
+                            plain_definition="cash spent buying or received selling long-term assets like equipment, buildings, or other businesses",
+                            aliases=("cash flow from investing", "cfi"),
+                        ),
+                        TermDefinition(
+                            term="financing cash flow",
+                            plain_definition="cash raised from or returned to lenders and shareholders through debt, stock issues, dividends, or buybacks",
+                            aliases=("cash flow from financing", "cff"),
+                        ),
                     ),
-                    takeaway=(
-                        "Because equity is the plug that makes assets equal liabilities plus equity, book equity can "
-                        "turn negative when losses or buybacks pile up, as it was for Peloton before its public "
-                        "offering."
+                    prerequisite_step_ids=("acc-01-financial-statements-overview--s3",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-05-s1",
+                        kind="classify_sort",
+                        prompt="Classify each cash transaction into Operating Cash Flow, Investing Cash Flow, or Financing Cash Flow.",
+                        expected_answer_summary="Customer sales/rent -> Operating; Espresso machines/acquiring rival -> Investing; Bank loan/dividends/buybacks -> Financing.",
                     ),
+                    concept_tags=("cash_flow_statement",),
                 ),
                 _step(
-                    "Current Assets & Working Capital",
+                    "From Profit to Operating Cash Flow and CapEx (Netflix)",
                     objective=(
-                        "Compute non-cash working capital as non-cash current assets minus non-debt current "
-                        "liabilities, and explain why rising inventory or receivables use up cash while rising "
-                        "accounts payable frees it."
+                        "Bridge Net Income to Operating Cash Flow by adding back non-cash charges and subtracting working capital growth, "
+                        "and locate Capital Expenditures on Netflix's 2019 Cash Flow Statement."
                     ),
-                    query=(
-                        "non-cash working capital non-cash current assets non-debt current liabilities inventory "
-                        "accounts payable"
+                    query="operating cash flow depreciation add back working capital capex capital expenditure netflix",
+                    widget="FinancialStatementViewer",
+                    experiment="Inspect Netflix's 2019 Cash Flow Statement to see Net Income turn negative in Operating Cash Flow, then click it.",
+                    takeaway="To turn Net Income into Operating Cash Flow, add back non-cash depreciation and amortization, subtract rising Working Capital, and track long-term Capital Expenditures separately.",
+                    source="transcript",
+                    everyday_hook="You showed $1.87B of accounting profit, yet paid billions more in upfront production cash—where does the bridge catch it?",
+                    remember_line="add back non-cash charges, subtract rising working capital, track gear separately",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="capital expenditure",
+                            plain_definition="cash spent buying or upgrading long-term physical equipment, buildings, or servers",
+                            aliases=("capital expenditures", "capex"),
+                        ),
                     ),
-                    widget="FinancialStatementBridge",
-                    experiment=(
-                        "Trace inventory, receivables, payables, and deferred revenue into non-cash working capital while noticing why cash and debt stay out."
+                    prerequisite_step_ids=(
+                        "acc-02-cash-vs-profit--s4",
+                        "acc-04-balance-sheet--s3",
+                        "acc-05-cash-flow-statement--s1",
                     ),
-                    takeaway=(
-                        "Non-cash working capital leaves out cash and interest-bearing debt, so an increase in "
-                        "inventory or receivables ties up cash while an increase in accounts payable releases it, "
-                        "which is why growth can drain cash."
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-05-s2",
+                        kind="statement_spot",
+                        prompt="Click Netflix's 2019 Operating Cash Flow row to inspect why it diverged from $1.87B Net Income while Borrowing soared.",
+                        expected_answer_summary="Operating Cash Flow (-$2,887,322K) plus CapEx (-$253,035K) required $4,469,306K of Financing debt issuance.",
                     ),
+                    concept_tags=("cash_flow_statement", "working_capital", "profit_vs_cash"),
                 ),
                 _step(
-                    "Book Value vs. Market Value",
+                    "Free Cash Flow vs. EBITDA",
                     objective=(
-                        "Distinguish book values, which record what was paid for assets net of depreciation, from "
-                        "fair or market values, and explain why book equity cannot measure what a company's equity "
-                        "is worth."
+                        "Compute Free Cash Flow by subtracting essential Capital Expenditures from Operating Cash Flow, "
+                        "and explain why EBITDA ignores real cash reinvestment and taxes."
                     ),
-                    query="book value market value fair value original cost depreciation shareholders equity",
-                    widget="FinancialComparisonTable",
-                    experiment=(
-                        "Compare Original Cost and Fair Value across an old factory, fresh inventory, and equity to see where book values drift."
+                    query="free cash flow fcff fcf ebitda reinvestment capex comparison",
+                    widget="PredictCheckCard",
+                    experiment="Compute Free Cash Flow when Operating Cash Flow is $42M and Capital Expenditures are $12M.",
+                    takeaway="EBITDA strips out depreciation and taxes on paper, whereas Free Cash Flow shows real cash left after paying taxes and replacing worn-out gear.",
+                    source="transcript",
+                    everyday_hook="A trucking company boasts $50M before truck wear—yet it has to spend $20M replacing old trucks every single year to survive.",
+                    remember_line="free cash flow counts only cash left after taxes and keeping gear running",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="free cash flow",
+                            plain_definition="cash left over for lenders and owners after running operations and paying necessary capital expenditures",
+                            aliases=("fcff", "fcf"),
+                        ),
+                        TermDefinition(
+                            term="ebitda",
+                            plain_definition="operating profit with non-cash depreciation and amortization added back — before taxes and capital expenditures",
+                            aliases=(),
+                        ),
                     ),
-                    takeaway=(
-                        "Book values record the capital invested in assets, skewed by age, accounting rules and "
-                        "buybacks, so book equity has little hope of measuring the intrinsic value of equity, while "
-                        "market values reflect what investors will pay today."
+                    prerequisite_step_ids=("acc-05-cash-flow-statement--s2",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-05-s3",
+                        kind="predict_numeric",
+                        prompt="A business generates $42M Operating Cash Flow and spends $12M on Capital Expenditures to maintain capacity. What is its Free Cash Flow ($M)?",
+                        expected_answer_summary="$30M ($42M Operating Cash Flow - $12M CapEx).",
                     ),
+                    concept_tags=("free_cash_flow", "cash_flow_statement"),
                 ),
                 _step(
-                    "Goodwill & Intangibles",
+                    "Cash Flow Across a Company's Life",
                     objective=(
-                        "Explain why goodwill, created only when a company makes an acquisition, is a plug equal to "
-                        "the price paid minus the target's book value, and why most valuable intangibles never reach "
-                        "the balance sheet."
+                        "Adjust credit sales and equipment spending on a live three-statement business model to compare "
+                        "young cash burners (negative CFO/FCF, positive Financing) against mature cash cows."
                     ),
-                    query="goodwill most dangerous intangible acquisition price paid dressed up book value",
-                    widget="SlideDeckViewer",
-                    experiment=(
-                        "Inspect the Goodwill slide to see how acquisition premiums create goodwill and why markets barely react to later write-downs."
+                    query="cash flow life cycle young growth negative free cash mature cash cow",
+                    widget="FinancialStatementViewer",
+                    experiment="Slide Uncollected Credit Sales and New Equipment Bought to watch bank cash shrink even when profit looks positive.",
+                    takeaway="Healthy young builders burn Operating and Investing cash and fill the gap with Financing cash, while mature businesses return positive Free Cash Flow.",
+                    everyday_hook="A brand-new coffee chain opening ten stores bleeds cash while thriving; one mature flagship prints spare cash every month.",
+                    remember_line="cash flow signs flip naturally as a company grows up",
+                    prerequisite_step_ids=("acc-05-cash-flow-statement--s2", "acc-05-cash-flow-statement--s3"),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-05-s4",
+                        kind="statement_what_if",
+                        prompt="Increase Uncollected Credit Sales or Equipment Bought on the live shop model and watch Net Change in Bank Cash respond.",
+                        expected_answer_summary="Higher unpaid receivables and CapEx reduce ending cash immediately without lowering accounting Net Income by the same dollar amount.",
                     ),
-                    takeaway=(
-                        "Goodwill records the premium paid in past acquisitions rather than an asset that generates "
-                        "cash flows, so a large balance tells you about acquisition prices and an impairment is a late "
-                        "admission of overpaying."
-                    ),
+                    concept_tags=("cash_flow_statement", "free_cash_flow"),
                 ),
             ),
             exam=_exam(
-                5,
-                sessions=("4", "4A"),
+                4,
+                sessions=("4",),
                 topics=(
-                    "Assets, liabilities and equity",
-                    "Non-cash working capital",
-                    "Book value versus market value",
-                    "Goodwill and intangible assets",
+                    "Operating, Investing, and Financing Cash Flow buckets",
+                    "Adding back Depreciation & Working Capital shifts",
+                    "Free Cash Flow vs. EBITDA",
+                    "Cash flow signatures of young vs. mature companies",
                 ),
             ),
         ),
         _lesson(
-            "acc-04-cash-flow-statement",
-            "The Statement of Cash Flows: Following the Cash",
+            "acc-06-how-statements-connect",
+            "How the Three Financial Statements Lock Together",
             summary=(
-                "Accounting profit depends on judgment calls, while cash in and cash out does not. This lesson turns "
-                "net income into cash flow from operations, sorts cash flows into operating, investing and financing "
-                "groups, shows how working capital and capital expenditures drain cash, and builds free cash flow."
+                "Watch every number ripple cleanly across the Income Statement, Balance Sheet, and Cash Flow Statement so "
+                "Assets = Liabilities + Equity always holds to the exact penny."
             ),
-            minutes=30,
-            level="Core",
+            minutes=35,
+            level="Introductory",
             steps=(
                 _step(
-                    "Why Profit Is Not Cash",
+                    "Trace One Sale and Machine Purchase Across All Three",
                     objective=(
-                        "Explain why net income differs from cash flow from operations, by adding back non-cash "
-                        "charges such as depreciation and subtracting the increase in working capital, and why stock "
-                        "options granted to employees are no free add-back."
+                        "Modify uncollected credit sales and equipment spending on an interactive 3-statement shop ledger "
+                        "to verify that every accounting entry touches at least two lines so Assets always match Liabilities plus Equity."
                     ),
-                    query=(
-                        "net income operations non-cash charges depreciation working capital stock based compensation"
+                    query="three financial statements lock together credit sale capex balance sheet identity",
+                    widget="FinancialStatementViewer",
+                    experiment="Move the sliders in the shop lab to watch Retained Earnings, Cash, and Total Assets stay locked with Liabilities.",
+                    takeaway="No line moves in isolation: profit increases Equity via Retained Earnings, unpaid sales enter Accounts Receivable, and real cash changes flow through the Cash Flow Statement.",
+                    everyday_hook="Double-entry bookkeeping means every transaction is a closed circle—you never change cash or credit sales without moving another piece.",
+                    remember_line="the three scorecards lock into one closed system that always balances",
+                    prerequisite_step_ids=(
+                        "acc-02-cash-vs-profit--s1",
+                        "acc-04-balance-sheet--s2",
+                        "acc-05-cash-flow-statement--s2",
                     ),
-                    widget="ConceptBreakdownMap",
-                    experiment=(
-                        "Trace how net income becomes operating cash flow through depreciation and working capital, and spot the stock-based pay trap."
+                    misconceptions=(
+                        MisconceptionSpec(
+                            tag="profit_equals_cash",
+                            wrong_belief="Changing credit sales alters Net Income and Bank Cash by the exact same dollar.",
+                            counter_example="In the live 3-statement lab, rising unpaid Credit Sales raises Accounts Receivable instead of Bank Cash while Net Income holds steady.",
+                            remediation_focus="Trace how uncollected Revenue flows to Accounts Receivable and lowers Operating Cash Flow.",
+                        ),
                     ),
-                    takeaway=(
-                        "Cash flow from operations starts with net income, adds back non-cash charges and subtracts "
-                        "the increase in non-cash working capital, but stock-based compensation is a payment in kind "
-                        "and not a free add-back."
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-06-s1",
+                        kind="statement_what_if",
+                        prompt="Move either driver slider in the live 3-statement shop ledger to observe how Total Assets always stays equal to Total Liabilities & Equity.",
+                        misconception_tags=("profit_equals_cash",),
+                        expected_answer_summary="Income Statement Net Income flows to Equity; Balance Sheet Accounts Receivable/PP&E balance Cash changes from the Cash Flow Statement.",
                     ),
+                    concept_tags=("three_statement_linkages", "profit_vs_cash"),
                 ),
                 _step(
-                    "Operating, Investing & Financing Flows",
+                    "How Net Income Feeds Equity & Cash Closes (Coca-Cola)",
                     objective=(
-                        "Sort a company's cash flows into operating, investing and financing activities, and read how "
-                        "their signs change from a young, cash-burning company to a mature company returning cash."
+                        "Follow Net Income minus Dividends into Retained Earnings and verify that Coca-Cola's "
+                        "three cash buckets reconcile Beginning Cash to Ending Cash on its Balance Sheet."
                     ),
-                    query="cash flows operations investing financing change cash balance young mature company",
-                    widget="FinancialStatementBridge",
-                    experiment=(
-                        "Walk from operating cash flow past capital spending, acquisitions, debt, dividends, and buybacks to trace the change in cash."
+                    query="retained earnings bridge net income dividends ending cash closure coca-cola",
+                    widget="FinancialStatementViewer",
+                    experiment="Switch between Coca-Cola's Cash Flow, Balance Sheet, and Income tabs, then fill in 2019 Net Change in Cash ($M).",
+                    takeaway="Kept profit (Net Income minus Dividends) grows Retained Earnings in Book Equity, while Operating, Investing, and Financing Cash Flows explain every dollar of cash change.",
+                    everyday_hook="Just like your personal bank account, Ending Cash equals Yesterday's Cash plus every dollar that entered minus every dollar that left.",
+                    remember_line="retained earnings bridge profit to equity; cash flows bridge cash start to end",
+                    prerequisite_step_ids=(
+                        "acc-03-income-statement--s3",
+                        "acc-04-balance-sheet--s4",
+                        "acc-05-cash-flow-statement--s2",
                     ),
-                    takeaway=(
-                        "Young companies typically show negative operating and investing cash flows funded by "
-                        "financing inflows, while mature companies generate operating cash that pays for investing "
-                        "and returns the rest through dividends and buybacks."
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-06-s2",
+                        kind="statement_fill",
+                        prompt="On Coca-Cola's 2019 Cash Flow Statement, combine CFO ($10,471M), CFI (-$3,976M), CFF (-$9,004M), and FX (-$72M) to fill in Net Change in Cash ($M).",
+                        expected_answer_summary="-2581 ($M), bridging Coca-Cola's 2018 cash ($9,318M) directly to 2019 cash ($6,737M).",
                     ),
+                    concept_tags=("three_statement_linkages", "book_vs_market_value"),
                 ),
                 _step(
-                    "Working Capital & CapEx Cash Impact",
+                    "The Working Capital Cash Trap",
                     objective=(
-                        "Show how capital expenditures above depreciation and a growing investment in working capital "
-                        "pull a growing company's cash flows below its earnings, and value the timing of those cash "
-                        "flows with a discount rate."
+                        "Predict the sign of Operating Cash Flow changes when Accounts Receivable, Inventory, Accounts Payable, "
+                        "or Deferred Revenue rise from one year to the next."
                     ),
-                    query="capital expenditures depreciation working capital growing company investing cash flows",
-                    widget="CashFlowTimelineChart",
-                    experiment=(
-                        "Slide the discount rate higher on the capital spending and working capital timeline to see how present value responds."
+                    query="change in non-cash working capital accounts receivable inventory payable operating cash flow sign",
+                    widget="PredictCheckCard",
+                    experiment="Predict what happens to Operating Cash Flow when a business grows Accounts Receivable by $20M with everything else flat.",
+                    takeaway="When customers owe you more or shelves hold more unsold inventory, cash gets trapped; when suppliers or prepaid buyers wait longer, your bank holds more cash.",
+                    everyday_hook="Letting twice as many customers walk out on 'pay next month' tabs eats real cash out of your register today.",
+                    remember_line="rising non-cash current assets drain cash; rising payables preserve cash",
+                    prerequisite_step_ids=("acc-04-balance-sheet--s3", "acc-05-cash-flow-statement--s2"),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-06-s3",
+                        kind="predict_mcq",
+                        prompt="If Accounts Receivable jumps by $20M during the year (and nothing else changes), what happens to Operating Cash Flow?",
+                        expected_answer_summary="Operating Cash Flow drops by $20M because $20M of billed sales hasn't been collected in cash yet.",
                     ),
-                    takeaway=(
-                        "Growth has to be paid for: capital expenditures in excess of depreciation and increases in "
-                        "working capital are cash outflows, so a fast-growing company can report profits while its "
-                        "cash flows stay negative."
-                    ),
+                    concept_tags=("working_capital", "three_statement_linkages"),
                 ),
                 _step(
-                    "Free Cash Flow Bridge",
+                    "The Equipment Roll-Forward Link",
                     objective=(
-                        "Calculate free cash flow as after-tax operating income minus reinvestment, the net capital "
-                        "expenditures and working capital a business needs to grow, and connect it to the potential "
-                        "dividends on the cash flow statement."
+                        "Reconcile Beginning PP&E plus Capital Expenditures minus Depreciation into Ending PP&E, connecting all three scorecards."
                     ),
-                    query=(
-                        "free cash flow potential dividends capital expenditures depreciation working capital "
-                        "reinvestment"
+                    query="property plant equipment roll forward beginning ppe capex depreciation ending ppe",
+                    widget="PredictCheckCard",
+                    experiment="Calculate Ending PP&E from Beginning PP&E ($50M), New Equipment CapEx ($18M), and Annual Depreciation ($8M).",
+                    takeaway="New gear raises PP&E today via Investing Cash Flow, then annual Depreciation slowly subtracts from both PP&E and Net Income over time.",
+                    everyday_hook="Your bakery starts with $50k in ovens, buys a $18k mixer, and wears out $8k across the year—how much gear sits on the Dec 31 Balance Sheet?",
+                    remember_line="ending equipment equals starting gear plus new purchases minus wear",
+                    prerequisite_step_ids=("acc-02-cash-vs-profit--s2", "acc-05-cash-flow-statement--s2"),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-06-s4",
+                        kind="predict_numeric",
+                        prompt="Beginning PP&E = $50M, Capital Expenditures = $18M, Annual Depreciation = $8M. What is Ending PP&E ($M)?",
+                        expected_answer_summary="$60M ($50M + $18M - $8M).",
                     ),
-                    widget="ValuationCalculator",
-                    preset="fcff_reinvestment",
-                    experiment=(
-                        "Raise Reinvestment rate at a steady Return on capital to see how today's free cash flow and expected growth trade off."
-                    ),
-                    takeaway=(
-                        "Free cash flow is what is left after taxes and reinvestment, so reinvesting more lowers "
-                        "today's free cash flow but raises expected growth, which equals the reinvestment rate times "
-                        "the return on capital."
-                    ),
+                    concept_tags=("three_statement_linkages",),
                 ),
             ),
             exam=_exam(
-                5,
-                sessions=("5",),
+                4,
+                sessions=("3", "4"),
                 topics=(
-                    "Cash flow from operations",
-                    "Operating, investing and financing cash flows",
-                    "Working capital and capital expenditures",
-                    "Free cash flow and reinvestment",
+                    "Three-statement transaction ripple effects",
+                    "Retained Earnings and Ending Cash bridges",
+                    "Working capital cash direction",
+                    "PP&E roll-forward linkage",
                 ),
             ),
         ),
         _lesson(
-            "acc-05-accounting-inconsistencies",
-            "Fixing Accounting: R&D, Operating Leases & Adjustments",
+            "acc-07-fixing-accounting",
+            "Fixing Accounting Distortions Like an Analyst",
             summary=(
-                "Accounting rules treat R&D as an operating expense and, until 2019, kept most leases off the "
-                "balance sheet. This lesson capitalizes R&D, converts lease commitments into debt, and restates "
-                "operating income, book equity and invested capital so that returns reflect what a business really "
-                "invests."
+                "Stop letting rigid accounting quirks fool your eye: capitalize R&D like real factories, "
+                "treat multi-year operating leases like real debt, and weigh stock-based compensation on Peloton's books."
             ),
-            minutes=30,
+            minutes=35,
             level="Core",
             steps=(
                 _step(
-                    "Why R&D Is Really CapEx",
+                    "Why Accountants Expense Research & Development Like Rent",
                     objective=(
-                        "Explain why R&D, spent to create benefits over many years, is really a capital expense, and "
-                        "why the accounting arguments that its benefits are too uncertain or that expensing it is "
-                        "conservative fail."
+                        "Explain why accounting rules expense Research & Development immediately like everyday supplies, "
+                        "understating both profit and Book Capital at innovation-driven businesses."
                     ),
-                    query="R&D capital expense benefits many years uncertain conservative expensed",
-                    widget="ConceptBreakdownMap",
-                    experiment=(
-                        "Explore how multi-year R&D spending builds a lasting research asset, and spot why expensing it immediately understates capital invested."
+                    query="research and development r&d expensed vs capitalized accounting inconsistency",
+                    widget="PredictCheckCard",
+                    experiment="Compare a factory buying a $100M machine versus a lab spending $100M on R&D to predict Year-1 Operating Income.",
+                    takeaway="Accounting treats multi-year Research & Development like one-day rent, hiding real long-term assets and understating profit at growing R&D firms.",
+                    source="transcript",
+                    everyday_hook="A steelmaker buys a 5-year machine (depreciated slowly); a drugmaker spends $100M inventing a 5-year cure—guess whose Year-1 profit looks worse?",
+                    remember_line="r&d creates multi-year value even when accountants expense it on day one",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="research and development",
+                            plain_definition="multi-year spending to invent new medicines, software, or technologies whose payoffs arrive over several future years",
+                            aliases=("r&d",),
+                        ),
                     ),
-                    takeaway=(
-                        "R&D creates benefits over many years, so it is a capital expense, and treating it as an "
-                        "operating expense understates what a company invests and keeps its biggest asset off the "
-                        "balance sheet."
+                    prerequisite_step_ids=("acc-03-income-statement--s2",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-07-s1",
+                        kind="predict_mcq",
+                        prompt="Two firms invest $100M for 5-year payoffs: Factory A buys equipment; Tech Firm B funds R&D. Which reports lower Year-1 Operating Income under standard rules?",
+                        expected_answer_summary="Tech Firm B, because accountants expense 100% of R&D immediately instead of spreading it across 5 years.",
                     ),
+                    concept_tags=("rd_capitalization",),
                 ),
                 _step(
-                    "Capitalizing R&D Effect on EBIT & Equity",
+                    "Capitalizing R&D Back Into Operating Income and Assets",
                     objective=(
-                        "Capitalize R&D by choosing an amortizable life, adding back the current R&D expense and "
-                        "subtracting the amortization of past R&D, and trace the effects on operating income and book "
-                        "equity."
+                        "Adjust Stated Operating Income by adding back current R&D and subtracting R&D amortization, "
+                        "and recognize that unamortized research value belongs inside Book Capital."
                     ),
-                    query=(
-                        "capitalizing R&D amortizable life amortization unamortized research asset Amgen operating "
-                        "income"
+                    query="capitalize r&d adjusted ebit amortization research asset book equity",
+                    widget="PredictCheckCard",
+                    experiment="Compute Adjusted Operating Income when Stated Operating Income is $60M, current R&D is $100M, and annual R&D amortization is $40M.",
+                    takeaway="Analysts treat R&D like factory equipment: add back this year's R&D, subtract multi-year R&D amortization, and put the remaining research asset on the Balance Sheet.",
+                    source="transcript",
+                    everyday_hook="Once you treat lab spending like multi-year equipment, both true profit and true invested assets rise.",
+                    remember_line="add back current r&d and subtract multi-year amortization to find true profit",
+                    prerequisite_step_ids=("acc-07-fixing-accounting--s1", "acc-04-balance-sheet--s2"),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-07-s2",
+                        kind="predict_numeric",
+                        prompt="CloudPulse reports $60M Operating Income after expensing $100M of R&D this year. Past R&D creates $40M annual amortization. What is Adjusted Operating Income ($M)?",
+                        expected_answer_summary="$120M ($60M stated EBIT + $100M current R&D - $40M R&D amortization).",
                     ),
-                    widget="FinancialStatementBridge",
-                    experiment=(
-                        "Walk from Amgen's stated operating income, adding back R&D and subtracting past amortization, to see how adjusted earnings shift."
-                    ),
-                    takeaway=(
-                        "Capitalizing R&D adds back the current expense, subtracts amortization of past R&D and "
-                        "moves unamortized R&D onto the balance sheet, which for Amgen raised operating income by "
-                        "about $1.34 billion and book equity by $13.3 billion."
-                    ),
+                    concept_tags=("rd_capitalization", "earnings_quality"),
                 ),
                 _step(
-                    "Operating Leases as Debt",
+                    "Converting Operating Leases Into Real Debt",
                     objective=(
-                        "Explain why lease commitments are contractual payments like debt, and how discounting them at "
-                        "the pre-tax cost of debt changes reported debt, assets, operating income and net income."
+                        "Explain why signing multi-year non-cancelable store or plane leases creates debt-like obligations "
+                        "that belong in Total Debt, raising both Debt and Operating Income cleanly."
                     ),
-                    query="operating leases debt lease commitments present value pre-tax cost debt Nordstrom",
-                    widget="FinancialComparisonTable",
-                    experiment=(
-                        "Compare Nordstrom before and after converting operating leases to debt across assets, debt, operating income, net income, and taxes."
+                    query="operating lease commitments debt adjustment imputed interest depreciation",
+                    widget="PredictCheckCard",
+                    experiment="Predict why an airline leasing planes for 10 years carries the same debt burden as borrowing to buy them.",
+                    takeaway="Long-term Operating Leases are promises you cannot walk away from—analysts convert future lease commitments into debt on the Balance Sheet.",
+                    source="transcript",
+                    everyday_hook="Sign a 10-year non-cancelable bakery lease and you owe that rent just like a bank loan, whether bread sells or not.",
+                    remember_line="a fixed multi-year lease is debt in a different uniform",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="operating lease",
+                            plain_definition="a multi-year contractual rental agreement (like stores or planes) whose fixed future commitments act financially like debt",
+                            aliases=("operating leases", "lease commitment", "lease commitments"),
+                        ),
                     ),
-                    takeaway=(
-                        "Converting leases to debt adds the present value of lease commitments to both debt and "
-                        "assets, generally raises operating income, and leaves net income and taxes unchanged."
+                    prerequisite_step_ids=("acc-04-balance-sheet--s1",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-07-s3",
+                        kind="predict_mcq",
+                        prompt="Why does Professor Damodaran treat long-term non-cancelable Operating Lease commitments like Debt?",
+                        expected_answer_summary="Because the firm must make fixed multi-year payments just like bank loan principal and interest.",
                     ),
+                    concept_tags=("operating_leases",),
                 ),
                 _step(
-                    "Adjusted Book Capital & Earnings",
+                    "Stock-Based Compensation Reality (Peloton)",
                     objective=(
-                        "Recompute invested capital as book equity plus debt minus cash, adjusted for capitalized R&D "
-                        "and lease debt, and recompute the return on invested capital with adjusted after-tax "
-                        "operating income."
+                        "Locate non-cash Stock-Based Compensation added back to Peloton's Cash Flow Statement and explain why "
+                        "paying employees in shares dilutes real owners even though no cash left the bank."
                     ),
-                    query=("adjusted operating income invested capital book equity unamortized R&D lease debt return"),
-                    widget="FormulaBreakdownCard",
-                    experiment=(
-                        "Inspect book equity, debt, and cash, then add unamortized R&D to see how capitalizing research changes invested capital and return."
+                    query="stock based compensation sbc cash flow add back dilution real expense peloton",
+                    widget="FinancialStatementViewer",
+                    experiment="Inspect Peloton's 2019 Cash Flow Statement and click Stock-based compensation ($89.5M).",
+                    takeaway="Paying staff in stock instead of cash keeps Cash Flow higher today only by giving away slices of the company to employees—making it a real economic expense.",
+                    source="transcript",
+                    everyday_hook="Paying your head baker with 5% ownership slices saves bank cash today—yet you just gave away part of your pie.",
+                    remember_line="stock-based pay saves bank cash only by diluting real owners",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="stock-based compensation",
+                            plain_definition="paying employees in company shares or stock options—non-cash to the bank today, yet real dilution cost to shareholders",
+                            aliases=("stock based compensation", "sbc"),
+                        ),
                     ),
-                    takeaway=(
-                        "Book values measure the capital invested in existing assets, so both invested capital and "
-                        "operating income should be adjusted for R&D and leases before a return on invested capital "
-                        "can be trusted."
+                    prerequisite_step_ids=("acc-05-cash-flow-statement--s2",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-07-s4",
+                        kind="statement_spot",
+                        prompt="Click Stock-based compensation ($89.5M) on Peloton's 2019 Cash Flow Statement to verify how accountants added it back.",
+                        expected_answer_summary="$89.5M added back in Operating Cash Flow, though shareholders still bear real dilution.",
                     ),
+                    concept_tags=("stock_based_compensation", "earnings_quality"),
                 ),
             ),
             exam=_exam(
-                5,
-                sessions=("5", "6"),
+                4,
+                sessions=("4A", "5"),
                 topics=(
-                    "R&D as a capital expense",
-                    "Capitalizing R&D",
-                    "Leases as debt",
-                    "Invested capital and return on capital",
+                    "Why GAAP expenses R&D",
+                    "Capitalizing R&D EBIT & Book Capital adjustment",
+                    "Operating Lease debt conversion",
+                    "Stock-based compensation dilution",
                 ),
             ),
         ),
         _lesson(
-            "acc-06-financial-ratios-roic",
-            "Financial Ratios, Profitability & Return on Capital",
+            "acc-08-ratios-and-real-filings",
+            "Judging Any Real Company With Ratios and Filings",
             summary=(
-                "Ratios scale profits, investment and debt so that companies of different sizes can be compared. "
-                "This lesson measures liquidity and default risk, contrasts return on equity with return on invested "
-                "capital, splits returns into margin and turnover, and pulls the course together across the life "
-                "cycle."
+                "Bring every skill together on real Coca-Cola and Netflix filings: check short-term Liquidity and debt Solvency, "
+                "separate shareholder ROE from core business ROIC, decompose margins vs. turnover, and explain all three filings in plain words."
             ),
-            minutes=30,
+            minutes=40,
             level="Core",
             steps=(
                 _step(
-                    "Liquidity & Solvency Ratios",
+                    "Can They Pay Tomorrow's Bills? Liquidity (Coca-Cola)",
                     objective=(
-                        "Compare liquidity ratios, current and quick, with coverage and debt ratios such as interest "
-                        "coverage and debt to EBITDA, and explain why average operating income over time gives a "
-                        "truer buffer for volatile companies."
+                        "Compute short-term Liquidity (Current Ratio and Quick Ratio) directly on Coca-Cola's Balance Sheet "
+                        "and understand why giant cash generators can run Current Ratios under 1.0 safely."
                     ),
-                    query="current ratio quick ratio interest coverage ratio debt EBITDA liquidity credit risk",
-                    widget="FinancialComparisonTable",
-                    experiment=(
-                        "Compare Interest coverage and Debt to EBITDA against liquidity ratios to see which numbers better reveal default risk."
+                    query="liquidity current ratio quick ratio current assets current liabilities coca-cola",
+                    widget="FinancialStatementViewer",
+                    experiment="Check Coca-Cola's 2019 Current Assets ($20,411M) and Current Liabilities ($26,973M) and compute its Current Ratio.",
+                    takeaway="Liquidity measures whether cash and fast current assets cover bills due in the next year, though fast-collecting giants need smaller buffers than fragile startups.",
+                    source="transcript",
+                    everyday_hook="Your wallet has $2,000 today while $2,500 in utility bills arrives this month—unless fresh cash pours in fast every morning, you face a squeeze.",
+                    remember_line="liquidity checks tomorrow's bills against today's cash-ready assets",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="liquidity",
+                            plain_definition="how easily short-term cash and assets like receivables cover bills coming due within the next 12 months",
+                            aliases=("current ratio", "quick ratio"),
+                        ),
                     ),
-                    takeaway=(
-                        "Coverage ratios and debt to EBITDA measure the buffer a company has against default, best "
-                        "computed with average income over time when earnings are volatile, while current and quick "
-                        "ratios are weak guides to risk."
+                    prerequisite_step_ids=("acc-04-balance-sheet--s1",),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-08-s1",
+                        kind="statement_fill",
+                        prompt="Divide Coca-Cola's 2019 Current Assets ($20,411M) by Current Liabilities ($26,973M) to find its Current Ratio (round to 2 decimals).",
+                        expected_answer_summary="0.76 (Current Assets $20,411M / Current Liabilities $26,973M).",
                     ),
+                    concept_tags=("liquidity_solvency_ratios",),
                 ),
                 _step(
-                    "ROE vs. ROIC",
+                    "Surviving Debt Over the Long Haul: Solvency (Netflix)",
                     objective=(
-                        "Calculate return on equity as net income over book equity and return on invested capital as "
-                        "after-tax operating income over debt plus equity minus cash, keeping numerator and "
-                        "denominator consistent."
+                        "Measure long-term Solvency using Interest Coverage (Operating Income divided by Interest Expense) "
+                        "on Netflix's 2019 Income Statement."
                     ),
-                    query=(
-                        "return on equity return on invested capital net income after-tax operating income consistency"
+                    query="solvency interest coverage ratio operating income interest expense debt netflix",
+                    widget="FinancialStatementViewer",
+                    experiment="Compare Netflix's 2019 Operating Income ($2,604,254K) against its Interest Expense ($626,023K) and complete Net Income.",
+                    takeaway="Solvency asks if multi-year operating profits comfortably cover lender interest so debt stays safe.",
+                    source="transcript",
+                    everyday_hook="Even if you can pay this week's electric bill, can your store's yearly profit pay your mortgage interest four times over?",
+                    remember_line="solvency checks whether yearly operating profit comfortably pays loan interest",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="solvency",
+                            plain_definition="whether a business's long-run profits and assets can safely support its total debt and recurring interest payments",
+                            aliases=("interest coverage", "interest coverage ratio"),
+                        ),
                     ),
-                    widget="FormulaBreakdownCard",
-                    experiment=(
-                        "Inspect both return formulas to see how ROE pairs net income with equity while ROIC pairs operating profit with total capital."
+                    prerequisite_step_ids=("acc-03-income-statement--s3", "acc-08-ratios-and-real-filings--s1"),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-08-s2",
+                        kind="statement_fill",
+                        prompt="Confirm Netflix's 2019 bottom line after Interest Expense: $2,062,231K Pre-Tax Income minus $195,315K Income Taxes = Net Income ($K).",
+                        expected_answer_summary="1866916 ($K), with Operating Income covering Interest Expense 4.16x ($2,604M / $626M).",
                     ),
-                    takeaway=(
-                        "Return on equity matches net income to the equity investors' book capital and return on "
-                        "invested capital matches after-tax operating income to all capital invested, so mixing the "
-                        "two breaks the consistency rule."
-                    ),
+                    concept_tags=("liquidity_solvency_ratios", "operating_vs_financing"),
                 ),
                 _step(
-                    "Margin vs. Turnover Drivers",
+                    "How Hard Each Dollar Works: ROE, ROIC, and Turnover",
                     objective=(
-                        "Decompose return on invested capital into after-tax operating margin times sales to invested "
-                        "capital, and see how a thin-margin, high-turnover business can earn the same return as a "
-                        "high-margin, slow-turnover one."
+                        "Separate Return on Equity (which borrowing can boost) from pre-tax/after-tax Return on Invested Capital "
+                        "(ROIC), and see how high margins OR fast Asset Turnover both create strong returns."
                     ),
-                    query="sales to invested capital turnover operating margin return on capital efficiency ratios",
-                    widget="SensitivityMatrix",
-                    experiment=(
-                        "Scan across operating margin and sales-to-capital turnover to see how thin-margin, fast-turning firms match high-margin returns."
+                    query="invested capital roic roe return on equity return on invested capital margin asset turnover",
+                    widget="PredictCheckCard",
+                    experiment="Compute pre-tax ROIC = Operating Income / Invested Capital when Operating Income is $75M and Invested Capital is $300M.",
+                    takeaway="ROE measures return to shareholders (pushed up by borrowing), whereas ROIC measures how hard ALL capital from lenders and owners works together.",
+                    source="transcript",
+                    everyday_hook="A fancy steakhouse earns big profit per plate with slow tables; a taco truck earns slim profit per taco at lightning speed—both earn huge returns on each dollar put in.",
+                    remember_line="roic strips out debt tricks to grade how hard business capital truly works",
+                    introduces_terms=(
+                        TermDefinition(
+                            term="invested capital",
+                            plain_definition="all operating money put into the business by both lenders and owners (Debt + Book Equity - Cash), used to measure core return on capital (ROIC) alongside shareholder Return on Equity (ROE) and Asset Turnover",
+                            aliases=("roe", "roic", "return on equity", "return on invested capital", "asset turnover"),
+                        ),
                     ),
-                    takeaway=(
-                        "Return on invested capital equals after-tax operating margin times sales to invested capital, "
-                        "so high turnover can make up for thin margins, and the sales to capital ratio also shows how "
-                        "much a company must reinvest to grow."
+                    prerequisite_step_ids=(
+                        "acc-03-income-statement--s3",
+                        "acc-04-balance-sheet--s2",
+                        "acc-07-fixing-accounting--s2",
                     ),
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-08-s3",
+                        kind="predict_numeric",
+                        prompt="A company earns $75M Operating Income (EBIT) on $300M of Invested Capital (Debt + Book Equity - Cash). What is its pre-tax ROIC (in %)?",
+                        expected_answer_summary="25% ($75M / $300M = 25%).",
+                    ),
+                    concept_tags=("roe_roic_ratios", "operating_vs_financing"),
                 ),
                 _step(
-                    "Putting Accounting Together",
+                    "Capstone: Read Netflix's Full Three Filings Yourself",
                     objective=(
-                        "Combine margins, accounting returns and debt ratios to place a company in its life cycle, "
-                        "explaining why a young company can show a healthy gross margin with negative operating "
-                        "margins and returns."
+                        "Flip freely across Netflix's Income Statement, Balance Sheet, and Cash Flow Statement and explain in plain words "
+                        "how profitable streaming, prepaid subscriptions, and heavy content investing fit together."
                     ),
-                    query=(
-                        "financial ratios life cycle young companies negative margins accounting returns competitive "
-                        "advantages"
+                    query="real company filing capstone income balance sheet cash flow netflix deferred revenue",
+                    widget="FinancialStatementViewer",
+                    experiment="Open all three Netflix tabs together, inspect Revenues, Debt, and Cash Burn, then click Deferred Revenue on the Balance Sheet.",
+                    takeaway="Put all three filings in front of you and tell the business story: where sales come from, how capital works, whether cash lags profit, and how the firm stays funded.",
+                    everyday_hook="You started with zero finance words. Now open a real company's three filings and explain what the business is actually doing.",
+                    remember_line="numbers tell a human story once you connect income, balance sheet, and cash",
+                    prerequisite_step_ids=(
+                        "acc-06-how-statements-connect--s2",
+                        "acc-08-ratios-and-real-filings--s1",
+                        "acc-08-ratios-and-real-filings--s2",
+                        "acc-08-ratios-and-real-filings--s3",
                     ),
-                    widget="ConceptQuizCard",
-                    experiment=(
-                        "Decide whether Peloton's negative return on equity proves it is a bad business before checking the life-cycle reasoning."
+                    check_spec=StepCheckSpec(
+                        check_id="chk-acc-08-s4",
+                        kind="statement_spot",
+                        prompt="Inspect Netflix's three filings together and click Deferred Revenue on the Balance Sheet ($924.7M of cash paid up front by subscribers).",
+                        expected_answer_summary="Subscriber prepayments create a $924,745K Deferred Revenue liability until monthly streaming is delivered.",
                     ),
-                    takeaway=(
-                        "Ratios are tools for telling a company's story about the future: young companies show "
-                        "positive gross margins with negative operating margins and returns, mature companies with "
-                        "competitive advantages earn high returns, and debt ratios should fall in decline."
+                    concept_tags=(
+                        "roe_roic_ratios",
+                        "liquidity_solvency_ratios",
+                        "three_statement_linkages",
+                        "revenue_recognition",
                     ),
                 ),
             ),
             exam=_exam(
-                5,
+                4,
                 sessions=("6",),
                 topics=(
-                    "Liquidity and coverage ratios",
-                    "Return on equity and return on invested capital",
-                    "Margins and turnover",
-                    "Ratios across the life cycle",
+                    "Liquidity ratios: Current Ratio and Quick Ratio",
+                    "Solvency and Interest Coverage",
+                    "ROE vs. ROIC and Margin vs. Asset Turnover",
+                    "Synthesizing all three real filings together",
                 ),
             ),
         ),
@@ -4630,7 +5346,7 @@ def lesson_for_step(step_id: str) -> LessonSpec:
 
 
 def total_lessons() -> int:
-    """How many lessons the catalog has (45)."""
+    """How many lessons the catalog has (47)."""
     return len(LESSONS)
 
 
@@ -4647,13 +5363,15 @@ def total_steps() -> int:
 
 LESSON_TEACHING_SESSIONS: Mapping[str, tuple[str, ...]] = MappingProxyType(
     {
-        # Accounting (Course 1, 6 lessons)
+        # Accounting (Course 1, 8 paced beginner-first lessons)
         "acc-01-financial-statements-overview": ("1", "2", "2A"),
-        "acc-02-income-statement": ("2", "2A"),
-        "acc-03-balance-sheet": ("3", "3A"),
-        "acc-04-cash-flow-statement": ("4", "4A"),
-        "acc-05-accounting-inconsistencies": ("5", "5A"),
-        "acc-06-financial-ratios-roic": ("6", "6A"),
+        "acc-02-cash-vs-profit": ("2", "2A", "4", "4A"),
+        "acc-03-income-statement": ("2", "2A"),
+        "acc-04-balance-sheet": ("3", "3A"),
+        "acc-05-cash-flow-statement": ("4", "4A"),
+        "acc-06-how-statements-connect": ("3", "4", "4A"),
+        "acc-07-fixing-accounting": ("5", "5A"),
+        "acc-08-ratios-and-real-filings": ("6", "6A"),
         # Statistics (Course 2, 6 lessons)
         "stat-01-data-and-sampling": ("1", "2", "2A"),
         "stat-02-descriptive-statistics": ("3", "3A"),
@@ -4702,10 +5420,38 @@ STEP_TEACHING_SESSIONS: Mapping[str, tuple[str, ...]] = MappingProxyType(
     {
         "acc-01-financial-statements-overview--s1": ("1",),
         "acc-01-financial-statements-overview--s2": ("1",),
-        "acc-01-financial-statements-overview--s3": ("2",),
-        "acc-01-financial-statements-overview--s4": ("2A",),
-        "acc-02-income-statement--s3": ("6", "6A"),
-        "acc-03-balance-sheet--s2": ("3", "4", "4A"),
+        "acc-01-financial-statements-overview--s3": ("1", "2"),
+        "acc-01-financial-statements-overview--s4": ("2A", "3A"),
+        "acc-02-cash-vs-profit--s1": ("2",),
+        "acc-02-cash-vs-profit--s2": ("2", "3"),
+        "acc-02-cash-vs-profit--s3": ("2", "2A"),
+        "acc-02-cash-vs-profit--s4": ("4A",),
+        "acc-03-income-statement--s1": ("2A",),
+        "acc-03-income-statement--s2": ("2",),
+        "acc-03-income-statement--s3": ("2A", "6", "6A"),
+        "acc-03-income-statement--s4": ("2", "2A"),
+        "acc-03-income-statement--s5": ("2", "2A"),
+        "acc-04-balance-sheet--s1": ("3A",),
+        "acc-04-balance-sheet--s2": ("3",),
+        "acc-04-balance-sheet--s3": ("3", "4"),
+        "acc-04-balance-sheet--s4": ("3A",),
+        "acc-04-balance-sheet--s5": ("3", "3A"),
+        "acc-05-cash-flow-statement--s1": ("4",),
+        "acc-05-cash-flow-statement--s2": ("4A",),
+        "acc-05-cash-flow-statement--s3": ("4",),
+        "acc-05-cash-flow-statement--s4": ("4", "4A"),
+        "acc-06-how-statements-connect--s1": ("3", "4"),
+        "acc-06-how-statements-connect--s2": ("4A",),
+        "acc-06-how-statements-connect--s3": ("3", "4"),
+        "acc-06-how-statements-connect--s4": ("3", "4"),
+        "acc-07-fixing-accounting--s1": ("5",),
+        "acc-07-fixing-accounting--s2": ("5", "5A"),
+        "acc-07-fixing-accounting--s3": ("5",),
+        "acc-07-fixing-accounting--s4": ("5A",),
+        "acc-08-ratios-and-real-filings--s1": ("6", "6A"),
+        "acc-08-ratios-and-real-filings--s2": ("6", "6A"),
+        "acc-08-ratios-and-real-filings--s3": ("6", "6A"),
+        "acc-08-ratios-and-real-filings--s4": ("2A", "3A", "4A"),
         "fin-02-understanding-measuring-risk--s4": ("7",),
         "fin-05-equity-and-option-basics--s1": ("8",),
         "fin-05-equity-and-option-basics--s3": ("9",),

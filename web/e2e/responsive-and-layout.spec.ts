@@ -102,7 +102,7 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     await expect(overview.getByText("Courses", { exact: true })).toBeVisible();
     await expect(overview.getByText("7", { exact: true })).toBeVisible();
     await expect(overview.getByText("Guided Lessons", { exact: true })).toBeVisible();
-    await expect(overview.getByText("45", { exact: true })).toBeVisible();
+    await expect(overview.getByText("47", { exact: true })).toBeVisible();
     await expect(overview.getByText("Exam Questions", { exact: true })).toBeVisible();
     await expect(overview.getByText("559", { exact: true })).toBeVisible();
     await expect(overview.getByText("Course Grounding", { exact: true })).toBeVisible();
@@ -133,24 +133,24 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
 
     // Verify plain-English /curriculum filtering & topic expansion (zero /widgets links).
     await expect(page.locator('a[href="/widgets"], a[href^="/widgets?"]')).toHaveCount(0);
-    await expect(page.getByText("Showing 45 of 45 lessons across 7 courses")).toBeVisible();
+    await expect(page.getByText("Showing 47 of 47 lessons across 7 courses")).toBeVisible();
 
     const trackGroup = page.getByRole("group", { name: "Filter by curriculum track" });
     await trackGroup.getByRole("button", { name: "Foundations" }).click();
-    await expect(page.getByText("Showing 18 of 45 lessons across 3 courses")).toBeVisible();
+    await expect(page.getByText("Showing 20 of 47 lessons across 3 courses")).toBeVisible();
 
     await trackGroup.getByRole("button", { name: "All 7 Courses" }).click();
-    await expect(page.getByText("Showing 45 of 45 lessons across 7 courses")).toBeVisible();
+    await expect(page.getByText("Showing 47 of 47 lessons across 7 courses")).toBeVisible();
 
     const search = page.getByLabel("Search courses and lesson topics");
     await search.fill("Cash flow");
-    await expect(page.getByText(/Showing \d+ of 45 lessons/)).toBeVisible();
+    await expect(page.getByText(/Showing \d+ of 47 lessons/)).toBeVisible();
     await page.getByRole("button", { name: /Clear filters/i }).click();
-    await expect(page.getByText("Showing 45 of 45 lessons across 7 courses")).toBeVisible();
+    await expect(page.getByText("Showing 47 of 47 lessons across 7 courses")).toBeVisible();
 
     const firstLesson = page.getByTestId(`syllabus-lesson-${LESSON_1}`);
     await firstLesson.getByRole("button", { name: /Preview \d+ topics/i }).click();
-    await expect(firstLesson.getByText("Why Accounting Exists")).toBeVisible();
+    await expect(firstLesson.getByText("Why Accountants Are Historians")).toBeVisible();
     await expect(firstLesson.getByText("Visual Guide").first()).toBeVisible();
 
     // Navigate to How It Works
@@ -239,7 +239,10 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     await assertSingleRowChrome(page, "Lesson 1 desktop");
     await settled(page);
 
-    // Swap in FormulaBreakdownCard so real KaTeX display formulas are mounted for clipping checks.
+    // Step through adaptive visuals twice to reach FormulaBreakdownCard with real KaTeX formulas.
+    await shown(page, "still-confused-btn").click();
+    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toBeVisible();
+    await settled(page);
     await shown(page, "still-confused-btn").click();
     await expect(seen(page, '[data-widget="FormulaBreakdownCard"]')).toBeVisible();
     await settled(page);
@@ -336,7 +339,7 @@ test.describe("Responsive matrix, theme parity, /widgets 308 redirect & KaTeX fi
     // Switch to Visual tab and verify visual + quiet Sources button work cleanly.
     await visualTab.click();
     await expect(visualTab).toHaveAttribute("aria-selected", "true");
-    await expect(seen(page, '[data-widget="ConceptBreakdownMap"]')).toBeVisible();
+    await expect(seen(page, '[data-widget="PredictCheckCard"]')).toBeVisible();
     await assertViewportFit(page, { label: "Mobile lesson Visual tab" });
 
     await shown(page, "sources-trigger").click();

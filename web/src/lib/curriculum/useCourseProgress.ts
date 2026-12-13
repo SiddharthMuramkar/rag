@@ -8,9 +8,14 @@ import type { LearnerStateStore } from "@/lib/course/types";
 import {
   LearnerCourseStateSchema,
   LessonProgressSchema,
+  PrerequisiteDetourSchema,
+  WeakConceptRecordSchema,
+  WORLD_CONTEXT_MAX_CHARS,
   type CourseJourneySummary,
   type LearnerCourseState,
   type LessonProgress,
+  type PrerequisiteDetour,
+  type WeakConceptRecord,
 } from "@/lib/a2ui/schemas";
 import { findLesson, getCourseBySlug, getTotalUnitCount, LEGACY_UNIT_IDS } from "./curriculum";
 
@@ -31,6 +36,12 @@ export type ProgressState = {
   lessonStates: Readonly<Record<string, LessonProgress>>;
   /** Unlock All / Jump Ahead (v2 SPEC 6.3): every lesson is open, whatever the learner has mastered. */
   unlockAllMode: boolean;
+  /** Preferred everyday business context for personalized analogies & statements. */
+  worldContext: string;
+  /** Revealed or missed concepts tracked for spaced recall. */
+  weakConcepts: Readonly<Record<string, WeakConceptRecord>>;
+  /** Active prerequisite detour state, if any. */
+  activeDetour: PrerequisiteDetour | null;
 };
 
 const EMPTY_STATE: ProgressState = {
@@ -39,6 +50,9 @@ const EMPTY_STATE: ProgressState = {
   lastVisited: null,
   lessonStates: {},
   unlockAllMode: false,
+  worldContext: "",
+  weakConcepts: {},
+  activeDetour: null,
 };
 
 const LastVisitedSchema = z.object({ moduleSlug: z.string().min(1), unitId: z.string().min(1) });
@@ -50,6 +64,9 @@ export const ProgressStateSchema = z.object({
   lastVisited: LastVisitedSchema.nullable().default(null),
   lessonStates: z.record(z.string(), LessonProgressSchema).default({}),
   unlockAllMode: z.boolean().default(false),
+  worldContext: z.string().max(WORLD_CONTEXT_MAX_CHARS).default(""),
+  weakConcepts: z.record(z.string(), WeakConceptRecordSchema).default({}),
+  activeDetour: PrerequisiteDetourSchema.nullable().default(null),
 });
 
 /** The v1 state: completed unit ids and the last visit, nothing else. */
@@ -92,6 +109,9 @@ export function migrateLegacyState(raw: unknown): ProgressState {
       : null,
     lessonStates: {},
     unlockAllMode: false,
+    worldContext: "",
+    weakConcepts: {},
+    activeDetour: null,
   };
 }
 
@@ -125,11 +145,14 @@ function parseStored(raw: string | null, userId: string): ProgressState {
 /** The state the course API reads (session_state): the saved lessons, the last lesson visited and Unlock All. */
 export function learnerStateOf(state: ProgressState, userId = DEFAULT_LEARNER_ID): LearnerCourseState {
   return {
-    schema_version: 1,
+    schema_version: 2,
     learner_id: userId,
     lessons: { ...state.lessonStates },
     last_lesson_id: state.lastVisited?.unitId ?? null,
     unlock_all_mode: state.unlockAllMode,
+    world_context: state.worldContext ?? "",
+    weak_concepts: { ...(state.weakConcepts ?? {}) },
+    active_detour: state.activeDetour ?? null,
   };
 }
 
@@ -143,6 +166,9 @@ export function mergeLearnerState(state: ProgressState, incoming: LearnerCourseS
     ...state,
     completedUnitIds: unique([...state.completedUnitIds, ...mastered]),
     lessonStates,
+    worldContext: incoming.world_context || state.worldContext,
+    weakConcepts: { ...(state.weakConcepts ?? {}), ...(incoming.weak_concepts ?? {}) },
+    activeDetour: incoming.active_detour ?? null,
   };
 }
 
@@ -216,6 +242,9 @@ function progressFromServer(state: LearnerCourseState): ProgressState {
     ...mergeLearnerState(EMPTY_STATE, state),
     lastVisited: visited ? { moduleSlug: visited.course.slug, unitId: visited.unit.id } : null,
     unlockAllMode: state.unlock_all_mode,
+    worldContext: state.world_context ?? "",
+    weakConcepts: { ...(state.weak_concepts ?? {}) },
+    activeDetour: state.active_detour ?? null,
   };
 }
 
@@ -463,6 +492,47 @@ class ProgressSession {
     }
   };
 
+  setWorldContext = async (rawWorld: string): Promise<void> => {
+    const clean = rawWorld.replace(/\s+/g, " ").trim().slice(0, WORLD_CONTEXT_MAX_CHARS);
+    const snapshot = this.readSnapshot();
+    const nextSnapshot: ProgressState = { ...snapshot, worldContext: clean };
+    if (!this.userId) {
+      this.commit(nextSnapshot);
+      if (this.reachable && this.isOpen()) {
+        try {
+          const current = learnerStateOf(nextSnapshot, DEFAULT_LEARNER_ID);
+          const response = await setPreferences(
+            { world_context: clean, session_state: current },
+            this.controller.signal,
+          );
+          if (this.isOpen()) this.commit(progressFromServer(response.state));
+        } catch {
+          // Anonymous stateless fallback already committed locally
+        }
+      }
+      return;
+    }
+    if (!this.isOpen()) return;
+    const version = ++this.requestVersion;
+    const current = this.getRequestState()?.state;
+    this.cancelSave();
+    this.savingPreference = true;
+    try {
+      const response = await setPreferences(
+        { world_context: clean, session_state: current ? { ...current, world_context: clean } : null },
+        this.controller.signal,
+        this.userId,
+      );
+      if (!this.isOpen() || version !== this.requestVersion) return;
+      this.accept(response.state, response.journey);
+    } finally {
+      if (version === this.requestVersion) {
+        this.savingPreference = false;
+        if (this.dirty) this.scheduleSave();
+      }
+    }
+  };
+
   close(publish = true): void {
     this.controller.abort();
     this.loading?.abort();
@@ -621,6 +691,13 @@ export function useCourseProgress(options: { serverSync?: boolean } = {}) {
     unlockAllMode: state.unlockAllMode,
     /** Turns Unlock All on or off; rejects (and changes nothing) when the server cannot be reached. */
     setUnlockAllMode: session.setUnlockAllMode,
+    /** Preferred everyday example business for tailored analogies and statements. */
+    worldContext: state.worldContext ?? "",
+    setWorldContext: session.setWorldContext,
+    /** Concepts revealed or missed, tracked for spaced return. */
+    weakConcepts: state.weakConcepts ?? {},
+    /** Active prerequisite detour if one is in progress. */
+    activeDetour: state.activeDetour ?? null,
     /** The learner's journey as the server last worked it out, or null before it answers (needs `serverSync`). */
     journey: journeyState.journey,
     journeyStatus: journeyState.status,

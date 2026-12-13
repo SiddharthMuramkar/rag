@@ -107,6 +107,24 @@ export const WIDGET_GUIDES: Record<Exclude<WidgetName, "ValuationCalculator">, W
     howToRead: "Compare your starting money with what compounding adds—or discounting takes away—over time.",
     experimentPrompt: "Raise the annual rate by two points and watch the doubling time shrink.",
   },
+  FinancialStatementViewer: {
+    accent: "structure",
+    categoryLabel: "Financial statement",
+    howToRead: "Switch tabs to read the Income Statement, Balance Sheet, or Cash Flow Statement line by line.",
+    experimentPrompt: "Inspect real company lines or change business assumptions to watch cash and profit diverge.",
+  },
+  ClassifySortActivity: {
+    accent: "debt",
+    categoryLabel: "Sort & classify",
+    howToRead: "Assign each transaction to the bucket where it belongs, then check your sorting.",
+    experimentPrompt: "Sort each item before revealing the reasoning behind where it belongs.",
+  },
+  PredictCheckCard: {
+    accent: "equity",
+    categoryLabel: "Quick check",
+    howToRead: "Commit to a guess first, then compare your intuition against the real explanation.",
+    experimentPrompt: "Pick or enter your prediction before revealing the answer.",
+  },
 };
 
 /** The calculator's domain accent and concise 1-line guidance per preset. */

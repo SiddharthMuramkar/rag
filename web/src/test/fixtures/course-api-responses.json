@@ -20,67 +20,67 @@
         "title": "Accounting",
         "short_title": "Accounting",
         "track_id": "foundations",
-        "tagline": "Read income statements, balance sheets and cash flows the way a financial analyst does, not a bookkeeper.",
-        "outcome": "Turn accrual earnings into cash flows, restate R&D and leases, and judge a company with a few well-chosen ratios.",
+        "tagline": "Read real financial scorecards in plain English — starting from what a shop owns, owes, and makes.",
+        "outcome": "Separate paper profit from bank cash, read any company's three financial statements together, adjust distortions like R&D and leases, and judge financial health in your own words.",
         "level": "Introductory",
-        "estimated_hours": "3 hrs",
+        "estimated_hours": "5 hrs",
         "lessons": [
           {
             "id": "acc-01-financial-statements-overview",
             "order": 1,
-            "title": "Financial Statements: The Language of Business",
-            "summary": "Accountants are historians: they record what a business owns, what it owes and what it earned in three linked financial statements. This lesson shows how those statements fit together, why accrual income is not the same as cash, and how to read a real company's income statement.",
-            "estimated_minutes": 25,
+            "title": "First Look: What Accounting Actually Records",
+            "summary": "Start from an everyday business with zero jargon. Learn why accountants look backward like historians, what the three plain business questions are (own, owe, made), and how to spot those numbers on Coca-Cola's filing.",
+            "estimated_minutes": 30,
             "level": "Introductory",
             "prerequisites": [],
-            "has_postclass_tests": true,
+            "has_postclass_tests": false,
             "steps": [
               {
                 "id": "acc-01-financial-statements-overview--s1",
                 "order": 1,
-                "title": "Why Accounting Exists",
-                "learning_objective": "Explain why an accountant acts as a historian who checks, records and reports past transactions under consistent rules, and how the statements answer what a business owns, what it owes and how much money it made.",
-                "target_widget": "ConceptBreakdownMap",
+                "title": "Why Accountants Are Historians",
+                "learning_objective": "Understand that accounting looks backward at money moves that already happened under steady rules, while guessing tomorrow belongs to analysts.",
+                "target_widget": "PredictCheckCard",
                 "calculator_preset": null
               },
               {
                 "id": "acc-01-financial-statements-overview--s2",
                 "order": 2,
-                "title": "The Three Core Statements",
-                "learning_objective": "Trace how net income from the income statement flows through the statement of cash flows and ends as the change in the cash balance on the balance sheet, tying the three statements together.",
-                "target_widget": "FinancialStatementBridge",
+                "title": "Three Plain Questions: Own, Owe, Made",
+                "learning_objective": "Map everyday shop items into the six plain building blocks answering what a business owns, what it owes outsiders, what belongs to owners, and what it sold and spent.",
+                "target_widget": "ClassifySortActivity",
                 "calculator_preset": null
               },
               {
                 "id": "acc-01-financial-statements-overview--s3",
                 "order": 3,
-                "title": "Cash vs. Accrual Thinking",
-                "learning_objective": "Distinguish accrual accounting, which records revenues when a sale is made and expenses when they are incurred, from cash accounting, which records them only when cash changes hands.",
-                "target_widget": "FinancialComparisonTable",
+                "title": "The Three Financial Scorecards",
+                "learning_objective": "Match the three core scorecards to the questions they answer: period revenues vs. expenses, one-day assets vs. liabilities and equity, and real bank cash in and out.",
+                "target_widget": "ClassifySortActivity",
                 "calculator_preset": null
               },
               {
                 "id": "acc-01-financial-statements-overview--s4",
                 "order": 4,
-                "title": "Reading a Real Filing",
-                "learning_objective": "Read a young company's income statement from its prospectus, following revenues down to gross profit, operating income and net income, and explain why fast growth can come with losses.",
-                "target_widget": "SlideDeckViewer",
+                "title": "Read Coca-Cola's First Real Filing",
+                "learning_objective": "Open a real multi-billion-dollar company's three scorecards and read Total Assets, Total Liabilities, Revenues, and Profit cleanly without getting intimidated by big numbers.",
+                "target_widget": "FinancialStatementViewer",
                 "calculator_preset": null
               }
             ],
             "assessment": {
               "step_id": "acc-01-financial-statements-overview--exam",
-              "title": "Financial Statements: The Language of Business Mastery Test",
-              "question_count": 5,
+              "title": "First Look: What Accounting Actually Records Mastery Test",
+              "question_count": 4,
               "pass_threshold": 0.75
             }
           },
           {
-            "id": "acc-02-income-statement",
+            "id": "acc-02-cash-vs-profit",
             "order": 2,
-            "title": "The Income Statement: Revenue to Net Income",
-            "summary": "The income statement starts with revenues and nets out costs layer by layer until it reaches net income. This lesson covers when revenue is recognized, how expenses are sorted into operating, financing and capital items, what each margin reveals, and how one-time items can distort earnings.",
-            "estimated_minutes": 30,
+            "title": "Cash vs. Profit: Why Bank Cash and Profit Disagree",
+            "summary": "Understand why a profitable business can run low on cash, and why cash in the till isn't always revenue. Master unpaid customer tabs, spreading big gear costs over years, upfront gift cards, and Netflix's cash burn.",
+            "estimated_minutes": 35,
             "level": "Introductory",
             "prerequisites": [
               "acc-01-financial-statements-overview"
@@ -88,50 +88,50 @@
             "has_postclass_tests": true,
             "steps": [
               {
-                "id": "acc-02-income-statement--s1",
+                "id": "acc-02-cash-vs-profit--s1",
                 "order": 1,
-                "title": "Revenue Recognition",
-                "learning_objective": "Explain how revenue recognition rules record revenue as promised goods or services are delivered, so a multi-year contract paid up front shows partly as revenue and partly as deferred revenue.",
-                "target_widget": "ConceptBreakdownMap",
+                "title": "Credit Sales: Earned Today, Paid Later",
+                "learning_objective": "Distinguish tracking bank deposits from matching revenue when delivered, and recognize why an unpaid customer invoice raises profit without adding bank cash yet.",
+                "target_widget": "PredictCheckCard",
                 "calculator_preset": null
               },
               {
-                "id": "acc-02-income-statement--s2",
+                "id": "acc-02-cash-vs-profit--s2",
                 "order": 2,
-                "title": "Operating vs. Financing Expenses",
-                "learning_objective": "Classify expenses as operating, financing or capital, and walk the income statement from revenues to operating income, then past interest expense and income from minority holdings to taxable income and net income.",
-                "target_widget": "FinancialStatementBridge",
+                "title": "Buying Gear vs. Using Gear Over Years",
+                "learning_objective": "Calculate straight-line annual wear on long-lived equipment and explain why buying an oven drains cash immediately while only one slice hits each year's expenses.",
+                "target_widget": "PredictCheckCard",
                 "calculator_preset": null
               },
               {
-                "id": "acc-02-income-statement--s3",
+                "id": "acc-02-cash-vs-profit--s3",
                 "order": 3,
-                "title": "Gross, Operating & Net Margins",
-                "learning_objective": "Calculate gross, operating and net margins by dividing each level of profit by revenues, and read what the gap between gross and operating margins says about fixed costs and economies of scale.",
-                "target_widget": "FormulaBreakdownCard",
+                "title": "Gift Cards, Stock on Shelves, and Bills You Owe",
+                "learning_objective": "Explain why upfront customer cash is an owed promise until delivery, why unsold shelf stock waits as an asset, and why unpaid supplier bills delay cash outflow.",
+                "target_widget": "ClassifySortActivity",
                 "calculator_preset": null
               },
               {
-                "id": "acc-02-income-statement--s4",
+                "id": "acc-02-cash-vs-profit--s4",
                 "order": 4,
-                "title": "One-Time Items & Earnings Quality",
-                "learning_objective": "Identify extraordinary items and pro-forma adjustments, and judge whether a charge such as a currency loss or a goodwill impairment on an old acquisition really belongs outside operating earnings.",
-                "target_widget": "ConceptQuizCard",
+                "title": "Watch Profit and Cash Split at Netflix",
+                "learning_objective": "Inspect Netflix's real 2017–2019 figures to see how spreading show costs created rising profit while heavy upfront show production drained billions in cash.",
+                "target_widget": "FinancialStatementViewer",
                 "calculator_preset": null
               }
             ],
             "assessment": {
-              "step_id": "acc-02-income-statement--exam",
-              "title": "The Income Statement: Revenue to Net Income Mastery Test",
-              "question_count": 5,
+              "step_id": "acc-02-cash-vs-profit--exam",
+              "title": "Cash vs. Profit: Why Bank Cash and Profit Disagree Mastery Test",
+              "question_count": 4,
               "pass_threshold": 0.75
             }
           }
         ]
       }
     ],
-    "total_lessons": 45,
-    "total_steps": 169,
+    "total_lessons": 47,
+    "total_steps": 179,
     "corpus_counts_by_module": {
       "accounting": 146,
       "statistics": 234,
@@ -172,7 +172,14 @@
           "calculator_preset": null,
           "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
           "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
-          "preferred_source_kind": null
+          "preferred_source_kind": null,
+          "everyday_hook": "",
+          "remember_line": "",
+          "introduces_terms": [],
+          "prerequisite_step_ids": [],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
         },
         {
           "id": "fin-05-equity-and-option-basics--s2",
@@ -184,7 +191,14 @@
           "calculator_preset": null,
           "guided_experiment": "Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.",
           "key_takeaway": "Growth adds to intrinsic value only when the investments behind it earn more than they cost, and a company growing earnings 10% a year with 2% inflation is growing only about 7.8% a year in real terms, (1.10/1.02) - 1.",
-          "preferred_source_kind": null
+          "preferred_source_kind": null,
+          "everyday_hook": "",
+          "remember_line": "",
+          "introduces_terms": [],
+          "prerequisite_step_ids": [],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
         },
         {
           "id": "fin-05-equity-and-option-basics--s3",
@@ -196,7 +210,14 @@
           "calculator_preset": null,
           "guided_experiment": "Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.",
           "key_takeaway": "Options have limited downside, since the most a holder can lose is the price paid, and potentially large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.",
-          "preferred_source_kind": null
+          "preferred_source_kind": null,
+          "everyday_hook": "",
+          "remember_line": "",
+          "introduces_terms": [],
+          "prerequisite_step_ids": [],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
         },
         {
           "id": "fin-05-equity-and-option-basics--s4",
@@ -208,7 +229,14 @@
           "calculator_preset": null,
           "guided_experiment": "Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff.",
           "key_takeaway": "Because lenders are paid first and stockholders can lose no more than they invested, equity is worth the larger of the firm's value minus its debt or zero, the payoff of a call option, so even a troubled firm's equity can have value.",
-          "preferred_source_kind": null
+          "preferred_source_kind": null,
+          "everyday_hook": "",
+          "remember_line": "",
+          "introduces_terms": [],
+          "prerequisite_step_ids": [],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
         }
       ],
       "assessment": {
@@ -291,8 +319,12 @@
     "next_step_id": "fin-05-equity-and-option-basics--s2",
     "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
     "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
+    "active_step_check_status": "pending",
+    "warmup_pending": false,
+    "active_detour": null,
+    "world_context": "",
     "state": {
-      "schema_version": 1,
+      "schema_version": 2,
       "learner_id": "default",
       "lessons": {
         "fin-05-equity-and-option-basics": {
@@ -303,22 +335,38 @@
             "fin-05-equity-and-option-basics--s1": {
               "status": "active",
               "interaction_count": 0,
-              "visited": true
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s2": {
               "status": "locked",
               "interaction_count": 0,
-              "visited": false
+              "visited": false,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s3": {
               "status": "locked",
               "interaction_count": 0,
-              "visited": false
+              "visited": false,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s4": {
               "status": "locked",
               "interaction_count": 0,
-              "visited": false
+              "visited": false,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
             }
           },
           "exam_unlocked": false,
@@ -328,17 +376,22 @@
           "last_attempt_at": null,
           "mastered": false,
           "remediation_step_ids": [],
-          "remediation_summary": ""
+          "remediation_summary": "",
+          "warmup_completed": false,
+          "seen_question_ids": []
         }
       },
       "last_lesson_id": "fin-05-equity-and-option-basics",
-      "unlock_all_mode": false
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
     },
     "journey": {
       "learner_id": "default",
       "unlock_all_mode": false,
       "mastered_lessons": 0,
-      "total_lessons": 45,
+      "total_lessons": 47,
       "completed_courses": 0,
       "total_courses": 7,
       "recommended_lesson_id": "fin-05-equity-and-option-basics",
@@ -352,7 +405,7 @@
           "unlocked": true,
           "completed": false,
           "mastered_lessons": 0,
-          "total_lessons": 6,
+          "total_lessons": 8,
           "next_lesson_id": "acc-01-financial-statements-overview",
           "lock_reason": null,
           "lessons": [
@@ -366,13 +419,13 @@
               "lock_reason": null
             },
             {
-              "lesson_id": "acc-02-income-statement",
+              "lesson_id": "acc-02-cash-vs-profit",
               "course_slug": "accounting",
               "order": 2,
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             }
           ]
         },
@@ -395,7 +448,7 @@
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             },
             {
               "lesson_id": "stat-02-descriptive-statistics",
@@ -434,10 +487,10 @@
   },
   "adaptive_widget": {
     "triggered": true,
-    "reason": "A growth chart shows “Dividend Discount Intuition” year by year, so you can watch money compound forward or shrink back to today's value.",
-    "simplification_angle": "growth_curve",
+    "reason": "Let's find out which piece of 'Dividend Discount Intuition' feels fuzzy so I can draw a visual aimed right at it.",
+    "simplification_angle": "analogy_map",
     "previous_widget": "CashFlowTimelineChart",
-    "widget": "CompoundGrowthVisualizer",
+    "widget": "PredictCheckCard",
     "focus_concept": "Dividend Discount Intuition"
   },
   "assessment_generate": {
@@ -622,7 +675,7 @@
           "source_chunk_id": "03-Foundations-of-Finance/postclass/session10test.md#0000"
         }
       ],
-      "assessment_id": "fin-05-equity-and-option-basics-f88422337c114ea7bd6c99b6f6ab0ae1"
+      "assessment_id": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe"
     },
     "surface_messages": [
       {
@@ -640,7 +693,7 @@
             {
               "id": "root",
               "component": "LessonAssessmentCard",
-              "assessmentId": "fin-05-equity-and-option-basics-f88422337c114ea7bd6c99b6f6ab0ae1",
+              "assessmentId": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe",
               "lessonId": "fin-05-equity-and-option-basics",
               "title": "Equity Valuation & Option Thinking Basics Mastery Test",
               "passThreshold": 0.75,
@@ -860,7 +913,7 @@
   },
   "assessment_grade": {
     "result": {
-      "assessment_id": "fin-05-equity-and-option-basics-f88422337c114ea7bd6c99b6f6ab0ae1",
+      "assessment_id": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe",
       "lesson_id": "fin-05-equity-and-option-basics",
       "score": 0.4,
       "passed": false,
@@ -927,7 +980,7 @@
       "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
     },
     "updated_state": {
-      "schema_version": 1,
+      "schema_version": 2,
       "learner_id": "default",
       "lessons": {
         "fin-05-equity-and-option-basics": {
@@ -937,23 +990,39 @@
           "steps": {
             "fin-05-equity-and-option-basics--s1": {
               "status": "completed",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "passed",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s2": {
               "status": "needs_review",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s3": {
               "status": "needs_review",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s4": {
               "status": "needs_review",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             }
           },
           "exam_unlocked": true,
@@ -967,18 +1036,54 @@
             "fin-05-equity-and-option-basics--s3",
             "fin-05-equity-and-option-basics--s4"
           ],
-          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
+          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff.",
+          "warmup_completed": false,
+          "seen_question_ids": [
+            "q1",
+            "q2",
+            "q3",
+            "q4",
+            "q5"
+          ]
         }
       },
       "last_lesson_id": "fin-05-equity-and-option-basics",
-      "unlock_all_mode": false
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {
+        "fin-05-equity-and-option-basics--s2": {
+          "concept_id": "fin-05-equity-and-option-basics--s2",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s2",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s3": {
+          "concept_id": "fin-05-equity-and-option-basics--s3",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s3",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s4": {
+          "concept_id": "fin-05-equity-and-option-basics--s4",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s4",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        }
+      },
+      "active_detour": null
     },
     "next_lesson_id": null,
     "journey": {
       "learner_id": "default",
       "unlock_all_mode": false,
       "mastered_lessons": 0,
-      "total_lessons": 45,
+      "total_lessons": 47,
       "completed_courses": 0,
       "total_courses": 7,
       "recommended_lesson_id": "fin-05-equity-and-option-basics",
@@ -992,7 +1097,7 @@
           "unlocked": true,
           "completed": false,
           "mastered_lessons": 0,
-          "total_lessons": 6,
+          "total_lessons": 8,
           "next_lesson_id": "acc-01-financial-statements-overview",
           "lock_reason": null,
           "lessons": [
@@ -1006,13 +1111,13 @@
               "lock_reason": null
             },
             {
-              "lesson_id": "acc-02-income-statement",
+              "lesson_id": "acc-02-cash-vs-profit",
               "course_slug": "accounting",
               "order": 2,
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             }
           ]
         },
@@ -1035,7 +1140,7 @@
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             },
             {
               "lesson_id": "stat-02-descriptive-statistics",
@@ -1055,17 +1160,20 @@
   "progress_get": {
     "persisted": false,
     "state": {
-      "schema_version": 1,
+      "schema_version": 2,
       "learner_id": "fixture",
       "lessons": {},
       "last_lesson_id": null,
-      "unlock_all_mode": false
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
     },
     "journey": {
       "learner_id": "fixture",
       "unlock_all_mode": false,
       "mastered_lessons": 0,
-      "total_lessons": 45,
+      "total_lessons": 47,
       "completed_courses": 0,
       "total_courses": 7,
       "recommended_lesson_id": "acc-01-financial-statements-overview",
@@ -1079,7 +1187,7 @@
           "unlocked": true,
           "completed": false,
           "mastered_lessons": 0,
-          "total_lessons": 6,
+          "total_lessons": 8,
           "next_lesson_id": "acc-01-financial-statements-overview",
           "lock_reason": null,
           "lessons": [
@@ -1093,13 +1201,13 @@
               "lock_reason": null
             },
             {
-              "lesson_id": "acc-02-income-statement",
+              "lesson_id": "acc-02-cash-vs-profit",
               "course_slug": "accounting",
               "order": 2,
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             }
           ]
         },
@@ -1122,7 +1230,7 @@
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             },
             {
               "lesson_id": "stat-02-descriptive-statistics",
@@ -1142,7 +1250,7 @@
   "progress_post": {
     "persisted": false,
     "state": {
-      "schema_version": 1,
+      "schema_version": 2,
       "learner_id": "fixture",
       "lessons": {
         "fin-05-equity-and-option-basics": {
@@ -1152,23 +1260,39 @@
           "steps": {
             "fin-05-equity-and-option-basics--s1": {
               "status": "completed",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "passed",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s2": {
               "status": "needs_review",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s3": {
               "status": "needs_review",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             },
             "fin-05-equity-and-option-basics--s4": {
               "status": "needs_review",
-              "interaction_count": 0,
-              "visited": true
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
             }
           },
           "exam_unlocked": true,
@@ -1182,17 +1306,53 @@
             "fin-05-equity-and-option-basics--s3",
             "fin-05-equity-and-option-basics--s4"
           ],
-          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
+          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff.",
+          "warmup_completed": false,
+          "seen_question_ids": [
+            "q1",
+            "q2",
+            "q3",
+            "q4",
+            "q5"
+          ]
         }
       },
       "last_lesson_id": "fin-05-equity-and-option-basics",
-      "unlock_all_mode": false
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {
+        "fin-05-equity-and-option-basics--s2": {
+          "concept_id": "fin-05-equity-and-option-basics--s2",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s2",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s3": {
+          "concept_id": "fin-05-equity-and-option-basics--s3",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s3",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s4": {
+          "concept_id": "fin-05-equity-and-option-basics--s4",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s4",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        }
+      },
+      "active_detour": null
     },
     "journey": {
       "learner_id": "fixture",
       "unlock_all_mode": false,
       "mastered_lessons": 0,
-      "total_lessons": 45,
+      "total_lessons": 47,
       "completed_courses": 0,
       "total_courses": 7,
       "recommended_lesson_id": "fin-05-equity-and-option-basics",
@@ -1206,7 +1366,7 @@
           "unlocked": true,
           "completed": false,
           "mastered_lessons": 0,
-          "total_lessons": 6,
+          "total_lessons": 8,
           "next_lesson_id": "acc-01-financial-statements-overview",
           "lock_reason": null,
           "lessons": [
@@ -1220,13 +1380,13 @@
               "lock_reason": null
             },
             {
-              "lesson_id": "acc-02-income-statement",
+              "lesson_id": "acc-02-cash-vs-profit",
               "course_slug": "accounting",
               "order": 2,
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             }
           ]
         },
@@ -1249,7 +1409,7 @@
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             },
             {
               "lesson_id": "stat-02-descriptive-statistics",
@@ -1270,7 +1430,7 @@
       "learner_id": "fixture",
       "unlock_all_mode": false,
       "mastered_lessons": 0,
-      "total_lessons": 45,
+      "total_lessons": 47,
       "completed_courses": 0,
       "total_courses": 7,
       "recommended_lesson_id": "acc-01-financial-statements-overview",
@@ -1284,7 +1444,7 @@
           "unlocked": true,
           "completed": false,
           "mastered_lessons": 0,
-          "total_lessons": 6,
+          "total_lessons": 8,
           "next_lesson_id": "acc-01-financial-statements-overview",
           "lock_reason": null,
           "lessons": [
@@ -1298,13 +1458,13 @@
               "lock_reason": null
             },
             {
-              "lesson_id": "acc-02-income-statement",
+              "lesson_id": "acc-02-cash-vs-profit",
               "course_slug": "accounting",
               "order": 2,
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             }
           ]
         },
@@ -1327,7 +1487,7 @@
               "unlocked": false,
               "mastered": false,
               "status": "not_started",
-              "lock_reason": "Pass 'Financial Statements: The Language of Business' (>= 75%) or enable Unlock All to start this lesson."
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
             },
             {
               "lesson_id": "stat-02-descriptive-statistics",
@@ -1343,28 +1503,34 @@
       ]
     },
     "state": {
-      "schema_version": 1,
+      "schema_version": 2,
       "learner_id": "fixture",
       "lessons": {},
       "last_lesson_id": null,
-      "unlock_all_mode": false
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
     },
     "persisted": false,
     "storage_backend": "none"
   },
   "preferences_post": {
     "state": {
-      "schema_version": 1,
+      "schema_version": 2,
       "learner_id": "default",
       "lessons": {},
       "last_lesson_id": null,
-      "unlock_all_mode": true
+      "unlock_all_mode": true,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
     },
     "journey": {
       "learner_id": "default",
       "unlock_all_mode": true,
       "mastered_lessons": 0,
-      "total_lessons": 45,
+      "total_lessons": 47,
       "completed_courses": 0,
       "total_courses": 7,
       "recommended_lesson_id": "acc-01-financial-statements-overview",
@@ -1378,7 +1544,7 @@
           "unlocked": true,
           "completed": false,
           "mastered_lessons": 0,
-          "total_lessons": 6,
+          "total_lessons": 8,
           "next_lesson_id": "acc-01-financial-statements-overview",
           "lock_reason": null,
           "lessons": [
@@ -1392,7 +1558,7 @@
               "lock_reason": null
             },
             {
-              "lesson_id": "acc-02-income-statement",
+              "lesson_id": "acc-02-cash-vs-profit",
               "course_slug": "accounting",
               "order": 2,
               "unlocked": true,

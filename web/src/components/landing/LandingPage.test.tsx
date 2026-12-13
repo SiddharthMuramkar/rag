@@ -40,8 +40,8 @@ describe("LandingPage", () => {
 
     // Underlying domain invariants remain intact
     expect(COURSE_MODULES).toHaveLength(7);
-    expect(getTotalUnitCount()).toBe(45);
-    expect(WIDGET_NAMES).toHaveLength(17);
+    expect(getTotalUnitCount()).toBe(47);
+    expect(WIDGET_NAMES).toHaveLength(20);
 
     const hero = within(screen.getByRole("region", { name: "Diversified overview" }));
     expect(
@@ -62,7 +62,7 @@ describe("LandingPage", () => {
       "/learn/accounting",
     );
 
-    expect(hero.getByText("7 courses · 45 bite-sized lessons · ~25 min each")).toBeInTheDocument();
+    expect(hero.getByText("7 courses · 47 bite-sized lessons · ~25 min each")).toBeInTheDocument();
 
     // Zero '#' hash links or retired '/widgets' links anywhere on the homepage
     const allLinks = container.querySelectorAll<HTMLAnchorElement>("a[href]");
@@ -268,7 +268,7 @@ describe("LandingPage", () => {
     );
     expect(footer.queryByText("Accounting 101")).not.toBeInTheDocument();
     expect(footer.queryByText("Statistics 101")).not.toBeInTheDocument();
-    expect(footer.getByText("7 Courses · 45 Lessons")).toBeInTheDocument();
+    expect(footer.getByText("7 Courses · 47 Lessons")).toBeInTheDocument();
   });
 
   it("toggles ThemeToggle between light and dark mode cleanly", () => {

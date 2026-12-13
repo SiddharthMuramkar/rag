@@ -582,3 +582,130 @@ export function computeStatementBridge(
   }
   return { bars, total, consistent, domain: [low, high] };
 }
+
+// ---------------------------------------------------------------------------
+// 3-Statement Scenario (mirrors ragbot/finance/math_engine.py:compute_statement_scenario)
+// ---------------------------------------------------------------------------
+
+export type StatementScenarioInputs = {
+  revenue?: number;
+  cogs?: number;
+  sga?: number;
+  depreciation?: number;
+  interestExpense?: number;
+  taxRate?: number; // decimal, e.g. 0.20
+  beginningCash?: number;
+  beginningPpe?: number;
+  beginningDebt?: number;
+  beginningEquity?: number;
+  creditSalesUncollected?: number;
+  inventoryIncrease?: number;
+  upfrontGiftCardsCash?: number;
+  capex?: number;
+  dividends?: number;
+};
+
+export type StatementScenarioResult = {
+  revenue: number;
+  cogs: number;
+  grossProfit: number;
+  sga: number;
+  depreciation: number;
+  operatingIncome: number;
+  interestExpense: number;
+  taxableIncome: number;
+  incomeTaxes: number;
+  netIncome: number;
+  deltaNcwc: number;
+  operatingCashFlow: number;
+  investingCashFlow: number;
+  financingCashFlow: number;
+  changeInCash: number;
+  freeCashFlow: number;
+  endCash: number;
+  accountsReceivable: number;
+  inventory: number;
+  endPpe: number;
+  totalAssets: number;
+  deferredRevenue: number;
+  longTermDebt: number;
+  totalLiabilities: number;
+  bookEquity: number;
+  totalLiabilitiesAndEquity: number;
+};
+
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+/**
+ * Deterministic 3-statement bridge mirroring Python's `compute_statement_scenario`.
+ * Keeps `Assets == Liabilities + Equity` exact to 2 decimal places.
+ */
+export function computeStatementScenario(
+  params: StatementScenarioInputs = {},
+): StatementScenarioResult {
+  const revenue = params.revenue ?? 120;
+  const cogs = params.cogs ?? 45;
+  const sga = params.sga ?? 40;
+  const depreciation = params.depreciation ?? 5;
+  const interestExpense = params.interestExpense ?? 2;
+  const taxRate = params.taxRate ?? 0.2;
+  const beginningCash = params.beginningCash ?? 25;
+  const beginningPpe = params.beginningPpe ?? 50;
+  const beginningDebt = params.beginningDebt ?? 20;
+  const beginningEquity = params.beginningEquity ?? 55;
+  const creditSalesUncollected = params.creditSalesUncollected ?? 15;
+  const inventoryIncrease = params.inventoryIncrease ?? 5;
+  const upfrontGiftCardsCash = params.upfrontGiftCardsCash ?? 8;
+  const capex = params.capex ?? 18;
+  const dividends = params.dividends ?? 4;
+
+  const grossProfit = revenue - cogs;
+  const operatingExpenses = sga + depreciation;
+  const operatingIncome = grossProfit - operatingExpenses;
+  const taxableIncome = operatingIncome - interestExpense;
+  const incomeTaxes = Math.max(0, taxableIncome * taxRate);
+  const netIncome = taxableIncome - incomeTaxes;
+
+  const deltaNcwc = creditSalesUncollected + inventoryIncrease - upfrontGiftCardsCash;
+  const operatingCashFlow = netIncome + depreciation - deltaNcwc;
+  const investingCashFlow = -capex;
+  const financingCashFlow = -dividends;
+  const changeInCash = operatingCashFlow + investingCashFlow + financingCashFlow;
+  const freeCashFlow = operatingCashFlow - capex;
+
+  const endCash = beginningCash + changeInCash;
+  const endPpe = beginningPpe + capex - depreciation;
+  const totalAssets = endCash + creditSalesUncollected + inventoryIncrease + endPpe;
+  const totalLiabilities = upfrontGiftCardsCash + beginningDebt;
+  const bookEquity = beginningEquity + netIncome - dividends;
+  const totalLiabilitiesAndEquity = totalLiabilities + bookEquity;
+
+  return {
+    revenue: round2(revenue),
+    cogs: round2(cogs),
+    grossProfit: round2(grossProfit),
+    sga: round2(sga),
+    depreciation: round2(depreciation),
+    operatingIncome: round2(operatingIncome),
+    interestExpense: round2(interestExpense),
+    taxableIncome: round2(taxableIncome),
+    incomeTaxes: round2(incomeTaxes),
+    netIncome: round2(netIncome),
+    deltaNcwc: round2(deltaNcwc),
+    operatingCashFlow: round2(operatingCashFlow),
+    investingCashFlow: round2(investingCashFlow),
+    financingCashFlow: round2(financingCashFlow),
+    changeInCash: round2(changeInCash),
+    freeCashFlow: round2(freeCashFlow),
+    endCash: round2(endCash),
+    accountsReceivable: round2(creditSalesUncollected),
+    inventory: round2(inventoryIncrease),
+    endPpe: round2(endPpe),
+    totalAssets: round2(totalAssets),
+    deferredRevenue: round2(upfrontGiftCardsCash),
+    longTermDebt: round2(beginningDebt),
+    totalLiabilities: round2(totalLiabilities),
+    bookEquity: round2(bookEquity),
+    totalLiabilitiesAndEquity: round2(totalLiabilitiesAndEquity),
+  };
+}

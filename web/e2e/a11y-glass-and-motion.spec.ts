@@ -13,6 +13,7 @@ import {
   lessonWorkspaceReady,
   openLessonSteps,
   resetOfflineLearner,
+  seen,
   settled,
   shown,
   SIGNED_IN_URL,
@@ -575,6 +576,12 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
     await page.goto(LESSON_1_URL);
     await lessonWorkspaceReady(page);
     await settled(page);
+    // Complete Step 1's active check so the primary Continue CTA is enabled (WCAG 1.4.3 exempts disabled controls).
+    await seen(page, '[data-widget="PredictCheckCard"]')
+      .getByRole("button", { name: /Record and organize past money moves fairly under steady rules/i })
+      .click();
+    await expect(cta(page)).toBeEnabled();
+    await settled(page);
 
     for (const theme of ["light", "dark"] as const) {
       await switchTheme(page, theme);
@@ -958,6 +965,12 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
     await page.goto(LESSON_1_URL);
     await lessonWorkspaceReady(page);
     await settled(page);
+    // Complete Step 1's active check so the primary Continue CTA is enabled (WCAG 1.4.3 exempts disabled controls).
+    await seen(page, '[data-widget="PredictCheckCard"]')
+      .getByRole("button", { name: /Record and organize past money moves fairly under steady rules/i })
+      .click();
+    await expect(cta(page)).toBeEnabled();
+    await settled(page);
 
     for (const theme of ["light", "dark"] as const) {
       await switchTheme(page, theme);
@@ -1050,6 +1063,12 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
     await journeyReady(page);
     await page.goto(LESSON_1_URL);
     await lessonWorkspaceReady(page);
+    await settled(page);
+    // Complete Step 1's active check so the primary Continue CTA is enabled (WCAG 1.4.3 exempts disabled controls).
+    await seen(page, '[data-widget="PredictCheckCard"]')
+      .getByRole("button", { name: /Record and organize past money moves fairly under steady rules/i })
+      .click();
+    await expect(cta(page)).toBeEnabled();
     await settled(page);
 
     await openLessonSteps(page);

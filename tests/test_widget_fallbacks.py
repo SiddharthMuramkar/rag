@@ -99,13 +99,13 @@ def _validate_comparison_table_fallback(
     _check_comparison_table(component)
 
 
-def test_step_fallbacks_cover_all_23_concept_maps_and_24_comparison_tables() -> None:
+def test_step_fallbacks_cover_all_19_concept_maps_and_20_comparison_tables() -> None:
     steps = _catalog_steps()
     expected_maps = {sid for sid, (widget, *_) in steps.items() if widget == "ConceptBreakdownMap"}
     expected_tables = {sid for sid, (widget, *_) in steps.items() if widget == "FinancialComparisonTable"}
 
-    assert len(expected_maps) == 23
-    assert len(expected_tables) == 24
+    assert len(expected_maps) == 19
+    assert len(expected_tables) == 20
     assert set(STEP_CONCEPT_MAPS) == expected_maps
     assert set(STEP_COMPARISON_TABLES) == expected_tables
 
@@ -153,10 +153,10 @@ def test_lookup_resolves_exact_step_keywords_and_avoids_wacc_table_leakage() -> 
         assert lookup_comparison_table(step_id=step_id) is expected
         assert lookup_comparison_table(text=f"{title} {objective}", step_title=title) is expected
 
-    # Lesson 1 Step 3 ("Cash vs. Accrual Thinking") must never fall back to a WACC table.
+    # Accrual comparison lookup must resolve cleanly and never fall back to a WACC table.
     accrual = comparison_table_component(
         source_chunk_ids=[DUMMY_CHUNK_ID],
-        step_id="acc-01-financial-statements-overview--s3",
+        text="Accrual accounting vs. cash accounting timing differences",
     )
     assert "WACC" not in json.dumps(accrual)
 

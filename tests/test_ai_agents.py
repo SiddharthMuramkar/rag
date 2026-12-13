@@ -844,7 +844,7 @@ def test_the_example_lesson_is_valid_and_frozen():
         (lesson_data(id="Bad Lesson"), "must be a lowercase slug"),
         (lesson_data(course_slug="no-such-course"), "is not one of the seven courses"),
         (lesson_data(course_slug="valuation-online"), "is not one of the seven courses"),  # a corpus module
-        (lesson_data(order=9), "less than or equal to 8"),
+        (lesson_data(order=13), "less than or equal to 12"),
         (lesson_data(steps=LESSON.model_dump(mode="json")["steps"][:2]), "at least 3 items"),
         (lesson_data(steps=steps_with(2, order=4, id=f"{LESSON_ID}--s4")[:3]), "step orders must be 1..3"),
         (lesson_data(steps=steps_with(0, id="step-one")), "step 1 id must be"),

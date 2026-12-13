@@ -141,10 +141,20 @@ def _dump(state: LearnerCourseState) -> str:
     return state.model_dump_json()
 
 
+def _complete_step(state: LearnerCourseState, step_id: str | None = None) -> LearnerCourseState:
+    active = step_id or lesson_progress(state, LESSON).active_step_id
+    assert active is not None
+    return record_interaction(state, LESSON, active, EVENT)
+
+
+def _advance(state: LearnerCourseState) -> LearnerCourseState:
+    return advance_step(_complete_step(state), LESSON)
+
+
 def _at_exam() -> LearnerCourseState:
     state = start_lesson(LearnerCourseState(), LESSON)
     for _ in LESSON.steps:
-        state = advance_step(state, LESSON)
+        state = _advance(state)
     return state
 
 
@@ -194,7 +204,9 @@ def test_full_flow_unlocks_the_exam_and_passes() -> None:
     state_after = record_interaction(state, LESSON, S1, EVENT)
     assert _dump(state) == before  # transitions never mutate their input
     state = state_after
-    assert state.lessons[LESSON_ID].steps[S1] == StepProgress(status="interacted", interaction_count=1, visited=True)
+    assert state.lessons[LESSON_ID].steps[S1] == StepProgress(
+        status="interacted", interaction_count=1, visited=True, check_status="passed"
+    )
     assert lesson_view(state, LESSON).can_advance is True
 
     state = advance_step(state, LESSON)
@@ -239,22 +251,23 @@ def test_three_of_four_is_exactly_the_pass_mark() -> None:
     assert state.lessons[LESSON_ID].status == "passed"
 
 
-def test_advancing_without_an_interaction_is_allowed() -> None:
+def test_advancing_without_an_interaction_is_blocked() -> None:
     state = start_lesson(LearnerCourseState(), LESSON)
-    assert lesson_view(state, LESSON).can_advance is False  # advisory only
-    state = advance_step(state, LESSON)
-    assert state.lessons[LESSON_ID].steps[S1] == StepProgress(status="completed", visited=True)
+    assert lesson_view(state, LESSON).can_advance is False
+    with pytest.raises(IllegalTransitionError, match="before advancing"):
+        advance_step(state, LESSON)
 
 
 def test_jumping_back_keeps_statuses_and_advancing_walks_forward() -> None:
-    state = advance_step(advance_step(start_lesson(LearnerCourseState(), LESSON), LESSON), LESSON)
+    state = start_lesson(LearnerCourseState(), LESSON)
+    state = _advance(_advance(state))
     state = activate_step(state, LESSON, S1)
     progress = state.lessons[LESSON_ID]
     assert progress.active_step_id == S1
     assert [progress.steps[step].status for step in (S1, S2, S3)] == ["completed", "completed", "active"]
     state = record_interaction(state, LESSON, S1, EVENT)
     assert state.lessons[LESSON_ID].steps[S1].status == "completed"  # a completed step stays completed
-    assert state.lessons[LESSON_ID].steps[S1].interaction_count == 1
+    assert state.lessons[LESSON_ID].steps[S1].interaction_count == 2
     state = advance_step(state, LESSON)
     assert state.lessons[LESSON_ID].active_step_id == S2
     assert state.lessons[LESSON_ID].steps[S2].status == "completed"
@@ -336,10 +349,10 @@ def test_remediation_visits_every_weak_step_in_lesson_order() -> None:
         remediate(state, LESSON, S2)  # not flagged
     state = remediate(state, LESSON, S3)
     assert lesson_view(state, LESSON).next_step_id == S1
-    state = advance_step(state, LESSON)
+    state = _advance(state)
     assert state.lessons[LESSON_ID].active_step_id == S1
     assert state.lessons[LESSON_ID].status == "needs_remediation"
-    state = advance_step(state, LESSON)
+    state = _advance(state)
     assert state.lessons[LESSON_ID].status == "ready_for_exam"
     with pytest.raises(IllegalTransitionError):
         remediate(state, LESSON)
@@ -349,7 +362,7 @@ def test_a_review_step_reached_from_another_step_is_still_pending() -> None:
     state, _ = _failed_on_step_2()
     state = activate_step(state, LESSON, S1)
     assert lesson_view(state, LESSON).next_step_id == S2
-    state = advance_step(state, LESSON)
+    state = advance_step(state, LESSON)  # S1 was completed earlier
     assert state.lessons[LESSON_ID].active_step_id == S2
     assert state.lessons[LESSON_ID].status == "needs_remediation"
     with pytest.raises(IllegalTransitionError):
@@ -406,8 +419,9 @@ def test_the_acceptance_chain_in_one_flow() -> None:
     state = start_lesson(LearnerCourseState(learner_id="ada"), LESSON)
     state = record_interaction(state, LESSON, S1, EVENT)
     assert lesson_view(state, LESSON).can_advance is True
-    for _ in LESSON.steps:
-        state = advance_step(state, LESSON)
+    state = advance_step(state, LESSON)
+    for _ in LESSON.steps[1:]:
+        state = _advance(state)
     view = lesson_view(state, LESSON)
     assert (view.lesson_status, view.exam_unlocked, view.active_step_id) == ("ready_for_exam", True, EXAM)
 
@@ -434,7 +448,7 @@ def test_the_acceptance_chain_in_one_flow() -> None:
     assert state.lessons[LESSON_ID].active_step_id == S1
     state = advance_step(record_interaction(state, LESSON, S1, EVENT), LESSON)
     assert state.lessons[LESSON_ID].active_step_id == S3  # the next step still to review
-    state = advance_step(state, LESSON)
+    state = _advance(state)
     view = lesson_view(state, LESSON)
     assert (view.lesson_status, view.active_step_id, view.step_statuses[EXAM]) == ("ready_for_exam", EXAM, "active")
 
@@ -715,7 +729,7 @@ def test_a_started_lesson_without_step_progress_can_go_on() -> None:
     state = advance_step(record_interaction(state, LESSON, S1, EVENT), LESSON)
     assert state.lessons[LESSON_ID].active_step_id == S2
     focused = _partial(status="in_progress", active_step_id=S1)
-    assert advance_step(focused, LESSON).lessons[LESSON_ID].active_step_id == S2
+    assert _advance(focused).lessons[LESSON_ID].active_step_id == S2
 
 
 def test_a_focus_on_a_locked_step_is_dropped() -> None:
@@ -743,7 +757,7 @@ def test_a_lesson_needing_remediation_without_step_progress_can_be_reviewed() ->
     assert [progress.steps[step].status for step in (S1, S2, S3)] == ["completed", "needs_review", "completed"]
     state = remediate(state, LESSON)
     assert state.lessons[LESSON_ID].active_step_id == S2
-    assert advance_step(state, LESSON).lessons[LESSON_ID].status == "ready_for_exam"
+    assert _advance(state).lessons[LESSON_ID].status == "ready_for_exam"
 
 
 def test_a_lesson_not_started_has_its_exam_locked() -> None:
@@ -882,12 +896,16 @@ def test_course_spec_holds_five_to_eight_ordered_lessons_of_its_own() -> None:
     assert len(CourseSpec.model_validate(_course(lessons=eight)).lessons) == 8
     other = LessonSpec.model_validate(_lesson_data("acct-05-topic", 5, course_slug="accounting"))
     duplicate = LessonSpec.model_validate(_lesson_data("val-01-topic", 5))
-    nine = [*eight, LessonSpec.model_validate(_lesson_data("val-09-topic", 8))]
+    thirteen = [
+        *eight,
+        *(LessonSpec.model_validate(_lesson_data(f"val-{n:02d}-topic", n)) for n in (9, 10, 11, 12)),
+        LessonSpec.model_validate(_lesson_data("val-13-topic", 12)),
+    ]
     for change, message in (
         ({"slug": "no-such-course"}, "not one of the seven courses"),
         ({"slug": "valuation-online"}, "not one of the seven courses"),  # a corpus module, not a course
-        ({"lessons": lessons[:4]}, "needs 5 to 8 lessons, got 4"),
-        ({"lessons": nine}, "needs 5 to 8 lessons, got 9"),
+        ({"lessons": lessons[:4]}, "needs 5 to 12 lessons, got 4"),
+        ({"lessons": thirteen}, "needs 5 to 12 lessons, got 13"),
         ({"lessons": [lessons[1], lessons[0], *lessons[2:]]}, "lesson orders"),
         ({"lessons": [*lessons[:4], other]}, "belong to another course"),
         ({"lessons": [*lessons[:4], duplicate]}, "lesson ids repeat"),
@@ -1000,3 +1018,94 @@ def test_merge_progress_keeps_completion_and_best_score_but_uses_newest_grade():
         0.25,
         newest.last_attempt_at,
     )
+
+
+def test_warmup_submit_weak_concept_ids_and_course_scoping() -> None:
+    from ragbot.course.catalog import find_lesson
+    from ragbot.course.spaced_review import select_warmup_questions
+
+    acc2 = find_lesson("acc-02-cash-vs-profit")
+    fin5 = find_lesson("fin-05-equity-and-option-basics")
+    assert acc2 is not None and fin5 is not None
+
+    s_acc = start_lesson(LearnerCourseState(), acc2)
+    assert len(select_warmup_questions(s_acc, acc2, count=2)) == 2
+    assert lesson_view(s_acc, acc2).warmup_pending is True
+
+    s_fin = start_lesson(LearnerCourseState(), fin5)
+    assert select_warmup_questions(s_fin, fin5, count=2) == []
+    assert lesson_view(s_fin, fin5).warmup_pending is False
+
+    ev = WidgetInteractionEvent(
+        widget_name="PredictCheckCard",
+        interaction_type="warmup_submit",
+        summary="Completed warm-up",
+        inputs={"answered_count": 2, "weak_concept_ids": "acc-01-financial-statements-overview--s2"},
+        outputs={"score": 0.5, "passed": 1},
+    )
+    after = record_interaction(s_acc, acc2, acc2.step_ids[0], ev)
+    assert after.lessons[acc2.id].warmup_completed is True
+    assert "acc-01-financial-statements-overview--s2" in after.weak_concepts
+    assert after.weak_concepts["acc-01-financial-statements-overview--s2"].times_missed == 1
+
+
+def test_acc03_bridge_validated_check_and_reveal_unlock() -> None:
+    from ragbot.course.catalog import find_lesson
+    from ragbot.course.state import activate_step
+
+    lesson = find_lesson("acc-03-income-statement")
+    assert lesson is not None
+    step_id = "acc-03-income-statement--s4"
+    state = start_lesson(LearnerCourseState(), lesson)
+    for prev_id in lesson.step_ids[:3]:
+        prog = state.lessons[lesson.id]
+        steps = {**prog.steps, prev_id: prog.steps[prev_id].model_copy(update={"status": "completed", "visited": True})}
+        state = state.model_copy(
+            update={"lessons": {**state.lessons, lesson.id: prog.model_copy(update={"steps": steps})}}
+        )
+    prog = state.lessons[lesson.id]
+    steps = {**prog.steps, step_id: prog.steps[step_id].model_copy(update={"status": "active", "visited": True})}
+    state = state.model_copy(update={"lessons": {**state.lessons, lesson.id: prog.model_copy(update={"steps": steps})}})
+    state = activate_step(state, lesson, step_id)
+
+    # Unvalidated passive bridge click keeps Continue locked
+    passive = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="bridge_stage_click",
+        summary="Inspected bar",
+        inputs={"stepId": "cogs", "stepLabel": "Cost of Goods Sold"},
+        outputs={"amount": -45},
+    )
+    assert lesson_view(record_interaction(state, lesson, step_id, passive), lesson).can_advance is False
+
+    # Validated wrong click keeps Continue locked
+    wrong = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="bridge_stage_click",
+        summary="Clicked COGS",
+        inputs={"stepId": "cogs", "targetStepId": "fin_tax"},
+        outputs={"is_correct": 0},
+    )
+    assert lesson_view(record_interaction(state, lesson, step_id, wrong), lesson).can_advance is False
+
+    # Validated target click unlocks Continue
+    right = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="bridge_stage_click",
+        summary="Clicked Financing Expense & Taxes",
+        inputs={"stepId": "fin_tax", "targetStepId": "fin_tax"},
+        outputs={"is_correct": 1},
+    )
+    assert lesson_view(record_interaction(state, lesson, step_id, right), lesson).can_advance is True
+
+    # Reveal answer unlocks Continue and tracks weak concept
+    reveal = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="reveal_answer",
+        summary="Revealed target bridge step",
+        inputs={"concept_id": "fin_tax", "targetStepId": "fin_tax"},
+        outputs={"revealed": 1},
+    )
+    revealed_state = record_interaction(state, lesson, step_id, reveal)
+    assert lesson_view(revealed_state, lesson).can_advance is True
+    assert step_id in revealed_state.weak_concepts

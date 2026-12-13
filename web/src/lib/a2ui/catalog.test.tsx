@@ -304,6 +304,63 @@ const WIDGET_SAMPLES: Record<WidgetName, Record<string, unknown>> = {
     assumptionsNote: "Illustrative figures, not taken from the excerpts.",
     sourceChunkId: "slide-7",
   },
+  FinancialStatementViewer: {
+    companyName: "The Coca-Cola Company",
+    filingBadge: "2019 Annual Filing (FY17–FY19)",
+    isIllustrative: false,
+    unitLabel: "$ in millions",
+    mode: "spot_item",
+    prompt: "Click Total Assets for 2019.",
+    targetRowKey: "total_assets",
+    statements: [
+      {
+        id: "balance_sheet",
+        label: "Balance Sheet",
+        periods: ["2018", "2019"],
+        rows: [
+          { key: "cash", label: "Cash", values: [9077, 6480], role: "line" },
+          { key: "total_assets", label: "Total Assets", values: [83216, 86381], role: "total" },
+          { key: "total_liabilities_and_equity", label: "Total Liabilities & Equity", values: [83216, 86381], role: "total" },
+        ],
+      },
+    ],
+    sourceChunkIds: ["slide-7"],
+  },
+  ClassifySortActivity: {
+    title: "Sort Income Statement vs. Balance Sheet",
+    prompt: "Place each item into the statement where it belongs.",
+    buckets: [
+      { id: "income", label: "Income Statement" },
+      { id: "balance", label: "Balance Sheet" },
+    ],
+    items: [
+      {
+        id: "rev",
+        label: "Sales delivered this year",
+        correctBucketId: "income",
+        explanation: "Sales belong on the Income Statement over the period.",
+      },
+      {
+        id: "cash",
+        label: "Cash in the bank on Dec 31",
+        correctBucketId: "balance",
+        explanation: "Cash balances are a snapshot on the Balance Sheet.",
+      },
+    ],
+    sourceChunkIds: ["slide-7"],
+  },
+  PredictCheckCard: {
+    mode: "predict",
+    title: "Quick Check: Profit vs. Cash",
+    prompt: "A bakery sells $1,000 of bread on credit today (paid next month). What happens to today's bank cash?",
+    options: [
+      { id: "a", label: "A", text: "Cash rises by $1,000 today" },
+      { id: "b", label: "B", text: "Cash does not change yet ($0)" },
+    ],
+    correctOptionId: "b",
+    revealExplanation: "Cash moves only when payment arrives next month, not when the sale is booked.",
+    sourceChunkId: "slide-7",
+  },
 };
 
 const WIDGET_NAMES = Object.keys(WIDGET_SAMPLES) as WidgetName[];
@@ -344,7 +401,7 @@ function sampleMessages(): Payload {
 }
 
 describe("damodaranCatalog", () => {
-  it("keeps the basic components and adds all 17 custom widgets", () => {
+  it("keeps the basic components and adds all 20 custom widgets", () => {
     expect(damodaranCatalog.id).toBe(CUSTOM_CATALOG_ID);
     expect(damodaranCatalog.components.has("Text")).toBe(true);
     expect(damodaranCatalog.components.has("Button")).toBe(true);
@@ -356,7 +413,7 @@ describe("damodaranCatalog", () => {
 });
 
 describe("createRagProcessor", () => {
-  it("accepts a v1.0 message set with Card, Text and all 17 custom widgets under STRICT", () => {
+  it("accepts a v1.0 message set with Card, Text and all 20 custom widgets under STRICT", () => {
     const processor = createRagProcessor(() => undefined);
     expect(() => processor.processMessages(sampleMessages())).not.toThrow();
     expect(processor.getSurfaces().has(SURFACE_ID)).toBe(true);

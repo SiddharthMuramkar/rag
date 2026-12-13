@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.json_schema import SkipJsonSchema
 
 from ragbot.a2ui_contract import CalculatorPreset, WidgetName
+from ragbot.course.models import ConfusionGapKind
 
 ModelRole = Literal["tutor", "widget", "assessment", "judge"]
 MODEL_ROLES: tuple[ModelRole, ...] = get_args(ModelRole)
@@ -42,10 +43,20 @@ SIMPLIFICATION_ANGLES: tuple[SimplificationAngle, ...] = get_args(Simplification
 AdaptiveWidgetName = WidgetName
 
 
-class AdaptiveWidgetDirective(BaseModel):
-    """The simpler widget a confused learner gets instead of the step's own, and why (SPEC 3.2)."""
+class ConfusionDiagnosis(BaseModel):
+    """Diagnosed reason a learner is stuck so the tutor & visual composer can target it directly."""
 
-    widget: AdaptiveWidgetName = Field(description="Simpler interactive widget to render for the confused learner.")
+    gap_kind: ConfusionGapKind = "needs_diagnosis"
+    target_term: str = ""
+    target_prereq_step_id: str = ""
+    misconception_tag: str = ""
+    learner_world: str = ""
+
+
+class AdaptiveWidgetDirective(BaseModel):
+    """The simpler widget a confused learner gets instead of the step's own, and why."""
+
+    widget: AdaptiveWidgetName = Field(description="Interactive widget tailored for the confused learner.")
     calculator_preset: CalculatorPreset | None = Field(
         default=None,
         description="The calculator preset whose formula the widget shows (a ValuationCalculator or FormulaBreakdownCard), "
@@ -58,6 +69,7 @@ class AdaptiveWidgetDirective(BaseModel):
         "concrete_numbers.",
     )
     focus_concept: str = Field(description="Short concept label the simplified widget breaks down.")
+    diagnosis: SkipJsonSchema[ConfusionDiagnosis | None] = None
 
 
 def _require_visible_fields(schema: dict[str, Any]) -> None:
@@ -78,8 +90,8 @@ class TutorTurnOutput(BaseModel):
 
     answer_markdown: str = Field(
         description=(
-            "Emit first to stream immediately. Warm plain-English Markdown: 2-3 short paragraphs "
-            "(blank line between, <=50 words each), no headers/jargon; exact refusal only if unanswerable."
+            "Stream first. Plain beginner Markdown: everyday story first, define new term before using it, "
+            "bold **new term** + one short anchor phrase; refusal only if unanswerable."
         )
     )
     used_excerpt_numbers: list[int] = Field(description="Shown excerpt n numbers used, e.g. [1, 3]; [] if refusal.")
@@ -190,6 +202,7 @@ __all__ = [
     "AdaptiveWidgetName",
     "AssessmentOption",
     "AssessmentQuestion",
+    "ConfusionDiagnosis",
     "Difficulty",
     "GeneratedAssessment",
     "GroundingVerdict",

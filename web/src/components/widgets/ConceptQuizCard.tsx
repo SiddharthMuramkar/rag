@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { CircleCheck, CircleX, HandHelping, Lightbulb, MessageCircleQuestion } from "lucide-react";
+import { CircleCheck, CircleX, Eye, HandHelping, Lightbulb, MessageCircleQuestion } from "lucide-react";
 import type { ConceptQuizCardProps, QuizOption } from "@/lib/a2ui/schemas";
 import {
   useWidgetInteraction,
@@ -88,6 +88,19 @@ export function ConceptQuizCard({
     // Inside a lesson the check goes straight to the tutor, so it can respond to a hit or a miss.
     const option = options.find((item) => item.id === optionId);
     if (option) interaction.share(quizReport(question, topicLabel, option, correctOption));
+  };
+
+  const reveal = () => {
+    if (!gradable || locked) return;
+    setSelected(correctOptionId);
+    setExplanationOpen(true);
+    interaction.share({
+      widget: "ConceptQuizCard",
+      interactionType: "reveal_answer",
+      summary: `Asked to see the answer for "${question}".`,
+      inputs: { concept_id: trimmedTopic || question.slice(0, 60) },
+      outputs: { revealed: 1 },
+    });
   };
 
   return (
@@ -191,6 +204,16 @@ export function ConceptQuizCard({
       {interaction.canShare ? <WidgetInteractionBar interaction={interaction} accent="equity" /> : null}
 
       <div className="flex flex-wrap items-center gap-2">
+        {!locked && gradable ? (
+          <button
+            type="button"
+            onClick={reveal}
+            className={buttonClass("secondary", "h-8 px-2.5 py-1 text-[12.5px]")}
+          >
+            <Eye aria-hidden className="size-3.5" />
+            Show me the answer
+          </button>
+        ) : null}
         {!locked && gradable && !topicBlank ? (
           <button
             type="button"

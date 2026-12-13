@@ -169,8 +169,8 @@ describe("lesson-turn frames", () => {
     expect(readAdaptiveWidget(event)).toMatchObject({
       triggered: true,
       previous_widget: "CashFlowTimelineChart",
-      widget: "CompoundGrowthVisualizer",
-      simplification_angle: "growth_curve",
+      widget: "PredictCheckCard",
+      simplification_angle: "analogy_map",
     });
   });
 

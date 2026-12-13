@@ -371,3 +371,29 @@ def test_a_refused_learner_id_is_not_echoed_whole() -> None:
     with pytest.raises(ValueError, match="learner id must be 1-128 characters") as refused:
         learner_key("x" * 100_000)
     assert len(str(refused.value)) < 120
+
+
+def test_complete_detour_persists_across_store_merge_while_stale_save_keeps_detour(tmp_path: Path) -> None:
+    from ragbot.course.models import PrerequisiteDetour
+    from ragbot.course.state import complete_detour, start_detour
+
+    store = SQLiteStateStore(tmp_path / "detour.db")
+    base = start_detour(
+        _progressed("ada"),
+        prereq_lesson_id="acc-01-financial-statements-overview",
+        prereq_step_id="acc-01-financial-statements-overview--s2",
+        return_lesson_id=LESSON_ID,
+        return_step_id=f"{LESSON_ID}--s2",
+        reason="Missed earlier step",
+    )
+    store.save("ada", base)
+    assert isinstance(store.load("ada").active_detour, PrerequisiteDetour)
+
+    # Stale client snapshot without active_detour and clear_detour=False preserves stored detour
+    stale_saved = store.save("ada", _progressed("ada"), clear_detour=False)
+    assert stale_saved.active_detour is not None
+
+    # Explicit detour completion clears stored active_detour
+    cleared = store.save("ada", complete_detour(base), clear_detour=True)
+    assert cleared.active_detour is None
+    assert store.load("ada").active_detour is None

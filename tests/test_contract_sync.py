@@ -306,16 +306,23 @@ def preset_enum() -> list[str]:
 # --- names, presets, actions, ids ------------------------------------------------------------------------------
 
 
-def test_the_17_widget_names_agree_in_order_across_catalog_python_and_web():
-    assert len(WIDGET_NAMES) == 17
-    assert WIDGET_NAMES[-3:] == ("ConceptBreakdownMap", "DistributionChart", "CompoundGrowthVisualizer")  # SPEC 8
+def test_the_20_widget_names_agree_in_order_across_catalog_python_and_web():
+    assert len(WIDGET_NAMES) == 20
+    assert WIDGET_NAMES[-6:] == (
+        "ConceptBreakdownMap",
+        "DistributionChart",
+        "CompoundGrowthVisualizer",
+        "FinancialStatementViewer",
+        "ClassifySortActivity",
+        "PredictCheckCard",
+    )
     assert custom_components() == list(WIDGET_NAMES)
     assert ts_list("WIDGET_NAMES") == list(WIDGET_NAMES)
     one_of = [ref["$ref"].removeprefix("#/components/") for ref in catalog()["$defs"]["anyComponent"]["oneOf"]]
     assert [name for name in one_of if name in WIDGET_NAMES] == list(WIDGET_NAMES)
     registered = ts_definition("ALL_WIDGET_SCHEMAS")
     assert re.findall(r"(\w+): \w+Schema", registered) == list(WIDGET_NAMES)
-    assert "seventeen Damodaran components" in catalog()["$comment"]
+    assert "twenty Damodaran components" in catalog()["$comment"]
 
 
 def test_the_9_preset_names_agree_in_order_across_catalog_python_and_web():
@@ -897,11 +904,11 @@ def test_the_web_syllabus_lists_the_catalog_tracks_courses_lessons_and_steps_1_t
         assert ts_course == py_course, f"curriculum.ts course {ts_course['slug']} differs from catalog.py"
 
 
-def test_the_web_syllabus_covers_7_courses_45_lessons_and_every_step():
+def test_the_web_syllabus_covers_7_courses_47_lessons_and_every_step():
     _, courses = ts_curriculum()
     lessons = [lesson for course in courses for lesson in course["lessons"]]
     steps = [step for lesson in lessons for step in lesson["steps"]]
-    assert (len(courses), len(lessons), len(steps)) == (7, 45, course_catalog.total_steps())
+    assert (len(courses), len(lessons), len(steps)) == (7, 47, course_catalog.total_steps())
     assert [course["order"] for course in courses] == list(range(1, 8))
     assert [course["prerequisiteSlug"] for course in courses] == [None, *(course["slug"] for course in courses[:-1])]
     assert len({step["id"] for step in steps}) == len(steps)

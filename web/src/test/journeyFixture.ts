@@ -78,7 +78,16 @@ export function journeyOf(
 }
 
 function learner(unlockAll = false): LearnerCourseState {
-  return { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null, unlock_all_mode: unlockAll };
+  return {
+    schema_version: 1,
+    learner_id: "default",
+    lessons: {},
+    last_lesson_id: null,
+    unlock_all_mode: unlockAll,
+    world_context: "",
+    weak_concepts: {},
+    active_detour: null,
+  };
 }
 
 export type BackendCall = { path: string; method: string; body: Record<string, unknown> | null };

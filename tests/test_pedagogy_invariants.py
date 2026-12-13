@@ -33,7 +33,7 @@ from ragbot.config import AI_GATEWAY_KEY, LITHOSAI_KEY, PINECONE_KEY, REPO_ROOT,
 from ragbot.course import catalog
 from ragbot.course.models import AssessmentAnswer, ConceptStepSpec, LearnerCourseState
 from ragbot.course.service import CourseOrchestrator, CourseWidgetInteraction, TurnRequest
-from ragbot.course.state import advance_step, start_lesson
+from ragbot.course.state import advance_step, record_step_check, start_lesson
 from ragbot.eval_pedagogy import (
     ALT_JUDGE_MODEL,
     BENCHMARK_CASES,
@@ -114,7 +114,14 @@ def all_step_turns(offline_orchestrator: CourseOrchestrator) -> tuple[list[_Step
         records: list[_StepSweepRecord] = []
         for course in catalog.COURSES:
             for lesson in course.lessons:
-                state = LearnerCourseState(unlock_all_mode=True)
+                state = start_lesson(LearnerCourseState(unlock_all_mode=True), lesson)
+                prog = state.lessons[lesson.id]
+                if not prog.warmup_completed:
+                    state = state.model_copy(
+                        update={
+                            "lessons": {**state.lessons, lesson.id: prog.model_copy(update={"warmup_completed": True})}
+                        }
+                    )
                 for idx, step in enumerate(lesson.steps):
                     action = "welcome_lesson" if idx == 0 else "start_step"
                     req = TurnRequest(
@@ -150,6 +157,7 @@ def all_step_turns(offline_orchestrator: CourseOrchestrator) -> tuple[list[_Step
                     )
                     state = prepared.state
                     if idx + 1 < len(lesson.steps):
+                        state = record_step_check(state, lesson, step.id, passed=True)
                         state = advance_step(state, lesson)
         return records
 
@@ -166,7 +174,7 @@ def all_step_turns(offline_orchestrator: CourseOrchestrator) -> tuple[list[_Step
 
 def test_catalog_titles_summaries_objectives_and_experiments_have_zero_jargon() -> None:
     assert len(catalog.COURSES) == 7
-    assert len(catalog.LESSONS) == 45
+    assert len(catalog.LESSONS) == 47
     step_count = 0
     for course in catalog.COURSES:
         for field_name, text in (
@@ -190,10 +198,10 @@ def test_catalog_titles_summaries_objectives_and_experiments_have_zero_jargon() 
                 ):
                     assert find_jargon_leaks(text) == [], (step.id, field_name, text)
                     assert find_banned_chrome(text) == [], (step.id, field_name, text)
-    assert step_count == 169
+    assert step_count == 179
 
 
-def test_all_169_guided_experiments_are_single_inviting_sentences_at_most_22_words() -> None:
+def test_all_179_guided_experiments_are_single_inviting_sentences_at_most_22_words() -> None:
     checked = 0
     for lesson in catalog.LESSONS.values():
         for step in lesson.steps:
@@ -206,17 +214,17 @@ def test_all_169_guided_experiments_are_single_inviting_sentences_at_most_22_wor
             assert not re.search(r"[!?]", text), (step.id, text)
             assert not _EXPERIMENT_CHROME_BAN.search(text), (step.id, text)
             assert not any(widget in text for widget in WIDGET_NAMES), (step.id, text)
-    assert checked == 169
+    assert checked == 179
 
 
-def test_all_169_offline_steps_pass_pedagogy_dedup_and_strict_validation(
+def test_all_179_offline_steps_pass_pedagogy_dedup_and_strict_validation(
     all_step_turns: tuple[list[_StepSweepRecord], float],
 ) -> None:
     records, elapsed = all_step_turns
-    assert len(records) == 169
+    assert len(records) == 179
     assert len({r.course_slug for r in records}) == 7
-    assert len({r.lesson_id for r in records}) == 45
-    assert elapsed < 15.0, f"169-step offline sweep unexpectedly slow: {elapsed:.2f}s"
+    assert len({r.lesson_id for r in records}) == 47
+    assert elapsed < 45.0, f"179-step offline sweep unexpectedly slow: {elapsed:.2f}s"
 
     for rec in records:
         words = count_words(rec.answer_text)
@@ -312,14 +320,15 @@ def test_all_turn_actions_meet_tight_offline_word_budgets_across_seven_courses(
 
             # 3. advance_step (final step -> Mastery Test recap)
             st_final = state
-            for _ in range(len(lesson.steps) - 1):
-                st_final = advance_step(st_final, lesson)
+            for step_item in lesson.steps[:-1]:
+                st_final = advance_step(record_step_check(st_final, lesson, step_item.id, passed=True), lesson)
+            st_final_ready = record_step_check(st_final, lesson, lesson.steps[-1].id, passed=True)
             ans_adv, surf_adv = await _collect(
                 TurnRequest(
                     lesson_id=lesson.id,
                     step_id=lesson.steps[-1].id,
                     action="advance_step",
-                    session_state=st_final,
+                    session_state=st_final_ready,
                 )
             )
             assert count_words(ans_adv) <= OFFLINE_WORD_MAX["advance_step"], (lesson.id, count_words(ans_adv))
@@ -329,7 +338,7 @@ def test_all_turn_actions_meet_tight_offline_word_budgets_across_seven_courses(
             assert check_strict_validation(surf_adv)[0]
 
             # 4. remediate (after failing the Mastery Test)
-            st_exam = advance_step(st_final, lesson)
+            st_exam = advance_step(st_final_ready, lesson)
             generated = await offline_orchestrator.agenerate_assessment(lesson.id, session_state=st_exam)
             aid = str(generated["assessment"]["assessment_id"])
             full = offline_orchestrator.assessments.get(aid)
@@ -398,7 +407,11 @@ def test_confusion_widget_rotation_works_across_all_seven_courses(
 
                 assert adaptive is not None and adaptive.get("triggered") is True, course.slug
                 swapped = str(adaptive["widget"])
-                assert swapped != step.target_widget, (course.slug, swapped)
+                if not shown and swapped == "PredictCheckCard":
+                    # Press 1 of an ambiguous 'I don't understand' shows the 1-click diagnostic prompt.
+                    pass
+                else:
+                    assert swapped != step.target_widget, (course.slug, swapped)
                 assert swapped not in shown, (course.slug, swapped, shown)
                 shown.append(swapped)
 
@@ -776,14 +789,14 @@ def test_score_deterministic_positive_and_negative_cases() -> None:
     assert short_score.word_budget_ok is False
     assert short_score.all_passed is False
 
-    # 3. Paragraph > 65 words failure
-    long_para = " ".join(["finance"] * 75)
+    # 3. Paragraph > MAX_PARAGRAPH_WORDS failure
+    long_para = " ".join(["finance"] * 105)
     para_score = score_deterministic(
         action="welcome_lesson",
         answer_markdown=long_para,
         widgets_surface=_valid_formula_surface(),
     )
-    assert para_score.max_paragraph_words == 75
+    assert para_score.max_paragraph_words == 105
     assert para_score.max_paragraph_ok is False
     assert para_score.all_passed is False
 

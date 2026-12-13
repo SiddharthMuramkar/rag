@@ -70,8 +70,8 @@ def _assert_clean_prompt(prompt: str) -> None:
     assert WIDGETS_SURFACE_ID in prompt
 
 
-def test_composable_widget_names_is_the_16_non_assessment_widgets() -> None:
-    assert len(COMPOSABLE_WIDGET_NAMES) == 16
+def test_composable_widget_names_is_the_19_non_assessment_widgets() -> None:
+    assert len(COMPOSABLE_WIDGET_NAMES) == 19
     assert "LessonAssessmentCard" not in COMPOSABLE_WIDGET_NAMES
     assert COMPOSABLE_WIDGET_NAMES == tuple(w for w in WIDGET_NAMES if w != "LessonAssessmentCard")
 

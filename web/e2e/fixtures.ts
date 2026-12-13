@@ -29,16 +29,16 @@ export const COURSES = [
 ] as const;
 
 export const LESSON_1 = "acc-01-financial-statements-overview";
-export const LESSON_1_TITLE = "Financial Statements: The Language of Business";
+export const LESSON_1_TITLE = "First Look: What Accounting Actually Records";
 export const LESSON_1_URL = `/learn/accounting?lesson=${LESSON_1}`;
-export const LESSON_2 = "acc-02-income-statement";
-export const LESSON_2_TITLE = "The Income Statement: Revenue to Net Income";
-export const LESSON_3 = "acc-03-balance-sheet";
+export const LESSON_2 = "acc-02-cash-vs-profit";
+export const LESSON_2_TITLE = "Cash vs. Profit: Why Bank Cash and Profit Disagree";
+export const LESSON_3 = "acc-03-income-statement";
 export const STEP_TITLES = [
-  "Why Accounting Exists",
-  "The Three Core Statements",
-  "Cash vs. Accrual Thinking",
-  "Reading a Real Filing",
+  "Why Accountants Are Historians",
+  "Three Plain Questions: Own, Owe, Made",
+  "The Three Financial Scorecards",
+  "Read Coca-Cola's First Real Filing",
 ] as const;
 
 export const SLIDER_LESSON = "fin-05-equity-and-option-basics";
@@ -470,12 +470,22 @@ export async function settled(page: Page) {
 /** Switches Light/Dark theme via the header ThemeToggle button and verifies html class + data-theme. */
 export async function switchTheme(page: Page, theme: "light" | "dark") {
   const toggle = page.getByRole("button", { name: "Dark mode" }).first();
-  const isCurrentlyDark = (await toggle.getAttribute("aria-pressed")) === "true";
-  if ((theme === "dark") !== isCurrentlyDark) {
-    await toggle.click();
-  }
-  await expect(toggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
-  if (theme === "dark") {
+  await expect(toggle).toBeVisible();
+  const wantDark = theme === "dark";
+  const htmlIsDark = await page.evaluate(
+    () =>
+      document.documentElement.classList.contains("dark") ||
+      document.documentElement.dataset.theme === "dark",
+  );
+  await expect(toggle).toHaveAttribute("aria-pressed", String(htmlIsDark));
+  await expect(async () => {
+    const currentlyDark = (await toggle.getAttribute("aria-pressed")) === "true";
+    if (currentlyDark !== wantDark) {
+      await toggle.click();
+    }
+    await expect(toggle).toHaveAttribute("aria-pressed", String(wantDark), { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  if (wantDark) {
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   } else {
