@@ -16,7 +16,7 @@ import {
 export const metadata: Metadata = {
   title: "Curriculum — 7 Interactive Finance Courses · Diversified",
   description:
-    "Explore all 7 sequential finance courses and 45 guided lessons built on Prof. Aswath Damodaran's NYU Stern curriculum — from reading financial statements to valuing a business.",
+    "Explore all 7 sequential finance courses and 47 guided lessons built on Prof. Aswath Damodaran's NYU Stern curriculum — from reading financial statements to valuing a business.",
 };
 
 type StaggerStyle = CSSProperties & {

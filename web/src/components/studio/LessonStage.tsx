@@ -25,6 +25,7 @@ import {
   WIDGETS_SURFACE_ID,
   type AdaptiveWidgetEvent,
   type LessonProgress,
+  type PrerequisiteDetour,
 } from "@/lib/a2ui/schemas";
 import { conversationalCtaLabel, type LessonCta } from "@/lib/course/lessonFlow";
 import { JOURNEY_HREF } from "@/lib/course/routes";
@@ -283,8 +284,47 @@ export function StillConfusedButton({ busy, onClick }: { busy: boolean; onClick:
       className="lg-btn-glass h-[34px] gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)]"
     >
       <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-[var(--blue)]" />
-      <span>Simpler visual</span>
+      <span>I don&apos;t understand</span>
     </button>
+  );
+}
+
+/** Calm translucent glass banner shown when revisiting an earlier prerequisite concept before returning. */
+export function DetourBanner({
+  detour,
+  busy = false,
+  onReturn,
+}: {
+  detour: PrerequisiteDetour;
+  busy?: boolean;
+  onReturn: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      data-testid="prerequisite-detour-banner"
+      style={{ "--glass-tint": "var(--fin-debt)" } as CSSProperties}
+      className="lg-glass-tint flex flex-wrap items-center justify-between gap-2.5 rounded-[14px] px-3.5 py-2.5 text-[var(--ink)]"
+    >
+      <div className="min-w-0 flex-1 basis-56">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] bg-[var(--raised)]/85 px-2.5 py-0.5 text-[11.5px] font-semibold text-fin-debt-ink">
+          Earlier idea refresher
+        </span>
+        <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink)]">
+          Quick review before jumping back to your step
+          {detour.reason ? `: ${detour.reason}` : "."}
+        </p>
+      </div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onReturn}
+        className="lg-btn-glass h-8 shrink-0 gap-1.5 px-3 text-[12.5px] font-medium"
+      >
+        <ArrowLeft aria-hidden="true" className="size-3.5" />
+        Back to my lesson
+      </button>
+    </div>
   );
 }
 
@@ -416,6 +456,8 @@ export function CourseTurnFooter({
   unit = null,
   activeStepId = null,
   cta = null,
+  canAdvance = true,
+  examUnlocked = false,
   onCta,
   canBeConfused = false,
   onStillConfused,
@@ -428,6 +470,8 @@ export function CourseTurnFooter({
   unit?: LessonUnit | null;
   activeStepId?: string | null;
   cta?: LessonCta;
+  canAdvance?: boolean;
+  examUnlocked?: boolean;
   onCta?: (cta: NonNullable<LessonCta>) => void;
   canBeConfused?: boolean;
   onStillConfused?: () => void;
@@ -438,6 +482,10 @@ export function CourseTurnFooter({
   const showAnswerExtras = Boolean(answer && !answer.refusal);
   const showCta = latest && Boolean(cta && unit && onCta);
   const showConfused = latest && canBeConfused && Boolean(onStillConfused);
+  const gatedByCheck =
+    !canAdvance &&
+    cta !== null &&
+    (cta.kind === "next" || (cta.kind === "exam" && !examUnlocked));
 
   if (!showAnswerExtras && !showCta && !showConfused) return null;
 
@@ -459,7 +507,7 @@ export function CourseTurnFooter({
             <button
               type="button"
               data-cta={cta.kind}
-              disabled={busy}
+              disabled={busy || gatedByCheck}
               onClick={() => onCta(cta)}
               className="lg-btn-primary h-9 gap-1.5 px-4 text-[13px] font-semibold tracking-[-0.01em]"
             >
@@ -491,6 +539,12 @@ export function CourseTurnFooter({
             </div>
           ) : null}
         </div>
+      ) : null}
+
+      {latest && gatedByCheck ? (
+        <p data-testid="advance-locked-hint" className="text-[12px] leading-snug text-[var(--muted)]">
+          Try the check on the right (or click Show me the answer) to unlock Continue.
+        </p>
       ) : null}
     </div>
   );

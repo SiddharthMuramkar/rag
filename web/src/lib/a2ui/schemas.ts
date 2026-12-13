@@ -130,6 +130,15 @@ export type DistributionPreset = (typeof DISTRIBUTION_PRESETS)[number];
 export const GROWTH_MODES = ["future_value", "present_value", "compare_rates"] as const;
 export type GrowthMode = (typeof GROWTH_MODES)[number];
 
+export const STATEMENT_VIEWER_MODES = ["explore", "spot_item", "fill_in", "what_if"] as const;
+export type StatementViewerMode = (typeof STATEMENT_VIEWER_MODES)[number];
+
+export const STATEMENT_ROW_ROLES = ["line", "subtotal", "total", "header"] as const;
+export type StatementRowRole = (typeof STATEMENT_ROW_ROLES)[number];
+
+export const PREDICT_CHECK_MODES = ["predict", "warmup", "diagnostic"] as const;
+export type PredictCheckMode = (typeof PREDICT_CHECK_MODES)[number];
+
 export const WIDGET_NAMES = [
   "SourceCitationCard",
   "SlideDeckViewer",
@@ -148,6 +157,9 @@ export const WIDGET_NAMES = [
   "ConceptBreakdownMap",
   "DistributionChart",
   "CompoundGrowthVisualizer",
+  "FinancialStatementViewer",
+  "ClassifySortActivity",
+  "PredictCheckCard",
 ] as const;
 export type WidgetName = (typeof WIDGET_NAMES)[number];
 
@@ -159,6 +171,15 @@ export const INTERACTION_TYPES = [
   "bridge_stage_click",
   "quiz_answer",
   "experiment_complete",
+  "predict_answer",
+  "classify_submit",
+  "statement_spot",
+  "statement_fill",
+  "statement_what_if",
+  "reveal_answer",
+  "confusion_diagnosis",
+  "warmup_submit",
+  "detour_complete",
 ] as const;
 export type InteractionType = (typeof INTERACTION_TYPES)[number];
 
@@ -182,6 +203,9 @@ export const BridgeStepKindSchema = z.enum(BRIDGE_STEP_KINDS);
 export const ConceptNodeRoleSchema = z.enum(CONCEPT_NODE_ROLES);
 export const DistributionPresetSchema = z.enum(DISTRIBUTION_PRESETS);
 export const GrowthModeSchema = z.enum(GROWTH_MODES);
+export const StatementViewerModeSchema = z.enum(STATEMENT_VIEWER_MODES);
+export const StatementRowRoleSchema = z.enum(STATEMENT_ROW_ROLES);
+export const PredictCheckModeSchema = z.enum(PREDICT_CHECK_MODES);
 
 // ---------------------------------------------------------------------------
 // Widget props (literal values only; names match catalog/damodaran_catalog.json)
@@ -572,7 +596,129 @@ export type CompoundGrowthVisualizerProps = z.infer<
   typeof CompoundGrowthVisualizerSchema
 >;
 
-/** All 17 custom catalog components, keyed by catalog component name. */
+// Family F: authentic financial statements & active beginner checks (widgets #18-#20)
+
+export const StatementRowSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  values: z.array(z.number().nullable()),
+  role: StatementRowRoleSchema.optional(),
+  indent: z.number().int().optional(),
+  plainMeaning: z.string().optional(),
+  editableIndices: z.array(z.number().int()).optional(),
+});
+export type StatementRow = z.infer<typeof StatementRowSchema>;
+
+export const StatementSectionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  periods: z.array(z.string()),
+  rows: z.array(StatementRowSchema),
+});
+export type StatementSection = z.infer<typeof StatementSectionSchema>;
+
+export const StatementDriverSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  value: z.number(),
+  min: z.number(),
+  max: z.number(),
+  step: z.number(),
+  unit: z.string(),
+  description: z.string().optional(),
+});
+export type StatementDriver = z.infer<typeof StatementDriverSchema>;
+
+export const FinancialStatementViewerSchema = z.object({
+  companyName: z.string(),
+  filingBadge: z.string(),
+  isIllustrative: z.boolean().optional(),
+  unitLabel: z.string(),
+  mode: StatementViewerModeSchema.optional(),
+  prompt: z.string(),
+  hint: z.string().optional(),
+  targetRowKey: z.string().optional(),
+  misconceptionTag: z.string().optional(),
+  scenarioKey: z.string().optional(),
+  statements: z.array(StatementSectionSchema),
+  drivers: z.array(StatementDriverSchema).optional(),
+  explanation: z.string().optional(),
+  sourceChunkIds: z.array(z.string()).optional(),
+});
+export type FinancialStatementViewerProps = z.infer<
+  typeof FinancialStatementViewerSchema
+>;
+
+export const ClassifyBucketSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+});
+export type ClassifyBucket = z.infer<typeof ClassifyBucketSchema>;
+
+export const ClassifyItemSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  detail: z.string().optional(),
+  correctBucketId: z.string(),
+  explanation: z.string(),
+  misconceptionTag: z.string().optional(),
+});
+export type ClassifyItem = z.infer<typeof ClassifyItemSchema>;
+
+export const ClassifySortActivitySchema = z.object({
+  title: z.string(),
+  prompt: z.string(),
+  hint: z.string().optional(),
+  buckets: z.array(ClassifyBucketSchema),
+  items: z.array(ClassifyItemSchema),
+  sourceChunkIds: z.array(z.string()).optional(),
+});
+export type ClassifySortActivityProps = z.infer<
+  typeof ClassifySortActivitySchema
+>;
+
+export const PredictOptionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  text: z.string(),
+  misconceptionTag: z.string().optional(),
+  gapKind: z.string().optional(),
+  targetTerm: z.string().optional(),
+  targetPrereqStepId: z.string().optional(),
+});
+export type PredictOption = z.infer<typeof PredictOptionSchema>;
+
+export const WarmupQuestionSchema = z.object({
+  id: z.string(),
+  sourceLessonLabel: z.string(),
+  conceptId: z.string(),
+  prompt: z.string(),
+  options: z.array(QuizOptionSchema),
+  correctOptionId: z.string(),
+  explanation: z.string(),
+});
+export type WarmupQuestion = z.infer<typeof WarmupQuestionSchema>;
+
+export const PredictCheckCardSchema = z.object({
+  mode: PredictCheckModeSchema.optional(),
+  title: z.string(),
+  prompt: z.string(),
+  scenario: z.string().optional(),
+  inputKind: z.string().optional(),
+  options: z.array(PredictOptionSchema).optional(),
+  correctOptionId: z.string().nullable().optional(),
+  expectedNumeric: z.number().nullable().optional(),
+  tolerancePct: z.number().optional(),
+  expectedUnit: z.string().optional(),
+  hint: z.string().optional(),
+  revealExplanation: z.string().optional(),
+  questions: z.array(WarmupQuestionSchema).optional(),
+  sourceChunkId: z.string().optional(),
+});
+export type PredictCheckCardProps = z.infer<typeof PredictCheckCardSchema>;
+
+/** All 20 custom catalog components, keyed by catalog component name. */
 export const ALL_WIDGET_SCHEMAS: Record<WidgetName, z.AnyZodObject> = {
   SourceCitationCard: SourceCitationCardSchema,
   SlideDeckViewer: SlideDeckViewerSchema,
@@ -591,6 +737,9 @@ export const ALL_WIDGET_SCHEMAS: Record<WidgetName, z.AnyZodObject> = {
   ConceptBreakdownMap: ConceptBreakdownMapSchema,
   DistributionChart: DistributionChartSchema,
   CompoundGrowthVisualizer: CompoundGrowthVisualizerSchema,
+  FinancialStatementViewer: FinancialStatementViewerSchema,
+  ClassifySortActivity: ClassifySortActivitySchema,
+  PredictCheckCard: PredictCheckCardSchema,
 };
 
 // ---------------------------------------------------------------------------
@@ -971,6 +1120,42 @@ export const SIMPLIFICATION_ANGLES = [
 ] as const;
 export type SimplificationAngle = (typeof SIMPLIFICATION_ANGLES)[number];
 
+export const STEP_CHECK_STATUSES = [
+  "pending",
+  "attempted_wrong",
+  "revealed",
+  "passed",
+] as const;
+export type StepCheckStatus = (typeof STEP_CHECK_STATUSES)[number];
+
+export const WEAK_CONCEPT_REASONS = [
+  "revealed",
+  "wrong_check",
+  "failed_exam",
+] as const;
+export type WeakConceptReason = (typeof WEAK_CONCEPT_REASONS)[number];
+
+export const CONFUSION_GAP_KINDS = [
+  "needs_diagnosis",
+  "vocab_gap",
+  "math_gap",
+  "misconception",
+  "prerequisite_gap",
+  "example_gap",
+] as const;
+export type ConfusionGapKind = (typeof CONFUSION_GAP_KINDS)[number];
+
+export const STEP_CHECK_KINDS = [
+  "predict_mcq",
+  "predict_numeric",
+  "classify_sort",
+  "statement_spot",
+  "statement_fill",
+  "statement_what_if",
+  "concept_quiz",
+] as const;
+export type StepCheckKind = (typeof STEP_CHECK_KINDS)[number];
+
 /** Where the server keeps learner progress: GET /api/course/progress and /journey name it. */
 export const STORAGE_BACKENDS = ["sqlite", "postgres", "none"] as const;
 export type StorageBackend = (typeof STORAGE_BACKENDS)[number];
@@ -984,10 +1169,15 @@ export const ASSESSMENT_ANSWERS_MAX_ITEMS = 50;
 export const TURN_MESSAGE_MAX_CHARS = 2000;
 export const INTERACTION_SUMMARY_MAX_CHARS = 2000;
 export const FOCUS_CONCEPT_MAX_CHARS = 200;
+export const WORLD_CONTEXT_MAX_CHARS = 64;
 
 export const TrackIdSchema = z.enum(TRACK_IDS);
 export const LessonLevelSchema = z.enum(LESSON_LEVELS);
 export const StepStatusSchema = z.enum(STEP_STATUSES);
+export const StepCheckStatusSchema = z.enum(STEP_CHECK_STATUSES);
+export const WeakConceptReasonSchema = z.enum(WEAK_CONCEPT_REASONS);
+export const ConfusionGapKindSchema = z.enum(CONFUSION_GAP_KINDS);
+export const StepCheckKindSchema = z.enum(STEP_CHECK_KINDS);
 export const LessonStatusSchema = z.enum(LESSON_STATUSES);
 export const TurnActionSchema = z.enum(TURN_ACTIONS);
 export const SimplificationAngleSchema = z.enum(SIMPLIFICATION_ANGLES);
@@ -1068,6 +1258,30 @@ export type CourseCatalogResponse = z.infer<typeof CourseCatalogResponseSchema>;
 
 // GET /api/course/lessons/{lesson_id}
 
+export const TermDefinitionSchema = z.object({
+  term: z.string(),
+  plain_definition: z.string(),
+  aliases: z.array(z.string()).default([]),
+});
+export type TermDefinition = z.infer<typeof TermDefinitionSchema>;
+
+export const MisconceptionSpecSchema = z.object({
+  tag: z.string(),
+  wrong_belief: z.string(),
+  counter_example: z.string(),
+  remediation_focus: z.string(),
+});
+export type MisconceptionSpec = z.infer<typeof MisconceptionSpecSchema>;
+
+export const StepCheckSpecSchema = z.object({
+  check_id: z.string(),
+  kind: StepCheckKindSchema,
+  prompt: z.string(),
+  misconception_tags: z.array(z.string()).default([]),
+  expected_answer_summary: z.string().default(""),
+});
+export type StepCheckSpec = z.infer<typeof StepCheckSpecSchema>;
+
 export const ConceptStepSpecSchema = z.object({
   id: z.string(),
   order: z.number().int(),
@@ -1079,6 +1293,13 @@ export const ConceptStepSpecSchema = z.object({
   guided_experiment: z.string(),
   key_takeaway: z.string(),
   preferred_source_kind: SourceKindSchema.nullable(),
+  everyday_hook: z.string().default(""),
+  remember_line: z.string().default(""),
+  introduces_terms: z.array(TermDefinitionSchema).default([]),
+  prerequisite_step_ids: z.array(z.string()).default([]),
+  misconceptions: z.array(MisconceptionSpecSchema).default([]),
+  check_spec: StepCheckSpecSchema.nullable().default(null),
+  concept_tags: z.array(z.string()).default([]),
 });
 export type ConceptStepSpec = z.infer<typeof ConceptStepSpecSchema>;
 
@@ -1122,10 +1343,34 @@ export type LessonDetailResponse = z.infer<typeof LessonDetailResponseSchema>;
 
 const ScoreSchema = z.number().min(0).max(1);
 
+export const WeakConceptRecordSchema = z.object({
+  concept_id: z.string(),
+  lesson_id: z.string(),
+  step_id: z.string(),
+  reason: WeakConceptReasonSchema.default("revealed"),
+  times_missed: z.number().int().min(1).default(1),
+  next_review_lesson_order: z.number().int().min(1).default(2),
+});
+export type WeakConceptRecord = z.infer<typeof WeakConceptRecordSchema>;
+
+export const PrerequisiteDetourSchema = z.object({
+  prereq_lesson_id: z.string(),
+  prereq_step_id: z.string(),
+  return_lesson_id: z.string(),
+  return_step_id: z.string(),
+  reason: z.string().default(""),
+  completed: z.boolean().default(false),
+});
+export type PrerequisiteDetour = z.infer<typeof PrerequisiteDetourSchema>;
+
 export const StepProgressSchema = z.object({
   status: StepStatusSchema,
   interaction_count: z.number().int().nonnegative().default(0),
   visited: z.boolean().default(false),
+  check_status: StepCheckStatusSchema.default("pending"),
+  attempt_count: z.number().int().nonnegative().default(0),
+  revealed_answer: z.boolean().default(false),
+  misconception_tags: z.array(z.string()).default([]),
 });
 export type StepProgress = z.infer<typeof StepProgressSchema>;
 
@@ -1142,15 +1387,20 @@ export const LessonProgressSchema = z.object({
   mastered: z.boolean().default(false),
   remediation_step_ids: z.array(z.string()).default([]),
   remediation_summary: z.string().default(""),
+  warmup_completed: z.boolean().default(false),
+  seen_question_ids: z.array(z.string()).default([]),
 });
 export type LessonProgress = z.infer<typeof LessonProgressSchema>;
 
 export const LearnerCourseStateSchema = z.object({
-  schema_version: z.number().int().min(1).default(1),
+  schema_version: z.number().int().min(1).default(2),
   learner_id: z.string().default("default"),
   lessons: z.record(z.string(), LessonProgressSchema).default({}),
   last_lesson_id: z.string().nullable().default(null),
   unlock_all_mode: z.boolean().default(false),
+  world_context: z.string().max(WORLD_CONTEXT_MAX_CHARS).default(""),
+  weak_concepts: z.record(z.string(), WeakConceptRecordSchema).default({}),
+  active_detour: PrerequisiteDetourSchema.nullable().default(null),
 });
 export type LearnerCourseState = z.infer<typeof LearnerCourseStateSchema>;
 
@@ -1268,6 +1518,10 @@ export const LessonViewSchema = z.object({
   next_step_id: z.string().nullable(),
   guided_experiment: z.string().nullable(),
   key_takeaway: z.string().nullable(),
+  active_step_check_status: StepCheckStatusSchema.default("pending"),
+  warmup_pending: z.boolean().default(false),
+  active_detour: PrerequisiteDetourSchema.nullable().default(null),
+  world_context: z.string().default(""),
 });
 export type LessonView = z.infer<typeof LessonViewSchema>;
 
@@ -1438,10 +1692,11 @@ export const JourneyResponseSchema = z.object({
 });
 export type JourneyResponse = z.infer<typeof JourneyResponseSchema>;
 
-/** Unlock All on or off: for session_state when given, else for the learner's stored state. */
+/** Unlock All or learning world preference: for session_state when given, else for the learner's stored state. */
 export const PreferencesRequestSchema = z
   .object({
-    unlock_all_mode: z.boolean(),
+    unlock_all_mode: z.boolean().nullable().optional(),
+    world_context: z.string().max(WORLD_CONTEXT_MAX_CHARS).nullable().optional(),
     session_state: LearnerCourseStateSchema.nullable().optional(),
   })
   .strict();

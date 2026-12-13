@@ -38,12 +38,23 @@ function lesson(overrides: Partial<LessonProgress> = {}): LessonProgress {
     mastered: false,
     remediation_step_ids: [],
     remediation_summary: "",
+    warmup_completed: false,
+    seen_question_ids: [],
     ...overrides,
   };
 }
 
 function learner(lessons: Record<string, LessonProgress>, unlockAll = false, userId = "default"): LearnerCourseState {
-  return { schema_version: 1, learner_id: userId, lessons, last_lesson_id: null, unlock_all_mode: unlockAll };
+  return {
+    schema_version: 1,
+    learner_id: userId,
+    lessons,
+    last_lesson_id: null,
+    unlock_all_mode: unlockAll,
+    world_context: "",
+    weak_concepts: {},
+    active_detour: null,
+  };
 }
 
 const EMPTY: ProgressState = {
@@ -52,6 +63,9 @@ const EMPTY: ProgressState = {
   lastVisited: null,
   lessonStates: {},
   unlockAllMode: false,
+  worldContext: "",
+  weakConcepts: {},
+  activeDetour: null,
 };
 
 /** A one-course journey: enough to tell which answer the hook kept. */
@@ -122,7 +136,7 @@ function installBackend(routes: {
 
 describe("progress migration", () => {
   it("maps the earlier hand-written unit ids to the lessons now teaching their topics and keeps the rest", () => {
-    expect(migrateUnitId("accounting-01-identity")).toBe("acc-03-balance-sheet");
+    expect(migrateUnitId("accounting-01-identity")).toBe("acc-04-balance-sheet");
     expect(migrateUnitId(LESSON)).toBe(LESSON);
     expect(
       migrateLegacyState({
@@ -131,10 +145,13 @@ describe("progress migration", () => {
       }),
     ).toEqual({
       version: 2,
-      completedUnitIds: ["acc-03-balance-sheet", LESSON],
-      lastVisited: { moduleSlug: "accounting", unitId: "acc-04-cash-flow-statement" },
+      completedUnitIds: ["acc-04-balance-sheet", LESSON],
+      lastVisited: { moduleSlug: "accounting", unitId: "acc-02-cash-vs-profit" },
       lessonStates: {},
       unlockAllMode: false,
+      worldContext: "",
+      weakConcepts: {},
+      activeDetour: null,
     });
     expect(migrateLegacyState({ completedUnitIds: [], lastVisited: { moduleSlug: "" } }).lastVisited).toBeNull();
     expect(migrateLegacyState("nonsense")).toEqual(EMPTY);
@@ -194,7 +211,7 @@ describe("progress import", () => {
     };
     expect(parseProgressJson(JSON.stringify(older))).toEqual({ ok: true, state });
     const fromV1 = parseProgressJson(JSON.stringify({ completedUnitIds: ["accounting-01-identity"] }));
-    expect(fromV1.ok && fromV1.state.completedUnitIds).toEqual(["acc-03-balance-sheet"]);
+    expect(fromV1.ok && fromV1.state.completedUnitIds).toEqual(["acc-04-balance-sheet"]);
   });
 
   it("refuses an export that names a different account", () => {

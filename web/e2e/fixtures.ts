@@ -29,16 +29,16 @@ export const COURSES = [
 ] as const;
 
 export const LESSON_1 = "acc-01-financial-statements-overview";
-export const LESSON_1_TITLE = "Financial Statements: The Language of Business";
+export const LESSON_1_TITLE = "First Look: What Accounting Actually Records";
 export const LESSON_1_URL = `/learn/accounting?lesson=${LESSON_1}`;
-export const LESSON_2 = "acc-02-income-statement";
-export const LESSON_2_TITLE = "The Income Statement: Revenue to Net Income";
-export const LESSON_3 = "acc-03-balance-sheet";
+export const LESSON_2 = "acc-02-cash-vs-profit";
+export const LESSON_2_TITLE = "Cash vs. Profit: Why Bank Cash and Profit Disagree";
+export const LESSON_3 = "acc-03-income-statement";
 export const STEP_TITLES = [
-  "Why Accounting Exists",
-  "The Three Core Statements",
-  "Cash vs. Accrual Thinking",
-  "Reading a Real Filing",
+  "Why Accountants Are Historians",
+  "Three Plain Questions: Own, Owe, Made",
+  "The Three Financial Scorecards",
+  "Read Coca-Cola's First Real Filing",
 ] as const;
 
 export const SLIDER_LESSON = "fin-05-equity-and-option-basics";

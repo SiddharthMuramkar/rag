@@ -62,6 +62,20 @@ from ragbot.a2ui_contract import (
     CalculatorPreset,
     WidgetName,
 )
+from ragbot.ai.accounting_teaching import (
+    build_confusion_paragraphs,
+    build_interaction_paragraphs,
+    build_intro_paragraphs,
+    classify_sort_component,
+    detect_misconception_tag,
+    filter_plain_sentences,
+    financial_statement_viewer_component,
+    forbidden_pattern_for_step,
+    income_statement_bridge_component,
+    misconception_paragraphs,
+    predict_check_component,
+    tailor_adaptive_component_for_world,
+)
 from ragbot.ai.deps import (
     ADAPTIVE_TAG,
     ANSWER_TAG,
@@ -1678,17 +1692,17 @@ def _off_topic(asked: str, lesson: Mapping[str, Any], excerpts: Sequence[Retriev
     return len(own - known) >= MIN_OFF_TOPIC_TERMS and len(own & known) / len(own) < TUTOR_MIN_COVERAGE
 
 
-# Tight Apple-Simple offline word ceilings per action (with margin below the DoD ceilings).
+# Unrushed teaching ceilings: let complex ideas take the words they need while keeping paragraphs easy to scan.
 _LESSON_WORD_LIMITS: dict[str, int] = {
-    "welcome_lesson": 145,
-    "start_step": 145,
-    "user_message": 115,
-    "widget_interaction": 115,
-    "still_confused": 125,
-    "remediate": 125,
-    "advance_step": 80,
+    "welcome_lesson": 340,
+    "start_step": 340,
+    "user_message": 260,
+    "widget_interaction": 240,
+    "still_confused": 260,
+    "remediate": 260,
+    "advance_step": 140,
 }
-_MAX_PARAGRAPH_WORDS = 58  # strict margin below the 65-word per-paragraph ceiling
+_MAX_PARAGRAPH_WORDS = 82  # clean margin below the 95-word per-paragraph scan ceiling
 
 
 def _words(text: str) -> int:
@@ -1728,9 +1742,9 @@ def _add_quote(
     return True
 
 
-def _finalize_lesson_prose(paragraphs: Sequence[str], *, max_words: int) -> str:
+def _finalize_lesson_prose(paragraphs: Sequence[str], *, max_words: int, step_id: str | None = None) -> str:
     """Join ``paragraphs`` within ``max_words`` and ``_MAX_PARAGRAPH_WORDS`` per paragraph, appending glossary
-    definitions when they fit within the action budget."""
+    definitions when they fit and contain no unintroduced terms for ``step_id``."""
     kept: list[str] = []
     for raw in paragraphs:
         paragraph = raw.strip()
@@ -1745,7 +1759,12 @@ def _finalize_lesson_prose(paragraphs: Sequence[str], *, max_words: int) -> str:
         kept[-1] = _trim_words(kept[-1], max_words)
     body = "\n\n".join(kept)
     suffix = _glossary_suffix(body)
-    if suffix and _words(body) + _words(suffix) <= max_words:
+    forbidden = forbidden_pattern_for_step(step_id)
+    if (
+        suffix
+        and (forbidden is None or forbidden.search(suffix) is None)
+        and _words(body) + _words(suffix) <= max_words
+    ):
         return f"{body}\n\n{suffix}"
     return body
 
@@ -1766,6 +1785,9 @@ def _paragraphs_from_lines(lines: Sequence[str]) -> list[str]:
 
 
 def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOutput:
+    step_id = str(lesson.get("step_id") or "")
+    course_slug = str(lesson.get("course_slug") or "")
+    is_rebuilt_acc = course_slug == "accounting" and step_id.startswith("acc-")
     title = str(lesson.get("step_title", "this step")).strip() or "this step"
     order, count = _int_or_none(str(lesson.get("step_order"))) or 1, _int_or_none(str(lesson.get("step_count"))) or 1
     objective = str(lesson.get("learning_objective", "")).strip()
@@ -1775,22 +1797,34 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
     preset = lesson.get("calculator_preset")
     spec = PRESETS[preset] if isinstance(preset, str) and preset in PRESETS else None
     asked = prompt.message if action == "user_message" else ""
-    off_topic = bool(asked) and _off_topic(asked, lesson, prompt.excerpts)
+    mis_tag = detect_misconception_tag(asked, prompt.interaction, lesson) if is_rebuilt_acc else None
+    off_topic = bool(asked) and not mis_tag and _off_topic(asked, lesson, prompt.excerpts)
     query = terms(" ".join([title, objective, takeaway])) | (content_terms(asked) if asked and not off_topic else set())
     quoted = _distinct_quotes(rank_excerpts(prompt.excerpts, query), MAX_QUOTED_EXCERPTS)
 
     directive = adaptive_directive(prompt.adaptive)
     effective_action = "start_step" if action == "user_message" and not asked else action
-    budget = _LESSON_WORD_LIMITS.get(effective_action, 145)
-    soft = max(40, budget - 14)
+    budget = _LESSON_WORD_LIMITS.get(effective_action, 340 if is_rebuilt_acc else 145)
+    soft = max(60, budget - 16)
     paragraphs: list[str] = []
     used: list[Ranked] = []
 
+    def add_filtered_quote(item: Ranked, *, max_para: int = 44) -> None:
+        if not is_rebuilt_acc:
+            _add_quote(paragraphs, used, item, max_words=soft, max_para=max_para)
+            return
+        safe_quote = filter_plain_sentences(item.quote, step_id)
+        if not safe_quote or len(safe_quote.split()) < 6:
+            return
+        if sum(_words(part) for part in paragraphs) + _words(safe_quote) <= soft:
+            paragraphs.append(_trim_words(safe_quote, max_para))
+            used.append(item)
+
     if effective_action == "advance_step":
         lead = f"Nice work wrapping up {title}. {takeaway}" if takeaway else f"Nice work wrapping up {title}."
-        paragraphs.append(_trim_words(lead, 44))
+        paragraphs.append(_trim_words(lead, 48))
         if quoted:
-            _add_quote(paragraphs, used, quoted[0], max_words=soft - 14, max_para=26)
+            add_filtered_quote(quoted[0], max_para=30)
         titles = [str(item).strip() for item in lesson.get("step_titles") or () if str(item).strip()]
         if order < count:
             next_title = titles[order] if order < len(titles) else ""
@@ -1803,49 +1837,72 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
             bridge = "You've covered every concept in this lesson and are ready for the final check."
         paragraphs.append(bridge)
     elif prompt.interaction is not None:
-        paragraphs.extend(
-            _paragraphs_from_lines(interaction_lines(prompt.interaction, preset if isinstance(preset, str) else None))
-        )
-        if spec is not None and sum(_words(part) for part in paragraphs) + _words(spec.intuition) <= soft:
-            paragraphs.append(spec.intuition)
-        if quoted:
-            _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=30)
-        elif spec is None and takeaway and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft:
+        acc_lines = build_interaction_paragraphs(prompt.interaction, lesson) if is_rebuilt_acc else None
+        if acc_lines is not None:
+            paragraphs.extend(acc_lines)
+        else:
+            paragraphs.extend(
+                _paragraphs_from_lines(
+                    interaction_lines(prompt.interaction, preset if isinstance(preset, str) else None)
+                )
+            )
+            if spec is not None and sum(_words(part) for part in paragraphs) + _words(spec.intuition) <= soft:
+                paragraphs.append(spec.intuition)
+        if quoted and not mis_tag:
+            add_filtered_quote(quoted[0], max_para=32)
+        elif (
+            acc_lines is None
+            and spec is None
+            and takeaway
+            and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft
+        ):
             paragraphs.append(takeaway)
     elif directive is not None:
-        analogy_round = _analogy_round(prompt.adaptive, directive)
-        paragraphs.extend(_confusion_paragraphs(directive, analogy_round, action=effective_action))
-        if quoted:
-            _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=30)
-        elif takeaway and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft:
-            paragraphs.append(takeaway)
+        if is_rebuilt_acc and prompt.adaptive is not None:
+            paragraphs.extend(build_confusion_paragraphs(lesson, prompt.adaptive))
+            diag_kind = str((prompt.adaptive.get("diagnosis") or {}).get("gap_kind") or "")
+            if quoted and diag_kind != "needs_diagnosis":
+                add_filtered_quote(quoted[0], max_para=32)
+        else:
+            analogy_round = _analogy_round(prompt.adaptive, directive)
+            paragraphs.extend(_confusion_paragraphs(directive, analogy_round, action=effective_action))
+            if quoted:
+                _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=30)
+            elif takeaway and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft:
+                paragraphs.append(takeaway)
     elif effective_action == "user_message":
-        if off_topic:
+        if mis_tag:
+            paragraphs.extend(misconception_paragraphs(mis_tag, str(lesson.get("world_context") or "")))
+            if quoted:
+                add_filtered_quote(quoted[0], max_para=36)
+        elif off_topic:
             paragraphs.append(f"That's outside what this course covers, so let's stay focused on {title}.")
             if objective:
                 paragraphs.append(_trim_words(objective, 36))
             if quoted:
-                _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=34)
+                add_filtered_quote(quoted[0], max_para=34)
             elif takeaway:
                 paragraphs.append(_trim_words(takeaway, 34))
         else:
             if quoted:
-                _add_quote(paragraphs, used, quoted[0], max_words=soft, max_para=44)
+                add_filtered_quote(quoted[0], max_para=44)
                 if len(quoted) >= 2:
-                    _add_quote(paragraphs, used, quoted[1], max_words=soft, max_para=34)
-            else:
-                paragraphs.append(
-                    "I couldn't find a matching note in this lesson for that question, so here is the core idea to keep in mind."
-                )
+                    add_filtered_quote(quoted[1], max_para=34)
+            if not paragraphs:
+                paragraphs.append(f"**Core idea:** {lesson.get('remember_line') or takeaway or objective or title}")
             if spec is not None and sum(_words(part) for part in paragraphs) + _words(spec.intuition) <= soft:
                 paragraphs.append(spec.intuition)
             elif (
                 takeaway
-                and sum(_words(part) for part in paragraphs) < 75
+                and sum(_words(part) for part in paragraphs) < 95
                 and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft
             ):
                 paragraphs.append(takeaway)
-    else:  # welcome_lesson or start_step
+    elif is_rebuilt_acc:
+        paragraphs.extend(build_intro_paragraphs(lesson, action=effective_action))
+        if quoted and not (effective_action == "welcome_lesson" and lesson.get("warmup_questions")):
+            add_filtered_quote(quoted[0], max_para=40)
+    else:  # Courses 2-7 legacy welcome_lesson or start_step
         if effective_action == "welcome_lesson":
             paragraphs.extend(_paragraphs_from_lines(welcome_lines(lesson)))
             if spec is not None:
@@ -1877,7 +1934,9 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
         hint = MASTERY_HINT
     target = lesson.get("target_widget")
     return TutorTurnOutput(
-        answer_markdown=_finalize_lesson_prose(paragraphs, max_words=budget),
+        answer_markdown=_finalize_lesson_prose(
+            paragraphs, max_words=budget, step_id=step_id if is_rebuilt_acc else None
+        ),
         used_excerpt_numbers=sorted({item.number for item in used}),
         is_refusal=False,
         key_takeaway=takeaway,
@@ -2280,6 +2339,9 @@ class WidgetRequest:
     corpus_root: str | PathLike[str] | None = None  # where the excerpts' slide PNGs live; None: the default root
     step_id: str | None = None
     step_title: str | None = None
+    world_context: str = ""
+    diagnosis: Mapping[str, Any] | None = None
+    warmup_questions: tuple[Any, ...] = ()
 
     @property
     def topic_text(self) -> str:
@@ -2289,6 +2351,12 @@ class WidgetRequest:
 
 
 def parse_widget_prompt(instructions: str) -> WidgetRequest:
+    adaptive = json_block(instructions, ADAPTIVE_TAG)
+    adaptive_map = adaptive if isinstance(adaptive, dict) else {}
+    raw_warmups = adaptive_map.get("warmup_questions")
+    warmups = tuple(raw_warmups) if isinstance(raw_warmups, list) else ()
+    diag = adaptive_map.get("diagnosis")
+    world = str(adaptive_map.get("world_context") or "")
     return WidgetRequest(
         question=block(instructions, QUESTION_TAG) or "",
         answer=block(instructions, ANSWER_TAG) or "",
@@ -2298,6 +2366,9 @@ def parse_widget_prompt(instructions: str) -> WidgetRequest:
         guided_experiment=block(instructions, GUIDED_EXPERIMENT_TAG),
         step_id=block(instructions, STEP_ID_TAG),
         step_title=block(instructions, STEP_TITLE_TAG),
+        world_context=world,
+        diagnosis=diag if isinstance(diag, dict) else None,
+        warmup_questions=warmups,
     )
 
 
@@ -2532,9 +2603,12 @@ def _formula_card(request: WidgetRequest, preset: str | None) -> Component | Non
             step_title=request.step_title,
         )
         if domain_card is not None:
-            return domain_card.to_component(_cited_ids(request, None))
+            domain_comp = domain_card.to_component(_cited_ids(request, None))
+            return tailor_adaptive_component_for_world(
+                domain_comp, world_context=request.world_context, step_id=request.step_id, diagnosis=request.diagnosis
+            )
     spec = _preset_or_default(resolved_preset)
-    return {
+    comp: Component = {
         "component": "FormulaBreakdownCard",
         "title": spec.title,
         "latex": spec.formula_latex,
@@ -2552,6 +2626,9 @@ def _formula_card(request: WidgetRequest, preset: str | None) -> Component | Non
         "workedExample": f"{spec.worked_example()} (Illustrative inputs.)",
         "sourceChunkIds": _cited_ids(request, spec.name),
     }
+    return tailor_adaptive_component_for_world(
+        comp, world_context=request.world_context, step_id=request.step_id, diagnosis=request.diagnosis
+    )
 
 
 def _sensitivity_matrix(request: WidgetRequest, preset: str | None) -> Component | None:
@@ -2589,12 +2666,15 @@ def _sensitivity_matrix(request: WidgetRequest, preset: str | None) -> Component
 
 def _comparison_table(request: WidgetRequest, preset: str | None) -> Component | None:
     effective_preset = "fcff_reinvestment" if request.target_widget == "FinancialStatementBridge" else preset
-    return comparison_table_component(
+    comp = comparison_table_component(
         source_chunk_ids=_cited_ids(request, effective_preset),
         step_id=request.step_id,
         text=_chart_text(request),
         step_title=request.step_title,
         preset=effective_preset,
+    )
+    return tailor_adaptive_component_for_world(
+        comp, world_context=request.world_context, step_id=request.step_id, diagnosis=request.diagnosis
     )
 
 
@@ -3164,8 +3244,13 @@ BRIDGE_SETUPS: tuple[tuple[tuple[str, ...], BridgeSetup], ...] = (
 
 
 def _statement_bridge(request: WidgetRequest, preset: str | None) -> Component | None:
+    if request.step_id == "acc-03-income-statement--s4":
+        return income_statement_bridge_component(
+            world_context=request.world_context,
+            cited_ids=_cited_ids(request, preset or "fcff_reinvestment"),
+        )
     setup = _picks(BRIDGE_SETUPS, _chart_text(request))
-    return {
+    comp: Component = {
         "component": "FinancialStatementBridge",
         "title": setup.title,
         "subtitle": ILLUSTRATIVE,
@@ -3178,6 +3263,9 @@ def _statement_bridge(request: WidgetRequest, preset: str | None) -> Component |
         "experimentPrompt": setup.prompt,
         "sourceChunkIds": _cited_ids(request, preset or "fcff_reinvestment"),
     }
+    return tailor_adaptive_component_for_world(
+        comp, world_context=request.world_context, step_id=request.step_id, diagnosis=request.diagnosis
+    )
 
 
 LIFECYCLE_STAGES: tuple[str, ...] = (
@@ -3458,11 +3546,41 @@ def _concept_breakdown_map(request: WidgetRequest, preset: str | None) -> Compon
     source = _source_id(request, preset)
     if source is None:
         return None
-    return concept_map_component(
+    comp = concept_map_component(
         source_chunk_id=source,
         step_id=request.step_id,
         text=_chart_text(request),
         step_title=request.step_title,
+    )
+    return tailor_adaptive_component_for_world(
+        comp, world_context=request.world_context, step_id=request.step_id, diagnosis=request.diagnosis
+    )
+
+
+def _financial_statement_viewer(request: WidgetRequest, preset: str | None) -> Component | None:
+    return financial_statement_viewer_component(
+        step_id=request.step_id,
+        world_context=request.world_context,
+        cited_ids=_cited_ids(request, preset),
+    )
+
+
+def _classify_sort_activity(request: WidgetRequest, preset: str | None) -> Component | None:
+    return classify_sort_component(
+        step_id=request.step_id,
+        world_context=request.world_context,
+        cited_ids=_cited_ids(request, preset),
+    )
+
+
+def _predict_check_card(request: WidgetRequest, preset: str | None) -> Component | None:
+    return predict_check_component(
+        step_id=request.step_id,
+        step_title=request.step_title,
+        world_context=request.world_context,
+        diagnosis=request.diagnosis,
+        warmup_questions=request.warmup_questions,
+        source_chunk_id=_source_id(request, preset),
     )
 
 
@@ -3651,6 +3769,9 @@ WIDGET_BUILDERS: dict[str, WidgetBuilder] = {
     "ConceptBreakdownMap": _concept_breakdown_map,
     "DistributionChart": _distribution_chart,
     "CompoundGrowthVisualizer": _compound_growth,
+    "FinancialStatementViewer": _financial_statement_viewer,
+    "ClassifySortActivity": _classify_sort_activity,
+    "PredictCheckCard": _predict_check_card,
 }
 
 

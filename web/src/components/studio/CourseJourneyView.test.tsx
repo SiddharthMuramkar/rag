@@ -97,7 +97,7 @@ describe("CourseJourneyView", () => {
     const first = ACC.units[0];
     const second = ACC.units[1];
     const cta = screen.getByTestId("journey-primary-cta");
-    expect(cta).toHaveTextContent(/^Start Lesson 1: Financial Statements$/);
+    expect(cta).toHaveTextContent(/^Start Lesson 1: First Look$/);
     expect(cta).toHaveAttribute("href", `/learn/accounting?lesson=${first.id}`);
     expect(screen.getAllByTestId("journey-primary-cta")).toHaveLength(1);
 
@@ -170,7 +170,7 @@ describe("CourseJourneyView", () => {
     expect(cta?.href).toBe(`/learn/statistics?lesson=${STAT.units[0].id}`);
     expect(cta?.detail).toBe(`Course 2 · Statistics · Lesson 1: ${STAT.units[0].title}`);
     // Unlock All with nothing begun still starts at the lesson the journey recommends.
-    expect(journeyCta(journeyOf({ unlockAll: true }))?.label).toBe("Start Lesson 1: Financial Statements");
+    expect(journeyCta(journeyOf({ unlockAll: true }))?.label).toBe("Start Lesson 1: First Look");
     expect(journeyCta(journeyOf({ mastered: ALL_LESSON_IDS }))).toBeNull();
   });
 
@@ -183,7 +183,7 @@ describe("CourseJourneyView", () => {
 
     const toggle = screen.getByRole("switch", { name: "Unlock all lessons" });
     expect(toggle).toHaveAccessibleDescription(
-      /Already know the basics\? Open all 45 lessons in any order\./i,
+      /Already know the basics\? Open all 47 lessons in any order\./i,
     );
     expect(screen.getAllByTestId("unlock-all-toggle")).toEqual([toggle]);
     expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -277,7 +277,7 @@ describe("CourseJourneyView", () => {
     expect(calls.filter((call) => call.path === "/journey")).toHaveLength(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByTestId("journey-primary-cta")).toHaveTextContent(
-      "Start Lesson 1: Financial Statements",
+      "Start Lesson 1: First Look",
     );
   });
 

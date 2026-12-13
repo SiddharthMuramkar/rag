@@ -31,8 +31,15 @@ from pydantic_ai.output import OutputContext
 from ragbot.a2ui_contract import CalculatorPreset
 from ragbot.ai.deps import LessonStepContext, TutorAction, TutorDeps, is_default_lesson_prompt
 from ragbot.ai.offline_models import infer_preset
-from ragbot.ai.schemas import AdaptiveWidgetDirective, AdaptiveWidgetName, SimplificationAngle, TutorTurnOutput
+from ragbot.ai.schemas import (
+    AdaptiveWidgetDirective,
+    AdaptiveWidgetName,
+    ConfusionDiagnosis,
+    SimplificationAngle,
+    TutorTurnOutput,
+)
 from ragbot.answer import REFUSAL, Turn
+from ragbot.course.models import ConfusionGapKind, WidgetInteractionEvent
 from ragbot.filters import SOURCE_KINDS
 
 # ---------------------------------------------------------------------------------------------------
@@ -123,10 +130,27 @@ def grounding_problem(output: TutorTurnOutput, excerpt_count: int) -> str | None
     return None
 
 
+def _interaction_unlocked_advance(interaction: WidgetInteractionEvent | None) -> bool:
+    """Whether a widget interaction counts as completing/unlocking the active check rather than failing it."""
+    if interaction is None:
+        return False
+    if interaction.interaction_type in ("confusion_diagnosis", "warmup_submit", "detour_complete"):
+        return False
+    if interaction.interaction_type == "reveal_answer":
+        return True
+    if interaction.outputs.get("result") == "missed":
+        return False
+    if interaction.outputs.get("is_correct") in (0, 0.0, False) or interaction.inputs.get("correct") is False:
+        return False
+    if interaction.outputs.get("passed") in (0, 0.0, False):
+        return False
+    return True
+
+
 def check_tutor_output(output: TutorTurnOutput, deps: TutorDeps) -> TutorTurnOutput:
     """Single grounding authority for a tutor reply: strip inline excerpt citations before checking grounding
     against ``deps.chunks`` (raising ``ModelRetry`` on failure), deduplicate/sort ``used_excerpt_numbers``, and
-    clear ``ready_to_advance`` outside lessons."""
+    set ``ready_to_advance`` only inside lessons when a check passed/revealed or advancing."""
     excerpt_count = len(deps.chunks)
     cleaned = strip_inline_citations(output.answer_markdown, excerpt_count).strip()
     candidate = output if cleaned == output.answer_markdown else output.model_copy(update={"answer_markdown": cleaned})
@@ -138,13 +162,21 @@ def check_tutor_output(output: TutorTurnOutput, deps: TutorDeps) -> TutorTurnOut
     must_advance = (
         lesson is not None
         and not candidate.is_refusal
-        and (deps.widget_interaction is not None or lesson.action == "advance_step")
+        and (_interaction_unlocked_advance(deps.widget_interaction) or lesson.action == "advance_step")
     )
+    if (
+        lesson is not None
+        and deps.widget_interaction is not None
+        and not _interaction_unlocked_advance(deps.widget_interaction)
+    ):
+        ready = False
+    else:
+        ready = in_lesson and (candidate.ready_to_advance or must_advance)
     return candidate.model_copy(
         update={
             "answer_markdown": cleaned,
             "used_excerpt_numbers": sorted(set(candidate.used_excerpt_numbers)),
-            "ready_to_advance": in_lesson and (candidate.ready_to_advance or must_advance),
+            "ready_to_advance": ready,
         }
     )
 
@@ -434,56 +466,214 @@ def simplifying_widget_for(lesson: LessonStepContext, shown_widgets: Sequence[st
     )
 
 
-def adaptive_context(deps: TutorDeps, message: str | None) -> dict[str, Any] | None:
-    """The adaptive context block of a confused learner's turn (``ragbot.ai.deps.ADAPTIVE_TAG``): what showed the
-    confusion, the widget the step shows, the simpler widget chosen for them, the widgets they have already been
-    shown on the step (``shown_widgets``, least recently shown first) and which simpler explanation this is
-    (``attempt``: 1, then one more for each widget shown besides the step's own), so the tutor picks a fresh
-    analogy. None when they are not confused."""
+_GAP_KINDS: frozenset[str] = frozenset(
+    {"needs_diagnosis", "vocab_gap", "math_gap", "misconception", "prerequisite_gap", "example_gap"}
+)
+
+
+def diagnose_confusion(deps: TutorDeps, message: str | None) -> ConfusionDiagnosis | None:
+    """Diagnose *why* a learner is stuck (word, numbers, wrong intuition, prerequisite, example, or ask first)."""
     lesson = deps.lesson_context
-    signal = lesson_confusion(deps, message)
-    if lesson is None or not signal.detected:
+    if lesson is None:
         return None
+    world = deps.world_context or lesson.world_context
+    if deps.diagnosis:
+        raw_kind = str(deps.diagnosis.get("gap_kind", "needs_diagnosis"))
+        kind: ConfusionGapKind = (
+            raw_kind if raw_kind in _GAP_KINDS else "needs_diagnosis"  # type: ignore[assignment]
+        )
+        return ConfusionDiagnosis(
+            gap_kind=kind,
+            target_term=str(deps.diagnosis.get("target_term", "")),
+            target_prereq_step_id=str(deps.diagnosis.get("target_prereq_step_id", "")),
+            misconception_tag=str(deps.diagnosis.get("misconception_tag", "")),
+            learner_world=str(deps.diagnosis.get("learner_world", "")) or world,
+        )
+    inter = deps.widget_interaction
+    if inter is not None and inter.interaction_type == "confusion_diagnosis":
+        raw_kind = str(inter.inputs.get("gap_kind", "example_gap"))
+        kind = raw_kind if raw_kind in _GAP_KINDS else "example_gap"  # type: ignore[assignment]
+        prereq = str(inter.inputs.get("target_prereq_step_id", ""))
+        if kind == "prerequisite_gap" and not prereq and lesson.prerequisite_step_ids:
+            prereq = lesson.prerequisite_step_ids[0]
+        return ConfusionDiagnosis(
+            gap_kind=kind,
+            target_term=str(inter.inputs.get("target_term", "")),
+            target_prereq_step_id=prereq,
+            misconception_tag=str(inter.inputs.get("misconception_tag", "")),
+            learner_world=str(inter.inputs.get("learner_world", "")) or world,
+        )
+    if lesson.action == "remediate":
+        return ConfusionDiagnosis(gap_kind="example_gap", learner_world=world)
+
+    signal = lesson_confusion(deps, message)
+    if not signal.detected:
+        return None
+
+    clean = " ".join((message or "").replace("’", "'").split()).strip()
+    lower = clean.lower()
+    if lesson.action == "still_confused" and (
+        not lower or lower == lesson.step_title.lower() or lower == "this concept"
+    ):
+        return ConfusionDiagnosis(gap_kind="needs_diagnosis", learner_world=world)
+
+    for mis in lesson.misconceptions:
+        tag = str(mis.get("tag", ""))
+        if tag and (tag.lower() in lower or tag.replace("_", " ") in lower):
+            return ConfusionDiagnosis(gap_kind="misconception", misconception_tag=tag, learner_world=world)
+    if ("profit" in lower and "cash" in lower) or ("same thing" in lower and "cash" in lower):
+        return ConfusionDiagnosis(gap_kind="misconception", misconception_tag="profit_equals_cash", learner_world=world)
+    if (
+        "gift card" in lower
+        or ("upfront" in lower and "revenue" in lower)
+        or ("before" in lower and "deliver" in lower)
+    ):
+        return ConfusionDiagnosis(
+            gap_kind="misconception", misconception_tag="upfront_cash_is_revenue", learner_world=world
+        )
+    if ("book" in lower and "equity" in lower and ("worth" in lower or "negative" in lower)) or "bankrupt" in lower:
+        return ConfusionDiagnosis(
+            gap_kind="misconception", misconception_tag="book_equity_is_market_worth", learner_world=world
+        )
+    if "goodwill" in lower and "brand" in lower:
+        return ConfusionDiagnosis(
+            gap_kind="misconception", misconception_tag="goodwill_is_brand_value", learner_world=world
+        )
+
+    if any(kw in lower for kw in ("earlier", "forgot", "before", "previous", "prerequisite", "missed an earlier")):
+        prereq = lesson.prerequisite_step_ids[0] if lesson.prerequisite_step_ids else ""
+        return ConfusionDiagnosis(
+            gap_kind="prerequisite_gap",
+            target_prereq_step_id=prereq,
+            learner_world=world,
+        )
+    for term_info in lesson.introduces_terms:
+        t_name = str(term_info.get("term", ""))
+        aliases = [str(a) for a in (term_info.get("aliases", ()) or ())]
+        if any(cand and cand.lower() in lower for cand in (t_name, *aliases)):
+            return ConfusionDiagnosis(gap_kind="vocab_gap", target_term=t_name, learner_world=world)
+    if any(kw in lower for kw in ("what does", "mean", "word", "term", "jargon")):
+        match = re.search(r"what\s+does\s+([a-z0-9\- ]+?)\s+mean", lower)
+        target_term = match.group(1).strip() if match else ""
+        return ConfusionDiagnosis(gap_kind="vocab_gap", target_term=target_term, learner_world=world)
+    if any(kw in lower for kw in ("number", "math", "formula", "calculat", "add", "subtract")):
+        return ConfusionDiagnosis(gap_kind="math_gap", learner_world=world)
+    if any(kw in lower for kw in ("example", "shop", "bakery", "world", "story")):
+        return ConfusionDiagnosis(gap_kind="example_gap", learner_world=world)
+    if signal.trigger == "explicit_button":
+        return ConfusionDiagnosis(gap_kind="needs_diagnosis", learner_world=world)
+    return ConfusionDiagnosis(gap_kind="example_gap", learner_world=world)
+
+
+def select_diagnostic_widget(
+    lesson: LessonStepContext,
+    diagnosis: ConfusionDiagnosis,
+    shown_widgets: Sequence[str] = (),
+) -> AdaptiveWidgetDirective:
+    """Pick the best visual targeting the diagnosed gap (or a 1-click diagnostic card if unclear)."""
+    focus = _focus(diagnosis.target_term or lesson.step_title)
+    preset = lesson.calculator_preset or infer_preset(lesson.step_title)
+    already_adapted = any(w != lesson.target_widget for w in shown_widgets)
+    if diagnosis.gap_kind == "needs_diagnosis" and not already_adapted and "PredictCheckCard" not in shown_widgets:
+        return AdaptiveWidgetDirective(
+            widget="PredictCheckCard",
+            calculator_preset=None,
+            reason=f"Let's find out which piece of '{lesson.step_title}' feels fuzzy so I can draw a visual aimed right at it.",
+            simplification_angle="analogy_map",
+            focus_concept=lesson.step_title,
+            diagnosis=diagnosis,
+        )
+    if diagnosis.gap_kind == "needs_diagnosis":
+        return simplifying_widget_for(lesson, shown_widgets).model_copy(update={"diagnosis": diagnosis})
+    preferred: tuple[tuple[AdaptiveWidgetName, SimplificationAngle], ...]
+    if diagnosis.gap_kind == "vocab_gap":
+        preferred = (
+            ("ConceptBreakdownMap", "analogy_map"),
+            ("FinancialComparisonTable", "concrete_numbers"),
+            ("FormulaBreakdownCard", "formula_parts"),
+        )
+    elif diagnosis.gap_kind == "math_gap":
+        preferred = (
+            ("FinancialStatementBridge", "concrete_numbers"),
+            ("FormulaBreakdownCard", "formula_parts"),
+            ("FinancialComparisonTable", "concrete_numbers"),
+        )
+    elif diagnosis.gap_kind == "misconception":
+        preferred = (
+            ("FinancialComparisonTable", "concrete_numbers"),
+            ("ClassifySortActivity", "analogy_map"),
+            ("ConceptBreakdownMap", "analogy_map"),
+        )
+    elif diagnosis.gap_kind == "prerequisite_gap":
+        preferred = (
+            ("PredictCheckCard", "analogy_map"),
+            ("ConceptBreakdownMap", "analogy_map"),
+            ("FinancialComparisonTable", "concrete_numbers"),
+        )
+    else:  # example_gap: defer to step-tailored simplification order (preset/course aware)
+        return simplifying_widget_for(lesson, shown_widgets).model_copy(update={"diagnosis": diagnosis})
+    avoid = {lesson.target_widget, *shown_widgets}
+    for widget, angle in preferred:
+        if widget not in avoid:
+            return AdaptiveWidgetDirective(
+                widget=widget,
+                calculator_preset=preset if widget in ("FormulaBreakdownCard", "ValuationCalculator") else None,
+                reason=_REASONS[angle].format(focus=focus),
+                simplification_angle=angle,
+                focus_concept=focus,
+                diagnosis=diagnosis,
+            )
+    fallback = simplifying_widget_for(lesson, shown_widgets)
+    return fallback.model_copy(update={"diagnosis": diagnosis})
+
+
+def adaptive_context(deps: TutorDeps, message: str | None) -> dict[str, Any] | None:
+    """The adaptive context block of a confused learner's turn (``ragbot.ai.deps.ADAPTIVE_TAG``)."""
+    lesson = deps.lesson_context
+    diagnosis = diagnose_confusion(deps, message)
+    if lesson is None or diagnosis is None:
+        return None
+    signal = lesson_confusion(deps, message)
     shown = list(deps.shown_widgets)
+    directive = select_diagnostic_widget(lesson, diagnosis, shown)
     return {
         "confusion_detected": True,
-        "trigger": signal.trigger,
-        "reason": signal.reason,
+        "trigger": signal.trigger if signal.detected else "diagnosis",
+        "reason": signal.reason or "The learner specified what was confusing.",
         "current_widget": lesson.target_widget,
-        "adaptive_widget": simplifying_widget_for(lesson, shown).model_dump(mode="json"),
+        "adaptive_widget": directive.model_dump(mode="json"),
+        "diagnosis": diagnosis.model_dump(mode="json"),
+        "world_context": diagnosis.learner_world or deps.world_context or lesson.world_context,
         "shown_widgets": shown,
         "attempt": 1 + len(set(shown) - {lesson.target_widget}),
     }
 
 
 CONFUSION_INSTRUCTIONS = (
-    "The learner asked for a simpler visual explanation. Write a 75-125 word micro-beat in three short paragraphs "
-    "separated by blank lines (strictly under 50 words per paragraph) with no section headings or labels like "
-    "'Everyday analogy:' or 'A simpler visual:': "
-    "(1) one warm reassuring sentence that normalizes pausing and keeps things approachable, "
-    "(2) one fresh everyday business analogy (like a coffee shop or lemonade stand) that makes the core intuition "
-    "click, "
-    "(3) one plain punchline tying the analogy back to the step and inviting them to explore the simpler visual now "
-    "on screen (never say 'open the visual'). "
-    "Set confusion_detected=True; the app automatically swaps in the simpler visual named in adaptive_context "
-    "(never repeating the step's own visual or anything listed in adaptive_context.shown_widgets). "
-    "adaptive_context.attempt counts the simpler explanations so far: on attempt 2 or later, use a completely "
-    "different everyday analogy from any already in the conversation history. "
-    "In learner-facing prose (answer_markdown, key_takeaway, next_action_hint), speak like a warm human finance "
-    'professor: never say "widget", "widgets", "chunks", "sources", "RAG", "A2UI", "breakdown card", '
-    '"confusion-breaker", PascalCase component names (such as ValuationCalculator or FormulaBreakdownCard), or course '
-    'codes (such as ACC-101 or VAL-301); say "this calculator", "this chart", "this visual", or "this model" instead.'
+    "The learner needs help clarifying this idea. First check adaptive_context.diagnosis.gap_kind:\n"
+    "- If gap_kind is 'needs_diagnosis': warmly normalize pausing in one sentence, ask specifically what feels "
+    "unclear (an unfamiliar word, how the numbers move, an earlier idea that feels rusty, or wanting a different "
+    "everyday example), and invite them to tap the quick diagnostic check on screen.\n"
+    "- If gap_kind is 'vocab_gap', 'math_gap', 'misconception', 'example_gap', or 'prerequisite_gap': reassure briefly, "
+    "directly address their diagnosed gap or wrong intuition using their world_context (default: coffee shop or bakery), "
+    "explain the core idea from an everyday situation first, bold **any term newly defined** and **one short takeaway "
+    "sentence**, and explain how the tailored visual now on screen demonstrates it (never say 'open the visual').\n"
+    "On attempt 2 or later (per adaptive_context.attempt) avoid repeating the same example from history; use "
+    "adaptive_context.shown_widgets so visuals never repeat. Set confusion_detected=True.\n"
+    "Never use internal jargon ('widget', 'chunks', 'sources', 'RAG', 'A2UI', 'breakdown card', 'confusion-breaker', "
+    "PascalCase component names like ValuationCalculator or FormulaBreakdownCard, or course codes like ACC-101)."
 )
 
 
 @dataclass
 class AdaptiveConfusionCapability(AbstractCapability[TutorDeps]):
-    """Detects a confused learner and guarantees their reply swaps in a simpler widget, live and offline."""
+    """Detects a confused learner and guarantees a diagnostic check or tailored visual, live and offline."""
 
     def get_instructions(self) -> Callable[[RunContext[TutorDeps]], str | None]:
         def confusion_instructions(ctx: RunContext[TutorDeps]) -> str | None:
-            confused = lesson_confusion(ctx.deps, turn_message(ctx.prompt)).detected
-            return CONFUSION_INSTRUCTIONS if confused else None
+            return (
+                CONFUSION_INSTRUCTIONS if diagnose_confusion(ctx.deps, turn_message(ctx.prompt)) is not None else None
+            )
 
         return confusion_instructions
 
@@ -493,18 +683,35 @@ class AdaptiveConfusionCapability(AbstractCapability[TutorDeps]):
         lesson = ctx.deps.lesson_context
         if ctx.partial_output or lesson is None or not isinstance(output, TutorTurnOutput):
             return output
-        confused = output.confusion_detected or output.adaptive_widget is not None
-        if not (confused or lesson_confusion(ctx.deps, turn_message(ctx.prompt)).detected):
+        diagnosis = diagnose_confusion(ctx.deps, turn_message(ctx.prompt))
+        confused = output.confusion_detected or output.adaptive_widget is not None or diagnosis is not None
+        if not confused:
             return output
-        directive = output.adaptive_widget
         shown = ctx.deps.shown_widgets
-        fresh = simplifying_widget_for(lesson, shown)
-        # Always a fresh, simpler visual: never the step's own widget, nor one the learner has already been shown
-        # (unless the rotation has come back round to it).
-        if directive is None or (
-            directive.widget in {lesson.target_widget, *shown} and directive.widget != fresh.widget
-        ):
-            directive = fresh
+        if diagnosis is not None:
+            chosen = select_diagnostic_widget(lesson, diagnosis, shown)
+            candidate = output.adaptive_widget
+            if (
+                candidate is not None
+                and candidate.widget not in {lesson.target_widget, *shown}
+                and (diagnosis.gap_kind != "needs_diagnosis" or candidate.widget != chosen.widget)
+            ):
+                directive = candidate
+            elif diagnosis.gap_kind == "needs_diagnosis" and chosen.widget == "PredictCheckCard":
+                directive = chosen
+            elif candidate is not None and candidate.widget == chosen.widget:
+                directive = candidate
+            else:
+                directive = chosen
+        else:
+            candidate = output.adaptive_widget
+            fresh = simplifying_widget_for(lesson, shown)
+            directive = (
+                fresh
+                if candidate is None
+                or (candidate.widget in {lesson.target_widget, *shown} and candidate.widget != fresh.widget)
+                else candidate
+            )
         return output.model_copy(update={"confusion_detected": True, "adaptive_widget": directive})
 
 
@@ -516,60 +723,63 @@ FREE_FORM_ACTION = "free_form"  # the pedagogy.action of a turn outside a lesson
 
 
 _NO_CHROME_RULE = (
-    "HARD PARAGRAPH RULE: write 2-3 short paragraphs separated by blank lines, 25-45 words per paragraph and NEVER "
-    "over 50 words (never one long unbroken block). Never repeat 'Step N of M', 'Welcome to ...', a bulleted syllabus "
-    "roadmap, 'Goal:', 'The idea, step by step', 'Try this experiment:', or 'Key takeaway:' in answer_markdown—the "
-    "interface already shows them. Define acronyms on first use, never tell the learner to 'open' a visual already on "
-    "screen, write a <=20-word key_takeaway in your own words, and write a distinct 6-12 word next_action_hint."
+    "PARAGRAPH PACING: keep paragraphs crisp and readable (<=85 words per paragraph, blank line between paragraphs) "
+    "while taking whatever length the concept genuinely needs—never cram or truncate explanations just to stay short. "
+    "NEVER repeat 'Step N of M', 'Welcome to ...', a bulleted syllabus roadmap, 'Goal:', 'The idea, step by step', "
+    "'Try this experiment:', or 'Key takeaway:' in answer_markdown. NEVER drop an unexplained finance word before "
+    "defining it in plain words. ALWAYS bold newly explained **terms** on first definition and bold ONE memorable "
+    "**anchor phrase** (<=14 words; keep total bolding under ~20% of words, never bold whole paragraphs). Write a "
+    "<=20-word key_takeaway and a distinct 6-12 word next_action_hint."
 )
 
 
 def pedagogy_instructions(lesson: LessonStepContext) -> str | None:
-    """Action-tailored Apple-Simple micro-beat instructions for a lesson turn, or None for ``still_confused`` (which
-    ``AdaptiveConfusionCapability`` handles)."""
+    """Action-tailored beginner-first pedagogy instructions, or None for ``still_confused`` (handled by confusion)."""
     course = lesson.course_title or lesson.course_slug
+    world_hint = f" Prefer examples from the learner's world ({lesson.world_context})." if lesson.world_context else ""
     if lesson.action == "welcome_lesson":
         return (
-            f"Target 90-145 words in 3 short paragraphs (blank line between each, 25-45 words per paragraph — never "
-            f"pack 100+ words into 2 long paragraphs). Start your first sentence with a warm, natural welcome to "
-            f"{lesson.lesson_title} ({course}) assuming zero finance background—no banner heading and no roadmap "
-            f"bullets. Jump straight into '{lesson.step_title}' with one concrete real-company or everyday intuition, "
-            f"then close with a single inviting line toward the visual on screen. {_NO_CHROME_RULE}"
+            f"Welcome the learner warmly to {lesson.lesson_title} ({course}) in one natural opening sentence assuming zero "
+            f"finance background (no banner heading, no roadmap bullets).{world_hint} If warmup_questions is present "
+            f"in lesson_context, invite them to answer the two quick recall questions from earlier lessons before diving "
+            f"into new material. Otherwise, teach '{lesson.step_title}' one idea at a time: everyday situation first -> "
+            f"plain words -> newly defined **term** and concrete numbers -> invite them to try the check on screen before continuing. "
+            f"{_NO_CHROME_RULE}"
         )
     if lesson.action == "start_step":
         return (
-            f"Target 90-145 words in 3 short paragraphs (blank line between each, 25-45 words per paragraph — never "
-            f"pack 100+ words into 2 long paragraphs). Teach '{lesson.step_title}' intuitively using a concrete "
-            "real-world company or everyday example before writing any formula, connect each input to business "
-            f"meaning, and close with one natural nudge to explore the visual on screen. {_NO_CHROME_RULE}"
+            f"Teach '{lesson.step_title}' one idea at a time without rushing.{world_hint} Open from an everyday "
+            f"situation (such as {lesson.everyday_hook or 'a neighborhood coffee shop or bakery'}), explain the intuition "
+            f"in plain words BEFORE naming the formal finance term, walk through small concrete numbers before any formula, "
+            f"bold newly defined **terms** and one short **anchor line**, and invite the learner to try the active check on screen. "
+            f"{_NO_CHROME_RULE}"
         )
     if lesson.action == "user_message":
         return (
-            f"Target 60-115 words in 2-3 short paragraphs (blank line between each, 25-45 words per paragraph). "
-            f"Answer the learner's question directly in the first sentence—never echo 'You asked: ...'—grounded in "
-            f"the excerpts for '{lesson.step_title}'. Keep the tone warm, concise, and focused on what they asked. "
+            f"Answer the learner's question directly in your first sentence without echoing it back, grounded in the "
+            f"excerpts for '{lesson.step_title}'.{world_hint} If they ask about a wrong intuition (like profit equaling cash), "
+            f"acknowledge why it seems intuitive, show with concrete numbers where it breaks, and tie it back smoothly. "
             f"{_NO_CHROME_RULE}"
         )
     if lesson.action == "widget_interaction":
         return (
-            "Target 60-115 words in 2 short paragraphs (blank line between each, 25-45 words per paragraph). React "
-            "first to the exact numbers the learner changed (before -> after and signed delta) in paragraph 1, then "
-            "in paragraph 2 explain the direct economic intuition clearly in plain language—and if noting a trade-off, "
-            "state specifically how heavier debt raises default risk and borrowing/equity costs without dropping "
-            f"unexplained figures from another company's table. {_NO_CHROME_RULE}"
+            "Respond directly to what the learner just tried in the interactive activity: if they adjusted numbers, name "
+            "each changed input (only the new value of each input unless the block states before) and exact before -> after "
+            "output delta in paragraph 1, then explain the business why. If they answered a check incorrectly (or carry a "
+            "misconception_tag), respond warmly to their *specific* mistake—why that choice is tempting, where a concrete "
+            "example disproves it—and invite another try or 'Show me the answer'. If they clicked 'Show me the answer', "
+            f"walk through the solution gently and note that the idea will pop back later for practice. {_NO_CHROME_RULE}"
         )
     if lesson.action == "remediate":
         return (
-            f"Target 75-125 words in 2-3 short paragraphs (blank line between each, 25-45 words per paragraph). The "
-            f"learner missed '{lesson.step_title}' on the Mastery Test. Re-teach slowly from a fresh everyday angle, "
-            "highlight the common trap in one clear sentence, and invite them back into the interactive model on "
-            f"screen. {_NO_CHROME_RULE}"
+            f"The learner missed '{lesson.step_title}' on the Mastery Test. Slow down, revisit the everyday intuition "
+            f"from a fresh angle, highlight the exact mistake to avoid, and invite them back into the check on screen. "
+            f"{_NO_CHROME_RULE}"
         )
     if lesson.action == "advance_step":
         return (
-            f"Target 45-80 words in 2 short paragraphs (blank line between them, 20-40 words each). Celebrate progress "
-            f"on '{lesson.step_title}' in one warm sentence, distill the core idea in one plain sentence, and smoothly "
-            f"introduce what comes next (or invite the Mastery Test if all steps are complete). {_NO_CHROME_RULE}"
+            f"Affirm completing '{lesson.step_title}' in one warm sentence, bold one concise anchor phrase to keep, "
+            f"and smoothly preview the next step (or invite the Mastery Test if all steps are complete). {_NO_CHROME_RULE}"
         )
     return None
 
@@ -627,11 +837,13 @@ __all__ = [
     "bounded_history",
     "check_tutor_output",
     "detect_confusion",
+    "diagnose_confusion",
     "excerpt_mix",
     "grounding_problem",
     "lesson_confusion",
     "pedagogy_attributes",
     "pedagogy_instructions",
+    "select_diagnostic_widget",
     "select_simplifying_widget",
     "simplifying_widget_for",
     "strip_inline_citations",

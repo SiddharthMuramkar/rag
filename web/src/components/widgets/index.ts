@@ -18,5 +18,8 @@ export { LessonAssessmentCard } from "./LessonAssessmentCard";
 export { ConceptBreakdownMap } from "./ConceptBreakdownMap";
 export { DistributionChart } from "./DistributionChart";
 export { CompoundGrowthVisualizer } from "./CompoundGrowthVisualizer";
+export { FinancialStatementViewer } from "./FinancialStatementViewer";
+export { ClassifySortActivity } from "./ClassifySortActivity";
+export { PredictCheckCard } from "./PredictCheckCard";
 export { MarkdownAnswer } from "./MarkdownAnswer";
 export type { WidgetActionHandler } from "./shared";

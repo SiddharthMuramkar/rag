@@ -665,14 +665,26 @@ def test_the_explicit_button_gets_reassurance_an_analogy_and_a_simpler_widget(no
     output = run_tutor_turn(lesson_deps(action="still_confused"), "").output
 
     assert output.confusion_detected is True
-    assert output.adaptive_widget == AdaptiveWidgetDirective(
+    assert output.adaptive_widget is not None
+    assert (output.adaptive_widget.widget, output.adaptive_widget.focus_concept) == (
+        "PredictCheckCard",
+        "The cost of capital",
+    )
+    assert "No rush" in output.answer_markdown or "fuzz" in output.answer_markdown
+    assert output.next_action_hint == VISUAL_HINT
+    assert output.recommended_widget == "ValuationCalculator"  # the step's own widget is still named
+
+    # Pressing again after diagnostic PredictCheckCard rotates to FormulaBreakdownCard with reassurance & analogy.
+    second = run_tutor_turn(lesson_deps(action="still_confused", shown_widgets=("PredictCheckCard",)), "").output
+    assert second.adaptive_widget == AdaptiveWidgetDirective(
         widget="FormulaBreakdownCard",
         calculator_preset="wacc",
-        reason=output.adaptive_widget.reason,
+        reason=second.adaptive_widget.reason,
         simplification_angle="formula_parts",
         focus_concept="The cost of capital",
+        diagnosis=second.adaptive_widget.diagnosis,
     )
-    text = output.answer_markdown
+    text = second.answer_markdown
     assert "### Step" not in text
     assert "**Goal:**" not in text
     assert "**Everyday analogy:**" not in text
@@ -681,11 +693,9 @@ def test_the_explicit_button_gets_reassurance_an_analogy_and_a_simpler_widget(no
     assert "**Key takeaway:**" not in text
     assert "No worries" in text
     assert "lemonade" in text
-    assert output.adaptive_widget.reason in text
-    assert len(text.split()) <= 130
-    assert max(len(paragraph.split()) for paragraph in text.split("\n\n")) <= 65
-    assert output.next_action_hint == VISUAL_HINT
-    assert output.recommended_widget == "ValuationCalculator"  # the step's own widget is still named
+    assert second.adaptive_widget.reason in text
+    assert len(text.split()) <= 150
+    assert max(len(paragraph.split()) for paragraph in text.split("\n\n")) <= 85
 
 
 def test_a_remediation_keeps_its_opening_and_adapts(no_network):
@@ -740,14 +750,20 @@ def test_a_model_that_ignores_the_confusion_still_returns_a_simpler_widget(no_ne
     output = run_tutor_turn(lesson_deps(action="still_confused"), "", model=model).output
 
     assert output.confusion_detected is True
-    assert output.adaptive_widget.widget == "FormulaBreakdownCard"
+    assert output.adaptive_widget is not None and output.adaptive_widget.widget == "PredictCheckCard"
+    rotated = run_tutor_turn(
+        lesson_deps(action="still_confused", shown_widgets=("PredictCheckCard",)), "", model=model
+    ).output
+    assert rotated.adaptive_widget.widget == "FormulaBreakdownCard"
 
 
 def test_a_model_that_repeats_the_steps_widget_gets_a_fresh_one(no_network):
     same = {"widget": "ValuationCalculator", "reason": "r", "focus_concept": "WACC"}
     model, _ = scripted_model(valid_tutor_args(confusion_detected=True, adaptive_widget=same))
 
-    output = run_tutor_turn(lesson_deps(action="still_confused"), "", model=model).output
+    output = run_tutor_turn(
+        lesson_deps(action="still_confused", shown_widgets=("PredictCheckCard",)), "", model=model
+    ).output
 
     assert output.adaptive_widget.widget == "FormulaBreakdownCard"
 
@@ -790,7 +806,7 @@ def test_a_confused_turn_tells_the_model_and_names_the_simpler_widget(no_network
     [block] = re.findall(rf"<{ADAPTIVE_TAG}>\n(.*?)\n</{ADAPTIVE_TAG}>", confused, re.DOTALL)
     adaptive = json.loads(block)
     assert (adaptive["trigger"], adaptive["current_widget"]) == ("explicit_button", "ValuationCalculator")
-    assert adaptive["adaptive_widget"]["widget"] == "FormulaBreakdownCard"
+    assert adaptive["adaptive_widget"]["widget"] == "PredictCheckCard"
     assert confused.index(f"<{ADAPTIVE_TAG}>") < confused.index("<excerpts")
     assert CONFUSION_INSTRUCTIONS not in plain
     assert f"<{ADAPTIVE_TAG}>" not in plain
@@ -801,7 +817,8 @@ def test_confusion_instructions_align_with_skip_json_schema_and_micro_beat():
     assert "adaptive_context.shown_widgets" in CONFUSION_INSTRUCTIONS
     assert "attempt" in CONFUSION_INSTRUCTIONS
     assert "confusion_detected=True" in CONFUSION_INSTRUCTIONS
-    assert "75-125 word" in CONFUSION_INSTRUCTIONS
+    assert "needs_diagnosis" in CONFUSION_INSTRUCTIONS
+    assert "world_context" in CONFUSION_INSTRUCTIONS
     assert "adaptive_widget" not in CONFUSION_INSTRUCTIONS
 
 
@@ -842,12 +859,21 @@ def test_a_missing_or_malformed_adaptive_block_means_no_directive(block):
 @pytest.mark.parametrize(
     ("action", "phrases"),
     [
-        ("welcome_lesson", ("90-145 words", "DCF architecture and WACC", "no banner heading", "Step N of M")),
-        ("start_step", ("90-145 words", "The cost of capital", "before writing any formula", "Key takeaway:")),
-        ("user_message", ("60-115 words", "Answer the learner's question directly", "You asked:")),
-        ("widget_interaction", ("60-115 words", "React first to the exact numbers the learner changed")),
-        ("remediate", ("75-125 words", "Re-teach slowly from a fresh everyday angle", "common trap")),
-        ("advance_step", ("45-80 words", "Celebrate progress", "Mastery Test")),
+        (
+            "welcome_lesson",
+            ("<=85 words per paragraph", "DCF architecture and WACC", "no banner heading", "Step N of M"),
+        ),
+        (
+            "start_step",
+            ("one idea at a time", "The cost of capital", "BEFORE naming the formal finance term", "Key takeaway:"),
+        ),
+        ("user_message", ("<=85 words per paragraph", "Answer the learner's question directly", "wrong intuition")),
+        (
+            "widget_interaction",
+            ("<=85 words per paragraph", "Respond directly to what the learner just tried", "specific* mistake"),
+        ),
+        ("remediate", ("Mastery Test", "everyday intuition", "highlight the exact mistake")),
+        ("advance_step", ("Affirm completing", "anchor phrase", "Mastery Test")),
     ],
 )
 def test_each_lesson_action_gets_its_teaching_instructions(action, phrases, no_network):
@@ -1042,7 +1068,7 @@ def test_a_streamed_lesson_turn_carries_the_adaptive_widget(no_network):
     events = run(collect(lesson_deps(action="still_confused"), ""))
 
     assert len([event for event in events if event.delta]) >= 2
-    assert events[-1].turn.output.adaptive_widget.widget == "FormulaBreakdownCard"
+    assert events[-1].turn.output.adaptive_widget.widget == "PredictCheckCard"
 
 
 def test_test_model_output_is_streamed_in_word_chunks(no_network):
@@ -1120,7 +1146,7 @@ def test_tutor_runs_record_pedagogy_attributes(capfire, instrumented):
         for run in tutor_runs(capfire)
     ]
     assert recorded == [
-        ("still_confused", True, "FormulaBreakdownCard"),
+        ("still_confused", True, "PredictCheckCard"),
         ("start_step", False, "none"),
         ("free_form", False, "none"),
         ("widget_interaction", False, "none"),

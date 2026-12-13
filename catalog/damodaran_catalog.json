@@ -3,7 +3,7 @@
   "$id": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "catalogId": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
   "protocolVersion": "1.0",
-  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus seventeen Damodaran components.",
+  "$comment": "A2UI protocol 1.0 (pinned). Basic catalog 1.0 plus twenty Damodaran components.",
   "a2uiProtocolVersion": "1.0",
   "title": "Damodaran Catalog",
   "description": "Unified catalog of basic A2UI components and functions.",
@@ -2064,7 +2064,7 @@
     },
     "DistributionChart": {
       "type": "object",
-      "description": "A probability density curve for returns, risk and uncertainty, with live Mean, Spread and Skewness / Fat Tails sliders, a shaded band one standard deviation either side of the mean, a tail-risk zone and mean and median markers. preset picks the starting shape (normal, fat_tails, skewed_right, skewed_left). mean and stdDev are in unit (\"%\" for returns: 8 means 8%); stdDev is above 0. skewness runs from -2 to 2 (0 when absent). highlightLabel names the tail outcome to watch (for example, \"A crash year\"). assumptionsNote says where the figures come from, and that they are illustrative when they are. sourceChunkId is the excerpt the distribution illustrates.",
+      "description": "Probability density curve with Mean, Spread and Skewness sliders, +/-1 SD band and tail zone. mean and stdDev (>0) use unit; skewness in [-2, 2].",
       "properties": {
         "component": {
           "const": "DistributionChart"
@@ -2121,7 +2121,7 @@
     },
     "CompoundGrowthVisualizer": {
       "type": "object",
-      "description": "Compounding and discounting made visible: a year-by-year chart that splits the original principal from the growth compounding adds (mode future_value) or the erosion discounting takes away (present_value), or races two rates (compare_rates, against compareRatePct), with live Starting Amount, Annual Rate and Years sliders and Ending Value, Growth Multiple and Doubling Time (about 72 / rate) badges. principal is above 0, in currency (\"$\" when absent); annualRatePct and compareRatePct are percents from 0 to 40 (8 means 8%); years runs from 1 to 40. assumptionsNote says where the figures come from. sourceChunkId is the excerpt the example illustrates.",
+      "description": "Year-by-year compounding/discounting bar chart with Amount, Rate and Years sliders. principal > 0; rates in [0, 40]; years in [1, 40].",
       "properties": {
         "component": {
           "const": "CompoundGrowthVisualizer"
@@ -2177,6 +2177,434 @@
         "annualRatePct",
         "years",
         "sourceChunkId"
+      ],
+      "additionalProperties": false
+    },
+    "FinancialStatementViewer": {
+      "type": "object",
+      "description": "Financial statement viewer (spot_item, fill_in, what_if).",
+      "properties": {
+        "component": {
+          "const": "FinancialStatementViewer"
+        },
+        "companyName": {
+          "type": "string"
+        },
+        "filingBadge": {
+          "type": "string"
+        },
+        "isIllustrative": {
+          "type": "boolean"
+        },
+        "unitLabel": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "explore",
+            "spot_item",
+            "fill_in",
+            "what_if"
+          ]
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "targetRowKey": {
+          "type": "string"
+        },
+        "misconceptionTag": {
+          "type": "string"
+        },
+        "scenarioKey": {
+          "type": "string"
+        },
+        "statements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "periods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "line",
+                        "subtotal",
+                        "total",
+                        "header"
+                      ]
+                    },
+                    "indent": {
+                      "type": "integer"
+                    },
+                    "plainMeaning": {
+                      "type": "string"
+                    },
+                    "editableIndices": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "periods",
+              "rows"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "value",
+              "min",
+              "max",
+              "step",
+              "unit"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "sourceChunkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "companyName",
+        "filingBadge",
+        "unitLabel",
+        "prompt",
+        "statements"
+      ],
+      "additionalProperties": false
+    },
+    "ClassifySortActivity": {
+      "type": "object",
+      "description": "Bucket sorting card with feedback.",
+      "properties": {
+        "component": {
+          "const": "ClassifySortActivity"
+        },
+        "title": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "buckets": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "correctBucketId": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "misconceptionTag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "correctBucketId",
+              "explanation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sourceChunkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "prompt",
+        "buckets",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "PredictCheckCard": {
+      "type": "object",
+      "description": "Predict, warmup, or diagnostic prompt card.",
+      "properties": {
+        "component": {
+          "const": "PredictCheckCard"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "predict",
+            "warmup",
+            "diagnostic"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "scenario": {
+          "type": "string"
+        },
+        "inputKind": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "misconceptionTag": {
+                "type": "string"
+              },
+              "gapKind": {
+                "type": "string"
+              },
+              "targetTerm": {
+                "type": "string"
+              },
+              "targetPrereqStepId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "correctOptionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expectedNumeric": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tolerancePct": {
+          "type": "number"
+        },
+        "expectedUnit": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "revealExplanation": {
+          "type": "string"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "sourceLessonLabel": {
+                "type": "string"
+              },
+              "conceptId": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "correctOptionId": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "sourceLessonLabel",
+              "conceptId",
+              "prompt",
+              "options",
+              "correctOptionId",
+              "explanation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sourceChunkId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "prompt"
       ],
       "additionalProperties": false
     }
@@ -2830,6 +3258,15 @@
         },
         {
           "$ref": "#/components/CompoundGrowthVisualizer"
+        },
+        {
+          "$ref": "#/components/FinancialStatementViewer"
+        },
+        {
+          "$ref": "#/components/ClassifySortActivity"
+        },
+        {
+          "$ref": "#/components/PredictCheckCard"
         }
       ],
       "discriminator": {

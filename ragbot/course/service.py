@@ -184,6 +184,7 @@ from ragbot.answer import (
 from ragbot.config import DEFAULT_CANDIDATES, DEFAULT_TOP_N, REPO_ROOT, Settings
 from ragbot.corpus_index import ModuleFacet, canonical_module, load_corpus_index
 from ragbot.course import catalog, postclass_loader
+from ragbot.course.assessment_bank import build_verified_assessment
 from ragbot.course.models import (
     CALCULATOR_WIDGET,
     DEFAULT_LEARNER_ID,
@@ -201,20 +202,25 @@ from ragbot.course.models import (
     TurnAction,
     WidgetInteractionEvent,
 )
+from ragbot.course.spaced_review import select_warmup_questions
 from ragbot.course.state import (
     IllegalTransitionError,
     LessonStateError,
     activate_step,
     advance_step,
     apply_assessment_result,
+    complete_detour,
     course_journey,
     grade_assessment,
     is_lesson_unlocked,
     lesson_progress,
     lesson_view,
     record_interaction,
+    record_step_check,
     remediate,
     set_unlock_all_mode,
+    set_world_context,
+    start_detour,
     start_lesson,
 )
 from ragbot.course.storage import ProgressStore, ProgressStoreUnavailable, learner_key, open_state_store
@@ -361,6 +367,9 @@ class PreparedTurn:
     store: ProgressStore | None = None
     learner_id: str | None = None
     shown_widgets: tuple[str, ...] = ()
+    diagnosis: dict[str, Any] | None = None
+    warmup_questions: tuple[dict[str, Any], ...] = ()
+    detour_focus_step: ConceptStepSpec | None = None
 
 
 @dataclass(frozen=True)
@@ -609,6 +618,9 @@ class CourseOrchestrator:
             with _store_errors():
                 state = store.load(key)
         state = state if state is not None else LearnerCourseState(learner_id=key or DEFAULT_LEARNER_ID)
+        warmup_questions: tuple[dict[str, Any], ...] = ()
+        detour_focus_step: ConceptStepSpec | None = None
+        diagnosis: dict[str, Any] | None = None
         if welcome:
             unlocked, reason = is_lesson_unlocked(state, lesson, catalog.COURSES)
             if not unlocked:
@@ -616,12 +628,17 @@ class CourseOrchestrator:
             updated = start_lesson(state, lesson)
             step = focus = _welcome_step(updated, lesson)
             interaction, tutor_action, exam_ready = None, request.action, False
+            if lesson.order >= 2 and not lesson_progress(updated, lesson).warmup_completed:
+                warmup_questions = tuple(select_warmup_questions(updated, lesson, count=2))
         else:
             assert named is not None  # every action but welcome_lesson names its step (checked above)
             step = named
             interaction = _interaction(request, lesson, step) if request.action == "widget_interaction" else None
             with _transition_errors():
                 updated = _transition(state, lesson, step, request.action, interaction)
+            updated, diagnosis, detour_focus_step = _resolve_detour_and_diagnosis(
+                updated, lesson, step, request.action, message, interaction
+            )
             focus, tutor_action, exam_ready = _taught_step(updated, lesson, step, request.action)
         trigger = _confusion_trigger(updated, lesson, focus, tutor_action, message, interaction, request.history)
         return PreparedTurn(
@@ -640,6 +657,9 @@ class CourseOrchestrator:
             store=store,
             learner_id=key if store is not None else None,
             shown_widgets=request.shown_widgets,
+            diagnosis=diagnosis,
+            warmup_questions=warmup_questions,
+            detour_focus_step=detour_focus_step,
         )
 
     def turn_events(self, turn: PreparedTurn) -> Generator[Event, None, None]:
@@ -660,14 +680,16 @@ class CourseOrchestrator:
             chunks, filters = self._retrieve_for_turn(turn, query)
             yield "phase", {"phase": "reranking"}  # the retriever's order is final (live: it reranked already)
             yield "phase", {"phase": "generating"}
-            plan = _widget_plan(turn.focus, chunks)
-            # Hidden, the experiment is offered nowhere: not by the tutor, the hint, the lesson_state frame or the
-            # widgets surface.
+            plan = (
+                WidgetPlan("PredictCheckCard", None, False)
+                if turn.warmup_questions
+                else _widget_plan(turn.focus, chunks)
+            )
             experiment = _offered_experiment(turn, plan)
             reply = yield from self._streamed_reply(turn, chunks, filters, experiment)
             refusal = reply.text == REFUSAL
-            directive = reply.directive  # the simpler widget of a confused learner: never on a refusal
-            if directive is not None:  # the simpler widget replaces the step's, and its experiment with it
+            directive = reply.directive  # the simpler/diagnostic widget of a confused learner: never on a refusal
+            if directive is not None or turn.warmup_questions:
                 experiment = None
             answer = Answer(
                 text=reply.text,
@@ -707,9 +729,31 @@ class CourseOrchestrator:
             )
             yield "phase", {"phase": "composing_ui"}
             question = _widget_question(turn)
-            if directive is None:
+            if turn.warmup_questions:
                 messages, widget, built = self._step_widget(
-                    turn.focus, question, answer.text, chunks, plan, experiment, refusal=refusal
+                    turn.focus,
+                    question,
+                    answer.text,
+                    chunks,
+                    plan,
+                    None,
+                    refusal=False,
+                    target=("PredictCheckCard", None),
+                    world_context=turn.state.world_context,
+                    diagnosis=turn.diagnosis,
+                    warmup_questions=turn.warmup_questions,
+                )
+            elif directive is None:
+                messages, widget, built = self._step_widget(
+                    turn.focus,
+                    question,
+                    answer.text,
+                    chunks,
+                    plan,
+                    experiment,
+                    refusal=refusal,
+                    world_context=turn.state.world_context,
+                    diagnosis=turn.diagnosis,
                 )
             else:
                 messages, shown, built = self._adaptive_widget(turn, directive, question, answer.text, chunks, plan)
@@ -744,10 +788,21 @@ class CourseOrchestrator:
                 chunks, filters = await asyncio.to_thread(self._retrieve_for_turn, turn, query)
                 yield "phase", {"phase": "reranking"}
                 yield "phase", {"phase": "generating"}
-                plan = await asyncio.to_thread(_widget_plan, turn.focus, chunks)
+                plan = (
+                    WidgetPlan("PredictCheckCard", None, False)
+                    if turn.warmup_questions
+                    else await asyncio.to_thread(_widget_plan, turn.focus, chunks)
+                )
                 experiment = _offered_experiment(turn, plan)
                 question = _widget_question(turn)
-                if self.settings.parallel_widgets and chunks and turn.confusion_trigger is None and not plan.stand_in:
+                if (
+                    self.settings.parallel_widgets
+                    and chunks
+                    and turn.confusion_trigger is None
+                    and not plan.stand_in
+                    and not turn.warmup_questions
+                    and turn.diagnosis is None
+                ):
                     speculative_task = asyncio.create_task(
                         self._astep_widget(
                             turn.focus,
@@ -757,6 +812,7 @@ class CourseOrchestrator:
                             plan,
                             experiment,
                             refusal=False,
+                            world_context=turn.state.world_context,
                         )
                     )
                 reply: _Reply | None = None
@@ -769,7 +825,7 @@ class CourseOrchestrator:
                 assert reply is not None, "stream_tutor_turn ends with the validated turn"
                 refusal = reply.text == REFUSAL
                 directive = reply.directive
-                if directive is not None:
+                if directive is not None or turn.warmup_questions:
                     experiment = None
                 if speculative_task is not None and (refusal or directive is not None):
                     await _cancel_task(speculative_task)
@@ -807,13 +863,35 @@ class CourseOrchestrator:
                 )
                 yield "a2ui", {"surfaceId": SOURCES_SURFACE_ID, "messages": sources_messages}
                 yield "phase", {"phase": "composing_ui"}
-                if directive is None:
+                if turn.warmup_questions:
+                    messages, widget, built = await self._astep_widget(
+                        turn.focus,
+                        question,
+                        answer.text,
+                        chunks,
+                        plan,
+                        None,
+                        refusal=False,
+                        target=("PredictCheckCard", None),
+                        world_context=turn.state.world_context,
+                        diagnosis=turn.diagnosis,
+                        warmup_questions=turn.warmup_questions,
+                    )
+                elif directive is None:
                     if speculative_task is not None:
                         messages, widget, built = await speculative_task
                         speculative_task = None
                     else:
                         messages, widget, built = await self._astep_widget(
-                            turn.focus, question, answer.text, chunks, plan, experiment, refusal=refusal
+                            turn.focus,
+                            question,
+                            answer.text,
+                            chunks,
+                            plan,
+                            experiment,
+                            refusal=refusal,
+                            world_context=turn.state.world_context,
+                            diagnosis=turn.diagnosis,
                         )
                 else:
                     messages, shown, built = await self._aadaptive_widget(
@@ -833,22 +911,23 @@ class CourseOrchestrator:
     def _retrieve_for_turn(self, turn: PreparedTurn, query: str) -> tuple[list[RetrievedChunk], dict[str, str]]:
         """Retrieve precision-scoped teaching excerpts for ``turn`` and attach any missing widget evidence."""
         lesson = turn.lesson
+        active_step = turn.detour_focus_step or turn.focus
         if turn.exam_ready:  # no concept left to explain: retrieve for what the Mastery Test covers
             chunks, filters = self._step_search(query, lesson.course_slug, None, turn.source_kind)
         else:
             is_user_message = turn.action == "user_message"
-            preferred_sessions = catalog.preferred_sessions_for_step(turn.focus.id)
+            preferred_sessions = catalog.preferred_sessions_for_step(active_step.id)
             chunks, filters = self._step_search(
                 query,
                 lesson.course_slug,
-                turn.focus.preferred_source_kind,
+                active_step.preferred_source_kind,
                 turn.source_kind,
                 preferred_sessions=preferred_sessions,
                 allow_anchor=(not is_user_message) and not preferred_sessions,
                 exact_boost=USER_MESSAGE_SESSION_EXACT_BOOST if is_user_message else SESSION_EXACT_BOOST,
                 base_boost=USER_MESSAGE_SESSION_BASE_BOOST if is_user_message else SESSION_BASE_BOOST,
             )
-        chunks = self._widget_evidence(turn.focus, lesson.course_slug, chunks, turn.source_kind)
+        chunks = self._widget_evidence(active_step, lesson.course_slug, chunks, turn.source_kind)
         return chunks, filters
 
     def _step_search(
@@ -934,7 +1013,20 @@ class CourseOrchestrator:
         filters: Mapping[str, str],
         experiment: str | None,
     ) -> TutorDeps:
-        context = lesson_step_context(turn.lesson, turn.focus.id, turn.tutor_action)
+        base_step = turn.detour_focus_step or turn.focus
+        active_lesson = (
+            catalog.find_lesson(turn.state.active_detour.prereq_lesson_id)
+            if turn.detour_focus_step is not None and turn.state.active_detour is not None
+            else turn.lesson
+        ) or turn.lesson
+        context = lesson_step_context(
+            active_lesson,
+            base_step.id,
+            turn.tutor_action,
+            world_context=turn.state.world_context,
+            active_detour=turn.state.active_detour.model_dump(mode="json") if turn.state.active_detour else None,
+            warmup_questions=turn.warmup_questions,
+        )
         return TutorDeps(
             settings=self.settings,
             retriever=LessonRetriever(self.retriever, dict(filters)),
@@ -944,6 +1036,9 @@ class CourseOrchestrator:
             history=turn.history,
             step_interaction_count=lesson_progress(turn.state, turn.lesson).steps[turn.focus.id].interaction_count,
             shown_widgets=turn.shown_widgets,
+            world_context=turn.state.world_context,
+            active_detour=turn.state.active_detour.model_dump(mode="json") if turn.state.active_detour else None,
+            diagnosis=turn.diagnosis,
         )
 
     def _streamed_reply(
@@ -1097,7 +1192,7 @@ class CourseOrchestrator:
         builder's), without the step's experiment. The widget is the directive's (``_adaptive_plan``) unless that
         cannot be drawn instead of the step's, so the surface always swaps and the directive always names the
         widget shown."""
-        step = turn.focus
+        step = turn.detour_focus_step or turn.focus
         shown, plan = _adaptive_plan(turn, directive, chunks, step_plan.widget)
         attributes: dict[str, Any] = adaptive_widget_attributes(
             course_slug=turn.lesson.course_slug,
@@ -1110,8 +1205,18 @@ class CourseOrchestrator:
         )
         with logfire.span(ADAPTIVE_WIDGET_SPAN, **attributes) as span:
             target = (shown.widget, shown.calculator_preset)
+            diag_payload = shown.diagnosis.model_dump(mode="json") if shown.diagnosis else turn.diagnosis
             messages, _widget, built = self._step_widget(
-                step, question, answer_text, chunks, plan, None, refusal=False, target=target
+                step,
+                question,
+                answer_text,
+                chunks,
+                plan,
+                None,
+                refusal=False,
+                target=target,
+                world_context=turn.state.world_context,
+                diagnosis=diag_payload,
             )
             span.set_attribute("widget.fallback", built)
         return messages, shown, built
@@ -1126,7 +1231,7 @@ class CourseOrchestrator:
         step_plan: WidgetPlan,
     ) -> tuple[list[dict[str, Any]], AdaptiveWidgetDirective, bool]:
         """Async counterpart to ``_adaptive_widget`` awaiting ``_astep_widget`` directly on the event loop."""
-        step = turn.focus
+        step = turn.detour_focus_step or turn.focus
         shown, plan = await asyncio.to_thread(_adaptive_plan, turn, directive, chunks, step_plan.widget)
         attributes: dict[str, Any] = adaptive_widget_attributes(
             course_slug=turn.lesson.course_slug,
@@ -1139,8 +1244,18 @@ class CourseOrchestrator:
         )
         with logfire.span(ADAPTIVE_WIDGET_SPAN, **attributes) as span:
             target = (shown.widget, shown.calculator_preset)
+            diag_payload = shown.diagnosis.model_dump(mode="json") if shown.diagnosis else turn.diagnosis
             messages, _widget, built = await self._astep_widget(
-                step, question, answer_text, chunks, plan, None, refusal=False, target=target
+                step,
+                question,
+                answer_text,
+                chunks,
+                plan,
+                None,
+                refusal=False,
+                target=target,
+                world_context=turn.state.world_context,
+                diagnosis=diag_payload,
             )
             span.set_attribute("widget.fallback", built)
         return messages, shown, built
@@ -1164,12 +1279,11 @@ class CourseOrchestrator:
         *,
         refusal: bool,
         target: tuple[str, str | None] | None = None,
+        world_context: str = "",
+        diagnosis: dict[str, Any] | None = None,
+        warmup_questions: tuple[dict[str, Any], ...] = (),
     ) -> tuple[list[dict[str, Any]], str, bool]:
-        """The widgets surface for ``step``, the widget it shows, and whether the deterministic builder made it:
-        the widget agent's surface when it is STRICT-valid and shows the planned widget (``_widget_plan``), else
-        the builder's, which shows that widget too. A refusal runs no model, and neither does a stand-in (the agent
-        is asked for the step's target, which a stand-in is not): the builder makes their surface. ``target`` (a
-        widget and its preset) replaces the step's own target: a confused learner's simpler widget."""
+        """The widgets surface for ``step``, the widget it shows, and whether the deterministic builder made it."""
         from ragbot.ai.agents import check_widget_messages, run_widget_composition
         from ragbot.ai.offline_models import build_widget_surface
 
@@ -1183,8 +1297,11 @@ class CourseOrchestrator:
             guided_experiment=experiment,
             step_id=step.id,
             step_title=step.title,
+            world_context=world_context,
+            diagnosis=diagnosis,
+            warmup_questions=warmup_questions,
         )
-        if not refusal and not plan.stand_in:
+        if not refusal and not plan.stand_in and not warmup_questions:
             try:
                 messages = run_widget_composition(deps, model=self._resolve_model("widget")).messages
                 messages = check_widget_messages(
@@ -1194,7 +1311,17 @@ class CourseOrchestrator:
                 return messages, plan.widget, False
             except Exception as err:  # any failure, or a surface without the step's widget: the builder's
                 logger.info("Step %s: the widget agent's surface is not used (%s)", step.id, _reason(err))
-        request = _widget_request(step, question, answer_text, chunks, experiment, target)
+        request = _widget_request(
+            step,
+            question,
+            answer_text,
+            chunks,
+            experiment,
+            target,
+            world_context=world_context,
+            diagnosis=diagnosis,
+            warmup_questions=warmup_questions,
+        )
         messages, names = build_widget_surface(request, corpus_root=self.corpus_root)
         return messages, names[0], True
 
@@ -1209,6 +1336,9 @@ class CourseOrchestrator:
         *,
         refusal: bool,
         target: tuple[str, str | None] | None = None,
+        world_context: str = "",
+        diagnosis: dict[str, Any] | None = None,
+        warmup_questions: tuple[dict[str, Any], ...] = (),
     ) -> tuple[list[dict[str, Any]], str, bool]:
         """Async counterpart to ``_step_widget`` awaiting ``arun_widget_composition`` directly on the event loop."""
         from ragbot.ai.agents import arun_widget_composition, check_widget_messages
@@ -1224,8 +1354,11 @@ class CourseOrchestrator:
             guided_experiment=experiment,
             step_id=step.id,
             step_title=step.title,
+            world_context=world_context,
+            diagnosis=diagnosis,
+            warmup_questions=warmup_questions,
         )
-        if not refusal and not plan.stand_in:
+        if not refusal and not plan.stand_in and not warmup_questions:
             try:
                 messages = (await arun_widget_composition(deps, model=self._resolve_model("widget"))).messages
                 messages = check_widget_messages(
@@ -1235,7 +1368,17 @@ class CourseOrchestrator:
                 return messages, plan.widget, False
             except Exception as err:
                 logger.info("Step %s: the widget agent's surface is not used (%s)", step.id, _reason(err))
-        request = _widget_request(step, question, answer_text, chunks, experiment, target)
+        request = _widget_request(
+            step,
+            question,
+            answer_text,
+            chunks,
+            experiment,
+            target,
+            world_context=world_context,
+            diagnosis=diagnosis,
+            warmup_questions=warmup_questions,
+        )
         messages, names = await asyncio.to_thread(build_widget_surface, request, corpus_root=self.corpus_root)
         return messages, names[0], True
 
@@ -1267,7 +1410,9 @@ class CourseOrchestrator:
                 excerpts=tuple(excerpts),
                 postclass_items=items,
             )
-            generated = self._run_assessment(deps)
+            seen = lesson_progress(state, lesson).seen_question_ids if state is not None else ()
+            verified = build_verified_assessment(lesson, excerpts, items, seen_question_ids=seen)
+            generated = verified if verified is not None else self._run_assessment(deps)
             # A random id: the runner's content id hashes the test, answer key included, so it could be inverted.
             assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
             if kept is None:
@@ -1310,7 +1455,9 @@ class CourseOrchestrator:
                 excerpts=tuple(excerpts),
                 postclass_items=items,
             )
-            generated = await self._arun_assessment(deps)
+            seen = lesson_progress(state, lesson).seen_question_ids if state is not None else ()
+            verified = build_verified_assessment(lesson, excerpts, items, seen_question_ids=seen)
+            generated = verified if verified is not None else await self._arun_assessment(deps)
             assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
             if kept is None:
                 self.assessments.put(assessment)
@@ -1480,13 +1627,20 @@ class CourseOrchestrator:
             }
 
     def set_preferences(
-        self, learner_id: str, unlock_all_mode: bool, session_state: LearnerCourseState | None = None
+        self,
+        learner_id: str,
+        unlock_all_mode: bool | None = None,
+        session_state: LearnerCourseState | None = None,
+        world_context: str | None = None,
     ) -> dict[str, Any]:
-        """``POST /api/course/preferences``: set the learner's ``unlock_all_mode`` (Unlock All opens every lesson at
-        once; turning it off brings back the sequential locks) on ``session_state``, else on the stored state, else on
-        a fresh one; then store the state when a store is configured (``persisted``), as ``save_progress`` does."""
+        """``POST /api/course/preferences``: set ``unlock_all_mode`` and/or ``world_context``."""
         key = _learner(learner_id)
-        state = session_state if session_state is not None else LearnerCourseState(learner_id=key)
+        if session_state is not None:
+            state = session_state
+        else:
+            state, _store = self._loaded_state(key)
+        if world_context is not None:
+            state = set_world_context(state, world_context)
         saved = self.save_progress(key, state, unlock_all_mode=unlock_all_mode)
         return {"state": saved["state"], "journey": saved["journey"], "persisted": saved["persisted"]}
 
@@ -1755,7 +1909,8 @@ def is_keyed(item: PostClassQuestionItem) -> bool:
 def exam_ready_state(lesson: LessonSpec) -> LearnerCourseState:
     """A fresh state walked through every concept step of the lesson: its exam unlocked (``ready_for_exam``)."""
     state = start_lesson(LearnerCourseState(), lesson)
-    for _ in lesson.steps:
+    for step in lesson.steps:
+        state = record_step_check(state, lesson, step.id, passed=True)
         state = advance_step(state, lesson)
     return state
 
@@ -1930,19 +2085,112 @@ def _confusion_trigger(
     return signal.trigger if signal.detected else None
 
 
+def _find_prereq_step(
+    lesson: LessonSpec,
+    step: ConceptStepSpec,
+    explicit_step_id: str = "",
+) -> tuple[LessonSpec, ConceptStepSpec] | None:
+    target_id = explicit_step_id.strip() or (step.prerequisite_step_ids[0] if step.prerequisite_step_ids else "")
+    if target_id:
+        for course in catalog.COURSES:
+            for item in course.lessons:
+                if target_id in item.step_ids:
+                    return item, item.step(target_id)
+    found_course = catalog.find_course(lesson.course_slug)
+    if found_course is not None and lesson.order > 1:
+        prev = next((item for item in found_course.lessons if item.order == lesson.order - 1), None)
+        if prev is not None and prev.steps:
+            return prev, prev.steps[0]
+    if step.order > 1 and lesson.steps:
+        return lesson, lesson.steps[0]
+    return None
+
+
+def _resolve_detour_and_diagnosis(
+    state: LearnerCourseState,
+    lesson: LessonSpec,
+    step: ConceptStepSpec,
+    action: TurnAction,
+    message: str,
+    interaction: WidgetInteractionEvent | None,
+) -> tuple[LearnerCourseState, dict[str, Any] | None, ConceptStepSpec | None]:
+    """Resolve diagnostic signals and activate or return from a prerequisite detour when needed."""
+    if interaction is not None and interaction.interaction_type == "detour_complete":
+        return complete_detour(state), None, None
+
+    if interaction is not None and interaction.interaction_type == "confusion_diagnosis":
+        gap_kind = str(interaction.inputs.get("gap_kind", "example_gap"))
+        diag: dict[str, Any] = {
+            "gap_kind": gap_kind,
+            "target_term": str(interaction.inputs.get("target_term", "")),
+            "target_prereq_step_id": str(interaction.inputs.get("target_prereq_step_id", "")),
+            "misconception_tag": str(interaction.inputs.get("misconception_tag", "")),
+            "learner_world": str(interaction.inputs.get("learner_world", "")) or state.world_context,
+        }
+        if gap_kind == "prerequisite_gap":
+            found = _find_prereq_step(lesson, step, diag["target_prereq_step_id"])
+            if found is not None:
+                prereq_lesson, prereq_step = found
+                diag["target_prereq_step_id"] = prereq_step.id
+                next_state = start_detour(
+                    state,
+                    prereq_lesson_id=prereq_lesson.id,
+                    prereq_step_id=prereq_step.id,
+                    return_lesson_id=lesson.id,
+                    return_step_id=step.id,
+                    reason=interaction.summary,
+                )
+                return next_state, diag, prereq_step
+        return state, diag, None
+
+    if action == "still_confused":
+        clean_msg = " ".join(message.split()).strip()
+        if not clean_msg or clean_msg.lower() in (step.title.strip().lower(), "this concept"):
+            return state, {"gap_kind": "needs_diagnosis", "learner_world": state.world_context}, None
+        lower = clean_msg.lower()
+        if any(kw in lower for kw in ("earlier", "forgot", "before", "previous", "prerequisite", "missed an earlier")):
+            found = _find_prereq_step(lesson, step)
+            found_step = found[1] if found else None
+            diag = {
+                "gap_kind": "prerequisite_gap",
+                "target_prereq_step_id": found_step.id if found_step else "",
+                "learner_world": state.world_context,
+            }
+            if found is not None:
+                next_state = start_detour(
+                    state,
+                    prereq_lesson_id=found[0].id,
+                    prereq_step_id=found[1].id,
+                    return_lesson_id=lesson.id,
+                    return_step_id=step.id,
+                    reason=clean_msg,
+                )
+                return next_state, diag, found[1]
+            return state, diag, None
+        return state, None, None
+
+    # Keep focus on active prerequisite detour until explicitly completed or dismissed
+    if state.active_detour is not None and not state.active_detour.completed:
+        detour_lesson = catalog.find_lesson(state.active_detour.prereq_lesson_id)
+        if detour_lesson is not None and state.active_detour.prereq_step_id in detour_lesson.step_ids:
+            detour_step = detour_lesson.step(state.active_detour.prereq_step_id)
+            return state, {"gap_kind": "prerequisite_gap", "target_prereq_step_id": detour_step.id}, detour_step
+    return state, None, None
+
+
 def _adaptive_plan(
     turn: PreparedTurn, directive: AdaptiveWidgetDirective, chunks: Sequence[RetrievedChunk], step_widget: str
 ) -> tuple[AdaptiveWidgetDirective, WidgetPlan]:
-    """The simpler widget a confused learner is shown instead of ``step_widget``, the widget the step shows. The
-    candidates, in order: the directive's, then that of each of ADAPTIVE_FALLBACK_ANGLES, with that angle's directive
-    (``select_simplifying_widget``); each widget once, and only one that plans as itself (not as a stand-in: an
-    evidence widget the excerpts cannot feed) and is not the step's. The first candidate the learner has not been
-    shown on this step (``turn.shown_widgets``) is chosen; once every one has been shown, the least recently shown,
-    so repeated presses of "I don't understand" go round the candidates and never show one widget twice in a row.
-    The directive returned always names the widget its plan shows."""
+    """Select an unrepeated diagnostic or tailored visual for a confused learner."""
     from ragbot.ai.capabilities import select_simplifying_widget  # loads Pydantic AI (module docstring)
 
-    step = turn.focus
+    step = turn.detour_focus_step or turn.focus
+    if (
+        directive.widget == "PredictCheckCard"
+        and directive.diagnosis is not None
+        and directive.diagnosis.gap_kind == "needs_diagnosis"
+    ):
+        return directive, WidgetPlan("PredictCheckCard", None, False)
     candidates = itertools.chain(
         (directive,),
         (
@@ -1959,17 +2207,21 @@ def _adaptive_plan(
     shown = turn.shown_widgets
     drawable: dict[str, tuple[AdaptiveWidgetDirective, WidgetPlan]] = {}
     for candidate in candidates:
-        if candidate.widget == step_widget or candidate.widget in drawable:
+        if candidate.widget == step_widget and directive.diagnosis is None:
+            continue
+        if candidate.widget == step_widget and candidate.widget in shown:
+            continue
+        if candidate.widget in drawable:
             continue
         plan = _widget_plan(step, chunks, (candidate.widget, candidate.calculator_preset))
         if plan.stand_in or plan.widget != candidate.widget:
             continue
-        if candidate.widget not in shown:
+        if candidate.widget not in shown and (candidate.widget != step_widget or candidate.diagnosis is not None):
             return candidate, plan
         drawable[candidate.widget] = (candidate, plan)
-    # Every simpler widget has been shown on this step: start again with the least recently shown. One always
-    # qualifies (ADAPTIVE_FALLBACK_ANGLES): the formula card and the comparison table plan as themselves.
-    return drawable[min(drawable, key=shown.index)]
+    if not drawable:
+        return directive, _widget_plan(step, chunks, (directive.widget, directive.calculator_preset))
+    return drawable[min(drawable, key=lambda name: shown.index(name) if name in shown else -1)]
 
 
 def _taught_step(
@@ -2184,7 +2436,7 @@ def _turn_query(turn: PreparedTurn) -> str:
     lesson = turn.lesson
     if turn.exam_ready:
         return " ".join(lesson.assessment.topics) or f"{lesson.title} {lesson.summary}"
-    base = turn.focus.retrieval_query
+    base = (turn.detour_focus_step or turn.focus).retrieval_query
     extra = turn.message or (turn.interaction.summary.strip() if turn.interaction is not None else "")
     if not extra:
         return base
@@ -2215,9 +2467,13 @@ def _widget_request(
     chunks: Sequence[RetrievedChunk],
     experiment: str | None,
     target: tuple[str, str | None] | None = None,
+    *,
+    world_context: str = "",
+    diagnosis: dict[str, Any] | None = None,
+    warmup_questions: tuple[dict[str, Any], ...] = (),
 ) -> WidgetRequest:
     """The offline builder's request for the step's widget (``target``, a widget and its preset, instead when given),
-    with the step's id, title, and key takeaway (exact step fallbacks and a quiz's last resort)."""
+    carrying learner adaptation context (``world_context``, ``diagnosis``, ``warmup_questions``)."""
     from ragbot.ai.offline_models import WidgetRequest  # loads Pydantic AI (module docstring)
 
     widget, preset = target if target is not None else (step.target_widget, step.calculator_preset)
@@ -2231,6 +2487,9 @@ def _widget_request(
         key_takeaway=step.key_takeaway,
         step_id=step.id,
         step_title=step.title,
+        world_context=world_context,
+        diagnosis=diagnosis,
+        warmup_questions=warmup_questions,
     )
 
 

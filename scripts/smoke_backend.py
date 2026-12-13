@@ -296,7 +296,7 @@ def run_phase_a(*, port: int | None, log_path: Path) -> None:
                 assert catalog_res.status_code == 200, catalog_res.text
                 catalog = catalog_res.json()
                 assert len(catalog["courses"]) == 7, len(catalog["courses"])
-                assert catalog.get("total_lessons") == 45, catalog.get("total_lessons")
+                assert catalog.get("total_lessons") == 47, catalog.get("total_lessons")
 
                 journey_res = client.get(f"{base}/api/course/journey", params={"learner_id": learner_id})
                 assert journey_res.status_code == 200, journey_res.text
@@ -352,6 +352,44 @@ def run_phase_a(*, port: int | None, log_path: Path) -> None:
                 v2_state = next(data for name, data in v2_frames if name == "lesson_state")["state"]
                 assert LESSON_ID in v2_state["lessons"], v2_state["lessons"]
 
+                # Active-check gate: unattempted advance_step MUST be blocked with HTTP 409
+                blocked_adv = client.post(
+                    f"{base}/api/course/lessons/{LESSON_ID}/turn",
+                    headers=v2_headers,
+                    json={"step_id": STEP_ID, "action": "advance_step"},
+                )
+                assert blocked_adv.status_code == 409, blocked_adv.text
+
+                # Completing the step check unlocks advance_step -> moves to step 2
+                chk_frames = _read_sse_frames(
+                    client,
+                    f"{base}/api/course/lessons/{LESSON_ID}/turn",
+                    headers=v2_headers,
+                    json_body={
+                        "step_id": STEP_ID,
+                        "action": "widget_interaction",
+                        "widget_interaction": {
+                            "lesson_id": LESSON_ID,
+                            "step_id": STEP_ID,
+                            "widget_name": "PredictCheckCard",
+                            "interaction_type": "predict_answer",
+                            "summary": "Predicted accountant records past transactions",
+                            "inputs": {"correct": True},
+                            "outputs": {"is_correct": 1.0},
+                        },
+                    },
+                )
+                chk_view = next(data for name, data in chk_frames if name == "lesson_state")
+                assert chk_view["can_advance"] is True, chk_view
+                adv_frames = _read_sse_frames(
+                    client,
+                    f"{base}/api/course/lessons/{LESSON_ID}/turn",
+                    headers=v2_headers,
+                    json_body={"step_id": STEP_ID, "action": "advance_step"},
+                )
+                adv_view = next(data for name, data in adv_frames if name == "lesson_state")
+                assert adv_view["active_step_id"] == f"{LESSON_ID}--s2", adv_view
+
                 pref_res = client.post(
                     f"{base}/api/course/preferences",
                     headers=v2_headers,
@@ -393,6 +431,9 @@ def run_phase_a(*, port: int | None, log_path: Path) -> None:
                 )
                 assert reloaded_body["state"]["unlock_all_mode"] is True, reloaded_body
                 assert LESSON_ID in reloaded_body["state"]["lessons"], reloaded_body
+                assert reloaded_body["state"]["lessons"][LESSON_ID]["active_step_id"] == f"{LESSON_ID}--s2", (
+                    reloaded_body["state"]["lessons"][LESSON_ID]
+                )
 
                 reloaded_journey = client.get(f"{base}/api/course/journey", headers=v2_headers)
                 assert reloaded_journey.status_code == 200, reloaded_journey.text

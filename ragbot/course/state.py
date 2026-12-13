@@ -76,9 +76,13 @@ from ragbot.course.models import (
     LessonStatus,
     LessonUnlockStatus,
     LessonView,
+    PrerequisiteDetour,
     QuestionResult,
+    StepCheckStatus,
     StepProgress,
     StepStatus,
+    WeakConceptReason,
+    WeakConceptRecord,
     WidgetInteractionEvent,
 )
 
@@ -86,6 +90,22 @@ from ragbot.course.models import (
 EXPLORE_AGAIN = "Explore the step's interactive visual and ask the tutor about it."
 MIN_NUMERIC_TOLERANCE = 0.01  # the absolute band of a numeric answer (SPEC 4.3 rule 4), e.g. around an expected 0
 _ADVANCE_READY: frozenset[StepStatus] = frozenset({"interacted", "completed"})
+_CHECK_READY: frozenset[StepCheckStatus] = frozenset({"passed", "revealed"})
+_NO_UNLOCK_INTERACTIONS: frozenset[str] = frozenset({"confusion_diagnosis", "warmup_submit", "detour_complete"})
+_STRICT_CHECK_KINDS: frozenset[str] = frozenset(
+    {"predict_mcq", "predict_numeric", "classify_sort", "statement_spot", "statement_fill", "concept_quiz"}
+)
+_CHECK_SUBMISSION_TYPES: frozenset[str] = frozenset(
+    {
+        "predict_answer",
+        "classify_submit",
+        "statement_spot",
+        "statement_fill",
+        "statement_what_if",
+        "quiz_answer",
+        "reveal_answer",
+    }
+)
 # A lesson in one of these statuses has been through every concept step: its mastery test is unlocked.
 _EXAM_UNLOCKED_STATUSES: frozenset[LessonStatus] = frozenset({"ready_for_exam", "passed", "needs_remediation"})
 _LOCKED = StepProgress(status="locked")
@@ -157,25 +177,36 @@ def lesson_view(state: LearnerCourseState, lesson: LessonSpec) -> LessonView:
 
     ``step_statuses`` lists every concept step, then the exam step: ``locked`` until the exam is unlocked, then
     ``completed`` once the lesson is passed, ``needs_review`` while it needs remediation, else ``active``.
-    ``can_advance`` is True when the active concept step was used (interacted) or already completed; it is
-    advisory (``advance_step`` does not require it). ``next_step_id`` is where ``advance_step`` would go (the
-    first step before the lesson starts; None from the exam).
+    ``can_advance`` is True ONLY when the active step's check has been passed or revealed (or interacted for
+    legacy steps without an explicit ``check_spec``). ``advance_step`` enforces this strictly.
     """
     progress = lesson_progress(state, lesson)
     statuses: dict[str, StepStatus] = {step_id: progress.steps[step_id].status for step_id in lesson.step_ids}
     statuses[lesson.assessment.step_id] = _exam_status(progress)
     active = progress.active_step_id
     step = lesson.step(active) if active in progress.steps else None
+    active_prog = progress.steps[step.id] if step is not None else None
+    can_advance = False
+    if step is not None and active_prog is not None:
+        if step.check_spec is not None:
+            can_advance = active_prog.check_status in _CHECK_READY
+        else:
+            can_advance = active_prog.check_status in _CHECK_READY or statuses[step.id] in _ADVANCE_READY
+    warmup_pending = lesson.order >= 2 and progress.started and not progress.warmup_completed
     return LessonView(
         lesson_id=lesson.id,
         active_step_id=active,
         lesson_status=progress.status,
         step_statuses=statuses,
-        can_advance=step is not None and statuses[step.id] in _ADVANCE_READY,
+        can_advance=can_advance,
         exam_unlocked=progress.exam_unlocked,
         next_step_id=_next_step_id(progress, lesson),
         guided_experiment=step.guided_experiment if step is not None else None,
         key_takeaway=step.key_takeaway if step is not None else None,
+        active_step_check_status=active_prog.check_status if active_prog is not None else "pending",
+        warmup_pending=warmup_pending,
+        active_detour=state.active_detour,
+        world_context=state.world_context,
     )
 
 
@@ -227,15 +258,183 @@ def activate_step(state: LearnerCourseState, lesson: LessonSpec, step_id: str) -
     return _put(state, progress.model_copy(update={"steps": steps, "active_step_id": step_id}))
 
 
+def _is_explicit_correctness(event: WidgetInteractionEvent) -> bool | None:
+    """Extract deterministic pass/fail outcome from a widget event, or None if not an answer check."""
+    outputs = event.outputs
+    inputs = event.inputs
+    if "is_correct" in outputs and outputs["is_correct"] is not None:
+        return bool(float(outputs["is_correct"]) >= 0.5) if isinstance(outputs["is_correct"], int | float) else None
+    if "passed" in outputs and outputs["passed"] is not None:
+        return bool(float(outputs["passed"]) >= 0.5) if isinstance(outputs["passed"], int | float) else None
+    if outputs.get("result") in ("right", "missed"):
+        return outputs.get("result") == "right"
+    if isinstance(inputs.get("correct"), bool):
+        return bool(inputs["correct"])
+    if isinstance(inputs.get("is_correct"), bool):
+        return bool(inputs["is_correct"])
+    return None
+
+
+def _add_weak_concept(
+    state: LearnerCourseState,
+    *,
+    concept_id: str,
+    lesson_id: str,
+    step_id: str,
+    reason: WeakConceptReason,
+    lesson_order: int,
+) -> dict[str, WeakConceptRecord]:
+    weak = dict(state.weak_concepts)
+    prev = weak.get(concept_id)
+    times = (prev.times_missed + 1) if prev is not None else 1
+    weak[concept_id] = WeakConceptRecord(
+        concept_id=concept_id,
+        lesson_id=lesson_id,
+        step_id=step_id,
+        reason=reason,
+        times_missed=times,
+        next_review_lesson_order=max(lesson_order + 1, 2),
+    )
+    return weak
+
+
+def record_step_check(
+    state: LearnerCourseState,
+    lesson: LessonSpec,
+    step_id: str,
+    *,
+    passed: bool,
+    revealed: bool = False,
+    misconception_tag: str = "",
+) -> LearnerCourseState:
+    """Record a learner's check attempt or 'Show me the answer' reveal on an unlocked concept step."""
+    _check_step(lesson, step_id, exam_allowed=False)
+    progress = _started(state, lesson)
+    current = progress.steps[step_id]
+    if current.status == "locked":
+        raise IllegalTransitionError(f"lesson {lesson.id}: step {step_id} is locked")
+    check_status: StepCheckStatus
+    if revealed:
+        check_status = "revealed"
+        status: StepStatus = "completed" if current.status == "completed" else "interacted"
+    elif passed:
+        check_status = "passed"
+        status = "completed" if current.status == "completed" else "interacted"
+    else:
+        check_status = "attempted_wrong" if current.check_status not in _CHECK_READY else current.check_status
+        status = current.status
+    tags = current.misconception_tags
+    clean_tag = misconception_tag.strip()
+    if clean_tag and clean_tag not in tags:
+        tags = (*tags, clean_tag)
+    updated_step = current.model_copy(
+        update={
+            "status": status,
+            "interaction_count": current.interaction_count + 1,
+            "visited": True,
+            "check_status": check_status,
+            "attempt_count": current.attempt_count + (0 if revealed else 1),
+            "revealed_answer": current.revealed_answer or revealed,
+            "misconception_tags": tags,
+        }
+    )
+    weak = dict(state.weak_concepts)
+    if revealed or not passed:
+        weak = _add_weak_concept(
+            state,
+            concept_id=step_id,
+            lesson_id=lesson.id,
+            step_id=step_id,
+            reason="revealed" if revealed else "wrong_check",
+            lesson_order=lesson.order,
+        )
+    next_state = state.model_copy(update={"weak_concepts": weak})
+    return _put(next_state, progress.model_copy(update={"steps": {**progress.steps, step_id: updated_step}}))
+
+
+def complete_warmup(
+    state: LearnerCourseState,
+    lesson: LessonSpec,
+    *,
+    missed_concept_ids: Sequence[str] = (),
+) -> LearnerCourseState:
+    """Mark Lesson 2+ spaced warm-up completed and re-queue any missed warm-up concepts."""
+    progress = _started(state, lesson)
+    weak = dict(state.weak_concepts)
+    for concept_id in missed_concept_ids:
+        clean = concept_id.strip()
+        if not clean:
+            continue
+        prev = weak.get(clean)
+        if prev is not None:
+            weak[clean] = prev.model_copy(
+                update={"times_missed": prev.times_missed + 1, "next_review_lesson_order": lesson.order + 1}
+            )
+        else:
+            weak[clean] = WeakConceptRecord(
+                concept_id=clean,
+                lesson_id=lesson.id,
+                step_id=clean if "--s" in clean else lesson.step_ids[0],
+                reason="wrong_check",
+                times_missed=1,
+                next_review_lesson_order=lesson.order + 1,
+            )
+    updated_state = state.model_copy(update={"weak_concepts": weak})
+    return _put(updated_state, progress.model_copy(update={"warmup_completed": True}))
+
+
+def record_seen_questions(
+    state: LearnerCourseState,
+    lesson: LessonSpec,
+    question_ids: Sequence[str],
+) -> LearnerCourseState:
+    """Record question IDs issued on a Mastery Test so retakes serve unseen questions."""
+    progress = lesson_progress(state, lesson)
+    merged = tuple(dict.fromkeys((*progress.seen_question_ids, *(qid for qid in question_ids if qid))))
+    if merged == progress.seen_question_ids:
+        return state
+    return _put(state, progress.model_copy(update={"seen_question_ids": merged}))
+
+
+def start_detour(
+    state: LearnerCourseState,
+    *,
+    prereq_lesson_id: str,
+    prereq_step_id: str,
+    return_lesson_id: str,
+    return_step_id: str,
+    reason: str = "",
+) -> LearnerCourseState:
+    """Start a diagnostic prerequisite detour back to an earlier step."""
+    detour = PrerequisiteDetour(
+        prereq_lesson_id=prereq_lesson_id,
+        prereq_step_id=prereq_step_id,
+        return_lesson_id=return_lesson_id,
+        return_step_id=return_step_id,
+        reason=reason,
+        completed=False,
+    )
+    return state.model_copy(update={"active_detour": detour})
+
+
+def complete_detour(state: LearnerCourseState) -> LearnerCourseState:
+    """Finish an active prerequisite detour and return to the original step."""
+    return state if state.active_detour is None else state.model_copy(update={"active_detour": None})
+
+
+def set_world_context(state: LearnerCourseState, world_context: str) -> LearnerCourseState:
+    """Store the learner's chosen everyday example domain (e.g. 'coffee shop')."""
+    cleaned = " ".join(world_context.split())[:64]
+    return state if state.world_context == cleaned else state.model_copy(update={"world_context": cleaned})
+
+
 def record_interaction(
     state: LearnerCourseState,
     lesson: LessonSpec,
     step_id: str,
     event: WidgetInteractionEvent | None = None,
 ) -> LearnerCourseState:
-    """Count a widget interaction on an unlocked concept step: ``interaction_count += 1``; the step becomes
-    ``interacted`` unless it is completed. The event's content is for the tutor; the state machine only counts it
-    (a fallback widget may stand in for the step's target widget, so its name is not checked)."""
+    """Record a widget interaction on an unlocked concept step without bypassing strict step checks."""
     _check_step(lesson, step_id, exam_allowed=True)
     if step_id == lesson.assessment.step_id:
         raise IllegalTransitionError(f"lesson {lesson.id}: the mastery test has no widget interactions")
@@ -243,19 +442,57 @@ def record_interaction(
     current = progress.steps[step_id]
     if current.status == "locked":
         raise IllegalTransitionError(f"lesson {lesson.id}: step {step_id} is locked")
+    step_spec = lesson.step(step_id)
+    if event is not None:
+        if event.interaction_type == "reveal_answer":
+            tag = str(event.inputs.get("misconception_tag", "") or "")
+            return record_step_check(state, lesson, step_id, passed=False, revealed=True, misconception_tag=tag)
+        if event.interaction_type == "warmup_submit":
+            raw_missed = str(event.inputs.get("missed_concepts", "") or "")
+            missed = [item.strip() for item in raw_missed.split(",") if item.strip()]
+            return complete_warmup(state, lesson, missed_concept_ids=missed)
+        if event.interaction_type == "detour_complete":
+            return complete_detour(state)
+        if event.interaction_type in _NO_UNLOCK_INTERACTIONS:
+            updated = current.model_copy(update={"interaction_count": current.interaction_count + 1, "visited": True})
+            return _put(state, progress.model_copy(update={"steps": {**progress.steps, step_id: updated}}))
+        verdict = _is_explicit_correctness(event)
+        if event.interaction_type in _CHECK_SUBMISSION_TYPES:
+            tag = str(event.inputs.get("misconception_tag", "") or "")
+            if verdict is False:
+                return record_step_check(state, lesson, step_id, passed=False, revealed=False, misconception_tag=tag)
+            if verdict is True or event.interaction_type == "statement_what_if":
+                return record_step_check(state, lesson, step_id, passed=True, revealed=False, misconception_tag=tag)
+            # Legacy quiz_answer without explicit verdict still counts as attempted/passed when unambiguous
+            return record_step_check(state, lesson, step_id, passed=True, revealed=False, misconception_tag=tag)
+        if step_spec.check_spec is not None and step_spec.check_spec.kind in _STRICT_CHECK_KINDS:
+            # Passive control exploration (slider/stage) does not satisfy a predict/sort/spot/fill check.
+            updated = current.model_copy(update={"interaction_count": current.interaction_count + 1, "visited": True})
+            return _put(state, progress.model_copy(update={"steps": {**progress.steps, step_id: updated}}))
     status: StepStatus = "completed" if current.status == "completed" else "interacted"
+    check_status: StepCheckStatus = "passed" if current.check_status not in _CHECK_READY else current.check_status
     updated = current.model_copy(
-        update={"status": status, "interaction_count": current.interaction_count + 1, "visited": True}
+        update={
+            "status": status,
+            "interaction_count": current.interaction_count + 1,
+            "visited": True,
+            "check_status": check_status,
+        }
     )
     return _put(state, progress.model_copy(update={"steps": {**progress.steps, step_id: updated}}))
 
 
 def advance_step(state: LearnerCourseState, lesson: LessonSpec) -> LearnerCourseState:
-    """Complete the active concept step and focus the next one (see the module docstring)."""
+    """Complete the active concept step after verifying its check was passed or revealed."""
     progress = _started(state, lesson)
     active = progress.active_step_id
     if active is None or active not in progress.steps:
         raise IllegalTransitionError(f"lesson {lesson.id}: no concept step is active to advance from")
+    view = lesson_view(state, lesson)
+    if not view.can_advance:
+        raise IllegalTransitionError(
+            f"lesson {lesson.id}: complete step {active}'s activity (or choose 'Show me the answer') before advancing"
+        )
     target = _next_step_id(progress, lesson)
     steps = dict(progress.steps)
     steps[active] = steps[active].model_copy(update={"status": "completed", "visited": True})
@@ -372,33 +609,51 @@ def apply_assessment_result(
     progress = _started(state, lesson)
     if not progress.exam_unlocked:
         raise IllegalTransitionError(f"lesson {lesson.id}: the mastery test unlocks after the final concept step")
+    seen = tuple(
+        dict.fromkeys(
+            (
+                *progress.seen_question_ids,
+                *(qr.question_id for qr in result.question_results if qr.question_id),
+            )
+        )
+    )
     update: dict[str, object] = {
         "attempts": progress.attempts + 1,
         "last_score": result.score,
         "best_score": max(progress.best_score, result.score),
+        "seen_question_ids": seen,
     }
     if result.passed:
         steps = {step_id: _completed(progress.steps[step_id]) for step_id in lesson.step_ids}
         update.update(status="passed", mastered=True, steps=steps, remediation_step_ids=(), remediation_summary="")
-    else:  # every fail, a mastered lesson's too (SPEC 4.3 rule 4); ``mastered`` and ``best_score`` stay
-        flagged = _ordered_steps(lesson, result.remediation_step_ids) or lesson.step_ids
-        steps = {
-            step_id: progress.steps[step_id].model_copy(update={"status": "needs_review"})
-            if step_id in flagged
-            else _completed(progress.steps[step_id])
-            for step_id in lesson.step_ids
-        }
-        summary = result.remediation_summary or remediation_summary(
-            lesson,
-            flagged,
-            correct=result.correct_count,
-            total=result.total_count,
-            threshold=result.pass_threshold,
+        return _put(state, progress.model_copy(update=update))
+    # every fail, a mastered lesson's too; ``mastered`` and ``best_score`` stay, flagged steps require re-check
+    flagged = _ordered_steps(lesson, result.remediation_step_ids) or lesson.step_ids
+    steps = {
+        step_id: progress.steps[step_id].model_copy(update={"status": "needs_review", "check_status": "pending"})
+        if step_id in flagged
+        else _completed(progress.steps[step_id])
+        for step_id in lesson.step_ids
+    }
+    summary = result.remediation_summary or remediation_summary(
+        lesson,
+        flagged,
+        correct=result.correct_count,
+        total=result.total_count,
+        threshold=result.pass_threshold,
+    )
+    update.update(status="needs_remediation", steps=steps, remediation_step_ids=flagged, remediation_summary=summary)
+    weak = dict(state.weak_concepts)
+    for sid in flagged:
+        weak = _add_weak_concept(
+            state.model_copy(update={"weak_concepts": weak}),
+            concept_id=sid,
+            lesson_id=lesson.id,
+            step_id=sid,
+            reason="failed_exam",
+            lesson_order=lesson.order,
         )
-        update.update(
-            status="needs_remediation", steps=steps, remediation_step_ids=flagged, remediation_summary=summary
-        )
-    return _put(state, progress.model_copy(update=update))
+    return _put(state.model_copy(update={"weak_concepts": weak}), progress.model_copy(update=update))
 
 
 _LESSON_PROGRESS_ORDER = {
@@ -414,7 +669,14 @@ def merge_progress(
     stored: LearnerCourseState, incoming: LearnerCourseState, *, trust_attempt_times: bool = True
 ) -> LearnerCourseState:
     """Merge two snapshots. Only a server-authored snapshot may advance the clock used to order grades."""
-    if not incoming.lessons and incoming.last_lesson_id is None and not incoming.unlock_all_mode:
+    if (
+        not incoming.lessons
+        and incoming.last_lesson_id is None
+        and not incoming.unlock_all_mode
+        and not incoming.world_context
+        and not incoming.weak_concepts
+        and incoming.active_detour is None
+    ):
         return stored
     if trust_attempt_times and stored == incoming:
         return incoming
@@ -427,11 +689,19 @@ def merge_progress(
             )
         else:
             lessons[lesson_id] = _merge_lesson(current, next_lesson, trust_attempt_times)
+    merged_weak = dict(stored.weak_concepts)
+    for cid, rec in incoming.weak_concepts.items():
+        prev = merged_weak.get(cid)
+        if prev is None or rec.times_missed >= prev.times_missed:
+            merged_weak[cid] = rec
     return incoming.model_copy(
         update={
             "lessons": lessons,
             "last_lesson_id": incoming.last_lesson_id or stored.last_lesson_id,
             "schema_version": max(stored.schema_version, incoming.schema_version),
+            "world_context": incoming.world_context or stored.world_context,
+            "weak_concepts": merged_weak,
+            "active_detour": incoming.active_detour if incoming.active_detour is not None else stored.active_detour,
         }
     )
 
@@ -465,13 +735,18 @@ def _merge_lesson(stored: LessonProgress, incoming: LessonProgress, trust_attemp
             step = next_step
         else:
             step = current
+        merged_tags = tuple(dict.fromkeys((*current.misconception_tags, *next_step.misconception_tags)))
         steps[step_id] = step.model_copy(
             update={
                 "interaction_count": max(current.interaction_count, next_step.interaction_count),
                 "visited": current.visited or next_step.visited,
+                "attempt_count": max(current.attempt_count, next_step.attempt_count),
+                "revealed_answer": current.revealed_answer or next_step.revealed_answer,
+                "misconception_tags": merged_tags,
             }
         )
     finished = stored.finished or incoming.finished
+    seen_q = tuple(dict.fromkeys((*stored.seen_question_ids, *incoming.seen_question_ids)))
     return progress.model_copy(
         update={
             "steps": steps,
@@ -481,6 +756,8 @@ def _merge_lesson(stored: LessonProgress, incoming: LessonProgress, trust_attemp
             "best_score": max(stored.best_score, incoming.best_score),
             "last_score": score_source.last_score,
             "last_attempt_at": incoming_at if newer_grade else stored_at,
+            "warmup_completed": stored.warmup_completed or incoming.warmup_completed,
+            "seen_question_ids": seen_q,
         }
     )
 
@@ -764,17 +1041,23 @@ __all__ = [
     "activate_step",
     "advance_step",
     "apply_assessment_result",
+    "complete_detour",
+    "complete_warmup",
     "course_journey",
     "grade_assessment",
     "is_lesson_unlocked",
-    "lesson_requirements",
     "lesson_progress",
+    "lesson_requirements",
     "lesson_view",
     "merge_progress",
     "pending_review_step_ids",
     "record_interaction",
+    "record_seen_questions",
+    "record_step_check",
     "remediate",
     "remediation_summary",
     "set_unlock_all_mode",
+    "set_world_context",
+    "start_detour",
     "start_lesson",
 ]

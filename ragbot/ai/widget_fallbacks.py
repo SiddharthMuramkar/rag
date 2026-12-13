@@ -1,7 +1,7 @@
 """Step-specific deterministic fallbacks for ``ConceptBreakdownMap`` and ``FinancialComparisonTable``.
 
-Every ``ConceptBreakdownMap`` step (23 across all 7 courses) and every ``FinancialComparisonTable`` step
-(24 across all 7 courses) has an exact, Damodaran-grounded entry keyed by ``step_id``. A 3-tier lookup
+Every ``ConceptBreakdownMap`` step (19 across Courses 2-7) and every ``FinancialComparisonTable`` step
+(20 across Courses 2-7) has an exact, Damodaran-grounded entry keyed by ``step_id``. A 3-tier lookup
 resolves (1) exact ``step_id``, (2) step-level keyword match on request text (for adaptive swaps or turns
 without a ``step_id``), and (3) broad topic fallbacks where the WACC capital-structure table is returned
 only for WACC or capital-structure requests.
@@ -184,194 +184,10 @@ def _col(key: str, label: str, align: TableAlign = "left", unit: str = "") -> Ta
 
 
 # ---------------------------------------------------------------------------------------------------
-# All 23 ConceptBreakdownMap step fallbacks (keyed by exact catalog step_id)
+# ConceptBreakdownMap step fallbacks (keyed by exact catalog step_id across Courses 2-7)
 # ---------------------------------------------------------------------------------------------------
 
 STEP_CONCEPT_MAPS: dict[str, ConceptMapFallback] = {
-    "acc-01-financial-statements-overview--s1": ConceptMapFallback(
-        title="How Accounting Records History",
-        central_concept="Accounting as a historical record",
-        analogy=(
-            "Like a ship's logbook tracking every port visited and cargo carried, accounting records where a "
-            "business has been rather than predicting tomorrow's weather."
-        ),
-        nodes=(
-            _node(
-                "past_events",
-                "Past business transactions",
-                "input",
-                "Sales completed, supplier bills, loans, and equipment purchases that have already happened.",
-            ),
-            _node(
-                "rules",
-                "Consistent accounting rules",
-                "driver",
-                "Shared standards that verify, classify, and organize every event the same way across periods.",
-            ),
-            _node(
-                "statements",
-                "Three core statements",
-                "output",
-                "Standard reports answering what the business owns, what it owes, and what it earned.",
-            ),
-            _node(
-                "forecasting",
-                "Asking statements to forecast",
-                "pitfall",
-                "Treating historical book reports as future forecasts or asset valuations belongs to the analyst.",
-            ),
-        ),
-        edges=(
-            _edge("past_events", "rules", "verified under"),
-            _edge("rules", "statements", "organize into"),
-            _edge("forecasting", "statements", "misleads"),
-        ),
-        try_this_prompt="Compare what historical accounting records capture against the forecasting work left to the analyst.",
-        keywords=("why accounting exists", "historian", "what a business owns", "past transactions", "three questions"),
-    ),
-    "acc-02-income-statement--s1": ConceptMapFallback(
-        title="Earned Revenue vs. Cash Paid",
-        central_concept="Revenue recognition over delivery",
-        analogy=(
-            "Like an airline selling a ticket in March for a July flight, cash arrives early while the revenue "
-            "is earned only when the plane flies."
-        ),
-        nodes=(
-            _node(
-                "upfront_cash",
-                "Upfront customer cash",
-                "input",
-                "Money collected before the company finishes delivering the promised product or service.",
-            ),
-            _node(
-                "delivery",
-                "Delivery of service",
-                "driver",
-                "The point when the business fulfills its promise to the customer over the contract period.",
-            ),
-            _node(
-                "revenue",
-                "Recognized revenue",
-                "output",
-                "The earned slice recorded on the income statement for the period actually delivered.",
-            ),
-            _node(
-                "deferred",
-                "Deferred revenue",
-                "output",
-                "Unearned cash parked as a current liability until future service is provided.",
-            ),
-            _node(
-                "book_early",
-                "Booking cash immediately",
-                "pitfall",
-                "Counting multi-year upfront cash as today's revenue inflates current earnings.",
-            ),
-        ),
-        edges=(
-            _edge("upfront_cash", "delivery", "waits for"),
-            _edge("delivery", "revenue", "earns"),
-            _edge("upfront_cash", "deferred", "sits as"),
-            _edge("book_early", "revenue", "overstates"),
-        ),
-        try_this_prompt="Trace why upfront cash splits between earned revenue today and an obligation owed tomorrow.",
-        keywords=("revenue recognition", "deferred revenue", "multi-year contract", "unearned revenue"),
-    ),
-    "acc-04-cash-flow-statement--s1": ConceptMapFallback(
-        title="From Profit to Operating Cash",
-        central_concept="Net income versus operating cash",
-        analogy=(
-            "Like a bakery sending out catering invoices due in 60 days, its profit ledger looks full long "
-            "before cash reaches the register."
-        ),
-        nodes=(
-            _node(
-                "net_income",
-                "Accounting net income",
-                "input",
-                "Accrual profit after non-cash charges and credit sales that have not settled yet.",
-            ),
-            _node(
-                "non_cash",
-                "Depreciation add-back",
-                "driver",
-                "Non-cash wear-and-tear charges restored because no cash left the bank this year.",
-            ),
-            _node(
-                "working_cap",
-                "Working capital change",
-                "driver",
-                "Rising inventory and unpaid customer bills tie up cash until customers pay.",
-            ),
-            _node(
-                "cfo",
-                "Operating cash flow",
-                "output",
-                "Actual cash operations generated after adjusting profit for timing and non-cash items.",
-                "NI + D&A - dWC",
-            ),
-            _node(
-                "sbc_free",
-                "Free stock-option add-back",
-                "pitfall",
-                "Treating employee stock compensation as a free cash add-back hides real share dilution.",
-            ),
-        ),
-        edges=(
-            _edge("net_income", "non_cash", "restores"),
-            _edge("non_cash", "cfo", "lifts"),
-            _edge("working_cap", "cfo", "reduces"),
-            _edge("sbc_free", "cfo", "overstates"),
-        ),
-        try_this_prompt="Examine which adjustments genuinely restore cash and why stock-based pay is not free.",
-        keywords=(
-            "why profit is not cash",
-            "cash flow from operations",
-            "stock-based compensation",
-            "non-cash charges",
-        ),
-    ),
-    "acc-05-accounting-inconsistencies--s1": ConceptMapFallback(
-        title="Treating R&D as Capital",
-        central_concept="R&D as multi-year capital spending",
-        analogy=(
-            "Like planting a vineyard that takes years before the first bottle is sold, drug and software "
-            "research is built to pay off over many seasons."
-        ),
-        nodes=(
-            _node(
-                "rd_spend",
-                "Annual R&D spending",
-                "input",
-                "Money spent today on labs, clinical trials, and code aimed at future products.",
-            ),
-            _node(
-                "multi_year",
-                "Multi-year product payoffs",
-                "driver",
-                "Successful breakthroughs generate revenues for years, just like factories and machines.",
-            ),
-            _node(
-                "research_asset",
-                "Capitalized research asset",
-                "output",
-                "Restating R&D onto the balance sheet reveals true invested capital and operating profit.",
-            ),
-            _node(
-                "expensing",
-                "Expensing R&D immediately",
-                "pitfall",
-                "Writing off all research at once understates reinvestment and hides key balance-sheet assets.",
-            ),
-        ),
-        edges=(
-            _edge("rd_spend", "multi_year", "builds"),
-            _edge("multi_year", "research_asset", "creates"),
-            _edge("expensing", "research_asset", "hides value in"),
-        ),
-        try_this_prompt="See why spending aimed at multi-year returns belongs on the balance sheet instead of current costs.",
-        keywords=("why r&d is really capex", "research asset", "r&d", "capital expense", "expensing r&d"),
-    ),
     "stat-01-data-and-sampling--s1": ConceptMapFallback(
         title="Learning From a Sample",
         central_concept="Inferring population facts from samples",
@@ -1653,184 +1469,149 @@ TOPIC_CONCEPT_MAPS: tuple[tuple[tuple[str, ...], ConceptMapFallback], ...] = (
 
 
 # ---------------------------------------------------------------------------------------------------
-# All 24 FinancialComparisonTable step fallbacks (keyed by exact catalog step_id)
+# Accounting topic-level comparison table fallbacks (used in TOPIC_COMPARISON_TABLES)
+# ---------------------------------------------------------------------------------------------------
+
+_ACCRUAL_TABLE_FALLBACK = ComparisonTableFallback(
+    title="Accrual vs. Cash Accounting Side by Side",
+    subtitle="Accrual tracks when value is earned or used; cash tracks only when money changes hands.",
+    columns=(
+        _col("scenario", "Transaction"),
+        _col("accrual", "Accrual Accounting"),
+        _col("cash", "Cash Accounting"),
+        _col("why", "Why They Differ"),
+    ),
+    rows=(
+        {
+            "scenario": "$150M 3-year contract (50% paid upfront)",
+            "accrual": "$50M revenue this year ($25M deferred)",
+            "cash": "$75M cash inflow now",
+            "why": "Only one-third of the service is delivered this year",
+        },
+        {
+            "scenario": "Dec 30 credit sale ($20M paid in Jan)",
+            "accrual": "$20M revenue in December",
+            "cash": "$0 in Dec; $20M in January",
+            "why": "Sale is earned when delivered, not when paid",
+        },
+        {
+            "scenario": "$60M machine bought for 5-year use",
+            "accrual": "$12M/yr depreciation expense",
+            "cash": "-$60M cash outflow now",
+            "why": "Capital cost is spread over useful life",
+        },
+        {
+            "scenario": "$10M supplier bill due next month",
+            "accrual": "$10M expense recorded now",
+            "cash": "$0 now; -$10M when paid",
+            "why": "Expense matches the period it helped earn",
+        },
+    ),
+    highlight_column="accrual",
+    footnote=(
+        "Course example: a $150M three-year contract paid half upfront shows $50M of Year-1 accrual "
+        "revenue versus $75M of cash collected."
+    ),
+    keywords=("cash vs. accrual", "accrual accounting", "cash accounting", "checkbook", "december 30"),
+)
+
+_BOOK_MARKET_TABLE_FALLBACK = ComparisonTableFallback(
+    title="Original Cost (Book) vs. Market Value",
+    subtitle="Historical accounting values drift furthest from market prices on older fixed assets and equity.",
+    columns=(
+        _col("item", "Balance-Sheet Item"),
+        _col("book", "Original Cost (Book)"),
+        _col("market", "Fair / Market Value"),
+        _col("gap", "Typical Drift"),
+    ),
+    rows=(
+        {
+            "item": "This year's inventory",
+            "book": "Recent purchase or production cost",
+            "market": "Current replacement or resale price",
+            "gap": "Small — recent purchases stay close to market",
+        },
+        {
+            "item": "20-year-old factory",
+            "book": "Historical cost minus 20 years of depreciation",
+            "market": "Today's replacement or land-plus-plant value",
+            "gap": "Large — inflation and depreciation create big gaps",
+        },
+        {
+            "item": "Brand & internal R&D",
+            "book": "Usually $0 on the balance sheet",
+            "market": "Reflected in higher earnings and market value",
+            "gap": "Huge — accounting omits internally built intangibles",
+        },
+        {
+            "item": "Shareholders' equity",
+            "book": "Accounting plug: Assets minus Liabilities",
+            "market": "Share price times shares outstanding",
+            "gap": "Very large — buybacks or losses can make book equity negative",
+        },
+    ),
+    highlight_column="market",
+    footnote=(
+        "Book equity records historical invested capital skewed by age, rules, and buybacks—not what "
+        "equity is worth today."
+    ),
+    keywords=("book value vs. market value", "original cost", "fair value", "20-year-old factory", "book equity"),
+)
+
+_LEASES_TABLE_FALLBACK = ComparisonTableFallback(
+    title="Nordstrom 2019: Converting Leases to Debt",
+    subtitle="Discounting contractual lease commitments at 4.7% reshapes reported debt, assets, and EBIT.",
+    columns=(
+        _col("metric", "Financial Line"),
+        _col("before", "Before Lease Conversion"),
+        _col("after", "After Converting to Debt"),
+        _col("effect", "Direction of Change"),
+    ),
+    rows=(
+        {
+            "metric": "Reported Debt",
+            "before": "Excludes off-balance-sheet lease commitments",
+            "after": "+$2.1B lease debt added (PV at 4.7%)",
+            "effect": "Rises significantly",
+        },
+        {
+            "metric": "Total Assets",
+            "before": "Excludes leased stores and equipment",
+            "after": "+$2.1B right-of-use asset added",
+            "effect": "Rises by exact same PV",
+        },
+        {
+            "metric": "Operating Income (EBIT)",
+            "before": "Full lease rent deducted as operating expense",
+            "after": "Imputed interest moved below operating line",
+            "effect": "Generally rises",
+        },
+        {
+            "metric": "Net Income",
+            "before": "Deducts full lease payment",
+            "after": "Depreciation + imputed interest ≈ lease rent",
+            "effect": "Unchanged overall",
+        },
+        {
+            "metric": "Taxes Paid",
+            "before": "Lease rent is tax deductible",
+            "after": "Tax rules follow actual cash rent paid",
+            "effect": "Unchanged",
+        },
+    ),
+    highlight_column="after",
+    footnote=(
+        "Course case: Nordstrom (2019), converting contractual lease commitments at a 4.7% pre-tax "
+        "cost of debt into roughly $2.1B of debt."
+    ),
+    keywords=("operating leases as debt", "nordstrom", "lease commitments", "pre-tax cost of debt"),
+)
+
+# ---------------------------------------------------------------------------------------------------
+# FinancialComparisonTable step fallbacks (keyed by exact catalog step_id across Courses 2-7)
 # ---------------------------------------------------------------------------------------------------
 
 STEP_COMPARISON_TABLES: dict[str, ComparisonTableFallback] = {
-    "acc-01-financial-statements-overview--s3": ComparisonTableFallback(
-        title="Accrual vs. Cash Accounting Side by Side",
-        subtitle="Accrual tracks when value is earned or used; cash tracks only when money changes hands.",
-        columns=(
-            _col("scenario", "Transaction"),
-            _col("accrual", "Accrual Accounting"),
-            _col("cash", "Cash Accounting"),
-            _col("why", "Why They Differ"),
-        ),
-        rows=(
-            {
-                "scenario": "$150M 3-year contract (50% paid upfront)",
-                "accrual": "$50M revenue this year ($25M deferred)",
-                "cash": "$75M cash inflow now",
-                "why": "Only one-third of the service is delivered this year",
-            },
-            {
-                "scenario": "Dec 30 credit sale ($20M paid in Jan)",
-                "accrual": "$20M revenue in December",
-                "cash": "$0 in Dec; $20M in January",
-                "why": "Sale is earned when delivered, not when paid",
-            },
-            {
-                "scenario": "$60M machine bought for 5-year use",
-                "accrual": "$12M/yr depreciation expense",
-                "cash": "-$60M cash outflow now",
-                "why": "Capital cost is spread over useful life",
-            },
-            {
-                "scenario": "$10M supplier bill due next month",
-                "accrual": "$10M expense recorded now",
-                "cash": "$0 now; -$10M when paid",
-                "why": "Expense matches the period it helped earn",
-            },
-        ),
-        highlight_column="accrual",
-        footnote=(
-            "Course example: a $150M three-year contract paid half upfront shows $50M of Year-1 accrual "
-            "revenue versus $75M of cash collected."
-        ),
-        keywords=("cash vs. accrual", "accrual accounting", "cash accounting", "checkbook", "december 30"),
-    ),
-    "acc-03-balance-sheet--s3": ComparisonTableFallback(
-        title="Original Cost (Book) vs. Market Value",
-        subtitle="Historical accounting values drift furthest from market prices on older fixed assets and equity.",
-        columns=(
-            _col("item", "Balance-Sheet Item"),
-            _col("book", "Original Cost (Book)"),
-            _col("market", "Fair / Market Value"),
-            _col("gap", "Typical Drift"),
-        ),
-        rows=(
-            {
-                "item": "This year's inventory",
-                "book": "Recent purchase or production cost",
-                "market": "Current replacement or resale price",
-                "gap": "Small — recent purchases stay close to market",
-            },
-            {
-                "item": "20-year-old factory",
-                "book": "Historical cost minus 20 years of depreciation",
-                "market": "Today's replacement or land-plus-plant value",
-                "gap": "Large — inflation and depreciation create big gaps",
-            },
-            {
-                "item": "Brand & internal R&D",
-                "book": "Usually $0 on the balance sheet",
-                "market": "Reflected in higher earnings and market value",
-                "gap": "Huge — accounting omits internally built intangibles",
-            },
-            {
-                "item": "Shareholders' equity",
-                "book": "Accounting plug: Assets minus Liabilities",
-                "market": "Share price times shares outstanding",
-                "gap": "Very large — buybacks or losses can make book equity negative",
-            },
-        ),
-        highlight_column="market",
-        footnote=(
-            "Book equity records historical invested capital skewed by age, rules, and buybacks—not what "
-            "equity is worth today."
-        ),
-        keywords=("book value vs. market value", "original cost", "fair value", "20-year-old factory", "book equity"),
-    ),
-    "acc-05-accounting-inconsistencies--s3": ComparisonTableFallback(
-        title="Nordstrom 2019: Converting Leases to Debt",
-        subtitle="Discounting contractual lease commitments at 4.7% reshapes reported debt, assets, and EBIT.",
-        columns=(
-            _col("metric", "Financial Line"),
-            _col("before", "Before Lease Conversion"),
-            _col("after", "After Converting to Debt"),
-            _col("effect", "Direction of Change"),
-        ),
-        rows=(
-            {
-                "metric": "Reported Debt",
-                "before": "Excludes off-balance-sheet lease commitments",
-                "after": "+$2.1B lease debt added (PV at 4.7%)",
-                "effect": "Rises significantly",
-            },
-            {
-                "metric": "Total Assets",
-                "before": "Excludes leased stores and equipment",
-                "after": "+$2.1B right-of-use asset added",
-                "effect": "Rises by exact same PV",
-            },
-            {
-                "metric": "Operating Income (EBIT)",
-                "before": "Full lease rent deducted as operating expense",
-                "after": "Imputed interest moved below operating line",
-                "effect": "Generally rises",
-            },
-            {
-                "metric": "Net Income",
-                "before": "Deducts full lease payment",
-                "after": "Depreciation + imputed interest ≈ lease rent",
-                "effect": "Unchanged overall",
-            },
-            {
-                "metric": "Taxes Paid",
-                "before": "Lease rent is tax deductible",
-                "after": "Tax rules follow actual cash rent paid",
-                "effect": "Unchanged",
-            },
-        ),
-        highlight_column="after",
-        footnote=(
-            "Course case: Nordstrom (2019), converting contractual lease commitments at a 4.7% pre-tax "
-            "cost of debt into roughly $2.1B of debt."
-        ),
-        keywords=("operating leases as debt", "nordstrom", "lease commitments", "pre-tax cost of debt"),
-    ),
-    "acc-06-financial-ratios-roic--s1": ComparisonTableFallback(
-        title="Solvency Buffers vs. Liquidity Ratios",
-        subtitle="Coverage and debt-to-EBITDA track default cushion better than short-term current and quick ratios.",
-        columns=(
-            _col("ratio", "Ratio"),
-            _col("formula", "How It Is Computed"),
-            _col("example", "Illustrative Value"),
-            _col("signal", "What It Tells Analysts"),
-        ),
-        rows=(
-            {
-                "ratio": "Interest coverage",
-                "formula": "Operating income / Interest expense",
-                "example": "$100 / $20 = 5.0x",
-                "signal": "Core default buffer; average EBIT across cycles for volatile firms",
-            },
-            {
-                "ratio": "Debt to EBITDA",
-                "formula": "Total debt / EBITDA",
-                "example": "$300 / $120 = 2.5x",
-                "signal": "Years of operating cash earnings needed to pay down debt",
-            },
-            {
-                "ratio": "Current ratio",
-                "formula": "Current assets / Current liabilities",
-                "example": "$180 / $120 = 1.5x",
-                "signal": "Weak default guide; inventory may not turn into cash quickly",
-            },
-            {
-                "ratio": "Quick ratio",
-                "formula": "(Current assets - Inventory) / Current liabilities",
-                "example": "($180 - $60) / $120 = 1.0x",
-                "signal": "Strips out inventory, yet still misses ongoing cash generation",
-            },
-        ),
-        highlight_column="signal",
-        footnote=(
-            "Illustrative practice figures aligned with the course example ($100 operating income against "
-            "$20 interest gives 5.0x coverage)."
-        ),
-        keywords=("liquidity & solvency ratios", "current ratio", "quick ratio", "debt to ebitda", "solvency ratios"),
-    ),
     "stat-01-data-and-sampling--s2": ComparisonTableFallback(
         title="How Sampling Biases Distort Returns",
         subtitle="Keeping only funds still alive today erases failures and inflates historical performance.",
@@ -2695,15 +2476,15 @@ TOPIC_COMPARISON_TABLES: tuple[tuple[tuple[str, ...], ComparisonTableFallback], 
     ),
     (
         ("accrual", "cash accounting", "revenue recognition", "deferred revenue"),
-        STEP_COMPARISON_TABLES["acc-01-financial-statements-overview--s3"],
+        _ACCRUAL_TABLE_FALLBACK,
     ),
     (
         ("book value", "market value", "fair value", "balance sheet"),
-        STEP_COMPARISON_TABLES["acc-03-balance-sheet--s3"],
+        _BOOK_MARKET_TABLE_FALLBACK,
     ),
     (
         ("operating lease", "lease debt", "leases"),
-        STEP_COMPARISON_TABLES["acc-05-accounting-inconsistencies--s3"],
+        _LEASES_TABLE_FALLBACK,
     ),
     (
         ("dividend", "buyback", "returning cash", "payout"),

@@ -189,9 +189,7 @@ _DETAIL_FIELDS = (
 
 @dataclass(frozen=True)
 class LessonStepContext:
-    """The lesson step a tutor turn is about, flattened from the lesson blueprint for the prompt. ``course_title``,
-    ``lesson_order`` and ``step_titles`` let a welcome name the lesson and its roadmap: "Welcome to Accounting —
-    Lesson 1: ..."."""
+    """The lesson step a tutor turn is about, flattened from the lesson blueprint for the prompt."""
 
     course_slug: str
     lesson_id: str
@@ -209,6 +207,14 @@ class LessonStepContext:
     course_title: str = ""
     lesson_order: int = 1
     step_titles: tuple[str, ...] = ()  # every step of the lesson, in order: a welcome's roadmap
+    everyday_hook: str = ""
+    remember_line: str = ""
+    introduces_terms: tuple[dict[str, Any], ...] = ()
+    prerequisite_step_ids: tuple[str, ...] = ()
+    misconceptions: tuple[dict[str, Any], ...] = ()
+    world_context: str = ""
+    active_detour: dict[str, Any] | None = None
+    warmup_questions: tuple[dict[str, Any], ...] = ()
 
 
 def course_title_for(course_slug: str) -> str:
@@ -219,7 +225,15 @@ def course_title_for(course_slug: str) -> str:
     return course.title if course is not None else module_label(course_slug)
 
 
-def lesson_step_context(lesson: LessonSpec, step_id: str, action: TutorAction = "start_step") -> LessonStepContext:
+def lesson_step_context(
+    lesson: LessonSpec,
+    step_id: str,
+    action: TutorAction = "start_step",
+    *,
+    world_context: str = "",
+    active_detour: dict[str, Any] | None = None,
+    warmup_questions: Sequence[dict[str, Any]] = (),
+) -> LessonStepContext:
     """The LessonStepContext of one step of ``lesson``. Raises KeyError for a step the lesson does not have."""
     step = lesson.step(step_id)
     return LessonStepContext(
@@ -239,15 +253,20 @@ def lesson_step_context(lesson: LessonSpec, step_id: str, action: TutorAction = 
         course_title=course_title_for(lesson.course_slug),
         lesson_order=lesson.order,
         step_titles=tuple(item.title for item in lesson.steps),
+        everyday_hook=step.everyday_hook,
+        remember_line=step.remember_line,
+        introduces_terms=tuple(term.model_dump(mode="json") for term in step.introduces_terms),
+        prerequisite_step_ids=step.prerequisite_step_ids,
+        misconceptions=tuple(m.model_dump(mode="json") for m in step.misconceptions),
+        world_context=world_context,
+        active_detour=active_detour,
+        warmup_questions=tuple(warmup_questions),
     )
 
 
 @dataclass(frozen=True)
 class TutorDeps:
-    """A tutor turn's inputs. ``step_interaction_count`` is how many widget interactions the learner has made on the
-    current lesson step, or None when the caller does not track them (a free-form question). ``shown_widgets`` names
-    the widgets the learner has already been shown on the current step, least recently shown first (the step's own,
-    then each adapted one): a confused learner's next visual avoids them."""
+    """A tutor turn's inputs."""
 
     settings: Settings
     retriever: Retriever
@@ -257,6 +276,9 @@ class TutorDeps:
     history: tuple[Turn, ...] = ()
     step_interaction_count: int | None = None
     shown_widgets: tuple[str, ...] = ()
+    world_context: str = ""
+    active_detour: dict[str, Any] | None = None
+    diagnosis: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -271,6 +293,9 @@ class WidgetDeps:
     guided_experiment: str | None = None
     step_id: str | None = None
     step_title: str | None = None
+    world_context: str = ""
+    diagnosis: dict[str, Any] | None = None
+    warmup_questions: tuple[dict[str, Any], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -545,6 +570,17 @@ def render_widget_context(deps: WidgetDeps) -> str:
         blocks.append(text_block(STEP_ID_TAG, deps.step_id))
     if deps.step_title and deps.step_title.strip():
         blocks.append(text_block(STEP_TITLE_TAG, deps.step_title))
+    if deps.world_context or deps.diagnosis or deps.warmup_questions:
+        blocks.append(
+            json_block(
+                ADAPTIVE_TAG,
+                {
+                    "world_context": deps.world_context,
+                    "diagnosis": deps.diagnosis,
+                    "warmup_questions": list(deps.warmup_questions),
+                },
+            )
+        )
     blocks.append(render_excerpts(deps.excerpts, detailed=True))
     return "\n\n".join(blocks)
 

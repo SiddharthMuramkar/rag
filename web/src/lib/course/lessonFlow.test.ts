@@ -27,6 +27,8 @@ function saved(overrides: Partial<LessonProgress>): LessonProgress {
     mastered: false,
     remediation_step_ids: [],
     remediation_summary: "",
+    warmup_completed: false,
+    seen_question_ids: [],
     ...overrides,
   };
 }
@@ -42,6 +44,10 @@ function view(overrides: Partial<LessonView>): LessonView {
     next_step_id: s2 ?? null,
     guided_experiment: null,
     key_takeaway: null,
+    world_context: "",
+    active_detour: null,
+    active_step_check_status: "pending",
+    warmup_pending: false,
     ...overrides,
   };
 }
@@ -115,7 +121,19 @@ describe("stepStatuses", () => {
     const fromSaved = stepStatuses(
       unit,
       null,
-      saved({ steps: { [s1 ?? ""]: { status: "completed", interaction_count: 1, visited: true } } }),
+      saved({
+        steps: {
+          [s1 ?? ""]: {
+            status: "completed",
+            interaction_count: 1,
+            visited: true,
+            misconception_tags: [],
+            check_status: "passed",
+            attempt_count: 1,
+            revealed_answer: false,
+          },
+        },
+      }),
     );
     expect(fromSaved[s1 ?? ""]).toBe("completed");
     expect(fromSaved[s4 ?? ""]).toBe("locked");
@@ -130,8 +148,24 @@ describe("stepStatuses", () => {
       }),
       saved({
         steps: {
-          [s1 ?? ""]: { status: "active", interaction_count: 0, visited: true },
-          [s4 ?? ""]: { status: "needs_review", interaction_count: 1, visited: true },
+          [s1 ?? ""]: {
+            status: "active",
+            interaction_count: 0,
+            visited: true,
+            misconception_tags: [],
+            check_status: "pending",
+            attempt_count: 0,
+            revealed_answer: false,
+          },
+          [s4 ?? ""]: {
+            status: "needs_review",
+            interaction_count: 1,
+            visited: true,
+            misconception_tags: [],
+            check_status: "attempted_wrong",
+            attempt_count: 1,
+            revealed_answer: false,
+          },
         },
       }),
     );

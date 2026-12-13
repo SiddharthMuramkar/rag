@@ -396,8 +396,8 @@ def test_step_fallbacks_cover_every_catalog_step_exactly() -> None:
     expected_cbm = {step_id for step_id, (widget, *_) in steps.items() if widget == "ConceptBreakdownMap"}
     expected_fct = {step_id for step_id, (widget, *_) in steps.items() if widget == "FinancialComparisonTable"}
 
-    assert len(expected_cbm) == 23
-    assert len(expected_fct) == 24
+    assert len(expected_cbm) == 19
+    assert len(expected_fct) == 20
     assert set(STEP_CONCEPT_MAPS) == expected_cbm
     assert set(STEP_COMPARISON_TABLES) == expected_fct
 
@@ -575,10 +575,10 @@ def test_three_tier_lookup_exact_keyword_and_topic_without_wacc_mismatches() -> 
         assert lookup_comparison_table(step_id=step_id) is expected
         assert lookup_comparison_table(text=f"{title}: {objective}", step_title=title) is expected
 
-    # Regression guard: Lesson 1 Step 3 ("Cash vs. Accrual Thinking") never renders a WACC table.
+    # Regression guard: accrual comparison query renders Accrual table, never a WACC table.
     cash_vs_accrual = comparison_table_component(
         source_chunk_ids=[DUMMY_CHUNK_ID],
-        step_id="acc-01-financial-statements-overview--s3",
+        text="Accrual accounting vs. cash accounting timing differences",
     )
     assert "Accrual" in cash_vs_accrual["title"]
     assert "WACC" not in json.dumps(cash_vs_accrual)

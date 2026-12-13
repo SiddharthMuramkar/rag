@@ -171,6 +171,10 @@ VIEW_KEYS = {
     "next_step_id",
     "guided_experiment",
     "key_takeaway",
+    "world_context",
+    "active_detour",
+    "active_step_check_status",
+    "warmup_pending",
     "state",
     "journey",
 }
@@ -207,7 +211,13 @@ POSTCLASS_COURSES = {
     "valuation",
     "investment-philosophies",
 }
-KEYED_LESSONS = {lesson.id for course in COURSES if course.slug in POSTCLASS_COURSES for lesson in course.lessons}
+KEYED_LESSONS = {
+    lesson.id
+    for course in COURSES
+    if course.slug in POSTCLASS_COURSES
+    for lesson in course.lessons
+    if lesson.assessment.postclass_sessions
+}
 
 
 def wait_for_warmup() -> None:
@@ -329,11 +339,19 @@ def started_state(lesson: LessonSpec = LESSON) -> dict[str, Any]:
 
 
 def state_on(step_id: str) -> dict[str, Any]:
-    """A learner who started the lesson and advanced up to ``step_id``."""
+    """A learner who started the lesson, completed prior checks, and reached ``step_id``."""
     state = start_lesson(LearnerCourseState(), LESSON)
     while lesson_progress(state, LESSON).active_step_id != step_id:
-        state = advance_step(state, LESSON)
+        active = lesson_progress(state, LESSON).active_step_id
+        assert active is not None
+        state = advance_step(record_interaction(state, LESSON, active), LESSON)
     return state.model_dump(mode="json")
+
+
+def ready_to_advance_on(step_id: str) -> dict[str, Any]:
+    """A learner on ``step_id`` who has completed its interaction and can advance."""
+    learner = LearnerCourseState.model_validate(state_on(step_id))
+    return record_interaction(learner, LESSON, step_id).model_dump(mode="json")
 
 
 def ready_state(lesson: LessonSpec = LESSON) -> dict[str, Any]:
@@ -547,7 +565,7 @@ def test_the_catalog_lists_every_track_course_lesson_and_step(client):
     assert response.status_code == 200
     catalog = response.json()
     assert set(catalog) == {"tracks", "courses", "total_lessons", "total_steps", "corpus_counts_by_module", "mode"}
-    assert (catalog["total_lessons"], catalog["total_steps"], catalog["mode"]) == (45, total_steps(), "offline")
+    assert (catalog["total_lessons"], catalog["total_steps"], catalog["mode"]) == (47, total_steps(), "offline")
     assert [track["id"] for track in catalog["tracks"]] == ["foundations", "corporate-finance", "valuation-investing"]
     assert set(catalog["tracks"][0]) == {"id", "code", "label", "description", "course_slugs"}
     assert [course["slug"] for course in catalog["courses"]] == [course.slug for course in COURSES]
@@ -637,7 +655,7 @@ def test_lesson_neighbours_run_across_courses_and_tracks(client):
         "fin-06-inflation-rates-currencies",  # the last lesson of Course 3, in the Foundations track
         "cf-02-risk-free-rates-erp",
     )
-    assert neighbours("acc-06-financial-ratios-roic")[1] == "stat-01-data-and-sampling"  # the next course
+    assert neighbours("acc-08-ratios-and-real-filings")[1] == "stat-01-data-and-sampling"  # the next course
 
 
 @pytest.mark.parametrize("lesson_id", [lesson.id for lesson in get_course("corporate-life-cycle").lessons])
@@ -713,6 +731,10 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
 
     state = reacted.state
     for done, following in ((S1, S2), (S2, S3), (S3, S4)):
+        if done != S1:
+            assert client.post(TURN, json=turn_body(done, "advance_step", state)).status_code == 409
+            step_event = {**INTERACTION, "widget_name": LESSON.step(done).target_widget}
+            state = turn(client, done, "widget_interaction", state, widget_interaction=step_event).state
         moved = turn(client, done, "advance_step", state)
         order = LESSON.step(following).order
         expected = ["completed"] * (order - 1) + ["active"] + ["locked"] * (5 - order)
@@ -725,6 +747,13 @@ def test_the_full_lesson_flow_from_the_first_step_to_the_unlocked_mastery_test(c
         assert_offers_experiment(moved, LESSON.step(following), offered_experiment(LESSON.step(following)) is not None)
         state = moved.state
 
+    state = turn(
+        client,
+        S4,
+        "widget_interaction",
+        state,
+        widget_interaction={**INTERACTION, "widget_name": LESSON.step(S4).target_widget},
+    ).state
     final = turn(client, S4, "advance_step", state)
     assert statuses(final.view) == ["completed"] * 4 + ["active"]
     assert (final.view["active_step_id"], final.view["lesson_status"]) == (EXAM, "ready_for_exam")
@@ -949,8 +978,16 @@ def test_reaching_the_exam_from_a_reviewed_step_invites_the_mastery_test(client)
     )
     state = apply_assessment_result(exam_ready_state(LESSON), LESSON, result).model_dump(mode="json")
     review = turn(client, S2, "remediate", state)
+    assert client.post(TURN, json=turn_body(S2, "advance_step", review.state)).status_code == 409
+    checked = turn(
+        client,
+        S2,
+        "widget_interaction",
+        review.state,
+        widget_interaction={**INTERACTION, "widget_name": LESSON.step(S2).target_widget},
+    )
 
-    final = turn(client, S2, "advance_step", review.state)
+    final = turn(client, S2, "advance_step", checked.state)
 
     assert (final.view["lesson_status"], final.view["active_step_id"]) == ("ready_for_exam", EXAM)
     assert final.answer["next_action_hint"] == MASTERY_TEST_HINT  # not the tutor's "continue to step 3 of 4"
@@ -977,7 +1014,9 @@ def test_the_mastery_test_invitation_ends_an_answer_only_when_it_lacks_one(reply
         StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)]), course_models={"tutor": tutor}
     )
 
-    streamed = StreamedTurn(sse_frames(client.post(TURN, json=turn_body(S4, "advance_step", state_on(S4))).text))
+    streamed = StreamedTurn(
+        sse_frames(client.post(TURN, json=turn_body(S4, "advance_step", ready_to_advance_on(S4))).text)
+    )
 
     assert streamed.view["lesson_status"] == "ready_for_exam"
     assert (streamed.answer["text"], streamed.answer["refusal"]) == (text, refusal)
@@ -1025,7 +1064,14 @@ def test_a_failed_test_flags_steps_to_remediate_then_a_retake_passes(client):
         assert review.view["step_statuses"][step_id] == "needs_review"
         assert "Let's revisit this concept slowly" in review.answer["text"]
         assert_shows_simpler_widget(review, LESSON.step(step_id))
-        moved = turn(client, step_id, "advance_step", review.state)
+        checked = turn(
+            client,
+            step_id,
+            "widget_interaction",
+            review.state,
+            widget_interaction={**INTERACTION, "widget_name": LESSON.step(step_id).target_widget},
+        )
+        moved = turn(client, step_id, "advance_step", checked.state)
         assert moved.view["step_statuses"][step_id] == "completed"
         state = moved.state
     assert moved.view["lesson_status"] == "ready_for_exam" and moved.view["active_step_id"] == EXAM
@@ -1083,7 +1129,14 @@ def test_advancing_to_a_step_waiting_for_review_re_teaches_it(client):
     assert len(flagged) >= 2  # every question was missed, and the test covers every step
 
     first = turn(client, flagged[0], "remediate", state)
-    moved = turn(client, flagged[0], "advance_step", first.state)
+    checked = turn(
+        client,
+        flagged[0],
+        "widget_interaction",
+        first.state,
+        widget_interaction={**INTERACTION, "widget_name": LESSON.step(flagged[0]).target_widget},
+    )
+    moved = turn(client, flagged[0], "advance_step", checked.state)
 
     assert moved.view["active_step_id"] == flagged[1]
     assert "Let's revisit this concept slowly" in moved.answer["text"]
@@ -1360,7 +1413,7 @@ def test_a_requested_source_kind_is_kept_even_when_it_is_thin():
 def test_after_the_final_step_the_turn_retrieves_for_the_mastery_test_topics():
     retriever = StubRetriever(chunks=[stub_chunk(1), stub_chunk(2), stub_chunk(3)])
 
-    response = stub_client(retriever).post(TURN, json=turn_body(S4, "advance_step", state_on(S4)))
+    response = stub_client(retriever).post(TURN, json=turn_body(S4, "advance_step", ready_to_advance_on(S4)))
 
     streamed = StreamedTurn(sse_frames(response.text))
     assert streamed.view["active_step_id"] == EXAM
@@ -1451,7 +1504,8 @@ def test_a_widget_agent_surface_without_the_step_widget_gives_way_to_the_builder
     client = stub_client(retriever, course_models={"widget": widget})
     exam_ready = action == "advance_step"  # S4 is the final step: advancing from it reaches the Mastery Test
 
-    streamed = StreamedTurn(sse_frames(client.post(TURN, json=turn_body(S4, action, state_on(S4))).text))
+    step_state = ready_to_advance_on(S4) if action == "advance_step" else state_on(S4)
+    streamed = StreamedTurn(sse_frames(client.post(TURN, json=turn_body(S4, action, step_state)).text))
 
     # S4's own calculator, offering its experiment as the rest of the turn does: none once the exam is next.
     assert_shows_step_widget(streamed.widgets_surface, LESSON.step(S4), exam_ready=exam_ready)
@@ -1814,10 +1868,22 @@ def test_a_passed_test_masters_the_lesson_and_names_the_next(client):
 
 @pytest.mark.parametrize(("right_answers", "score", "passed"), [(4, 0.8, True), (3, 0.6, False)])
 def test_four_of_five_right_passes_and_three_do_not(client, right_answers, score, passed):
+    lesson_id = "stat-01-data-and-sampling"
+    assessment_id = generate(client, lesson_id)["assessment"]["assessment_id"]
+    right = answer_key(client, assessment_id)
+    assert len(right) == 5
+
+    result = grade(client, lesson_id, assessment_id, right[:right_answers]).json()["result"]
+
+    assert (result["score"], result["passed"]) == (score, passed)
+
+
+@pytest.mark.parametrize(("right_answers", "score", "passed"), [(3, 0.75, True), (2, 0.5, False)])
+def test_three_of_four_right_passes_on_four_question_accounting_exam(client, right_answers, score, passed):
     lesson_id = "acc-01-financial-statements-overview"
     assessment_id = generate(client, lesson_id)["assessment"]["assessment_id"]
     right = answer_key(client, assessment_id)
-    assert len(right) == 5  # every v2 Mastery Test asks five questions; the pass mark is 75%
+    assert len(right) == 4
 
     result = grade(client, lesson_id, assessment_id, right[:right_answers]).json()["result"]
 

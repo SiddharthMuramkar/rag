@@ -7,7 +7,7 @@ import { LearnStudioClient } from "./LearnStudioClient";
 export const metadata: Metadata = {
   title: "Your Course Journey — Diversified",
   description:
-    "Seven NYU Stern finance courses and 45 interactive lessons taught visually by your personal tutor, each ending with a mastery check.",
+    "Seven NYU Stern finance courses and 47 interactive lessons taught visually by your personal tutor, each ending with a mastery check.",
 };
 
 export default function LearnPage() {

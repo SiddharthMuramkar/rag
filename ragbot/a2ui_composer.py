@@ -64,6 +64,7 @@ from ragbot.course.models import (
 )
 from ragbot.dto import split_courses
 from ragbot.filters import COURSE_CORPUS_MODULES, MODULE_MAP, SOURCE_KINDS
+from ragbot.finance.math_engine import verify_widget_numbers
 from ragbot.retrieval.slide_linker import SlideImageIndex, is_served_path, slide_image_index
 
 if TYPE_CHECKING:
@@ -103,7 +104,7 @@ PRESET_FORMULAS: dict[str, frozenset[str]] = {
     "bond_valuation": frozenset({"annualCoupon", "bondPrice", "currentYield"}),
     "fcff_reinvestment": frozenset({"nopat", "reinvestment", "fcff", "expectedGrowth"}),
 }
-# The 16 custom widgets the composer may emit (LessonAssessmentCard comes only from the course test endpoint).
+# The 19 custom widgets the composer may emit (LessonAssessmentCard comes only from the course test endpoint).
 COMPOSABLE_WIDGET_NAMES: tuple[WidgetName, ...] = tuple(name for name in WIDGET_NAMES if name != "LessonAssessmentCard")
 
 # FinancialStatementBridge step kinds: one start, moves (add, subtract), restated running totals, one final total.
@@ -269,6 +270,18 @@ _WIDGET_SPECIFIC_RULES: dict[str, str] = {
     "LectureVideoCard": (
         "- Copy exact chunkId, videoId, title, sourceUrl, duration, channel, module, and courses from a transcript excerpt."
     ),
+    "FinancialStatementViewer": (
+        "- Multi-period authentic or illustrative statement tables with exact subtotals and totals; set isIllustrative=true "
+        "unless showing real company filings; never invent unverified company numbers."
+    ),
+    "ClassifySortActivity": (
+        "- At least 2 distinct buckets and at least 2 items whose correctBucketId matches one of the bucket ids, "
+        "each with a plain explanation."
+    ),
+    "PredictCheckCard": (
+        "- mode predict|warmup|diagnostic; predict sets prompt plus options/correctOptionId or expectedNumeric; "
+        "warmup supplies recall questions; diagnostic supplies 1-click confusion gap options."
+    ),
 }
 
 _COLUMN_SCHEMA: dict[str, Any] = {
@@ -329,7 +342,7 @@ def _catalog_configs() -> tuple[CatalogConfig, CatalogConfig]:
 
 @functools.cache
 def _catalog_component_schemas() -> dict[str, dict[str, Any]]:
-    """Literal JSON schemas for the 16 composable custom widgets, read directly from ``damodaran_catalog.json``."""
+    """Literal JSON schemas for the composable custom widgets, read directly from ``damodaran_catalog.json``."""
     raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     components = raw.get("components") or {}
     schemas: dict[str, dict[str, Any]] = {}
@@ -1552,6 +1565,46 @@ def _check_compound_growth(component: Mapping[str, Any]) -> None:
             raise ValueError("a compare_rates CompoundGrowthVisualizer needs a different compareRatePct from 0 to 40")
 
 
+def _check_statement_viewer(component: Mapping[str, Any]) -> None:
+    statements = component.get("statements")
+    if not isinstance(statements, list) or not statements:
+        raise ValueError("FinancialStatementViewer needs at least 1 statement tab")
+    for stmt in statements:
+        if not isinstance(stmt, dict):
+            raise ValueError("FinancialStatementViewer statement entry must be an object")
+        periods = stmt.get("periods")
+        rows = stmt.get("rows")
+        if not isinstance(periods, list) or not periods or not isinstance(rows, list) or not rows:
+            raise ValueError("FinancialStatementViewer statement needs non-empty periods and rows")
+        n_cols = len(periods)
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("values"), list) or len(row["values"]) != n_cols:
+                raise ValueError("FinancialStatementViewer row values length must match periods count")
+
+
+def _check_classify_sort(component: Mapping[str, Any]) -> None:
+    buckets = _entries(component, "buckets", "ClassifySortActivity")
+    bucket_ids = {str(b.get("id", "")) for b in buckets}
+    items = _entries(component, "items", "ClassifySortActivity")
+    for item in items:
+        if str(item.get("correctBucketId", "")) not in bucket_ids:
+            raise ValueError("ClassifySortActivity item correctBucketId must match one of its bucket ids")
+
+
+def _check_predict_check_card(component: Mapping[str, Any]) -> None:
+    mode = component.get("mode", "predict")
+    if mode not in ("predict", "warmup", "diagnostic"):
+        raise ValueError(f"PredictCheckCard invalid mode {mode!r}")
+    if mode == "warmup":
+        questions = component.get("questions")
+        if not isinstance(questions, list) or not questions:
+            raise ValueError("PredictCheckCard mode='warmup' requires at least 1 recall question")
+    elif mode == "diagnostic":
+        options = component.get("options")
+        if not isinstance(options, list) or len(options) < 2:
+            raise ValueError("PredictCheckCard mode='diagnostic' requires at least 2 diagnostic options")
+
+
 _CHART_CHECKS = {
     "CashFlowTimelineChart": _check_cash_flow_timeline,
     "CapitalStructureCurveChart": _check_capital_structure_curve,
@@ -1559,6 +1612,9 @@ _CHART_CHECKS = {
     "FinancialComparisonTable": _check_comparison_table,
     "DistributionChart": _check_distribution_chart,
     "CompoundGrowthVisualizer": _check_compound_growth,
+    "FinancialStatementViewer": _check_statement_viewer,
+    "ClassifySortActivity": _check_classify_sort,
+    "PredictCheckCard": _check_predict_check_card,
 }
 
 
@@ -1616,6 +1672,7 @@ def _model_widget_messages(
     _check_quiz_cards(widgets)
     _check_assessment_cards(widgets)
     _check_course_widgets(widgets, guided_experiment=guided_experiment)
+    verify_widget_numbers(widgets)
     _check_slide_urls(widgets)
     return widgets
 

@@ -81,11 +81,14 @@ describe("course request schemas", () => {
 
   it("fill a browser-built learner state with the server's defaults", () => {
     expect(state).toEqual({
-      schema_version: 1,
+      schema_version: 2,
       learner_id: "default",
       lessons: {},
       last_lesson_id: null,
       unlock_all_mode: false,
+      world_context: "",
+      weak_concepts: {},
+      active_detour: null,
     });
     const lesson = LearnerCourseStateSchema.parse({ lessons: { l: { lesson_id: "l" } } }).lessons.l;
     expect(lesson.status).toBe("not_started");

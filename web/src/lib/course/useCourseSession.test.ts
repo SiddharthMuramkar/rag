@@ -55,7 +55,16 @@ type Frame = [event: string, data: unknown];
 type Call = { url: string; body: Record<string, unknown> | null; signal: AbortSignal | null };
 
 function emptyState(): LearnerCourseState {
-  return { schema_version: 1, learner_id: "default", lessons: {}, last_lesson_id: null, unlock_all_mode: false };
+  return {
+    schema_version: 1,
+    learner_id: "default",
+    lessons: {},
+    last_lesson_id: null,
+    unlock_all_mode: false,
+    world_context: "",
+    weak_concepts: {},
+    active_detour: null,
+  };
 }
 
 /** The learner state with the lesson started on `activeStepId`. */
@@ -67,7 +76,15 @@ function startedState(activeStepId: string = STEP_1): LearnerCourseState {
     steps: Object.fromEntries(
       LESSON.stepIds.map((id) => [
         id,
-        { status: id === activeStepId ? ("active" as const) : ("locked" as const), interaction_count: 0, visited: id === activeStepId },
+        {
+          status: id === activeStepId ? ("active" as const) : ("locked" as const),
+          interaction_count: 0,
+          visited: id === activeStepId,
+          misconception_tags: [],
+          check_status: "pending" as const,
+          attempt_count: 0,
+          revealed_answer: false,
+        },
       ]),
     ),
     exam_unlocked: false,
@@ -77,6 +94,8 @@ function startedState(activeStepId: string = STEP_1): LearnerCourseState {
     mastered: false,
     remediation_step_ids: [],
     remediation_summary: "",
+    warmup_completed: false,
+    seen_question_ids: [],
   };
   return { ...emptyState(), lessons: { [LESSON.id]: lesson }, last_lesson_id: LESSON.id };
 }
@@ -94,6 +113,10 @@ function lessonStateFrame(activeStepId: string = STEP_1): Frame {
       next_step_id: null,
       guided_experiment: null,
       key_takeaway: null,
+      world_context: "",
+      active_detour: null,
+      active_step_check_status: "pending",
+      warmup_pending: false,
       state: startedState(activeStepId),
     },
   ];

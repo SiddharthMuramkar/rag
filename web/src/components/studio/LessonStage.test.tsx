@@ -38,6 +38,8 @@ function saved(overrides: Partial<LessonProgress>): LessonProgress {
     mastered: false,
     remediation_step_ids: [],
     remediation_summary: "",
+    warmup_completed: false,
+    seen_question_ids: [],
     ...overrides,
   };
 }
@@ -159,7 +161,7 @@ describe("StillConfusedButton", () => {
     const button = screen.getByTestId("still-confused-btn");
     expect(STILL_CONFUSED_LABEL).toBe("I don't understand — show a simpler visual");
     expect(button).toHaveAccessibleName(STILL_CONFUSED_LABEL);
-    expect(button).toHaveTextContent("Simpler visual");
+    expect(button).toHaveTextContent("I don't understand");
     expect(button).toHaveAttribute("type", "button");
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -305,7 +307,7 @@ describe("follow-up chips", () => {
     expect(onCta).toHaveBeenCalledWith(cta);
 
     const confusedBtn = screen.getByTestId("still-confused-btn");
-    expect(confusedBtn).toHaveTextContent("Simpler visual");
+    expect(confusedBtn).toHaveTextContent("I don't understand");
     expect(confusedBtn).toHaveAccessibleName(STILL_CONFUSED_LABEL);
     fireEvent.click(confusedBtn);
     expect(onStillConfused).toHaveBeenCalledTimes(1);

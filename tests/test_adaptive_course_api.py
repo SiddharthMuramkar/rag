@@ -25,7 +25,7 @@ from ragbot.config import REPO_ROOT
 from ragbot.course.catalog import COURSES
 from ragbot.course.models import LearnerCourseState
 from ragbot.course.service import exam_ready_state
-from ragbot.course.state import advance_step, start_lesson
+from ragbot.course.state import advance_step, record_interaction, start_lesson
 from ragbot.course.storage import SQLiteStateStore
 from ragbot.observability import scrubbing_policy
 from ragbot.server import create_app
@@ -138,7 +138,8 @@ def test_a_welcome_opens_the_lesson_and_streams_its_answer_before_the_answer_fra
 
 
 def test_a_welcome_resumes_the_active_step_and_moves_nothing(client):
-    state = advance_step(start_lesson(LearnerCourseState(), FIRST), FIRST).model_dump(mode="json")
+    started = start_lesson(LearnerCourseState(), FIRST)
+    state = advance_step(record_interaction(started, FIRST, FIRST.steps[0].id), FIRST).model_dump(mode="json")
 
     body = {"action": "welcome_lesson", "step_id": FIRST.steps[3].id, "session_state": state}
     streamed = lesson_turn(client, FIRST.id, body)  # a welcome teaches the active step, whatever step_id names
@@ -205,8 +206,8 @@ def test_the_i_dont_understand_turn_swaps_in_a_simpler_widget(capfire):
     assert_shows_simpler_widget(streamed, LESSON.step(S1))
     adaptive = streamed.adaptive
     assert adaptive is not None and adaptive["triggered"] is True
-    assert adaptive["widget"] == ANGLE_WIDGETS[adaptive["simplification_angle"]]  # the reason is the widget's own
-    assert adaptive["focus_concept"] == LESSON.step(S1).title and adaptive["focus_concept"] in adaptive["reason"]
+    assert adaptive["widget"] in {"PredictCheckCard", ANGLE_WIDGETS[adaptive["simplification_angle"]]}
+    assert adaptive["focus_concept"] == LESSON.step(S1).title
     assert streamed.state == state  # the turn moves the learner nowhere
     [span] = spans_named(capfire, "course.adaptive_widget")
     attributes = span["attributes"]
@@ -341,8 +342,29 @@ def test_the_lesson_route_starts_from_and_saves_the_learners_stored_progress(tmp
 
     welcomed = lesson_turn(client, FIRST.id, {"action": "welcome_lesson"}, ANA)
     first, second = FIRST.steps[0].id, FIRST.steps[1].id
+    assert (
+        client.post(lesson_path(FIRST.id), json={"step_id": first, "action": "advance_step"}, headers=ANA).status_code
+        == 409
+    )
+    checked = lesson_turn(
+        client,
+        FIRST.id,
+        {
+            "step_id": first,
+            "action": "widget_interaction",
+            "widget_interaction": {
+                "widget_name": FIRST.steps[0].target_widget,
+                "interaction_type": "predict_answer",
+                "summary": "Predicted recording past facts",
+                "inputs": {"correct": True},
+                "outputs": {"is_correct": 1.0},
+            },
+        },
+        ANA,
+    )
     moved = lesson_turn(client, FIRST.id, {"step_id": first, "action": "advance_step"}, ANA)  # from the stored state
 
+    assert checked.view["can_advance"] is True
     assert welcomed.state["learner_id"] == moved.state["learner_id"] == "ana"
     assert moved.view["active_step_id"] == second and moved.view["step_statuses"][first] == "completed"
     loaded = client.get(PROGRESS, headers=ANA).json()
@@ -353,7 +375,24 @@ def test_the_lesson_route_starts_from_and_saves_the_learners_stored_progress(tmp
 def test_a_posted_session_state_guides_the_turn_without_erasing_stored_steps(tmp_path):
     client = stored_client(tmp_path)
     lesson_turn(client, FIRST.id, {"action": "welcome_lesson"}, ANA)
-    lesson_turn(client, FIRST.id, {"step_id": FIRST.steps[0].id, "action": "advance_step"}, ANA)
+    first = FIRST.steps[0].id
+    lesson_turn(
+        client,
+        FIRST.id,
+        {
+            "step_id": first,
+            "action": "widget_interaction",
+            "widget_interaction": {
+                "widget_name": FIRST.steps[0].target_widget,
+                "interaction_type": "predict_answer",
+                "summary": "Completed step 1 check",
+                "inputs": {"correct": True},
+                "outputs": {"is_correct": 1.0},
+            },
+        },
+        ANA,
+    )
+    lesson_turn(client, FIRST.id, {"step_id": first, "action": "advance_step"}, ANA)
 
     fresh = start_lesson(LearnerCourseState(learner_id="ana"), FIRST).model_dump(mode="json")
     streamed = lesson_turn(client, FIRST.id, {"action": "welcome_lesson", "session_state": fresh}, ANA)

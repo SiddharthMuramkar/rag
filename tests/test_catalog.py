@@ -32,6 +32,9 @@ CUSTOM_NAMES = (
     "ConceptBreakdownMap",
     "DistributionChart",
     "CompoundGrowthVisualizer",
+    "FinancialStatementViewer",
+    "ClassifySortActivity",
+    "PredictCheckCard",
 )
 
 
@@ -389,6 +392,54 @@ def _custom_components() -> list[dict]:
             "compareRatePct": 5,
             "currency": "$",
             "assumptionsNote": "Illustrative figures.",
+            "sourceChunkId": "slide-1",
+        },
+        {
+            "id": "statement_viewer",
+            "component": "FinancialStatementViewer",
+            "companyName": "Sample Corp",
+            "filingBadge": "2019 Annual",
+            "unitLabel": "$M",
+            "mode": "spot_item",
+            "prompt": "Click Total Assets.",
+            "statements": [
+                {
+                    "id": "balance",
+                    "label": "Balance Sheet",
+                    "periods": ["2019"],
+                    "rows": [
+                        {"key": "assets", "label": "Total Assets", "values": [100], "role": "total"},
+                    ],
+                }
+            ],
+            "sourceChunkIds": ["slide-1"],
+        },
+        {
+            "id": "classify_sort",
+            "component": "ClassifySortActivity",
+            "title": "Sort Items",
+            "prompt": "Pick Own vs Owe.",
+            "buckets": [
+                {"id": "own", "label": "Own"},
+                {"id": "owe", "label": "Owe"},
+            ],
+            "items": [
+                {"id": "i1", "label": "Cash", "correctBucketId": "own", "explanation": "Owned cash."},
+                {"id": "i2", "label": "Loan", "correctBucketId": "owe", "explanation": "Owed debt."},
+            ],
+            "sourceChunkIds": ["slide-1"],
+        },
+        {
+            "id": "predict_check",
+            "component": "PredictCheckCard",
+            "mode": "predict",
+            "title": "Quick Guess",
+            "prompt": "Does profit equal bank cash?",
+            "options": [
+                {"id": "a", "label": "A", "text": "No"},
+                {"id": "b", "label": "B", "text": "Yes"},
+            ],
+            "correctOptionId": "a",
             "sourceChunkId": "slide-1",
         },
     ]

@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe("CurriculumExplorer", () => {
-  it("renders all 7 plain-English courses, 45 lessons, 169 guided topics, and the Course 1 to 7 jump rail with zero jargon", () => {
+  it("renders all 7 plain-English courses, 47 lessons, 179 guided topics, and the Course 1 to 7 jump rail with zero jargon", () => {
     const { container } = render(<CurriculumExplorer />);
 
     const totalLessons = getTotalUnitCount();
@@ -20,11 +20,11 @@ describe("CurriculumExplorer", () => {
       0,
     );
 
-    expect(totalLessons).toBe(45);
-    expect(totalSteps).toBe(169);
+    expect(totalLessons).toBe(47);
+    expect(totalSteps).toBe(179);
 
     expect(
-      screen.getByText("Showing 45 of 45 lessons across 7 courses"),
+      screen.getByText("Showing 47 of 47 lessons across 7 courses"),
     ).toBeInTheDocument();
 
     // Course 1 -> 7 sequence stepper renders every course in canonical order with plain labels
@@ -39,11 +39,11 @@ describe("CurriculumExplorer", () => {
       expect(railButtons[index]).toHaveTextContent(`${course.units.length} lessons`);
     }
 
-    // All 7 course cards and 45 lesson rows render in the syllabus section.
+    // All 7 course cards and 47 lesson rows render in the syllabus section.
     // Course 1 starts expanded; Courses 2–7 start collapsed by default with read-only progress CTAs.
     const courseCards = screen.getAllByTestId(/^syllabus-course-/);
     expect(courseCards).toHaveLength(7);
-    expect(screen.getAllByTestId(/^syllabus-lesson-/)).toHaveLength(45);
+    expect(screen.getAllByTestId(/^syllabus-lesson-/)).toHaveLength(47);
 
     for (const [index, course] of COURSE_MODULES.entries()) {
       const card = screen.getByTestId(`syllabus-course-${course.slug}`);
@@ -91,7 +91,7 @@ describe("CurriculumExplorer", () => {
 
     fireEvent.click(within(trackGroup).getByRole("button", { name: "Foundations" }));
     expect(
-      screen.getByText("Showing 18 of 45 lessons across 3 courses"),
+      screen.getByText("Showing 20 of 47 lessons across 3 courses"),
     ).toBeInTheDocument();
     expect(screen.getAllByTestId(/^syllabus-course-/)).toHaveLength(3);
     expect(screen.getByTestId("syllabus-course-accounting")).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("CurriculumExplorer", () => {
 
     fireEvent.click(within(trackGroup).getByRole("button", { name: "Valuation & Investing" }));
     expect(
-      screen.getByText("Showing 19 of 45 lessons across 3 courses"),
+      screen.getByText("Showing 19 of 47 lessons across 3 courses"),
     ).toBeInTheDocument();
     expect(screen.getByTestId("syllabus-course-valuation")).toBeInTheDocument();
     expect(screen.getByTestId("syllabus-course-investment-philosophies")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("CurriculumExplorer", () => {
 
     fireEvent.click(within(trackGroup).getByRole("button", { name: "All 7 Courses" }));
     expect(
-      screen.getByText("Showing 45 of 45 lessons across 7 courses"),
+      screen.getByText("Showing 47 of 47 lessons across 7 courses"),
     ).toBeInTheDocument();
     expect(screen.getAllByTestId(/^syllabus-course-/)).toHaveLength(7);
   });
@@ -131,7 +131,7 @@ describe("CurriculumExplorer", () => {
     fireEvent.click(within(levelGroup).getByRole("button", { name: "Advanced" }));
     expect(
       screen.getByText(
-        `Showing ${expectedAdvancedLessons} of 45 lessons across ${expectedAdvancedCourses.length} courses`,
+        `Showing ${expectedAdvancedLessons} of 47 lessons across ${expectedAdvancedCourses.length} courses`,
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByTestId(/^syllabus-lesson-/)).toHaveLength(expectedAdvancedLessons);
@@ -143,7 +143,7 @@ describe("CurriculumExplorer", () => {
     expect(screen.queryByTestId("syllabus-course-foundations-of-finance")).not.toBeInTheDocument();
   });
 
-  it("filters by everyday finance search terms, handles zero matches with plain suggestions, and restores all 45 lessons", () => {
+  it("filters by everyday finance search terms, handles zero matches with plain suggestions, and restores all 47 lessons", () => {
     render(<CurriculumExplorer />);
 
     const searchInput = screen.getByRole("searchbox", {
@@ -171,7 +171,7 @@ describe("CurriculumExplorer", () => {
     fireEvent.change(searchInput, { target: { value: "nonexistent-quantum-ledger-xyz" } });
     expect(screen.getByText("No lessons match your current filters.")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Showing 0 of 45 lessons across 0 courses",
+      "Showing 0 of 47 lessons across 0 courses",
     );
     expect(screen.getByRole("button", { name: "Balance sheet" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Compounding" })).toBeInTheDocument();
@@ -182,13 +182,13 @@ describe("CurriculumExplorer", () => {
     expect(searchInput).toHaveValue("Balance sheet");
     expect(screen.getAllByTestId(/^syllabus-lesson-/).length).toBeGreaterThan(0);
 
-    // Clear filters restores all 45 lessons
+    // Clear filters restores all 47 lessons
     fireEvent.click(screen.getByRole("button", { name: /Clear filters/i }));
     expect(searchInput).toHaveValue("");
     expect(
-      screen.getByText("Showing 45 of 45 lessons across 7 courses"),
+      screen.getByText("Showing 47 of 47 lessons across 7 courses"),
     ).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^syllabus-lesson-/)).toHaveLength(45);
+    expect(screen.getAllByTestId(/^syllabus-lesson-/)).toHaveLength(47);
   });
 
   it("expands a lesson to reveal topics, plain activity tags, and Lesson Mastery Check with valid aria attributes", () => {
@@ -208,16 +208,16 @@ describe("CurriculumExplorer", () => {
     const controlledPanel = document.getElementById(panelId!);
     expect(controlledPanel).toBeInTheDocument();
     expect(controlledPanel).toHaveAttribute("hidden");
-    expect(within(firstLessonCard).queryByText("Why Accounting Exists")).not.toBeInTheDocument();
+    expect(within(firstLessonCard).queryByText("Why Accountants Are Historians")).not.toBeInTheDocument();
 
     // Expand topics
     fireEvent.click(toggleBtn);
     expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
     expect(controlledPanel).not.toHaveAttribute("hidden");
-    expect(within(firstLessonCard).getByText("Why Accounting Exists")).toBeInTheDocument();
-    expect(within(firstLessonCard).getByText("The Three Core Statements")).toBeInTheDocument();
-    expect(within(firstLessonCard).getByText("Cash vs. Accrual Thinking")).toBeInTheDocument();
-    expect(within(firstLessonCard).getByText("Reading a Real Filing")).toBeInTheDocument();
+    expect(within(firstLessonCard).getByText("Why Accountants Are Historians")).toBeInTheDocument();
+    expect(within(firstLessonCard).getByText("Three Plain Questions: Own, Owe, Made")).toBeInTheDocument();
+    expect(within(firstLessonCard).getByText("The Three Financial Scorecards")).toBeInTheDocument();
+    expect(within(firstLessonCard).getByText("Read Coca-Cola's First Real Filing")).toBeInTheDocument();
 
     // Plain non-linked activity pills & Mastery Check
     expect(within(firstLessonCard).getAllByText("Visual Guide").length).toBeGreaterThanOrEqual(1);
@@ -237,7 +237,7 @@ describe("CurriculumExplorer", () => {
     fireEvent.click(toggleBtn);
     expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
     expect(controlledPanel).toHaveAttribute("hidden");
-    expect(within(firstLessonCard).queryByText("Why Accounting Exists")).not.toBeInTheDocument();
+    expect(within(firstLessonCard).queryByText("Why Accountants Are Historians")).not.toBeInTheDocument();
   });
 
   it("focuses, clears active filters, and scrolls to a course when clicked from the Course 1 to 7 rail", () => {
@@ -285,7 +285,7 @@ describe("CurriculumPage (/curriculum)", () => {
       "href",
       "/how-it-works",
     );
-    expect(hero.getByText("45")).toBeInTheDocument();
+    expect(hero.getByText("47")).toBeInTheDocument();
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-// Damodaran A2UI catalog: the v1.0 basic catalog plus the 17 custom widgets,
+// Damodaran A2UI catalog: the v1.0 basic catalog plus the 20 custom widgets,
 // a processor factory with STRICT validation, and RagSurface (the renderer).
 //
 // Widget props are literal values. Each widget schema is a plain Zod object,
@@ -38,6 +38,7 @@ import {
 import {
   CapitalStructureCurveChart,
   CashFlowTimelineChart,
+  ClassifySortActivity,
   CompoundGrowthVisualizer,
   ConceptBreakdownMap,
   ConceptQuizCard,
@@ -46,9 +47,11 @@ import {
   ExcerptComparisonPanel,
   FinancialComparisonTable,
   FinancialStatementBridge,
+  FinancialStatementViewer,
   FormulaBreakdownCard,
   LectureVideoCard,
   LessonAssessmentCard,
+  PredictCheckCard,
   SensitivityMatrix,
   SlideDeckViewer,
   SourceCitationCard,
@@ -96,6 +99,11 @@ const WIDGET_COMPONENTS: Record<WidgetName, ComponentType<WidgetProps>> = {
   DistributionChart: DistributionChart as ComponentType<WidgetProps>,
   CompoundGrowthVisualizer:
     CompoundGrowthVisualizer as ComponentType<WidgetProps>,
+  FinancialStatementViewer:
+    FinancialStatementViewer as ComponentType<WidgetProps>,
+  ClassifySortActivity:
+    ClassifySortActivity as ComponentType<WidgetProps>,
+  PredictCheckCard: PredictCheckCard as ComponentType<WidgetProps>,
 };
 
 /**

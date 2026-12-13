@@ -32,7 +32,7 @@ import type { FacetsResponse } from "@/lib/a2ui/schemas";
 import type { RagChat } from "@/lib/a2ui/useRagChat";
 import { stepStatuses } from "@/lib/course/lessonFlow";
 import type { StudioMode } from "@/lib/course/types";
-import type { CourseModule, LessonUnit } from "@/lib/curriculum/curriculum";
+import { getTotalUnitCount, type CourseModule, type LessonUnit } from "@/lib/curriculum/curriculum";
 import type { ImportResult } from "@/lib/curriculum/useCourseProgress";
 import { LessonStepPopover, type LessonStepPopoverProps } from "./LessonStepPopover";
 import { ProgressExportControls } from "./ProgressExportControls";
@@ -66,6 +66,8 @@ export type StudioHeaderProps = {
   hasTurns?: boolean;
   unlockAllMode?: boolean;
   onToggleUnlockAll?: (next: boolean) => Promise<void> | void;
+  worldContext?: string;
+  onChangeWorldContext?: (world: string) => Promise<void> | void;
   /** Shown inside Account / More menu when local progress backup is available. */
   exportProgressJson?: () => string;
   importProgressJson?: (raw: string) => ImportResult;
@@ -95,6 +97,8 @@ export function StudioHeader({
   hasTurns = false,
   unlockAllMode = false,
   onToggleUnlockAll,
+  worldContext = "",
+  onChangeWorldContext,
   exportProgressJson,
   importProgressJson,
   returnTo,
@@ -109,6 +113,8 @@ export function StudioHeader({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [unlockPending, setUnlockPending] = useState(false);
 
+  const totalUnits = getTotalUnitCount();
+  const [worldDraft, setWorldDraft] = useState(worldContext);
   const moreMenuId = useId();
   const filtersPopoverId = useId();
   const confirmTitleId = useId();
@@ -262,7 +268,7 @@ export function StudioHeader({
       items.push({
         id: "unlock-all-lessons",
         label: "Unlock all lessons",
-        description: unlockAllMode ? "All 45 lessons open" : "Jump to any course or lesson",
+        description: unlockAllMode ? `All ${totalUnits} lessons open` : "Jump to any course or lesson",
         icon: <LockOpen className="h-3.5 w-3.5" />,
         active: unlockAllMode,
         disabled: unlockPending,
@@ -279,18 +285,79 @@ export function StudioHeader({
     onToggleUnlockAll,
     requestReset,
     signedIn,
+    totalUnits,
     unlockAllMode,
     unlockPending,
   ]);
 
+  const worldExamples = ["Bakery", "Coffee shop", "Tech startup", "Retail store"] as const;
+
   const progressMenuContent: ReactNode =
-    exportProgressJson && importProgressJson ? (
-      <div className="px-1.5 py-1">
-        <p className="mb-1.5 text-[11px] font-medium text-[var(--muted)]">Local progress backup</p>
-        <ProgressExportControls
-          exportProgressJson={exportProgressJson}
-          importProgressJson={importProgressJson}
-        />
+    exportProgressJson || onChangeWorldContext ? (
+      <div className="flex flex-col gap-2.5 px-1.5 py-1">
+        {onChangeWorldContext ? (
+          <div>
+            <p className="mb-1 text-[11px] font-medium text-[var(--muted)]">Example business</p>
+            <div className="flex flex-wrap gap-1">
+              {worldExamples.map((preset) => {
+                const active = worldContext.toLowerCase() === preset.toLowerCase();
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setWorldDraft(preset);
+                      void onChangeWorldContext(active ? "" : preset.toLowerCase());
+                    }}
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                      active
+                        ? "border-[var(--blue)] bg-[var(--blue-wash)] text-[var(--blue-deep)]"
+                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:text-[var(--ink)]",
+                    )}
+                  >
+                    {preset}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-1.5 flex items-center gap-1">
+              <input
+                type="text"
+                maxLength={64}
+                aria-label="Custom example business"
+                placeholder="Or type your own (e.g. bike shop)"
+                value={worldDraft}
+                onChange={(e) => setWorldDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void onChangeWorldContext(worldDraft);
+                  }
+                }}
+                className="min-w-0 flex-1 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-[11.5px] text-[var(--ink)]"
+              />
+              <button
+                type="button"
+                onClick={() => void onChangeWorldContext(worldDraft)}
+                className="rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--glass-tile-hover)]"
+              >
+                Use
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {exportProgressJson && importProgressJson ? (
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium text-[var(--muted)]">Local progress backup</p>
+            <ProgressExportControls
+              exportProgressJson={exportProgressJson}
+              importProgressJson={importProgressJson}
+            />
+          </div>
+        ) : null}
       </div>
     ) : null;
 

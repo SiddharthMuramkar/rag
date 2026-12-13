@@ -41,7 +41,7 @@ describe("curriculum catalog", () => {
       null,
       ...EXPECTED_COURSES.slice(0, -1).map(([slug]) => slug),
     ]);
-    expect(COURSE_MODULES.flatMap((course) => course.units)).toHaveLength(45);
+    expect(COURSE_MODULES.flatMap((course) => course.units)).toHaveLength(47);
     expect(COURSE_TRACKS.map((track) => track.code)).toEqual(["TRK-01", "TRK-02", "TRK-03"]);
   });
 
@@ -51,10 +51,12 @@ describe("curriculum catalog", () => {
       expect(course.units.length).toBeLessThanOrEqual(8);
       for (const unit of course.units) {
         expect(unit.steps.length).toBeGreaterThanOrEqual(3);
-        expect(unit.steps.length).toBeLessThanOrEqual(4);
+        expect(unit.steps.length).toBeLessThanOrEqual(5);
         expect(unit.examStepId).toBe(`${unit.id}--exam`);
-        // The Corporate Life Cycle has no post-class bank: its capstone tests come from the lesson content.
-        expect(unit.postclassSessions.length > 0).toBe(course.slug !== "corporate-life-cycle");
+        // The Corporate Life Cycle and Accounting Session 1 have no post-class bank.
+        expect(unit.postclassSessions.length > 0).toBe(
+          course.slug !== "corporate-life-cycle" && unit.id !== "acc-01-financial-statements-overview",
+        );
       }
     }
   });
@@ -105,8 +107,8 @@ describe("useCourseProgress", () => {
     expect(result.current.isCompleted("acc-01-financial-statements-overview")).toBe(true);
     expect(result.current.courseProgress("accounting")).toEqual({
       completed: 1,
-      total: 6,
-      percent: 17,
+      total: 8,
+      percent: 13,
     });
     expect(result.current.lastVisited).toEqual({
       moduleSlug: "accounting",
