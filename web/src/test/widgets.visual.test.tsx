@@ -1176,6 +1176,41 @@ describe("FinancialStatementBridge", () => {
     expect(bridgeAmount({ kind: "subtract", value: -600 })).toBe("−600");
     expect(bridgeAmount({ kind: "total", value: 300 })).toBe("300");
   });
+
+  it("checks targetStepId selection and supports Show me the answer", () => {
+    const onAction = vi.fn();
+    inLesson(<FinancialStatementBridge {...bridgeProps} targetStepId="opex" onAction={onAction} />);
+    fireEvent.click(screen.getByRole("button", { name: /^COGS/ }));
+    expect(onAction).toHaveBeenLastCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "bridge_stage_click",
+        inputs: expect.objectContaining({ stepId: "cogs", targetStepId: "opex" }),
+        outputs: expect.objectContaining({ is_correct: 0 }),
+      }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/Not "COGS"/);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Operating expenses/ }));
+    expect(onAction).toHaveBeenLastCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "bridge_stage_click",
+        outputs: expect.objectContaining({ is_correct: 1 }),
+      }),
+    );
+
+    const onRevealAction = vi.fn();
+    inLesson(<FinancialStatementBridge {...bridgeProps} targetStepId="opex" onAction={onRevealAction} />);
+    fireEvent.click(screen.getByRole("button", { name: /Show me the answer/i }));
+    expect(onRevealAction).toHaveBeenLastCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "reveal_answer",
+        outputs: { revealed: 1 },
+      }),
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------

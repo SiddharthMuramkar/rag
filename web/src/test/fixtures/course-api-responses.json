@@ -320,7 +320,7 @@
     "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
     "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
     "active_step_check_status": "pending",
-    "warmup_pending": true,
+    "warmup_pending": false,
     "active_detour": null,
     "world_context": "",
     "state": {
@@ -675,7 +675,7 @@
           "source_chunk_id": "03-Foundations-of-Finance/postclass/session10test.md#0000"
         }
       ],
-      "assessment_id": "fin-05-equity-and-option-basics-8d62ddab02a34fc39d1c65b0d6cb7084"
+      "assessment_id": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe"
     },
     "surface_messages": [
       {
@@ -693,7 +693,7 @@
             {
               "id": "root",
               "component": "LessonAssessmentCard",
-              "assessmentId": "fin-05-equity-and-option-basics-8d62ddab02a34fc39d1c65b0d6cb7084",
+              "assessmentId": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe",
               "lessonId": "fin-05-equity-and-option-basics",
               "title": "Equity Valuation & Option Thinking Basics Mastery Test",
               "passThreshold": 0.75,
@@ -913,7 +913,7 @@
   },
   "assessment_grade": {
     "result": {
-      "assessment_id": "fin-05-equity-and-option-basics-8d62ddab02a34fc39d1c65b0d6cb7084",
+      "assessment_id": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe",
       "lesson_id": "fin-05-equity-and-option-basics",
       "score": 0.4,
       "passed": false,

@@ -1124,7 +1124,11 @@ def income_statement_bridge_component(
                 "explanation": "Final Net Income kept for owners after all operating and financing costs.",
             },
         ],
-        "experimentPrompt": "Inspect each layer from Gross Profit to Operating Income to Net Income to see which margin reflects operations vs. borrowing.",
+        "targetStepId": "fin_tax",
+        "experimentPrompt": (
+            "Click the bridge bar that removes borrowing costs and taxes to turn Operating Income into Net Income "
+            "(or click any bar to inspect its layer)."
+        ),
         "sourceChunkIds": list(cited_ids),
     }
 

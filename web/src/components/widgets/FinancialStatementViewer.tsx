@@ -56,11 +56,13 @@ function scenarioMapOf(res: StatementScenarioResult): Record<string, number> {
     taxable_income: res.taxableIncome,
     income_taxes: res.incomeTaxes,
     net_income: res.netIncome,
-    delta_ncwc: res.deltaNcwc,
+    profit: res.netIncome,
+    delta_ncwc: res.deltaNcwc === 0 ? 0 : -res.deltaNcwc,
     non_cash_working_capital: res.accountsReceivable + res.inventory - res.deferredRevenue,
     operating_cash_flow: res.operatingCashFlow,
     cfo: res.operatingCashFlow,
     investing_cash_flow: res.investingCashFlow,
+    capex_out: res.investingCashFlow,
     cfi: res.investingCashFlow,
     financing_cash_flow: res.financingCashFlow,
     cff: res.financingCashFlow,
@@ -121,6 +123,7 @@ export function FinancialStatementViewer({
   targetRowKey,
   misconceptionTag,
   scenarioKey,
+  scenarioBaseline,
   statements,
   drivers = [],
   explanation,
@@ -155,13 +158,13 @@ export function FinancialStatementViewer({
 
   const scenarioScenario = useMemo(() => {
     if (mode !== "what_if" || drivers.length === 0) return null;
-    return computeStatementScenario(currentDrivers);
-  }, [mode, drivers.length, currentDrivers]);
+    return computeStatementScenario({ ...(scenarioBaseline ?? {}), ...currentDrivers });
+  }, [mode, drivers.length, scenarioBaseline, currentDrivers]);
 
   const baselineScenario = useMemo(() => {
     if (mode !== "what_if" || drivers.length === 0) return null;
-    return computeStatementScenario(baselineDrivers);
-  }, [mode, drivers.length, baselineDrivers]);
+    return computeStatementScenario({ ...(scenarioBaseline ?? {}), ...baselineDrivers });
+  }, [mode, drivers.length, scenarioBaseline, baselineDrivers]);
 
   const liveValueMap = scenarioScenario ? scenarioMapOf(scenarioScenario) : null;
 

@@ -222,7 +222,7 @@ export function PredictCheckCard({
               >
                 <div className="flex items-center justify-between gap-2">
                   <Chip tone="neutral" className="font-medium">
-                    From {q.sourceLessonLabel}
+                    {/^from\s+/i.test(q.sourceLessonLabel) ? q.sourceLessonLabel : `From ${q.sourceLessonLabel}`}
                   </Chip>
                 </div>
                 <p className="text-[13.5px] font-medium text-[var(--ink)]">{q.prompt}</p>

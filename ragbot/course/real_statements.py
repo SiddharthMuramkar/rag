@@ -1222,6 +1222,8 @@ def illustrative_business_statements(
     beg_ppe = round(50.0 * scale, 2)
     beg_debt = round(20.0 * scale, 2)
     beg_eq = round(55.0 * scale, 2)
+    interest_exp = round(2.0 * scale, 2)
+    tax_rate = 0.20
 
     snap = compute_statement_scenario(
         profile["name"],
@@ -1229,8 +1231,8 @@ def illustrative_business_statements(
         cogs=cogs,
         sga=sga,
         depreciation=dep,
-        interest_expense=round(2.0 * scale, 2),
-        tax_rate=0.20,
+        interest_expense=interest_exp,
+        tax_rate=tax_rate,
         beginning_cash=beg_cash,
         beginning_ppe=beg_ppe,
         beginning_debt=beg_debt,
@@ -1383,6 +1385,23 @@ def illustrative_business_statements(
         "unitLabel": "$ in thousands",
         "mode": "what_if",
         "scenarioKey": scenario_key,
+        "scenarioBaseline": {
+            "revenue": revenue,
+            "cogs": cogs,
+            "sga": sga,
+            "depreciation": dep,
+            "interestExpense": interest_exp,
+            "taxRate": tax_rate,
+            "beginningCash": beg_cash,
+            "beginningPpe": beg_ppe,
+            "beginningDebt": beg_debt,
+            "beginningEquity": beg_eq,
+            "creditSalesUncollected": ar,
+            "inventoryIncrease": inv,
+            "upfrontGiftCardsCash": upfront,
+            "capex": capex,
+            "dividends": div,
+        },
         "prompt": f"Slide credit sales and new equipment purchases at {profile['name']} to watch bank cash move separately from profit.",
         "hint": "Notice how higher uncollected credit sales leave profit unchanged while ending cash shrinks.",
         "misconceptionTag": "profit_equals_cash",

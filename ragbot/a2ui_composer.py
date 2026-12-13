@@ -1166,6 +1166,9 @@ def _check_statement_bridge(component: Mapping[str, Any]) -> None:
     ids = [step.get("id") for step in steps]
     if not all(isinstance(step_id, str) and step_id.strip() for step_id in ids) or len(set(ids)) != len(ids):
         raise ValueError("FinancialStatementBridge step ids must be unique and non-blank")
+    target_step_id = component.get("targetStepId")
+    if target_step_id is not None and (not isinstance(target_step_id, str) or target_step_id not in ids):
+        raise ValueError(f"FinancialStatementBridge targetStepId {target_step_id!r} must match one of its step ids")
     running = 0.0
     for step in steps:
         amount = _finite_number(step.get("amount"))

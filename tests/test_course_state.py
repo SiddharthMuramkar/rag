@@ -1018,3 +1018,94 @@ def test_merge_progress_keeps_completion_and_best_score_but_uses_newest_grade():
         0.25,
         newest.last_attempt_at,
     )
+
+
+def test_warmup_submit_weak_concept_ids_and_course_scoping() -> None:
+    from ragbot.course.catalog import find_lesson
+    from ragbot.course.spaced_review import select_warmup_questions
+
+    acc2 = find_lesson("acc-02-cash-vs-profit")
+    fin5 = find_lesson("fin-05-equity-and-option-basics")
+    assert acc2 is not None and fin5 is not None
+
+    s_acc = start_lesson(LearnerCourseState(), acc2)
+    assert len(select_warmup_questions(s_acc, acc2, count=2)) == 2
+    assert lesson_view(s_acc, acc2).warmup_pending is True
+
+    s_fin = start_lesson(LearnerCourseState(), fin5)
+    assert select_warmup_questions(s_fin, fin5, count=2) == []
+    assert lesson_view(s_fin, fin5).warmup_pending is False
+
+    ev = WidgetInteractionEvent(
+        widget_name="PredictCheckCard",
+        interaction_type="warmup_submit",
+        summary="Completed warm-up",
+        inputs={"answered_count": 2, "weak_concept_ids": "acc-01-financial-statements-overview--s2"},
+        outputs={"score": 0.5, "passed": 1},
+    )
+    after = record_interaction(s_acc, acc2, acc2.step_ids[0], ev)
+    assert after.lessons[acc2.id].warmup_completed is True
+    assert "acc-01-financial-statements-overview--s2" in after.weak_concepts
+    assert after.weak_concepts["acc-01-financial-statements-overview--s2"].times_missed == 1
+
+
+def test_acc03_bridge_validated_check_and_reveal_unlock() -> None:
+    from ragbot.course.catalog import find_lesson
+    from ragbot.course.state import activate_step
+
+    lesson = find_lesson("acc-03-income-statement")
+    assert lesson is not None
+    step_id = "acc-03-income-statement--s4"
+    state = start_lesson(LearnerCourseState(), lesson)
+    for prev_id in lesson.step_ids[:3]:
+        prog = state.lessons[lesson.id]
+        steps = {**prog.steps, prev_id: prog.steps[prev_id].model_copy(update={"status": "completed", "visited": True})}
+        state = state.model_copy(
+            update={"lessons": {**state.lessons, lesson.id: prog.model_copy(update={"steps": steps})}}
+        )
+    prog = state.lessons[lesson.id]
+    steps = {**prog.steps, step_id: prog.steps[step_id].model_copy(update={"status": "active", "visited": True})}
+    state = state.model_copy(update={"lessons": {**state.lessons, lesson.id: prog.model_copy(update={"steps": steps})}})
+    state = activate_step(state, lesson, step_id)
+
+    # Unvalidated passive bridge click keeps Continue locked
+    passive = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="bridge_stage_click",
+        summary="Inspected bar",
+        inputs={"stepId": "cogs", "stepLabel": "Cost of Goods Sold"},
+        outputs={"amount": -45},
+    )
+    assert lesson_view(record_interaction(state, lesson, step_id, passive), lesson).can_advance is False
+
+    # Validated wrong click keeps Continue locked
+    wrong = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="bridge_stage_click",
+        summary="Clicked COGS",
+        inputs={"stepId": "cogs", "targetStepId": "fin_tax"},
+        outputs={"is_correct": 0},
+    )
+    assert lesson_view(record_interaction(state, lesson, step_id, wrong), lesson).can_advance is False
+
+    # Validated target click unlocks Continue
+    right = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="bridge_stage_click",
+        summary="Clicked Financing Expense & Taxes",
+        inputs={"stepId": "fin_tax", "targetStepId": "fin_tax"},
+        outputs={"is_correct": 1},
+    )
+    assert lesson_view(record_interaction(state, lesson, step_id, right), lesson).can_advance is True
+
+    # Reveal answer unlocks Continue and tracks weak concept
+    reveal = WidgetInteractionEvent(
+        widget_name="FinancialStatementBridge",
+        interaction_type="reveal_answer",
+        summary="Revealed target bridge step",
+        inputs={"concept_id": "fin_tax", "targetStepId": "fin_tax"},
+        outputs={"revealed": 1},
+    )
+    revealed_state = record_interaction(state, lesson, step_id, reveal)
+    assert lesson_view(revealed_state, lesson).can_advance is True
+    assert step_id in revealed_state.weak_concepts

@@ -495,6 +495,7 @@ export const FinancialStatementBridgeSchema = z.object({
   modeLabel: z.string(),
   steps: z.array(BridgeStepSchema),
   experimentPrompt: z.string(),
+  targetStepId: z.string().optional(),
   sourceChunkIds: z.array(z.string()),
 });
 export type FinancialStatementBridgeProps = z.infer<
@@ -640,6 +641,7 @@ export const FinancialStatementViewerSchema = z.object({
   targetRowKey: z.string().optional(),
   misconceptionTag: z.string().optional(),
   scenarioKey: z.string().optional(),
+  scenarioBaseline: z.record(z.string(), z.number().finite()).optional(),
   statements: z.array(StatementSectionSchema),
   drivers: z.array(StatementDriverSchema).optional(),
   explanation: z.string().optional(),

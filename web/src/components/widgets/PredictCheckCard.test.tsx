@@ -46,7 +46,7 @@ describe("PredictCheckCard", () => {
           questions={[
             {
               id: "w1",
-              sourceLessonLabel: "Lesson 1",
+              sourceLessonLabel: "From Lesson 1",
               conceptId: "acc-01--s1",
               prompt: "Why does accounting look backward?",
               options: [
@@ -62,6 +62,8 @@ describe("PredictCheckCard", () => {
       </LessonWidgetProvider>,
     );
 
+    expect(screen.getByText("From Lesson 1")).toBeInTheDocument();
+    expect(screen.queryByText(/From From/i)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /It records history/i }));
     fireEvent.click(screen.getByRole("button", { name: /Submit warm-up/i }));
     expect(onAction).toHaveBeenCalledWith(

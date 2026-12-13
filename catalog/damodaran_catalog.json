@@ -1828,6 +1828,9 @@
         "experimentPrompt": {
           "type": "string"
         },
+        "targetStepId": {
+          "type": "string"
+        },
         "sourceChunkIds": {
           "type": "array",
           "items": {
@@ -2222,6 +2225,12 @@
         },
         "scenarioKey": {
           "type": "string"
+        },
+        "scenarioBaseline": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
         },
         "statements": {
           "type": "array",

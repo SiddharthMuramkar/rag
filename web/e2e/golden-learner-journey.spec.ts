@@ -814,19 +814,6 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(thread(page).getByRole("heading", { name: SLIDER_STEP_TITLE })).toBeVisible();
     await settled(page);
 
-    // Lessons after Lesson 1 begin with a Quick Warm-Up Recall card before revealing today's visual.
-    const warmup = seen(page, '[data-widget="PredictCheckCard"]');
-    await expect(warmup).toBeVisible();
-    const warmupGroups = warmup.getByRole("group");
-    const groupCount = await warmupGroups.count();
-    for (let i = 0; i < groupCount; i += 1) {
-      await warmupGroups.nth(i).getByRole("button").first().click();
-    }
-    const warmupTurn = nextTurn(page, "widget_interaction");
-    await warmup.getByRole("button", { name: /Submit warm-up & start lesson/i }).click();
-    await warmupTurn;
-    await settled(page);
-
     await expect(seen(page, '[data-chart="cash-flow-timeline"]')).toBeVisible();
 
     const total = shown(page, "timeline-total");

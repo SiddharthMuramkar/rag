@@ -93,3 +93,17 @@ def test_cli_runs_against_current_repo_without_crash(tmp_path) -> None:
     assert proc.returncode == 0
     assert out_json.is_file()
     assert out_md.is_file()
+
+
+def test_illustrative_business_statements_includes_world_baseline() -> None:
+    from ragbot.course.real_statements import illustrative_business_statements
+
+    tech = illustrative_business_statements(world_context="tech", scenario_key="credit_vs_cash")
+    baseline = tech["scenarioBaseline"]
+    assert baseline["revenue"] == 240.0
+    assert baseline["capex"] == 36.0
+    assert baseline["creditSalesUncollected"] == 30.0
+    cf_rows = {row["key"]: row["values"][0] for row in tech["statements"][2]["rows"]}
+    assert cf_rows["delta_ncwc"] == -24.0
+    bs_rows = {row["key"]: row["values"][-1] for row in tech["statements"][0]["rows"]}
+    assert bs_rows["cash"] == 36.8

@@ -19,6 +19,7 @@ class WarmupItem:
     options: tuple[dict[str, str], ...]
     correct_option_id: str
     explanation: str
+    course_slug: str = "accounting"
 
     def to_payload(self) -> dict[str, Any]:
         return {
@@ -225,6 +226,11 @@ _WARMUP_BANK: tuple[WarmupItem, ...] = (
 )
 
 
+def has_warmup_bank(course_slug: str) -> bool:
+    """True when this course currently provides earlier-lesson spaced warm-up items."""
+    return any(item.course_slug == course_slug for item in _WARMUP_BANK)
+
+
 def select_warmup_questions(
     state: LearnerCourseState,
     lesson: LessonSpec,
@@ -234,7 +240,9 @@ def select_warmup_questions(
     """Pick ``count`` recall questions from earlier lessons, prioritizing revealed or missed ``weak_concepts``."""
     if lesson.order < 2:
         return []
-    eligible = [item for item in _WARMUP_BANK if item.lesson_order < lesson.order]
+    eligible = [
+        item for item in _WARMUP_BANK if item.course_slug == lesson.course_slug and item.lesson_order < lesson.order
+    ]
     if not eligible:
         return []
 
@@ -275,6 +283,4 @@ def select_warmup_questions(
 
 
 def warmup_ids_for_course(course_slug: str) -> tuple[str, ...]:
-    if course_slug != "accounting":
-        return ()
-    return tuple(item.id for item in _WARMUP_BANK)
+    return tuple(item.id for item in _WARMUP_BANK if item.course_slug == course_slug)

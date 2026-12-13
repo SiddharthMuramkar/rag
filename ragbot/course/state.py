@@ -85,6 +85,7 @@ from ragbot.course.models import (
     WeakConceptRecord,
     WidgetInteractionEvent,
 )
+from ragbot.course.spaced_review import has_warmup_bank
 
 # A remediation line's action for a step whose experiment the learner is not offered (its widget stands in).
 EXPLORE_AGAIN = "Explore the step's interactive visual and ask the tutor about it."
@@ -192,7 +193,9 @@ def lesson_view(state: LearnerCourseState, lesson: LessonSpec) -> LessonView:
             can_advance = active_prog.check_status in _CHECK_READY
         else:
             can_advance = active_prog.check_status in _CHECK_READY or statuses[step.id] in _ADVANCE_READY
-    warmup_pending = lesson.order >= 2 and progress.started and not progress.warmup_completed
+    warmup_pending = (
+        lesson.order >= 2 and has_warmup_bank(lesson.course_slug) and progress.started and not progress.warmup_completed
+    )
     return LessonView(
         lesson_id=lesson.id,
         active_step_id=active,
@@ -448,7 +451,7 @@ def record_interaction(
             tag = str(event.inputs.get("misconception_tag", "") or "")
             return record_step_check(state, lesson, step_id, passed=False, revealed=True, misconception_tag=tag)
         if event.interaction_type == "warmup_submit":
-            raw_missed = str(event.inputs.get("missed_concepts", "") or "")
+            raw_missed = str(event.inputs.get("weak_concept_ids") or event.inputs.get("missed_concepts") or "")
             missed = [item.strip() for item in raw_missed.split(",") if item.strip()]
             return complete_warmup(state, lesson, missed_concept_ids=missed)
         if event.interaction_type == "detour_complete":
@@ -457,7 +460,9 @@ def record_interaction(
             updated = current.model_copy(update={"interaction_count": current.interaction_count + 1, "visited": True})
             return _put(state, progress.model_copy(update={"steps": {**progress.steps, step_id: updated}}))
         verdict = _is_explicit_correctness(event)
-        if event.interaction_type in _CHECK_SUBMISSION_TYPES:
+        if event.interaction_type in _CHECK_SUBMISSION_TYPES or (
+            event.interaction_type == "bridge_stage_click" and verdict is not None
+        ):
             tag = str(event.inputs.get("misconception_tag", "") or "")
             if verdict is False:
                 return record_step_check(state, lesson, step_id, passed=False, revealed=False, misconception_tag=tag)
@@ -666,7 +671,11 @@ _STEP_PROGRESS_ORDER = {
 
 
 def merge_progress(
-    stored: LearnerCourseState, incoming: LearnerCourseState, *, trust_attempt_times: bool = True
+    stored: LearnerCourseState,
+    incoming: LearnerCourseState,
+    *,
+    trust_attempt_times: bool = True,
+    clear_detour: bool = False,
 ) -> LearnerCourseState:
     """Merge two snapshots. Only a server-authored snapshot may advance the clock used to order grades."""
     if (
@@ -676,9 +685,10 @@ def merge_progress(
         and not incoming.world_context
         and not incoming.weak_concepts
         and incoming.active_detour is None
+        and not clear_detour
     ):
         return stored
-    if trust_attempt_times and stored == incoming:
+    if trust_attempt_times and stored == incoming and not clear_detour:
         return incoming
     lessons = dict(stored.lessons)
     for lesson_id, next_lesson in incoming.lessons.items():
@@ -694,6 +704,12 @@ def merge_progress(
         prev = merged_weak.get(cid)
         if prev is None or rec.times_missed >= prev.times_missed:
             merged_weak[cid] = rec
+    if clear_detour:
+        merged_detour = None
+    elif incoming.active_detour is not None:
+        merged_detour = None if incoming.active_detour.completed else incoming.active_detour
+    else:
+        merged_detour = stored.active_detour
     return incoming.model_copy(
         update={
             "lessons": lessons,
@@ -701,7 +717,7 @@ def merge_progress(
             "schema_version": max(stored.schema_version, incoming.schema_version),
             "world_context": incoming.world_context or stored.world_context,
             "weak_concepts": merged_weak,
-            "active_detour": incoming.active_detour if incoming.active_detour is not None else stored.active_detour,
+            "active_detour": merged_detour,
         }
     )
 

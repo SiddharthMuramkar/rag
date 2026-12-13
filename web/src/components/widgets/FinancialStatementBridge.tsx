@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CircleCheck, CircleX, Eye } from "lucide-react";
 import type { BridgeStepKind, FinancialStatementBridgeProps } from "@/lib/a2ui/schemas";
 import { computeStatementBridge, type BridgeBar } from "@/lib/finance/calculators";
 import { formatNumber } from "@/lib/finance/format";
@@ -11,6 +12,7 @@ import { ChartScroller, formatCompactAxis, linearScale, niceTicks, paddedDomain 
 import { WIDGET_GUIDES } from "./guides";
 import {
   ACCENT_CLASS,
+  buttonClass,
   cn,
   finColor,
   signedNumber,
@@ -73,6 +75,7 @@ export function FinancialStatementBridge({
   modeLabel,
   steps,
   experimentPrompt,
+  targetStepId,
   onAction,
 }: Props) {
   const [selection, setSelection] = useState<{ basis: string; index: number | null }>({
@@ -83,16 +86,30 @@ export function FinancialStatementBridge({
     basis: "",
     index: null,
   });
+  const [revealedState, setRevealedState] = useState<{ basis: string; value: boolean }>({
+    basis: "",
+    value: false,
+  });
+  const [customReport, setCustomReport] = useState<{ basis: string; report: InteractionReport } | null>(null);
   const basis = steps.map((step) => `${step.id}:${step.amount}`).join(",");
   const active = selection.basis === basis ? selection.index : null;
   const previewIndex = preview.basis === basis ? preview.index : null;
-  const select = (index: number) => {
-    setSelection({ basis, index });
-    setPreview({ basis, index: null });
-  };
+  const revealed = revealedState.basis === basis ? revealedState.value : false;
 
   const bridge = computeStatementBridge(steps);
   const bars = bridge.bars;
+  const u = unit ? ` ${unit}` : "";
+
+  const select = (index: number) => {
+    setSelection({ basis, index });
+    setPreview({ basis, index: null });
+    const pickedBar = bars[index];
+    if (targetStepId && pickedBar) {
+      const nextReport = bridgeReport(pickedBar, u, bridge.total, targetStepId);
+      setCustomReport({ basis, report: nextReport });
+      interaction.share(nextReport);
+    }
+  };
   // Calmly preview the largest mover (or final total) on load so the explanation strip starts educational,
   // without triggering WidgetInteractionBar until an explicit click/activation.
   let defaultMoverIndex: number | null = null;
@@ -109,22 +126,33 @@ export function FinancialStatementBridge({
   const shownIndex = previewIndex ?? active ?? defaultMoverIndex;
   const shownBar = shownIndex !== null ? bars[shownIndex] ?? null : null;
   const shownStep = shownIndex !== null ? steps[shownIndex] ?? null : null;
-  const u = unit ? ` ${unit}` : "";
+  const hasTargetCheck = Boolean(targetStepId);
+  const targetHit = hasTargetCheck && activeBar !== null && activeBar.id === targetStepId;
 
-  const report: InteractionReport | null = activeBar
-    ? {
-        widget: "FinancialStatementBridge",
-        interactionType: "bridge_stage_click",
-        summary: bridgeSummary(activeBar, u),
-        inputs: { stepId: activeBar.id, stepLabel: activeBar.label },
-        outputs: {
-          amount: activeBar.value,
-          runningTotal: activeBar.runningTotal,
-          bridgeTotal: bridge.total,
-        },
-      }
-    : null;
+  const report: InteractionReport | null =
+    (customReport?.basis === basis ? customReport.report : null) ??
+    (activeBar ? bridgeReport(activeBar, u, bridge.total, targetStepId) : null);
   const interaction = useWidgetInteraction(report, onAction);
+
+  const handleRevealAnswer = () => {
+    if (!targetStepId) return;
+    const targetIdx = bars.findIndex((bar) => bar.id === targetStepId);
+    if (targetIdx >= 0) {
+      setSelection({ basis, index: targetIdx });
+      setPreview({ basis, index: null });
+    }
+    setRevealedState({ basis, value: true });
+    const targetLabel = bars[targetIdx]?.label ?? targetStepId;
+    const nextReport: InteractionReport = {
+      widget: "FinancialStatementBridge",
+      interactionType: "reveal_answer",
+      summary: `Asked to see the target bridge step: "${targetLabel}".`,
+      inputs: { concept_id: targetStepId, targetStepId },
+      outputs: { revealed: 1 },
+    };
+    setCustomReport({ basis, report: nextReport });
+    interaction.share(nextReport);
+  };
 
   const domain = paddedDomain(bridge.domain);
   const y = linearScale(domain, [HEIGHT - BOTTOM, TOP]);
@@ -307,8 +335,67 @@ export function FinancialStatementBridge({
       ) : null}
 
       <WidgetInteractionBar interaction={interaction} accent="structure" shareLabel="Ask Tutor about this line" />
+
+      {hasTargetCheck && (activeBar !== null || revealed) ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className={cn(
+            "flex items-start gap-2 rounded-[12px] border px-3.5 py-2.5 text-[13px] leading-relaxed text-[var(--ink)]",
+            targetHit || revealed ? ACCENT_CLASS.cash.soft : ACCENT_CLASS.risk.soft,
+          )}
+        >
+          {targetHit || revealed ? (
+            <CircleCheck aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", ACCENT_CLASS.cash.text)} />
+          ) : (
+            <CircleX aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", ACCENT_CLASS.risk.text)} />
+          )}
+          <span>
+            {targetHit || revealed
+              ? `Found "${bars.find((b) => b.id === targetStepId)?.label ?? targetStepId}" — borrowing costs and taxes bridge Operating Income down to Net Income.`
+              : `Not "${activeBar?.label}". Click the bridge step below Operating Income that subtracts borrowing costs and taxes.`}
+          </span>
+        </div>
+      ) : null}
+
+      {hasTargetCheck && !targetHit && !revealed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRevealAnswer}
+            className={buttonClass("secondary", "h-8 px-3 text-[12.5px]")}
+          >
+            <Eye aria-hidden="true" className="size-3.5" />
+            Show me the answer
+          </button>
+        </div>
+      ) : null}
     </WidgetCard>
   );
+}
+
+function bridgeReport(
+  bar: BridgeBar,
+  unit: string,
+  bridgeTotal: number | null,
+  targetStepId?: string,
+): InteractionReport {
+  return {
+    widget: "FinancialStatementBridge",
+    interactionType: "bridge_stage_click",
+    summary: bridgeSummary(bar, unit),
+    inputs: {
+      stepId: bar.id,
+      stepLabel: bar.label,
+      ...(targetStepId ? { targetStepId } : {}),
+    },
+    outputs: {
+      amount: bar.value,
+      runningTotal: bar.runningTotal,
+      bridgeTotal,
+      ...(targetStepId ? { is_correct: bar.id === targetStepId ? 1 : 0 } : {}),
+    },
+  };
 }
 
 function bridgeSummary(bar: BridgeBar, unit: string): string {

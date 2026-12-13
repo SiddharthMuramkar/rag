@@ -1265,7 +1265,14 @@ class CourseOrchestrator:
         route): the store merges it with any changes made while the tutor generated its reply."""
         if turn.store is None or turn.learner_id is None:
             return turn.state
+        clear_detour = (
+            turn.interaction is not None
+            and turn.interaction.interaction_type == "detour_complete"
+            and turn.state.active_detour is None
+        )
         with _store_errors():
+            if clear_detour:
+                return turn.store.save(turn.learner_id, turn.state, clear_detour=True)
             return turn.store.save(turn.learner_id, turn.state)
 
     def _step_widget(
