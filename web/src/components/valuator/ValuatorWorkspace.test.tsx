@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
+import { fmtCompact } from "./formatters";
 import { ValuatorWorkspace } from "./ValuatorWorkspace";
 
 function renderWithAuth(auth: DiversifiedAuthState) {
@@ -128,9 +129,55 @@ describe("ValuatorWorkspace", () => {
     expect(screen.getByLabelText("Company Name")).toHaveValue("Northstar Cloud");
   });
 
-  it("recovers safely from corrupted localStorage drafts", () => {
+  it("recovers safely from corrupted or partially null localStorage drafts", () => {
     window.localStorage.setItem("diversified:fcff-valuator:v1:user_beta_1", "{not valid json");
-    renderWithAuth(SIGNED_IN_AUTH);
+    const first = renderWithAuth(SIGNED_IN_AUTH);
     expect(screen.getByTestId("valuator-intrinsic-value")).toHaveTextContent("SAR 7.19");
+    first.unmount();
+
+    // Null / wrong-typed fields fall back cleanly while preserving valid partial fields
+    window.localStorage.setItem(
+      "diversified:fcff-valuator:v1:user_beta_1",
+      JSON.stringify({
+        presetId: "almarai",
+        inputs: {
+          companyName: "Partial Draft Co",
+          country: null,
+          industry: 42,
+          revenues: "bad",
+          currentStockPrice: 0,
+        },
+      }),
+    );
+    renderWithAuth(SIGNED_IN_AUTH);
+    expect(screen.getByLabelText("Company Name")).toHaveValue("Partial Draft Co");
+    expect(screen.getByTestId("valuator-verdict-pill")).toHaveTextContent("No Market Price");
+  });
+
+  it("allows typing negative numbers without committing zero mid-entry and supports chart keyboard inspection", () => {
+    renderWithAuth(SIGNED_IN_AUTH);
+    const ebitInput = screen.getByLabelText("Operating Income (EBIT)");
+    fireEvent.focus(ebitInput);
+    fireEvent.change(ebitInput, { target: { value: "-" } });
+    expect(ebitInput).toHaveValue("-");
+    // Mid-entry minus sign does not alter valuation to 0 EBIT
+    expect(screen.getByTestId("valuator-intrinsic-value")).toHaveTextContent("SAR 7.19");
+    fireEvent.change(ebitInput, { target: { value: "-500" } });
+    fireEvent.blur(ebitInput);
+    expect(ebitInput).toHaveValue("-500");
+
+    // Keyboard year inspection on ProjectionChart
+    const y5Button = screen.getByRole("button", { name: "Inspect Year 5 cash flows" });
+    fireEvent.keyDown(y5Button, { key: "Enter" });
+    expect(y5Button).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("formats compact chart values with consistent K/M/B/T suffixes", () => {
+    expect(fmtCompact(850, "$")).toBe("$850");
+    expect(fmtCompact(12_400, "$")).toBe("$12.4K");
+    expect(fmtCompact(1_000_000, "$")).toBe("$1.00M");
+    expect(fmtCompact(2_500_000_000, "$")).toBe("$2.50B");
+    expect(fmtCompact(-3_250_000_000_000, "$")).toBe("-$3.25T");
+    expect(fmtCompact(Number.NaN, "$")).toBe("—");
   });
 });

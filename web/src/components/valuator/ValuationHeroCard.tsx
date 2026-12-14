@@ -12,10 +12,13 @@ interface ValuationHeroCardProps {
 
 export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
   const { currencySymbol: sym, unitScale } = inputs;
-  const pv10Share =
-    output.sumOfPv > 0 ? Math.max(0, Math.min(1, output.pvTenYearFcff / output.sumOfPv)) : 0;
-  const pvTermShare =
-    output.sumOfPv > 0 ? Math.max(0, Math.min(1, output.pvTerminalValue / output.sumOfPv)) : 0;
+  const hasPositiveSum = output.sumOfPv > 0;
+  const pv10Share = hasPositiveSum ? output.pvTenYearFcff / output.sumOfPv : null;
+  const pvTermShare = hasPositiveSum ? output.pvTerminalValue / output.sumOfPv : null;
+  const pv10BarShare = pv10Share !== null ? Math.max(0, Math.min(1, pv10Share)) : 0;
+  const pvTermBarShare =
+    pvTermShare !== null ? Math.max(0, Math.min(1 - pv10BarShare, pvTermShare)) : 0;
+  const isValidValuation = output.verdict !== "invalid";
 
   const verdictConfig = {
     undervalued: {
@@ -38,6 +41,13 @@ export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
       pillStyle:
         "bg-[var(--fin-equity-bg)] text-[var(--fin-equity-ink)] border-[var(--fin-equity-border)]",
       glowColor: "var(--fin-equity)",
+    },
+    no_price: {
+      label: "No Market Price",
+      icon: Minus,
+      pillStyle:
+        "bg-[var(--fin-structure-bg)] text-[var(--fin-structure-ink)] border-[var(--fin-structure-border)]",
+      glowColor: "var(--fin-structure)",
     },
     invalid: {
       label: "Check Terminal Spread",
@@ -74,16 +84,22 @@ export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
                 data-testid="valuator-intrinsic-value"
                 className="font-display text-4xl font-semibold tracking-tight tabular-nums text-[var(--ink)] sm:text-[42px]"
               >
-                {output.terminalSpreadValid
+                {isValidValuation
                   ? fmtPrice(output.estimatedValuePerShare, sym)
                   : "Invalid"}
               </h2>
-              <div className="flex items-center gap-2 text-sm text-[var(--ink-2)]">
-                <span className="text-[var(--ink-3)]">vs. market price</span>
-                <span className="font-semibold tabular-nums text-[var(--ink)]">
-                  {fmtPrice(inputs.currentStockPrice, sym)}
+              {inputs.currentStockPrice > 0 ? (
+                <div className="flex items-center gap-2 text-sm text-[var(--ink-2)]">
+                  <span className="text-[var(--ink-3)]">vs. market price</span>
+                  <span className="font-semibold tabular-nums text-[var(--ink)]">
+                    {fmtPrice(inputs.currentStockPrice, sym)}
+                  </span>
+                </div>
+              ) : (
+                <span className="text-xs text-[var(--ink-3)]">
+                  Enter a positive market price to compare upside
                 </span>
-              </div>
+              )}
             </div>
           </div>
 
@@ -97,11 +113,11 @@ export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
             >
               <VerdictIcon className="size-3.5" aria-hidden="true" />
               <span>{verdictConfig.label}</span>
-              {output.upsidePct !== null && output.terminalSpreadValid && (
+              {output.upsidePct !== null && isValidValuation && (
                 <span className="tabular-nums">({fmtSignedPct(output.upsidePct, 1)})</span>
               )}
             </span>
-            {output.priceAsPctOfValue !== null && output.terminalSpreadValid && (
+            {output.priceAsPctOfValue !== null && isValidValuation && (
               <span className="text-xs tabular-nums text-[var(--ink-3)]">
                 Price is {fmtPct(output.priceAsPctOfValue, 0)} of intrinsic value
               </span>
@@ -139,7 +155,7 @@ export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
               {fmtAmount(output.pvTenYearFcff, sym)}
             </p>
             <p className="mt-0.5 text-[10.5px] tabular-nums text-[var(--ink-3)]">
-              {fmtPct(pv10Share, 0)} of DCF value
+              {pv10Share !== null ? `${fmtPct(pv10Share, 0)} of DCF value` : "—"}
             </p>
           </div>
           <div className="lg-glass-tile p-3">
@@ -148,7 +164,7 @@ export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
               {fmtAmount(output.pvTerminalValue, sym)}
             </p>
             <p className="mt-0.5 text-[10.5px] tabular-nums text-[var(--ink-3)]">
-              {fmtPct(pvTermShare, 0)} · g={fmtPct(output.terminalGrowth, 2)}
+              {pvTermShare !== null ? fmtPct(pvTermShare, 0) : "—"} · g={fmtPct(output.terminalGrowth, 2)}
             </p>
           </div>
         </div>
@@ -161,10 +177,10 @@ export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
                 aria-hidden="true"
                 className="inline-block size-2 rounded-full bg-[var(--fin-cash)]"
               />
-              <span>Explicit 10-Year FCFF ({fmtPct(pv10Share, 0)})</span>
+              <span>Explicit 10-Year FCFF ({pv10Share !== null ? fmtPct(pv10Share, 0) : "—"})</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span>Terminal Value ({fmtPct(pvTermShare, 0)})</span>
+              <span>Terminal Value ({pvTermShare !== null ? fmtPct(pvTermShare, 0) : "—"})</span>
               <span
                 aria-hidden="true"
                 className="inline-block size-2 rounded-full bg-[var(--fin-equity)]"
@@ -175,14 +191,14 @@ export function ValuationHeroCard({ inputs, output }: ValuationHeroCardProps) {
             <div
               className="h-full transition-all duration-300"
               style={{
-                width: `${(pv10Share * 100).toFixed(1)}%`,
+                width: `${(pv10BarShare * 100).toFixed(1)}%`,
                 background: "var(--fin-cash)",
               }}
             />
             <div
               className="h-full transition-all duration-300"
               style={{
-                width: `${(pvTermShare * 100).toFixed(1)}%`,
+                width: `${(pvTermBarShare * 100).toFixed(1)}%`,
                 background: "var(--fin-equity)",
               }}
             />

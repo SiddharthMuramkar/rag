@@ -288,9 +288,17 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
       ...ALMARAI_BASELINE_INPUTS,
       overrides: { ...ALMARAI_BASELINE_INPUTS.overrides, reinvestmentLag: 3 },
     });
-    expect(lag3Out.projections[9].reinvestment).toBeGreaterThan(0);
+    const expectedY9Reinvestment =
+      (lag3Out.terminalYear.revenues * lag3Out.terminalGrowth) /
+      ALMARAI_BASELINE_INPUTS.salesToCapital6To10;
+    expect(lag3Out.projections[8].reinvestment).toBeCloseTo(expectedY9Reinvestment, 4);
+    expect(lag3Out.projections[8].reinvestment).toBeCloseTo(982.04, 1);
+    expect(lag3Out.projections[9].reinvestment).toBeCloseTo(
+      expectedY9Reinvestment * (1 + lag3Out.terminalGrowth),
+      4,
+    );
 
-    // 3. Invalid terminal spread (terminalWacc <= terminalGrowth)
+    // 3. Invalid terminal spread (terminalWacc <= terminalGrowth) + CSV omits invalid estimate
     const invalidOut = evaluateFcffModel({
       ...ALMARAI_BASELINE_INPUTS,
       overrides: {
@@ -305,6 +313,27 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     expect(invalidOut.terminalValue).toBe(0);
     expect(invalidOut.verdict).toBe("invalid");
     expect(invalidOut.diagnostics.flags.some((f) => f.severity === "danger")).toBe(true);
+    const invalidCsv = buildValuationCsv(ALMARAI_BASELINE_INPUTS, invalidOut);
+    expect(invalidCsv).toContain("Valuation Status,Invalid");
+    expect(invalidCsv).toContain("Estimated Value / Share,N/A (Invalid)");
+
+    // 4. Zero stock price yields no_price (not fair) + outside-IQR fallback avoids false alignment claim
+    const noPriceOutsideIqr = evaluateFcffModel({
+      ...ALMARAI_BASELINE_INPUTS,
+      currentStockPrice: 0,
+      cagr2To5: -0.05,
+      targetMargin: 0.05,
+    });
+    expect(noPriceOutsideIqr.verdict).toBe("no_price");
+    expect(noPriceOutsideIqr.diagnostics.flags[0].title).toBe("No valuation warnings triggered");
+    expect(noPriceOutsideIqr.diagnostics.flags[0].detail).toContain("outside");
+
+    // 5. Synthetic rating lower-bound thresholds (large 2.25 & small 4.0)
+    expect(lookupSyntheticRating(2.2499, "large").rating).toBe("Ba2/BB");
+    expect(lookupSyntheticRating(2.25, "large").rating).toBe("Ba1/BB+");
+    expect(lookupSyntheticRating(3.9999, "small").rating).toBe("Ba1/BB+");
+    expect(lookupSyntheticRating(4.0, "small").rating).toBe("Baa2/BBB");
+    expect(lookupSyntheticRating(-999_999, "large").rating).toBe("D2/D");
   });
 
   it("evaluates all starter presets, sensitivity grids, and RFC 4180 CSV export cleanly", () => {
@@ -318,6 +347,26 @@ describe("fcffValuator exact parity with fcffsimpleginzu.xlsx (Almarai Jan 2026)
     const waccMarginGrid = computeSensitivityGrid(ALMARAI_BASELINE_INPUTS, base, "wacc_margin");
     expect(waccMarginGrid.cells).toHaveLength(5);
     expect(waccMarginGrid.cells[2][2]).toBeCloseTo(base.estimatedValuePerShare, 4);
+
+    // Low Guided WACC (< 2%) must preserve exact base value at center cell
+    const blankPreset = VALUATOR_PRESETS.find((p) => p.id === "custom");
+    expect(blankPreset).toBeDefined();
+    const lowWaccInputs: FcffInputs = {
+      ...blankPreset!.inputs,
+      waccMode: "guided",
+      bookDebt: 0,
+      riskFreeRate: 0.005,
+      guidedWacc: {
+        ...blankPreset!.inputs.guidedWacc,
+        useCustomBeta: true,
+        customUnleveredBeta: 0.05,
+      },
+    };
+    const lowWaccOut = evaluateFcffModel(lowWaccInputs);
+    expect(lowWaccOut.initialWacc).toBeLessThan(0.02);
+    const lowWaccGrid = computeSensitivityGrid(lowWaccInputs, lowWaccOut, "wacc_margin");
+    expect(lowWaccGrid.rowValues[2]).toBeCloseTo(lowWaccOut.initialWacc, 6);
+    expect(lowWaccGrid.cells[2][2]).toBeCloseTo(lowWaccOut.estimatedValuePerShare, 4);
     // Lower WACC + higher margin should yield higher value than higher WACC + lower margin
     expect(waccMarginGrid.cells[0][4]!).toBeGreaterThan(waccMarginGrid.cells[4][0]!);
 

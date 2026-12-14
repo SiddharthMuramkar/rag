@@ -6223,16 +6223,18 @@ const INDUSTRY_BY_NAME = new Map<string, IndustryBenchmark>(
 );
 
 export function findCountryBenchmark(name: string): CountryBenchmark {
+  const key = typeof name === "string" ? name.trim().toLowerCase() : "";
   return (
-    COUNTRY_BY_NAME.get(name.trim().toLowerCase()) ??
+    COUNTRY_BY_NAME.get(key) ??
     COUNTRY_BY_NAME.get("united states") ??
     COUNTRY_BENCHMARKS[0]
   );
 }
 
 export function findIndustryBenchmark(name: string): IndustryBenchmark {
+  const key = typeof name === "string" ? name.trim().toLowerCase() : "";
   return (
-    INDUSTRY_BY_NAME.get(name.trim().toLowerCase()) ??
+    INDUSTRY_BY_NAME.get(key) ??
     INDUSTRY_BY_NAME.get("food processing") ??
     INDUSTRY_BENCHMARKS[0]
   );
@@ -6243,10 +6245,13 @@ export function lookupSyntheticRating(
   firmType: "large" | "small",
 ): SyntheticRatingBracket {
   const table = firmType === "large" ? SYNTHETIC_RATING_LARGE : SYNTHETIC_RATING_SMALL;
+  let matched = table[0];
   for (const bracket of table) {
-    if (interestCoverage <= bracket.maxCoverage) {
-      return bracket;
+    if (interestCoverage >= bracket.minCoverage) {
+      matched = bracket;
+    } else {
+      break;
     }
   }
-  return table[table.length - 1];
+  return matched;
 }

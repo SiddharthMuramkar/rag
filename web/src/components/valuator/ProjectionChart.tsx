@@ -192,13 +192,32 @@ export function ProjectionChart({ inputs, output }: ProjectionChartProps) {
               const fcffY = yCf(Math.max(0, r.fcff));
               const fcffY2 = yCf(Math.min(0, r.fcff));
 
+              const yearName = r.isTerminal ? "Terminal Year" : `Year ${r.year}`;
               return (
                 <g
                   key={r.label}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect ${yearName} cash flows`}
+                  aria-pressed={isSelected}
                   onMouseEnter={() => setActiveIndex(i)}
+                  onFocus={() => setActiveIndex(i)}
                   onClick={() => setActiveIndex(i)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActiveIndex(i);
+                    }
+                  }}
+                  className="cursor-pointer focus:outline-none"
                 >
+                  <rect
+                    x={padLeft + slotW * i}
+                    y={padTop}
+                    width={slotW}
+                    height={plotH}
+                    fill="transparent"
+                  />
                   {isSelected && (
                     <rect
                       x={padLeft + slotW * i + 2}
@@ -280,12 +299,24 @@ export function ProjectionChart({ inputs, output }: ProjectionChartProps) {
             {rows.map((r, i) => {
               const cx = padLeft + slotW * i + slotW / 2;
               const isSelected = i === activeIndex;
+              const yearName = r.isTerminal ? "Terminal Year" : `Year ${r.year}`;
               return (
                 <g
                   key={r.label}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect ${yearName} returns`}
+                  aria-pressed={isSelected}
                   onMouseEnter={() => setActiveIndex(i)}
+                  onFocus={() => setActiveIndex(i)}
                   onClick={() => setActiveIndex(i)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActiveIndex(i);
+                    }
+                  }}
+                  className="cursor-pointer focus:outline-none"
                 >
                   <rect
                     x={padLeft + slotW * i}

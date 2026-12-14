@@ -28,10 +28,7 @@ function NumberField({
   label,
   value,
   onChange,
-  step = "any",
   suffix,
-  min,
-  max,
 }: {
   id: string;
   label: string;
@@ -42,6 +39,11 @@ function NumberField({
   min?: number;
   max?: number;
 }) {
+  const formatted = Number.isFinite(value) ? String(Number(value.toFixed(4))) : "0";
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState(formatted);
+  const displayValue = focused ? draft : formatted;
+
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-[11px] font-medium text-[var(--ink-3)]">
@@ -50,13 +52,24 @@ function NumberField({
       <div className="relative flex items-center">
         <input
           id={id}
-          type="number"
-          step={step}
-          min={min}
-          max={max}
-          value={Number.isFinite(value) ? Number(value.toFixed(4)) : 0}
+          type="text"
+          inputMode="decimal"
+          value={displayValue}
+          onFocus={() => {
+            setFocused(true);
+            setDraft(formatted);
+          }}
+          onBlur={() => {
+            setFocused(false);
+          }}
           onChange={(e) => {
-            const parsed = Number(e.target.value);
+            const raw = e.target.value;
+            setDraft(raw);
+            const trimmed = raw.trim();
+            if (trimmed === "" || trimmed === "-" || trimmed === "." || trimmed === "-.") {
+              return;
+            }
+            const parsed = Number(trimmed);
             if (Number.isFinite(parsed)) onChange(parsed);
           }}
           className={cn(
@@ -436,8 +449,8 @@ export function InputsPanel({ inputs, output, onChange }: InputsPanelProps) {
             <DriverSlider
               id="val-conv"
               label="Margin Convergence Year"
-              value={inputs.convergenceYear}
-              min={1}
+              value={Math.max(2, inputs.convergenceYear)}
+              min={2}
               max={10}
               step={1}
               format="integer"

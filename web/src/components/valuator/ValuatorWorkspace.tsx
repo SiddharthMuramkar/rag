@@ -26,6 +26,66 @@ function storageKey(userId: string): string {
   return `diversified:fcff-valuator:v1:${userId}`;
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+}
+
+function mergeTypedFields<T extends object>(defaults: T, candidate: unknown): T {
+  if (!isPlainObject(candidate)) return { ...defaults };
+  const merged = { ...(defaults as Record<string, unknown>) };
+  for (const key of Object.keys(defaults)) {
+    const defVal = merged[key];
+    const rawVal = candidate[key];
+    if (typeof defVal === "string" && typeof rawVal === "string") {
+      merged[key] = rawVal;
+    } else if (typeof defVal === "boolean" && typeof rawVal === "boolean") {
+      merged[key] = rawVal;
+    } else if (typeof defVal === "number" && typeof rawVal === "number" && Number.isFinite(rawVal)) {
+      merged[key] = rawVal;
+    }
+  }
+  return merged as T;
+}
+
+function sanitizeInputs(candidate: unknown): FcffInputs {
+  if (!isPlainObject(candidate)) return ALMARAI_BASELINE_INPUTS;
+  const base = mergeTypedFields(ALMARAI_BASELINE_INPUTS, candidate);
+  const guidedWacc = mergeTypedFields(ALMARAI_BASELINE_INPUTS.guidedWacc, candidate.guidedWacc);
+  const overrides = mergeTypedFields(ALMARAI_BASELINE_INPUTS.overrides, candidate.overrides);
+
+  const validRegion = base.benchmarkRegion === "us" ? "us" : "global";
+  const validWaccMode = base.waccMode === "guided" ? "guided" : "direct";
+  const validDebtMode =
+    guidedWacc.debtPricingMode === "rating" || guidedWacc.debtPricingMode === "direct"
+      ? guidedWacc.debtPricingMode
+      : "synthetic";
+  const validFirmSize = guidedWacc.firmSizeForSynthetic === "small" ? "small" : "large";
+  const validDistressTie = overrides.distressProceedsTieTo === "fair" ? "fair" : "book";
+  const validLag =
+    overrides.reinvestmentLag === 0 ||
+    overrides.reinvestmentLag === 1 ||
+    overrides.reinvestmentLag === 2 ||
+    overrides.reinvestmentLag === 3
+      ? overrides.reinvestmentLag
+      : 1;
+
+  return {
+    ...base,
+    benchmarkRegion: validRegion,
+    waccMode: validWaccMode,
+    guidedWacc: {
+      ...guidedWacc,
+      debtPricingMode: validDebtMode,
+      firmSizeForSynthetic: validFirmSize,
+    },
+    overrides: {
+      ...overrides,
+      distressProceedsTieTo: validDistressTie,
+      reinvestmentLag: validLag,
+    },
+  };
+}
+
 function loadDraft(userId: string): { presetId: string; inputs: FcffInputs } {
   if (typeof window === "undefined") {
     return { presetId: "almarai", inputs: ALMARAI_BASELINE_INPUTS };
@@ -33,24 +93,13 @@ function loadDraft(userId: string): { presetId: string; inputs: FcffInputs } {
   try {
     const raw = window.localStorage.getItem(storageKey(userId));
     if (!raw) return { presetId: "almarai", inputs: ALMARAI_BASELINE_INPUTS };
-    const parsed = JSON.parse(raw) as { presetId?: unknown; inputs?: Partial<FcffInputs> };
-    if (!parsed || typeof parsed !== "object" || !parsed.inputs) {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed) || !isPlainObject(parsed.inputs)) {
       return { presetId: "almarai", inputs: ALMARAI_BASELINE_INPUTS };
     }
     return {
       presetId: typeof parsed.presetId === "string" ? parsed.presetId : "almarai",
-      inputs: {
-        ...ALMARAI_BASELINE_INPUTS,
-        ...parsed.inputs,
-        guidedWacc: {
-          ...ALMARAI_BASELINE_INPUTS.guidedWacc,
-          ...(parsed.inputs.guidedWacc ?? {}),
-        },
-        overrides: {
-          ...ALMARAI_BASELINE_INPUTS.overrides,
-          ...(parsed.inputs.overrides ?? {}),
-        },
-      },
+      inputs: sanitizeInputs(parsed.inputs),
     };
   } catch {
     return { presetId: "almarai", inputs: ALMARAI_BASELINE_INPUTS };

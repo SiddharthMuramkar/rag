@@ -195,7 +195,7 @@ export interface FcffOutput {
   readonly estimatedValuePerShare: number;
   readonly priceAsPctOfValue: number | null;
   readonly upsidePct: number | null;
-  readonly verdict: "undervalued" | "fair" | "overvalued" | "invalid";
+  readonly verdict: "undervalued" | "fair" | "overvalued" | "no_price" | "invalid";
   readonly diagnostics: FcffDiagnostics;
 }
 
@@ -765,11 +765,21 @@ function buildDiagnostics(params: {
   }
 
   if (flags.length === 0) {
-    flags.push({
-      severity: "info",
-      title: "Assumptions align cleanly with industry ranges",
-      detail: `Key drivers sit within typical ${industry.name} distributions with a healthy terminal spread (${((terminalWacc - terminalGrowth) * 100).toFixed(2)}%).`,
-    });
+    const outsideIqr = comparisons.filter((c) => c.band === "below_q1" || c.band === "above_q3");
+    if (outsideIqr.length === 0) {
+      flags.push({
+        severity: "info",
+        title: "Assumptions align cleanly with industry ranges",
+        detail: `Key drivers sit within typical ${industry.name} interquartile ranges with a healthy terminal spread (${((terminalWacc - terminalGrowth) * 100).toFixed(2)}%).`,
+      });
+    } else {
+      const outsideNames = outsideIqr.map((c) => c.label).join(", ");
+      flags.push({
+        severity: "info",
+        title: "No valuation warnings triggered",
+        detail: `Terminal spread is healthy (${((terminalWacc - terminalGrowth) * 100).toFixed(2)}%), though ${outsideNames} sit${outsideIqr.length === 1 ? "s" : ""} outside the ${industry.name} interquartile range.`,
+      });
+    }
   }
 
   return {
@@ -811,7 +821,7 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
   const effTax = clamp(safeFinite(inputs.effectiveTaxRate), 0, 0.7);
   const margTax = clamp(safeFinite(inputs.marginalTaxRate), 0, 0.7);
   const terminalTaxRate = ov.keepEffectiveTaxRate ? effTax : margTax;
-  const convYear = clamp(Math.round(safeFinite(inputs.convergenceYear, 5)), 1, 10);
+  const convYear = clamp(Math.round(safeFinite(inputs.convergenceYear, 5)), 2, 10);
   const s2c1To5 = Math.max(0.05, safeFinite(inputs.salesToCapital1To5, 1.5));
   const s2c6To10 = Math.max(0.05, safeFinite(inputs.salesToCapital6To10, s2c1To5));
 
@@ -888,7 +898,7 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
       deltaRev =
         t <= 8
           ? revPath[t + 3] - revPath[t + 2]
-          : revPath[11] * Math.pow(1 + terminalGrowth, t - 8) * terminalGrowth;
+          : revPath[11] * Math.pow(1 + terminalGrowth, t - 9) * terminalGrowth;
     }
     const reinvestment = deltaRev / s2c;
     const fcff = ebitAfterTax - reinvestment;
@@ -1010,9 +1020,11 @@ export function evaluateFcffModel(inputs: FcffInputs): FcffOutput {
   let verdict: FcffOutput["verdict"] = "fair";
   if (!terminalSpreadValid || shares <= 0) {
     verdict = "invalid";
-  } else if (upsidePct !== null && upsidePct > 0.1) {
+  } else if (upsidePct === null) {
+    verdict = "no_price";
+  } else if (upsidePct > 0.1) {
     verdict = "undervalued";
-  } else if (upsidePct !== null && upsidePct < -0.1) {
+  } else if (upsidePct < -0.1) {
     verdict = "overvalued";
   }
 
@@ -1070,11 +1082,13 @@ export function computeSensitivityGrid(
   pair: SensitivityPair,
 ): SensitivityGrid {
   const marginSteps = [-0.04, -0.02, 0, 0.02, 0.04];
-  const colValues = marginSteps.map((delta) => clamp(inputs.targetMargin + delta, -0.25, 0.85));
+  const colValues = marginSteps.map((delta) =>
+    delta === 0 ? inputs.targetMargin : clamp(inputs.targetMargin + delta, -0.25, 0.85),
+  );
 
   if (pair === "wacc_margin") {
     const waccSteps = [-0.015, -0.0075, 0, 0.0075, 0.015];
-    const rowValues = waccSteps.map((delta) => Math.max(0.02, baseOutput.initialWacc + delta));
+    const rowValues = waccSteps.map((delta) => Math.max(0.005, baseOutput.initialWacc + delta));
     const cells = rowValues.map((waccVal) =>
       colValues.map((marginVal) => {
         const res = evaluateFcffModel({
@@ -1101,7 +1115,9 @@ export function computeSensitivityGrid(
   }
 
   const growthSteps = [-0.04, -0.02, 0, 0.02, 0.04];
-  const rowValues = growthSteps.map((delta) => clamp(inputs.cagr2To5 + delta, -0.1, 0.6));
+  const rowValues = growthSteps.map((delta) =>
+    delta === 0 ? inputs.cagr2To5 : clamp(inputs.cagr2To5 + delta, -0.1, 0.6),
+  );
   const cells = rowValues.map((growthVal) =>
     colValues.map((marginVal) => {
       const res = evaluateFcffModel({
@@ -1136,6 +1152,9 @@ export function buildValuationCsv(inputs: FcffInputs, output: FcffOutput): strin
   const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
   const num = (n: number) => n.toFixed(2);
 
+  const isValid = output.verdict !== "invalid";
+  const valuePerShareExport = isValid ? num(output.estimatedValuePerShare) : "N/A (Invalid)";
+
   const lines: string[] = [
     ["Company", inputs.companyName, "Country", inputs.country, "Industry", inputs.industry].map(esc).join(","),
     [
@@ -1143,8 +1162,10 @@ export function buildValuationCsv(inputs: FcffInputs, output: FcffOutput): strin
       inputs.currencySymbol.trim(),
       "Scale",
       inputs.unitScale,
+      "Valuation Status",
+      isValid ? "Valid" : "Invalid",
       "Estimated Value / Share",
-      num(output.estimatedValuePerShare),
+      valuePerShareExport,
       "Current Price",
       num(inputs.currentStockPrice),
     ]
@@ -1205,8 +1226,9 @@ export function buildValuationCsv(inputs: FcffInputs, output: FcffOutput): strin
   lines.push(["Plus: Non-Operating Assets", num(inputs.crossHoldings)].map(esc).join(","));
   lines.push(["Less: Employee Options", num(-output.options.totalOptionValue)].map(esc).join(","));
   lines.push(["Common Equity Value", num(output.valueOfCommonEquity)].map(esc).join(","));
+  lines.push(["Valuation Status", isValid ? "Valid" : "Invalid"].map(esc).join(","));
   lines.push(["Shares Outstanding", num(inputs.sharesOutstanding)].map(esc).join(","));
-  lines.push(["Estimated Value / Share", num(output.estimatedValuePerShare)].map(esc).join(","));
+  lines.push(["Estimated Value / Share", valuePerShareExport].map(esc).join(","));
 
   return lines.join("\n");
 }

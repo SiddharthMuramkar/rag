@@ -24,7 +24,11 @@ export function fmtCompact(value: number, currencySymbol = ""): string {
   if (!Number.isFinite(value)) return "—";
   const sign = value < 0 ? "-" : "";
   const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `${sign}${currencySymbol}${(abs / 1_000_000).toFixed(2)}T`;
+  if (abs >= 1_000_000_000_000) {
+    return `${sign}${currencySymbol}${(abs / 1_000_000_000_000).toFixed(2)}T`;
+  }
+  if (abs >= 1_000_000_000) return `${sign}${currencySymbol}${(abs / 1_000_000_000).toFixed(2)}B`;
+  if (abs >= 1_000_000) return `${sign}${currencySymbol}${(abs / 1_000_000).toFixed(2)}M`;
   if (abs >= 1_000) return `${sign}${currencySymbol}${(abs / 1_000).toFixed(1)}K`;
   return `${sign}${currencySymbol}${abs.toFixed(abs >= 100 ? 0 : 1)}`;
 }
