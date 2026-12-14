@@ -35,7 +35,7 @@ import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
 import type { CourseJourneySummary } from "@/lib/a2ui/schemas";
-import { OPEN_QA_HREF } from "@/lib/course/routes";
+import { BETA_VALUATOR_HREF, OPEN_QA_HREF } from "@/lib/course/routes";
 import {
   COURSE_MODULES,
   findLesson,
@@ -408,6 +408,20 @@ export function CourseJourneyView() {
               <span>Curriculum</span>
             </Link>
 
+            {signedIn && (
+              <Link
+                href={BETA_VALUATOR_HREF}
+                aria-label="Beta"
+                className="lg-btn-glass h-8 gap-1.5 whitespace-nowrap px-2.5 text-[12.5px] font-medium text-[var(--ink)] sm:px-3 sm:text-[13px]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full bg-[var(--fin-cash)]"
+                />
+                <span>Beta</span>
+              </Link>
+            )}
+
             <Link
               href={OPEN_QA_HREF}
               aria-label="Ask a Question"
@@ -422,10 +436,11 @@ export function CourseJourneyView() {
             {signedIn && (
               <Link
                 href="/history"
+                aria-label="History"
                 className="lg-btn-glass h-8 gap-1.5 px-2.5 text-[12.5px] font-medium sm:px-3 sm:text-[13px]"
               >
                 <History aria-hidden="true" className="size-3.5 shrink-0" />
-                History
+                <span className="hidden min-[480px]:inline">History</span>
               </Link>
             )}
 
