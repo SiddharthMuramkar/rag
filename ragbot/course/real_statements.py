@@ -14,6 +14,15 @@ from typing import Any
 from ragbot.finance.math_engine import compute_statement_scenario
 
 _WORLD_CONFIG: dict[str, dict[str, Any]] = {
+    "clinic": {
+        "name": "a neighborhood clinic",
+        "revenue_label": "Patient services delivered",
+        "cogs_label": "Clinical supplies used",
+        "ar_label": "Amounts patients or insurers still owe",
+        "inv_label": "Unused clinical supplies",
+        "ppe_label": "Exam tables and diagnostic equipment",
+        "rev_scale": 1.0,
+    },
     "coffee": {
         "name": "Morning Roast Coffee Shop",
         "revenue_label": "Coffee & pastry sales",
@@ -58,7 +67,7 @@ def _world_profile(world_context: str) -> dict[str, Any]:
     for key, profile in _WORLD_CONFIG.items():
         if key in lower:
             return profile
-    custom_name = world_context.strip().title()
+    custom_name = "" if lower.strip() == "everyday business" else world_context.strip().title()
     return {
         "name": f"{custom_name} Example Co." if custom_name else "Hearthstone Neighborhood Bakery",
         "revenue_label": "Delivered customer sales (Revenue)",

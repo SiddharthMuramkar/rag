@@ -130,4 +130,12 @@ describe("ResizableSplitPane", () => {
     expect(tutorTab).toHaveAttribute("aria-selected", "true");
     expect(tutorTab).toHaveFocus();
   });
+
+  it("keeps the guided lesson panes mounted in reading order and omits mobile tabs", () => {
+    renderSplit({ stackOnMobile: true });
+    expect(screen.queryByRole("tablist", { name: "Workspace panes" })).toBeNull();
+    const tutor = screen.getByRole("region", { name: "Tutor" });
+    const exercise = screen.getByRole("region", { name: "Visual" });
+    expect(tutor.compareDocumentPosition(exercise) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

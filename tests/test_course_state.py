@@ -1033,8 +1033,10 @@ def test_warmup_submit_weak_concept_ids_and_course_scoping() -> None:
     assert lesson_view(s_acc, acc2).warmup_pending is True
 
     s_fin = start_lesson(LearnerCourseState(), fin5)
-    assert select_warmup_questions(s_fin, fin5, count=2) == []
-    assert lesson_view(s_fin, fin5).warmup_pending is False
+    fin_questions = select_warmup_questions(s_fin, fin5, count=2)
+    assert len(fin_questions) == 2
+    assert all(item["conceptId"].startswith("fin-") for item in fin_questions)
+    assert lesson_view(s_fin, fin5).warmup_pending is True
 
     ev = WidgetInteractionEvent(
         widget_name="PredictCheckCard",

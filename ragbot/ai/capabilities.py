@@ -136,7 +136,7 @@ def _interaction_unlocked_advance(interaction: WidgetInteractionEvent | None) ->
         return False
     if interaction.interaction_type in ("confusion_diagnosis", "warmup_submit", "detour_complete"):
         return False
-    if interaction.interaction_type == "reveal_answer":
+    if interaction.interaction_type in ("reveal_answer", "predict_answer"):
         return True
     if interaction.outputs.get("result") == "missed":
         return False
@@ -370,6 +370,11 @@ _REASONS: dict[SimplificationAngle, str] = {
     "back to today's value.",
     "concrete_numbers": "A side-by-side table puts real numbers on “{focus}”, so every figure is concrete.",
 }
+_WIDGET_REASONS: dict[str, str] = {
+    "FinancialStatementBridge": "A step-by-step bridge walks through “{focus}” one dollar movement at a time so the arithmetic stays clear.",
+    "PredictCheckCard": "A quick prediction check lets you test “{focus}” in one plain step before moving on.",
+    "ClassifySortActivity": "A quick sorting activity separates the everyday pieces behind “{focus}” so they never blur together.",
+}
 
 
 def _focus(concept_title: str) -> str:
@@ -521,7 +526,10 @@ def diagnose_confusion(deps: TutorDeps, message: str | None) -> ConfusionDiagnos
         tag = str(mis.get("tag", ""))
         if tag and (tag.lower() in lower or tag.replace("_", " ") in lower):
             return ConfusionDiagnosis(gap_kind="misconception", misconception_tag=tag, learner_world=world)
-    if ("profit" in lower and "cash" in lower) or ("same thing" in lower and "cash" in lower):
+    cash_words = ("cash", "bank", "checking")
+    if ("profit" in lower and any(w in lower for w in cash_words)) or (
+        "same thing" in lower and any(w in lower for w in cash_words)
+    ):
         return ConfusionDiagnosis(gap_kind="misconception", misconception_tag="profit_equals_cash", learner_world=world)
     if (
         "gift card" in lower
@@ -574,7 +582,16 @@ def select_diagnostic_widget(
     focus = _focus(diagnosis.target_term or lesson.step_title)
     preset = lesson.calculator_preset or infer_preset(lesson.step_title)
     already_adapted = any(w != lesson.target_widget for w in shown_widgets)
-    if diagnosis.gap_kind == "needs_diagnosis" and not already_adapted and "PredictCheckCard" not in shown_widgets:
+    from ragbot.course.guided_cases import CLINIC_INVOICE_STEP_ID
+
+    clinic_statements_showing = (
+        lesson.step_id == CLINIC_INVOICE_STEP_ID
+        and bool(shown_widgets)
+        and shown_widgets[-1] == "FinancialStatementViewer"
+    )
+    if diagnosis.gap_kind == "needs_diagnosis" and (
+        clinic_statements_showing or (not already_adapted and "PredictCheckCard" not in shown_widgets)
+    ):
         return AdaptiveWidgetDirective(
             widget="PredictCheckCard",
             calculator_preset=None,
@@ -615,10 +632,11 @@ def select_diagnostic_widget(
     avoid = {lesson.target_widget, *shown_widgets}
     for widget, angle in preferred:
         if widget not in avoid:
+            reason_template = _WIDGET_REASONS.get(widget, _REASONS[angle])
             return AdaptiveWidgetDirective(
                 widget=widget,
                 calculator_preset=preset if widget in ("FormulaBreakdownCard", "ValuationCalculator") else None,
-                reason=_REASONS[angle].format(focus=focus),
+                reason=reason_template.format(focus=focus),
                 simplification_angle=angle,
                 focus_concept=focus,
                 diagnosis=diagnosis,

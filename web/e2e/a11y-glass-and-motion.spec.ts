@@ -19,7 +19,6 @@ import {
   SIGNED_IN_URL,
   switchTheme,
   test,
-  thread,
   VIEWPORTS,
 } from "./fixtures";
 
@@ -1182,14 +1181,8 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
       );
     }
 
-    // Tutor tab primary action controls + pane tabs + Send button
-    await thread(page).evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    const paneTabs = page.getByRole("tablist", { name: "Workspace panes" });
+    // Exercise actions and the question composer are available in one flow.
     const mobileControls = [
-      { label: "Tutor tab", locator: paneTabs.getByRole("tab", { name: "Tutor" }) },
-      { label: "Visual tab", locator: paneTabs.getByRole("tab", { name: "Visual" }) },
       { label: "Conversational [data-cta]", locator: cta(page) },
       { label: "Simpler visual button", locator: shown(page, "still-confused-btn") },
       { label: "Composer Send", locator: page.getByRole("button", { name: "Send" }) },
@@ -1212,8 +1205,7 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
     expect(step1Box!.x + step1Box!.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
     await closeLessonSteps(page);
 
-    // Visual tab floating Sources pill
-    await paneTabs.getByRole("tab", { name: "Visual" }).click();
+    // Sources are available beneath the exercise.
     const sourcesBox = await shown(page, "sources-trigger").boundingBox();
     expect(sourcesBox).not.toBeNull();
     expect(sourcesBox!.height).toBeGreaterThanOrEqual(30);

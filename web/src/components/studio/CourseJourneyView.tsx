@@ -35,7 +35,7 @@ import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn } from "@/components/workspace/cn";
 import type { CourseJourneySummary } from "@/lib/a2ui/schemas";
-import { OPEN_QA_HREF } from "@/lib/course/routes";
+import { BETA_VALUATOR_HREF, OPEN_QA_HREF } from "@/lib/course/routes";
 import {
   COURSE_MODULES,
   findLesson,
@@ -180,6 +180,8 @@ export function CourseJourneyView() {
     refreshJourney,
     unlockAllMode,
     setUnlockAllMode,
+    worldContext,
+    setWorldContext,
     lessonState,
     exportProgressJson,
     importProgressJson,
@@ -188,6 +190,8 @@ export function CourseJourneyView() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [unlockPending, setUnlockPending] = useState(false);
   const [unlockError, setUnlockError] = useState(false);
+  const [examplesPending, setExamplesPending] = useState(false);
+  const [examplesError, setExamplesError] = useState(false);
   const [courseFilter, setCourseFilter] = useState<JourneyFilter>("all");
 
   const ctaDetailId = useId();
@@ -408,6 +412,20 @@ export function CourseJourneyView() {
               <span>Curriculum</span>
             </Link>
 
+            {signedIn && (
+              <Link
+                href={BETA_VALUATOR_HREF}
+                aria-label="Valuation workbench"
+                className="lg-btn-glass h-8 gap-1.5 whitespace-nowrap px-2.5 text-[12.5px] font-medium text-[var(--ink)] sm:px-3 sm:text-[13px]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full bg-[var(--fin-cash)]"
+                />
+                <span>Valuation</span>
+              </Link>
+            )}
+
             <Link
               href={OPEN_QA_HREF}
               aria-label="Ask a Question"
@@ -422,10 +440,11 @@ export function CourseJourneyView() {
             {signedIn && (
               <Link
                 href="/history"
+                aria-label="History"
                 className="lg-btn-glass h-8 gap-1.5 px-2.5 text-[12.5px] font-medium sm:px-3 sm:text-[13px]"
               >
                 <History aria-hidden="true" className="size-3.5 shrink-0" />
-                History
+                <span className="hidden min-[480px]:inline">History</span>
               </Link>
             )}
 
@@ -876,7 +895,7 @@ export function CourseJourneyView() {
         )}
 
         {/* Quiet page-bottom Liquid Glass Unlock All switch */}
-        <footer className="lg-glass-divider mt-12 flex flex-col items-center border-t pt-7 text-center">
+        <footer className="lg-glass-divider mt-12 flex flex-col items-center gap-5 border-t pt-7 text-center">
           <UnlockAllToggle
             checked={unlockAllMode}
             onChange={handleSetUnlockAll}
@@ -884,6 +903,34 @@ export function CourseJourneyView() {
             pending={unlockPending}
             showInlineError={false}
           />
+          <label className="flex flex-wrap items-center justify-center gap-2 text-sm">
+            Examples for the tutor
+            <select
+              value={worldContext || "everyday business"}
+              disabled={examplesPending}
+              onChange={async (event) => {
+                setExamplesPending(true);
+                setExamplesError(false);
+                try {
+                  await setWorldContext(event.target.value);
+                } catch {
+                  setExamplesError(true);
+                } finally {
+                  setExamplesPending(false);
+                }
+              }}
+              className="rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5"
+            >
+              <option value="everyday business">Everyday businesses</option>
+              <option value="clinic">Clinic</option>
+              <option value="coffee shop">Coffee shop</option>
+              <option value="bike repair shop">Bike repair shop</option>
+              {worldContext && !["everyday business", "clinic", "coffee shop", "bike repair shop"].includes(worldContext) ? (
+                <option value={worldContext}>{worldContext}</option>
+              ) : null}
+            </select>
+          </label>
+          {examplesError ? <p role="alert">The example setting could not be saved.</p> : null}
         </footer>
       </main>
     </div>

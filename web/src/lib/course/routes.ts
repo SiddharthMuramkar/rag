@@ -9,6 +9,9 @@ export const JOURNEY_HREF = "/learn";
 /** Open Q&A over every course: ask anything across the curriculum. */
 export const OPEN_QA_HREF = "/learn?mode=qa";
 
+/** Signed-in FCFF Valuator studio (Beta). */
+export const BETA_VALUATOR_HREF = "/learn/beta";
+
 /** The URL for a specific lesson inside a course. */
 export function lessonHref(courseSlug: string, lessonId: string): string {
   return `/learn/${courseSlug}?lesson=${encodeURIComponent(lessonId)}`;

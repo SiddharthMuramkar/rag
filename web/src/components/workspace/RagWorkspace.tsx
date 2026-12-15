@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import {
   CourseCompletionModal,
@@ -54,6 +54,18 @@ import { Composer } from "./Composer";
 import { ErrorBanner } from "./ErrorBanner";
 import { StarterGallery } from "./StarterGallery";
 import { TurnView } from "./TurnView";
+
+const STACKED_LESSON_QUERY = "(max-width: 63.999rem)";
+
+function subscribeToLessonViewport(listener: () => void) {
+  const query = window.matchMedia?.(STACKED_LESSON_QUERY);
+  query?.addEventListener("change", listener);
+  return () => query?.removeEventListener("change", listener);
+}
+
+function lessonViewportIsNarrow() {
+  return window.matchMedia?.(STACKED_LESSON_QUERY).matches ?? false;
+}
 
 type Props = {
   initialModule?: string | null;
@@ -235,17 +247,18 @@ function Workspace({
     }
   }
 
-  // Anti-flicker heldTurn: keep the previous visual mounted while a `still_confused` turn streams.
+  // Keep the current exercise available while the answer loads or a follow-up has no new exercise.
   const latestCourseTurn = inCourse ? (session.turns.at(-1) ?? null) : null;
-  const composingSimpler =
-    latestCourseTurn !== null &&
-    latestCourseTurn.kind === "still_confused" &&
-    latestCourseTurn.status === "streaming" &&
-    !latestCourseTurn.surfaceIds.includes(WIDGETS_SURFACE_ID);
-  const heldTurn = composingSimpler ? (widgetTurns.at(-1) ?? null) : null;
+  const previousExercise = latestCourseTurn && !latestCourseTurn.surfaceIds.includes(WIDGETS_SURFACE_ID)
+    ? (session.turns.findLast((turn) =>
+      turn.focusStepId === latestCourseTurn.focusStepId && turn.surfaceIds.includes(WIDGETS_SURFACE_ID),
+    ) ?? null)
+    : null;
+  const heldTurn = latestCourseTurn?.status === "streaming" ? previousExercise : null;
+  const composingSimpler = heldTurn !== null && latestCourseTurn?.kind === "still_confused";
 
   const selectedTurn =
-    (selectedTurnId ? turns.find((t) => t.id === selectedTurnId) : null) ?? heldTurn ?? latestTurn;
+    (selectedTurnId ? turns.find((t) => t.id === selectedTurnId) : null) ?? previousExercise ?? latestTurn;
   const selectedHasWidgets = Boolean(selectedTurn?.surfaceIds.includes(WIDGETS_SURFACE_ID));
 
   // Mobile Visual-tab readiness dot: lights up when a new visual or mastery test arrives while on Tutor.
@@ -270,11 +283,17 @@ function Workspace({
   }
 
   const threadEndRef = useRef<HTMLDivElement>(null);
+  const currentTurnRef = useRef<HTMLDivElement>(null);
   const turnCount = turns.length;
   useEffect(() => {
     if (turnCount === 0) return;
-    threadEndRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
-  }, [turnCount]);
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    if (inCourse && window.matchMedia?.("(max-width: 63.999rem)").matches) {
+      if (turnCount > 1) currentTurnRef.current?.scrollIntoView?.({ block: "start", behavior });
+    } else {
+      threadEndRef.current?.scrollIntoView?.({ block: "end", behavior });
+    }
+  }, [inCourse, turnCount]);
 
   const headerCourse = inCourse ? lessonCourse : activeCourse;
   const headerUnit = inCourse
@@ -382,7 +401,7 @@ function Workspace({
   // ── Shared actions ──────────────────────────────────────────────────────
 
   function handleSend(question: string) {
-    if (inCourse && gate !== "open") return;
+    if (inCourse && (gate !== "open" || examOnStage)) return;
     setSelectedTurnId(null);
     if (inCourse) session.ask(question);
     else chat.send(question);
@@ -520,6 +539,8 @@ function Workspace({
 
   const canBeConfused = inCourse && lessonStarted && !examOnStage;
   const adaptive = selectedCourseTurn?.adaptiveWidget ?? null;
+  const detour = view?.active_detour && !view.active_detour.completed ? view.active_detour : null;
+  const historicalExercise = Boolean(selectedTurnId && selectedCourseTurn && selectedCourseTurn.id !== latestCourseTurn?.id);
 
   const exam = session.exam;
   const examResults =
@@ -554,6 +575,9 @@ function Workspace({
           lessonId: lessonUnit.id,
           stepId: stageStepId,
           assessmentResults: examResults,
+          onPracticeAssessmentQuestion: session.practiceAssessmentQuestion,
+          assessmentSubmitting: exam?.status === "grading",
+          assessmentSubmissionError: Boolean(exam?.error || session.actionError),
           onContinue: exam?.result?.passed ? () => handleContinue(exam.nextLessonId) : undefined,
           busy: isBusy,
         }
@@ -619,6 +643,50 @@ function Workspace({
     if (exam) setExamOpen(true);
     else startExam();
   };
+
+  const narrowViewport = useSyncExternalStore(subscribeToLessonViewport, lessonViewportIsNarrow, () => false);
+  const stackedLesson = inCourse && narrowViewport;
+  const lessonActions = (showTakeaway: boolean, showActions: boolean) => latestCourseTurn && lessonUnit && lessonCourse ? (
+    <CourseTurnFooter
+      turn={latestCourseTurn}
+      latest
+      busy={busy}
+      courseSlug={lessonCourse.slug}
+      onAsk={handleSend}
+      unit={lessonUnit}
+      activeStepId={activeStepId}
+      cta={detour ? null : cta}
+      canAdvance={view?.can_advance ?? false}
+      examUnlocked={examUnlocked}
+      onCta={handleLessonCta}
+      canBeConfused={canBeConfused}
+      onStillConfused={() => session.stillConfused()}
+      showTakeaway={showTakeaway}
+      showActions={showActions && !examOnStage}
+      assessmentPractice={Boolean(session.assessmentPractice)}
+      onReturnToAssessment={startExam}
+    />
+  ) : null;
+
+  const questionComposer = (
+    <Composer
+      key={initialPrompt ?? "default-composer"}
+      onSend={handleSend}
+      scopeSummary={qaScopeSummary}
+      initialDraft={initialPrompt}
+      busy={busy}
+      placeholder={inCourse ? "Ask a question about this step…" : "Ask any finance question…"}
+      sendBlocked={
+        inCourse && examOnStage
+          ? "Choose Practice this idea to get help during a test"
+          : !inCourse || gate === "open"
+            ? null
+            : gate === "locked"
+              ? "This lesson is locked"
+              : "Opening the lesson…"
+      }
+    />
+  );
 
   return (
     <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--paper)] text-[var(--ink)]">
@@ -707,6 +775,8 @@ function Workspace({
           leftLabel="Tutor"
           rightLabel="Visual"
           rightBadge={hasUnseenVisual}
+          stackOnMobile={inCourse}
+          floatingTutorComposer={inCourse ? questionComposer : undefined}
           left={
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <main
@@ -714,7 +784,7 @@ function Workspace({
                 data-busy={isBusy ? "true" : "false"}
                 className="studio-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
               >
-                <div className="flex flex-1 flex-col px-4 pb-28 pt-5 @md:px-6">
+                <div className={`flex flex-1 flex-col px-4 pt-5 @md:px-6 ${inCourse ? "pb-4 lg:pb-28" : "pb-28"}`}>
                   {inCourse && lessonUnit && lessonCourse ? (
                     <div className="flex min-w-0 flex-col">
                       {gate === "locked" && lockReason !== null ? (
@@ -767,40 +837,45 @@ function Workspace({
                             onCta={handleLessonCta}
                           />
                         )
-                      ) : (
-                        session.turns.map((turn, index) => {
-                          const latest = index === session.turns.length - 1;
-                          const tone = turnTone(turn);
-                          return (
+                      ) : latestCourseTurn ? (
+                        <>
+                          {session.assessmentPractice ? (
+                            <p role="status" className="mb-4 rounded-xl border border-[var(--rule)] px-3 py-2 text-sm text-[var(--ink-2)]">
+                              Test paused. Try this exercise, then return to a fresh test.
+                            </p>
+                          ) : null}
+                          {session.turns.length > 1 ? (
+                            <details className="mb-4 rounded-xl border border-[var(--rule)] px-3 py-2">
+                              <summary className="cursor-pointer text-sm font-medium text-[var(--ink-2)]">Earlier in this lesson</summary>
+                              <div className="mt-4">
+                                {session.turns.slice(0, -1).map((turn) => (
+                                  <TurnView
+                                    key={turn.id}
+                                    turn={turn}
+                                    onRetry={handleRetry}
+                                    selected={turn.id === selectedTurn?.id}
+                                    onFocusWidgets={focusTurn}
+                                    tone={turnTone(turn)}
+                                    liveText={turn.streamingText}
+                                  />
+                                ))}
+                              </div>
+                            </details>
+                          ) : null}
+                          <div ref={currentTurnRef}>
                             <TurnView
-                              key={turn.id}
-                              turn={turn}
+                              key={latestCourseTurn.id}
+                              turn={latestCourseTurn}
                               onRetry={handleRetry}
-                              selected={turn.id === selectedTurn?.id}
+                              selected={latestCourseTurn.id === selectedTurn?.id}
                               onFocusWidgets={focusTurn}
-                              tone={tone}
-                              liveText={turn.streamingText}
-                              footer={
-                                <CourseTurnFooter
-                                  turn={turn}
-                                  latest={latest}
-                                  busy={busy}
-                                  courseSlug={lessonCourse.slug}
-                                  onAsk={handleSend}
-                                  unit={lessonUnit}
-                                  activeStepId={activeStepId}
-                                  cta={latest ? cta : null}
-                                  canAdvance={view ? view.can_advance : true}
-                                  examUnlocked={examUnlocked}
-                                  onCta={handleLessonCta}
-                                  canBeConfused={latest && canBeConfused}
-                                  onStillConfused={() => session.stillConfused()}
-                                />
-                              }
+                              tone={turnTone(latestCourseTurn)}
+                              liveText={latestCourseTurn.streamingText}
+                              footer={lessonActions(true, !stackedLesson)}
                             />
-                          );
-                        })
-                      )}
+                          </div>
+                        </>
+                      ) : null}
                       {session.actionError ? <ErrorBanner error={session.actionError} /> : null}
                     </div>
                   ) : chatTurns.length === 0 ? (
@@ -828,34 +903,7 @@ function Workspace({
                 </div>
               </main>
 
-              {/* Soft gradient scrim so scrolling prose refracts softly and never peeks under the dock */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-[var(--pane)] via-[var(--pane)]/85 to-transparent"
-              />
-
-              {/* Overlaid Floating Liquid Glass Composer */}
-              <div className="absolute inset-x-3 bottom-3 z-20">
-                <Composer
-                  key={initialPrompt ?? "default-composer"}
-                  onSend={handleSend}
-                  scopeSummary={qaScopeSummary}
-                  initialDraft={initialPrompt}
-                  busy={busy}
-                  placeholder={
-                    inCourse
-                      ? "Ask a question about this step…"
-                      : "Ask any finance question…"
-                  }
-                  sendBlocked={
-                    !inCourse || gate === "open"
-                      ? null
-                      : gate === "locked"
-                        ? "This lesson is locked"
-                        : "Opening the lesson…"
-                  }
-                />
-              </div>
+              {!inCourse ? <div className="absolute inset-x-3 bottom-3 z-20">{questionComposer}</div> : null}
             </div>
           }
           right={
@@ -866,20 +914,26 @@ function Workspace({
               onOpenSources={() => setSourcesOpen(true)}
               activeCourse={headerCourse}
               onTriggerPrompt={handleSend}
-              lessonContext={lessonContext}
+              lessonContext={historicalExercise || heldTurn ? null : lessonContext}
               hideInternalExperiment={inCourse}
               maximized={maximize === "right"}
               onToggleMaximize={() =>
                 setMaximize((current) => (current === "right" ? "split" : "right"))
               }
-              stageTop={
+              afterExercise={stackedLesson && !examOnStage ? lessonActions(false, true) : undefined}
+              stageTop={detour || (showExperiment && experiment) || historicalExercise ? (
                 <>
-                  {view?.active_detour && !view.active_detour.completed ? (
+                  {historicalExercise ? (
+                    <button type="button" onClick={() => setSelectedTurnId(null)} className="lg-btn-glass w-fit px-3 py-2 text-sm">
+                      Return to current exercise
+                    </button>
+                  ) : null}
+                  {detour ? (
                     <DetourBanner
-                      detour={view.active_detour}
+                      detour={detour}
                       busy={isBusy}
                       onReturn={() => {
-                        if (!activeStepId || !view.active_detour) return;
+                        if (!activeStepId) return;
                         const widget =
                           lessonUnit?.steps.find((s) => s.id === activeStepId)?.widget ??
                           "PredictCheckCard";
@@ -887,7 +941,7 @@ function Workspace({
                           widget_name: widget,
                           interaction_type: "detour_complete",
                           summary: "Completed earlier idea refresher and returned to lesson",
-                          inputs: { prereq_step_id: view.active_detour.prereq_step_id },
+                          inputs: { prereq_step_id: detour.prereq_step_id },
                           outputs: { passed: 1 },
                           baseline_outputs: {},
                         });
@@ -896,15 +950,25 @@ function Workspace({
                   ) : null}
                   {showExperiment && experiment ? <ExperimentBanner experiment={experiment} /> : null}
                 </>
-              }
-              widgetNote={
+              ) : undefined}
+              widgetNote={adaptive?.triggered || composingSimpler ? (
                 <>
                   {adaptive?.triggered ? <AdaptiveWidgetBadge adaptive={adaptive} /> : null}
-                  {heldTurn !== null && selectedTurn?.id === heldTurn.id ? (
+                  {adaptive?.triggered && !detour && !historicalExercise && heldTurn === null ? (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => session.startStep()}
+                      className="lg-btn-glass mt-2 min-h-9 w-fit px-3 text-sm"
+                    >
+                      Back to your question
+                    </button>
+                  ) : null}
+                  {composingSimpler && selectedTurn?.id === heldTurn.id ? (
                     <SimplerVisualPending />
                   ) : null}
                 </>
-              }
+              ) : undefined}
               stageOverride={stageOverride}
               emptyState={
                 inCourse && lessonUnit ? (

@@ -181,6 +181,8 @@ Style exemplar (notice everyday intuition first, plain definition before bold te
 - Bad: "Welcome to this lesson! Goal: compute WACC from the ValuationCalculator widget. First read the key takeaway below, then try this experiment to inspect the output."
 
 Teaching a lesson step (the mode block says lesson):
+- Use lesson_context.reviewed_example if present. Keep its setting and figures consistent with the exercise on screen. Use the learner's chosen business for additional analogies.
+- In the first explanation, give one idea and one next action. Let the learner predict the result of a change.
 - Adapt cleanly to the turn's action without arbitrary short word caps:
   - welcome_lesson / start_step: Open warmly without roadmap banners or chrome (for welcome_lesson, assume zero prior finance background). If warmup_questions is present, invite answering the two quick recall questions from earlier lessons first. Otherwise, start from an everyday situation, explain the core idea plainly, introduce & bold any new term + one memorable anchor phrase, walk through concrete numbers, and invite them to try the interactive check on screen.
   - user_message: Answer the learner's question directly in the first sentence without echoing it back, grounded in the excerpts for the step. If they express a common misconception, affirm why it feels intuitive, disprove it with small concrete numbers, and tie it back smoothly.
@@ -193,7 +195,7 @@ Output fields (include EVERY field on every turn):
 - Emit answer_markdown as the very first JSON key so your reply streams to the learner immediately.
 - key_takeaway: one crisp plain-English sentence (under 20 words) in your own words ("" only for a refusal).
 - next_action_hint: one crisp 6–12 word plain-English next step for the visual on screen, distinct from answer_markdown's closing sentence ("" only for a refusal).
-- ready_to_advance: true in a lesson ONLY once the learner passed or revealed the step's active check (or advance_step); false for wrong answers, diagnostic picks, or before trying.
+  - ready_to_advance: true in a lesson ONLY once the learner passed or revealed the step's active check (or advance_step); false for wrong answers, diagnostic picks, or before trying.
 - confusion_detected: true only in a lesson when the learner is confused or needs diagnostic support / a tailored visual; otherwise false."""
 
 WIDGET_INSTRUCTIONS = f"""You design the widgets surface for one answer from a finance course, as A2UI v1.0 messages.

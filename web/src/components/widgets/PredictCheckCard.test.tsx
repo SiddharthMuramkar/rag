@@ -101,4 +101,48 @@ describe("PredictCheckCard", () => {
       }),
     );
   });
+
+  it("keeps Show me the answer visible after a wrong numeric submission and allows reveal", () => {
+    const onAction = vi.fn();
+    render(
+      <LessonWidgetProvider value={LESSON}>
+        <PredictCheckCard
+          mode="predict"
+          inputKind="numeric"
+          title="Clinic Closing Cash"
+          prompt="What is closing bank cash?"
+          expectedNumeric={83000}
+          tolerancePct={2}
+          expectedUnit="$"
+          hint="Start from $100,000 and track only cash that moved."
+          revealExplanation="$100,000 + $10,000 - $12,000 - $15,000 = $83,000."
+          onAction={onAction}
+        />
+      </LessonWidgetProvider>,
+    );
+
+    const input = screen.getByLabelText(/Your prediction/i);
+    fireEvent.change(input, { target: { value: "103000" } });
+    fireEvent.click(screen.getByRole("button", { name: /Check prediction/i }));
+
+    expect(onAction).toHaveBeenCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "predict_answer",
+        outputs: { is_correct: 0 },
+      }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/Not quite/i);
+    const revealBtn = screen.getByRole("button", { name: /Show me the answer/i });
+    expect(revealBtn).toBeVisible();
+
+    fireEvent.click(revealBtn);
+    expect(onAction).toHaveBeenCalledWith(
+      "report_widget_interaction",
+      expect.objectContaining({
+        interactionType: "reveal_answer",
+      }),
+    );
+    expect(screen.getByText(/\$83,000/)).toBeInTheDocument();
+  });
 });

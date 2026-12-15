@@ -135,6 +135,75 @@ class StatementScenarioSnapshot:
     cash_flow: CashFlowResult
 
 
+@dataclass(frozen=True)
+class WaccResult:
+    """Weighted average cost of capital (all rates in whole percentage points, e.g. 9.0 = 9%)."""
+
+    cost_of_equity: float | None
+    pre_tax_cost_of_debt: float | None
+    after_tax_cost_of_debt: float | None
+    wacc: float | None
+
+
+@dataclass(frozen=True)
+class TerminalValueResult:
+    """Gordon growth terminal value and its present value (None when WACC <= terminal growth)."""
+
+    terminal_value: float | None
+    pv_terminal_value: float | None
+
+
+@dataclass(frozen=True)
+class OperatingToEquityBridgeResult:
+    """Operating-asset value bridged to common equity value and optional value per share."""
+
+    operating_value: float
+    excess_cash: float
+    debt: float
+    cross_holdings: float
+    minority_interests: float
+    equity_value: float
+    value_per_share: float | None
+
+
+@dataclass(frozen=True)
+class GuidedValuationYearResult:
+    revenue: float
+    ebit: float
+    ebitda: float
+    taxes: float
+    depreciation: float
+    equipment_spending: float
+    working_capital_increase: float
+    net_reinvestment: float
+    fcff: float
+
+
+@dataclass(frozen=True)
+class GuidedValuationScenarioResult:
+    label: str
+    discount_rate: float | None
+    pv_of_cash_flows: float | None
+    pv_of_terminal_value: float | None
+    terminal_share: float | None
+    operating_value: float | None
+    owner_value: float | None
+
+
+@dataclass(frozen=True)
+class GuidedValuationResult:
+    years: tuple[GuidedValuationYearResult, ...]
+    reported_ebit: float
+    wacc: float | None
+    cost_of_equity: float | None
+    pre_tax_cost_of_debt: float | None
+    after_tax_cost_of_debt: float | None
+    equity_risk_premium: float
+    issue: str | None
+    scenarios: tuple[GuidedValuationScenarioResult, ...]
+    base: GuidedValuationScenarioResult
+
+
 def _r(value: float, digits: int = 2) -> float:
     return round(float(value), digits)
 
@@ -459,6 +528,249 @@ def compute_statement_scenario(
         balance_sheet_start=bs0,
         balance_sheet_end=bs1,
         cash_flow=cf,
+    )
+
+
+def _finite_or_none(value: float) -> float | None:
+    return float(value) if math.isfinite(value) else None
+
+
+def compute_wacc(
+    *,
+    risk_free_rate: float,
+    beta: float,
+    equity_risk_premium: float,
+    pre_tax_cost_of_debt: float,
+    tax_rate: float,
+    debt_ratio: float,
+) -> WaccResult:
+    """Compute CAPM cost of equity, after-tax cost of debt, and WACC (percent units)."""
+    ke = risk_free_rate + beta * equity_risk_premium
+    kd_after = pre_tax_cost_of_debt * (1.0 - tax_rate / 100.0)
+    debt_weight = debt_ratio / 100.0
+    wacc = (1.0 - debt_weight) * ke + debt_weight * kd_after
+    return WaccResult(
+        cost_of_equity=_finite_or_none(ke),
+        pre_tax_cost_of_debt=_finite_or_none(pre_tax_cost_of_debt),
+        after_tax_cost_of_debt=_finite_or_none(kd_after),
+        wacc=_finite_or_none(wacc),
+    )
+
+
+def compute_terminal_value(
+    *,
+    final_year_fcf: float,
+    wacc: float,
+    terminal_growth: float,
+    years_to_terminal: float,
+) -> TerminalValueResult:
+    """Gordon growth terminal value and PV; returns None pair whenever WACC <= terminal growth."""
+    rate = wacc / 100.0
+    growth = terminal_growth / 100.0
+    if not (math.isfinite(rate) and math.isfinite(growth) and rate > growth and rate > -1.0):
+        return TerminalValueResult(terminal_value=None, pv_terminal_value=None)
+    tv = (final_year_fcf * (1.0 + growth)) / (rate - growth)
+    pv_tv = tv / ((1.0 + rate) ** years_to_terminal)
+    return TerminalValueResult(
+        terminal_value=_finite_or_none(tv),
+        pv_terminal_value=_finite_or_none(pv_tv),
+    )
+
+
+def compute_operating_to_equity_bridge(
+    operating_value: float,
+    *,
+    excess_cash: float = 0.0,
+    debt: float = 0.0,
+    cross_holdings: float = 0.0,
+    minority_interests: float = 0.0,
+    shares_outstanding: float | None = None,
+) -> OperatingToEquityBridgeResult:
+    """Bridge operating asset value to common equity value (+ cash + cross-holdings - debt - minority)."""
+    equity_value = operating_value + excess_cash + cross_holdings - debt - minority_interests
+    per_share: float | None = None
+    if shares_outstanding is not None and math.isfinite(shares_outstanding) and shares_outstanding > 0:
+        per_share = _finite_or_none(equity_value / shares_outstanding)
+    return OperatingToEquityBridgeResult(
+        operating_value=float(operating_value),
+        excess_cash=float(excess_cash),
+        debt=float(debt),
+        cross_holdings=float(cross_holdings),
+        minority_interests=float(minority_interests),
+        equity_value=float(equity_value),
+        value_per_share=per_share,
+    )
+
+
+def _guided_forecast_year(
+    revenue: float,
+    ebit: float,
+    tax_rate: float,
+    *,
+    depreciation: float,
+    equipment_spending: float,
+    working_capital_increase: float,
+) -> GuidedValuationYearResult:
+    taxes = max(ebit, 0.0) * tax_rate / 100.0
+    net_reinvestment = equipment_spending - depreciation + working_capital_increase
+    return GuidedValuationYearResult(
+        revenue=float(revenue),
+        ebit=float(ebit),
+        ebitda=float(ebit + depreciation),
+        taxes=float(taxes),
+        depreciation=float(depreciation),
+        equipment_spending=float(equipment_spending),
+        working_capital_increase=float(working_capital_increase),
+        net_reinvestment=float(net_reinvestment),
+        fcff=float(ebit - taxes - net_reinvestment),
+    )
+
+
+def compute_guided_valuation(
+    *,
+    revenue: float,
+    operating_expenses: float,
+    unusual_expense: float,
+    include_unusual_expense: bool,
+    depreciation: float,
+    equipment_spending: float,
+    working_capital_increase: float,
+    tax_rate: float,
+    later_years: Sequence[Mapping[str, float]],
+    risk_free_rate: float,
+    market_premium: float,
+    country_premium: float,
+    beta: float,
+    debt_spread: float,
+    debt_weight: float,
+    stable_growth: float,
+    excess_cash: float,
+    debt: float,
+    sensitivity: float,
+) -> GuidedValuationResult:
+    """Authoritative Python mirror of ``web/src/lib/finance/guidedValuation.ts``."""
+    opening_ebit = revenue - operating_expenses - depreciation
+    reported_ebit = opening_ebit - unusual_expense
+    first_ebit = reported_ebit if include_unusual_expense else opening_ebit
+    years: list[GuidedValuationYearResult] = [
+        _guided_forecast_year(
+            revenue,
+            first_ebit,
+            tax_rate,
+            depreciation=depreciation,
+            equipment_spending=equipment_spending,
+            working_capital_increase=working_capital_increase,
+        )
+    ]
+    for assumptions in later_years:
+        next_rev = years[-1].revenue * (1.0 + float(assumptions["growth"]) / 100.0)
+        next_ebit = next_rev * float(assumptions["margin"]) / 100.0
+        years.append(
+            _guided_forecast_year(
+                next_rev,
+                next_ebit,
+                tax_rate,
+                depreciation=float(assumptions["depreciation"]),
+                equipment_spending=float(assumptions["equipmentSpending"]),
+                working_capital_increase=float(assumptions["workingCapitalIncrease"]),
+            )
+        )
+
+    equity_risk_premium = market_premium + country_premium
+    pre_tax_cost_of_debt = risk_free_rate + debt_spread
+    wacc_res = compute_wacc(
+        risk_free_rate=risk_free_rate,
+        beta=beta,
+        equity_risk_premium=equity_risk_premium,
+        pre_tax_cost_of_debt=pre_tax_cost_of_debt,
+        tax_rate=tax_rate,
+        debt_ratio=debt_weight,
+    )
+    wacc = wacc_res.wacc
+
+    issue: str | None = None
+    if revenue <= 0:
+        issue = "Enter a positive annual revenue on Read the accounts to value the business."
+    elif excess_cash < 0 or debt < 0:
+        issue = "Enter excess cash and debt as positive amounts or zero. The formula subtracts debt."
+    elif tax_rate < 0 or tax_rate > 100 or debt_weight < 0 or debt_weight > 100:
+        issue = "Enter a tax rate and target debt share between 0% and 100%."
+    elif any(float(y["growth"]) <= -100 for y in later_years) or stable_growth <= -100:
+        issue = "Enter annual growth above -100%."
+    elif sensitivity <= 0:
+        issue = "Enter a positive change in discount rate for the comparison."
+    elif wacc is None or wacc <= -100 or wacc <= stable_growth:
+        issue = "The discount rate (WACC) must be greater than the lasting growth rate. Recheck both assumptions."
+
+    scenarios: list[GuidedValuationScenarioResult] = []
+    for label, shift in (("Low", sensitivity), ("Base", 0.0), ("High", -sensitivity)):
+        discount_rate = None if wacc is None else wacc + shift
+        if issue is not None or discount_rate is None or discount_rate <= -100:
+            scenarios.append(
+                GuidedValuationScenarioResult(
+                    label=label,
+                    discount_rate=discount_rate,
+                    pv_of_cash_flows=None,
+                    pv_of_terminal_value=None,
+                    terminal_share=None,
+                    operating_value=None,
+                    owner_value=None,
+                )
+            )
+            continue
+        rate = discount_rate / 100.0
+        pv_cfs = sum(year.fcff / ((1.0 + rate) ** idx) for idx, year in enumerate(years, start=1))
+        tv_res = compute_terminal_value(
+            final_year_fcf=years[-1].fcff,
+            wacc=discount_rate,
+            terminal_growth=stable_growth,
+            years_to_terminal=float(len(years)),
+        )
+        pv_tv = tv_res.pv_terminal_value
+        if pv_tv is None or not math.isfinite(pv_cfs):
+            operating_value = None
+            owner_value = None
+            terminal_share = None
+        else:
+            operating_value = _finite_or_none(pv_cfs + pv_tv)
+            if operating_value is None:
+                owner_value = None
+                terminal_share = None
+            else:
+                bridge = compute_operating_to_equity_bridge(
+                    operating_value,
+                    excess_cash=excess_cash,
+                    debt=debt,
+                )
+                owner_value = bridge.equity_value
+                terminal_share = (pv_tv / operating_value) * 100.0 if operating_value > 0 else None
+        scenarios.append(
+            GuidedValuationScenarioResult(
+                label=label,
+                discount_rate=discount_rate,
+                pv_of_cash_flows=_finite_or_none(pv_cfs),
+                pv_of_terminal_value=pv_tv,
+                terminal_share=terminal_share,
+                operating_value=operating_value,
+                owner_value=owner_value,
+            )
+        )
+
+    base = scenarios[1]
+    if issue is None and base.operating_value is None:
+        issue = "These inputs are too large to value. Recheck the amounts and rates."
+
+    return GuidedValuationResult(
+        years=tuple(years),
+        reported_ebit=float(reported_ebit),
+        wacc=wacc,
+        cost_of_equity=wacc_res.cost_of_equity,
+        pre_tax_cost_of_debt=wacc_res.pre_tax_cost_of_debt,
+        after_tax_cost_of_debt=wacc_res.after_tax_cost_of_debt,
+        equity_risk_premium=float(equity_risk_premium),
+        issue=issue,
+        scenarios=tuple(scenarios),
+        base=base,
     )
 
 

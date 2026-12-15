@@ -365,9 +365,9 @@ export function thread(page: Page): Locator {
   return page.getByRole("main", { name: "Conversation" });
 }
 
-/** Primary conversational progression `[data-cta]` button inside the active Conversation pane. */
+/** Primary progression inside the current lesson, which appears after the exercise on narrow screens. */
 export function cta(page: Page): Locator {
-  return thread(page).locator("[data-cta]");
+  return seen(page, "[data-cta]");
 }
 
 /** Step list navigation inside the opened `LessonStepPopover`. */
@@ -467,6 +467,17 @@ export async function settled(page: Page) {
   await expect(thread(page)).toHaveAttribute("data-busy", "false");
 }
 
+export async function completeLessonWarmup(page: Page) {
+  const warmup = seen(page, '[data-widget="PredictCheckCard"]');
+  const submit = warmup.getByRole("button", { name: /submit warm-up/i });
+  await expect(submit).toBeVisible();
+  for (const question of await warmup.getByRole("group").all()) {
+    await question.getByRole("button").first().click();
+  }
+  await submit.click();
+  await settled(page);
+}
+
 /** Switches Light/Dark theme via the header ThemeToggle button and verifies html class + data-theme. */
 export async function switchTheme(page: Page, theme: "light" | "dark") {
   const toggle = page.getByRole("button", { name: "Dark mode" }).first();
@@ -494,12 +505,13 @@ export async function switchTheme(page: Page, theme: "light" | "dark") {
   }
   // Wait for any color/background CSS transitions triggered by the theme flip to settle
   // so subsequent contrast/optical inspections never sample mid-interpolation frames.
-  await page.evaluate(async () => {
-    const running = document
-      .getAnimations()
-      .filter((anim) => anim instanceof CSSTransition && anim.playState === "running");
-    await Promise.all(running.map((anim) => anim.finished.catch(() => undefined)));
-  });
+  await page.waitForFunction(
+    () => document.getAnimations().every(
+      (animation) => !(animation instanceof CSSTransition) || animation.playState !== "running",
+    ),
+    undefined,
+    { timeout: 4_000 },
+  );
 }
 
 // ---------------------------------------------------------------------------

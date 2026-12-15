@@ -92,6 +92,7 @@ EXPLORE_AGAIN = "Explore the step's interactive visual and ask the tutor about i
 MIN_NUMERIC_TOLERANCE = 0.01  # the absolute band of a numeric answer (SPEC 4.3 rule 4), e.g. around an expected 0
 _ADVANCE_READY: frozenset[StepStatus] = frozenset({"interacted", "completed"})
 _CHECK_READY: frozenset[StepCheckStatus] = frozenset({"passed", "revealed"})
+_PREDICT_CHECK_KINDS: frozenset[str] = frozenset({"predict_mcq", "predict_numeric"})
 _NO_UNLOCK_INTERACTIONS: frozenset[str] = frozenset({"confusion_diagnosis", "warmup_submit", "detour_complete"})
 _STRICT_CHECK_KINDS: frozenset[str] = frozenset(
     {"predict_mcq", "predict_numeric", "classify_sort", "statement_spot", "statement_fill", "concept_quiz"}
@@ -190,11 +191,20 @@ def lesson_view(state: LearnerCourseState, lesson: LessonSpec) -> LessonView:
     can_advance = False
     if step is not None and active_prog is not None:
         if step.check_spec is not None:
-            can_advance = active_prog.check_status in _CHECK_READY
+            predict_attempted = (
+                step.check_spec.kind in _PREDICT_CHECK_KINDS and active_prog.check_status == "attempted_wrong"
+            )
+            can_advance = active_prog.check_status in _CHECK_READY or predict_attempted
         else:
             can_advance = active_prog.check_status in _CHECK_READY or statuses[step.id] in _ADVANCE_READY
     warmup_pending = (
         lesson.order >= 2 and has_warmup_bank(lesson.course_slug) and progress.started and not progress.warmup_completed
+    )
+    scoped_detour = (
+        state.active_detour
+        if state.active_detour is not None
+        and lesson.id in (state.active_detour.return_lesson_id, state.active_detour.prereq_lesson_id)
+        else None
     )
     return LessonView(
         lesson_id=lesson.id,
@@ -208,7 +218,7 @@ def lesson_view(state: LearnerCourseState, lesson: LessonSpec) -> LessonView:
         key_takeaway=step.key_takeaway if step is not None else None,
         active_step_check_status=active_prog.check_status if active_prog is not None else "pending",
         warmup_pending=warmup_pending,
-        active_detour=state.active_detour,
+        active_detour=scoped_detour,
         world_context=state.world_context,
     )
 
@@ -309,6 +319,7 @@ def record_step_check(
     passed: bool,
     revealed: bool = False,
     misconception_tag: str = "",
+    allow_wrong_advance: bool = False,
 ) -> LearnerCourseState:
     """Record a learner's check attempt or 'Show me the answer' reveal on an unlocked concept step."""
     _check_step(lesson, step_id, exam_allowed=False)
@@ -325,7 +336,9 @@ def record_step_check(
         status = "completed" if current.status == "completed" else "interacted"
     else:
         check_status = "attempted_wrong" if current.check_status not in _CHECK_READY else current.check_status
-        status = current.status
+        status = (
+            ("completed" if current.status == "completed" else "interacted") if allow_wrong_advance else current.status
+        )
     tags = current.misconception_tags
     clean_tag = misconception_tag.strip()
     if clean_tag and clean_tag not in tags:
@@ -465,7 +478,15 @@ def record_interaction(
         ):
             tag = str(event.inputs.get("misconception_tag", "") or "")
             if verdict is False:
-                return record_step_check(state, lesson, step_id, passed=False, revealed=False, misconception_tag=tag)
+                return record_step_check(
+                    state,
+                    lesson,
+                    step_id,
+                    passed=False,
+                    revealed=False,
+                    misconception_tag=tag,
+                    allow_wrong_advance=event.interaction_type == "predict_answer",
+                )
             if verdict is True or event.interaction_type == "statement_what_if":
                 return record_step_check(state, lesson, step_id, passed=True, revealed=False, misconception_tag=tag)
             # Legacy quiz_answer without explicit verdict still counts as attempted/passed when unambiguous

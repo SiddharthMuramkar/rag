@@ -1630,8 +1630,71 @@ def _follow_up_queries(message: str, history: Sequence[Mapping[str, Any]]) -> li
     return queries
 
 
+_RATE_TERM_RE = re.compile(r"\b(?:wacc|discount\s+rate|cost\s+of\s+capital|hurdle\s+rate)\b", re.IGNORECASE)
+_HIGHER_VALUE_RE = re.compile(
+    r"\b(?:higher|raise|raising|increase|increasing)\b.*\b(?:worth\s+less|lower|reduce|shrink|drop|fall|change\s+the\s+value|value)\b"
+    r"|\b(?:worth\s+less|lower\s+value|value\s+drop|value\s+fall)\b.*\b(?:higher|raise|increase)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_higher_discount_rate_question(message: str) -> bool:
+    clean = " ".join((message or "").replace("’", "'").split())
+    return bool(clean and _RATE_TERM_RE.search(clean) and _HIGHER_VALUE_RE.search(clean))
+
+
+def _higher_discount_rate_paragraphs(message: str) -> list[str]:
+    lower = (message or "").lower()
+    target = (
+        "the clinic valuation"
+        if ("clinic" in lower or "figures i chose to share" in lower or "discount rate" in lower)
+        else "your valuation"
+    )
+    return [
+        "A higher discount rate (WACC) means investors require a larger annual return for risk, so each future dollar is worth less today.",
+        "Compare the same **$100** future cash payment at two rates: in **Year 1**, $100 is worth **$91.74** at 9% versus **$90.09** at 11%. In **Year 5**, that same $100 drops from **$64.99** at 9% to **$59.35** at 11% — later cash shrinks most.",
+        f"Because a business is worth the sum of its discounted future cash flows, raising WACC lowers value even when cash flows do not change. Return to **{target}** and compare the Base and +2 pts rows to see the same effect.",
+    ]
+
+
+def _higher_discount_rate_table(source_chunk_ids: Sequence[str]) -> Component:
+    return {
+        "component": "FinancialComparisonTable",
+        "title": "Same $100 Future Cash Payment at Two Discount Rates",
+        "subtitle": "A higher required return shrinks today's value — especially for cash arriving further out.",
+        "columns": [
+            {"key": "timing", "label": "When $100 arrives", "align": "left", "unit": ""},
+            {"key": "rate9", "label": "At 9% WACC", "align": "right", "unit": "$"},
+            {"key": "rate11", "label": "At 11% WACC", "align": "right", "unit": "$"},
+            {"key": "change", "label": "Change", "align": "right", "unit": "$"},
+        ],
+        "rows": [
+            {"timing": "Year 1 ($100)", "rate9": 91.74, "rate11": 90.09, "change": -1.65},
+            {"timing": "Year 3 ($100)", "rate9": 77.22, "rate11": 73.12, "change": -4.10},
+            {"timing": "Year 5 ($100)", "rate9": 64.99, "rate11": 59.35, "change": -5.65},
+        ],
+        "highlightColumn": "rate11",
+        "footnote": "Illustrative math: $100 / (1 + r)^t at 9% vs 11%. Return to the clinic valuation to compare Base and +2 pts.",
+        "sourceChunkIds": list(source_chunk_ids),
+    }
+
+
 def _free_form_turn(prompt: TutorPrompt) -> TutorTurnOutput:
     """Quotes the excerpts that answer the question (``_follow_up_queries``), or refuses."""
+    if _is_higher_discount_rate_question(prompt.message) and prompt.excerpts:
+        rate_query = terms("wacc discount rate cost of capital present value cash flow value")
+        ranked = rank_excerpts(prompt.excerpts, rate_query)
+        if ranked and ranked[0].overlap > 0:
+            paragraphs = _higher_discount_rate_paragraphs(prompt.message)
+            return TutorTurnOutput(
+                answer_markdown="\n\n".join(paragraphs),
+                used_excerpt_numbers=[ranked[0].number],
+                is_refusal=False,
+                key_takeaway="A higher discount rate makes the same future cash worth less today.",
+                next_action_hint="Return to the clinic valuation and compare the Base and +2 pts rows.",
+                ready_to_advance=False,
+                recommended_widget="FinancialComparisonTable",
+            )
     for query in _follow_up_queries(prompt.message, prompt.history):
         ranked = rank_excerpts(prompt.excerpts, query)
         if not ranked or ranked[0].coverage < TUTOR_MIN_COVERAGE:
@@ -1861,7 +1924,8 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
         if is_rebuilt_acc and prompt.adaptive is not None:
             paragraphs.extend(build_confusion_paragraphs(lesson, prompt.adaptive))
             diag_kind = str((prompt.adaptive.get("diagnosis") or {}).get("gap_kind") or "")
-            if quoted and diag_kind != "needs_diagnosis":
+            suppress_quote = step_id == "acc-02-cash-vs-profit--s1" or diag_kind == "needs_diagnosis"
+            if quoted and not suppress_quote:
                 add_filtered_quote(quoted[0], max_para=32)
         else:
             analogy_round = _analogy_round(prompt.adaptive, directive)
@@ -1872,9 +1936,22 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
                 paragraphs.append(takeaway)
     elif effective_action == "user_message":
         if mis_tag:
-            paragraphs.extend(misconception_paragraphs(mis_tag, str(lesson.get("world_context") or "")))
-            if quoted:
+            paragraphs.extend(
+                misconception_paragraphs(mis_tag, str(lesson.get("world_context") or ""), step_id=step_id)
+            )
+            if quoted and step_id != "acc-02-cash-vs-profit--s1":
                 add_filtered_quote(quoted[0], max_para=36)
+        elif not is_rebuilt_acc and _is_higher_discount_rate_question(asked):
+            paragraphs.extend(_higher_discount_rate_paragraphs(asked))
+            if quoted:
+                used.append(quoted[0])
+            directive = AdaptiveWidgetDirective(
+                widget="FinancialComparisonTable",
+                calculator_preset=None,
+                reason="A side-by-side table compares the same $100 future cash payment at two discount rates so the drop in today's value is clear.",
+                simplification_angle="concrete_numbers",
+                focus_concept="Higher discount rate and value",
+            )
         elif off_topic:
             paragraphs.append(f"That's outside what this course covers, so let's stay focused on {title}.")
             if objective:
@@ -1898,6 +1975,10 @@ def _lesson_turn(prompt: TutorPrompt, lesson: Mapping[str, Any]) -> TutorTurnOut
                 and sum(_words(part) for part in paragraphs) + _words(takeaway) <= soft
             ):
                 paragraphs.append(takeaway)
+    elif lesson.get("reviewed_example") and not lesson.get("warmup_questions"):
+        paragraphs.append(str(lesson["reviewed_example"]))
+        if quoted and step_id != "acc-02-cash-vs-profit--s1":
+            add_filtered_quote(quoted[0], max_para=28)
     elif is_rebuilt_acc:
         paragraphs.extend(build_intro_paragraphs(lesson, action=effective_action))
         if quoted and not (effective_action == "welcome_lesson" and lesson.get("warmup_questions")):
@@ -2423,6 +2504,8 @@ WIDGET_FALLBACKS: dict[str, tuple[str, str | None]] = {
 def infer_widget(text: str) -> tuple[WidgetName, bool]:
     """The widget a text asks for, and whether a keyword decided it (else the excerpt panel). Explicit widget
     words win, then requests for a kind of evidence, then a calculator preset's keywords."""
+    if _is_higher_discount_rate_question(text):
+        return "FinancialComparisonTable", True
     for name, keywords in (*_WIDGET_KEYWORDS, *_EVIDENCE_KEYWORDS):
         if any(keyword_in(text, keyword) for keyword in keywords):
             return cast(WidgetName, name), True
@@ -2665,6 +2748,8 @@ def _sensitivity_matrix(request: WidgetRequest, preset: str | None) -> Component
 
 
 def _comparison_table(request: WidgetRequest, preset: str | None) -> Component | None:
+    if _is_higher_discount_rate_question(request.question):
+        return _higher_discount_rate_table(_cited_ids(request, "wacc"))
     effective_preset = "fcff_reinvestment" if request.target_widget == "FinancialStatementBridge" else preset
     comp = comparison_table_component(
         source_chunk_ids=_cited_ids(request, effective_preset),
@@ -3244,6 +3329,11 @@ BRIDGE_SETUPS: tuple[tuple[tuple[str, ...], BridgeSetup], ...] = (
 
 
 def _statement_bridge(request: WidgetRequest, preset: str | None) -> Component | None:
+    from ragbot.course.guided_cases import CLINIC_INVOICE_STEP_ID
+    from ragbot.course.guided_exercise import clinic_cash_bridge
+
+    if request.step_id == CLINIC_INVOICE_STEP_ID:
+        return clinic_cash_bridge(_cited_ids(request, preset))
     if request.step_id == "acc-03-income-statement--s4":
         return income_statement_bridge_component(
             world_context=request.world_context,

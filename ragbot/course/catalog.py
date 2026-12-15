@@ -46,6 +46,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from ragbot.a2ui_contract import CALCULATOR_PRESET_NAMES, WIDGET_NAMES, CalculatorPreset, WidgetName
+from ragbot.course.guided_cases import guided_case_for
 from ragbot.course.models import (
     CALCULATOR_WIDGET,
     TRACK_IDS,
@@ -164,8 +165,15 @@ def _lesson(
 
 
 def _concept_step(lesson_id: str, order: int, step: _Step) -> ConceptStepSpec:
+    step_id = step_id_for(lesson_id, order)
+    case = guided_case_for(step_id)
+    terms = step.introduces_terms
+    prerequisites = step.prerequisite_step_ids
+    if case is not None:
+        terms = terms or (TermDefinition(term=case.term, plain_definition=case.definition),)
+        prerequisites = prerequisites or ((case.prerequisite_step_id,) if case.prerequisite_step_id else ())
     return ConceptStepSpec(
-        id=step_id_for(lesson_id, order),
+        id=step_id,
         order=order,
         title=step.title,
         learning_objective=step.objective,
@@ -175,10 +183,10 @@ def _concept_step(lesson_id: str, order: int, step: _Step) -> ConceptStepSpec:
         guided_experiment=step.experiment,
         key_takeaway=step.takeaway,
         preferred_source_kind=step.source,
-        everyday_hook=step.everyday_hook,
+        everyday_hook=step.everyday_hook or (case.hook if case is not None else ""),
         remember_line=step.remember_line,
-        introduces_terms=step.introduces_terms,
-        prerequisite_step_ids=step.prerequisite_step_ids,
+        introduces_terms=terms,
+        prerequisite_step_ids=prerequisites,
         misconceptions=step.misconceptions,
         check_spec=step.check_spec,
         concept_tags=step.concept_tags,
@@ -484,10 +492,10 @@ _ACCOUNTING = _course(
                     ),
                     query="accrual accounting cash accounting accounts receivable timing credit sale",
                     widget="PredictCheckCard",
-                    experiment="Predict both today's profit and today's bank cash when a cafe orders $500 of beans to pay next month.",
+                    experiment="Predict what happens to this month's profit and bank cash if the clinic receives its $20,000 invoice payment.",
                     takeaway="Profit tracks when work is earned and delivered, while bank cash waits until money actually arrives.",
                     source="transcript",
-                    everyday_hook="You hand a regular office $500 of sandwiches today and let them pay their invoice 30 days later.",
+                    everyday_hook="The clinic earned $18,000 this month, yet its bank balance fell from $100,000 to $83,000. A customer still owes $20,000 for care already delivered.",
                     remember_line="profit follows when you earn it; cash follows when money moves",
                     introduces_terms=(
                         TermDefinition(
@@ -510,17 +518,17 @@ _ACCOUNTING = _course(
                     misconceptions=(
                         MisconceptionSpec(
                             tag="profit_equals_cash",
-                            wrong_belief="If a business reports $500 profit this month, its bank cash must rise by $500 too.",
-                            counter_example="Delivering $500 of coffee beans on 30-day credit records $500 Revenue today while cash stays $0 until next month's payment arrives.",
-                            remediation_focus="Trace Accounts Receivable and multi-year gear purchases separately from bank cash.",
+                            wrong_belief="Whenever the clinic makes a profit, its bank balance must rise by the same amount.",
+                            counter_example="The clinic earns $18,000 while cash falls to $83,000. The unpaid invoice and equipment payment help explain why.",
+                            remediation_focus="Trace what happened on the day the clinic earned the invoice and what changes on the day the cash arrives.",
                         ),
                     ),
                     check_spec=StepCheckSpec(
                         check_id="chk-acc-02-s1",
                         kind="predict_mcq",
-                        prompt="You deliver $500 of beans today on a 30-day unpaid tab. Under accrual rules, how much revenue and cash change today?",
+                        prompt="If the customer pays the $20,000 invoice this month, what changes?",
                         misconception_tags=("profit_equals_cash",),
-                        expected_answer_summary="$500 revenue recorded on the Income Statement and $500 Accounts Receivable, with $0 new bank cash yet.",
+                        expected_answer_summary="Closing bank cash rises from $83,000 to $103,000, the amount customers owe falls to zero, and profit stays at $18,000.",
                     ),
                     concept_tags=("profit_vs_cash", "revenue_recognition"),
                 ),

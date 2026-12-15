@@ -111,6 +111,12 @@ describe("Next.js 16 AuthKit proxy", () => {
           "http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation%3Flesson%3Dval-01-intrinsic-value-narrative-numbers",
       },
     );
+
+    const betaRes = await proxy(new NextRequest("http://localhost:3000/learn/beta"));
+    expect(betaRes.status).toBe(307);
+    expect(betaRes.headers.get("location")).toBe(
+      "http://localhost:3000/login?returnTo=%2Flearn%2Fbeta",
+    );
   });
 
   it("passes public routes and authenticated protected routes through handleAuthkitProxy", async () => {

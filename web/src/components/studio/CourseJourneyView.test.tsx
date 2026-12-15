@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OPEN_QA_HREF } from "@/lib/course/routes";
+import { BETA_VALUATOR_HREF, OPEN_QA_HREF } from "@/lib/course/routes";
 import { DiversifiedAuthContext } from "@/components/auth/authContext";
 import { COURSE_MODULES, getTotalUnitCount } from "@/lib/curriculum/curriculum";
 import { ProgressTestAuth } from "@/test/progressAuth";
@@ -329,7 +329,8 @@ describe("CourseJourneyView", () => {
     // It does not compete with the course path: Ask a Question uses glass chrome while the hero CTA is primary.
     expect(qa.className).toContain("lg-btn-glass");
     expect(qa.className).not.toContain("lg-btn-primary");
-
+    // Beta valuator entry is hidden when signed out.
+    expect(header.queryByRole("link", { name: "Valuation workbench" })).toBeNull();
   });
 
   it("hides standalone ThemeToggle and renders ONLY the 30px avatar menu in the header when signed in", async () => {
@@ -358,5 +359,6 @@ describe("CourseJourneyView", () => {
     expect(header.queryByRole("button", { name: "Journey options" })).toBeNull();
     expect(header.queryByText("alex@example.com")).toBeNull();
     expect(header.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
+    expect(header.getByRole("link", { name: "Valuation workbench" })).toHaveAttribute("href", BETA_VALUATOR_HREF);
   });
 });

@@ -511,6 +511,7 @@ export const AssessmentCardQuestionSchema = z.object({
   difficulty: DifficultySchema,
   options: z.array(QuizOptionSchema),
   expectedUnit: z.string(),
+  tolerancePct: z.number().optional(),
   hint: z.string(),
   remediationStepId: z.string(),
   sourceChunkId: z.string(),
@@ -1604,6 +1605,7 @@ export const AssessmentGenerateRequestSchema = z
   .object({
     lesson_id: CourseIdSchema,
     session_state: LearnerCourseStateSchema.nullable().optional(),
+    replaces_assessment_id: CourseIdSchema.optional(),
   })
   .strict();
 export type AssessmentGenerateRequest = z.infer<

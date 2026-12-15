@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ragbot.course import catalog
+from ragbot.course.guided_cases import CLINIC_INVOICE, CLINIC_INVOICE_STEP_ID, clinic_invoice_snapshot
 from ragbot.course.real_statements import (
     _world_profile,
     illustrative_business_statements,
@@ -152,7 +153,10 @@ def detect_misconception_tag(
             return raw_tag
     lower = " ".join((message or "").replace("’", "'").split()).lower()
     if lower:
-        if ("profit" in lower and "cash" in lower) or ("cash" in lower and "same thing" in lower):
+        cash_words = ("cash", "bank", "checking")
+        if ("profit" in lower and any(w in lower for w in cash_words)) or (
+            "same thing" in lower and any(w in lower for w in cash_words)
+        ):
             return "profit_equals_cash"
         if (
             "gift card" in lower
@@ -178,7 +182,14 @@ def detect_misconception_tag(
     return None
 
 
-def misconception_paragraphs(tag: str, world_context: str = "") -> list[str]:
+def misconception_paragraphs(tag: str, world_context: str = "", *, step_id: str | None = None) -> list[str]:
+    if tag == "profit_equals_cash" and step_id == CLINIC_INVOICE_STEP_ID:
+        invoice = CLINIC_INVOICE
+        return [
+            "**Profit and bank cash are not the same thing** — timing splits them apart.",
+            f"When the clinic delivers a ${invoice.invoice_amount:,} visit on credit, profit counts it today even though the **receivable** cash arrives later — and buying ${invoice.equipment_spending:,} of equipment takes cash out of the bank right away.",
+            "Predict first before switching **Paid next month** to **Paid this month** in the clinic exercise, then check your intuition on a new unpaid invoice.",
+        ]
     pair = _MISCONCEPTION_RESPONSES.get(tag)
     if pair is None:
         return []
@@ -222,7 +233,7 @@ def build_intro_paragraphs(lesson: Mapping[str, Any], *, action: str) -> list[st
             return paragraphs
 
     if hook:
-        if world_context:
+        if world_context and not lesson.get("reviewed_example"):
             paragraphs.append(
                 f"Picture {_world_phrase(world_context)}: {hook[0].lower() + hook[1:] if len(hook) > 1 else hook}"
             )
@@ -291,6 +302,13 @@ def build_confusion_paragraphs(
             "Click one option on screen: was it an **unfamiliar word**, the **numbers**, an **earlier idea**, or do you want a fresh shop example?",
         ]
     if gap_kind == "prerequisite_gap":
+        if mis_tag == "payment_creates_second_sale":
+            return [
+                f"The clinic earned the ${CLINIC_INVOICE.invoice_amount:,} when it did the work. "
+                "The income statement counted the sale then.",
+                "When the customer pays, the amount they owe goes down and the bank balance goes up. "
+                "Try the same payment again in the clinic exercise.",
+            ]
         title = str(lesson.get("step_title") or "the earlier idea")
         remember = str(lesson.get("remember_line") or "").strip()
         lines = [
@@ -301,8 +319,14 @@ def build_confusion_paragraphs(
             lines.append(f"Anchor idea: **{remember}**.")
         return lines
     if gap_kind == "misconception" and mis_tag in _MISCONCEPTION_RESPONSES:
-        return misconception_paragraphs(mis_tag, world)
+        return misconception_paragraphs(mis_tag, world, step_id=str(lesson.get("step_id") or ""))
     if gap_kind == "vocab_gap":
+        if lesson.get("step_id") == CLINIC_INVOICE_STEP_ID and "receivable" in target_term.lower():
+            invoice = CLINIC_INVOICE
+            return [
+                f"**Accounts receivable** is simply the ${invoice.invoice_amount:,} the customer still owes the clinic for work already delivered.",
+                f"Look at the **Money customers owe** row on the clinic's balance sheet. Once the customer pays, that row drops to $0 and bank cash rises by ${invoice.invoice_amount:,}.",
+            ]
         term_label = target_term or str(lesson.get("step_title") or "this term")
         plain = ""
         for entry in lesson.get("introduces_terms") or ():
@@ -320,6 +344,15 @@ def build_confusion_paragraphs(
             f"Inside **{world_name}**, picture pointing right at that real-world item on the counter and giving it its plain name before adding any math.",
         ]
     if gap_kind == "math_gap":
+        if lesson.get("step_id") == CLINIC_INVOICE_STEP_ID:
+            invoice = CLINIC_INVOICE
+            clinic = clinic_invoice_snapshot(False)
+            return [
+                f"Start with ${invoice.opening_cash:,} in the bank. Add the ${invoice.cash_sales:,} that arrived. "
+                f"Subtract ${invoice.operating_costs:,} in bills and ${invoice.equipment_spending:,} in equipment. "
+                f"The clinic has **${clinic.closing_cash:,.0f} in the bank**.",
+                f"The ${invoice.invoice_amount:,} invoice stays on the list of money the clinic is owed until it is paid.",
+            ]
         return [
             f"Let's slow the arithmetic way down using small round numbers inside **{world_name}**.",
             f"Take it one line at a time on the updated visual — look at **{lesson.get('remember_line') or lesson.get('step_title')}** first before touching any formula.",
@@ -379,7 +412,7 @@ def build_interaction_paragraphs(
     }:
         mis_tag = detect_misconception_tag("", event, lesson)
         if mis_tag:
-            return misconception_paragraphs(mis_tag, world)
+            return misconception_paragraphs(mis_tag, world, step_id=str(lesson.get("step_id") or ""))
         is_correct = inputs.get("correct") is True or (
             isinstance(outputs.get("is_correct"), int | float) and float(outputs["is_correct"]) >= 0.99
         )
@@ -1151,6 +1184,91 @@ def tailor_adaptive_component_for_world(
     focus_label = str((diagnosis or {}).get("target_term") or "").strip() or "Step by Step"
 
     out = dict(component)
+    diag = diagnosis or {}
+    diag_gap = str(diag.get("gap_kind") or "")
+    diag_term = str(diag.get("target_term") or "").lower()
+    diag_mis = str(diag.get("misconception_tag") or "")
+    if (
+        step_id == CLINIC_INVOICE_STEP_ID
+        and diag_gap == "vocab_gap"
+        and "receivable" in diag_term
+        and comp_name == "ConceptBreakdownMap"
+    ):
+        invoice = CLINIC_INVOICE
+        out["title"] = "What Accounts Receivable Means in Your Clinic"
+        out["centralConcept"] = f"The ${invoice.invoice_amount:,} invoice the customer still owes"
+        out["plainEnglishAnalogy"] = (
+            f"The clinic finished a ${invoice.invoice_amount:,} visit and sent a bill. Until cash arrives, that unpaid bill sits on the Money customers owe row."
+        )
+        out["nodes"] = [
+            {
+                "id": "work",
+                "label": "Clinic Visit Delivered",
+                "role": "input",
+                "plainExplanation": f"The clinic delivered ${invoice.invoice_amount:,} of work, so sales and profit already count it.",
+            },
+            {
+                "id": "owed",
+                "label": "Money Customers Owe",
+                "role": "output",
+                "plainExplanation": f"Accounts receivable records the ${invoice.invoice_amount:,} still waiting to be paid on the balance sheet.",
+            },
+            {
+                "id": "paid",
+                "label": "Customer Pays Cash",
+                "role": "driver",
+                "plainExplanation": f"When payment arrives, Money customers owe falls to $0 and bank cash rises by ${invoice.invoice_amount:,}.",
+            },
+            {
+                "id": "pitfall",
+                "label": "Counting a Second Sale",
+                "role": "pitfall",
+                "plainExplanation": "Getting paid does not create new profit — it simply turns what you were owed into bank cash.",
+            },
+        ]
+        out["edges"] = [
+            {"from": "work", "to": "owed", "relationship": "creates unpaid bill"},
+            {"from": "paid", "to": "owed", "relationship": "clears to $0"},
+            {"from": "pitfall", "to": "paid", "relationship": "confuses payment with new sale"},
+        ]
+        out["tryThisPrompt"] = "Switch to Paid this month and watch Money customers owe drop to $0."
+        if not out.get("sourceChunkId"):
+            out["sourceChunkId"] = "course:acc-02-cash-vs-profit--s1"
+        return out
+    if (
+        step_id == CLINIC_INVOICE_STEP_ID
+        and diag_gap == "misconception"
+        and diag_mis == "profit_equals_cash"
+        and comp_name == "FinancialComparisonTable"
+    ):
+        unpaid = clinic_invoice_snapshot(False)
+        paid = clinic_invoice_snapshot(True)
+        out["title"] = "Clinic Profit vs. Bank Cash"
+        out["subtitle"] = "Same $30,000 of work and $18,000 profit — only payment timing changes bank cash."
+        out["columns"] = [
+            {"key": "line", "label": "Statement line", "align": "left", "unit": ""},
+            {"key": "unpaid", "label": "Paid next month", "align": "right", "unit": "$"},
+            {"key": "paid", "label": "Paid this month", "align": "right", "unit": "$"},
+        ]
+        out["rows"] = [
+            {
+                "line": "Work earned (revenue)",
+                "unpaid": CLINIC_INVOICE.cash_sales + CLINIC_INVOICE.invoice_amount,
+                "paid": CLINIC_INVOICE.cash_sales + CLINIC_INVOICE.invoice_amount,
+            },
+            {"line": "Profit (income statement)", "unpaid": int(unpaid.profit), "paid": int(paid.profit)},
+            {
+                "line": "Money customers owe (receivable)",
+                "unpaid": int(unpaid.receivables),
+                "paid": int(paid.receivables),
+            },
+            {"line": "Closing bank cash", "unpaid": int(unpaid.closing_cash), "paid": int(paid.closing_cash)},
+        ]
+        out["highlightColumn"] = "paid"
+        out["footnote"] = (
+            "Fictional clinic case: collecting the $20,000 invoice lifts bank cash by $20,000 while profit stays $18,000."
+        )
+        return out
     # Never leak premature finance jargon on early Accounting adaptive rebuilds while keeping STRICT schemas valid.
     if step_id and step_id.startswith("acc-") and contains_forbidden_jargon(str(out), step_id):
         pattern = forbidden_pattern_for_step(step_id)

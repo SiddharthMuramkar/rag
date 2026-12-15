@@ -31,6 +31,7 @@ import {
   PhaseEventSchema,
   SHOWN_WIDGETS_MAX,
   SourcesEventSchema,
+  WIDGET_NAMES,
   WIDGETS_SURFACE_ID,
   type ActionEnvelope,
   type AssessmentAnswer,
@@ -55,6 +56,7 @@ import type { CourseTurn, ExamSession, LearnerStateStore } from "./types";
 
 const HISTORY_LIMIT = 6;
 const COURSE_ACTIONS: ReadonlySet<string> = new Set(COURSE_ACTION_NAMES);
+const CATALOG_WIDGETS: ReadonlySet<string> = new Set(WIDGET_NAMES);
 /** The least time between two draws of a streaming answer: the pieces that arrive in between are drawn together. */
 const STREAM_DRAW_MS = 40;
 
@@ -78,6 +80,8 @@ export type CourseSession = {
   view: LessonView | null;
   busy: boolean;
   exam: ExamSession | null;
+  /** A practice stop replaces the open test when the learner is ready to try again. */
+  assessmentPractice: { assessmentId: string; stepId: string } | null;
   inspect: { chunkId: string; nonce: number } | null;
   /** The error of the last failed action-bridge call, until the next one succeeds. */
   actionError: ErrorEvent | null;
@@ -105,6 +109,7 @@ export type CourseSession = {
   advance(options?: { thenStartExam?: boolean }): void;
   remediate(stepId: string): void;
   reportInteraction(stepId: string, interaction: CourseWidgetInteraction): void;
+  practiceAssessmentQuestion(questionId: string): void;
   startExam(): void;
   submitExam(assessmentId: string, answers: AssessmentAnswer[]): void;
   retry(turnId: string): void;
@@ -136,12 +141,12 @@ export function lockReasonOf(message: string, lessonId: string): string {
  * The widgets the learner has been shown on `stepId` since the lesson last turned to it, least recently shown
  * first and without duplicates: what a still_confused turn sends as `shown_widgets`, so that the server offers a
  * different visual on every press. The step's own widget comes first; each turn that drew a widget then moves the
- * one it showed (the simpler widget of its adaptive_widget frame, else the step's own) to the end. Only the turns
+ * its primary visual to the end. An accompanying practice card does not count. Only the turns
  * since the thread last left the step count, so the list starts again when the step changes; a turn that failed
  * before its widget was drawn shows nothing, so a retry asks for the same widget.
  */
 export function shownWidgetsOf(
-  turns: readonly Pick<CourseTurn, "focusStepId" | "surfaceIds" | "adaptiveWidget">[],
+  turns: readonly (Pick<CourseTurn, "focusStepId" | "surfaceIds" | "adaptiveWidget"> & Partial<Pick<CourseTurn, "processor">>)[],
   lesson: Pick<SessionLesson, "stepWidgets">,
   stepId: string,
 ): string[] {
@@ -151,7 +156,9 @@ export function shownWidgetsOf(
   const shown: string[] = own ? [own] : [];
   for (const turn of turns.slice(first)) {
     if (!turn.surfaceIds.includes(WIDGETS_SURFACE_ID)) continue;
-    const widget = turn.adaptiveWidget?.widget ?? own;
+    const surface = turn.processor?.getSurfaces().get(WIDGETS_SURFACE_ID);
+    const primary = Array.from(surface?.componentsModel.values ?? []).find((item) => CATALOG_WIDGETS.has(item.type));
+    const widget = turn.adaptiveWidget?.widget ?? primary?.type ?? own;
     if (!widget) continue;
     const at = shown.indexOf(widget);
     if (at !== -1) shown.splice(at, 1);
@@ -247,6 +254,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   const viewRef = useRef<LessonView | null>(null);
   const [exam, setExamState] = useState<ExamSession | null>(null);
   const examRef = useRef<ExamSession | null>(null);
+  const [assessmentPractice, setAssessmentPractice] = useState<CourseSession["assessmentPractice"]>(null);
+  const assessmentPracticeRef = useRef<CourseSession["assessmentPractice"]>(null);
   const [inspect, setInspect] = useState<CourseSession["inspect"]>(null);
   const [actionError, setActionError] = useState<ErrorEvent | null>(null);
   const [lockedReason, setLockedReason] = useState<string | null>(null);
@@ -290,6 +299,11 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
   const setExam = useCallback((next: ExamSession | null) => {
     examRef.current = next;
     setExamState(next);
+  }, []);
+
+  const setPractice = useCallback((next: CourseSession["assessmentPractice"]) => {
+    assessmentPracticeRef.current = next;
+    setAssessmentPractice(next);
   }, []);
 
   const track = useCallback((key: string) => {
@@ -344,7 +358,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
    * to make, a follow-up question becomes a question in the lesson.
    */
   const handleAction = useCallback(
-    (envelope: ActionEnvelope) => {
+    (envelope: ActionEnvelope, isCurrent: () => boolean) => {
       const { name, context } = envelope.action;
       if (name === "inspect_chunk") {
         const chunkId = context.chunkId;
@@ -353,10 +367,11 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
         }
         return;
       }
+      if (!isCurrent()) return;
       const { signal, done } = track(newId());
       postActionEnvelope(envelope, signal)
         .then((response) => {
-          if (signal.aborted) return;
+          if (signal.aborted || !isCurrent()) return;
           setActionError(null);
           if (COURSE_ACTIONS.has(name) && response.course_action) {
             dispatchCourseAction(response.course_action);
@@ -370,7 +385,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
           }
         })
         .catch((error: unknown) => {
-          if (!signal.aborted) setActionError(errorOfThrown(error));
+          if (!signal.aborted && isCurrent()) setActionError(errorOfThrown(error));
         })
         .finally(done);
     },
@@ -524,7 +539,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       } = {},
     ) => {
       const current = lessonRef.current;
-      if (!current) return;
+      if (!current || turnsRef.current.at(-1)?.status === "streaming") return;
       const request = requestState(storeRef.current);
       if (!request) return;
       const message = kind === "user_message" ? (extra.message ?? "").trim() : undefined;
@@ -534,7 +549,18 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
           ? (extra.focusConcept ?? "").replace(/\s+/g, " ").trim().slice(0, FOCUS_CONCEPT_MAX_CHARS)
           : "";
       const id = newId();
-      const processor = createRagProcessor(handleAction);
+      const processor = createRagProcessor((envelope) =>
+        handleAction(envelope, () => {
+          const latest = turnsRef.current.at(-1);
+          const currentExam = examRef.current;
+          if (!latest || latest.status === "streaming" || currentExam?.status === "grading") return false;
+          if (latest.id === id) return true;
+          const visible = turnsRef.current.findLast((turn) =>
+            turn.focusStepId === latest.focusStepId && turn.surfaceIds.includes(WIDGETS_SURFACE_ID),
+          );
+          return visible?.id === id;
+        }),
+      );
       const history = turnsRef.current
         .flatMap((turn) =>
           turn.status === "done" && turn.answer ? [{ question: turn.question, answer: turn.answer.text }] : [],
@@ -595,7 +621,8 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
 
   const startExam = useCallback(() => {
     const current = lessonRef.current;
-    if (!current) return;
+    const currentExam = examRef.current;
+    if (!current || currentExam?.status === "loading" || currentExam?.status === "grading") return;
     const request = requestState(storeRef.current);
     if (!request) return;
     const loading: ExamSession = {
@@ -607,20 +634,46 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
       nextLessonId: null,
       error: null,
     };
+    const practice = assessmentPracticeRef.current;
     setExam(loading);
     const { signal, done } = track(loading.id);
-    generateAssessment({ lesson_id: current.id, session_state: request.state }, signal, request.owner)
+    generateAssessment({
+      lesson_id: current.id,
+      session_state: request.state,
+      ...(practice ? { replaces_assessment_id: practice.assessmentId } : {}),
+    }, signal, request.owner)
       .then((response) => {
-        if (signal.aborted) return;
-        const processor = createRagProcessor(handleAction);
+        if (signal.aborted || examRef.current?.id !== loading.id) return;
+        const processor = createRagProcessor((envelope) =>
+          handleAction(envelope, () => examRef.current?.id === loading.id),
+        );
         processor.processMessages(response.surface_messages as ProcessableMessagePayload);
+        setPractice(null);
         setExam({ ...loading, status: "ready", assessment: response.assessment, processor });
       })
       .catch((error: unknown) => {
-        if (!signal.aborted) setExam({ ...loading, status: "error", error: errorOfThrown(error) });
+        if (!signal.aborted && examRef.current?.id === loading.id) {
+          setExam({ ...loading, status: "error", error: errorOfThrown(error) });
+        }
       })
       .finally(done);
-  }, [handleAction, setExam, track]);
+  }, [handleAction, setExam, setPractice, track]);
+
+  const practiceAssessmentQuestion = useCallback((questionId: string) => {
+    const current = lessonRef.current;
+    const activeExam = examRef.current;
+    const assessment = activeExam?.assessment;
+    if (!current || activeExam?.status !== "ready" || !assessment) return;
+    const question = assessment.questions.find((item) => item.id === questionId);
+    if (!question) return;
+    const stepId = current.stepIds.includes(question.remediation_step_id)
+      ? question.remediation_step_id
+      : current.stepIds[0];
+    if (!stepId) return;
+    setPractice({ assessmentId: assessment.assessment_id, stepId });
+    setExam(null);
+    run("start_step", stepId);
+  }, [run, setExam, setPractice]);
 
   const submitExam = useCallback(
     (assessmentId: string, answers: AssessmentAnswer[]) => {
@@ -670,11 +723,12 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     viewRef.current = null;
     setView(null);
     setExam(null);
+    setPractice(null);
     detailRef.current = null;
     setDetail(null);
     setActionError(null);
     setLockedReason(null);
-  }, [abortAll, commitTurns, setExam]);
+  }, [abortAll, commitTurns, setExam, setPractice]);
 
   /** Asks for the lesson's blueprint unless it is loaded or on its way: the studio works without it. */
   const loadDetail = useCallback(
@@ -867,6 +921,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     view,
     busy: turns.some((turn) => turn.status === "streaming") || exam?.status === "loading" || exam?.status === "grading",
     exam,
+    assessmentPractice,
     inspect,
     actionError,
     lockedReason,
@@ -879,6 +934,7 @@ export function useCourseSession({ store, onLessonMastered }: UseCourseSessionOp
     advance,
     remediate,
     reportInteraction,
+    practiceAssessmentQuestion,
     startExam,
     submitExam,
     retry,

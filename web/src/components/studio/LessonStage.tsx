@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/components/workspace/cn";
 import { STILL_CONFUSED_LABEL } from "@/components/workspace/Composer";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
@@ -26,6 +26,7 @@ import {
   type AdaptiveWidgetEvent,
   type LessonProgress,
   type PrerequisiteDetour,
+  type StepCheckStatus,
 } from "@/lib/a2ui/schemas";
 import { conversationalCtaLabel, type LessonCta } from "@/lib/course/lessonFlow";
 import { JOURNEY_HREF } from "@/lib/course/routes";
@@ -66,6 +67,13 @@ export function followUpChipsFor(courseSlug: string | null | undefined): readonl
 /** Fallback message when a lesson is locked and the server gave no reason of its own. */
 export const DEFAULT_LOCK_REASON =
   "Master the lessons before this one, or turn on Unlock All, to start this lesson.";
+
+const RESUME_CHECK_LABEL: Record<StepCheckStatus, string> = {
+  pending: "Exercise waiting",
+  attempted_wrong: "Tried · review suggested",
+  revealed: "Answer viewed · review queued",
+  passed: "Exercise complete",
+};
 
 /**
  * Clean lesson overview shown when resuming or restarting a lesson with an empty thread.
@@ -121,17 +129,19 @@ export function LessonIntro({
 
       <ol className="flex flex-col gap-2" aria-label="Concepts in this lesson">
         {unit.steps.map((step) => {
-          const status = saved?.steps[step.id]?.status;
+          const progress = saved?.steps[step.id];
+          const current = saved?.active_step_id === step.id;
           return (
             <li
               key={step.id}
+              aria-current={current ? "step" : undefined}
               className="flex items-center gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] px-3.5 py-2.5"
             >
               <span
                 aria-hidden="true"
                 className={cn(
                   "inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11.5px] font-semibold tabular-nums",
-                  status === "completed"
+                  progress?.status === "completed"
                     ? "bg-fin-cash-bg text-fin-cash-ink"
                     : "bg-[var(--fill-soft)] text-[var(--ink-2)]",
                 )}
@@ -140,6 +150,11 @@ export function LessonIntro({
               </span>
               <span className="min-w-0 flex-1 text-[14px] font-medium leading-snug text-[var(--ink)]">
                 {step.title}
+                {current && progress ? (
+                  <span className="mt-1 block text-xs font-normal text-[var(--muted)]">
+                    {RESUME_CHECK_LABEL[progress.check_status]}
+                  </span>
+                ) : null}
               </span>
             </li>
           );
@@ -322,7 +337,7 @@ export function DetourBanner({
         className="lg-btn-glass h-8 shrink-0 gap-1.5 px-3 text-[12.5px] font-medium"
       >
         <ArrowLeft aria-hidden="true" className="size-3.5" />
-        Back to my lesson
+        Back to your question
       </button>
     </div>
   );
@@ -413,8 +428,14 @@ export function ExamStage({
   banner: ReactNode;
   onRetry: () => void;
 }) {
+  const stage = useRef<HTMLElement>(null);
+  useEffect(() => {
+    stage.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
+    stage.current?.focus({ preventScroll: true });
+  }, [exam.id]);
+
   return (
-    <section aria-label="Mastery test" className="flex min-w-0 flex-col gap-4">
+    <section ref={stage} aria-label="Mastery test" tabIndex={-1} className="flex min-w-0 flex-col gap-4">
       {banner}
       {exam.status === "loading" ? (
         <div
@@ -461,6 +482,10 @@ export function CourseTurnFooter({
   onCta,
   canBeConfused = false,
   onStillConfused,
+  showTakeaway = true,
+  showActions = true,
+  assessmentPractice = false,
+  onReturnToAssessment,
 }: {
   turn: CourseTurn;
   latest: boolean;
@@ -475,12 +500,16 @@ export function CourseTurnFooter({
   onCta?: (cta: NonNullable<LessonCta>) => void;
   canBeConfused?: boolean;
   onStillConfused?: () => void;
+  showTakeaway?: boolean;
+  showActions?: boolean;
+  assessmentPractice?: boolean;
+  onReturnToAssessment?: () => void;
 }) {
   if (turn.status !== "done") return null;
 
   const answer = turn.courseAnswer;
   const showAnswerExtras = Boolean(answer && !answer.refusal);
-  const showCta = latest && Boolean(cta && unit && onCta);
+  const showCta = latest && !assessmentPractice && Boolean(cta && unit && onCta);
   const showConfused = latest && canBeConfused && Boolean(onStillConfused);
   const gatedByCheck =
     !canAdvance &&
@@ -491,7 +520,7 @@ export function CourseTurnFooter({
 
   return (
     <div className="flex flex-col gap-3 pt-0.5">
-      {showAnswerExtras && answer?.key_takeaway ? (
+      {showTakeaway && showAnswerExtras && answer?.key_takeaway ? (
         <p
           data-testid="key-takeaway"
           className="border-l-2 border-fin-cash/70 py-0.5 pl-3.5 text-[13.5px] leading-relaxed text-[var(--ink-2)]"
@@ -501,8 +530,18 @@ export function CourseTurnFooter({
         </p>
       ) : null}
 
-      {latest && (showCta || showConfused || showAnswerExtras) ? (
+      {showActions && latest && (showCta || showConfused || showAnswerExtras || assessmentPractice) ? (
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          {assessmentPractice && onReturnToAssessment ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onReturnToAssessment}
+              className="lg-btn-primary min-h-9 px-4 text-[13px] font-semibold"
+            >
+              Return to a fresh test
+            </button>
+          ) : null}
           {showCta && cta && unit && onCta ? (
             <button
               type="button"
@@ -523,7 +562,7 @@ export function CourseTurnFooter({
             <StillConfusedButton busy={busy} onClick={onStillConfused} />
           ) : null}
 
-          {showAnswerExtras ? (
+          {showAnswerExtras && !assessmentPractice ? (
             <div role="group" aria-label="Follow-up questions" className="flex flex-wrap gap-1.5">
               {followUpChipsFor(courseSlug).map((chip) => (
                 <button
@@ -541,9 +580,9 @@ export function CourseTurnFooter({
         </div>
       ) : null}
 
-      {latest && gatedByCheck ? (
+      {showActions && latest && gatedByCheck && !assessmentPractice ? (
         <p data-testid="advance-locked-hint" className="text-[12px] leading-snug text-[var(--muted)]">
-          Try the check on the right (or click Show me the answer) to unlock Continue.
+          Try the exercise to continue.
         </p>
       ) : null}
     </div>
