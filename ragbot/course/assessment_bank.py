@@ -1316,14 +1316,21 @@ def apply_guided_assessment_case(
     )
 
     prefix = f"guided-{lesson.id}-"
-    seen_forms = sum(qid.startswith(prefix) for qid in set(seen_question_ids))
-    form = forms[seen_forms % len(forms)]
+    seen_unique = set(seen_question_ids)
+    seen_ordinals = [
+        int(suffix) for qid in seen_unique if qid.startswith(prefix) and (suffix := qid.removeprefix(prefix)).isdigit()
+    ]
+    next_form = max(
+        max(seen_ordinals, default=0),
+        sum(qid.startswith(prefix) for qid in seen_unique),
+    )
+    form = forms[next_form % len(forms)]
     letters = "abc"
     source_id = next(
         (question.source_chunk_id for question in questions if question.remediation_step_id == step.id), ""
     )
     authored = AssessmentQuestion(
-        id=f"{prefix}{seen_forms + 1}",
+        id=f"{prefix}{next_form + 1}",
         kind="case_mcq",
         prompt=form.prompt,
         topic_label=step.title,

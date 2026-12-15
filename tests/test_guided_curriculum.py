@@ -66,8 +66,13 @@ def test_scored_case_retakes_leave_numeric_and_postclass_questions_intact() -> N
         retake = apply_guided_assessment_case(
             lesson, generated, seen_question_ids=[first.questions[0].id], postclass_items=archive
         )
+        second_replacement = apply_guided_assessment_case(
+            lesson, generated, seen_question_ids=[retake.questions[0].id], postclass_items=archive
+        )
         assert first.questions[1:] == retake.questions[1:] == [numeric, postclass]
         assert first.questions[0].id != retake.questions[0].id
+        assert second_replacement.questions[0].id != retake.questions[0].id
+        assert second_replacement.questions[0].prompt != retake.questions[0].prompt
         assert [first.questions[0].prompt, retake.questions[0].prompt] == [form.prompt for form in forms]
         assert len({case.practice.prompt, case.transfer.prompt, *(form.prompt for form in forms)}) == 4
         for assessment, form in zip((first, retake), forms, strict=True):
