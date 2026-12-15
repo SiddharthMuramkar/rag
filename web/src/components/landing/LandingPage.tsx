@@ -190,11 +190,11 @@ export function LandingPage() {
                 {EVERYDAY_SKILLS.map(({ title, body, icon: Icon, tone }) => (
                   <article
                     key={title}
-                    className="flex items-start gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-6"
+                    className="flex items-start gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[var(--shadow-card-subtle)] sm:p-6"
                   >
                     <span
                       aria-hidden="true"
-                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border ${tone}`}
+                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border ${tone} dark:border-[var(--line)] dark:bg-[var(--blue-wash)] dark:text-[var(--blue-deep)]`}
                     >
                       <Icon className="h-[18px] w-[18px]" strokeWidth={1.85} />
                     </span>
@@ -211,7 +211,7 @@ export function LandingPage() {
               </div>
 
               {/* Calm "Is this for me?" Reassurance Strip */}
-              <div className="mt-6 flex flex-col gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] px-5 py-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="mt-6 flex flex-col gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] px-5 py-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[var(--shadow-card-subtle)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <div className="flex items-start gap-3">
                   <span
                     aria-hidden="true"
@@ -287,7 +287,7 @@ export function LandingPage() {
                       <li key={course.slug} className={cn(isCapstone && "sm:col-span-2")}>
                         <Link
                           href={`/learn/${course.slug}`}
-                          className="group flex h-full flex-col justify-between gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] transition-[border-color,box-shadow,transform] duration-[180ms] ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:border-[var(--line-strong)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_8px_24px_-12px_rgba(24,29,22,0.16)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] dark:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_10px_28px_-12px_rgba(0,0,0,0.55)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                          className="group flex h-full flex-col justify-between gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] transition-[border-color,box-shadow,transform] duration-[180ms] ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:border-[var(--line-strong)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_8px_24px_-12px_rgba(24,29,22,0.16)] dark:shadow-[var(--shadow-card-subtle)] dark:hover:shadow-[var(--shadow-card-hover)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">
@@ -333,7 +333,7 @@ export function LandingPage() {
                 {/* Concrete Graduation Competencies — sticky beside 7-course grid */}
                 <aside
                   aria-label="What you will be able to do after completing all 7 courses"
-                  className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] lg:sticky lg:top-[74px] lg:col-span-4"
+                  className="rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] p-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[var(--shadow-card-subtle)] lg:sticky lg:top-[74px] lg:col-span-4"
                 >
                   <p className="text-[12px] font-semibold text-fin-cash-ink">
                     Your finished toolkit

@@ -27,7 +27,7 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 function LoginActionsSkeleton() {
   return (
     <div className="mt-7 w-full" aria-hidden="true">
-      <div className="h-[46px] w-full rounded-full bg-[var(--fill-soft)] motion-safe:animate-pulse" />
+      <div className="h-[46px] w-full rounded-full bg-[var(--fill-soft)] motion-safe:animate-pulse dark:bg-[var(--track)]" />
     </div>
   );
 }
@@ -76,7 +76,7 @@ export default function LoginPage({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl dark:opacity-35"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[440px] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl dark:hidden"
           style={{
             background:
               "radial-gradient(circle at 28% 28%, rgba(138, 176, 255, 0.44), transparent 58%), radial-gradient(circle at 72% 70%, rgba(176, 128, 246, 0.36), rgba(224, 112, 180, 0.24) 50%, transparent 74%)",

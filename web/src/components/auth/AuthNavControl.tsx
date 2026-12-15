@@ -142,7 +142,7 @@ export function AuthNavControl({
       <span
         aria-hidden="true"
         className={cn(
-          "inline-block shrink-0 animate-pulse rounded-full bg-[var(--fill-soft)] motion-reduce:animate-none",
+          "inline-block shrink-0 animate-pulse rounded-full bg-[var(--fill-soft)] dark:bg-[var(--track)] motion-reduce:animate-none",
           variant === "mobile"
             ? "h-[44px] w-full"
             : variant === "header"
@@ -192,7 +192,7 @@ export function AuthNavControl({
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="lg-glass-pill inline-flex h-8 w-8 shrink-0 items-center justify-center text-[12.5px] font-semibold text-[var(--ink)]"
+            className="lg-glass-pill inline-flex h-8 w-8 shrink-0 items-center justify-center text-[12.5px] font-semibold text-[var(--ink)] dark:[background:var(--raised)] dark:border dark:border-[var(--line)] dark:backdrop-filter-none dark:shadow-none dark:before:hidden"
           >
             {initial}
           </span>

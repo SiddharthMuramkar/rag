@@ -133,7 +133,7 @@ export function WidgetStageBody({
           ) : !selectedTurn ? (
             /* Calm Open Q&A visual canvas preview (no competing prompt cards) */
             <div className="flex flex-1 flex-col justify-center py-2">
-              <div className="rounded-[18px] border border-[var(--rule)] bg-[var(--raised)] p-6 shadow-[0_1px_2px_rgba(24,29,22,0.03)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)]">
+              <div className="rounded-[18px] border border-[var(--rule)] bg-[var(--raised)] p-6 shadow-[0_1px_2px_rgba(24,29,22,0.03)] dark:shadow-[var(--shadow-card-subtle)]">
                 <p className="text-[12px] font-medium text-[var(--blue)]">
                   {activeCourse ? activeCourse.title : "Visual stage"}
                 </p>
@@ -193,7 +193,7 @@ export function WidgetStageBody({
             <div
               role="status"
               aria-live="polite"
-              className="flex min-w-0 flex-col gap-4 rounded-[16px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.03)]"
+              className="flex min-w-0 flex-col gap-4 rounded-[16px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.03)] dark:shadow-[var(--shadow-card-subtle)]"
             >
               <div className="flex items-center gap-2.5">
                 <span

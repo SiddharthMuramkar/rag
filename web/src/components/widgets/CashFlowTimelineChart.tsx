@@ -448,7 +448,7 @@ export function CashFlowTimelineChart({
                     "flex min-w-0 flex-col items-center gap-0.5 rounded-[7px] px-1 py-1 text-center transition-all duration-[140ms]",
                     active === index
                       ? "lg-glass-segment-active"
-                      : "border border-transparent hover:bg-[var(--paper)]/50",
+                      : "border border-transparent hover:bg-[var(--paper)]/50 dark:hover:bg-[var(--wash)]/60",
                   )}
                 >
                   <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight text-[var(--ink)]">

@@ -466,7 +466,7 @@ export function CapitalStructureCurveChart({
                     "flex min-w-0 flex-col items-center gap-0.5 rounded-[7px] px-0.5 py-1 transition-all duration-[140ms]",
                     isSelected
                       ? "lg-glass-segment-active"
-                      : "border border-transparent hover:bg-[var(--paper)]/50",
+                      : "border border-transparent hover:bg-[var(--paper)]/50 dark:hover:bg-[var(--wash)]/60",
                   )}
                 >
                   <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[var(--ink)]">

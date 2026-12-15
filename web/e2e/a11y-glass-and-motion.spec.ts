@@ -542,10 +542,47 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
       }
     };
 
+    const assertThemeAnchor = async (theme: "light" | "dark", contextLabel: string) => {
+      const expectedBg = theme === "dark" ? "rgb(5, 16, 28)" : "rgb(255, 255, 255)";
+      const expectedThemeColor = theme === "dark" ? "#05101c" : "#ffffff";
+      const snapshot = await page.evaluate(() => {
+        const html = document.documentElement;
+        const metas = Array.from(
+          document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'),
+        ).map((meta) => ({
+          content: meta.getAttribute("content"),
+          media: meta.getAttribute("media"),
+        }));
+        return {
+          backgroundColor: window.getComputedStyle(html).backgroundColor,
+          metas,
+        };
+      });
+      expect(
+        snapshot.backgroundColor,
+        `Expected html backgroundColor ${expectedBg} (${contextLabel})`,
+      ).toBe(expectedBg);
+      expect(
+        snapshot.metas.length,
+        `Expected at least one meta[name="theme-color"] (${contextLabel})`,
+      ).toBeGreaterThanOrEqual(1);
+      for (const meta of snapshot.metas) {
+        expect(
+          meta.content,
+          `Expected meta[name="theme-color"] content="${expectedThemeColor}" (${contextLabel})`,
+        ).toBe(expectedThemeColor);
+        expect(
+          meta.media,
+          `Expected meta[name="theme-color"] media attribute stripped (${contextLabel})`,
+        ).toBeNull();
+      }
+    };
+
     // 1. Homepage (/): .rex-glass-nav + Hero Story .lg-glass
     await page.goto("/");
     for (const theme of ["light", "dark"] as const) {
       await switchTheme(page, theme);
+      await assertThemeAnchor(theme, `/ ${theme}`);
       const reports = await inspectGlassSurfaces(page, [
         { label: "SiteHeader .rex-glass-nav", selector: "header.rex-glass-nav", hasRim: true },
         {
@@ -557,12 +594,14 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
       assertPositiveGlass(reports, `/ ${theme}`);
     }
     await switchTheme(page, "light");
+    await assertThemeAnchor("light", "/ light reset");
 
     // 2. /login: .lg-glass-bar + SignInCard .lg-glass-sheet + Continue with Google .lg-btn-glass
     await page.goto("/login");
     await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     for (const theme of ["light", "dark"] as const) {
       await switchTheme(page, theme);
+      await assertThemeAnchor(theme, `/login ${theme}`);
       const reports = await inspectGlassSurfaces(page, [
         { label: "Login header .lg-glass-bar", selector: "header.lg-glass-bar", hasRim: true },
         { label: "SignInCard .lg-glass-sheet", selector: "section.lg-glass-sheet", hasRim: true },
@@ -571,6 +610,7 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
       assertPositiveGlass(reports, `/login ${theme}`);
     }
     await switchTheme(page, "light");
+    await assertThemeAnchor("light", "/login light reset");
 
     // 3. Lesson Studio (/learn/accounting): .lg-glass-bar, .lg-glass-pill, .lg-glass, .lg-btn-glass, .lg-glass-popover
     await page.goto(LESSON_1_URL);
@@ -585,6 +625,7 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
 
     for (const theme of ["light", "dark"] as const) {
       await switchTheme(page, theme);
+      await assertThemeAnchor(theme, `Lesson 1 ${theme}`);
       await openLessonSteps(page);
       const reports = await inspectGlassSurfaces(page, [
         { label: "StudioHeader .lg-glass-bar", selector: "header.lg-glass-bar", hasRim: true },
@@ -623,6 +664,7 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
       await closeLessonSteps(page);
     }
     await switchTheme(page, "light");
+    await assertThemeAnchor("light", "Lesson 1 light reset");
   });
 
   test("prefers-reduced-transparency: reduce switches all Liquid Glass primitives to opaque fallbacks in Light and Dark modes", async ({
@@ -761,6 +803,33 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
         assertOpaqueFallbacks(studioReports, `Lesson 1 ${theme}`);
         await closeLessonSteps(page);
 
+        if (theme === "dark") {
+          const reducedTransStudioContrasts = await measureGlassContrast(page, [
+            {
+              label: "Header breadcrumb pill",
+              selector: '[data-testid="lesson-breadcrumb-trigger"]',
+            },
+            {
+              label: "Header lesson-step-trigger",
+              selector: '[data-testid="lesson-step-trigger"]',
+            },
+            {
+              label: "Simpler visual .lg-btn-glass",
+              selector: '[data-testid="still-confused-btn"].lg-btn-glass',
+            },
+          ]);
+          for (const report of reducedTransStudioContrasts) {
+            expect(
+              report.found,
+              `Missing contrast target "${report.label}" (Lesson 1 dark prefers-reduced-transparency)`,
+            ).toBe(true);
+            expect(
+              report.ratio,
+              `WCAG AA contrast failure on "${report.label}" (Lesson 1 dark prefers-reduced-transparency): ${report.ratio}:1 < 4.5:1 (fg=${report.foreground} on bg=${report.background})`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+
         // SourcesSheet (.lg-glass-sheet)
         await shown(page, "sources-trigger").click();
         await expect(page.locator("#evidence-drawer")).toBeVisible();
@@ -815,6 +884,25 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
           syllabusActiveBg,
           `Expected distinct .lg-glass-segment-active vs .lg-glass-segment in SyllabusDrawer (${theme}): active=${syllabusActiveBg}, track=${syllabusTrackBg}`,
         ).not.toBe(syllabusTrackBg);
+
+        if (theme === "dark") {
+          const reducedTransSyllabusContrasts = await measureGlassContrast(page, [
+            {
+              label: "SyllabusDrawer .lg-glass-segment-active",
+              selector: 'aside[aria-label="Course syllabus"] .lg-glass-segment-active',
+            },
+          ]);
+          for (const report of reducedTransSyllabusContrasts) {
+            expect(
+              report.found,
+              `Missing contrast target "${report.label}" (SyllabusDrawer dark prefers-reduced-transparency)`,
+            ).toBe(true);
+            expect(
+              report.ratio,
+              `WCAG AA contrast failure on "${report.label}" (SyllabusDrawer dark prefers-reduced-transparency): ${report.ratio}:1 < 4.5:1 (fg=${report.foreground} on bg=${report.background})`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
 
         await page.keyboard.press("Escape");
         await expect(syllabus).toBeHidden();
@@ -899,6 +987,33 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
         assertHighContrast(studioReports, `Lesson 1 ${theme}`);
         await closeLessonSteps(page);
 
+        if (theme === "dark") {
+          const highContrastStudioContrasts = await measureGlassContrast(page, [
+            {
+              label: "Header breadcrumb pill",
+              selector: '[data-testid="lesson-breadcrumb-trigger"]',
+            },
+            {
+              label: "Header lesson-step-trigger",
+              selector: '[data-testid="lesson-step-trigger"]',
+            },
+            {
+              label: "Simpler visual .lg-btn-glass",
+              selector: '[data-testid="still-confused-btn"].lg-btn-glass',
+            },
+          ]);
+          for (const report of highContrastStudioContrasts) {
+            expect(
+              report.found,
+              `Missing contrast target "${report.label}" (Lesson 1 dark prefers-contrast: more)`,
+            ).toBe(true);
+            expect(
+              report.ratio,
+              `WCAG AA contrast failure on "${report.label}" (Lesson 1 dark prefers-contrast: more): ${report.ratio}:1 < 4.5:1 (fg=${report.foreground} on bg=${report.background})`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+
         await shown(page, "lesson-breadcrumb-trigger").click();
         const syllabus = page.getByRole("complementary", { name: "Course syllabus" });
         await expect(syllabus).toBeVisible();
@@ -930,6 +1045,25 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
           syllabusReports[3]?.backgroundColor,
           `Expected distinct active segment under prefers-contrast: more (${theme})`,
         ).not.toBe(syllabusReports[2]?.backgroundColor);
+
+        if (theme === "dark") {
+          const highContrastSyllabusContrasts = await measureGlassContrast(page, [
+            {
+              label: "SyllabusDrawer .lg-glass-segment-active",
+              selector: 'aside[aria-label="Course syllabus"] .lg-glass-segment-active',
+            },
+          ]);
+          for (const report of highContrastSyllabusContrasts) {
+            expect(
+              report.found,
+              `Missing contrast target "${report.label}" (SyllabusDrawer dark prefers-contrast: more)`,
+            ).toBe(true);
+            expect(
+              report.ratio,
+              `WCAG AA contrast failure on "${report.label}" (SyllabusDrawer dark prefers-contrast: more): ${report.ratio}:1 < 4.5:1 (fg=${report.foreground} on bg=${report.background})`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
 
         await page.keyboard.press("Escape");
         await expect(syllabus).toBeHidden();
@@ -1023,6 +1157,79 @@ test.describe("Keyboard accessibility, Liquid Glass optical/fallback gates & Her
       ]);
       assertAaContrast(loginContrasts, `/login ${theme}`);
     }
+    await switchTheme(page, "light");
+
+    // 3. Homepage (/) in dark mode: header nav links, HeroStory .lg-glass title/copy, and .scoped-obsidian CTAs
+    await page.goto("/");
+    await expect(
+      page.locator('[aria-label="Interactive learning story preview"].lg-glass'),
+    ).toBeVisible();
+    await switchTheme(page, "dark");
+    const homeDarkContrasts = await measureGlassContrast(page, [
+      { label: "SiteHeader .rex-glass-nav brand link", selector: "header.rex-glass-nav a" },
+      {
+        label: "SiteHeader .rex-glass-nav route link",
+        selector: "header.rex-glass-nav nav a.rex-route-link",
+      },
+      {
+        label: "HeroStory .lg-glass prompt title",
+        selector: '[aria-label="Interactive learning story preview"].lg-glass .lg-glass-tint',
+      },
+      {
+        label: "HeroStory .lg-glass body copy",
+        selector: '[aria-label="Interactive learning story preview"].lg-glass [role="tabpanel"] p',
+      },
+      {
+        label: "HeroStory .lg-glass chapter heading",
+        selector: '[aria-label="Interactive learning story preview"].lg-glass h3',
+      },
+      {
+        label: "Closing .scoped-obsidian primary CTA link",
+        selector: ".scoped-obsidian a.lg-btn-ink",
+      },
+      {
+        label: "Closing .scoped-obsidian secondary CTA link",
+        selector: ".scoped-obsidian a.lg-btn-glass",
+      },
+    ]);
+    assertAaContrast(homeDarkContrasts, "/ dark");
+    await switchTheme(page, "light");
+
+    // 4. Course Journey (/learn) in dark mode: hero .lg-glass-card heading/copy & course cards on deep navy
+    await page.goto("/learn");
+    await journeyReady(page);
+    await switchTheme(page, "dark");
+    const journeyDarkContrasts = await measureGlassContrast(page, [
+      {
+        label: "Journey hero .lg-glass-card heading",
+        selector: 'section[aria-label="Course journey summary"].lg-glass-card h1',
+      },
+      {
+        label: "Journey hero .lg-glass-card copy",
+        selector: 'section[aria-label="Course journey summary"].lg-glass-card p',
+      },
+      {
+        label: "Journey hero primary CTA",
+        selector: '[data-testid="journey-primary-cta"]',
+      },
+      {
+        label: "Journey unlocked course .lg-glass-card heading",
+        selector: 'ol[aria-label="Courses in order"] li.lg-glass-card h2',
+      },
+      {
+        label: "Journey unlocked course .lg-glass-card tagline",
+        selector: 'ol[aria-label="Courses in order"] li.lg-glass-card p',
+      },
+      {
+        label: "Journey locked course .lg-glass-tile heading",
+        selector: 'ol[aria-label="Courses in order"] li.lg-glass-tile h2',
+      },
+      {
+        label: "Journey locked course .lg-glass-tile tagline",
+        selector: 'ol[aria-label="Courses in order"] li.lg-glass-tile p',
+      },
+    ]);
+    assertAaContrast(journeyDarkContrasts, "/learn dark");
     await switchTheme(page, "light");
   });
 

@@ -6,7 +6,11 @@ import "./globals.css";
 import "./rex-fusion.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { CourseProgressSession } from "@/components/studio/CourseProgressSession";
-import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
+import {
+  THEME_COLOR_DARK,
+  THEME_COLOR_LIGHT,
+  THEME_INIT_SCRIPT,
+} from "@/components/theme/themeScript";
 import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
 
 // Inter Tight for display headings & wordmark (variable: supports 550/600/650),
@@ -60,7 +64,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
-        <meta name="theme-color" content={THEME_COLOR_LIGHT} />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={THEME_COLOR_LIGHT} />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content={THEME_COLOR_DARK} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-dvh antialiased">

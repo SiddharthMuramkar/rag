@@ -18,20 +18,28 @@ function domTheme(): Theme {
 function syncThemeColor(theme: Theme): void {
   if (typeof document === "undefined") return;
   const color = theme === "dark" ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement("meta");
+  const metas = Array.from(
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'),
+  );
+  if (metas.length === 0) {
+    const meta = document.createElement("meta");
     meta.name = "theme-color";
     document.head?.appendChild(meta);
+    metas.push(meta);
   }
-  meta.setAttribute("content", color);
+  for (const meta of metas) {
+    meta.removeAttribute("media");
+    meta.setAttribute("content", color);
+  }
 }
 
 function setDomTheme(theme: Theme): void {
   if (typeof document === "undefined") return;
   const isDark = theme === "dark";
-  document.documentElement.classList.toggle("dark", isDark);
-  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  const root = document.documentElement;
+  root.classList.toggle("dark", isDark);
+  root.dataset.theme = isDark ? "dark" : "light";
+  root.style.colorScheme = isDark ? "dark" : "light";
   syncThemeColor(theme);
 }
 
@@ -98,6 +106,9 @@ let detachExternalListeners: (() => void) | null = null;
 
 function ensureExternalListeners(): void {
   if (detachExternalListeners || typeof window === "undefined") return;
+  // Re-sync browser theme-color after React 19 <head> hydration, which can re-insert
+  // SSR media-queried <meta name="theme-color"> tags after THEME_INIT_SCRIPT mutated them.
+  syncThemeColor(domTheme());
   window.addEventListener("storage", handleStorageEvent);
 
   let mql: MediaQueryList | null = null;

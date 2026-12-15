@@ -567,6 +567,7 @@ function sentReport(onAction: Mock, widget: WidgetName, interactionType: Interac
 // ---------------------------------------------------------------------------
 
 const CSS = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
+const REX_FUSION_CSS = readFileSync(resolve(__dirname, "../app/rex-fusion.css"), "utf8");
 
 function cssBlock(selector: string): string {
   const start = CSS.indexOf(selector);
@@ -602,14 +603,69 @@ const SPEC_TOKENS = {
     structure: ["#0d9488", "#f0fdfa", "#5eead4"],
   },
   dark: {
-    cash: ["#34d399", "#052e23", "#065f46"],
-    equity: ["#60a5fa", "#0f1f3d", "#1d4ed8"],
-    debt: ["#fbbf24", "#2c1d06", "#92400e"],
-    growth: ["#a78bfa", "#1e1136", "#5b21b6"],
-    risk: ["#fb7185", "#300a14", "#9f1239"],
-    structure: ["#2dd4bf", "#062825", "#115e59"],
+    cash: ["#34d399", "#072527", "#117a65"],
+    equity: ["#60a5fa", "#0c2040", "#2b6be6"],
+    debt: ["#fbbf24", "#211f16", "#a86614"],
+    growth: ["#a78bfa", "#161838", "#7c4dff"],
+    risk: ["#fb7185", "#261423", "#c92a54"],
+    structure: ["#2dd4bf", "#07242d", "#147d78"],
   },
 } as const;
+
+const DARK_NEUTRAL_SURFACES_AND_BORDERS = [
+  "band",
+  "paper",
+  "canvas",
+  "frame",
+  "pane",
+  "raised",
+  "wash",
+  "track",
+  "chosen",
+  "dim",
+  "rule",
+  "line",
+  "line-strong",
+] as const;
+
+const DARK_ELEVATION_RAMP = [
+  "band",
+  "paper",
+  "frame",
+  "pane",
+  "raised",
+  "wash",
+  "track",
+  "chosen",
+  "dim",
+] as const;
+
+const LEGACY_OLIVE_HEXES = [
+  "#10120f",
+  "#191b18",
+  "#1e211d",
+  "#131512",
+  "#1b1e1a",
+  "#242723",
+  "#292c27",
+  "#2a2d28",
+  "#373a35",
+  "#4d514b",
+  "#191b17",
+  "#222520",
+  "#282c26",
+  "#696e67",
+  "#838980",
+] as const;
+
+const LEGACY_OLIVE_RGB_TUPLES = [
+  "rgb(32 36 31",
+  "rgb(24 27 23",
+  "rgb(22 25 21",
+  "rgb(18 20 17",
+  "rgb(36 41 35",
+  "rgb(44 49 42",
+] as const;
 
 describe("semantic finance color tokens", () => {
   const themes = {
@@ -639,6 +695,16 @@ describe("semantic finance color tokens", () => {
       // Bars, strokes and rings: 3:1 (WCAG 1.4.11) on paper and on the tint.
       expect(contrast(tokens[`fin-${accent}`], paper)).toBeGreaterThanOrEqual(3);
       expect(contrast(tokens[`fin-${accent}`], tokens[`fin-${accent}-bg`])).toBeGreaterThanOrEqual(3);
+      if (theme === "dark") {
+        // Option B secondary bar borders stay >= 3:1 (WCAG 1.4.11) on dark paper and raised cards.
+        expect(contrast(tokens[`fin-${accent}-border`], paper), `fin-${accent}-border on paper`).toBeGreaterThanOrEqual(
+          3,
+        );
+        expect(
+          contrast(tokens[`fin-${accent}-border`], tokens.raised),
+          `fin-${accent}-border on raised`,
+        ).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
@@ -655,6 +721,60 @@ describe("semantic finance color tokens", () => {
     expect(themes.light.paper).toBe("#ffffff");
     expect(themes.light.ink).toBe("#181d16");
     expect(themes.light.rule).toBe("#e3e4e2");
+  });
+
+  it("lock deep-navy dark anchor tokens, blue-channel dominance, monotonic elevation, and flat block structure", () => {
+    // Deep-navy anchor hex locks.
+    expect(themes.dark.paper).toBe("#05101c");
+    expect(themes.dark.canvas).toBe("#05101c");
+    expect(themes.dark["on-fill"]).toBe("#05101c");
+    expect(themes.dark["on-blue"]).toBe("#05101c");
+    expect(themes.dark.blue).toBe("#7ab2ff");
+    expect(themes.dark["blue-deep"]).toBe("#a6ccff");
+
+    // Blue-channel dominance (b > r && b >= g) across every dark neutral surface & border.
+    for (const token of DARK_NEUTRAL_SURFACES_AND_BORDERS) {
+      const hex = themes.dark[token];
+      expect(hex, `Missing dark token --${token}`).toMatch(/^#[0-9a-f]{6}$/);
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      expect(b, `--${token} (${hex}) blue > red`).toBeGreaterThan(r);
+      expect(b, `--${token} (${hex}) blue >= green`).toBeGreaterThanOrEqual(g);
+    }
+
+    // Strict monotonic luminance ramp from deepest chrome band up to dim highlight.
+    for (let i = 1; i < DARK_ELEVATION_RAMP.length; i += 1) {
+      const prev = DARK_ELEVATION_RAMP[i - 1];
+      const next = DARK_ELEVATION_RAMP[i];
+      expect(
+        luminance(themes.dark[next]),
+        `luminance(--${prev}=${themes.dark[prev]}) < luminance(--${next}=${themes.dark[next]})`,
+      ).toBeGreaterThan(luminance(themes.dark[prev]));
+    }
+
+    // Flat dark block invariant: zero nested '{' inside html[data-theme="dark"] { ... }.
+    const darkBlock = cssBlock('html[data-theme="dark"] {');
+    const openingBrace = darkBlock.indexOf("{");
+    expect(openingBrace).toBeGreaterThanOrEqual(0);
+    expect(darkBlock.slice(openingBrace + 1)).not.toContain("{");
+  });
+
+  it("ban legacy warm-olive charcoal hexes and glass RGB tuples in globals.css and rex-fusion.css", () => {
+    const stylesheets = [
+      { file: "globals.css", lower: CSS.toLowerCase() },
+      { file: "rex-fusion.css", lower: REX_FUSION_CSS.toLowerCase() },
+    ];
+    const violations: string[] = [];
+    for (const { file, lower } of stylesheets) {
+      for (const hex of LEGACY_OLIVE_HEXES) {
+        if (lower.includes(hex)) violations.push(`${file} contains legacy hex ${hex}`);
+      }
+      for (const tuple of LEGACY_OLIVE_RGB_TUPLES) {
+        if (lower.includes(tuple)) violations.push(`${file} contains legacy RGB tuple ${tuple}`);
+      }
+    }
+    expect(violations).toEqual([]);
   });
 });
 
@@ -1593,6 +1713,8 @@ const TEXT_ON_FILL: Record<string, string[]> = {
 const MARKS = ["line", "track", ...FIN_ACCENTS.map((a) => `fin-${a}`)];
 /** Opaque backgrounds that do hold text. */
 const OPAQUE_SURFACES = ["paper", "wash", "blue-wash", ...FIN_ACCENTS.map((a) => `fin-${a}-bg`)];
+/** Elevated dark neutral surfaces audited for WCAG AA text and 3:1 focus-ring contrast. */
+const DARK_ELEVATED_SURFACES = ["frame", "pane", "raised", "track", "chosen"] as const;
 
 /** The text shades the widget sources use, from their `text-…` utilities. */
 function textShades(): string[] {
@@ -1657,6 +1779,11 @@ describe("widget colors in the light and dark themes", () => {
   it.each(["light", "dark"] as const)("keep every text shade at WCAG AA on every surface in the %s theme", (theme) => {
     const tokens = themes[theme];
     const surfaces = new Map<string, string>(OPAQUE_SURFACES.map((token) => [token, tokens[token]]));
+    if (theme === "dark") {
+      for (const surface of DARK_ELEVATED_SURFACES) {
+        surfaces.set(surface, tokens[surface]);
+      }
+    }
     for (const { token, alpha } of backgrounds()) {
       if (alpha < 1) surfaces.set(`${token}/${alpha} on paper`, over(tokens[token], tokens.paper, alpha));
     }
@@ -1673,18 +1800,39 @@ describe("widget colors in the light and dark themes", () => {
         if (ratio < 4.5) failures.push(`${shade} on ${fill}: ${ratio.toFixed(2)}`);
       }
     }
+    if (theme === "dark") {
+      for (const shade of ["faint", "pink"] as const) {
+        for (const surface of ["paper", ...DARK_ELEVATED_SURFACES] as const) {
+          const ratio = contrast(tokens[shade], tokens[surface]);
+          if (ratio < 4.5) failures.push(`${shade} on ${surface}: ${ratio.toFixed(2)}`);
+        }
+      }
+      for (const shade of ["on-fill-muted", "on-fill-faint"] as const) {
+        for (const fill of ["fill", "fill-hover", "fill-active"] as const) {
+          const ratio = contrast(tokens[shade], tokens[fill]);
+          if (ratio < 4.5) failures.push(`${shade} on ${fill}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
     expect(failures).toEqual([]);
   });
 
   it.each(["light", "dark"] as const)("keep a matrix cell readable at its strongest heat in the %s theme", (theme) => {
     const tokens = themes[theme];
+    const bases = theme === "dark" ? (["paper", "raised"] as const) : (["paper"] as const);
     for (const tone of ["up", "down"] as const) {
       const mixed = /^color-mix\(in srgb, var\(--([a-z-]+)\) (\d+)%, var\(--paper\)\)$/.exec(heatColor({ tone, strength: 1 }));
       expect(mixed).not.toBeNull();
-      const cell = over(tokens[mixed![1]], tokens.paper, Number(mixed![2]) / 100);
-      expect(contrast(tokens.ink, cell)).toBeGreaterThanOrEqual(4.5);
-      // The cell's button adds a 5% ink wash on hover.
-      expect(contrast(tokens.ink, over(tokens.ink, cell, 0.05))).toBeGreaterThanOrEqual(4.5);
+      const mixToken = mixed![1];
+      const mixAlpha = Number(mixed![2]) / 100;
+      for (const base of bases) {
+        const cell = over(tokens[mixToken], tokens[base], mixAlpha);
+        expect(contrast(tokens.ink, cell), `${tone} on ${base}`).toBeGreaterThanOrEqual(4.5);
+        // The cell's button adds a 5% ink wash on hover.
+        expect(contrast(tokens.ink, over(tokens.ink, cell, 0.05)), `${tone} hover on ${base}`).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
     }
   });
 
@@ -1692,8 +1840,9 @@ describe("widget colors in the light and dark themes", () => {
     const tokens = themes[theme];
     expect(CSS).toMatch(/:focus-visible \{\s*outline: 2px solid var\(--blue\);/);
     expect(CSS).toMatch(/button:focus-visible \{\s*outline: 2px solid var\(--ink\);/);
+    const surfaces = theme === "dark" ? [...OPAQUE_SURFACES, ...DARK_ELEVATED_SURFACES] : OPAQUE_SURFACES;
     for (const ring of ["blue", "ink"]) {
-      for (const surface of OPAQUE_SURFACES) {
+      for (const surface of surfaces) {
         expect(contrast(tokens[ring], tokens[surface]), `${ring} on ${surface}`).toBeGreaterThanOrEqual(3);
       }
     }

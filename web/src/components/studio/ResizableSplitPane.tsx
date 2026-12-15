@@ -430,7 +430,7 @@ export function ResizableSplitPane({
                 "w-[3px] rounded-full transition-[height,width,opacity,background-color,box-shadow] duration-[220ms] ease-[var(--ease-spring)] motion-reduce:transition-none",
                 dragging
                   ? "h-24 w-[4px] bg-[var(--blue)] opacity-100"
-                  : "h-8 bg-[var(--line-strong)] opacity-30 group-hover:h-16 group-hover:bg-[var(--ink)] group-hover:opacity-90 group-focus-visible:h-16 group-focus-visible:w-[4px] group-focus-visible:bg-[var(--blue)] group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-[var(--blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--paper)]",
+                  : "h-8 bg-[var(--line-strong)] opacity-30 dark:opacity-50 dark:hover:opacity-100 dark:group-hover:opacity-100 group-hover:h-16 group-hover:bg-[var(--ink)] group-hover:opacity-90 group-focus-visible:h-16 group-focus-visible:w-[4px] group-focus-visible:bg-[var(--blue)] group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-[var(--blue)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--paper)]",
               )}
             />
             {dragging ? (

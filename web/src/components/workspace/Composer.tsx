@@ -76,7 +76,7 @@ export function Composer({
         submit();
       }}
       className={cn(
-        "lg-glass rounded-[24px] p-2 pl-4 transition-[box-shadow,transform] duration-200 ease-[var(--ease-spring)] focus-within:shadow-[var(--glass-inner-glow),var(--glass-shadow-md),0_0_0_1px_var(--blue),0_0_0_4px_color-mix(in_srgb,var(--blue)_16%,transparent)] motion-reduce:transition-none",
+        "lg-glass rounded-[24px] p-2 pl-4 transition-[box-shadow,transform] duration-200 ease-[var(--ease-spring)] focus-within:shadow-[var(--glass-inner-glow),var(--glass-shadow-md),var(--composer-focus-halo)] motion-reduce:transition-none",
         className,
       )}
     >
@@ -116,7 +116,7 @@ export function Composer({
             "mb-0.5 h-[34px] w-[34px] shrink-0 rounded-full p-0",
             canSend
               ? "lg-btn-primary"
-              : "inline-flex cursor-not-allowed items-center justify-center bg-[var(--track)] text-[var(--muted)] opacity-70",
+              : "inline-flex cursor-not-allowed items-center justify-center bg-[var(--track)] text-[var(--muted)] opacity-70 dark:disabled:bg-[var(--track)] dark:disabled:text-[var(--faint)] dark:disabled:opacity-100",
           )}
         >
           <ArrowUp className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />

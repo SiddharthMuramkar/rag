@@ -107,7 +107,7 @@ export function ExcerptComparisonPanel({ title, items, highlightTerms }: Props) 
                     part.highlighted ? (
                       <mark
                         key={partIndex}
-                        className="rounded-[4px] bg-fin-debt-bg px-1 font-medium text-[var(--ink)]"
+                        className="rounded-[4px] bg-fin-debt-bg px-1 font-medium text-[var(--ink)] dark:text-fin-debt-ink dark:ring-1 dark:ring-inset dark:ring-fin-debt-border"
                       >
                         {part.text}
                       </mark>

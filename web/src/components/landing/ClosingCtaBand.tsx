@@ -63,22 +63,22 @@ export function ClosingCtaBand({
       aria-labelledby={ariaLabel ? undefined : headingId}
       className="rex-pane scoped-obsidian px-[var(--pane-inset)] py-[clamp(3.25rem,6vw,5.25rem)]"
     >
-      {/* Luminous iridescent top hairline */}
+      {/* Cool steel-blue top catchlight */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px"
         style={{
           background:
-            "linear-gradient(90deg, transparent, color-mix(in srgb, var(--rex-vision-blue) 48%, transparent) 26%, color-mix(in srgb, var(--rex-vision-violet) 50%, transparent) 52%, color-mix(in srgb, var(--rex-vision-rose) 42%, transparent) 76%, transparent)",
+            "linear-gradient(90deg, transparent 0%, rgb(148 192 242 / 0.30) 50%, transparent 100%)",
         }}
       />
-      {/* Soft radial zenith aura so dark Liquid Glass chrome catches top light */}
+      {/* Whisper-subtle single-hue navy zenith sheen so dark Liquid Glass chrome catches top light */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[280px]"
         style={{
           background:
-            "radial-gradient(60% 100% at 50% 0%, color-mix(in srgb, var(--rex-vision-blue) 15%, transparent) 0%, color-mix(in srgb, var(--rex-vision-violet) 10%, transparent) 42%, color-mix(in srgb, var(--rex-vision-rose) 5%, transparent) 68%, transparent 100%)",
+            "radial-gradient(60% 100% at 50% 0%, rgb(56 126 224 / 0.08) 0%, transparent 60%)",
         }}
       />
 
@@ -98,7 +98,7 @@ export function ClosingCtaBand({
           >
             <span className="block text-[var(--ink)]">{title}</span>
             {titleGradient ? (
-              <span className="block pb-[0.14em] -mb-[0.14em] bg-[linear-gradient(135deg,var(--rex-vision-blue),var(--rex-vision-violet)_52%,var(--rex-vision-rose))] bg-clip-text text-transparent forced-colors:bg-none forced-colors:text-[CanvasText]">
+              <span className="block pb-[0.14em] -mb-[0.14em] bg-[linear-gradient(135deg,#f3f7fc_0%,#a9c7ea_60%,#7ab2ff_100%)] bg-clip-text text-transparent forced-colors:bg-none forced-colors:text-[CanvasText]">
                 {titleGradient}
               </span>
             ) : null}

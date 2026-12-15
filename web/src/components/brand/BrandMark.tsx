@@ -102,15 +102,15 @@ export function DiversifiedAppMark({
           <rect x="1" y="1" width="62" height="62" rx="16" />
         </clipPath>
         <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#151814" />
-          <stop offset="56%" stopColor="#10120f" />
-          <stop offset="100%" stopColor="#0b0d0a" />
+          <stop offset="0%" stopColor="#0b1b2e" />
+          <stop offset="56%" stopColor="#05101c" />
+          <stop offset="100%" stopColor="#030911" />
         </linearGradient>
         <radialGradient id={topGlowId} cx="50%" cy="6%" r="72%">
           <stop offset="0%" stopColor="#8ab0ff" stopOpacity="0.24" />
           <stop offset="44%" stopColor="#b080f6" stopOpacity="0.12" />
           <stop offset="76%" stopColor="#e070b4" stopOpacity="0.04" />
-          <stop offset="100%" stopColor="#0b0d0a" stopOpacity="0" />
+          <stop offset="100%" stopColor="#030911" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={sheenId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.09" />
@@ -165,7 +165,7 @@ export function DiversifiedAppMark({
         width="61"
         height="61"
         rx="15.5"
-        stroke="rgba(255,255,255,0.16)"
+        stroke="rgba(186, 214, 248, 0.16)"
         strokeWidth="1"
       />
     </svg>
@@ -264,8 +264,8 @@ export function StudioDeviceIcon({
     >
       <defs>
         <linearGradient id={bezelId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1e201c" />
-          <stop offset="100%" stopColor="#141613" />
+          <stop offset="0%" stopColor="#0f1f33" />
+          <stop offset="100%" stopColor="#071322" />
         </linearGradient>
         <linearGradient id={coralRoseId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="var(--rex-coral, #ff8b5d)" />
@@ -292,7 +292,7 @@ export function StudioDeviceIcon({
         width="50"
         height="39"
         rx="9"
-        fill="#0d1117"
+        fill="#05101c"
         stroke="rgba(255,255,255,0.08)"
         strokeWidth="0.75"
       />
@@ -306,9 +306,9 @@ export function StudioDeviceIcon({
         rx="1.75"
         fill="var(--rex-vision-blue, #8ab0ff)"
       />
-      <rect x="12" y="19.5" width="11" height="2.5" rx="1.25" fill="#484f58" />
-      <rect x="12" y="24.5" width="13.5" height="2.5" rx="1.25" fill="#30363d" />
-      <rect x="12" y="29.5" width="9.5" height="2.5" rx="1.25" fill="#30363d" />
+      <rect x="12" y="19.5" width="11" height="2.5" rx="1.25" fill="#2d3e50" />
+      <rect x="12" y="24.5" width="13.5" height="2.5" rx="1.25" fill="#1f2e3e" />
+      <rect x="12" y="29.5" width="9.5" height="2.5" rx="1.25" fill="#1f2e3e" />
       <rect x="12" y="35.5" width="13" height="4" rx="2" fill="#3dd68c" />
 
       {/* Split-pane hairline divider */}
@@ -329,7 +329,7 @@ export function StudioDeviceIcon({
         width="18"
         height="19.5"
         rx="4"
-        fill="#161b22"
+        fill="#0a1826"
         stroke="rgba(255,255,255,0.08)"
         strokeWidth="0.75"
       />
@@ -358,10 +358,10 @@ export function StudioDeviceIcon({
         fill={`url(#${coralRoseId})`}
       />
 
-      {/* Quiet tactile obsidian bezel indicators */}
-      <circle cx="24" cy="53" r="1.75" fill="rgba(236,236,234,0.22)" />
-      <circle cx="32" cy="53" r="1.75" fill="rgba(236,236,234,0.42)" />
-      <circle cx="40" cy="53" r="1.75" fill="rgba(236,236,234,0.22)" />
+      {/* Quiet tactile deep-navy bezel indicators */}
+      <circle cx="24" cy="53" r="1.75" fill="rgba(206, 226, 250, 0.22)" />
+      <circle cx="32" cy="53" r="1.75" fill="rgba(206, 226, 250, 0.42)" />
+      <circle cx="40" cy="53" r="1.75" fill="rgba(206, 226, 250, 0.22)" />
     </svg>
   );
 }
@@ -370,8 +370,8 @@ export type ClosingBrandMarkSurface = "glass" | "obsidian";
 
 /**
  * Large sculptural DiversifiedAppMark composition for closing bands, framed with
- * a subtle iridescent outer halo and either a theme-adaptive frosted Liquid Glass
- * plinth (`surface="glass"`, default) or a deep obsidian plinth (`surface="obsidian"`).
+ * either a theme-adaptive frosted Liquid Glass plinth (`surface="glass"`, default)
+ * or a deep-navy plinth (`surface="obsidian"`).
  */
 export function ClosingBrandMark({
   className,
@@ -390,22 +390,11 @@ export function ClosingBrandMark({
     >
       <div className="relative flex h-[144px] w-[144px] items-center justify-center">
         <div
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute -inset-4 rounded-[44px] blur-2xl transition-opacity duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:opacity-100 motion-reduce:transition-none",
-            surface === "glass" ? "opacity-65" : "opacity-75",
-          )}
-          style={{
-            background:
-              "radial-gradient(circle at 28% 24%, rgba(138, 176, 255, 0.34), transparent 58%), radial-gradient(circle at 52% 46%, rgba(176, 128, 246, 0.28), transparent 60%), radial-gradient(circle at 76% 78%, rgba(255, 139, 93, 0.24), rgba(224, 112, 180, 0.22) 48%, transparent 72%)",
-          }}
-        />
-        <div
           className={cn(
             "relative flex h-[136px] w-[136px] items-center justify-center rounded-[38px] p-[10px]",
             surface === "glass"
               ? "lg-glass"
-              : "border border-white/[0.14] bg-[linear-gradient(180deg,rgba(25,27,24,0.88),rgba(11,13,10,0.94))] shadow-[0_28px_60px_-20px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md",
+              : "border border-[rgba(186,214,248,0.14)] bg-[linear-gradient(160deg,rgba(10,24,38,0.92)_0%,rgba(5,16,28,0.98)_100%)] shadow-[0_28px_60px_-20px_rgba(2,8,16,0.72),inset_0_1px_0_rgba(186,214,248,0.14)] backdrop-blur-md",
           )}
         >
           <DiversifiedAppMark size={116} />

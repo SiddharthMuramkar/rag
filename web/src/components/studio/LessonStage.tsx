@@ -388,7 +388,7 @@ export function ExperimentBanner({ experiment }: { experiment: string }) {
 /** Calm stage placeholder before the first turn of a lesson opens a visual. */
 export function LessonStageEmpty({ unit }: { unit: LessonUnit }) {
   return (
-    <div className="rounded-[16px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.03)]">
+    <div className="rounded-[16px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.03)] dark:shadow-[var(--shadow-card-subtle)]">
       <p className="text-[12.5px] font-medium text-[var(--blue)]">{unit.title}</p>
       <h2 className="mt-1.5 font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]">
         Explore this lesson&apos;s visual here.

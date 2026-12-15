@@ -23,7 +23,7 @@ export function ErrorBanner({
     <div
       role="alert"
       data-error-kind={error.kind}
-      className="flex flex-col gap-3 rounded-[14px] border border-[var(--danger)]/35 bg-[var(--danger)]/5 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-[14px] border border-[var(--danger)]/35 bg-[var(--danger)]/5 p-3.5 dark:border-[var(--danger)]/40 dark:bg-[color-mix(in_srgb,var(--danger)_12%,var(--raised))] sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-start gap-2.5">
         <AlertCircle
@@ -41,7 +41,7 @@ export function ErrorBanner({
         <button
           type="button"
           onClick={onRetry}
-          className="lg-btn-glass h-8 shrink-0 border-[var(--danger)]/40 px-3.5 text-[13px] font-medium text-[var(--danger)] hover:bg-[var(--danger)]/10"
+          className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--danger)]/40 bg-[var(--paper)] px-3.5 text-[13px] font-medium text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10 dark:bg-[var(--raised)] dark:hover:bg-[color-mix(in_srgb,var(--danger)_18%,var(--raised))]"
         >
           Try again
         </button>

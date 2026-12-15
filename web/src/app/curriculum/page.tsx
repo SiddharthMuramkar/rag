@@ -68,7 +68,7 @@ export default function CurriculumPage() {
             {/* Soft ambient radial wash behind hero Liquid Glass stats rail */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full opacity-45 blur-3xl"
+              className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full opacity-45 blur-3xl dark:hidden"
               style={{
                 background:
                   "radial-gradient(circle, color-mix(in srgb, var(--blue) 22%, transparent) 0%, color-mix(in srgb, var(--fin-growth) 14%, transparent) 55%, transparent 75%)",

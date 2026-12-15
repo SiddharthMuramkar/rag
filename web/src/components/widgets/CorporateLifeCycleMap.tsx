@@ -229,7 +229,7 @@ export function CorporateLifeCycleMap({
                   "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-left transition-all duration-[140ms] @lg:flex-col @lg:justify-center @lg:gap-1.5 @lg:px-1.5 @lg:text-center",
                   isSelected
                     ? "lg-glass-segment-active"
-                    : "border border-transparent hover:bg-[var(--paper)]/50",
+                    : "border border-transparent hover:bg-[var(--paper)]/50 dark:hover:bg-[var(--wash)]/60",
                 )}
               >
                 <span

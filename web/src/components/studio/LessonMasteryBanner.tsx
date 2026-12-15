@@ -40,7 +40,7 @@ export function LessonMasteryBanner({
       aria-label="Mastery result"
       data-mastery={result.passed ? "passed" : "review"}
       className={cn(
-        "relative flex flex-col gap-4 overflow-hidden rounded-[16px] border bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.04)] @md:flex-row @md:items-center",
+        "relative flex flex-col gap-4 overflow-hidden rounded-[16px] border bg-[var(--raised)] p-5 shadow-[0_1px_2px_rgba(24,29,22,0.04)] dark:shadow-[var(--shadow-card-subtle)] @md:flex-row @md:items-center",
         result.passed
           ? "border-fin-cash-border/60 ring-1 ring-fin-cash-border/35"
           : "border-fin-debt-border/60 ring-1 ring-fin-debt-border/35",

@@ -240,6 +240,7 @@ export function PredictCheckCard({
                         onClick={() => setWarmupAnswers((prev) => ({ ...prev, [q.id]: opt.id }))}
                         className={cn(
                           "fin-option-card flex items-start gap-2.5 px-3 py-2 text-left text-[13px]",
+                          !warmupSubmitted && selected && "fin-option-card-selected",
                           showRight && ACCENT_CLASS.cash.soft,
                           showWrong && ACCENT_CLASS.risk.soft,
                         )}

@@ -10,7 +10,8 @@ Checks:
   3. Strict Python dependency allowlist & banlist in ``pyproject.toml``.
   4. Strict Web dependency banlist & ``zod 3.x`` pin in ``web/package.json``.
   5. Next.js 16 ``cacheComponents`` compliance (no ``runtime``/``dynamic`` segment exports).
-  6. Static CSS accessibility media queries in ``web/src/app/globals.css`` (read-only).
+  6. Static CSS accessibility media queries in ``web/src/app/globals.css`` (read-only) and
+     deep-navy (``#05101c``) dark theme lock with legacy warm-olive ban.
   7. ``PROGRESS.md`` ``V2-M0``..``V2-M9`` milestone table integrity.
   8. ``catalog/damodaran_catalog.json`` loads cleanly via ``a2ui-agent-sdk``.
   9. (``--with-framework``) Pydantic AI >= 2.80, default ``LITHOSAI_MODEL`` invariant, deferred
@@ -95,6 +96,14 @@ BANNED_WEB_DEPS: frozenset[str] = frozenset(
 
 MIN_PYDANTIC_AI_VERSION: tuple[int, int] = (2, 80)
 
+LEGACY_OLIVE_ANCHORS: tuple[str, ...] = (
+    "#10120f",
+    "#191b18",
+    "#1e211d",
+    "rgb(32 36 31",
+    "rgb(24 27 23",
+)
+
 
 def check_vercel_services(root: Path) -> None:
     """Guardrail 1: vercel.json defines web and backend services with app:app entrypoint."""
@@ -155,7 +164,7 @@ def check_nextjs_cache_components(root: Path) -> None:
 
 
 def check_css_accessibility(root: Path) -> None:
-    """Guardrail 6: read-only verification of reduced-motion and reduced-transparency CSS fallbacks."""
+    """Guardrail 6: read-only verification of reduced-motion, reduced-transparency, and high-contrast CSS fallbacks."""
     globals_css = (root / "web" / "src" / "app" / "globals.css").read_text(encoding="utf-8")
     assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
         "web/src/app/globals.css must define @media (prefers-reduced-motion: reduce)"
@@ -163,6 +172,37 @@ def check_css_accessibility(root: Path) -> None:
     assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
         "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
     )
+    assert "@media (prefers-contrast: more)" in globals_css, (
+        "web/src/app/globals.css must define @media (prefers-contrast: more)"
+    )
+
+
+def check_dark_theme_navy_lock(root: Path) -> None:
+    """Guardrail 6b: deep-navy (#05101c) dark theme anchor lock & legacy warm-olive ban."""
+    theme_script = (root / "web" / "src" / "components" / "theme" / "themeScript.ts").read_text(encoding="utf-8")
+    assert re.search(r'THEME_COLOR_DARK\s*=\s*"#05101c"', theme_script, re.IGNORECASE), (
+        'web/src/components/theme/themeScript.ts must define THEME_COLOR_DARK = "#05101c"'
+    )
+
+    globals_css = (root / "web" / "src" / "app" / "globals.css").read_text(encoding="utf-8")
+    dark_selector = 'html[data-theme="dark"] {'
+    start = globals_css.find(dark_selector)
+    assert start >= 0, f"web/src/app/globals.css missing {dark_selector!r} block"
+    end = globals_css.find("}", start)
+    assert end > start, f"web/src/app/globals.css malformed {dark_selector!r} block"
+    dark_block = globals_css[start:end]
+    assert re.search(r"--paper:\s*#05101c\s*;", dark_block, re.IGNORECASE), (
+        'web/src/app/globals.css html[data-theme="dark"] must define --paper: #05101c;'
+    )
+
+    for rel_path in (
+        Path("web/src/app/globals.css"),
+        Path("web/src/app/rex-fusion.css"),
+        Path("web/src/components/theme/themeScript.ts"),
+    ):
+        text_lower = (root / rel_path).read_text(encoding="utf-8").lower()
+        found = [token for token in LEGACY_OLIVE_ANCHORS if token in text_lower]
+        assert not found, f"Legacy warm-olive dark anchors forbidden in {rel_path}: {found}"
 
 
 def check_progress_milestones(root: Path) -> None:
@@ -313,6 +353,7 @@ def main(argv: list[str] | None = None) -> int:
     zod_ver = check_web_dependencies(REPO_ROOT)
     check_nextjs_cache_components(REPO_ROOT)
     check_css_accessibility(REPO_ROOT)
+    check_dark_theme_navy_lock(REPO_ROOT)
     check_progress_milestones(REPO_ROOT)
     component_count = check_a2ui_catalog(REPO_ROOT)
 

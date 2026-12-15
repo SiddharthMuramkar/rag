@@ -291,7 +291,7 @@ export function WidgetCard({
         <span
           aria-hidden
           data-accent-bar=""
-          className="pointer-events-none absolute inset-x-10 top-0 h-[2px] rounded-full"
+          className="pointer-events-none absolute inset-x-10 top-0 h-[2px] rounded-full dark:inset-x-6 dark:h-px dark:opacity-65"
           style={{
             background: `linear-gradient(90deg, transparent 0%, ${finColor(accent)} 50%, transparent 100%)`,
           }}

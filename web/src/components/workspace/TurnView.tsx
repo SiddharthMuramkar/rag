@@ -104,7 +104,7 @@ export function TurnView({
         <div className="flex justify-end">
           <h2
             id={headingId}
-            className="max-w-[85%] break-words rounded-[18px] rounded-br-[6px] bg-[var(--fill)] px-4 py-2.5 text-[14.5px] font-medium leading-relaxed text-[var(--on-fill)] shadow-[0_1px_2px_rgba(24,29,22,0.08)]"
+            className="chat-bubble-user max-w-[85%] break-words rounded-[18px] rounded-br-[6px] px-4 py-2.5 text-[14.5px] font-medium leading-relaxed"
           >
             {displayQuestion}
           </h2>
@@ -113,7 +113,7 @@ export function TurnView({
         <div className="flex justify-end">
           <h2
             id={headingId}
-            className="inline-flex max-w-[88%] items-start gap-2 break-words rounded-[18px] rounded-br-[6px] border border-[var(--line)] bg-[var(--raised)] px-3.5 py-2.5 text-[13.5px] font-medium leading-snug text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.05)]"
+            className="inline-flex max-w-[88%] items-start gap-2 break-words rounded-[18px] rounded-br-[6px] border border-[var(--line)] bg-[var(--raised)] px-3.5 py-2.5 text-[13.5px] font-medium leading-snug text-[var(--ink)] shadow-[0_1px_2px_rgba(24,29,22,0.05)] dark:shadow-[var(--shadow-card-subtle)]"
           >
             <SlidersHorizontal
               aria-hidden="true"
@@ -135,7 +135,7 @@ export function TurnView({
             {hasVisual && !renderWidgetsInline && onFocusWidgets ? (
               <div className="hidden shrink-0 items-center lg:flex">
                 {selected ? (
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--blue)] opacity-75 transition-opacity group-hover/turn:opacity-100">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--blue)] opacity-75 transition-opacity group-hover/turn:opacity-100 dark:opacity-85">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--blue)]" />
                     On stage
                   </span>
@@ -205,7 +205,7 @@ export function TurnView({
       {tone !== "step" && hasVisual && !renderWidgetsInline && onFocusWidgets ? (
         <div className="hidden items-center lg:flex">
           {selected ? (
-            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--blue)] opacity-75 transition-opacity group-hover/turn:opacity-100">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--blue)] opacity-75 transition-opacity group-hover/turn:opacity-100 dark:opacity-85">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--blue)]" />
               On stage
             </span>
@@ -213,7 +213,7 @@ export function TurnView({
             <button
               type="button"
               onClick={() => onFocusWidgets(turn.id)}
-              className="lg-btn-glass h-[26px] gap-1.5 px-2.5 text-[11.5px] font-medium text-[var(--ink-2)] opacity-70 transition-opacity hover:text-[var(--ink)] group-hover/turn:opacity-100 focus-visible:opacity-100"
+              className="lg-btn-glass h-[26px] gap-1.5 px-2.5 text-[11.5px] font-medium text-[var(--ink-2)] opacity-70 transition-opacity hover:text-[var(--ink)] group-hover/turn:opacity-100 focus-visible:opacity-100 dark:text-[var(--muted)] dark:opacity-100"
             >
               <Sparkles className="h-3 w-3 text-[var(--blue)]" aria-hidden="true" />
               Show visual

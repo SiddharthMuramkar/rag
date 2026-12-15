@@ -38,7 +38,8 @@ const LESSON_BEATS: readonly LessonBeat[] = [
     body: "Every lesson begins with a relatable business question — never a dense textbook definition — so you immediately see why the topic matters in real life.",
     example: "Example: \"Why can a growing, profitable business still run short on cash?\"",
     icon: BookOpen,
-    iconTone: "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
+    iconTone:
+      "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink dark:border-[var(--line)] dark:bg-[var(--pane)] dark:text-[var(--blue)]",
   },
   {
     step: "2",
@@ -47,7 +48,8 @@ const LESSON_BEATS: readonly LessonBeat[] = [
     body: "Beside your tutor sits a clean, live visual model. Adjust everyday numbers yourself and watch cash flows, compounding, or company value respond right away.",
     example: "Example: Drag annual return from 7% to 10% and watch 20 years of growth double.",
     icon: SlidersHorizontal,
-    iconTone: "border-fin-structure-border bg-fin-structure-bg text-fin-structure-ink",
+    iconTone:
+      "border-fin-structure-border bg-fin-structure-bg text-fin-structure-ink dark:border-[var(--line)] dark:bg-[var(--pane)] dark:text-[var(--blue)]",
   },
   {
     step: "3",
@@ -56,7 +58,8 @@ const LESSON_BEATS: readonly LessonBeat[] = [
     body: "Whenever an idea feels heavy, tap one button. Your tutor drops the technical language and switches to a warm everyday analogy — like running a neighborhood coffee shop.",
     example: "You stay in control of the pace — never rushed, never talked down to.",
     icon: HelpCircle,
-    iconTone: "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink",
+    iconTone:
+      "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink dark:border-[var(--line)] dark:bg-[var(--pane)] dark:text-[var(--blue)]",
   },
   {
     step: "4",
@@ -65,7 +68,8 @@ const LESSON_BEATS: readonly LessonBeat[] = [
     body: "Wrap up with real post-class questions from Prof. Damodaran's NYU Stern exams. Score 75% or higher to unlock the next lesson, or jump straight back to any idea you missed.",
     example: "Every answer explains why — so confidence comes from real understanding.",
     icon: Award,
-    iconTone: "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
+    iconTone:
+      "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink dark:border-[var(--line)] dark:bg-[var(--pane)] dark:text-[var(--blue)]",
   },
 ] as const;
 
@@ -147,7 +151,7 @@ export default function HowItWorksPage() {
                 {LESSON_BEATS.map(({ step, duration, title, body, example, icon: Icon, iconTone }) => (
                   <li
                     key={step}
-                    className="flex flex-col justify-between gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-6"
+                    className="flex flex-col justify-between gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[var(--shadow-card-subtle)] sm:p-6"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-3">
@@ -206,7 +210,7 @@ export default function HowItWorksPage() {
             note={
               <>
                 <GraduationCap
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rex-vision-blue)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--blue)]"
                   aria-hidden="true"
                 />
                 <span>

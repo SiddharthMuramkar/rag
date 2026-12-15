@@ -751,9 +751,9 @@ function Workspace({
                               Opening your lesson…
                             </p>
                             <div aria-hidden="true" className="flex flex-col gap-2.5 pt-1">
-                              <div className="h-3.5 w-11/12 rounded-full bg-[var(--rule)]/70 motion-safe:animate-pulse" />
-                              <div className="h-3.5 w-4/5 rounded-full bg-[var(--rule)]/55 motion-safe:animate-pulse" />
-                              <div className="h-3.5 w-2/3 rounded-full bg-[var(--rule)]/45 motion-safe:animate-pulse" />
+                              <div className="h-3.5 w-11/12 rounded-full bg-[var(--rule)]/70 dark:bg-[var(--track)] motion-safe:animate-pulse" />
+                              <div className="h-3.5 w-4/5 rounded-full bg-[var(--rule)]/55 dark:bg-[var(--dim)]/55 motion-safe:animate-pulse" />
+                              <div className="h-3.5 w-2/3 rounded-full bg-[var(--rule)]/45 dark:bg-[var(--dim)]/55 motion-safe:animate-pulse" />
                             </div>
                           </section>
                         ) : (
@@ -913,8 +913,8 @@ function Workspace({
                       aria-hidden="true"
                       className="flex flex-1 flex-col rounded-[16px] border border-[var(--rule)] bg-[var(--raised)]/65 p-5"
                     >
-                      <div className="h-4 w-40 rounded-full bg-[var(--rule)]/70 motion-safe:animate-pulse" />
-                      <div className="mt-3 h-3 w-3/4 rounded-full bg-[var(--rule)]/50 motion-safe:animate-pulse" />
+                      <div className="h-4 w-40 rounded-full bg-[var(--rule)]/70 dark:bg-[var(--track)] motion-safe:animate-pulse" />
+                      <div className="mt-3 h-3 w-3/4 rounded-full bg-[var(--rule)]/50 dark:bg-[var(--dim)]/55 motion-safe:animate-pulse" />
                     </div>
                   ) : (
                     <LessonStageEmpty unit={lessonUnit} />

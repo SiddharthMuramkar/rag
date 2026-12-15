@@ -437,7 +437,10 @@ function LessonRow({
             LESSON_ROW_CLASS,
             "transition-[background-color,border-color,box-shadow,color] duration-150 motion-reduce:transition-none",
             next
-              ? cn(recommendedAccentClass, "hover:brightness-[0.99]")
+              ? cn(
+                  recommendedAccentClass,
+                  "hover:brightness-[0.99] dark:hover:brightness-100 dark:hover:bg-[var(--glass-tile-hover)] dark:hover:border-[var(--line-strong)]",
+                )
               : "border border-transparent hover:border-[var(--glass-tile-border)] hover:bg-[var(--glass-tile-hover)]",
           )}
         >
@@ -576,7 +579,7 @@ function CourseCard({
         isLocked
           ? "lg-glass-tile border-dashed bg-[color-mix(in_srgb,var(--glass-tile-bg)_72%,var(--wash)_28%)]"
           : isRecommendedCourse
-            ? "lg-glass-card ring-1 ring-[var(--blue)]/35 shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--blue)_30%,transparent),0_14px_34px_-16px_color-mix(in_srgb,var(--blue)_28%,transparent)]"
+            ? "lg-glass-card ring-1 ring-[var(--blue)]/35 shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--blue)_30%,transparent),0_14px_34px_-16px_color-mix(in_srgb,var(--blue)_28%,transparent)] dark:shadow-[var(--glass-inner-glow),var(--glass-shadow-md)] dark:ring-1 dark:ring-[var(--blue)]/40"
             : "lg-glass-card",
       )}
     >
@@ -625,7 +628,7 @@ function CourseCard({
               <div
                 className={cn(
                   "lg-glass-progress-fill motion-reduce:transition-none",
-                  course.completed && "!bg-fin-cash",
+                  course.completed && "lg-glass-progress-fill-complete",
                 )}
                 style={{ width: `${percent}%` }}
               />

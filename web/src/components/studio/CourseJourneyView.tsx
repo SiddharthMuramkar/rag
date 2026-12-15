@@ -402,7 +402,7 @@ export function CourseJourneyView() {
           <div className="flex shrink-0 items-center gap-1.5">
             <Link
               href="/curriculum"
-              className="lg-glass-pill hidden h-8 items-center gap-1.5 px-3 text-[13px] font-medium text-[var(--ink-2)] transition-[background,color] duration-150 hover:bg-[var(--glass-bg-hover)] hover:text-[var(--ink)] sm:inline-flex"
+              className="lg-glass-pill hidden h-8 items-center gap-1.5 px-3 text-[13px] font-medium text-[var(--ink-2)] transition-[background,color] duration-150 hover:[background:var(--glass-bg-hover)] hover:text-[var(--ink)] sm:inline-flex"
             >
               <BookOpen aria-hidden="true" className="size-3.5" />
               <span>Curriculum</span>
@@ -486,7 +486,7 @@ export function CourseJourneyView() {
                                   href={item.href}
                                   role="menuitem"
                                   onClick={() => closeMore(false)}
-                                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none"
+                                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] focus-visible:ring-inset dark:hover:bg-[var(--glass-tile-hover)] dark:focus-visible:bg-[var(--glass-tile-hover)]"
                                 >
                                   {item.icon ? (
                                     <span
@@ -516,7 +516,7 @@ export function CourseJourneyView() {
                                     closeMore(false);
                                     item.onSelect?.();
                                   }}
-                                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+                                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] focus-visible:bg-[var(--fill-soft-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-[var(--glass-tile-hover)] dark:focus-visible:bg-[var(--glass-tile-hover)]"
                                 >
                                   {item.icon ? (
                                     <span
@@ -570,7 +570,7 @@ export function CourseJourneyView() {
           {/* Ambient radial accent glow behind hero glass */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60 blur-3xl"
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-60 blur-3xl dark:hidden"
             style={{
               background:
                 "radial-gradient(circle, color-mix(in srgb, var(--blue) 22%, transparent) 0%, color-mix(in srgb, var(--fin-cash) 12%, transparent) 55%, transparent 75%)",
@@ -640,7 +640,7 @@ export function CourseJourneyView() {
                     <div
                       className={cn(
                         "lg-glass-progress-fill motion-reduce:transition-none",
-                        journey.all_courses_completed && "!bg-fin-cash",
+                        journey.all_courses_completed && "lg-glass-progress-fill-complete",
                       )}
                       style={{ width: `${overallPercent}%` }}
                     />
@@ -649,7 +649,7 @@ export function CourseJourneyView() {
                         key={tick}
                         aria-hidden="true"
                         style={{ left: `${tick}%` }}
-                        className="pointer-events-none absolute inset-y-0 w-px bg-[var(--paper)]/70 dark:bg-[var(--paper)]/45"
+                        className="pointer-events-none absolute inset-y-0 w-px bg-[var(--paper)]/70 dark:bg-[var(--paper)]/80"
                       />
                     ))}
                   </div>

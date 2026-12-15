@@ -311,7 +311,7 @@ export function LessonStepPopover({
                           onSelectStep(step.id);
                         }}
                         className={cn(
-                          "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none motion-reduce:transition-none",
+                          "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] focus-visible:ring-inset motion-reduce:transition-none",
                           isActive
                             ? "lg-glass-tile-active text-[var(--ink)]"
                             : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)] enabled:focus-visible:bg-[var(--glass-tile-hover)]",
@@ -349,7 +349,7 @@ export function LessonStepPopover({
                       onOpenExam();
                     }}
                     className={cn(
-                      "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none motion-reduce:transition-none",
+                      "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] focus-visible:ring-inset motion-reduce:transition-none",
                       examOpen
                         ? "lg-glass-tile-active text-[var(--ink)]"
                         : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)] enabled:focus-visible:bg-[var(--glass-tile-hover)]",
@@ -477,7 +477,7 @@ function StepMarker({
   return (
     <span
       aria-hidden="true"
-      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)]/70 font-mono text-[11px] font-medium tabular-nums text-[var(--muted)]"
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)]/70 font-mono text-[11px] font-medium tabular-nums text-[var(--muted)] dark:border dark:border-[var(--line-strong)] dark:bg-[var(--track)]"
     >
       {index + 1}
     </span>

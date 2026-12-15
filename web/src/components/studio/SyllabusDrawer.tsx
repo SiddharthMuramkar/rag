@@ -171,7 +171,7 @@ export function SyllabusDrawer({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-40 bg-black/22 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:bg-black/38"
+        className="fixed inset-0 z-40 bg-black/22 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:bg-[var(--glass-scrim)]"
       />
 
       <aside
@@ -290,7 +290,7 @@ export function SyllabusDrawer({
                           <button
                             type="button"
                             onClick={() => onSelectUnit(activeCourse.slug, unit)}
-                            className="flex w-full cursor-pointer flex-col p-3 text-left transition-colors duration-150 hover:bg-[var(--glass-tile-hover)]/40"
+                            className="flex w-full cursor-pointer flex-col p-3 text-left transition-colors duration-150 hover:bg-[var(--glass-tile-hover)]"
                           >
                             <span className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">
                               <span className="font-medium text-[var(--blue)]">
@@ -351,7 +351,7 @@ export function SyllabusDrawer({
                                       className={cn(
                                         "flex w-full items-start gap-2 rounded-[10px] px-2 py-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
                                         isCurrent
-                                          ? "bg-[var(--blue-wash)] text-[var(--ink)]"
+                                          ? "bg-[var(--blue-wash)] text-[var(--ink)] dark:bg-[color-mix(in_srgb,var(--blue)_18%,var(--raised))] dark:ring-1 dark:ring-[var(--blue)]/45"
                                           : "enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
                                         isDisabled && "cursor-not-allowed opacity-55",
                                       )}
@@ -383,7 +383,7 @@ export function SyllabusDrawer({
                                   className={cn(
                                     "flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
                                     examOpen
-                                      ? "bg-[var(--blue-wash)] text-[var(--ink)]"
+                                      ? "bg-[var(--blue-wash)] text-[var(--ink)] dark:bg-[color-mix(in_srgb,var(--blue)_18%,var(--raised))] dark:ring-1 dark:ring-[var(--blue)]/45"
                                       : "enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
                                     (!examUnlocked || busy || lockInfo.locked || !onOpenExam) &&
                                       "cursor-not-allowed opacity-55",
@@ -432,7 +432,8 @@ export function SyllabusDrawer({
                         title={lockInfo.locked && lockInfo.reason ? lockInfo.reason : undefined}
                         className={cn(
                           "lg-glass-tile flex w-full cursor-pointer items-start gap-2.5 rounded-[14px] px-3 py-2.5 text-left transition-[background-color,border-color,box-shadow,opacity] duration-150 motion-reduce:transition-none",
-                          lockInfo.locked && "opacity-70 hover:opacity-100",
+                          lockInfo.locked &&
+                            "opacity-70 hover:opacity-100 dark:border-dashed dark:border-[var(--rule)] dark:text-[var(--muted)] dark:opacity-100",
                         )}
                       >
                         <span
@@ -510,7 +511,7 @@ export function SyllabusDrawer({
                               selected
                                 ? "lg-glass-tile-active"
                                 : locked
-                                  ? "opacity-75 hover:opacity-100"
+                                  ? "opacity-75 hover:opacity-100 dark:border-dashed dark:border-[var(--rule)] dark:text-[var(--muted)] dark:opacity-100"
                                   : null,
                             )}
                           >

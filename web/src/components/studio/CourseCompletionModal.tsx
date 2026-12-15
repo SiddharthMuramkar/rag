@@ -63,17 +63,17 @@ function isBackdropPress(event: MouseEvent<HTMLDialogElement>): boolean {
 const KIND_STYLE: Record<MasteryCelebration["kind"], { bar: string; glow: string; chip: string }> = {
   lesson: {
     bar: "bg-fin-cash",
-    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-cash)_18%,transparent),transparent_72%)]",
+    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-cash)_18%,transparent),transparent_72%)] dark:bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-cash)_5%,transparent),transparent_72%)]",
     chip: "border-fin-cash-border/70 bg-fin-cash-bg text-fin-cash-ink",
   },
   course: {
     bar: "bg-fin-growth",
-    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-growth)_18%,transparent),transparent_72%)]",
+    glow: "bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-growth)_18%,transparent),transparent_72%)] dark:bg-[radial-gradient(110%_100%_at_50%_0%,color-mix(in_srgb,var(--fin-growth)_5%,transparent),transparent_72%)]",
     chip: "border-fin-growth-border/70 bg-fin-growth-bg text-fin-growth-ink",
   },
   journey: {
-    bar: "bg-[linear-gradient(90deg,#8ab0ff,#b080f6_50%,#e070b4)]",
-    glow: "bg-[radial-gradient(70%_100%_at_18%_0%,rgba(138,176,255,0.26),transparent_70%),radial-gradient(70%_100%_at_52%_0%,rgba(176,128,246,0.22),transparent_70%),radial-gradient(70%_100%_at_86%_0%,rgba(224,112,180,0.22),transparent_70%)]",
+    bar: "bg-[linear-gradient(90deg,#8ab0ff,#b080f6_50%,#e070b4)] dark:bg-none dark:bg-[var(--blue)]",
+    glow: "bg-[radial-gradient(70%_100%_at_18%_0%,rgba(138,176,255,0.26),transparent_70%),radial-gradient(70%_100%_at_52%_0%,rgba(176,128,246,0.22),transparent_70%),radial-gradient(70%_100%_at_86%_0%,rgba(224,112,180,0.22),transparent_70%)] dark:hidden",
     chip: "border-fin-growth-border/70 bg-fin-growth-bg text-fin-growth-ink",
   },
 };
@@ -228,7 +228,7 @@ function CelebrationDialog({
       }}
       className={cn(
         "lg-glass-sheet fixed inset-0 z-[70] m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[22px] border-0 p-0 text-[var(--ink)]",
-        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/28 backdrop:backdrop-blur-[4px] dark:backdrop:bg-black/48",
+        "backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/28 backdrop:backdrop-blur-[4px] dark:backdrop:bg-[var(--glass-scrim)]",
         "transition-[opacity,scale] duration-300 ease-out starting:open:opacity-0 motion-safe:starting:open:scale-95 motion-reduce:transition-none",
       )}
     >

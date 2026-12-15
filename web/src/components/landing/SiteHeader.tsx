@@ -365,7 +365,7 @@ export function SiteHeader() {
             aria-hidden="true"
             data-sheet-backdrop="true"
             onClick={dismissMenuAndRestoreFocus}
-            className="fixed inset-0 z-50 bg-black/25 backdrop-blur-[4px] dark:bg-black/45 md:hidden"
+            className="fixed inset-0 z-50 bg-[var(--glass-scrim)] backdrop-blur-[4px] md:hidden"
           />
 
           <div
@@ -415,13 +415,15 @@ export function SiteHeader() {
                       onClick={closeMenu}
                       className={cn(
                         "group flex items-center justify-between border-b lg-glass-divider py-3.5 font-display text-[22px] font-medium leading-[1.3] tracking-[-0.025em] transition-colors duration-150 hover:text-[var(--ink)] focus-visible:text-[var(--ink)]",
-                        active ? "text-[var(--ink)]" : "text-[var(--rex-ink-2)]",
+                        active
+                          ? "text-[var(--ink)]"
+                          : "text-[var(--rex-ink-2)] dark:text-[var(--ink-2)]",
                       )}
                     >
                       <span className="inline-flex items-center gap-2.5">
                         <span>{item.label}</span>
                         {active ? (
-                          <span className="lg-glass-pill inline-flex items-center px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
+                          <span className="lg-glass-pill inline-flex items-center px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--ink)] dark:[background:var(--blue-wash)] dark:border dark:border-[var(--line)] dark:text-[var(--blue-deep)] dark:backdrop-filter-none dark:shadow-none dark:before:hidden">
                             Current
                           </span>
                         ) : null}

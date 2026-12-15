@@ -59,7 +59,7 @@ async function LearnModuleContent({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-50 blur-3xl"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-50 blur-3xl dark:hidden"
           style={{
             background:
               "radial-gradient(circle, color-mix(in srgb, var(--blue) 18%, transparent) 0%, color-mix(in srgb, var(--fin-growth) 10%, transparent) 55%, transparent 75%)",
@@ -93,7 +93,7 @@ async function LearnModuleContent({
               <Link
                 key={item.slug}
                 href={`/learn/${item.slug}`}
-                className="lg-glass-pill inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink)] transition-[background,transform] duration-150 hover:bg-[var(--glass-bg-hover)] active:scale-[0.98] motion-reduce:transition-none"
+                className="lg-glass-pill inline-flex h-8 items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink)] transition-[background,transform] duration-150 hover:[background:var(--glass-bg-hover)] active:scale-[0.98] motion-reduce:transition-none"
               >
                 <span className="font-mono text-[11px] tabular-nums text-[var(--muted)]">
                   {String(item.order).padStart(2, "0")}

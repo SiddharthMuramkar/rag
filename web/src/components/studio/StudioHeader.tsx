@@ -314,7 +314,7 @@ export function StudioHeader({
                       "rounded-full border px-2 py-0.5 text-[11px] font-medium",
                       active
                         ? "border-[var(--blue)] bg-[var(--blue-wash)] text-[var(--blue-deep)]"
-                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:text-[var(--ink)]",
+                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink-2)] hover:text-[var(--ink)] dark:border-[var(--glass-tile-border)] dark:bg-[var(--glass-tile-bg)] dark:hover:bg-[var(--glass-tile-hover)]",
                     )}
                   >
                     {preset}
@@ -337,12 +337,12 @@ export function StudioHeader({
                     void onChangeWorldContext(worldDraft);
                   }
                 }}
-                className="min-w-0 flex-1 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-[11.5px] text-[var(--ink)]"
+                className="lg-glass-input-dark min-w-0 flex-1 rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-[11.5px] text-[var(--ink)]"
               />
               <button
                 type="button"
                 onClick={() => void onChangeWorldContext(worldDraft)}
-                className="rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--glass-tile-hover)]"
+                className="rounded-[8px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--glass-tile-hover)] dark:border-[var(--glass-tile-border)] dark:bg-[var(--glass-tile-bg)] dark:hover:bg-[var(--glass-tile-hover)]"
               >
                 Use
               </button>
@@ -633,7 +633,7 @@ export function StudioHeader({
                                 item.onSelect?.();
                               }}
                               className={cn(
-                                "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none",
+                                "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] focus-visible:ring-inset",
                                 item.disabled
                                   ? "cursor-not-allowed opacity-45"
                                   : "cursor-pointer text-[var(--ink)] hover:bg-[var(--glass-tile-hover)] focus-visible:bg-[var(--glass-tile-hover)]",
@@ -700,7 +700,7 @@ export function StudioHeader({
       {/* Calm Liquid Glass confirmation before wiping an active conversation */}
       {confirmResetOpen ? (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/22 p-4 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 dark:bg-black/38"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/22 p-4 backdrop-blur-[4px] transition-opacity duration-200 starting:opacity-0 dark:bg-[var(--glass-scrim)]"
           onClick={(event) => {
             if (event.target === event.currentTarget) setConfirmResetOpen(false);
           }}

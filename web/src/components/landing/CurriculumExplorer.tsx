@@ -164,7 +164,7 @@ function LessonSyllabusRow({
   return (
     <li
       data-testid={`syllabus-lesson-${unit.id}`}
-      className="px-5 py-4 transition-colors duration-150 hover:bg-[var(--fill-soft)]/50 motion-reduce:transition-none sm:px-6"
+      className="px-5 py-4 transition-colors duration-150 hover:bg-[var(--fill-soft-hover)] motion-reduce:transition-none sm:px-6"
     >
       <div className="flex flex-col gap-3.5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
@@ -282,7 +282,7 @@ function LessonSyllabusRow({
       {/* Expandable lesson topics breakdown */}
       <div id={stepsPanelId} hidden={!isExpanded} className="mt-3.5">
         {isExpanded ? (
-          <div className="lg-glass-tile animate-order-filed rounded-[14px] p-3.5 sm:p-4">
+          <div className="lg-glass-tile animate-order-filed rounded-[14px] p-3.5 sm:p-4 dark:border-[var(--rule)] dark:bg-[var(--raised)]/90 dark:shadow-none">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[12px] font-semibold text-[var(--muted)]">Inside this lesson</p>
               {status === "locked" && prerequisiteLabel ? (
@@ -299,7 +299,7 @@ function LessonSyllabusRow({
                 return (
                   <li
                     key={step.id}
-                    className="lg-glass-tile flex flex-wrap items-center justify-between gap-2 rounded-[10px] px-3 py-2.5"
+                    className="lg-glass-tile flex flex-wrap items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 dark:border-[var(--rule)] dark:bg-[var(--raised)]/90 dark:shadow-none"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--glass-tile-border)] bg-[var(--glass-segment-bg)] font-mono text-[11px] font-semibold tabular-nums text-[var(--ink-2)]">
@@ -318,9 +318,9 @@ function LessonSyllabusRow({
               })}
 
               {/* Lesson Mastery Check capstone step — single calm badge, no duplicate pill */}
-              <li className="lg-glass-tile flex flex-col gap-2 rounded-[10px] border-dashed px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <li className="lg-glass-tile flex flex-col gap-2 rounded-[10px] border-dashed px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-[var(--rule)] dark:bg-[var(--raised)]/90 dark:shadow-none">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--blue-wash)] text-[var(--blue)]">
+                  <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--blue-wash)] text-[var(--blue)] dark:border dark:border-[var(--blue)]/35">
                     <Award aria-hidden="true" className="size-3.5" />
                   </span>
                   <div className="min-w-0">
@@ -792,7 +792,8 @@ export function CurriculumExplorer() {
                       "lg-glass-tile flex w-full cursor-pointer flex-col justify-between rounded-[14px] px-3 py-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-180 motion-reduce:transition-none",
                       isActive
                         ? "lg-glass-tile-active"
-                        : !isVisible && "border-dashed opacity-70 hover:opacity-100",
+                        : !isVisible &&
+                          "border-dashed opacity-70 hover:opacity-100 dark:border-[var(--rule)] dark:text-[var(--muted)] dark:opacity-100",
                     )}
                   >
                     <div>
@@ -1073,7 +1074,7 @@ export function CurriculumExplorer() {
                     className={cn(
                       "lg-glass-card scroll-mt-[180px] overflow-hidden rounded-[20px] transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none",
                       isFocused &&
-                        "ring-1 ring-[var(--blue)]/45 shadow-[0_0_0_1px_color-mix(in_srgb,var(--blue)_35%,transparent),var(--glass-shadow-md)]",
+                        "ring-1 ring-[var(--blue)]/45 shadow-[0_0_0_1px_color-mix(in_srgb,var(--blue)_35%,transparent),var(--glass-shadow-md)] dark:ring-1 dark:ring-[var(--blue)]/45 dark:shadow-[var(--glass-inner-glow),var(--glass-shadow-md)]",
                     )}
                   >
                     {/* Clean Course Header — no duplicated "Course N · Title" eyebrow */}
@@ -1277,7 +1278,7 @@ export function CurriculumExplorer() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-28 left-1/3 h-72 w-96 rounded-full opacity-40 blur-3xl"
+          className="pointer-events-none absolute -top-28 left-1/3 h-72 w-96 rounded-full opacity-40 blur-3xl dark:hidden"
           style={{
             background:
               "radial-gradient(circle, color-mix(in srgb, var(--blue) 32%, transparent) 0%, color-mix(in srgb, var(--fin-growth) 18%, transparent) 55%, transparent 78%)",
@@ -1304,7 +1305,7 @@ export function CurriculumExplorer() {
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--positive)]">
+                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--positive)] dark:[background:var(--wash)] dark:border dark:border-[var(--line)] dark:backdrop-filter-none dark:shadow-none dark:before:hidden">
                   <Target aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
@@ -1321,7 +1322,7 @@ export function CurriculumExplorer() {
 
             <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--blue)]">
+                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--blue)] dark:[background:var(--wash)] dark:border dark:border-[var(--line)] dark:backdrop-filter-none dark:shadow-none dark:before:hidden">
                   <Compass aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
@@ -1340,7 +1341,7 @@ export function CurriculumExplorer() {
 
             <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--ink)]">
+                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--ink)] dark:[background:var(--wash)] dark:border dark:border-[var(--line)] dark:backdrop-filter-none dark:shadow-none dark:before:hidden">
                   <LockOpen aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
@@ -1363,7 +1364,7 @@ export function CurriculumExplorer() {
 
             <div className="lg-glass-card rounded-[18px] p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--positive)]">
+                <span className="lg-glass-pill inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--positive)] dark:[background:var(--wash)] dark:border dark:border-[var(--line)] dark:backdrop-filter-none dark:shadow-none dark:before:hidden">
                   <Cloud aria-hidden="true" className="size-4" />
                 </span>
                 <h3 className="font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--ink)]">

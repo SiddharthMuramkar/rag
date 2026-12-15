@@ -167,8 +167,10 @@ export function HonestyDemo({
             role="status"
             aria-live="polite"
             className={cn(
-              "rounded-[14px] border bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_1px_2px_rgba(24,29,22,0.04)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-6",
-              mode === "stock-tip" ? "border-fin-debt-border" : "border-fin-cash-border",
+              "rounded-[14px] border bg-[var(--raised)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8),0_1px_2px_rgba(24,29,22,0.04)] dark:shadow-[var(--shadow-card-subtle)] sm:p-6",
+              mode === "stock-tip"
+                ? "border-fin-debt-border dark:border-[var(--line)] dark:border-l-2 dark:border-l-fin-debt"
+                : "border-fin-cash-border",
             )}
           >
             {mode === "course" ? (
@@ -278,7 +280,7 @@ export function ProductManifesto({
             </div>
 
             {/* Restrained macOS-style scannable comparison table */}
-            <div className="mt-8 overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
+            <div className="mt-8 overflow-hidden rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[var(--shadow-card-subtle)]">
               {/* Desktop Column Headers */}
               <div className="hidden grid-cols-[1.05fr_1fr_1fr_1.45fr] border-b border-[var(--rule)] bg-[var(--pane)]/60 text-[13px] font-semibold md:grid">
                 <div className="px-5 py-3.5 text-[var(--muted)]">What matters</div>
@@ -288,7 +290,7 @@ export function ProductManifesto({
                 <div className="border-l border-[var(--rule)] px-5 py-3.5 text-[var(--ink-2)]">
                   YouTube + Notes
                 </div>
-                <div className="flex items-center gap-1.5 border-l border-[var(--rule)] bg-fin-cash-bg/55 px-5 py-3.5 text-[var(--ink)]">
+                <div className="flex items-center gap-1.5 border-l border-[var(--rule)] bg-fin-cash-bg/55 px-5 py-3.5 text-[var(--ink)] dark:bg-fin-cash-bg/70">
                   <Check
                     className="h-3.5 w-3.5 shrink-0 text-fin-cash-ink"
                     strokeWidth={2.5}
@@ -334,7 +336,7 @@ export function ProductManifesto({
                     </div>
 
                     {/* Diversified */}
-                    <div className="flex items-start gap-2.5 bg-fin-cash-bg/40 px-5 pt-2.5 pb-4 text-[13.5px] font-medium leading-[1.5] text-[var(--ink)] md:items-center md:border-l md:border-[var(--rule)] md:py-4">
+                    <div className="flex items-start gap-2.5 bg-fin-cash-bg/40 px-5 pt-2.5 pb-4 text-[13.5px] font-medium leading-[1.5] text-[var(--ink)] dark:bg-fin-cash-bg/45 md:items-center md:border-l md:border-[var(--rule)] md:py-4">
                       <span
                         aria-hidden="true"
                         className="mt-0.5 inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink md:mt-0"

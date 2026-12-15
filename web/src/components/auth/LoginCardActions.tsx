@@ -147,12 +147,12 @@ export function LoginCardActions({
         onClick={() => void handleGoogleSignIn()}
         disabled={isRedirecting}
         aria-busy={isRedirecting}
-        className="lg-btn-glass h-[46px] w-full gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink)]"
+        className="lg-btn-glass h-[46px] w-full gap-2.5 px-6 text-[15px] font-medium leading-none tracking-[-0.014em] text-[var(--ink)] dark:border-[var(--line-strong)]"
       >
         {isRedirecting ? (
           <>
             <Loader2
-              className="h-[18px] w-[18px] animate-spin text-[var(--muted)]"
+              className="h-[18px] w-[18px] animate-spin text-[var(--muted)] dark:text-[var(--ink)]"
               aria-hidden="true"
             />
             <span>Redirecting to Google…</span>

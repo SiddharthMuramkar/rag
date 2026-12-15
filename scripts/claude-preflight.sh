@@ -30,8 +30,8 @@ else
   echo "WARN: 'gh auth status' not authenticated — run 'gh auth login' before unattended PR loop"
 fi
 
-# 4. Launchpad files, Vercel services & CSS accessibility guardrails
-for req in SPEC.md CLAUDE.md PROGRESS.md vercel.json .github/workflows/ci.yml .github/workflows/live-eval.yml scripts/verify.sh web/src/app/globals.css; do
+# 4. Launchpad files, Vercel services, CSS accessibility & deep-navy dark theme guardrails
+for req in SPEC.md CLAUDE.md PROGRESS.md vercel.json .github/workflows/ci.yml .github/workflows/live-eval.yml scripts/verify.sh web/src/app/globals.css web/src/app/rex-fusion.css web/src/components/theme/themeScript.ts; do
   if [ ! -f "$req" ]; then
     echo "FAIL: Missing launchpad file '$req'"
     exit 1
@@ -39,6 +39,7 @@ for req in SPEC.md CLAUDE.md PROGRESS.md vercel.json .github/workflows/ci.yml .g
 done
 python3 - <<'PY'
 import json
+import re
 from pathlib import Path
 
 cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
@@ -54,7 +55,46 @@ assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
 assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
     "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
 )
-print("OK: Launchpad files, vercel.json services & CSS accessibility guardrails verified")
+assert "@media (prefers-contrast: more)" in globals_css, (
+    "web/src/app/globals.css must define @media (prefers-contrast: more)"
+)
+
+
+def check_dark_theme_navy_lock() -> None:
+    theme_script = Path("web/src/components/theme/themeScript.ts").read_text(encoding="utf-8")
+    assert re.search(r'THEME_COLOR_DARK\s*=\s*"#05101c"', theme_script, re.IGNORECASE), (
+        'web/src/components/theme/themeScript.ts must define THEME_COLOR_DARK = "#05101c"'
+    )
+
+    dark_selector = 'html[data-theme="dark"] {'
+    start = globals_css.find(dark_selector)
+    assert start >= 0, f"web/src/app/globals.css missing {dark_selector!r} block"
+    end = globals_css.find("}", start)
+    assert end > start, f"web/src/app/globals.css malformed {dark_selector!r} block"
+    dark_block = globals_css[start:end]
+    assert re.search(r"--paper:\s*#05101c\s*;", dark_block, re.IGNORECASE), (
+        'web/src/app/globals.css html[data-theme="dark"] must define --paper: #05101c;'
+    )
+
+    legacy_olive_anchors = (
+        "#10120f",
+        "#191b18",
+        "#1e211d",
+        "rgb(32 36 31",
+        "rgb(24 27 23",
+    )
+    for rel_path in (
+        "web/src/app/globals.css",
+        "web/src/app/rex-fusion.css",
+        "web/src/components/theme/themeScript.ts",
+    ):
+        text_lower = Path(rel_path).read_text(encoding="utf-8").lower()
+        found = [token for token in legacy_olive_anchors if token in text_lower]
+        assert not found, f"Legacy warm-olive dark anchors forbidden in {rel_path}: {found}"
+
+
+check_dark_theme_navy_lock()
+print("OK: Launchpad files, vercel.json services, CSS accessibility & deep-navy lock guardrails verified")
 PY
 
 # 5. Committed RAG corpus & optional local slide PNGs

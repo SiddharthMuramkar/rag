@@ -77,7 +77,7 @@ export function StarterGallery({
                     className={cn(
                       "group flex w-full cursor-pointer items-start justify-between gap-3 rounded-[14px] border bg-[var(--raised)] p-3.5 text-left transition-[background-color,border-color,opacity] duration-150 hover:border-[var(--line-strong)] hover:bg-[var(--wash)]",
                       done ? "border-[var(--rule)]" : "border-[var(--line)]",
-                      locked && "opacity-75 hover:opacity-100",
+                      locked && "opacity-75 hover:opacity-100 dark:border-dashed dark:border-[var(--rule)] dark:opacity-90",
                     )}
                   >
                     <div className="flex min-w-0 items-start gap-3">
@@ -85,14 +85,14 @@ export function StarterGallery({
                         className={cn(
                           "mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-medium tabular-nums",
                           done
-                            ? "bg-fin-cash-bg text-fin-cash-ink"
+                            ? "bg-fin-cash-bg text-fin-cash-ink dark:border dark:border-fin-cash-border"
                             : "border border-[var(--line)] bg-[var(--pane)] text-[var(--ink)]",
                         )}
                       >
                         {done ? (
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         ) : locked ? (
-                          <Lock className="h-3 w-3 text-[var(--faint)]" aria-label="Locked" />
+                          <Lock className="h-3 w-3 text-[var(--faint)] dark:text-[var(--muted)]" aria-label="Locked" />
                         ) : (
                           String(unit.order).padStart(2, "0")
                         )}

@@ -114,7 +114,7 @@ export function SlideDeckViewer(props: Props) {
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-center overflow-hidden rounded-[12px] border border-[var(--rule)] bg-[var(--wash)]">
+            <div className="fin-slide-stage flex items-center justify-center overflow-hidden rounded-[12px]">
               {/* Slide PNGs come from our own BFF (servable, checked above), so alt and lazy loading are set by hand. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -123,7 +123,7 @@ export function SlideDeckViewer(props: Props) {
                 loading="lazy"
                 decoding="async"
                 onError={() => markFailed(active.assetUrl)}
-                className="max-h-[min(70vh,520px)] w-full object-contain"
+                className="fin-slide-img max-h-[min(70vh,520px)] w-full object-contain"
               />
             </div>
           )}
@@ -228,7 +228,7 @@ export function SlideDeckViewer(props: Props) {
                           loading="lazy"
                           decoding="async"
                           onError={() => markFailed(slide.assetUrl)}
-                          className="h-full w-full object-cover"
+                          className="fin-slide-thumb h-full w-full object-cover"
                         />
                       )}
                     </button>

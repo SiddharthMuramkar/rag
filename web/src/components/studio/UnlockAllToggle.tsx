@@ -74,8 +74,8 @@ export function UnlockAllToggle({
         data-pending={isPending || undefined}
         onClick={toggle}
         className={cn(
-          "lg-glass-pill group inline-flex h-10 cursor-pointer items-center gap-3 pl-2 pr-4 text-[13.5px] font-medium text-[var(--ink)] transition-[background,border-color,box-shadow,transform,opacity] duration-180 ease-[var(--ease-spring)] hover:bg-[var(--glass-bg-hover)] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100",
-          checked && "lg-glass-tint",
+          "lg-glass-pill group inline-flex h-10 cursor-pointer items-center gap-3 pl-2 pr-4 text-[13.5px] font-medium text-[var(--ink)] transition-[background,border-color,box-shadow,transform,opacity] duration-180 ease-[var(--ease-spring)] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100",
+          checked ? "lg-glass-tint hover:border-[var(--blue)]/60" : "hover:[background:var(--glass-bg-hover)]",
           isPending && "cursor-progress opacity-75",
         )}
       >
@@ -85,13 +85,13 @@ export function UnlockAllToggle({
           className={cn(
             "relative inline-flex h-[24px] w-[44px] shrink-0 items-center rounded-full border transition-[background,border-color,box-shadow] duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none",
             checked
-              ? "border-[var(--blue)]/55 bg-[var(--blue)] shadow-[inset_0_1px_2px_rgb(15_40_112_/_0.26),0_0_12px_-3px_color-mix(in_srgb,var(--blue)_55%,transparent)]"
+              ? "border-[var(--blue)]/55 bg-[var(--blue)] shadow-[inset_0_1px_2px_rgb(15_40_112_/_0.26),0_0_12px_-3px_color-mix(in_srgb,var(--blue)_55%,transparent)] dark:shadow-[inset_0_1px_2px_rgb(2_8_18/0.35)]"
               : "lg-glass-segment",
           )}
         >
           <span
             className={cn(
-              "pointer-events-none block size-[18px] rounded-full bg-gradient-to-b from-white via-[#fcfcfa] to-[#eff1ee] shadow-[inset_0_1px_0_rgb(255_255_255_/_0.98),0_1px_3px_rgb(15_23_42_/_0.28),0_2px_6px_-1px_rgb(15_23_42_/_0.18)] ring-[0.5px] ring-black/10 transition-transform duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none",
+              "pointer-events-none block size-[18px] rounded-full bg-[image:var(--switch-thumb-bg)] shadow-[var(--switch-thumb-shadow)] transition-transform duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none",
               checked ? "translate-x-[22px]" : "translate-x-[2px]",
             )}
           />

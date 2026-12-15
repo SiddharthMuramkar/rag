@@ -382,7 +382,7 @@ export function InlineMagicAuthForm({
       <div
         role="status"
         aria-live="polite"
-        className="animate-order-filed mt-7 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-5"
+        className="animate-order-filed mt-7 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-5 dark:border-[var(--glass-tile-border)] dark:bg-[var(--glass-tile-bg)]"
       >
         <div className="flex items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fin-cash-bg)] text-[var(--positive)]">
@@ -457,7 +457,7 @@ export function InlineMagicAuthForm({
                 aria-invalid={Boolean(formError)}
                 aria-describedby={formError ? emailErrorId : undefined}
                 className={cn(
-                  "h-[48px] w-full rounded-[12px] border bg-[var(--pane)] pl-10 pr-4 text-[15px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:bg-[var(--paper)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--blue)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-60",
+                  "lg-glass-input-dark h-[48px] w-full rounded-[12px] border bg-[var(--pane)] pl-10 pr-4 text-[15px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-[border-color,box-shadow,background-color] duration-150 focus:bg-[var(--paper)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--blue)_24%,transparent)] disabled:cursor-not-allowed disabled:opacity-60",
                   formError
                     ? "border-[var(--fin-risk)] focus:border-[var(--fin-risk)]"
                     : "border-[var(--line)] focus:border-[var(--ink)]",
@@ -517,7 +517,7 @@ export function InlineMagicAuthForm({
           noValidate
           className="animate-order-filed flex flex-col gap-4"
         >
-          <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2.5 dark:border-[var(--glass-tile-border)] dark:bg-[var(--glass-tile-bg)]">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--fill-soft)] text-[var(--ink-2)]">
                 <Mail className="h-3.5 w-3.5" aria-hidden="true" />
@@ -567,6 +567,7 @@ export function InlineMagicAuthForm({
                   aria-label={`Digit ${index + 1} of ${OTP_LENGTH}`}
                   aria-invalid={Boolean(formError)}
                   aria-describedby={formError ? otpErrorId : undefined}
+                  data-filled={digit ? "true" : undefined}
                   value={digit}
                   disabled={isVerifying}
                   onFocus={(event) => event.currentTarget.select()}
@@ -574,7 +575,7 @@ export function InlineMagicAuthForm({
                   onKeyDown={(event) => handleDigitKeyDown(index, event)}
                   onPaste={(event) => handleDigitPaste(index, event)}
                   className={cn(
-                    "h-[52px] min-w-0 w-full rounded-[12px] border text-center font-mono text-[22px] font-semibold tabular-nums text-[var(--ink)] transition-[border-color,box-shadow,background-color] duration-150 focus:bg-[var(--paper)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--blue)_28%,transparent)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-[56px]",
+                    "lg-glass-input-dark h-[52px] min-w-0 w-full rounded-[12px] border text-center font-mono text-[22px] font-semibold tabular-nums text-[var(--ink)] transition-[border-color,box-shadow,background-color] duration-150 focus:bg-[var(--paper)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--blue)_28%,transparent)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-[56px]",
                     formError
                       ? "border-[var(--fin-risk)] bg-[var(--fin-risk-bg)]/45 focus:border-[var(--fin-risk)]"
                       : digit

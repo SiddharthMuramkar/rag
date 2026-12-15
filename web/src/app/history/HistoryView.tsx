@@ -38,7 +38,7 @@ function HistoryResults({
   }
   if (state.status === "error") {
     return (
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3 dark:rounded-[14px] dark:border dark:border-fin-risk-border dark:bg-fin-risk-bg dark:px-4 dark:py-3 dark:text-fin-risk-ink">
         <p role="alert">History could not be loaded.</p>
         <button className="lg-btn-glass px-3 py-2 text-sm" type="button" onClick={onRetry}>Try again</button>
       </div>
@@ -57,7 +57,7 @@ function HistoryResults({
               <li key={lesson.lesson_id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                 <div>
                   <p className="font-medium">{lesson.title}</p>
-                  <p className="text-sm text-[var(--muted)]">
+                  <p className={lesson.mastered ? "text-sm text-[var(--muted)] dark:text-fin-cash-ink" : "text-sm text-[var(--muted)]"}>
                     {lesson.mastered ? "Mastered" : lesson.finished ? "Finished" : lesson.started ? "Started" : "Not started"}
                   </p>
                 </div>
@@ -91,7 +91,11 @@ function HistoryResults({
                   {attempt.score !== null && (
                     <span>{attempt.max_score === null ? attempt.score : `${attempt.score} / ${attempt.max_score}`}</span>
                   )}
-                  {attempt.passed !== null && <span>{attempt.passed ? "Passed" : "Needs review"}</span>}
+                  {attempt.passed !== null && (
+                    <span className={attempt.passed ? "dark:text-fin-cash-ink" : "dark:text-fin-debt-ink"}>
+                      {attempt.passed ? "Passed" : "Needs review"}
+                    </span>
+                  )}
                 </p>
               </li>
             ))}

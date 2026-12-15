@@ -113,7 +113,7 @@ export function GoldenLoopStrip() {
         <div className="relative mt-9">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-[22px] right-[calc(25%-22px)] top-[22px] hidden h-px bg-[linear-gradient(90deg,var(--fin-equity-border),var(--fin-structure-border)_35%,var(--fin-growth-border)_68%,var(--fin-cash-border))] lg:block"
+            className="pointer-events-none absolute left-[22px] right-[calc(25%-22px)] top-[22px] hidden h-px bg-[linear-gradient(90deg,var(--fin-equity-border),var(--fin-structure-border)_35%,var(--fin-growth-border)_68%,var(--fin-cash-border))] dark:bg-[linear-gradient(90deg,transparent,var(--line-strong),transparent)] lg:block"
           />
 
           <ol className="relative grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -122,14 +122,16 @@ export function GoldenLoopStrip() {
                 <div className="relative z-10 inline-flex w-fit items-center gap-2.5 bg-[var(--pane)] pr-3.5">
                   <span
                     aria-hidden="true"
-                    className={`inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border ${tone.border} ${tone.bg} ${tone.ink}`}
+                    className={`inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border ${tone.border} ${tone.bg} ${tone.ink} dark:border-[var(--line)] dark:bg-[var(--pane)] dark:text-[var(--blue)]`}
                   >
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.85} />
                   </span>
-                  <span className={`text-[13px] font-semibold ${tone.ink}`}>{label}</span>
+                  <span className={`text-[13px] font-semibold ${tone.ink} dark:text-[var(--blue-deep)]`}>
+                    {label}
+                  </span>
                 </div>
 
-                <div className="flex flex-1 flex-col rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
+                <div className="flex flex-1 flex-col rounded-[14px] border border-[var(--rule)] bg-[var(--raised)] p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:shadow-[var(--shadow-card-subtle)]">
                   <h3 className="font-display text-[17.5px] font-semibold leading-[1.25] tracking-[-0.018em] text-[var(--ink)]">
                     {title}
                   </h3>

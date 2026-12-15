@@ -460,7 +460,7 @@ function ResultPanel({
       aria-label="Test result"
       data-result={result.passed ? "passed" : "review"}
       className={cn(
-        "lg-glass-card flex flex-col gap-4 rounded-[14px] border p-4 @md:flex-row @md:items-center",
+        "flex flex-col gap-4 rounded-[14px] border p-4 shadow-[var(--fin-card-shadow)] @md:flex-row @md:items-center",
         ACCENT_CLASS[accent].soft,
       )}
     >
