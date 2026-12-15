@@ -134,7 +134,32 @@ function turnFrames(text: string, activeStepId: string = STEP_1): Frame[] {
 }
 
 /** The widgets surface of a turn: the frame that puts a widget on the stage. */
-function widgetFrame(): Frame {
+function widgetFrame(widget: "CashFlowTimelineChart" | "ValuationCalculator" = "CashFlowTimelineChart", paired = false): Frame {
+  const primary = widget === "CashFlowTimelineChart" ? {
+    component: widget,
+    title: "Timeline",
+    subtitle: "Two forecast years",
+    unit: "$m",
+    discountRate: 10,
+    terminalGrowth: 2,
+    initialOutflow: 500,
+    periods: [
+      { year: 1, label: "Year 1", cashFlow: 100 },
+      { year: 2, label: "Year 2", cashFlow: 110, isTerminal: true },
+    ],
+    experimentPrompt: "Raise the discount rate.",
+    sourceChunkIds: ["chunk-dcf-1"],
+  } : {
+    component: widget,
+    preset: "wacc",
+    title: "Discount rate",
+    subtitle: "How financing changes value",
+    formulaLatex: "WACC",
+    inputs: [],
+    outputs: [],
+    assumptionsNote: "Same cash flows.",
+    sourceChunkIds: ["chunk-dcf-1"],
+  };
   return [
     "a2ui",
     {
@@ -145,24 +170,11 @@ function widgetFrame(): Frame {
           version: "1.0",
           updateComponents: {
             surfaceId: WIDGETS_SURFACE_ID,
-            components: [
-              {
-                id: "root",
-                component: "CashFlowTimelineChart",
-                title: "Timeline",
-                subtitle: "Two forecast years",
-                unit: "$m",
-                discountRate: 10,
-                terminalGrowth: 2,
-                initialOutflow: 500,
-                periods: [
-                  { year: 1, label: "Year 1", cashFlow: 100 },
-                  { year: 2, label: "Year 2", cashFlow: 110, isTerminal: true },
-                ],
-                experimentPrompt: "Raise the discount rate.",
-                sourceChunkIds: ["chunk-dcf-1"],
-              },
-            ],
+            components: paired ? [
+              { id: "root", component: "Column", children: ["primary", "check"] },
+              { id: "primary", ...primary },
+              { id: "check", component: "PredictCheckCard", title: "Try it", prompt: "What changes?" },
+            ] : [{ id: "root", ...primary }],
           },
         },
       ],
@@ -711,6 +723,18 @@ describe("the widgets a step has shown", () => {
     ]);
   });
 
+  it("remembers the actual primary visual without counting its accompanying practice card", async () => {
+    const api = installApi({
+      turn: () => sse([...turnFrames("Try it.").slice(0, -1), widgetFrame("ValuationCalculator", true), ["done", {}]]),
+    });
+    const { result } = renderSession();
+    act(() => result.current.welcome());
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    act(() => result.current.stillConfused());
+    await waitFor(() => expect(result.current.turns[1]?.status).toBe("done"));
+    expect(api.turns()[1]?.body?.shown_widgets).toEqual(["CashFlowTimelineChart", "ValuationCalculator"]);
+  });
+
   it("counts only the turns since the thread last turned to the step, within the server's limit", () => {
     const turns = [drawn(STEP_1), drawn(STEP_1, "FormulaBreakdownCard"), drawn(STEP_2), drawn(STEP_2, "ConceptQuizCard")];
     expect(shownWidgetsOf(turns, LESSON, STEP_2)).toEqual(["ValuationCalculator", "ConceptQuizCard"]);
@@ -730,7 +754,9 @@ describe("the widgets a step has shown", () => {
       turn: (body) => {
         const active = body.action === "advance_step" ? STEP_2 : String(body.step_id ?? STEP_1);
         const frames = turnFrames(`Answer to ${String(body.action)}.`, active).slice(0, -1);
-        if (body.action !== "still_confused") return sse([...frames, widgetFrame(), ["done", {}]]);
+        if (body.action !== "still_confused") {
+          return sse([...frames, widgetFrame(active === STEP_2 ? "ValuationCalculator" : "CashFlowTimelineChart"), ["done", {}]]);
+        }
         const shown = (body.shown_widgets ?? []) as string[];
         const widget = simpler[presses++ % simpler.length] ?? "";
         return sse([...frames, adaptiveFrame(shown.at(-1) ?? "", widget), widgetFrame(), ["done", {}]]);
@@ -868,6 +894,36 @@ describe("a graded mastery test", () => {
     await waitFor(() => expect(hook.result.current.exam?.status).toBe("ready"));
     return { api, kept, mastered, result: hook.result };
   }
+
+  it("pauses a test for the question's practice step and replaces its form on return", async () => {
+    const question = fixtures.assessment_generate.assessment.questions[0]!;
+    const api = installApi({
+      turn: () => sse(turnFrames("Practice with different numbers.", STEP_2)),
+      assessment: (_path, body) => ({
+        ...fixtures.assessment_generate,
+        assessment: {
+          ...fixtures.assessment_generate.assessment,
+          assessment_id: body.replaces_assessment_id ? "fresh-form" : ASSESSMENT_ID,
+          questions: [{ ...question, remediation_step_id: STEP_2 }],
+        },
+      }),
+    });
+    const { result } = renderSession(memoryStore(startedState()));
+    act(() => result.current.startExam());
+    await waitFor(() => expect(result.current.exam?.status).toBe("ready"));
+
+    act(() => result.current.practiceAssessmentQuestion(question.id));
+    expect(result.current.exam).toBeNull();
+    expect(result.current.assessmentPractice).toEqual({ assessmentId: ASSESSMENT_ID, stepId: STEP_2 });
+    await waitFor(() => expect(result.current.turns[0]?.status).toBe("done"));
+    expect(api.turns()[0]?.body).toMatchObject({ action: "start_step", step_id: STEP_2 });
+
+    act(() => result.current.startExam());
+    await waitFor(() => expect(result.current.exam?.assessment?.assessment_id).toBe("fresh-form"));
+    expect(result.current.assessmentPractice).toBeNull();
+    expect(api.calls.filter((call) => call.url === `${ASSESSMENT_URL}/generate`).at(-1)?.body)
+      .toMatchObject({ lesson_id: LESSON.id, replaces_assessment_id: ASSESSMENT_ID });
+  });
 
   it("keeps the state and the journey the server stored before the result shows, as already saved", async () => {
     const grade = { ...fixtures.assessment_grade, journey: JOURNEY, persisted: true };

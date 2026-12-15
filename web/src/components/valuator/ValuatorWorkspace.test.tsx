@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
 import { fmtCompact } from "./formatters";
@@ -23,6 +23,12 @@ const SIGNED_IN_AUTH: DiversifiedAuthState = {
   },
   signOutAction: vi.fn(),
 };
+
+function renderFullWorkbook() {
+  const view = renderWithAuth(SIGNED_IN_AUTH);
+  fireEvent.click(screen.getByRole("button", { name: "Full workbook model" }));
+  return view;
+}
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -50,8 +56,61 @@ describe("ValuatorWorkspace", () => {
     expect(screen.queryByText(/Almarai/i)).toBeNull();
   });
 
-  it("renders Almarai baseline parity (7.19) when signed in and persists preset/driver edits per user", () => {
+  it("walks through clinic profit, cash, risk and value, then updates after inputs change", () => {
     renderWithAuth(SIGNED_IN_AUTH);
+    expect(screen.getByRole("heading", { level: 1, name: "Value a business" })).toBeInTheDocument();
+    expect(screen.getByText(/forecast operating profit starts/i)).toHaveTextContent("160");
+    fireEvent.click(screen.getByLabelText("Carry this expense into Year 1"));
+    expect(screen.getByText(/forecast operating profit starts/i)).toHaveTextContent("145");
+    fireEvent.click(screen.getByLabelText("Carry this expense into Year 1"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue to forecast the cash" }));
+    const forecast = screen.getByRole("row", { name: /cash available to lenders and owners/i });
+    expect(within(forecast).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["90", "96", "102"]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue to decide how risky it is" }));
+    expect(screen.getByText(/combined discount rate/i)).toHaveTextContent("9%");
+    fireEvent.click(screen.getByRole("button", { name: "Continue to estimate a value" }));
+    expect(screen.getByRole("row", { name: /Base.*9%.*1,594.23.*1,454.23/i })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open the original workbook", hidden: true })).toHaveAttribute(
+      "href", expect.stringContaining("fcffsimpleginzu.xlsx"),
+    );
+    fireEvent.change(screen.getByLabelText("Annual growth after Year 3"), { target: { value: "9" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(/greater than the lasting growth rate/i);
+    expect(screen.getByRole("row", { name: /Base.*9%/i })).not.toHaveTextContent("1,594.23");
+  });
+
+  it("keeps own-business drafts account-scoped and sends just the figures selected for help", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/chat/stream")) {
+        return new Response('event: done\ndata: {}\n\n', { status: 200 });
+      }
+      return new Response(null, { status: 503 });
+    });
+    const view = renderWithAuth(SIGNED_IN_AUTH);
+    fireEvent.click(screen.getByRole("button", { name: "My business" }));
+    fireEvent.change(screen.getByLabelText("Annual revenue"), { target: { value: "1777" } });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("diversified:guided-valuation:v1:user_beta_1")).toContain('"revenue":1777');
+    view.unmount();
+
+    renderWithAuth(SIGNED_IN_AUTH);
+    fireEvent.click(screen.getByRole("button", { name: "My business" }));
+    expect(screen.getByLabelText("Annual revenue")).toHaveValue("1777");
+    fireEvent.click(screen.getByRole("button", { name: "Estimate a value" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask the tutor" }));
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/chat/stream"))).toBe(false);
+
+    fireEvent.click(screen.getByLabelText("Discount rate assumptions"));
+    fireEvent.click(screen.getByRole("button", { name: "Send to tutor" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/chat/stream"))).toBe(true));
+    const body = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/chat/stream"))?.[1]?.body;
+    expect(body).toEqual(expect.stringContaining("WACC 9%"));
+    expect(body).not.toEqual(expect.stringContaining("1777"));
+    expect(body).not.toEqual(expect.stringContaining("Years 1–3 cash"));
+  });
+
+  it("renders Almarai baseline parity (7.19) when signed in and persists preset/driver edits per user", () => {
+    renderFullWorkbook();
 
     expect(screen.getByRole("heading", { level: 1, name: /FCFF Intrinsic Valuator/i })).toBeInTheDocument();
     expect(screen.getByTestId("valuator-intrinsic-value")).toHaveTextContent("SAR 7.19");
@@ -131,7 +190,7 @@ describe("ValuatorWorkspace", () => {
 
   it("recovers safely from corrupted or partially null localStorage drafts", () => {
     window.localStorage.setItem("diversified:fcff-valuator:v1:user_beta_1", "{not valid json");
-    const first = renderWithAuth(SIGNED_IN_AUTH);
+    const first = renderFullWorkbook();
     expect(screen.getByTestId("valuator-intrinsic-value")).toHaveTextContent("SAR 7.19");
     first.unmount();
 
@@ -149,13 +208,13 @@ describe("ValuatorWorkspace", () => {
         },
       }),
     );
-    renderWithAuth(SIGNED_IN_AUTH);
+    renderFullWorkbook();
     expect(screen.getByLabelText("Company Name")).toHaveValue("Partial Draft Co");
     expect(screen.getByTestId("valuator-verdict-pill")).toHaveTextContent("No Market Price");
   });
 
   it("allows typing negative numbers without committing zero mid-entry and supports chart keyboard inspection", () => {
-    renderWithAuth(SIGNED_IN_AUTH);
+    renderFullWorkbook();
     const ebitInput = screen.getByLabelText("Operating Income (EBIT)");
     fireEvent.focus(ebitInput);
     fireEvent.change(ebitInput, { target: { value: "-" } });
@@ -179,5 +238,104 @@ describe("ValuatorWorkspace", () => {
     expect(fmtCompact(2_500_000_000, "$")).toBe("$2.50B");
     expect(fmtCompact(-3_250_000_000_000, "$")).toBe("-$3.25T");
     expect(fmtCompact(Number.NaN, "$")).toBe("—");
+  });
+
+  it("shows Year 1 profit-to-cash bridge, visible sensitivity insight, and valuation tutor visual + fallback", async () => {
+    const sseWithTable = [
+      `event: answer\ndata: ${JSON.stringify({
+        text: "A higher discount rate lowers today's value.",
+        refusal: false,
+        model: "ragbot-offline-tutor",
+        prompt_version: "v2",
+        used_indices: [],
+        usage: { input_tokens: 0, cached_input_tokens: 0, output_tokens: 0, reasoning_tokens: 0, cost_usd: null },
+      })}\n\n`,
+      `event: a2ui\ndata: ${JSON.stringify({
+        surfaceId: "widgets-surface",
+        messages: [
+          {
+            version: "1.0",
+            createSurface: {
+              surfaceId: "widgets-surface",
+              catalogId: "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json",
+            },
+          },
+          {
+            version: "1.0",
+            updateComponents: {
+              surfaceId: "widgets-surface",
+              components: [
+                {
+                  id: "root",
+                  component: "FinancialComparisonTable",
+                  title: "Same $100 Future Cash Payment at Two Discount Rates",
+                  subtitle: "A higher required return shrinks today's value.",
+                  columns: [
+                    { key: "timing", label: "When $100 arrives", align: "left", unit: "" },
+                    { key: "rate9", label: "At 9% WACC", align: "right", unit: "$" },
+                    { key: "rate11", label: "At 11% WACC", align: "right", unit: "$" },
+                  ],
+                  rows: [{ timing: "Year 1 ($100)", rate9: 91.74, rate11: 90.09 }],
+                  highlightColumn: "rate11",
+                  footnote: "Illustrative math.",
+                  sourceChunkIds: [],
+                },
+              ],
+            },
+          },
+        ],
+      })}\n\n`,
+      `event: done\ndata: {}\n\n`,
+    ].join("");
+
+    let streamCalls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/chat/stream")) {
+        streamCalls += 1;
+        if (streamCalls === 1) {
+          return new Response(sseWithTable, { status: 200, headers: { "content-type": "text/event-stream" } });
+        }
+        return new Response(JSON.stringify({ message: "offline" }), { status: 503 });
+      }
+      return new Response(null, { status: 503 });
+    });
+
+    renderWithAuth(SIGNED_IN_AUTH);
+
+    // Step 0 shows Year 1 profit-to-cash bridge (160 -> 90)
+    const bridge = screen.getByTestId("guided-profit-to-cash-bridge");
+    expect(bridge).toHaveTextContent(/160.*40.*12.*32.*10.*90/);
+
+    // Jump to Step 3: sensitivity insight is visible without expanding <details>
+    fireEvent.click(screen.getByRole("button", { name: "Estimate a value" }));
+    const insight = screen.getByTestId("guided-sensitivity-insight");
+    expect(insight).toBeVisible();
+    expect(insight).toHaveTextContent(/Predict what happens if investors demand a higher return/i);
+    expect(insight).toHaveTextContent(/fictional clinic baseline figures/i);
+
+    // Open tutor help: inline two-rate comparison + A2UI widget surface + fallback on error + close button
+    fireEvent.click(screen.getByRole("button", { name: "Ask the tutor" }));
+    expect(screen.getByTestId("valuation-two-rate-comparison")).toHaveTextContent(/\$91\.74/);
+    expect(screen.getByTestId("valuation-two-rate-comparison")).toHaveTextContent(/\$90\.09/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Send to tutor" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Same $100 Future Cash Payment at Two Discount Rates" }),
+      ).toBeVisible(),
+    );
+
+    // Second request fails -> preserves alert message AND shows reviewed fallback guide
+    fireEvent.click(screen.getByRole("button", { name: "Send to tutor" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "The tutor could not answer. Your calculation is still available.",
+      ),
+    );
+    expect(screen.getByTestId("valuation-tutor-fallback")).toHaveTextContent(/Reviewed guide/i);
+
+    // Return to clinic valuation closes tutor panel
+    fireEvent.click(screen.getByRole("button", { name: "Return to clinic valuation" }));
+    expect(screen.queryByTestId("valuation-two-rate-comparison")).toBeNull();
   });
 });

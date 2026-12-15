@@ -310,6 +310,7 @@ class LessonTurnRequest(_CourseBody):
 class AssessmentGenerateRequest(_CourseBody):
     lesson_id: CourseId
     session_state: CourseState | None = None
+    replaces_assessment_id: CourseId | None = None
 
 
 class AssessmentGradeRequest(_CourseBody):
@@ -866,7 +867,9 @@ def create_app(
     @app.post("/api/course/assessment/generate", max_body_size=COURSE_BODY_MAX_BYTES)
     async def course_assessment_generate(request: Request, body: AssessmentGenerateRequest) -> dict[str, Any]:
         learner = resolve_request_learner_id(request, resolved, _own_learner(body.session_state))
-        return await _acourse_call(course.agenerate_assessment, body.lesson_id, body.session_state, learner)
+        return await _acourse_call(
+            course.agenerate_assessment, body.lesson_id, body.session_state, learner, body.replaces_assessment_id
+        )
 
     @app.post("/api/course/assessment/grade", max_body_size=COURSE_BODY_MAX_BYTES)
     def course_assessment_grade(request: Request, body: AssessmentGradeRequest) -> dict[str, Any]:

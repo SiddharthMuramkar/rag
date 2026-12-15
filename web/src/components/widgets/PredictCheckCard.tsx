@@ -49,6 +49,7 @@ export function PredictCheckCard({
   const idBase = useId();
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [numericDraft, setNumericDraft] = useState("");
+  const [numericOutcome, setNumericOutcome] = useState<"correct" | "wrong" | null>(null);
   const [warmupAnswers, setWarmupAnswers] = useState<Record<string, string>>({});
   const [warmupSubmitted, setWarmupSubmitted] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -115,6 +116,7 @@ export function PredictCheckCard({
   function submitNumericPrediction() {
     if (!numericValid || expectedNumeric === null || expectedNumeric === undefined) return;
     setSelectedOption("numeric_submitted");
+    setNumericOutcome(numericCorrect ? "correct" : "wrong");
     const report: InteractionReport = {
       widget: "PredictCheckCard",
       interactionType: "predict_answer",
@@ -155,6 +157,7 @@ export function PredictCheckCard({
     setRevealed(true);
     if (isNumeric && expectedNumeric !== null && expectedNumeric !== undefined) {
       setNumericDraft(String(expectedNumeric));
+      setNumericOutcome("correct");
       setSelectedOption("revealed");
     } else if (correctOptionId) {
       setSelectedOption(correctOptionId);
@@ -351,7 +354,12 @@ export function PredictCheckCard({
               type="number"
               step="any"
               value={numericDraft}
-              onChange={(e) => setNumericDraft(e.target.value)}
+              onChange={(e) => {
+                setNumericDraft(e.target.value);
+                if (numericOutcome === "wrong") {
+                  setNumericOutcome(null);
+                }
+              }}
               placeholder="Enter a number"
               className="w-40 rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 font-mono text-[14px] tabular-nums text-[var(--ink)]"
             />
@@ -368,20 +376,29 @@ export function PredictCheckCard({
         </div>
       ) : null}
 
-      {mode === "predict" && (selectedOption !== null || revealed) && revealExplanation ? (
+      {mode === "predict" && (selectedOption !== null || revealed) ? (
         <div
           role="status"
           aria-live="polite"
           className={cn(
             "rounded-[12px] border px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--ink)]",
-            choiceCorrect || numericCorrect ? ACCENT_CLASS.cash.soft : ACCENT_CLASS.equity.soft,
+            choiceCorrect || numericOutcome === "correct"
+              ? ACCENT_CLASS.cash.soft
+              : ACCENT_CLASS.equity.soft,
           )}
         >
-          {revealExplanation}
+          {numericOutcome === "wrong" && !revealed
+            ? "Not quite yet — try another estimate, check the hint, or click Show me the answer."
+            : revealExplanation ||
+              (choiceCorrect || numericOutcome === "correct"
+                ? "Nice work — your prediction matches."
+                : "Compare your prediction with the explanation above.")}
         </div>
       ) : null}
 
-      {mode === "predict" && !revealed && selectedOption === null ? (
+      {mode === "predict" &&
+      !revealed &&
+      (isNumeric ? numericOutcome !== "correct" : selectedOption === null) ? (
         <div className="flex flex-wrap items-center gap-2">
           {hint ? (
             <button

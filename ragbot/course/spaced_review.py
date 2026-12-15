@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from ragbot.course.catalog import COURSES
+from ragbot.course.guided_cases import guided_case_for
 from ragbot.course.models import LearnerCourseState, LessonSpec
 
 
@@ -33,7 +35,7 @@ class WarmupItem:
         }
 
 
-_WARMUP_BANK: tuple[WarmupItem, ...] = (
+_ACCOUNTING_WARMUPS: tuple[WarmupItem, ...] = (
     WarmupItem(
         id="wu-acc-01-s1",
         lesson_id="acc-01-financial-statements-overview",
@@ -226,6 +228,42 @@ _WARMUP_BANK: tuple[WarmupItem, ...] = (
 )
 
 
+def _guided_warmups() -> tuple[WarmupItem, ...]:
+    """Recall a previous lesson's worked example, leaving new transfer examples for practice."""
+    items: list[WarmupItem] = []
+    for course in COURSES:
+        if course.slug == "accounting":
+            continue
+        for lesson in course.lessons[:-1]:
+            for step in lesson.steps:
+                case = guided_case_for(step.id)
+                if case is None:
+                    continue
+                question = case.practice
+                options = tuple(
+                    {"id": letter, "label": letter.upper(), "text": text}
+                    for letter, text in zip("abc", question.options, strict=True)
+                )
+                items.append(
+                    WarmupItem(
+                        id=f"wu-{step.id}",
+                        lesson_id=lesson.id,
+                        lesson_order=lesson.order,
+                        source_lesson_label=f"From Lesson {lesson.order}",
+                        concept_id=step.id,
+                        prompt=question.prompt,
+                        options=options,
+                        correct_option_id=options[question.correct_index]["id"],
+                        explanation=question.explanation,
+                        course_slug=course.slug,
+                    )
+                )
+    return tuple(items)
+
+
+_WARMUP_BANK = (*_ACCOUNTING_WARMUPS, *_guided_warmups())
+
+
 def has_warmup_bank(course_slug: str) -> bool:
     """True when this course currently provides earlier-lesson spaced warm-up items."""
     return any(item.course_slug == course_slug for item in _WARMUP_BANK)
@@ -249,7 +287,7 @@ def select_warmup_questions(
     weak_priority: list[WarmupItem] = []
     # 1. Exact weak concept step matches first, sorted by times_missed desc
     weak_sorted = sorted(
-        state.weak_concepts.values(),
+        (rec for rec in state.weak_concepts.values() if rec.next_review_lesson_order <= lesson.order),
         key=lambda rec: (rec.times_missed, 1 if rec.reason == "revealed" else 0),
         reverse=True,
     )

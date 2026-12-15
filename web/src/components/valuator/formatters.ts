@@ -48,3 +48,12 @@ export function fmtRatio(value: number, decimals = 2): string {
   if (!Number.isFinite(value)) return "—";
   return `${value.toFixed(decimals)}×`;
 }
+
+export function downloadValuationFile(filename: string, content: string, mimeType: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}

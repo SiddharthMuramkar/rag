@@ -62,6 +62,7 @@ type BodyProps = {
   stageOverride?: ReactNode;
   /** Shown instead of the default empty stage when there is no turn yet. */
   emptyState?: ReactNode;
+  afterExercise?: ReactNode;
   /** Keeps internal widget `[data-experiment]` footers hidden throughout Lesson Flow. */
   hideInternalExperiment?: boolean;
   /** Desktop expand/restore toggle for dense financial models and assessments. */
@@ -85,6 +86,7 @@ export function WidgetStageBody({
   widgetNote,
   stageOverride,
   emptyState,
+  afterExercise,
   hideInternalExperiment = false,
   maximized = false,
   onToggleMaximize,
@@ -264,9 +266,11 @@ export function WidgetStageBody({
           )}
         </div>
 
+        {afterExercise}
+
         {/* Floating sticky bottom-right Sources pill so charts refract smoothly behind it */}
         {showSourcesFootnote ? (
-          <div className="pointer-events-none sticky bottom-3 z-20 mt-auto flex justify-end self-end pt-3">
+          <div className="pointer-events-none z-10 mt-auto flex justify-end self-end pt-3 lg:sticky lg:bottom-3">
             <button
               type="button"
               data-testid="sources-trigger"

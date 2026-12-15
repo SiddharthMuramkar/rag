@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 from ragbot.ai.schemas import AssessmentOption, AssessmentQuestion, Difficulty, GeneratedAssessment
 from ragbot.answer import RetrievedChunk
+from ragbot.course.assessment_cases import ASSESSED_CASES
+from ragbot.course.guided_cases import guided_case_for
 from ragbot.course.models import LessonSpec, PostClassQuestionItem
 from ragbot.finance.math_engine import (
     compute_accounting_ratios,
@@ -1278,6 +1280,65 @@ ACCOUNTING_ASSESSMENT_BANK: Mapping[str, tuple[_BankQuestionTemplate, ...]] = _b
 
 def has_verified_bank(lesson_id: str) -> bool:
     return lesson_id in ACCOUNTING_ASSESSMENT_BANK
+
+
+def apply_guided_assessment_case(
+    lesson: LessonSpec,
+    generated: GeneratedAssessment,
+    *,
+    seen_question_ids: Sequence[str] = (),
+    postclass_items: Sequence[PostClassQuestionItem] = (),
+) -> GeneratedAssessment:
+    """Replace an ordinary question with an unseen, authored version of the lesson's anchor skill."""
+    forms = ASSESSED_CASES.get(lesson.id)
+    step = next((step for step in lesson.steps if guided_case_for(step.id) is not None), None)
+    if forms is None or step is None:
+        return generated
+
+    questions = generated.questions
+    postclass_ids = {item.source_chunk_id for item in postclass_items}
+    # Keep actual post-class questions and retain at least one existing numeric item.
+    numeric_count = sum(question.kind == "numeric" for question in questions)
+    replaceable = [
+        (index, question)
+        for index, question in enumerate(questions)
+        if question.source_chunk_id not in postclass_ids and (question.kind != "numeric" or numeric_count > 1)
+    ]
+    if not replaceable:
+        return generated
+    index, _ = min(
+        replaceable,
+        key=lambda item: (
+            item[1].remediation_step_id != step.id,
+            item[1].kind == "numeric",
+            sum(question.remediation_step_id == item[1].remediation_step_id for question in questions) == 1,
+        ),
+    )
+
+    prefix = f"guided-{lesson.id}-"
+    seen_forms = sum(qid.startswith(prefix) for qid in set(seen_question_ids))
+    form = forms[seen_forms % len(forms)]
+    letters = "abc"
+    source_id = next(
+        (question.source_chunk_id for question in questions if question.remediation_step_id == step.id), ""
+    )
+    authored = AssessmentQuestion(
+        id=f"{prefix}{seen_forms + 1}",
+        kind="case_mcq",
+        prompt=form.prompt,
+        topic_label=step.title,
+        difficulty="applied",
+        options=[
+            AssessmentOption(id=letter, label=letter.upper(), text=choice)
+            for letter, choice in zip(letters, form.options, strict=True)
+        ],
+        correct_option_id=letters[form.correct_index],
+        hint="Think about which part of the situation changes the result.",
+        explanation=form.explanation,
+        remediation_step_id=step.id,
+        source_chunk_id=source_id,
+    )
+    return generated.model_copy(update={"questions": [*questions[:index], authored, *questions[index + 1 :]]})
 
 
 def _materialise_question(

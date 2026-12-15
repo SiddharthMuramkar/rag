@@ -395,7 +395,7 @@ def assert_shows_step_widget(
     assert messages[0]["createSurface"] == {"surfaceId": WIDGETS_SURFACE_ID, "catalogId": CUSTOM_CATALOG_ID}
     widget, preset, _stand_in = expected_widget(step)
     shown = shown_widget(messages)
-    assert shown["id"] == "root", step.id
+    assert shown["id"] in {"root", "lesson_visual"}, step.id
     assert shown["component"] == widget, step.id
     if widget == "ValuationCalculator":
         assert shown["preset"] == preset
@@ -1226,6 +1226,9 @@ def test_every_concept_step_shows_its_widget_and_offers_its_experiment_only_with
         if widget == "SlideDeckViewer" and not has_slide_png:
             # Without linked slide PNGs on disk, a slide step shows its evidence stand-in, the excerpt panel.
             widget, stand_in = "ExcerptComparisonPanel", True
+        if step.id == "acc-02-cash-vs-profit--s1":
+            # Completed lesson state resumes the post-prediction statement experiment.
+            widget = "FinancialStatementViewer"
         validate_messages(streamed.widgets_surface)
         shown = shown_widget(streamed.widgets_surface)
         assert shown["component"] == widget, step.id
@@ -1821,6 +1824,19 @@ def test_a_post_class_item_that_leans_on_another_question_is_not_a_mastery_test_
     assert not is_keyed(item)
     standalone = "A 10-year bond with a 2.5% coupon and a $1,000 face value trades at $1,100. Estimate its yield."
     assert is_keyed(item.model_copy(update={"prompt": standalone}))
+
+
+def test_practice_replaces_mastery_form_and_retries_return_same_replacement(client):
+    lesson_id = "acc-02-cash-vs-profit"
+    original = generate(client, lesson_id)["assessment"]
+    body = {"lesson_id": lesson_id, "replaces_assessment_id": original["assessment_id"]}
+    response = client.post(GENERATE, json=body)
+    assert response.status_code == 200, response.text
+    replacement = response.json()["assessment"]
+    assert replacement["assessment_id"] != original["assessment_id"]
+    assert {q["prompt"] for q in original["questions"]}.isdisjoint(q["prompt"] for q in replacement["questions"])
+    assert client.post(GENERATE, json=body).json()["assessment"] == replacement
+    assert grade(client, lesson_id, original["assessment_id"], NOTHING_RIGHT).status_code == 409
 
 
 def test_each_generated_test_has_its_own_id_and_stays_gradable(client):

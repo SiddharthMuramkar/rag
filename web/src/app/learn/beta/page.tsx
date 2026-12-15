@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ValuatorWorkspace } from "@/components/valuator/ValuatorWorkspace";
 
 export const metadata: Metadata = {
-  title: "Valuation Studio (Beta) · Diversified",
+  title: "Valuation Studio · Diversified",
   description:
-    "Interactive 10-year free cash flow valuation model with 2026 global industry benchmarks and sensitivity analysis.",
+    "Learn to turn business accounts into a valuation range, then try Damodaran’s full cash flow model.",
 };
 
 export default function BetaValuatorPage() {

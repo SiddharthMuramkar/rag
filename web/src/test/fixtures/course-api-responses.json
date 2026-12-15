@@ -211,10 +211,18 @@
           "guided_experiment": "Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.",
           "key_takeaway": "Options have limited downside, since the most a holder can lose is the price paid, and potentially large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.",
           "preferred_source_kind": null,
-          "everyday_hook": "",
+          "everyday_hook": "The clinic can pay a small fee today for the choice to rent the next room later.",
           "remember_line": "",
-          "introduces_terms": [],
-          "prerequisite_step_ids": [],
+          "introduces_terms": [
+            {
+              "term": "option",
+              "plain_definition": "A right to make a future choice at agreed terms.",
+              "aliases": []
+            }
+          ],
+          "prerequisite_step_ids": [
+            "fin-03-time-value-of-money--s2"
+          ],
           "misconceptions": [],
           "check_spec": null,
           "concept_tags": []
@@ -320,7 +328,7 @@
     "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
     "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
     "active_step_check_status": "pending",
-    "warmup_pending": false,
+    "warmup_pending": true,
     "active_detour": null,
     "world_context": "",
     "state": {
@@ -568,36 +576,31 @@
           "source_chunk_id": "transcripts/01_foundations_of_finance/82V2CafoYs0#0002"
         },
         {
-          "id": "q3",
-          "kind": "mcq",
-          "prompt": "Complete the key idea of “Calls, Puts & Asymmetric Upside”: “Options have limited downside, since the most a holder can lose is the price paid, and _____ large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.”",
+          "id": "guided-fin-05-equity-and-option-basics-1",
+          "kind": "case_mcq",
+          "prompt": "A company paid a fee for the right to buy land for $300k. At expiry the land is available for $250k from another owner. What should it do?",
           "topic_label": "Calls, Puts & Asymmetric Upside",
-          "difficulty": "foundational",
+          "difficulty": "applied",
           "options": [
             {
               "id": "a",
               "label": "A",
-              "text": "stable-growth"
+              "text": "Pay $300k because the fee is already paid."
             },
             {
               "id": "b",
               "label": "B",
-              "text": "investments"
+              "text": "Pay both sellers $300k to exercise the option."
             },
             {
               "id": "c",
               "label": "C",
-              "text": "potentially"
-            },
-            {
-              "id": "d",
-              "label": "D",
-              "text": "stockholders"
+              "text": "Let the purchase option expire if comparable land can be bought for $250k."
             }
           ],
           "tolerance_pct": 1.0,
           "expected_unit": "",
-          "hint": "Revisit step 3, “Calls, Puts & Asymmetric Upside”: Distinguish a call, the right to buy an asset at a fixed strike price, from a put, the right to sell at one, and explain why their limited losses make both more valuable as the asset's variance rises.",
+          "hint": "Think about which part of the situation changes the result.",
           "remediation_step_id": "fin-05-equity-and-option-basics--s3",
           "source_chunk_id": "transcripts/01_foundations_of_finance/GbpHHt08obE#0001"
         },
@@ -675,7 +678,7 @@
           "source_chunk_id": "03-Foundations-of-Finance/postclass/session10test.md#0000"
         }
       ],
-      "assessment_id": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe"
+      "assessment_id": "fin-05-equity-and-option-basics-2aa0fe796cc245a5939d34675059bc30"
     },
     "surface_messages": [
       {
@@ -693,7 +696,7 @@
             {
               "id": "root",
               "component": "LessonAssessmentCard",
-              "assessmentId": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe",
+              "assessmentId": "fin-05-equity-and-option-basics-2aa0fe796cc245a5939d34675059bc30",
               "lessonId": "fin-05-equity-and-option-basics",
               "title": "Equity Valuation & Option Thinking Basics Mastery Test",
               "passThreshold": 0.75,
@@ -765,35 +768,30 @@
                   "sourceChunkId": "transcripts/01_foundations_of_finance/82V2CafoYs0#0002"
                 },
                 {
-                  "id": "q3",
-                  "kind": "mcq",
-                  "prompt": "Complete the key idea of “Calls, Puts & Asymmetric Upside”: “Options have limited downside, since the most a holder can lose is the price paid, and _____ large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.”",
+                  "id": "guided-fin-05-equity-and-option-basics-1",
+                  "kind": "case_mcq",
+                  "prompt": "A company paid a fee for the right to buy land for $300k. At expiry the land is available for $250k from another owner. What should it do?",
                   "topicLabel": "Calls, Puts & Asymmetric Upside",
-                  "difficulty": "foundational",
+                  "difficulty": "applied",
                   "options": [
                     {
                       "id": "a",
                       "label": "A",
-                      "text": "stable-growth"
+                      "text": "Pay $300k because the fee is already paid."
                     },
                     {
                       "id": "b",
                       "label": "B",
-                      "text": "investments"
+                      "text": "Pay both sellers $300k to exercise the option."
                     },
                     {
                       "id": "c",
                       "label": "C",
-                      "text": "potentially"
-                    },
-                    {
-                      "id": "d",
-                      "label": "D",
-                      "text": "stockholders"
+                      "text": "Let the purchase option expire if comparable land can be bought for $250k."
                     }
                   ],
                   "expectedUnit": "",
-                  "hint": "Revisit step 3, “Calls, Puts & Asymmetric Upside”: Distinguish a call, the right to buy an asset at a fixed strike price, from a put, the right to sell at one, and explain why their limited losses make both more valuable as the asset's variance rises.",
+                  "hint": "Think about which part of the situation changes the result.",
                   "remediationStepId": "fin-05-equity-and-option-basics--s3",
                   "sourceChunkId": "transcripts/01_foundations_of_finance/GbpHHt08obE#0001"
                 },
@@ -913,7 +911,7 @@
   },
   "assessment_grade": {
     "result": {
-      "assessment_id": "fin-05-equity-and-option-basics-e6f3ff3fda0147b7aa3bb069bba0c0fe",
+      "assessment_id": "fin-05-equity-and-option-basics-2aa0fe796cc245a5939d34675059bc30",
       "lesson_id": "fin-05-equity-and-option-basics",
       "score": 0.4,
       "passed": false,
@@ -942,13 +940,13 @@
           "remediation_step_id": "fin-05-equity-and-option-basics--s2"
         },
         {
-          "question_id": "q3",
+          "question_id": "guided-fin-05-equity-and-option-basics-1",
           "correct": false,
           "selected_option_id": "a",
           "numeric_value": null,
           "correct_option_id": "c",
           "expected_numeric": null,
-          "explanation": "The key takeaway of step 3, “Calls, Puts & Asymmetric Upside”: Options have limited downside, since the most a holder can lose is the price paid, and potentially large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.",
+          "explanation": "The fee is sunk and the option is a choice. At expiry the lower price is preferable under the stated terms.",
           "remediation_step_id": "fin-05-equity-and-option-basics--s3"
         },
         {
@@ -1041,7 +1039,7 @@
           "seen_question_ids": [
             "q1",
             "q2",
-            "q3",
+            "guided-fin-05-equity-and-option-basics-1",
             "q4",
             "q5"
           ]
@@ -1311,7 +1309,7 @@
           "seen_question_ids": [
             "q1",
             "q2",
-            "q3",
+            "guided-fin-05-equity-and-option-basics-1",
             "q4",
             "q5"
           ]

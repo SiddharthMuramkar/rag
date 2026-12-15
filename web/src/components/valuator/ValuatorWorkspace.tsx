@@ -15,6 +15,8 @@ import {
   type FcffInputs,
 } from "@/lib/finance/fcffValuator";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
+import { GuidedValuator } from "./GuidedValuator";
+import { downloadValuationFile } from "./formatters";
 import { InputsPanel } from "./InputsPanel";
 import { ProjectionChart } from "./ProjectionChart";
 import { ProjectionTable } from "./ProjectionTable";
@@ -111,6 +113,7 @@ function SignedInValuator({ userId }: { userId: string }) {
     loadDraft(userId),
   );
   const { presetId, inputs } = draft;
+  const [advanced, setAdvanced] = useState(false);
 
   const output = useMemo(() => evaluateFcffModel(inputs), [inputs]);
 
@@ -139,17 +142,11 @@ function SignedInValuator({ userId }: { userId: string }) {
 
   const handleExportCsv = useCallback(() => {
     const csv = buildValuationCsv(inputs, output);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
     const slug = (inputs.companyName || "valuation")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
-    a.href = url;
-    a.download = `${slug || "valuation"}-fcff.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadValuationFile(`${slug || "valuation"}-fcff.csv`, csv, "text/csv;charset=utf-8");
   }, [inputs, output]);
 
   return (
@@ -171,34 +168,40 @@ function SignedInValuator({ userId }: { userId: string }) {
               <span className="truncate font-display text-sm font-semibold tracking-tight text-[var(--ink)]">
                 Valuation Studio
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--fin-cash-ink)]">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--fin-cash)]" />
-                Beta
-              </span>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              onClick={handleReset}
-              aria-label="Reset preset defaults"
-              className="lg-btn-glass h-8 gap-1.5 px-2.5 text-xs font-medium"
+              onClick={() => setAdvanced(!advanced)}
+              className="lg-btn-glass h-8 px-2.5 text-xs font-medium"
             >
-              <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Reset</span>
+              {advanced ? "Guided walkthrough" : "Full workbook model"}
             </button>
+            {advanced && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  aria-label="Reset preset defaults"
+                  className="lg-btn-glass h-8 gap-1.5 px-2.5 text-xs font-medium"
+                >
+                  <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              aria-label="Export valuation CSV"
-              className="lg-btn-glass h-8 gap-1.5 px-2.5 text-xs font-medium"
-            >
-              <Download className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">CSV</span>
-            </button>
-
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  aria-label="Export valuation CSV"
+                  className="lg-btn-glass h-8 gap-1.5 px-2.5 text-xs font-medium"
+                >
+                  <Download className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">CSV</span>
+                </button>
+              </>
+            )}
             <AuthNavControl variant="studio" returnTo="/learn/beta" />
           </div>
         </div>
@@ -208,71 +211,77 @@ function SignedInValuator({ userId }: { userId: string }) {
         id="main-content"
         className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 sm:py-8"
       >
-        {/* Intro + Preset Selector Ribbon */}
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-[28px]">
-              FCFF Intrinsic Valuator
-            </h1>
-            <p className="mt-1 text-sm text-[var(--ink-3)]">
-              10-year cash flow valuation with 2026 global industry benchmarks, guided cost of
-              capital, and live diagnostics.
-            </p>
-          </div>
+        {advanced ? (
+          <>
+            {/* Intro + Preset Selector Ribbon */}
+            <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-[28px]">
+                  FCFF Intrinsic Valuator
+                </h1>
+                <p className="mt-1 text-sm text-[var(--ink-3)]">
+                  10-year cash flow valuation with 2026 global industry benchmarks, guided cost of
+                  capital, and live diagnostics.
+                </p>
+              </div>
 
-          <div
-            role="group"
-            aria-label="Valuation starter presets"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {VALUATOR_PRESETS.map((preset) => {
-              const active = preset.id === presetId;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleSelectPreset(preset.id)}
-                  className={cn(
-                    "lg-glass-tile flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-all",
-                    active
-                      ? "lg-glass-tile-active text-[var(--ink)]"
-                      : "text-[var(--ink-2)] hover:text-[var(--ink)]",
-                  )}
-                >
-                  <span>{preset.name}</span>
-                  <span className="hidden text-[10.5px] text-[var(--ink-3)] sm:inline">
-                    · {preset.tag}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Main 2-Column Split Studio */}
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[380px_minmax(0,1fr)] xl:grid-cols-[410px_minmax(0,1fr)]">
-          {/* Left Rail: Core Inputs & 4 Value Drivers */}
-          <div className="lg:sticky lg:top-[68px] lg:max-h-[calc(100dvh-88px)] lg:overflow-y-auto lg:pr-1">
-            <InputsPanel inputs={inputs} output={output} onChange={handleInputsChange} />
-          </div>
-
-          {/* Right Canvas: Live Valuation Story */}
-          <div className="min-w-0 space-y-5">
-            <ValuationHeroCard inputs={inputs} output={output} />
-
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-              <ValueBridgeChart inputs={inputs} output={output} />
-              <ProjectionChart inputs={inputs} output={output} />
+              <div
+                role="group"
+                aria-label="Valuation starter presets"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {VALUATOR_PRESETS.map((preset) => {
+                  const active = preset.id === presetId;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleSelectPreset(preset.id)}
+                      className={cn(
+                        "lg-glass-tile flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-all",
+                        active
+                          ? "lg-glass-tile-active text-[var(--ink)]"
+                          : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                      )}
+                    >
+                      <span>{preset.name}</span>
+                      <span className="hidden text-[10.5px] text-[var(--ink-3)] sm:inline">
+                        · {preset.tag}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <DiagnosticsPanel inputs={inputs} output={output} />
+            {/* Main 2-Column Split Studio */}
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[380px_minmax(0,1fr)] xl:grid-cols-[410px_minmax(0,1fr)]">
+              {/* Left Rail: Core Inputs & 4 Value Drivers */}
+              <div className="lg:sticky lg:top-[68px] lg:max-h-[calc(100dvh-88px)] lg:overflow-y-auto lg:pr-1">
+                <InputsPanel inputs={inputs} output={output} onChange={handleInputsChange} />
+              </div>
 
-            <SensitivityHeatmap inputs={inputs} output={output} />
+              {/* Right Canvas: Live Valuation Story */}
+              <div className="min-w-0 space-y-5">
+                <ValuationHeroCard inputs={inputs} output={output} />
 
-            <ProjectionTable inputs={inputs} output={output} onExportCsv={handleExportCsv} />
-          </div>
-        </div>
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                  <ValueBridgeChart inputs={inputs} output={output} />
+                  <ProjectionChart inputs={inputs} output={output} />
+                </div>
+
+                <DiagnosticsPanel inputs={inputs} output={output} />
+
+                <SensitivityHeatmap inputs={inputs} output={output} />
+
+                <ProjectionTable inputs={inputs} output={output} onExportCsv={handleExportCsv} />
+              </div>
+            </div>
+          </>
+        ) : (
+          <GuidedValuator userId={userId} />
+        )}
       </main>
     </div>
   );
@@ -306,7 +315,7 @@ export function ValuatorWorkspace() {
               Sign in to open Valuation Studio
             </h1>
             <p className="text-sm text-[var(--ink-3)]">
-              The Beta FCFF Valuator is available exclusively to signed-in learners.
+              Use your learner account to open the guided valuation and full workbook model.
             </p>
           </div>
           <div className="flex items-center justify-center gap-2.5 pt-1">

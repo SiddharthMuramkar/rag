@@ -1925,6 +1925,9 @@
               "expectedUnit": {
                 "type": "string"
               },
+              "tolerancePct": {
+                "type": "number"
+              },
               "hint": {
                 "type": "string"
               },

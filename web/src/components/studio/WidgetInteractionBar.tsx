@@ -37,6 +37,10 @@ export type LessonWidgetContextValue = {
   stepId: string;
   /** Graded mastery tests by assessment id (POST /api/course/assessment/grade), for LessonAssessmentCard. */
   assessmentResults?: Readonly<Record<string, AssessmentResult>>;
+  /** Opens lesson practice for a test question, then offers a fresh test. */
+  onPracticeAssessmentQuestion?: (questionId: string) => void;
+  assessmentSubmitting?: boolean;
+  assessmentSubmissionError?: boolean;
   /** Opens the next lesson; LessonAssessmentCard offers it after a passed test. */
   onContinue?: () => void;
   /** True while the tutor is currently responding to a turn or widget share. */

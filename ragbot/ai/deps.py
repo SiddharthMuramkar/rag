@@ -215,6 +215,7 @@ class LessonStepContext:
     world_context: str = ""
     active_detour: dict[str, Any] | None = None
     warmup_questions: tuple[dict[str, Any], ...] = ()
+    reviewed_example: str = ""
 
 
 def course_title_for(course_slug: str) -> str:
@@ -235,7 +236,19 @@ def lesson_step_context(
     warmup_questions: Sequence[dict[str, Any]] = (),
 ) -> LessonStepContext:
     """The LessonStepContext of one step of ``lesson``. Raises KeyError for a step the lesson does not have."""
+    from ragbot.course.guided_cases import CLINIC_INVOICE, CLINIC_INVOICE_STEP_ID, guided_case_for
+
     step = lesson.step(step_id)
+    case = guided_case_for(step_id)
+    example = f"{case.hook} {case.definition} This is called {case.term}." if case is not None else ""
+    if step_id == CLINIC_INVOICE_STEP_ID:
+        invoice = CLINIC_INVOICE
+        example += (
+            f" This fictional month starts with ${invoice.opening_cash:,} in the bank. "
+            f"The clinic receives ${invoice.cash_sales:,} from cash sales, invoices ${invoice.invoice_amount:,}, "
+            f"pays ${invoice.operating_costs:,} to operate and pays ${invoice.equipment_spending:,} for equipment. "
+            "The equipment is bought at month end. Assume zero taxes and depreciation."
+        )
     return LessonStepContext(
         course_slug=lesson.course_slug,
         lesson_id=lesson.id,
@@ -261,6 +274,7 @@ def lesson_step_context(
         world_context=world_context,
         active_detour=active_detour,
         warmup_questions=tuple(warmup_questions),
+        reviewed_example=example,
     )
 
 

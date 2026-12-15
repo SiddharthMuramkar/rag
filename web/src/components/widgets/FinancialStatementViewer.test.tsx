@@ -1,9 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
 import { LessonWidgetProvider } from "@/components/studio/WidgetInteractionBar";
 import { FinancialStatementViewer } from "./FinancialStatementViewer";
 
 const LESSON = { lessonId: "acc-03-income-statement", stepId: "acc-03-income-statement--s1" };
+const CLINIC_LESSON = { lessonId: "acc-02-cash-vs-profit", stepId: "acc-02-cash-vs-profit--s1" };
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+});
 
 describe("FinancialStatementViewer", () => {
   it("checks spot_item selection and emits statement_spot", () => {
@@ -219,5 +225,152 @@ describe("FinancialStatementViewer", () => {
 
     fireEvent.change(screen.getByLabelText("New equipment bought"), { target: { value: "44" } });
     expect(screen.getByText("(44)")).toBeInTheDocument();
+  });
+
+  it("highlights changed clinic rows, isolates sessionStorage per user, and resets cleanly", () => {
+    const clinicStatements = [
+      {
+        id: "bs",
+        label: "Balance sheet",
+        periods: ["Month end"],
+        rows: [
+          { key: "cash", label: "Closing bank cash", values: [83000], role: "line" as const },
+          { key: "ar", label: "Money customers owe", values: [20000], role: "line" as const },
+        ],
+      },
+      {
+        id: "is",
+        label: "Income statement",
+        periods: ["This month"],
+        rows: [
+          { key: "revenue", label: "Work earned", values: [30000], role: "line" as const },
+          { key: "profit", label: "Profit", values: [18000], role: "total" as const },
+        ],
+      },
+      {
+        id: "cf",
+        label: "Cash flow statement",
+        periods: ["This month"],
+        rows: [
+          { key: "cfo", label: "Cash from running the clinic", values: [-2000], role: "subtotal" as const },
+          { key: "closing_cash", label: "Closing bank cash", values: [83000], role: "total" as const },
+        ],
+      },
+    ];
+    const clinicBaseline = {
+      revenue: 30000,
+      cogs: 0,
+      sga: 12000,
+      depreciation: 0,
+      interestExpense: 0,
+      taxRate: 0,
+      beginningCash: 100000,
+      beginningPpe: 0,
+      beginningDebt: 0,
+      beginningEquity: 100000,
+      creditSalesUncollected: 20000,
+      inventoryIncrease: 0,
+      upfrontGiftCardsCash: 0,
+      capex: 15000,
+      dividends: 0,
+    };
+    const clinicDrivers = [
+      {
+        key: "creditSalesUncollected",
+        label: "Invoice payment timing",
+        value: 20000,
+        min: 0,
+        max: 20000,
+        step: 20000,
+        unit: "USD",
+      },
+    ];
+    const userA: DiversifiedAuthState = {
+      enabled: true,
+      loading: false,
+      user: { id: "user_clinic_a", email: "a@example.com", firstName: "A", lastName: "One" },
+    };
+    const userB: DiversifiedAuthState = {
+      enabled: true,
+      loading: false,
+      user: { id: "user_clinic_b", email: "b@example.com", firstName: "B", lastName: "Two" },
+    };
+
+    const first = render(
+      <DiversifiedAuthContext.Provider value={userA}>
+        <LessonWidgetProvider value={CLINIC_LESSON}>
+          <FinancialStatementViewer
+            companyName="Northside Clinic"
+            filingBadge="Fictional Month 1"
+            scenarioKey="clinic-invoice"
+            scenarioBaseline={clinicBaseline}
+            isIllustrative
+            unitLabel="USD for the month"
+            mode="what_if"
+            prompt="Compare paid next month vs paid this month."
+            drivers={clinicDrivers}
+            statements={clinicStatements}
+          />
+        </LessonWidgetProvider>
+      </DiversifiedAuthContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Paid this month" }));
+    expect(screen.getByText(/Bank cash: \$103,000/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/moves \$20,000 out of Money customers owe \(\$0\) into Closing bank cash \(\$103,000\)/i),
+    ).toBeInTheDocument();
+    expect(first.container.querySelector('[data-changed-row="cash"]')).toBeInTheDocument();
+    expect(first.container.querySelector('[data-changed-row="ar"]')).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Cash flow statement/i })).toHaveTextContent(/changed/i);
+    expect(window.sessionStorage.getItem("clinic-invoice-payment:user_clinic_a")).toBe("this-month");
+    first.unmount();
+
+    // User B does not inherit User A's paid toggle state
+    const second = render(
+      <DiversifiedAuthContext.Provider value={userB}>
+        <LessonWidgetProvider value={CLINIC_LESSON}>
+          <FinancialStatementViewer
+            companyName="Northside Clinic"
+            filingBadge="Fictional Month 1"
+            scenarioKey="clinic-invoice"
+            scenarioBaseline={clinicBaseline}
+            isIllustrative
+            unitLabel="USD for the month"
+            mode="what_if"
+            prompt="Compare paid next month vs paid this month."
+            drivers={clinicDrivers}
+            statements={clinicStatements}
+          />
+        </LessonWidgetProvider>
+      </DiversifiedAuthContext.Provider>,
+    );
+    expect(screen.getByText(/Bank cash: \$83,000/i)).toBeInTheDocument();
+    second.unmount();
+
+    // Reset clears both UI state and User A's scoped sessionStorage
+    const third = render(
+      <DiversifiedAuthContext.Provider value={userA}>
+        <LessonWidgetProvider value={CLINIC_LESSON}>
+          <FinancialStatementViewer
+            companyName="Northside Clinic"
+            filingBadge="Fictional Month 1"
+            scenarioKey="clinic-invoice"
+            scenarioBaseline={clinicBaseline}
+            isIllustrative
+            unitLabel="USD for the month"
+            mode="what_if"
+            prompt="Compare paid next month vs paid this month."
+            drivers={clinicDrivers}
+            statements={clinicStatements}
+          />
+        </LessonWidgetProvider>
+      </DiversifiedAuthContext.Provider>,
+    );
+    expect(screen.getByText(/Bank cash: \$103,000/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Reset numbers/i }));
+    expect(screen.getByText(/Bank cash: \$83,000/i)).toBeInTheDocument();
+    expect(third.container.querySelector('[data-changed-row="cash"]')).toBeNull();
+    expect(window.sessionStorage.getItem("clinic-invoice-payment:user_clinic_a")).toBeNull();
   });
 });

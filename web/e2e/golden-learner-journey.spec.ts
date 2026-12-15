@@ -6,6 +6,7 @@ import {
   assertViewportFit,
   attachPageDiagnostics,
   closeLessonSteps,
+  completeLessonWarmup,
   COURSES,
   cta,
   expect,
@@ -813,6 +814,7 @@ test.describe("Golden learner journey: Landing -> Journey -> Lesson -> Simplify 
     await expect(thread(page).getByText("Concept 1 of 4")).toBeVisible();
     await expect(thread(page).getByRole("heading", { name: SLIDER_STEP_TITLE })).toBeVisible();
     await settled(page);
+    await completeLessonWarmup(page);
 
     await expect(seen(page, '[data-chart="cash-flow-timeline"]')).toBeVisible();
 

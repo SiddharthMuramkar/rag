@@ -27,6 +27,7 @@ import {
   type InteractionOutputValue,
   type InteractionReport,
 } from "@/components/studio/WidgetInteractionBar";
+import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { ChartSlider } from "./charts";
 import { WIDGET_GUIDES } from "./guides";
 import {
@@ -41,6 +42,21 @@ import {
 import { useOverflowFocus } from "./useOverflowFocus";
 
 type Props = FinancialStatementViewerProps & { onAction?: WidgetActionHandler };
+
+const CLINIC_PAYMENT_KEY = "clinic-invoice-payment";
+
+function rememberedClinicPayment(storageKey: string): "this-month" | "next-month" | null {
+  if (typeof window === "undefined") return null;
+  const value = window.sessionStorage.getItem(storageKey);
+  return value === "this-month" || value === "next-month" ? value : null;
+}
+
+function formatDelta(delta: number, isUsd: boolean): string {
+  const sign = delta > 0 ? "+" : "-";
+  const abs = Math.abs(delta);
+  const decimals = Math.abs(abs - Math.round(abs)) < 1e-6 ? 0 : 2;
+  return `${sign}${isUsd ? "$" : ""}${formatNumber(abs, decimals)}`;
+}
 
 const GUIDE = WIDGET_GUIDES.FinancialStatementViewer;
 
@@ -138,13 +154,34 @@ export function FinancialStatementViewer({
   const [fillChecked, setFillChecked] = useState<boolean | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
+  const { user } = useDiversifiedAuth();
+  const isClinicInvoice = scenarioKey === "clinic-invoice";
+  const clinicDriver = isClinicInvoice ? drivers[0] : undefined;
+  const clinicPaymentKey = `${CLINIC_PAYMENT_KEY}:${user?.id ?? "guest"}`;
+  const [clinicPaymentState, setClinicPaymentState] = useState<{
+    key: string;
+    value: "this-month" | "next-month" | null;
+  }>(() => ({
+    key: clinicPaymentKey,
+    value: isClinicInvoice ? rememberedClinicPayment(clinicPaymentKey) : null,
+  }));
+  const clinicPayment = isClinicInvoice
+    ? clinicPaymentState.key === clinicPaymentKey
+      ? clinicPaymentState.value
+      : rememberedClinicPayment(clinicPaymentKey)
+    : null;
 
   const driverBasis = `${scenarioKey ?? ""}:${drivers.map((d) => `${d.key}=${d.value}`).join("|")}`;
   const [sliderState, setSliderState] = useState<{ basis: string; values: Record<string, number> }>(() => ({
     basis: driverBasis,
     values: driverDefaults(drivers),
   }));
-  const currentDrivers = sliderState.basis === driverBasis ? sliderState.values : driverDefaults(drivers);
+  const currentDrivers = useMemo(() => {
+    const values = sliderState.basis === driverBasis ? sliderState.values : driverDefaults(drivers);
+    if (!clinicDriver || !clinicPayment) return values;
+    const outstanding = clinicPayment === "this-month" ? clinicDriver.min : clinicDriver.max;
+    return { ...values, [clinicDriver.key]: outstanding };
+  }, [clinicDriver, clinicPayment, driverBasis, drivers, sliderState]);
   const baselineDrivers = useMemo(() => driverDefaults(drivers), [drivers]);
 
   const {
@@ -166,7 +203,38 @@ export function FinancialStatementViewer({
     return computeStatementScenario({ ...(scenarioBaseline ?? {}), ...baselineDrivers });
   }, [mode, drivers.length, scenarioBaseline, baselineDrivers]);
 
-  const liveValueMap = scenarioScenario ? scenarioMapOf(scenarioScenario) : null;
+  const liveValueMap = useMemo(
+    () => (scenarioScenario ? scenarioMapOf(scenarioScenario) : null),
+    [scenarioScenario],
+  );
+  const baselineValueMap = useMemo(
+    () => (baselineScenario ? scenarioMapOf(baselineScenario) : null),
+    [baselineScenario],
+  );
+
+  const rowDeltaMap = useMemo(() => {
+    const out: Record<string, number> = {};
+    if (mode !== "what_if" || !liveValueMap || !baselineValueMap) return out;
+    for (const key of Object.keys(liveValueMap)) {
+      const liveVal = liveValueMap[key];
+      const baseVal = baselineValueMap[key];
+      if (liveVal !== undefined && baseVal !== undefined && Math.abs(liveVal - baseVal) > 1e-6) {
+        out[key] = liveVal - baseVal;
+      }
+    }
+    return out;
+  }, [mode, liveValueMap, baselineValueMap]);
+
+  const changedStatementIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (mode !== "what_if" || Object.keys(rowDeltaMap).length === 0) return ids;
+    for (const stmt of statements) {
+      if (stmt.rows.some((row) => rowDeltaMap[row.key] !== undefined)) {
+        ids.add(stmt.id);
+      }
+    }
+    return ids;
+  }, [mode, rowDeltaMap, statements]);
 
   const displayedRows: StatementRow[] = useMemo(() => {
     if (!activeStatement) return [];
@@ -222,7 +290,8 @@ export function FinancialStatementViewer({
 
   const sliderChanged =
     mode === "what_if" &&
-    drivers.some((d) => Math.abs((currentDrivers[d.key] ?? d.value) - d.value) > 1e-9);
+    ((isClinicInvoice && clinicPayment !== null) ||
+      drivers.some((d) => Math.abs((currentDrivers[d.key] ?? d.value) - d.value) > 1e-9));
 
   const liveSliderReport: InteractionReport | null = useMemo(() => {
     if (!sliderChanged || !scenarioScenario || !baselineScenario) return null;
@@ -389,6 +458,7 @@ export function FinancialStatementViewer({
         >
           {statements.map((stmt) => {
             const active = stmt.id === activeStatement?.id;
+            const stmtChanged = changedStatementIds.has(stmt.id);
             return (
               <button
                 key={stmt.id}
@@ -403,10 +473,56 @@ export function FinancialStatementViewer({
                 )}
               >
                 {stmt.label}
+                {stmtChanged ? (
+                  <span className="ml-1 font-mono text-[10.5px] opacity-85">· changed</span>
+                ) : null}
               </button>
             );
           })}
         </div>
+      ) : null}
+
+      {clinicDriver ? (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold">{clinicDriver.label}</legend>
+          <div className="flex flex-wrap gap-2">
+            {(["next-month", "this-month"] as const).map((payment) => {
+              const selected = (clinicPayment ?? "next-month") === payment;
+              return (
+                <button
+                  key={payment}
+                  type="button"
+                  aria-pressed={selected}
+                  className={cn(
+                    "rounded-lg border px-3 py-2 text-sm font-medium",
+                    selected ? ACCENT_CLASS.cash.soft : "border-[var(--line)]",
+                  )}
+                  onClick={() => {
+                    setClinicPaymentState({ key: clinicPaymentKey, value: payment });
+                    if (typeof window !== "undefined") {
+                      window.sessionStorage.setItem(clinicPaymentKey, payment);
+                    }
+                  }}
+                >
+                  {payment === "this-month" ? "Paid this month" : "Paid next month"}
+                </button>
+              );
+            })}
+          </div>
+          {scenarioScenario ? (
+            <p className="text-sm tabular-nums" role="status">
+              Bank cash: ${formatNumber(scenarioScenario.endCash)} · Profit: ${formatNumber(scenarioScenario.netIncome)}
+            </p>
+          ) : null}
+          {scenarioScenario && baselineScenario ? (
+            <p className="rounded-[10px] border border-[var(--rule)] bg-[var(--wash)] px-3 py-2 text-[12.5px] leading-relaxed text-[var(--ink-2)]">
+              {clinicPayment === "this-month"
+                ? `Paying this month moves $${formatNumber(Math.abs(scenarioScenario.endCash - baselineScenario.endCash), 0)} out of Money customers owe ($${formatNumber(scenarioScenario.accountsReceivable, 0)}) into Closing bank cash ($${formatNumber(scenarioScenario.endCash, 0)}). Work earned and Profit ($${formatNumber(scenarioScenario.netIncome, 0)}) stay the same.${explanation ? ` ${explanation}` : ""}`
+                : explanation ||
+                  "The customer has not paid yet, so the invoice stays in Money customers owe while profit already counts the earned work."}
+            </p>
+          ) : null}
+        </fieldset>
       ) : null}
 
       {activeStatement ? (
@@ -445,46 +561,69 @@ export function FinancialStatementViewer({
                   const isPicked = spotPickedKey === row.key;
                   const pickedHit = isPicked && isSpotTarget;
                   const pickedMiss = isPicked && targetRowKey && !isSpotTarget;
+                  const rowDelta = rowDeltaMap[row.key];
+                  const isChanged = rowDelta !== undefined;
                   const rowHighlight =
                     pickedHit || (revealed && isSpotTarget)
                       ? "bg-fin-cash-bg"
                       : pickedMiss
                         ? "bg-fin-risk-bg"
-                        : "";
+                        : isChanged
+                          ? rowDelta > 0
+                            ? "bg-fin-cash-bg"
+                            : "bg-fin-debt-bg"
+                          : "";
                   const indentPx = (row.indent ?? 0) * 14;
                   return (
-                    <tr key={row.key} className={cn(roleRowClass(row.role), rowHighlight)}>
+                    <tr
+                      key={row.key}
+                      data-changed={isChanged ? "true" : undefined}
+                      className={cn(roleRowClass(row.role), rowHighlight)}
+                    >
                       <th
                         scope="row"
                         className="px-3 py-2 text-left font-normal"
                         style={{ paddingLeft: `${12 + indentPx}px` }}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          {mode === "spot_item" && row.role !== "header" ? (
-                            <button
-                              type="button"
-                              aria-pressed={isPicked}
-                              onClick={() => handleSpotPick(row)}
-                              className={cn(
-                                "min-w-0 flex-1 rounded-[6px] px-1.5 py-0.5 text-left transition-colors hover:bg-[var(--wash)]",
-                                row.role === "total" || row.role === "subtotal"
-                                  ? "font-semibold"
-                                  : "font-medium",
-                              )}
-                            >
-                              {row.label}
-                            </button>
-                          ) : (
-                            <span
-                              className={cn(
-                                row.role === "total" || row.role === "subtotal" || row.role === "header"
-                                  ? "font-semibold"
-                                  : "font-normal",
-                              )}
-                            >
-                              {row.label}
-                            </span>
-                          )}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                            {mode === "spot_item" && row.role !== "header" ? (
+                              <button
+                                type="button"
+                                aria-pressed={isPicked}
+                                onClick={() => handleSpotPick(row)}
+                                className={cn(
+                                  "min-w-0 flex-1 rounded-[6px] px-1.5 py-0.5 text-left transition-colors hover:bg-[var(--wash)]",
+                                  row.role === "total" || row.role === "subtotal"
+                                    ? "font-semibold"
+                                    : "font-medium",
+                                )}
+                              >
+                                {row.label}
+                              </button>
+                            ) : (
+                              <span
+                                className={cn(
+                                  row.role === "total" || row.role === "subtotal" || row.role === "header"
+                                    ? "font-semibold"
+                                    : "font-normal",
+                                )}
+                              >
+                                {row.label}
+                              </span>
+                            )}
+                            {isChanged ? (
+                              <span
+                                data-changed-row={row.key}
+                                className={cn(
+                                  "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums",
+                                  rowDelta > 0 ? ACCENT_CLASS.cash.soft : ACCENT_CLASS.debt.soft,
+                                )}
+                              >
+                                Changed {formatDelta(rowDelta, isClinicInvoice)}
+                              </span>
+                            ) : null}
+                          </div>
                           {row.plainMeaning ? (
                             <button
                               type="button"
@@ -551,7 +690,7 @@ export function FinancialStatementViewer({
         </div>
       ) : null}
 
-      {mode === "what_if" && drivers.length > 0 ? (
+      {mode === "what_if" && drivers.length > 0 && !clinicDriver ? (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {drivers.map((driver) => {
             const val = currentDrivers[driver.key] ?? driver.value;
@@ -662,6 +801,12 @@ export function FinancialStatementViewer({
             type="button"
             onClick={() => {
               setSliderState({ basis: driverBasis, values: driverDefaults(drivers) });
+              if (isClinicInvoice) {
+                setClinicPaymentState({ key: clinicPaymentKey, value: null });
+                if (typeof window !== "undefined") {
+                  window.sessionStorage.removeItem(clinicPaymentKey);
+                }
+              }
               setExplicitReport(null);
             }}
             className={buttonClass("ghost", "h-8 px-2.5 text-[12.5px]")}

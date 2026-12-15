@@ -330,7 +330,7 @@ describe("CourseJourneyView", () => {
     expect(qa.className).toContain("lg-btn-glass");
     expect(qa.className).not.toContain("lg-btn-primary");
     // Beta valuator entry is hidden when signed out.
-    expect(header.queryByRole("link", { name: "Beta" })).toBeNull();
+    expect(header.queryByRole("link", { name: "Valuation workbench" })).toBeNull();
   });
 
   it("hides standalone ThemeToggle and renders ONLY the 30px avatar menu in the header when signed in", async () => {
@@ -359,6 +359,6 @@ describe("CourseJourneyView", () => {
     expect(header.queryByRole("button", { name: "Journey options" })).toBeNull();
     expect(header.queryByText("alex@example.com")).toBeNull();
     expect(header.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
-    expect(header.getByRole("link", { name: "Beta" })).toHaveAttribute("href", BETA_VALUATOR_HREF);
+    expect(header.getByRole("link", { name: "Valuation workbench" })).toHaveAttribute("href", BETA_VALUATOR_HREF);
   });
 });

@@ -314,7 +314,15 @@ class ProgressStore(Protocol):
         self, learner_id: str, limit: int, offset: int, profile: LearnerProfile | None = None
     ) -> tuple[LearnerCourseState, list[TestAttempt]]: ...
 
-    def save_assessment(self, learner_id: str, assessment_id: str, lesson_id: str, assessment_json: str) -> None:
+    def save_assessment(
+        self,
+        learner_id: str,
+        assessment_id: str,
+        lesson_id: str,
+        assessment_json: str,
+        *,
+        replaces_assessment_id: str | None = None,
+    ) -> None:
         """Keep a generated mastery test (its JSON, answer key included) for ``learner_id``, and drop the expired
         tests and this learner's tests beyond the newest ASSESSMENTS_PER_LEARNER_MAX."""
         ...
@@ -343,6 +351,13 @@ class ProgressStore(Protocol):
 
 class ProgressStoreUnavailable(RuntimeError):
     """The Postgres progress store cannot be reached, read or written; the driver's error is the cause."""
+
+
+ASSESSMENT_REPLACEMENT_PREFIX = "practice:"
+
+
+class AssessmentReplacementConflict(RuntimeError):
+    """The preceding form already has a grade or a replacement."""
 
 
 class SQLiteStateStore:
@@ -413,13 +428,27 @@ class SQLiteStateStore:
 
         return self._run(read)
 
-    def save_assessment(self, learner_id: str, assessment_id: str, lesson_id: str, assessment_json: str) -> None:
+    def save_assessment(
+        self,
+        learner_id: str,
+        assessment_id: str,
+        lesson_id: str,
+        assessment_json: str,
+        *,
+        replaces_assessment_id: str | None = None,
+    ) -> None:
         """Keep a generated mastery test for ``learner_id`` and apply the bounded cleanup, in one transaction."""
         key = learner_key(learner_id)
         now = _now()
 
         def write(connection: sqlite3.Connection) -> None:
             with connection:
+                if replaces_assessment_id is not None:
+                    marked = connection.execute(
+                        _MARK_GRADED, (ASSESSMENT_REPLACEMENT_PREFIX + assessment_id, replaces_assessment_id, key)
+                    )
+                    if marked.rowcount != 1:
+                        raise AssessmentReplacementConflict
                 connection.execute(_INSERT_ASSESSMENT, (assessment_id, key, lesson_id, assessment_json, _stamp(now)))
                 connection.execute(_DELETE_EXPIRED, (_stamp(_expiry(now)),))
                 connection.execute(_DELETE_EXCESS, (key, key, ASSESSMENTS_PER_LEARNER_MAX))
@@ -581,12 +610,26 @@ class PostgresStateStore:
 
         return self._run(read)
 
-    def save_assessment(self, learner_id: str, assessment_id: str, lesson_id: str, assessment_json: str) -> None:
+    def save_assessment(
+        self,
+        learner_id: str,
+        assessment_id: str,
+        lesson_id: str,
+        assessment_json: str,
+        *,
+        replaces_assessment_id: str | None = None,
+    ) -> None:
         """Keep a generated mastery test for ``learner_id`` and apply the bounded cleanup, in one transaction."""
         key = learner_key(learner_id)
         now = _now()
 
         def write(cursor: Any) -> None:
+            if replaces_assessment_id is not None:
+                cursor.execute(
+                    PG_MARK_GRADED, (ASSESSMENT_REPLACEMENT_PREFIX + assessment_id, replaces_assessment_id, key)
+                )
+                if cursor.rowcount != 1:
+                    raise AssessmentReplacementConflict
             cursor.execute(PG_INSERT_ASSESSMENT, (assessment_id, key, lesson_id, assessment_json, now))
             cursor.execute(PG_DELETE_EXPIRED, (_expiry(now),))
             cursor.execute(PG_DELETE_EXCESS, (key, key, ASSESSMENTS_PER_LEARNER_MAX))

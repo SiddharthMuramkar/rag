@@ -197,7 +197,7 @@ def test_importing_the_composer_loads_the_course_catalog_but_never_ragbot_ai():
     run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=REPO_ROOT, check=True)
 
     loaded = set(json.loads(run.stdout.strip().splitlines()[-1]))
-    assert loaded == {"ragbot.course", "ragbot.course.catalog", "ragbot.course.models"}
+    assert loaded == {"ragbot.course", "ragbot.course.catalog", "ragbot.course.guided_cases", "ragbot.course.models"}
 
 
 @pytest.mark.parametrize("name", COURSE_ACTION_NAMES)

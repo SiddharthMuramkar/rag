@@ -1,13 +1,14 @@
 # ragbot
 
-A retrieval-augmented finance tutor over a Damodaran-style course corpus (slides, lecture transcripts and slide images). It has two modes:
+A finance course built around Aswath Damodaran’s teaching materials.
 
-- **Lesson Flow** takes a beginner through 7 courses and 45 lessons, in order. A lesson opens by itself with a streamed welcome. Each concept step pairs a grounded tutor explanation with a live A2UI widget, and "I don't understand" swaps in a simpler visual. A graded mastery test ends the lesson, and passing it opens the next one.
+- **Lessons** take a beginner through seven courses and 47 lessons. Predict what happens, try a visual, ask for help, and apply the idea to a new case. A graded test ends each lesson.
 - **Open Q&A** answers free questions with citations.
+- **Valuation workbench** walks through a clinic's cash flow, risk, and value range, with a guide to the original Excel workbook. Open it from the journey or at `/learn/beta`.
 
 | # | Code | Course | Lessons |
 | --- | --- | --- | --- |
-| 1 | ACC-101 | Accounting | 6 |
+| 1 | ACC-101 | Accounting | 8 |
 | 2 | STAT-102 | Statistics | 6 |
 | 3 | FIN-103 | Foundations of Finance | 6 |
 | 4 | CF-201 | Corporate Finance | 8 |
@@ -18,7 +19,7 @@ A retrieval-augmented finance tutor over a Damodaran-style course corpus (slides
 ```
 browser ──> Next.js BFF (/api/rag/*) ──> FastAPI (ragbot serve) ──> Pydantic AI agents + retriever
                                                                      offline: deterministic models + local BM25
-                                                                     live:    LithosAI + Pinecone
+                                                                     live:    LithosAI or Vercel AI Gateway + Pinecone
 ```
 
 ## Requirements
@@ -41,6 +42,8 @@ RAGBOT_OFFLINE=1 pnpm --dir web dev
 
 Open http://localhost:3000/learn. The journey map lists the 7 courses in order, and a new learner finds only Course 1 Lesson 1 open. Opening it starts the lesson: no "Start" click is needed. The **Unlock All / Jump Ahead** switch opens every lesson at once, and switching it off returns to the sequential order. `/learn?mode=qa` is Open Q&A across all courses.
 
+To try the valuation workbench locally, start the web app with `RAGBOT_OFFLINE=1 RAGBOT_OFFLINE_MOCK_USER=1 pnpm --dir web dev`, then open `/learn/beta`. This uses the offline test learner.
+
 Course progress is saved in the browser by default. You can also export and import it as JSON from the syllabus drawer. To keep it on the server too, set `RAGBOT_STATE_DB=/path/to/progress.sqlite`. The web app then loads the learner's journey from `GET /api/course/journey` and saves changes back in the background, so mastery and the Unlock All preference survive a reload and follow the learner to another browser.
 
 ## Live mode
@@ -49,7 +52,9 @@ Unset `RAGBOT_OFFLINE` and put the keys in `.env` at the repo root (git-ignored;
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `LITHOSAI_API_KEY` | live | Tutor, widget, assessment and judge models (`OpenAIChatModel` on `OpenAICompatibleProvider('lithosai')`) |
+| `LITHOSAI_API_KEY` | LithosAI | Authenticates model requests to LithosAI |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway | Authenticates model requests to Vercel AI Gateway |
+| `RAGBOT_PROVIDER` | no | Chooses `lithosai`, `vercel`, or `auto`. In auto mode, the Gateway takes precedence when configured |
 | `PINECONE_API_KEY` | live | Hybrid vector search and reranker (`PineconeRetriever`) |
 | `RAGBOT_OFFLINE` | no | `1` selects offline mode |
 | `RAGBOT_STATE_DB` | no | SQLite file for server-side course progress |
@@ -58,7 +63,7 @@ Unset `RAGBOT_OFFLINE` and put the keys in `.env` at the repo root (git-ignored;
 | `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`, `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | live (web) | WorkOS sign-in, which the web app requires unless it runs with `RAGBOT_OFFLINE=1`. They go in `web/.env.local` (see `web/.env.example`). The signed-in user's id is the learner id; offline it is `offline-learner` |
 | `LOGFIRE_TOKEN` | no | Traces to Logfire (`LOGFIRE_API_KEY` also works) |
 | `RAGBOT_API_URL` | no | Where the web BFF finds the backend. Default `http://127.0.0.1:8000` |
-| `RAGBOT_ANSWER_MODEL` | no | Overrides the answer model. Default `deepseek-ai/DeepSeek-V4.1-Flash` |
+| `RAGBOT_TUTOR_MODEL` | no | Overrides the tutor model for the selected provider |
 
 Live mode needs a Pinecone index built from the corpus. The slide PNGs in `assets/` are served from disk and are not committed.
 
@@ -68,35 +73,36 @@ uv run ragbot ingest                # embeds and upserts to Pinecone
 uv run ragbot serve
 ```
 
-`GET /health` reports the mode and which keys are present, as booleans. Key values are never returned or logged.
+`GET /health` reports the mode, provider, model, and whether each credential is present.
 
 ## Course architecture
 
-- **Catalog:** `ragbot/course/catalog.py` is the single source of truth: 7 courses, 45 lessons and 169 concept steps (3–4 per lesson), plus a mastery test per lesson. Each step has an objective, a retrieval query, a target widget, a guided experiment and a key takeaway. Step ids are `{lesson}--s{n}` and the exam is `{lesson}--exam`. `web/src/lib/curriculum/curriculum.ts` mirrors it, and `tests/test_contract_sync.py` fails on any drift.
+- **Catalog:** `ragbot/course/catalog.py` defines the lessons, steps, retrieval queries, and visual types. `ragbot/course/guided_cases.py` contains the authored practice cases. `web/src/lib/curriculum/curriculum.ts` mirrors the course outline.
 - **Journey and unlock order:** `ragbot/course/state.py` opens lessons in order, Course 1 to 7 and Lesson 1 to N: a lesson opens when the one before it is passed at 75% or more. `unlock_all_mode` opens everything. The server computes the journey (`course_journey`); the web app shows it and holds no copy of the rule. A locked lesson's welcome is refused with HTTP 409 and the reason.
 - **Lesson state machine:** the same module drives each lesson: welcome, explore, advance, unlock the exam, grade, then review a weak concept and retake. The browser sends its state with every request (`session_state`), so the server can stay stateless unless a progress store is set.
 - **Progress store:** `ragbot/course/storage.py` has one `ProgressStore` protocol and two backends, one row per learner: SQLite (`RAGBOT_STATE_DB`) and Postgres (`DATABASE_URL`, live only). Lesson turns and preferences save to it; the browser posts the graded state back through `POST /api/course/progress`.
-- **Agents and capabilities:** `ragbot/ai/agents.py` defines four Pydantic AI agents: tutor, A2UI widget composer, assessment generator and grounding judge. `ragbot/ai/capabilities.py` adds three `AbstractCapability[TutorDeps]` classes: `GroundingGuardrailCapability`, `PedagogyHooksCapability` and `AdaptiveConfusionCapability`. `ragbot/ai/provider.py` picks the models: `FunctionModel` offline, LithosAI live.
-- **Adaptive tutor:** a turn streams its answer as `answer_delta` frames before the final `answer`. When the learner is confused (the "I don't understand" button, a confused message, repeated questions, or a missed test concept), the tutor explains more simply and the composer swaps the step's widget for a simpler one. An `adaptive_widget` frame says which and why, and the studio shows it under an "Adapted Visual Breakdown" pill.
+- **Tutor:** `ragbot/ai/agents.py` runs the selected model with the lesson context and retrieved excerpts. `ragbot/ai/capabilities.py` handles grounding and selects a teaching approach for help. Use `RAGBOT_PROVIDER` and `RAGBOT_TUTOR_MODEL` to select a live provider and tutor model.
+- **Visuals:** lesson turns build approved visual components with the same data the tutor sees. The course service sends the components as A2UI messages. The browser catalog renders the matching React components and calculates previews locally.
 - **Widget-to-tutor loop:** inside a lesson, a widget's "Share with Tutor" button sends `report_widget_interaction` to `POST /api/a2ui/action`. That becomes a `widget_interaction` tutor turn, which explains what the learner's change showed.
 - **Mastery test:** questions come from the lesson's key takeaways, worked numeric problems and the course's post-class question bank. The answer key stays on the server. The pass mark is 75%, and a miss sends the learner to the weak concept. A pass is celebrated in a dialog that names what it unlocked.
-- **Web studio:** `/learn` is the journey map (`CourseJourneyView`). `RagWorkspace.tsx` holds both studio modes: `LessonFlowRail`, the tutor thread, and the widget stage with the `LessonAssessmentCard` and `LessonMasteryBanner`. `web/src/lib/course/` holds the course API client and session hook, and `useCourseProgress.ts` the saved progress and the journey.
+- **Web studio:** `/learn` is the journey map. `RagWorkspace.tsx` renders lessons. `web/src/lib/course/useCourseSession.ts` reads turn events and sends lesson actions. See [How to change it yourself](SPEC.md#8-how-to-change-it-yourself) for the relevant entry points.
+
+Replay the clinic lesson against the real API in-process with a synthetic learner and zero keys:
+
+```bash
+uv run python scripts/replay_lesson_turn.py
+```
+
+The replay prints the query, returned source IDs, validated tutor reply, and props for the prediction and statement visuals.
 
 ## Verification
 
 ```bash
-./scripts/verify.sh                 # everything below, locked and resource-capped (run this before a commit)
-
-uv run pytest -q -m "not live"      # Python tests; LithosAI, Pinecone and Logfire are faked or blocked
-pnpm --dir web typecheck && pnpm --dir web lint && pnpm --dir web test && pnpm --dir web build
-
-# Browser E2E (offline): starts the offline backend on :8000 (with a temp SQLite progress store) and
-# `next start` on :3000 itself
 pnpm --dir web exec playwright install chromium     # once
-pnpm --dir web build && pnpm --dir web test:e2e
+./scripts/verify.sh                                 # locked offline checks, production build and Chromium
 ```
 
-The E2E suite (`web/e2e/course-flow.spec.ts`) is one beginner's journey in Chromium, against the offline backend:
+The Chromium suite in `web/e2e/` starts an offline backend with a temporary SQLite store and two web servers for signed-out and mock signed-in learners:
 
 1. `/learn` shows the 7 courses, ACC-101 to CLC-501, with only Course 1 Lesson 1 open.
 2. Course 1 Lesson 1 welcomes itself with a streamed greeting and a clickable concept map.

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -37,6 +38,9 @@ type Props = {
   onMaximizeChange?: (mode: PaneMaximize) => void;
   mobileActivePane?: MobilePane;
   onMobilePaneChange?: (pane: MobilePane) => void;
+  /** Guided lessons show both parts of the exercise in one reading flow on narrow screens. */
+  stackOnMobile?: boolean;
+  floatingTutorComposer?: ReactNode;
 };
 
 function clampRatio(value: number, min: number, max: number): number {
@@ -164,6 +168,8 @@ export function ResizableSplitPane({
   onMaximizeChange,
   mobileActivePane: controlledMobilePane,
   onMobilePaneChange,
+  stackOnMobile = false,
+  floatingTutorComposer,
 }: Props) {
   const baseId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -293,9 +299,9 @@ export function ResizableSplitPane({
   const showHandleDesktop = maximize === "split";
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--paper)]">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--paper)]">
       {/* Mobile / Narrow Segmented Switcher (< lg) unified on .lg-glass-segment */}
-      <div className="shrink-0 bg-[var(--paper)] px-3 pb-1.5 pt-2 lg:hidden">
+      {!stackOnMobile ? <div className="shrink-0 bg-[var(--paper)] px-3 pb-1.5 pt-2 lg:hidden">
         <div
           role="tablist"
           aria-label="Workspace panes"
@@ -343,7 +349,7 @@ export function ResizableSplitPane({
             <TabBadge value={rightBadge} />
           </button>
         </div>
-      </div>
+      </div> : null}
 
       {/* Two Crisp Solid Canvas Panes + Tactile Draggable Gutter */}
       <div
@@ -352,6 +358,7 @@ export function ResizableSplitPane({
         data-pane-maximize={maximize}
         className={cn(
           "relative flex min-h-0 min-w-0 flex-1 flex-col px-2 pb-2 pt-1.5 lg:flex-row",
+          stackOnMobile && "max-lg:gap-2 max-lg:overflow-y-auto max-lg:pb-32 max-lg:scroll-pb-32",
           dragging && "select-none",
         )}
       >
@@ -360,16 +367,10 @@ export function ResizableSplitPane({
           id={`${baseId}-left-pane`}
           aria-label={leftLabel}
           data-pane="left"
-          style={
-            maximize === "split"
-              ? { flexBasis: `${ratio}%` }
-              : maximize === "left"
-                ? { flexBasis: "100%" }
-                : undefined
-          }
+          style={{ "--left-pane-width": maximize === "split" ? `${ratio}%` : "100%" } as CSSProperties}
           className={cn(
-            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[16px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[16px] after:shadow-[inset_0_0_0_1px_var(--rule)]",
-            mobilePane === "left" ? "flex flex-1" : "hidden",
+            "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[16px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[16px] after:shadow-[inset_0_0_0_1px_var(--rule)] lg:basis-[var(--left-pane-width)]",
+            stackOnMobile ? "flex shrink-0" : mobilePane === "left" ? "flex flex-1" : "hidden",
             showLeftDesktop ? "lg:flex" : "lg:hidden",
             maximize === "split" ? "lg:shrink-0 lg:grow-0" : "lg:flex-1",
           )}
@@ -451,7 +452,7 @@ export function ResizableSplitPane({
           data-pane="right"
           className={cn(
             "relative min-h-0 min-w-0 flex-col overflow-hidden rounded-[16px] bg-[var(--pane)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[16px] after:shadow-[inset_0_0_0_1px_var(--rule)]",
-            mobilePane === "right" ? "flex flex-1" : "hidden",
+            stackOnMobile ? "flex shrink-0 lg:shrink" : mobilePane === "right" ? "flex flex-1" : "hidden",
             showRightDesktop ? "lg:flex lg:flex-1" : "lg:hidden",
           )}
         >
@@ -478,6 +479,17 @@ export function ResizableSplitPane({
           </div>
         </section>
       </div>
+      {floatingTutorComposer ? (
+        <div
+          style={{ "--tutor-width": maximize === "split" ? `${ratio}%` : "100%" } as CSSProperties}
+          className={cn(
+            "absolute inset-x-5 bottom-5 z-20 lg:right-auto lg:w-[calc(var(--tutor-width)-2.5rem)]",
+            !showLeftDesktop && "lg:hidden",
+          )}
+        >
+          {floatingTutorComposer}
+        </div>
+      ) : null}
     </div>
   );
 }

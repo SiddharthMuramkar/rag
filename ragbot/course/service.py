@@ -136,6 +136,7 @@ import hashlib
 import itertools
 import json
 import logging
+import math
 import re
 import sqlite3
 import threading
@@ -174,6 +175,7 @@ from ragbot.answer import (
     REFUSAL,
     Answer,
     AnswerTrace,
+    AskError,
     IndexNotReadyError,
     RetrievedChunk,
     Turn,
@@ -181,10 +183,12 @@ from ragbot.answer import (
     _agent_usage,
     supporting_images,
 )
-from ragbot.config import DEFAULT_CANDIDATES, DEFAULT_TOP_N, REPO_ROOT, Settings
+from ragbot.config import DEFAULT_CANDIDATES, DEFAULT_TOP_N, REPO_ROOT, MissingKeyError, Settings
 from ragbot.corpus_index import ModuleFacet, canonical_module, load_corpus_index
 from ragbot.course import catalog, postclass_loader
-from ragbot.course.assessment_bank import build_verified_assessment
+from ragbot.course.assessment_bank import apply_guided_assessment_case, build_verified_assessment
+from ragbot.course.guided_cases import CLINIC_INVOICE_STEP_ID, guided_case_for
+from ragbot.course.guided_exercise import guided_surface, reviewed_interaction
 from ragbot.course.models import (
     CALCULATOR_WIDGET,
     DEFAULT_LEARNER_ID,
@@ -223,7 +227,14 @@ from ragbot.course.state import (
     start_detour,
     start_lesson,
 )
-from ragbot.course.storage import ProgressStore, ProgressStoreUnavailable, learner_key, open_state_store
+from ragbot.course.storage import (
+    ASSESSMENT_REPLACEMENT_PREFIX,
+    AssessmentReplacementConflict,
+    ProgressStore,
+    ProgressStoreUnavailable,
+    learner_key,
+    open_state_store,
+)
 from ragbot.dto import answer_event, chunk_dto, sources_event
 from ragbot.filters import MODULE_MAP, SourceKind
 from ragbot.observability import (
@@ -417,8 +428,12 @@ class AssessmentCache:
         self._graded: dict[str, str] = {}
         self._lock = threading.Lock()
 
-    def put(self, assessment: GeneratedAssessment) -> None:
+    def put(self, assessment: GeneratedAssessment, replaces_assessment_id: str | None = None) -> None:
         with self._lock:
+            if replaces_assessment_id is not None:
+                if replaces_assessment_id not in self._tests or replaces_assessment_id in self._graded:
+                    raise AssessmentReplacementConflict
+                self._graded[replaces_assessment_id] = ASSESSMENT_REPLACEMENT_PREFIX + assessment.assessment_id
             self._tests[assessment.assessment_id] = assessment
             self._tests.move_to_end(assessment.assessment_id)
             while len(self._tests) > self._maxsize:
@@ -677,7 +692,7 @@ class CourseOrchestrator:
         with logfire.span(COURSE_TURN_SPAN, **attributes) as span:
             yield "phase", {"phase": "retrieving"}
             query = _turn_query(turn)
-            chunks, filters = self._retrieve_for_turn(turn, query)
+            chunks, filters = self._retrieve_with_reviewed_fallback(turn, query)
             yield "phase", {"phase": "reranking"}  # the retriever's order is final (live: it reranked already)
             yield "phase", {"phase": "generating"}
             plan = (
@@ -760,6 +775,7 @@ class CourseOrchestrator:
                 widget = shown.widget
                 yield "adaptive_widget", _adaptive_event_payload(shown, turn, plan.widget)
             messages = seed_calculator(messages, turn.interaction)
+            messages = self._guided_surface(turn, messages, chunks, adapted=directive is not None)
             span.set_attributes(
                 {"widget": widget, "widget.fallback": built, "refusal": refusal, "adaptive": directive is not None}
             )
@@ -785,7 +801,7 @@ class CourseOrchestrator:
             try:
                 yield "phase", {"phase": "retrieving"}
                 query = _turn_query(turn)
-                chunks, filters = await asyncio.to_thread(self._retrieve_for_turn, turn, query)
+                chunks, filters = await asyncio.to_thread(self._retrieve_with_reviewed_fallback, turn, query)
                 yield "phase", {"phase": "reranking"}
                 yield "phase", {"phase": "generating"}
                 plan = (
@@ -900,6 +916,7 @@ class CourseOrchestrator:
                     widget = shown.widget
                     yield "adaptive_widget", _adaptive_event_payload(shown, turn, plan.widget)
                 messages = seed_calculator(messages, turn.interaction)
+                messages = self._guided_surface(turn, messages, chunks, adapted=directive is not None)
                 span.set_attributes(
                     {"widget": widget, "widget.fallback": built, "refusal": refusal, "adaptive": directive is not None}
                 )
@@ -908,10 +925,38 @@ class CourseOrchestrator:
                 if speculative_task is not None:
                     await _cancel_task(speculative_task)
 
+    def _guided_surface(
+        self,
+        turn: PreparedTurn,
+        messages: list[dict[str, Any]],
+        chunks: Sequence[RetrievedChunk],
+        *,
+        adapted: bool,
+    ) -> list[dict[str, Any]]:
+        if adapted or turn.warmup_questions or turn.exam_ready:
+            return messages
+        progress = lesson_progress(turn.state, turn.lesson).steps[turn.focus.id]
+        tried = progress.check_status != "pending"
+        return guided_surface(messages, turn.focus.id, tried=tried, excerpt_ids=[chunk.id for chunk in chunks])
+
+    def _retrieve_with_reviewed_fallback(
+        self, turn: PreparedTurn, query: str
+    ) -> tuple[list[RetrievedChunk], dict[str, str]]:
+        try:
+            return self._retrieve_for_turn(turn, query)
+        except (AskError, MissingKeyError) as error:
+            if guided_case_for(turn.focus.id) is None:
+                raise
+            logger.warning("Lesson evidence unavailable for %s (%s)", turn.focus.id, type(error).__name__)
+            return [], {"module": turn.lesson.course_slug}
+
     def _retrieve_for_turn(self, turn: PreparedTurn, query: str) -> tuple[list[RetrievedChunk], dict[str, str]]:
         """Retrieve precision-scoped teaching excerpts for ``turn`` and attach any missing widget evidence."""
         lesson = turn.lesson
         active_step = turn.detour_focus_step or turn.focus
+        detour = turn.state.active_detour if turn.detour_focus_step is not None else None
+        source_lesson = catalog.find_lesson(detour.prereq_lesson_id) if detour is not None else None
+        course_slug = source_lesson.course_slug if source_lesson is not None else lesson.course_slug
         if turn.exam_ready:  # no concept left to explain: retrieve for what the Mastery Test covers
             chunks, filters = self._step_search(query, lesson.course_slug, None, turn.source_kind)
         else:
@@ -919,7 +964,7 @@ class CourseOrchestrator:
             preferred_sessions = catalog.preferred_sessions_for_step(active_step.id)
             chunks, filters = self._step_search(
                 query,
-                lesson.course_slug,
+                course_slug,
                 active_step.preferred_source_kind,
                 turn.source_kind,
                 preferred_sessions=preferred_sessions,
@@ -927,7 +972,7 @@ class CourseOrchestrator:
                 exact_boost=USER_MESSAGE_SESSION_EXACT_BOOST if is_user_message else SESSION_EXACT_BOOST,
                 base_boost=USER_MESSAGE_SESSION_BASE_BOOST if is_user_message else SESSION_BASE_BOOST,
             )
-        chunks = self._widget_evidence(active_step, lesson.course_slug, chunks, turn.source_kind)
+        chunks = self._widget_evidence(active_step, course_slug, chunks, turn.source_kind)
         return chunks, filters
 
     def _step_search(
@@ -1060,8 +1105,11 @@ class CourseOrchestrator:
         from ragbot.ai.agents import word_chunks  # loads Pydantic AI (module docstring)
 
         if not chunks:
-            for piece in word_chunks(REFUSAL):
+            fallback = self._reviewed_reply(turn)
+            for piece in word_chunks(fallback.text if fallback is not None else REFUSAL):
                 yield "answer_delta", {"delta": piece}
+            if fallback is not None:
+                return fallback
             return _Reply(
                 text=REFUSAL,
                 used=(),
@@ -1074,16 +1122,27 @@ class CourseOrchestrator:
         deps = self._tutor_deps(turn, chunks, filters, experiment)
         written: list[str] = []
         tutor: TutorTurn | None = None
-        with closing(self._tutor_events(deps, _tutor_message(turn))) as events:
-            for event in events:
-                if event.reset:  # everything streamed so far in this turn is void
-                    written.clear()
-                    yield "answer_delta", {"delta": "", "reset": True}
-                if event.delta:
-                    written.append(event.delta)
-                    yield "answer_delta", {"delta": event.delta}
-                if event.turn is not None:
-                    tutor = event.turn
+        try:
+            with closing(self._tutor_events(deps, _tutor_message(turn))) as events:
+                for event in events:
+                    if event.reset:  # everything streamed so far in this turn is void
+                        written.clear()
+                        yield "answer_delta", {"delta": "", "reset": True}
+                    if event.delta:
+                        written.append(event.delta)
+                        yield "answer_delta", {"delta": event.delta}
+                    if event.turn is not None:
+                        tutor = event.turn
+        except (AskError, MissingKeyError) as error:
+            fallback = self._reviewed_reply(turn)
+            if fallback is None:
+                raise
+            logger.warning("Tutor unavailable for %s (%s)", turn.focus.id, type(error).__name__)
+            if written:
+                yield "answer_delta", {"delta": "", "reset": True}
+            for piece in word_chunks(fallback.text):
+                yield "answer_delta", {"delta": piece}
+            return fallback
         assert tutor is not None, "stream_tutor_turn ends with the validated turn"
         reply, extra_deltas, needs_reset = _finalize_tutor_reply(turn, tutor, "".join(written))
         if needs_reset:
@@ -1104,8 +1163,12 @@ class CourseOrchestrator:
         from ragbot.ai.agents import word_chunks  # loads Pydantic AI (module docstring)
 
         if not chunks:
-            for piece in word_chunks(REFUSAL):
+            fallback = self._reviewed_reply(turn)
+            for piece in word_chunks(fallback.text if fallback is not None else REFUSAL):
                 yield "answer_delta", {"delta": piece}
+            if fallback is not None:
+                yield fallback
+                return
             yield _Reply(
                 text=REFUSAL,
                 used=(),
@@ -1119,16 +1182,28 @@ class CourseOrchestrator:
         deps = self._tutor_deps(turn, chunks, filters, experiment)
         written: list[str] = []
         tutor: TutorTurn | None = None
-        async with aclosing(self._atutor_events(deps, _tutor_message(turn))) as events:
-            async for event in events:
-                if event.reset:
-                    written.clear()
-                    yield "answer_delta", {"delta": "", "reset": True}
-                if event.delta:
-                    written.append(event.delta)
-                    yield "answer_delta", {"delta": event.delta}
-                if event.turn is not None:
-                    tutor = event.turn
+        try:
+            async with aclosing(self._atutor_events(deps, _tutor_message(turn))) as events:
+                async for event in events:
+                    if event.reset:
+                        written.clear()
+                        yield "answer_delta", {"delta": "", "reset": True}
+                    if event.delta:
+                        written.append(event.delta)
+                        yield "answer_delta", {"delta": event.delta}
+                    if event.turn is not None:
+                        tutor = event.turn
+        except (AskError, MissingKeyError) as error:
+            fallback = self._reviewed_reply(turn)
+            if fallback is None:
+                raise
+            logger.warning("Tutor unavailable for %s (%s)", turn.focus.id, type(error).__name__)
+            if written:
+                yield "answer_delta", {"delta": "", "reset": True}
+            for piece in word_chunks(fallback.text):
+                yield "answer_delta", {"delta": piece}
+            yield fallback
+            return
         assert tutor is not None, "stream_tutor_turn ends with the validated turn"
         reply, extra_deltas, needs_reset = _finalize_tutor_reply(turn, tutor, "".join(written))
         if needs_reset:
@@ -1136,6 +1211,25 @@ class CourseOrchestrator:
         for piece in extra_deltas:
             yield "answer_delta", {"delta": piece}
         yield reply
+
+    def _reviewed_reply(self, turn: PreparedTurn) -> _Reply | None:
+        if turn.source_kind is not None:
+            return None
+        case = guided_case_for((turn.detour_focus_step or turn.focus).id)
+        if case is None:
+            return None
+        plain_text = f"{case.hook}\n\n{case.definition} That is what **{case.term}** means."
+        if turn.interaction is not None and turn.interaction.interaction_type == "statement_what_if":
+            plain_text = f"{turn.interaction.summary}\n\n{plain_text}"
+        return _Reply(
+            text=f"I couldn’t check the course notes for this reply. Here’s the reviewed practice example.\n\n{plain_text}",
+            used=(),
+            usage=Usage(),
+            model="reviewed-example",
+            key_takeaway=case.definition,
+            next_action_hint="Try the practice example.",
+            ready_to_advance=False,
+        )
 
     async def _atutor_events(self, deps: TutorDeps, message: str) -> AsyncGenerator[TutorStreamEvent, None]:
         """The tutor's streamed run (``stream_tutor_turn``) directly on the event loop, with provider failures
@@ -1308,7 +1402,8 @@ class CourseOrchestrator:
             diagnosis=diagnosis,
             warmup_questions=warmup_questions,
         )
-        if not refusal and not plan.stand_in and not warmup_questions:
+        compose = self.settings.parallel_widgets or "widget" in self.model_overrides
+        if compose and not refusal and not plan.stand_in and not warmup_questions and step.id != CLINIC_INVOICE_STEP_ID:
             try:
                 messages = run_widget_composition(deps, model=self._resolve_model("widget")).messages
                 messages = check_widget_messages(
@@ -1330,7 +1425,7 @@ class CourseOrchestrator:
             warmup_questions=warmup_questions,
         )
         messages, names = build_widget_surface(request, corpus_root=self.corpus_root)
-        return messages, names[0], True
+        return messages, names[0], compose or refusal or plan.stand_in or bool(warmup_questions)
 
     async def _astep_widget(
         self,
@@ -1365,7 +1460,8 @@ class CourseOrchestrator:
             diagnosis=diagnosis,
             warmup_questions=warmup_questions,
         )
-        if not refusal and not plan.stand_in and not warmup_questions:
+        compose = self.settings.parallel_widgets or "widget" in self.model_overrides
+        if compose and not refusal and not plan.stand_in and not warmup_questions and step.id != CLINIC_INVOICE_STEP_ID:
             try:
                 messages = (await arun_widget_composition(deps, model=self._resolve_model("widget"))).messages
                 messages = check_widget_messages(
@@ -1387,14 +1483,18 @@ class CourseOrchestrator:
             warmup_questions=warmup_questions,
         )
         messages, names = await asyncio.to_thread(build_widget_surface, request, corpus_root=self.corpus_root)
-        return messages, names[0], True
+        return messages, names[0], compose or refusal or plan.stand_in or bool(warmup_questions)
 
     # -----------------------------------------------------------------------------------------------------------
     # Mastery tests
     # -----------------------------------------------------------------------------------------------------------
 
     def generate_assessment(
-        self, lesson_id: str, session_state: LearnerCourseState | None = None, learner_id: str | None = None
+        self,
+        lesson_id: str,
+        session_state: LearnerCourseState | None = None,
+        learner_id: str | None = None,
+        replaces_assessment_id: str | None = None,
     ) -> dict[str, Any]:
         """``POST /api/course/assessment/generate``: a new mastery test for the lesson (module docstring). With a
         ``learner_id`` and a progress store, a request without ``session_state`` starts from the learner's stored
@@ -1410,6 +1510,7 @@ class CourseOrchestrator:
         mode = backend_mode(self.settings)
         opened: dict[str, Any] = {"course.slug": lesson.course_slug, "lesson.id": lesson.id, "backend.mode": mode}
         with logfire.span(COURSE_ASSESSMENT_GENERATE_SPAN, **opened) as span:
+            previous, replacement = self._assessment_replacement(lesson, kept, replaces_assessment_id)
             items, excerpts = self._assessment_inputs(lesson)
             deps = AssessmentDeps(
                 settings=self.settings,
@@ -1417,17 +1518,16 @@ class CourseOrchestrator:
                 excerpts=tuple(excerpts),
                 postclass_items=items,
             )
-            seen = lesson_progress(state, lesson).seen_question_ids if state is not None else ()
-            verified = build_verified_assessment(lesson, excerpts, items, seen_question_ids=seen)
-            generated = verified if verified is not None else self._run_assessment(deps)
-            # A random id: the runner's content id hashes the test, answer key included, so it could be inverted.
-            assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
-            if kept is None:
-                self.assessments.put(assessment)
-            else:  # any server instance on this store can grade it
-                key, store = kept
-                with _store_errors():
-                    store.save_assessment(key, assessment.assessment_id, lesson.id, assessment.model_dump_json())
+            assessment = replacement
+            if assessment is None:
+                seen = lesson_progress(state, lesson).seen_question_ids if state is not None else ()
+                seen = (*seen, *previous)
+                verified = build_verified_assessment(lesson, excerpts, items, seen_question_ids=seen)
+                generated = verified if verified is not None else self._run_assessment(deps)
+                generated = apply_guided_assessment_case(
+                    lesson, generated, seen_question_ids=seen, postclass_items=items
+                )
+                assessment = self._keep_assessment(lesson, kept, generated, replaces_assessment_id)
             postclass_ids = {item.source_chunk_id for item in items}
             span.set_attributes(
                 assessment_generate_attributes(
@@ -1441,7 +1541,11 @@ class CourseOrchestrator:
         return _assessment_response(assessment, deps.excerpts)
 
     async def agenerate_assessment(
-        self, lesson_id: str, session_state: LearnerCourseState | None = None, learner_id: str | None = None
+        self,
+        lesson_id: str,
+        session_state: LearnerCourseState | None = None,
+        learner_id: str | None = None,
+        replaces_assessment_id: str | None = None,
     ) -> dict[str, Any]:
         """Async counterpart to ``generate_assessment``: offloads store/retrieval I/O via ``asyncio.to_thread`` and
         awaits ``arun_assessment_generation`` directly on the event loop."""
@@ -1455,6 +1559,9 @@ class CourseOrchestrator:
         mode = backend_mode(self.settings)
         opened: dict[str, Any] = {"course.slug": lesson.course_slug, "lesson.id": lesson.id, "backend.mode": mode}
         with logfire.span(COURSE_ASSESSMENT_GENERATE_SPAN, **opened) as span:
+            previous, replacement = await asyncio.to_thread(
+                self._assessment_replacement, lesson, kept, replaces_assessment_id
+            )
             items, excerpts = await asyncio.to_thread(self._assessment_inputs, lesson)
             deps = AssessmentDeps(
                 settings=self.settings,
@@ -1462,15 +1569,18 @@ class CourseOrchestrator:
                 excerpts=tuple(excerpts),
                 postclass_items=items,
             )
-            seen = lesson_progress(state, lesson).seen_question_ids if state is not None else ()
-            verified = build_verified_assessment(lesson, excerpts, items, seen_question_ids=seen)
-            generated = verified if verified is not None else await self._arun_assessment(deps)
-            assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
-            if kept is None:
-                self.assessments.put(assessment)
-            else:
-                key, store = kept
-                await asyncio.to_thread(_save_stored_assessment, store, key, assessment)
+            assessment = replacement
+            if assessment is None:
+                seen = lesson_progress(state, lesson).seen_question_ids if state is not None else ()
+                seen = (*seen, *previous)
+                verified = build_verified_assessment(lesson, excerpts, items, seen_question_ids=seen)
+                generated = verified if verified is not None else await self._arun_assessment(deps)
+                generated = apply_guided_assessment_case(
+                    lesson, generated, seen_question_ids=seen, postclass_items=items
+                )
+                assessment = await asyncio.to_thread(
+                    self._keep_assessment, lesson, kept, generated, replaces_assessment_id
+                )
             postclass_ids = {item.source_chunk_id for item in items}
             span.set_attributes(
                 assessment_generate_attributes(
@@ -1482,6 +1592,58 @@ class CourseOrchestrator:
                 )
             )
         return _assessment_response(assessment, deps.excerpts)
+
+    def _assessment_replacement(
+        self, lesson: LessonSpec, kept: tuple[str, ProgressStore] | None, assessment_id: str | None
+    ) -> tuple[tuple[str, ...], GeneratedAssessment | None]:
+        if assessment_id is None:
+            return (), None
+        assessment, marker = self._load_assessment(kept, assessment_id)
+        if assessment is None or assessment.lesson_id != lesson.id:
+            raise CourseRequestError(404, _unknown_assessment(assessment_id))
+        if marker is None:
+            return tuple(question.id for question in assessment.questions), None
+        if marker.startswith(ASSESSMENT_REPLACEMENT_PREFIX):
+            replacement, _ = self._load_assessment(kept, marker.removeprefix(ASSESSMENT_REPLACEMENT_PREFIX))
+            if replacement is not None:
+                return (), replacement
+        raise CourseRequestError(409, "This test is no longer active. Open a fresh mastery test.")
+
+    def _load_assessment(
+        self, kept: tuple[str, ProgressStore] | None, assessment_id: str
+    ) -> tuple[GeneratedAssessment | None, str | None]:
+        if kept is None:
+            return self.assessments.get(assessment_id), self.assessments.graded_with(assessment_id)
+        return _stored_assessment(*kept, assessment_id)
+
+    def _keep_assessment(
+        self,
+        lesson: LessonSpec,
+        kept: tuple[str, ProgressStore] | None,
+        generated: GeneratedAssessment,
+        replaces_assessment_id: str | None,
+    ) -> GeneratedAssessment:
+        # Keep the answer key and any content-derived identifier server-side.
+        assessment = generated.model_copy(update={"assessment_id": f"{lesson.id}-{uuid.uuid4().hex}"})
+        try:
+            if kept is None:
+                self.assessments.put(assessment, replaces_assessment_id)
+            else:
+                key, store = kept
+                with _store_errors():
+                    store.save_assessment(
+                        key,
+                        assessment.assessment_id,
+                        lesson.id,
+                        assessment.model_dump_json(),
+                        replaces_assessment_id=replaces_assessment_id,
+                    )
+        except AssessmentReplacementConflict:
+            _, existing = self._assessment_replacement(lesson, kept, replaces_assessment_id)
+            if existing is not None:
+                return existing
+            raise CourseRequestError(409, "This test is no longer active. Open a fresh mastery test.") from None
+        return assessment
 
     def _assessment_inputs(self, lesson: LessonSpec) -> tuple[tuple[PostClassQuestionItem, ...], list[RetrievedChunk]]:
         return self._keyed_items(lesson), self._assessment_excerpts(lesson)
@@ -1545,13 +1707,8 @@ class CourseOrchestrator:
         Retrying the same answers fetches the result without adding an attempt."""
         lesson = _lesson(lesson_id)
         kept = self._learner_store(learner_id)
-        if kept is None:
-            assessment = self.assessments.get(assessment_id)
-            graded_with = self.assessments.graded_with(assessment_id)
-            digest = submission_digest(answers, session_state)
-        else:
-            assessment, graded_with = _stored_assessment(*kept, assessment_id)
-            digest = submission_digest(answers, None)  # the answers alone: a retry may post the state it has by then
+        assessment, graded_with = self._load_assessment(kept, assessment_id)
+        digest = submission_digest(answers, session_state if kept is None else None)
         if assessment is None:
             raise CourseRequestError(404, _unknown_assessment(assessment_id))
         if assessment.lesson_id != lesson.id:
@@ -1559,6 +1716,8 @@ class CourseOrchestrator:
                 422, f"assessment {assessment_id!r} is the test of lesson {assessment.lesson_id!r}, not {lesson.id!r}"
             )
         if graded_with not in (None, digest):
+            if graded_with.startswith(ASSESSMENT_REPLACEMENT_PREFIX):
+                raise CourseRequestError(409, "This test was replaced with a fresh form after practice.")
             raise CourseRequestError(409, _already_graded(assessment_id))
         submission = AssessmentSubmission(assessment_id=assessment_id, lesson_id=lesson.id, answers=tuple(answers))
         opened: dict[str, Any] = {"course.slug": lesson.course_slug, "lesson.id": lesson.id}
@@ -1823,6 +1982,13 @@ def assessment_surface(assessment: GeneratedAssessment, source_chunk_ids: Sequen
                     {"id": option.id, "label": option.label, "text": option.text} for option in question.options
                 ],
                 "expectedUnit": question.expected_unit,
+                **(
+                    {"tolerancePct": question.tolerance_pct}
+                    if question.kind == "numeric"
+                    and math.isfinite(question.tolerance_pct)
+                    and question.tolerance_pct >= 0
+                    else {}
+                ),
                 "hint": question.hint,
                 "remediationStepId": question.remediation_step_id,
                 "sourceChunkId": question.source_chunk_id,
@@ -2023,7 +2189,10 @@ def _interaction(request: TurnRequest, lesson: LessonSpec, step: ConceptStepSpec
         raise CourseRequestError(
             422, f"widget_interaction.step_id {reported.step_id!r} is not the turn's step {step.id!r}"
         )
-    return reported.event()
+    try:
+        return reviewed_interaction(step.id, reported.event())
+    except ValueError as error:
+        raise CourseRequestError(422, str(error)) from error
 
 
 def _transition(
@@ -2150,12 +2319,42 @@ def _resolve_detour_and_diagnosis(
                 return next_state, diag, prereq_step
         return state, diag, None
 
-    if action == "still_confused":
+    clinic_question = step.id == CLINIC_INVOICE_STEP_ID and action in ("user_message", "still_confused")
+    clinic_lower = " ".join(message.replace("’", "'").split()).lower()
+    clinic_double_sale = clinic_question and any(
+        phrase in clinic_lower for phrase in ("second sale", "count it twice", "counted twice", "revenue again")
+    )
+    if clinic_question and any(word in clinic_lower for word in ("83,000", "83000", "arithmetic", "numbers")):
+        return state, {"gap_kind": "math_gap", "learner_world": state.world_context}, None
+    if clinic_question and (
+        ("profit" in clinic_lower and any(w in clinic_lower for w in ("cash", "bank", "checking")))
+        or ("same thing" in clinic_lower and any(w in clinic_lower for w in ("cash", "bank", "checking")))
+    ):
+        return (
+            state,
+            {
+                "gap_kind": "misconception",
+                "misconception_tag": "profit_equals_cash",
+                "learner_world": state.world_context,
+            },
+            None,
+        )
+    if clinic_question and "receivable" in clinic_lower:
+        return (
+            state,
+            {
+                "gap_kind": "vocab_gap",
+                "target_term": "accounts receivable",
+                "learner_world": state.world_context,
+            },
+            None,
+        )
+    if action == "still_confused" or clinic_double_sale:
         clean_msg = " ".join(message.split()).strip()
         if not clean_msg or clean_msg.lower() in (step.title.strip().lower(), "this concept"):
             return state, {"gap_kind": "needs_diagnosis", "learner_world": state.world_context}, None
         lower = clean_msg.lower()
-        if any(kw in lower for kw in ("earlier", "forgot", "before", "previous", "prerequisite", "missed an earlier")):
+        if clinic_double_sale or any(kw in lower for kw in ("earlier", "forgot", "before", "previous", "prerequisite")):
             found = _find_prereq_step(lesson, step)
             found_step = found[1] if found else None
             diag = {
@@ -2163,6 +2362,8 @@ def _resolve_detour_and_diagnosis(
                 "target_prereq_step_id": found_step.id if found_step else "",
                 "learner_world": state.world_context,
             }
+            if clinic_double_sale:
+                diag["misconception_tag"] = "payment_creates_second_sale"
             if found is not None:
                 next_state = start_detour(
                     state,
@@ -2176,8 +2377,12 @@ def _resolve_detour_and_diagnosis(
             return state, diag, None
         return state, None, None
 
-    # Keep focus on active prerequisite detour until explicitly completed or dismissed
-    if state.active_detour is not None and not state.active_detour.completed:
+    # Keep focus on active prerequisite detour only within its return or prerequisite lesson
+    if (
+        state.active_detour is not None
+        and not state.active_detour.completed
+        and lesson.id in (state.active_detour.return_lesson_id, state.active_detour.prereq_lesson_id)
+    ):
         detour_lesson = catalog.find_lesson(state.active_detour.prereq_lesson_id)
         if detour_lesson is not None and state.active_detour.prereq_step_id in detour_lesson.step_ids:
             detour_step = detour_lesson.step(state.active_detour.prereq_step_id)
@@ -2421,11 +2626,6 @@ def _assessment_response(assessment: GeneratedAssessment, excerpts: Sequence[Ret
 def _load_stored_state(store: ProgressStore, key: str) -> LearnerCourseState:
     with _store_errors():
         return store.load(key)
-
-
-def _save_stored_assessment(store: ProgressStore, key: str, assessment: GeneratedAssessment) -> None:
-    with _store_errors():
-        store.save_assessment(key, assessment.assessment_id, assessment.lesson_id, assessment.model_dump_json())
 
 
 async def _cancel_task(task: asyncio.Task[Any]) -> None:

@@ -88,7 +88,9 @@ export function LessonAssessmentCard({
   const [submitted, setSubmitted] = useState(false);
 
   const graded = result !== null;
-  const locked = submitted || graded;
+  const submitting = lesson?.assessmentSubmitting === true || (submitted && !lesson?.assessmentSubmissionError);
+  const locked = submitting || graded;
+  const onPractice = !graded ? lesson?.onPracticeAssessmentQuestion : undefined;
   const answers = collectAnswers(questions, values);
   const complete = questions.length > 0 && answers.length === questions.length;
   const resultFor = (questionId: string): QuestionResult | undefined =>
@@ -319,29 +321,49 @@ export function LessonAssessmentCard({
                             })}
                           </div>
                         ) : (
-                          <label className="lg-glass-input inline-flex w-fit max-w-full items-center gap-1.5 px-3 py-1.5 text-[14px]">
-                            <span className="sr-only">Answer to question {index + 1}</span>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              step="any"
-                              value={value}
-                              onChange={(event) => set(question.id, event.target.value)}
-                              className="w-36 bg-transparent text-right font-mono text-[14.5px] font-medium tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                            />
-                            {question.expectedUnit ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="lg-glass-input inline-flex w-fit max-w-full items-center gap-1.5 px-3 py-1.5 text-[14px]">
+                              <span className="sr-only">Answer to question {index + 1}</span>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                step="any"
+                                value={value}
+                                onChange={(event) => set(question.id, event.target.value)}
+                                className="w-36 bg-transparent text-right font-mono text-[14.5px] font-medium tabular-nums text-[var(--ink)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                              />
+                              {question.expectedUnit ? (
+                                <span
+                                  data-unit=""
+                                  className="fin-pill-glass border border-[var(--rule)] bg-[var(--wash)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--muted)]"
+                                >
+                                  {question.expectedUnit}
+                                </span>
+                              ) : null}
+                            </label>
+                            {question.tolerancePct !== undefined && question.tolerancePct > 0 ? (
                               <span
-                                data-unit=""
-                                className="fin-pill-glass border border-[var(--rule)] bg-[var(--wash)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--muted)]"
+                                data-tolerance=""
+                                className="font-mono text-[11.5px] tabular-nums text-[var(--muted)]"
                               >
-                                {question.expectedUnit}
+                                Accepted within ±{formatNumber(question.tolerancePct, 2)}%
                               </span>
                             ) : null}
-                          </label>
+                          </div>
                         )}
                       </fieldset>
-                      {/* Hint stays outside the disabled fieldset so learners can review hints after grading. */}
-                      {hintText ? (
+                      {onPractice ? (
+                        <button
+                          type="button"
+                          aria-describedby={`${name}-prompt`}
+                          disabled={locked}
+                          onClick={() => onPractice(question.id)}
+                          className={buttonClass("ghost", "min-h-9 w-fit px-2.5 text-[12px]")}
+                        >
+                          <Lightbulb aria-hidden className="size-3.5" />
+                          Practice this idea
+                        </button>
+                      ) : hintText ? (
                         <div className="flex flex-col gap-1.5">
                           <button
                             type="button"
@@ -380,10 +402,10 @@ export function LessonAssessmentCard({
                   disabled={!complete || locked || !onAction}
                 >
                   <Target aria-hidden className="size-4" />
-                  {submitted ? "Submitted" : "Submit Lesson Test"}
+                  {submitting ? "Submitted" : "Submit Lesson Test"}
                 </button>
                 <span aria-live="polite" className="text-[12.5px] text-[var(--muted)]">
-                  {submitted
+                  {submitting
                     ? "Grading your answers…"
                     : complete
                       ? "All questions answered."
@@ -431,6 +453,9 @@ function QuestionFeedback({ question, graded }: { question: AssessmentCardQuesti
         <p className="text-[var(--ink)]">
           Expected: <span className="font-mono font-semibold">{formatNumber(graded.expected_numeric)}</span>
           {question.expectedUnit ? ` ${question.expectedUnit}` : ""}
+          {question.tolerancePct !== undefined && question.tolerancePct > 0
+            ? ` (±${formatNumber(question.tolerancePct, 2)}% accepted)`
+            : ""}
         </p>
       ) : null}
       {graded.explanation ? <p className="text-[var(--ink-2)]">{graded.explanation}</p> : null}
