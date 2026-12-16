@@ -1,0 +1,538 @@
+{
+  "module": {
+    "module_id": "module.2_data_literacy",
+    "track_id": "track.2_statistics",
+    "order": 1,
+    "title": "Distributions, Peers & Avoiding One-Number Traps",
+    "summary": "Read skewed financial distributions without being fooled by outliers, cherry-picked peers, or noisy historical regressions.",
+    "session_ids": [
+      "session.2_1_distributions_and_peers"
+    ]
+  },
+  "sessions": [
+    {
+      "session": {
+        "session_id": "session.2_1_distributions_and_peers",
+        "module_id": "module.2_data_literacy",
+        "track_id": "track.2_statistics",
+        "order": 1,
+        "title": "Distributions, Averages vs. Medians & Honest Comparables",
+        "summary": "Separate true business benchmarks from skewed averages, survivorship bias, and mismatched peer groups.",
+        "lesson_id": "lesson.2_1_distributions_and_peers",
+        "objective_ids": [
+          "obj.2_1_data_and_peers"
+        ],
+        "callbacks": [],
+        "is_capstone": false
+      },
+      "objectives": [
+        {
+          "objective_id": "obj.2_1_data_and_peers",
+          "session_id": "session.2_1_distributions_and_peers",
+          "description": "Spot selection bias, compare mean vs. median on skewed financial ratios, distinguish correlation from causation, select honest peers, and interpret noisy beta regressions.",
+          "concept_ids": [
+            "concept.sampling_and_bias",
+            "concept.mean_vs_median",
+            "concept.distributions_skewness",
+            "concept.correlation_vs_causation",
+            "concept.comparable_peer_selection",
+            "concept.regression_and_beta"
+          ],
+          "critical": true,
+          "outcome_ref": 6
+        }
+      ],
+      "lesson": {
+        "lesson_id": "lesson.2_1_distributions_and_peers",
+        "session_id": "session.2_1_distributions_and_peers",
+        "beats": [
+          {
+            "beat_id": "beat.2_1_01_sampling_bias",
+            "session_id": "session.2_1_distributions_and_peers",
+            "order": 1,
+            "concept_id": "concept.sampling_and_bias",
+            "title": "Who Is Missing From Your Sample?",
+            "paragraphs": [
+              {
+                "text": "Suppose an investment pitch boasts that 'average biotech companies traded today tripled over the last decade.' Before believing that number, ask one plain question: what happened to the dozens of biotech firms that went bankrupt and disappeared from the database?",
+                "terms": [
+                  "concept.sampling_and_bias"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "When the way you collect companies systematically leaves out failures or hand-picks winners, your benchmark is distorted before you run a single formula. Statisticians call this sampling and selection bias.",
+                "terms": [
+                  "concept.sampling_and_bias"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [],
+            "check": {
+              "prompt": "An analyst builds a restaurant valuation benchmark using only chains that survived 15 years on the NYSE. What problem does this introduce?",
+              "concept_id": "concept.sampling_and_bias",
+              "expected_idea": "Survivorship and selection bias overstates typical margins and multiples by hiding failed chains.",
+              "choices": [
+                "Survivorship bias — dropping failed chains makes the remaining group look safer and more profitable than reality.",
+                "No problem as long as the sample has at least five companies.",
+                "It understates average valuation multiples because old chains trade lower."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.2_1_02_mean_median",
+            "session_id": "session.2_1_distributions_and_peers",
+            "order": 2,
+            "concept_id": "concept.mean_vs_median",
+            "title": "Why One Outlier Wrecks the Average",
+            "paragraphs": [
+              {
+                "text": "Look at five real beverage and consumer companies with P/E ratios of 18x, 21x, 22x, 24x, and 115x. Adding all five and dividing by five yields an average of 40.0x — nearly double what four of the five companies actually trade for. Lining them up and picking the middle company gives 22.0x.",
+                "terms": [
+                  "concept.mean_vs_median"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Because the arithmetic mean gets pulled sharply by one extreme company while the median sits at the 50th percentile, Damodaran always checks the median before trusting a sector average.",
+                "terms": [
+                  "concept.mean_vs_median"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [],
+            "check": {
+              "prompt": "Five software peers trade at P/E ratios of 20x, 22x, 24x, 26x, and 168x. Which summary better represents the typical peer?",
+              "concept_id": "concept.mean_vs_median",
+              "expected_idea": "The median (24x), because the single 168x outlier inflates the mean to 52x.",
+              "choices": [
+                "The median (24x), because the single 168x outlier drags the mean up to 52x.",
+                "The arithmetic mean (52x), because it incorporates every observation equally.",
+                "Either number works equally well in financial multiples."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.2_1_03_skewness",
+            "session_id": "session.2_1_distributions_and_peers",
+            "order": 3,
+            "concept_id": "concept.distributions_skewness",
+            "title": "Right-Skewed Financial Ratios in the Wild",
+            "paragraphs": [
+              {
+                "text": "Can a company's Price-to-Earnings ratio ever be -500x in a positive-earnings screen? No — positive multiples hit a floor at zero on the left, yet have no ceiling on the right when a high-growth company earns tiny current profits. That asymmetry pulls the tail far to the right.",
+                "terms": [
+                  "concept.distributions_skewness",
+                  "concept.mean_vs_median"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "That lopsided shape is called positive skewness. Inspect the real consumer-staples peer table below and notice how peer mean diverges from peer median whenever one richly valued peer sits in the group.",
+                "terms": [
+                  "concept.distributions_skewness"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "MultiplesComparator",
+                "props": {
+                  "title": "Compare Peer Mean vs. Median Across Skewed Multiples",
+                  "explanation": "Toggle between P/E and EV/EBITDA and click peers to see how outliers pull the average away from the median.",
+                  "sector_label": "Beverages & Branded Consumer Peers (Damodaran Jan 2026 Companion Benchmark)",
+                  "as_of": "January 2026",
+                  "initial_metric": "pe",
+                  "initial_target_ticker": "KHC",
+                  "adjust_for_fundamentals": false,
+                  "target_growth_override_pct": 2.2,
+                  "target_wacc_override_pct": 7.4,
+                  "peers": [
+                    {
+                      "ticker": "KHC",
+                      "name": "The Kraft Heinz Company",
+                      "pe_ratio": 12.4,
+                      "ev_ebitda": 9.1,
+                      "expected_growth_pct": 2.2,
+                      "roic_pct": 6.8,
+                      "wacc_pct": 7.4,
+                      "payout_ratio_pct": 58.0,
+                      "story_note": "Lowest headline P/E (12.4x) and EV/EBITDA (9.1x), but weak 2.2% growth and ROIC below WACC."
+                    },
+                    {
+                      "ticker": "KDP",
+                      "name": "Keurig Dr Pepper Inc.",
+                      "pe_ratio": 18.8,
+                      "ev_ebitda": 12.9,
+                      "expected_growth_pct": 6.5,
+                      "roic_pct": 11.4,
+                      "wacc_pct": 6.8,
+                      "payout_ratio_pct": 45.0,
+                      "story_note": "Mid-tier beverage multiple paired with steady mid-single-digit volume and pricing growth."
+                    },
+                    {
+                      "ticker": "PEP",
+                      "name": "PepsiCo, Inc.",
+                      "pe_ratio": 21.2,
+                      "ev_ebitda": 14.6,
+                      "expected_growth_pct": 6.2,
+                      "roic_pct": 16.8,
+                      "wacc_pct": 6.6,
+                      "payout_ratio_pct": 67.0,
+                      "story_note": "Strong snack-and-beverage ROIC supports a multiple near the peer group median."
+                    },
+                    {
+                      "ticker": "KO",
+                      "name": "The Coca-Cola Company",
+                      "pe_ratio": 23.6,
+                      "ev_ebitda": 19.8,
+                      "expected_growth_pct": 5.8,
+                      "roic_pct": 19.5,
+                      "wacc_pct": 6.5,
+                      "payout_ratio_pct": 72.0,
+                      "story_note": "Asset-light concentrate model earns high ROIC and cash payout, commanding a quality premium."
+                    },
+                    {
+                      "ticker": "MNST",
+                      "name": "Monster Beverage Corp.",
+                      "pe_ratio": 34.5,
+                      "ev_ebitda": 25.4,
+                      "expected_growth_pct": 13.5,
+                      "roic_pct": 24.2,
+                      "wacc_pct": 7.6,
+                      "payout_ratio_pct": 0.0,
+                      "story_note": "Highest headline multiple, yet faster expected growth keeps its PEG ratio below slower peers."
+                    }
+                  ]
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "Why are financial valuation multiples like P/E and EV/EBITDA almost always positively skewed?",
+              "concept_id": "concept.distributions_skewness",
+              "expected_idea": "They cannot fall below zero for profitable firms, while fast-growing firms can trade at very high multiples on the right tail.",
+              "choices": [
+                "They are floored near zero on the downside but unbounded on the upside, pulling the mean above the median.",
+                "Accounting standards require companies to round ratios upward.",
+                "Stock prices always follow a perfectly symmetric bell curve."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.2_1_04_correlation",
+            "session_id": "session.2_1_distributions_and_peers",
+            "order": 4,
+            "concept_id": "concept.correlation_vs_causation",
+            "title": "Moving Together Is Not Proof of Cause",
+            "paragraphs": [
+              {
+                "text": "Across U.S. public companies, firms with headquarters in tall downtown towers often have higher revenue than rural shops. Does leasing the 50th floor cause sales to jump? Of course not — company scale drives both.",
+                "terms": [
+                  "concept.correlation_vs_causation"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Historical co-movement is correlation; showing that changing X actually drives Y through cash flows or risk is causation. Never build a valuation assumption from a historical correlation without an economic mechanism.",
+                "terms": [
+                  "concept.correlation_vs_causation"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [],
+            "check": {
+              "prompt": "High-dividend utility stocks fell whenever tech stocks rallied last year. What can you safely conclude?",
+              "concept_id": "concept.correlation_vs_causation",
+              "expected_idea": "They showed negative historical correlation over that window, not that tech stock gains caused utility profits to drop.",
+              "choices": [
+                "The two groups moved inversely during that window, likely due to shared macro drivers like interest rates — not direct causation.",
+                "Cutting a utility's dividend will automatically cause tech stocks to rise.",
+                "The negative correlation is permanent and can replace cash-flow forecasting."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.2_1_05_comparable_peers",
+            "session_id": "session.2_1_distributions_and_peers",
+            "order": 5,
+            "concept_id": "concept.comparable_peer_selection",
+            "title": "What Makes Two Businesses Truly Comparable",
+            "paragraphs": [
+              {
+                "text": "Coca-Cola earns ~27% operating margins by selling syrup concentrate, while a regional bottler operating trucks and canning lines earns ~11% margins. Both sit under 'Beverages', yet their capital needs and cash-flow engines look nothing alike.",
+                "terms": [
+                  "concept.comparable_peer_selection"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "An honest comparable matches cash-flow risk, expected growth, and capital intensity — not just an industry ticker label. Use the ratio drilldown below to compare Coca-Cola and Netflix straight off their real SEC filings.",
+                "terms": [
+                  "concept.comparable_peer_selection"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "RatioDrilldown",
+                "props": {
+                  "title": "Compare Operating Margins & Risk Profiles Across Real Filings",
+                  "explanation": "Switch companies and ratios to inspect whether two firms actually share comparable margin, coverage, and leverage profiles.",
+                  "companies": [
+                    {
+                      "company_id": "coca_cola",
+                      "name": "The Coca-Cola Company",
+                      "ticker": "KO",
+                      "filing_label": "FY2019 Form 10-K",
+                      "unit_label": "$ in millions",
+                      "ratios": [
+                        {
+                          "ratio_key": "interest_coverage",
+                          "label": "Interest Coverage Ratio (ICR)",
+                          "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
+                          "numerator_label": "Operating Income (EBIT)",
+                          "numerator_statement": "Income Statement",
+                          "numerator_value": 10086.0,
+                          "denominator_label": "Interest Expense",
+                          "denominator_statement": "Income Statement",
+                          "denominator_value": 946.0,
+                          "is_percentage": false,
+                          "unit_suffix": "x",
+                          "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
+                          "danger_threshold": 3.0,
+                          "danger_when_below": true,
+                          "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
+                        },
+                        {
+                          "ratio_key": "operating_margin_pct",
+                          "label": "Operating Margin (EBIT Margin)",
+                          "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
+                          "numerator_label": "Operating Income (EBIT)",
+                          "numerator_statement": "Income Statement",
+                          "numerator_value": 10086.0,
+                          "denominator_label": "Net Revenues",
+                          "denominator_statement": "Income Statement",
+                          "denominator_value": 37266.0,
+                          "is_percentage": true,
+                          "unit_suffix": "%",
+                          "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
+                          "danger_threshold": 8.0,
+                          "danger_when_below": true,
+                          "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
+                        },
+                        {
+                          "ratio_key": "gross_margin_pct",
+                          "label": "Gross Margin",
+                          "formula_text": "Gross Profit ÷ Net Revenues",
+                          "numerator_label": "Gross Profit",
+                          "numerator_statement": "Income Statement",
+                          "numerator_value": 22647.0,
+                          "denominator_label": "Net Revenues",
+                          "denominator_statement": "Income Statement",
+                          "denominator_value": 37266.0,
+                          "is_percentage": true,
+                          "unit_suffix": "%",
+                          "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
+                          "danger_threshold": 25.0,
+                          "danger_when_below": true,
+                          "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
+                        },
+                        {
+                          "ratio_key": "debt_to_capital_pct",
+                          "label": "Book Debt-to-Capital",
+                          "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
+                          "numerator_label": "Total Debt (Short-Term + Long-Term)",
+                          "numerator_statement": "Balance Sheet",
+                          "numerator_value": 42763.0,
+                          "denominator_label": "Book Debt + Book Equity",
+                          "denominator_statement": "Balance Sheet",
+                          "denominator_value": 63861.0,
+                          "is_percentage": true,
+                          "unit_suffix": "%",
+                          "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
+                          "danger_threshold": 65.0,
+                          "danger_when_below": false,
+                          "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
+                        },
+                        {
+                          "ratio_key": "current_ratio",
+                          "label": "Current Ratio",
+                          "formula_text": "Total Current Assets ÷ Total Current Liabilities",
+                          "numerator_label": "Total Current Assets",
+                          "numerator_statement": "Balance Sheet",
+                          "numerator_value": 20411.0,
+                          "denominator_label": "Total Current Liabilities",
+                          "denominator_statement": "Balance Sheet",
+                          "denominator_value": 26973.0,
+                          "is_percentage": false,
+                          "unit_suffix": "x",
+                          "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
+                          "danger_threshold": 1.0,
+                          "danger_when_below": true,
+                          "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
+                        }
+                      ]
+                    },
+                    {
+                      "company_id": "netflix",
+                      "name": "Netflix, Inc.",
+                      "ticker": "NFLX",
+                      "filing_label": "FY2019 Form 10-K ($M normalized)",
+                      "unit_label": "$ in millions",
+                      "ratios": [
+                        {
+                          "ratio_key": "interest_coverage",
+                          "label": "Interest Coverage Ratio (ICR)",
+                          "formula_text": "Operating Income (EBIT) ÷ Interest Expense",
+                          "numerator_label": "Operating Income (EBIT)",
+                          "numerator_statement": "Income Statement",
+                          "numerator_value": 2604.3,
+                          "denominator_label": "Interest Expense",
+                          "denominator_statement": "Income Statement",
+                          "denominator_value": 626.0,
+                          "is_percentage": false,
+                          "unit_suffix": "x",
+                          "what_it_answers": "How many times operating profit covers annual interest payments — directly drives synthetic credit rating.",
+                          "danger_threshold": 3.0,
+                          "danger_when_below": true,
+                          "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
+                        },
+                        {
+                          "ratio_key": "operating_margin_pct",
+                          "label": "Operating Margin (EBIT Margin)",
+                          "formula_text": "Operating Income (EBIT) ÷ Net Revenues",
+                          "numerator_label": "Operating Income (EBIT)",
+                          "numerator_statement": "Income Statement",
+                          "numerator_value": 2604.3,
+                          "denominator_label": "Net Revenues",
+                          "denominator_statement": "Income Statement",
+                          "denominator_value": 20156.4,
+                          "is_percentage": true,
+                          "unit_suffix": "%",
+                          "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
+                          "danger_threshold": 8.0,
+                          "danger_when_below": true,
+                          "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
+                        },
+                        {
+                          "ratio_key": "gross_margin_pct",
+                          "label": "Gross Margin",
+                          "formula_text": "Gross Profit ÷ Net Revenues",
+                          "numerator_label": "Gross Profit",
+                          "numerator_statement": "Income Statement",
+                          "numerator_value": 7716.2,
+                          "denominator_label": "Net Revenues",
+                          "denominator_statement": "Income Statement",
+                          "denominator_value": 20156.4,
+                          "is_percentage": true,
+                          "unit_suffix": "%",
+                          "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
+                          "danger_threshold": 25.0,
+                          "danger_when_below": true,
+                          "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
+                        },
+                        {
+                          "ratio_key": "debt_to_capital_pct",
+                          "label": "Book Debt-to-Capital",
+                          "formula_text": "Total Debt ÷ (Total Debt + Book Equity)",
+                          "numerator_label": "Total Debt (Short-Term + Long-Term)",
+                          "numerator_statement": "Balance Sheet",
+                          "numerator_value": 19537.9,
+                          "denominator_label": "Book Debt + Book Equity",
+                          "denominator_statement": "Balance Sheet",
+                          "denominator_value": 27120.1,
+                          "is_percentage": true,
+                          "unit_suffix": "%",
+                          "what_it_answers": "Book financing mix — remember WACC must replace book equity with market cap!",
+                          "danger_threshold": 65.0,
+                          "danger_when_below": false,
+                          "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
+                        },
+                        {
+                          "ratio_key": "current_ratio",
+                          "label": "Current Ratio",
+                          "formula_text": "Total Current Assets ÷ Total Current Liabilities",
+                          "numerator_label": "Total Current Assets",
+                          "numerator_statement": "Balance Sheet",
+                          "numerator_value": 6178.5,
+                          "denominator_label": "Total Current Liabilities",
+                          "denominator_statement": "Balance Sheet",
+                          "denominator_value": 6855.7,
+                          "is_percentage": false,
+                          "unit_suffix": "x",
+                          "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
+                          "danger_threshold": 1.0,
+                          "danger_when_below": true,
+                          "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
+                        }
+                      ]
+                    }
+                  ],
+                  "initial_company_id": "netflix",
+                  "initial_ratio_key": "interest_coverage",
+                  "initial_stress_pct": 0.0
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "Why is 'same industry sector' insufficient on its own to declare two companies comparable?",
+              "concept_id": "concept.comparable_peer_selection",
+              "expected_idea": "Firms inside one sector can differ dramatically in growth, margins, risk, and capital intensity.",
+              "choices": [
+                "Companies in the same sector can have vastly different growth rates, margins, leverage, and risk.",
+                "Industry labels are never listed in SEC 10-K filings.",
+                "Comparable companies must always have identical stock prices per share."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.2_1_06_regression_beta",
+            "session_id": "session.2_1_distributions_and_peers",
+            "order": 6,
+            "concept_id": "concept.regression_and_beta",
+            "title": "Reading a Regression Slope — and Its Noise",
+            "paragraphs": [
+              {
+                "text": "Suppose you regress a single stock's monthly returns against the S&P 500 over 5 years and get a slope of 1.15 with a standard error of 0.35 and R-squared of 18%. That means the 'true' slope could easily lie anywhere from 0.45 to 1.85 — huge estimation noise!",
+                "terms": [
+                  "concept.regression_and_beta",
+                  "concept.correlation_vs_causation"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "That is why Damodaran averages unlevered slopes across dozens of comparable firms (bottom-up beta) instead of trusting one noisy single-stock regression.",
+                "terms": [
+                  "concept.regression_and_beta"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [],
+            "check": {
+              "prompt": "A single-stock beta regression produces a slope of 1.20 with a standard error of 0.40. Why does averaging across 30 comparable firms improve the estimate?",
+              "concept_id": "concept.regression_and_beta",
+              "expected_idea": "Averaging across peers cancels firm-specific return noise and shrinks standard error roughly by the square root of the sample size.",
+              "choices": [
+                "Averaging across comparable firms reduces estimation error sharply because firm-specific noise cancels out.",
+                "Single-stock regressions always produce negative slopes.",
+                "Standard error measures company bankruptcy probability."
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

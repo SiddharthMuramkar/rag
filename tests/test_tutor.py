@@ -1,0 +1,446 @@
+"""End-to-end Phase 3 tutor, adaptive decomposition, exact resume, widget feedback, and trace tests."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from agent.checks import find_expected_choice
+from agent.ports import ModelExecutionError
+from api.app import create_app
+from core.domain import Chunk, ModelCallRecord
+from core.loader import load_curriculum
+from persistence.mastery_repo import MasteryRepository
+from retrieval.adapters.local_embeddings import LocalHashEmbeddings
+from retrieval.adapters.memory_store import InMemoryVectorStore, LexicalHybridReranker
+from retrieval.ports import VectorRecord
+from retrieval.service import RetrievalService
+
+
+def _seed_test_retrieval(app: Any) -> None:
+    """Populate in-memory vector store with real Damodaran-style chunks for Track 1 & Track 3 concepts."""
+    store = InMemoryVectorStore()
+    embeddings = LocalHashEmbeddings()
+    reranker = LexicalHybridReranker()
+    chunks = [
+        Chunk(
+            chunk_id="chunk.t1_inc",
+            source_id="src.accounting_101",
+            source_kind="slide",
+            track_id="track.1_accounting",
+            module_id="module.1_1_three_statements",
+            concept_ids=["concept.income_statement", "concept.three_statement_links"],
+            locator="Accounting 101 · Slide 6",
+            difficulty=1,
+            text="The income statement measures revenues earned and expenses incurred over a period, ending in net income.",
+            text_for_embedding="income statement revenue expenses net income period",
+        ),
+        Chunk(
+            chunk_id="chunk.t1_bs",
+            source_id="src.accounting_101",
+            source_kind="slide",
+            track_id="track.1_accounting",
+            module_id="module.1_1_three_statements",
+            concept_ids=["concept.accounting_identity", "concept.balance_sheet", "concept.three_statement_links"],
+            locator="Accounting 101 · Slide 12",
+            difficulty=1,
+            text="The balance sheet is a snapshot of assets funded by liabilities and shareholders' equity at a point in time, obeying the accounting identity Assets = Liabilities + Equity.",
+            text_for_embedding="accounting identity balance sheet snapshot assets liabilities equity",
+        ),
+        Chunk(
+            chunk_id="chunk.t1_cf",
+            source_id="src.accounting_101",
+            source_kind="lecture",
+            track_id="track.1_accounting",
+            module_id="module.1_1_three_statements",
+            concept_ids=["concept.cash_flow_statement", "concept.three_statement_links"],
+            locator="Accounting Lecture 2 · 14:20",
+            difficulty=1,
+            text="The cash flow statement reconciles accounting net income to real cash inflows and outflows across operating, investing, and financing activities.",
+            text_for_embedding="cash flow statement operating investing financing net income",
+        ),
+        Chunk(
+            chunk_id="chunk.t3_tvm",
+            source_id="src.corp_fin_tvm",
+            source_kind="slide",
+            track_id="track.3_foundations",
+            module_id="module.3_1_tvm_and_rates",
+            concept_ids=["concept.time_value_of_money", "concept.discounting", "concept.present_value"],
+            locator="Foundations Deck · Slide 4",
+            difficulty=1,
+            text="A dollar today is worth more than a dollar tomorrow because of opportunity cost, inflation, and risk; discounting divides future cash by (1+r)^t.",
+            text_for_embedding="time value of money discounting present value rate horizon",
+        ),
+        Chunk(
+            chunk_id="chunk.t3_bond_rf",
+            source_id="src.valuation_rf",
+            source_kind="slide",
+            track_id="track.3_foundations",
+            module_id="module.3_1_tvm_and_rates",
+            concept_ids=["concept.bond_basics", "concept.risk_free_rate"],
+            locator="Risk-Free Rate Deck · Slide 9",
+            difficulty=2,
+            text="A bond promises fixed coupons and face value at maturity. A clean risk-free rate subtracts sovereign default spread from the government bond yield in that currency.",
+            text_for_embedding="bond coupon maturity yield clean risk-free rate sovereign default spread",
+        ),
+        Chunk(
+            chunk_id="chunk.t3_wacc",
+            source_id="src.valuation_wacc",
+            source_kind="slide",
+            track_id="track.3_foundations",
+            module_id="module.3_2_hurdle_rates",
+            concept_ids=[
+                "concept.wacc",
+                "concept.cost_of_equity",
+                "concept.after_tax_cost_of_debt",
+                "concept.capital_structure_weights",
+            ],
+            locator="Cost of Capital Deck · Slide 22",
+            difficulty=3,
+            text="WACC weights cost of equity and after-tax cost of debt by market-value capital structure weights because interest is tax deductible.",
+            text_for_embedding="wacc cost of equity after-tax cost of debt market value weights",
+        ),
+    ]
+    vectors = embeddings.embed_texts([c.text_for_embedding for c in chunks])
+    store.upsert([VectorRecord(chunk=c, vector=v) for c, v in zip(chunks, vectors, strict=True)])
+    svc = RetrievalService(embeddings=embeddings, store=store, reranker=reranker, db=app.state.db)
+    app.state.retrieval = svc
+    app.state.lesson_service._retrieval = svc
+
+
+def _answer_for_check(check_payload: dict[str, Any]) -> str:
+    from core.domain import CheckQuestion
+
+    cq = CheckQuestion.model_validate(check_payload)
+    choice = find_expected_choice(cq)
+    return choice if choice is not None else cq.expected_idea
+
+
+def test_curriculum_overview_unlock_gate_and_concept_drawer() -> None:
+    app = create_app(":memory:")
+    _seed_test_retrieval(app)
+    client = TestClient(app)
+
+    overview = client.get("/api/curriculum")
+    assert overview.status_code == 200
+    body = overview.json()
+    assert len(body["tracks"]) == 7
+
+    sessions_by_id = {
+        s["session"]["session_id"]: s for t in body["tracks"] for m in t["modules"] for s in m["sessions"]
+    }
+    assert sessions_by_id["session.1_1_three_statements"]["unlocked"] is True
+    assert sessions_by_id["session.3_1_time_value"]["unlocked"] is True
+    assert sessions_by_id["session.3_3_wacc"]["unlocked"] is False
+    assert "concept.risk_free_rate" in sessions_by_id["session.3_3_wacc"]["missing_prerequisites"]
+
+    # Locked session returns 403 with missing prerequisite IDs.
+    locked = client.post("/api/lesson/session.3_3_wacc/start")
+    assert locked.status_code == 403
+    assert "concept.risk_free_rate" in locked.json()["detail"]["missing_prerequisites"]
+
+    # Unknown session returns 404.
+    assert client.post("/api/lesson/session.does_not_exist/start").status_code == 404
+
+    # Concept Drawer card returns plain definition, prerequisites, dependents, and origin session title.
+    card = client.get("/api/curriculum/concepts/concept.wacc")
+    assert card.status_code == 200
+    card_body = card.json()
+    assert card_body["concept"]["concept_id"] == "concept.wacc"
+    assert card_body["mastery"]["level"] == "unseen"
+    assert card_body["introduced_in_session_title"] is not None
+    assert len(card_body["prerequisites"]) >= 3
+
+    assert client.get("/api/curriculum/concepts/concept.unknown_xyz").status_code == 404
+    app.state.db.close()
+
+
+def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume(tmp_path: Path) -> None:
+    """Proves §14 Phase 3 Verify: take real Session, confuse mid-way, walk frontier->target with reassembly, close & resume."""
+    db_url = f"sqlite:///{tmp_path / 'phase3.db'}"
+    app = create_app(db_url)
+    _seed_test_retrieval(app)
+    client = TestClient(app)
+    headers = {"x-learner-id": "learner.dr_patel"}
+
+    # 1. Start Session 1.1 (Beat 1: Balance Sheet Snapshot).
+    s1 = client.post("/api/lesson/session.1_1_three_statements/start", headers=headers)
+    assert s1.status_code == 200
+    state = s1.json()
+    assert state["progress"]["current_beat_id"] == "beat.1_1_01_balance_sheet"
+    assert len(state["turns"]) == 1
+    first_turn = state["turns"][0]["tutor_turn"]
+    assert first_turn["say"]
+    assert first_turn["mount"]
+    assert first_turn["check"] is not None
+    assert first_turn["cited"]  # Grounded citations populated from retrieval
+
+    # 2. Pass Beat 1 check -> advances cleanly to Beat 2, then Beat 3, then Beat 4.
+    for expected_next in (
+        "beat.1_1_02_income_statement",
+        "beat.1_1_03_cash_flow",
+        "beat.1_1_04_three_links",
+    ):
+        ans = _answer_for_check(state["turns"][-1]["tutor_turn"]["check"])
+        r_check = client.post(
+            "/api/lesson/session.1_1_three_statements/turn",
+            json={"action": "answer_check", "selected_choice": ans, "message": ans},
+            headers=headers,
+        )
+        assert r_check.status_code == 200
+        state = r_check.json()
+        assert state["turns"][-1]["tutor_turn"]["advance"] is True
+        r_next = client.post(
+            "/api/lesson/session.1_1_three_statements/turn",
+            json={"action": "continue"},
+            headers=headers,
+        )
+        assert r_next.status_code == 200
+        state = r_next.json()
+        assert state["progress"]["current_beat_id"] == expected_next
+
+    # 3. Simulate learner dragging a widget control + saving progress mid-way on Beat 4.
+    ev_resp = client.post(
+        "/api/widgets/events",
+        json={
+            "session_id": "session.1_1_three_statements",
+            "beat_id": "beat.1_1_04_three_links",
+            "widget": "StatementExplorer",
+            "control": "statement_tab",
+            "old_value": "income_statement",
+            "new_value": "cash_flow",
+            "output_snapshot": {
+                "company_id": "coca_cola",
+                "statement_id": "cash_flow",
+                "selected_row_key": "net_income",
+                "linked_targets": [],
+            },
+        },
+        headers=headers,
+    )
+    assert ev_resp.status_code == 201
+
+    # 4. Learner clicks "I don't get this" on Beat 4 (concept.three_statement_links).
+    confused = client.post(
+        "/api/lesson/session.1_1_three_statements/turn",
+        json={"action": "confused", "message": "I don't get how the three statements connect"},
+        headers=headers,
+    )
+    assert confused.status_code == 200
+    state = confused.json()
+    rem = state["active_remediation"]
+    assert rem is not None
+    assert rem["target_concept_id"] == "concept.three_statement_links"
+    assert rem["reassembled"] is False
+    assert len(rem["steps"]) >= 2
+    assert state["turns"][-1]["tutor_turn"]["mount"]  # Widget mounted for prerequisite step
+    turns_before_close = len(state["turns"])
+
+    # 5. Simulate closing the tab & reopening a brand-new server instance against the same DB!
+    app.state.db.close()
+    app2 = create_app(db_url)
+    _seed_test_retrieval(app2)
+    client2 = TestClient(app2)
+
+    resumed = client2.post("/api/lesson/session.1_1_three_statements/start", headers=headers)
+    assert resumed.status_code == 200
+    r_state = resumed.json()
+    assert r_state["progress"]["current_beat_id"] == "beat.1_1_04_three_links"
+    assert r_state["progress"]["completed_beat_ids"] == [
+        "beat.1_1_01_balance_sheet",
+        "beat.1_1_02_income_statement",
+        "beat.1_1_03_cash_flow",
+    ]
+    assert len(r_state["turns"]) == turns_before_close  # Exact resume without duplicating turns
+    assert r_state["active_remediation"]["path_id"] == rem["path_id"]
+    assert r_state["progress"]["widget_states"]["StatementExplorer"]["statement_tab"] == "cash_flow"
+
+    # 6. Walk upward through every remediation step until explicit reassembly finishes!
+    cur_state = r_state
+    while cur_state["active_remediation"] is not None:
+        step_check = cur_state["turns"][-1]["tutor_turn"]["check"]
+        assert step_check is not None
+        step_ans = _answer_for_check(step_check)
+        resp = client2.post(
+            "/api/lesson/session.1_1_three_statements/turn",
+            json={"action": "answer_check", "selected_choice": step_ans, "message": step_ans},
+            headers=headers,
+        )
+        assert resp.status_code == 200
+        cur_state = resp.json()
+
+    final_turn = cur_state["turns"][-1]["tutor_turn"]
+    final_text = " ".join(p["text"] for p in final_turn["say"]).lower()
+    assert "reassembling" in final_text or "putting it back together" in final_text
+    assert cur_state["remediation_history"][0]["reassembled"] is True
+    assert cur_state["ready_for_assessment"] is True
+
+    # 7. Verify mastery reached 'working' (never 'solid' in lessons) and Session 1.2 unlocked!
+    assert cur_state["mastery"]["concept.three_statement_links"]["level"] == "working"
+    assert all(m["level"] != "solid" for m in cur_state["mastery"].values())
+
+    ov2 = client2.get("/api/curriculum", headers=headers).json()
+    s12 = [
+        s
+        for t in ov2["tracks"]
+        for m in t["modules"]
+        for s in m["sessions"]
+        if s["session"]["session_id"] == "session.1_2_claims_and_taxes"
+    ][0]
+    assert s12["unlocked"] is True
+
+    # 8. Verify /api/dev/calls and /api/dev/sessions/{id}/trace show complete end-to-end chronology (§12).
+    calls = client2.get(
+        "/api/dev/calls?session_id=session.1_1_three_statements&limit=30",
+        headers=headers,
+    ).json()
+    assert len(calls["model_calls"]) == len(cur_state["turns"])
+    assert all(mc["first_attempt_valid"] is True for mc in calls["model_calls"])
+    assert len(calls["retrieval_calls"]) >= len(cur_state["turns"])
+
+    trace = client2.get(
+        "/api/dev/sessions/session.1_1_three_statements/trace",
+        headers=headers,
+    ).json()
+    kinds = {entry["kind"] for entry in trace["timeline"]}
+    assert {
+        "lesson_turn",
+        "model_call",
+        "retrieval_call",
+        "widget_event",
+        "remediation_path",
+        "mastery_evidence",
+    }.issubset(kinds)
+    app2.state.db.close()
+
+
+def test_widget_events_flow_to_tutor_and_relevance_miss_is_honest() -> None:
+    app = create_app(":memory:")
+    _seed_test_retrieval(app)
+    client = TestClient(app)
+    headers = {"x-learner-id": "learner.wacc"}
+
+    # Seed Track 3 prerequisites so Session 3.3 (WACC) unlocks.
+    catalog = load_curriculum()
+    repo: MasteryRepository = app.state.mastery_repo
+    for cid in catalog.concept_graph.prerequisites_of("concept.wacc", recursive=True):
+        repo.record_lesson_evidence(
+            user_id="learner.wacc",
+            concept_id=cid,
+            kind="beat_check",
+            target_level="working",
+            source_id="seed.prereq",
+            summary="Prerequisite working",
+        )
+
+    started = client.post("/api/lesson/session.3_3_wacc/start", headers=headers)
+    assert started.status_code == 200
+
+    # Drag debt_weight_pct inside WaccAssembler and send a follow-up question.
+    ev = client.post(
+        "/api/widgets/events",
+        json={
+            "session_id": "session.3_3_wacc",
+            "beat_id": "beat.3_3_03_wacc",
+            "widget": "WaccAssembler",
+            "control": "debt_weight_pct",
+            "old_value": 18.0,
+            "new_value": 40.0,
+            "output_snapshot": {
+                "cost_of_equity_pct": 6.9995,
+                "pre_tax_cost_of_debt_pct": 5.1,
+                "after_tax_cost_of_debt_pct": 3.825,
+                "equity_weight_pct": 60.0,
+                "debt_weight_pct": 40.0,
+                "wacc_pct": 5.7297,
+                "tax_shield_benefit_pct": 1.275,
+            },
+        },
+        headers=headers,
+    )
+    assert ev.status_code == 201
+
+    msg = client.post(
+        "/api/lesson/session.3_3_wacc/turn",
+        json={"action": "message", "message": "Why did WACC drop when I moved debt weight?"},
+        headers=headers,
+    )
+    assert msg.status_code == 200
+    say_text = " ".join(p["text"] for p in msg.json()["turns"][-1]["tutor_turn"]["say"])
+    assert "WaccAssembler" in say_text
+    assert "debt_weight_pct" in say_text
+    assert "40" in say_text
+
+    # Test jump_beat + explicit progress save endpoint.
+    saved = client.post(
+        "/api/lesson/session.3_3_wacc/progress",
+        json={
+            "current_beat_id": "beat.3_3_02_cost_of_debt",
+            "widget_states": {"WaccAssembler": {"debt_weight_pct": 35.0}},
+        },
+        headers=headers,
+    )
+    assert saved.status_code == 200
+    assert saved.json()["progress"]["current_beat_id"] == "beat.3_3_02_cost_of_debt"
+
+    jumped = client.post(
+        "/api/lesson/session.3_3_wacc/turn",
+        json={"action": "jump_beat", "beat_id": "beat.3_3_01_cost_of_equity"},
+        headers=headers,
+    )
+    assert jumped.status_code == 200
+    assert jumped.json()["progress"]["current_beat_id"] == "beat.3_3_01_cost_of_equity"
+
+    # Swap retrieval to an empty index -> tutor honestly states curriculum doesn't cover it (§7.5).
+    empty_svc = RetrievalService(
+        embeddings=LocalHashEmbeddings(),
+        store=InMemoryVectorStore(),
+        reranker=LexicalHybridReranker(),
+        db=app.state.db,
+    )
+    app.state.retrieval = empty_svc
+    app.state.lesson_service._retrieval = empty_svc
+    miss_resp = client.post(
+        "/api/lesson/session.3_3_wacc/turn",
+        json={"action": "message", "message": "How do you price exotic weather derivatives?"},
+        headers=headers,
+    )
+    assert miss_resp.status_code == 200
+    miss_turn = miss_resp.json()["turns"][-1]["tutor_turn"]
+    assert miss_turn["cited"] == []
+    miss_text = " ".join(p["text"] for p in miss_turn["say"]).lower()
+    assert "do not cover" in miss_text
+    app.state.db.close()
+
+
+def test_model_failure_surfaces_http_502_with_call_id() -> None:
+    """Provider failure must never fail silently — returns HTTP 502 naming call_id (§5.4, §15)."""
+
+    class _FailingModelPort:
+        def run_structured(self, **kwargs: Any) -> Any:
+            rec = ModelCallRecord(
+                call_id="mcall.fail_visible_1",
+                call_site="tutor",
+                model_id="openai/gpt-4o-mini",
+                prompt_version="tutor_v1",
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=12,
+                first_attempt_valid=False,
+                error="RuntimeError: upstream 503",
+                session_id=kwargs.get("session_id"),
+                created_at=datetime.now(UTC),
+            )
+            raise ModelExecutionError("upstream 503", call_record=rec)
+
+    app = create_app(":memory:")
+    app.state.lesson_service._model_port = _FailingModelPort()
+    client = TestClient(app)
+
+    resp = client.post("/api/lesson/session.1_1_three_statements/start")
+    assert resp.status_code == 502
+    assert resp.json()["detail"]["call_id"] == "mcall.fail_visible_1"
+    app.state.db.close()

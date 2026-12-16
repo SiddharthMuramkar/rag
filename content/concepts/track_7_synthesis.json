@@ -1,0 +1,102 @@
+{
+  "concepts": [
+    {
+      "concept_id": "concept.narrative_and_numbers",
+      "name": "Narrative & Numbers Discipline",
+      "plain_definition": "Every valuation is a bridge between a business story and spreadsheet inputs: test every story for whether it is possible, plausible, and probable, then lock it to cash-flow numbers.",
+      "track_id": "track.7_synthesis",
+      "introduced_in_session_id": "session.7_1_narrative_and_bias",
+      "difficulty": 3,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.valuation_biases_and_anchors",
+      "name": "Valuation Biases & Price Anchoring",
+      "plain_definition": "Most bad valuations fail not from math bugs, but from starting with a desired answer or anchoring on today's stock price and reverse-engineering inputs to match it.",
+      "track_id": "track.7_synthesis",
+      "introduced_in_session_id": "session.7_1_narrative_and_bias",
+      "difficulty": 3,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.corporate_life_cycle",
+      "name": "The Corporate Life Cycle",
+      "plain_definition": "A young startup, a high-growth scaler, a mature cash cow, and a declining firm face completely different investing, financing, dividend, and valuation realities.",
+      "track_id": "track.7_synthesis",
+      "introduced_in_session_id": "session.7_1_narrative_and_bias",
+      "difficulty": 3,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.capstone_business_valuation",
+      "name": "End-to-End Business Valuation & Assumption Defense",
+      "plain_definition": "Synthesizing accounting filings, risk-adjusted discount rates, FCFF reinvestment, sensitivity drivers, and peer pricing to value a real business and defend the three assumptions that matter most.",
+      "track_id": "track.7_synthesis",
+      "introduced_in_session_id": "session.7_2_capstone_valuation",
+      "difficulty": 4,
+      "abbreviations": ["DCF", "FCFF", "WACC"]
+    }
+  ],
+  "edges": [
+    {
+      "prerequisite_id": "concept.sensitivity_and_value_drivers",
+      "dependent_id": "concept.narrative_and_numbers",
+      "reason": "Narrative checks focus sharpest on the 2-3 assumptions that move intrinsic value most."
+    },
+    {
+      "prerequisite_id": "concept.value_vs_price",
+      "dependent_id": "concept.narrative_and_numbers",
+      "reason": "Separating your business narrative from market mood keeps valuation independent of price."
+    },
+    {
+      "prerequisite_id": "concept.narrative_and_numbers",
+      "dependent_id": "concept.valuation_biases_and_anchors",
+      "reason": "Explicitly stating your story before touching the spreadsheet counters bias and anchoring."
+    },
+    {
+      "prerequisite_id": "concept.sampling_and_bias",
+      "dependent_id": "concept.valuation_biases_and_anchors",
+      "reason": "Statistical bias and survivorship bias mirror the cognitive biases that warp valuations."
+    },
+    {
+      "prerequisite_id": "concept.narrative_and_numbers",
+      "dependent_id": "concept.corporate_life_cycle",
+      "reason": "Where a firm sits in its life cycle bounds what stories are plausible."
+    },
+    {
+      "prerequisite_id": "concept.optimal_capital_structure",
+      "dependent_id": "concept.corporate_life_cycle",
+      "reason": "Debt capacity and dividend policy shift predictably as a business matures."
+    },
+    {
+      "prerequisite_id": "concept.terminal_value_gordon",
+      "dependent_id": "concept.capstone_business_valuation",
+      "reason": "End-to-end valuation requires a defensible stable-growth terminal value capped by the risk-free rate."
+    },
+    {
+      "prerequisite_id": "concept.operating_to_equity_bridge",
+      "dependent_id": "concept.capstone_business_valuation",
+      "reason": "Translating operating value into intrinsic value per share requires a clean cash/debt equity bridge."
+    },
+    {
+      "prerequisite_id": "concept.sensitivity_and_value_drivers",
+      "dependent_id": "concept.capstone_business_valuation",
+      "reason": "Defending a valuation requires naming and stress-testing the three inputs value is most sensitive to."
+    },
+    {
+      "prerequisite_id": "concept.ev_ebitda_multiple",
+      "dependent_id": "concept.capstone_business_valuation",
+      "reason": "Cross-checking intrinsic DCF value against peer pricing requires understanding EV/EBITDA assumptions."
+    },
+    {
+      "prerequisite_id": "concept.peer_group_comparables",
+      "dependent_id": "concept.capstone_business_valuation",
+      "reason": "Comparing your valuation to comparable peers prevents confusing a cheap price with high value."
+    },
+    {
+      "prerequisite_id": "concept.narrative_and_numbers",
+      "dependent_id": "concept.capstone_business_valuation",
+      "reason": "Every number in the Capstone valuation must tie back to an explicit, defensible business story."
+    }
+  ]
+}

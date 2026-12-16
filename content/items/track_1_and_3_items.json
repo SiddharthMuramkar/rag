@@ -1,0 +1,881 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "item_id": "item.1_1_id_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_1_identify_statements",
+      "concept_ids": ["concept.balance_sheet", "concept.accounting_identity"],
+      "prompt": "Coca-Cola buys a $250M bottling facility by issuing $250M of new 10-year bonds. On the day of the purchase, how does Coca-Cola's balance sheet change?",
+      "options": [
+        {"option_id": "opt_a", "label": "Total assets increase by $250M and total liabilities increase by $250M; shareholders' equity stays unchanged."},
+        {"option_id": "opt_b", "label": "Total assets increase by $250M and shareholders' equity increases by $250M because the company owns a new building."},
+        {"option_id": "opt_c", "label": "Total assets increase by $250M while liabilities stay unchanged until the bonds mature in 10 years."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Total assets increase by $250M and shareholders' equity increases by $250M because the company owns a new building.",
+          "misconception": "Confusing debt-funded assets with owner equity increases; equity only changes when owners contribute cash or the business earns profit.",
+          "remediation_concept_id": "concept.accounting_identity",
+          "remediation_beat_id": "beat.1_1_01_balance_sheet"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Total assets increase by $250M while liabilities stay unchanged until the bonds mature in 10 years.",
+          "misconception": "Treating long-term borrowings as off-balance-sheet until cash repayment occurs.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_1_01_balance_sheet"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_1_id_cls_02",
+      "item_type": "classification",
+      "objective_id": "obj.1_1_identify_statements",
+      "concept_ids": ["concept.balance_sheet", "concept.income_statement", "concept.cash_flow_statement"],
+      "prompt": "Match each real line item from Coca-Cola's 2019 10-K filing to the financial statement where it is reported.",
+      "prompt_items": [
+        "Net Operating Revenues ($37,266M)",
+        "Long-Term Debt ($27,516M)",
+        "Cash Provided by Operating Activities ($10,471M)",
+        "Total Shareowners' Equity ($21,098M)"
+      ],
+      "categories": ["Income Statement", "Balance Sheet", "Cash Flow Statement"],
+      "expected_mapping": {
+        "Net Operating Revenues ($37,266M)": "Income Statement",
+        "Long-Term Debt ($27,516M)": "Balance Sheet",
+        "Cash Provided by Operating Activities ($10,471M)": "Cash Flow Statement",
+        "Total Shareowners' Equity ($21,098M)": "Balance Sheet"
+      },
+      "explanations": {
+        "Net Operating Revenues ($37,266M)": "Sales earned over the year belong on the Income Statement.",
+        "Long-Term Debt ($27,516M)": "Money owed to lenders on one snapshot date is a Balance Sheet liability.",
+        "Cash Provided by Operating Activities ($10,471M)": "Actual cash collected minus paid from operations lives on the Cash Flow Statement.",
+        "Total Shareowners' Equity ($21,098M)": "Residual owner claim on December 31 sits on the Balance Sheet."
+      },
+      "remediation_concept_id": "concept.balance_sheet",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_1_id_num_03",
+      "item_type": "numeric",
+      "objective_id": "obj.1_1_identify_statements",
+      "concept_ids": ["concept.accounting_identity", "concept.balance_sheet"],
+      "prompt": "On December 31, 2019, Coca-Cola reported Total Assets of $86,381M and Total Liabilities of $65,283M. Using the accounting identity, what was Coca-Cola's Total Shareowners' Equity in $M?",
+      "expected_value": 21098.0,
+      "tolerance": 2.0,
+      "unit": "$M",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.accounting_identity",
+      "remediation_beat_id": "beat.1_1_01_balance_sheet",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_1_id_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_1_identify_statements",
+      "concept_ids": ["concept.cash_flow_statement", "concept.income_statement"],
+      "prompt": "Using Netflix's 2019 filing extract below, explain why positive Net Income did not produce positive Operating Cash Flow and what the Cash Flow Statement reveals that the Income Statement hides.",
+      "artifact_excerpt": "Netflix, Inc. (FY 2019): Revenues $20,156M | Net Income $1,867M | Additions to Streaming Content Assets -$13,917M | Cash Used in Operating Activities -$2,887M.",
+      "rubric": [
+        {
+          "criterion_id": "crit_cash_vs_profit",
+          "description": "Identifies that Net Income reflects accrual accounting while Operating Cash Flow tracks actual cash entering and leaving the bank.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_upfront_spend",
+          "description": "Points to the upfront cash paid for streaming content (-$13,917M) exceeding the accounting cost expensed in 2019.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.cash_flow_statement",
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.1_1_lnk_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_1_trace_links",
+      "concept_ids": ["concept.three_statement_links"],
+      "prompt": "In 2019, Coca-Cola earned $8,985M in Consolidated Net Income and paid $6,845M in cash dividends. Where does the remaining $2,140M of undistributed profit flow?",
+      "options": [
+        {"option_id": "opt_a", "label": "Into retained earnings inside Shareowners' Equity on the Balance Sheet, while full Net Income starts the Operating Cash Flow section."},
+        {"option_id": "opt_b", "label": "Into Total Liabilities on the Balance Sheet because undistributed profits are owed to bondholders."},
+        {"option_id": "opt_c", "label": "Nowhere on the Balance Sheet; income statement totals reset cleanly to zero with no balance sheet link."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Into Total Liabilities on the Balance Sheet because undistributed profits are owed to bondholders.",
+          "misconception": "Confusing retained earnings (an owner equity account) with a liability owed to creditors.",
+          "remediation_concept_id": "concept.three_statement_links",
+          "remediation_beat_id": "beat.1_1_04_three_links"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Nowhere on the Balance Sheet; income statement totals reset cleanly to zero with no balance sheet link.",
+          "misconception": "Treating the three statements as isolated reports instead of an integrated system linked by net income and ending cash.",
+          "remediation_concept_id": "concept.three_statement_links",
+          "remediation_beat_id": "beat.1_1_04_three_links"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_1_lnk_cls_02",
+      "item_type": "classification",
+      "objective_id": "obj.1_1_trace_links",
+      "concept_ids": ["concept.three_statement_links"],
+      "prompt": "Assign each cross-statement bridge to the exact destination line it updates.",
+      "prompt_items": [
+        "Net Income minus Dividends",
+        "Net Change in Cash (bottom of Cash Flow Statement)",
+        "Net Income (starting line of indirect Cash Flow Statement)"
+      ],
+      "categories": [
+        "Balance Sheet: Retained Equity",
+        "Balance Sheet: Cash & Equivalents",
+        "Cash Flow Statement: Operating Activities"
+      ],
+      "expected_mapping": {
+        "Net Income minus Dividends": "Balance Sheet: Retained Equity",
+        "Net Change in Cash (bottom of Cash Flow Statement)": "Balance Sheet: Cash & Equivalents",
+        "Net Income (starting line of indirect Cash Flow Statement)": "Cash Flow Statement: Operating Activities"
+      },
+      "explanations": {
+        "Net Income minus Dividends": "Undistributed profit grows Shareowners' Equity via retained earnings.",
+        "Net Change in Cash (bottom of Cash Flow Statement)": "Ending cash on the Cash Flow Statement must tie to Cash on the Balance Sheet.",
+        "Net Income (starting line of indirect Cash Flow Statement)": "Indirect Operating Cash Flow starts with Net Income before adjusting for non-cash items and working capital."
+      },
+      "remediation_concept_id": "concept.three_statement_links",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_1_lnk_num_03",
+      "item_type": "numeric",
+      "objective_id": "obj.1_1_trace_links",
+      "concept_ids": ["concept.three_statement_links"],
+      "prompt": "Coca-Cola earned $8,985M in Net Income in 2019 and paid $6,845M in dividends to shareholders. How many $M were added to Retained Earnings on the Balance Sheet?",
+      "expected_value": 2140.0,
+      "tolerance": 1.0,
+      "unit": "$M",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.three_statement_links",
+      "remediation_beat_id": "beat.1_1_04_three_links",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_1_lnk_mc_04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_1_trace_links",
+      "concept_ids": ["concept.three_statement_links"],
+      "prompt": "Which single line connects the bottom of the Cash Flow Statement directly back to the Balance Sheet?",
+      "options": [
+        {"option_id": "opt_a", "label": "Net change in cash updates Cash and Cash Equivalents at the top of the Balance Sheet."},
+        {"option_id": "opt_b", "label": "Operating cash flow replaces Total Assets on the Balance Sheet."},
+        {"option_id": "opt_c", "label": "Financing cash flow replaces Gross Profit on the Income Statement."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Operating cash flow replaces Total Assets on the Balance Sheet.",
+          "misconception": "Confusing a single year's operating cash flow with the cumulative stock of total assets.",
+          "remediation_concept_id": "concept.three_statement_links",
+          "remediation_beat_id": "beat.1_1_04_three_links"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Financing cash flow replaces Gross Profit on the Income Statement.",
+          "misconception": "Mixing financing cash raises with operating sales profitability.",
+          "remediation_concept_id": "concept.three_statement_links",
+          "remediation_beat_id": "beat.1_1_04_three_links"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.1_2_op_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_2_operating_profit",
+      "concept_ids": ["concept.operating_income_ebit", "concept.depreciation_amortization"],
+      "prompt": "Why do analysts start with Operating Income (EBIT) when comparing the core operating profitability of two beverage companies?",
+      "options": [
+        {"option_id": "opt_a", "label": "EBIT measures profit from core operations before differences in debt interest and tax structure distort the comparison."},
+        {"option_id": "opt_b", "label": "EBIT excludes Cost of Goods Sold so product manufacturing costs are ignored."},
+        {"option_id": "opt_c", "label": "EBIT is identical to the ending cash balance in the bank."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "EBIT excludes Cost of Goods Sold so product manufacturing costs are ignored.",
+          "misconception": "Confusing Revenue with Operating Income; EBIT already deducts COGS, SG&A, and depreciation.",
+          "remediation_concept_id": "concept.cogs_and_gross_margin",
+          "remediation_beat_id": "beat.1_2_01_accrual_ebit"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "EBIT is identical to the ending cash balance in the bank.",
+          "misconception": "Equating accrual operating profit with bank cash balance.",
+          "remediation_concept_id": "concept.accrual_vs_cash",
+          "remediation_beat_id": "beat.1_2_01_accrual_ebit"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_2_op_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.1_2_operating_profit",
+      "concept_ids": ["concept.cogs_and_gross_margin"],
+      "prompt": "In 2019, Coca-Cola reported Net Operating Revenues of $37,266M and Cost of Goods Sold of $14,619M. What was Coca-Cola's Gross Profit in $M?",
+      "expected_value": 22647.0,
+      "tolerance": 2.0,
+      "unit": "$M",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.cogs_and_gross_margin",
+      "remediation_beat_id": "beat.1_2_01_accrual_ebit",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_2_op_cls_03",
+      "item_type": "classification",
+      "objective_id": "obj.1_2_operating_profit",
+      "concept_ids": ["concept.accrual_vs_cash", "concept.depreciation_amortization", "concept.operating_income_ebit"],
+      "prompt": "Classify each accounting event by whether it reduces Operating Income (EBIT) immediately and whether cash leaves the bank on the exact same day.",
+      "prompt_items": [
+        "Annual depreciation charge on an existing bottling machine",
+        "Customer signs a $12M annual contract and pays cash up front before any product ships",
+        "Direct aluminum cans used to ship beverages delivered this quarter"
+      ],
+      "categories": [
+        "Reduces EBIT (non-cash)",
+        "Cash inflow now (not yet revenue)",
+        "Reduces EBIT (direct COGS)"
+      ],
+      "expected_mapping": {
+        "Annual depreciation charge on an existing bottling machine": "Reduces EBIT (non-cash)",
+        "Customer signs a $12M annual contract and pays cash up front before any product ships": "Cash inflow now (not yet revenue)",
+        "Direct aluminum cans used to ship beverages delivered this quarter": "Reduces EBIT (direct COGS)"
+      },
+      "explanations": {
+        "Annual depreciation charge on an existing bottling machine": "Depreciation spreads historical equipment cost across years as a non-cash operating expense.",
+        "Customer signs a $12M annual contract and pays cash up front before any product ships": "Under accrual accounting, upfront cash is deferred revenue until the product is delivered.",
+        "Direct aluminum cans used to ship beverages delivered this quarter": "Direct inputs for delivered sales are matched into COGS and reduce gross profit and EBIT."
+      },
+      "remediation_concept_id": "concept.accrual_vs_cash",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_2_op_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_2_operating_profit",
+      "concept_ids": ["concept.depreciation_amortization", "concept.accrual_vs_cash"],
+      "prompt": "Read the excerpt below and explain why adding back Depreciation ($1,365M) on the Cash Flow Statement does not mean depreciation is 'free' economically.",
+      "artifact_excerpt": "Coca-Cola (FY 2019): Operating Income (EBIT) $10,086M | Depreciation & Amortization $1,365M (added back in Operating Cash Flow) | Capital Expenditures -$2,054M (in Investing Cash Flow).",
+      "rubric": [
+        {
+          "criterion_id": "crit_non_cash_addback",
+          "description": "Explains depreciation is added back in operating cash flow only because no cash left the bank this year for that bookkeeping charge.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_capex_real_cost",
+          "description": "Notes that real equipment wears out and must be replaced via actual cash Capital Expenditures (-$2,054M).",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.depreciation_amortization",
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.1_2_ct_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_2_claims_taxes_ratios",
+      "concept_ids": ["concept.effective_vs_marginal_tax"],
+      "prompt": "Coca-Cola's effective tax rate in 2019 was 16.7%, while its U.S. statutory marginal tax rate is 25%. Which tax rate should you apply when calculating the interest tax shield on new U.S. debt?",
+      "options": [
+        {"option_id": "opt_a", "label": "The 25% marginal tax rate, because interest deducts against the next dollar of taxable income."},
+        {"option_id": "opt_b", "label": "The 16.7% effective tax rate, because historical average tax credits always persist on new debt."},
+        {"option_id": "opt_c", "label": "0%, because corporate bond interest is not tax-deductible."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "The 16.7% effective tax rate, because historical average tax credits always persist on new debt.",
+          "misconception": "Using average historical effective tax rates instead of the statutory marginal rate for incremental interest tax shields.",
+          "remediation_concept_id": "concept.effective_vs_marginal_tax",
+          "remediation_beat_id": "beat.1_2_03_taxes_ratios"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "0%, because corporate bond interest is not tax-deductible.",
+          "misconception": "Confusing dividends (paid out of after-tax profit) with debt interest (tax-deductible).",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_2_02_debt_equity"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_2_ct_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.1_2_claims_taxes_ratios",
+      "concept_ids": ["concept.accounting_ratios"],
+      "prompt": "Coca-Cola generated $10,086M of Operating Income (EBIT) and incurred $946M of Interest Expense in 2019. Compute Coca-Cola's Interest Coverage Ratio (in x, rounded to 2 decimals).",
+      "expected_value": 10.66,
+      "tolerance": 0.08,
+      "unit": "x",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.accounting_ratios",
+      "remediation_beat_id": "beat.1_2_03_taxes_ratios",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_2_ct_cls_03",
+      "item_type": "classification",
+      "objective_id": "obj.1_2_claims_taxes_ratios",
+      "concept_ids": ["concept.debt_vs_equity"],
+      "prompt": "Sort each contractual feature to either a Debt claim or an Equity claim.",
+      "prompt_items": [
+        "Fixed contractual payments paid first before owners",
+        "Residual claim with unlimited upside if profits triple",
+        "Interest payments create a corporate tax deduction",
+        "Voting ownership rights with no fixed maturity date"
+      ],
+      "categories": ["Debt Claim", "Equity Claim"],
+      "expected_mapping": {
+        "Fixed contractual payments paid first before owners": "Debt Claim",
+        "Residual claim with unlimited upside if profits triple": "Equity Claim",
+        "Interest payments create a corporate tax deduction": "Debt Claim",
+        "Voting ownership rights with no fixed maturity date": "Equity Claim"
+      },
+      "explanations": {
+        "Fixed contractual payments paid first before owners": "Lenders hold senior contractual claims that must be paid first.",
+        "Residual claim with unlimited upside if profits triple": "Shareholders keep whatever cash flow remains after fixed claims.",
+        "Interest payments create a corporate tax deduction": "Debt interest is tax-deductible, creating an interest tax shield.",
+        "Voting ownership rights with no fixed maturity date": "Equity represents perpetual ownership with governance votes."
+      },
+      "remediation_concept_id": "concept.debt_vs_equity",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_2_ct_mc_04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_2_claims_taxes_ratios",
+      "concept_ids": ["concept.debt_vs_equity", "concept.accounting_ratios"],
+      "prompt": "A small clinic earns $400k EBIT and pays $200k in annual interest (2.0x coverage). Compared with Coca-Cola's 10.66x coverage, what does that ratio tell a lender?",
+      "options": [
+        {"option_id": "opt_a", "label": "The clinic has far thinner operating cushion against a downturn, so lenders will demand a higher default spread."},
+        {"option_id": "opt_b", "label": "The clinic is safer because its total interest dollar amount is smaller than Coca-Cola's."},
+        {"option_id": "opt_c", "label": "Interest coverage only applies to public companies with credit ratings."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "The clinic is safer because its total interest dollar amount is smaller than Coca-Cola's.",
+          "misconception": "Comparing raw dollar interest without scaling against operating earnings.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_2_03_taxes_ratios"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Interest coverage only applies to public companies with credit ratings.",
+          "misconception": "Assuming synthetic credit assessment cannot be applied to private or unrated firms.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_2_03_taxes_ratios"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.3_1_tvm_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.3_1_tvm_discounting",
+      "concept_ids": ["concept.time_value_of_money", "concept.discounting_compounding"],
+      "prompt": "Your clinic expects a project to pay $120,000 per year for 5 years. If your required discount rate rises from 8% to 12%, what happens to the present value of those cash flows?",
+      "options": [
+        {"option_id": "opt_a", "label": "Present value falls, and Year 5's cash flow loses a larger percentage of its present value than Year 1's."},
+        {"option_id": "opt_b", "label": "Present value rises because a higher discount rate increases the cash flows."},
+        {"option_id": "opt_c", "label": "Present value drops by the exact same percentage in Year 1 and Year 5."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Present value rises because a higher discount rate increases the cash flows.",
+          "misconception": "Confusing compounding forward with discounting back to today.",
+          "remediation_concept_id": "concept.discounting_compounding",
+          "remediation_beat_id": "beat.3_1_02_discounting"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Present value drops by the exact same percentage in Year 1 and Year 5.",
+          "misconception": "Ignoring the exponential compounding of (1 + r)^t over longer horizons.",
+          "remediation_concept_id": "concept.discounting_compounding",
+          "remediation_beat_id": "beat.3_1_02_discounting"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_1_tvm_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.3_1_tvm_discounting",
+      "concept_ids": ["concept.discounting_compounding"],
+      "prompt": "What is the Present Value today of a single $100,000 cash flow received 3 years from now at an 8.0% annual discount rate? Enter the amount in $ (nearest dollar).",
+      "expected_value": 79383.22,
+      "tolerance": 25.0,
+      "unit": "$",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.discounting_compounding",
+      "remediation_beat_id": "beat.3_1_02_discounting",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_1_tvm_mc_03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.3_1_tvm_discounting",
+      "concept_ids": ["concept.inflation_real_vs_nominal"],
+      "prompt": "An engineer builds a 10-year forecast in nominal Indian Rupees (including 5% expected Rupee inflation) and discounts it using a real (inflation-adjusted) 3% rate. What error did they commit?",
+      "options": [
+        {"option_id": "opt_a", "label": "They inflated the numerator without including inflation in the denominator, artificially overstating value."},
+        {"option_id": "opt_b", "label": "They understated value because real rates are always higher than nominal rates."},
+        {"option_id": "opt_c", "label": "No error; nominal cash flows and real discount rates are interchangeable."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "They understated value because real rates are always higher than nominal rates.",
+          "misconception": "Inverting the Fisher relationship between nominal and real interest rates under positive inflation.",
+          "remediation_concept_id": "concept.inflation_real_vs_nominal",
+          "remediation_beat_id": "beat.3_1_03_inflation"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "No error; nominal cash flows and real discount rates are interchangeable.",
+          "misconception": "Violating nominal-vs-real consistency between cash flows and discount rates.",
+          "remediation_concept_id": "concept.inflation_real_vs_nominal",
+          "remediation_beat_id": "beat.3_1_03_inflation"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_1_tvm_num_04",
+      "item_type": "numeric",
+      "objective_id": "obj.3_1_tvm_discounting",
+      "concept_ids": ["concept.time_value_of_money", "concept.discounting_compounding"],
+      "prompt": "A diagnostic scanner generates $120,000 at the end of each year for 5 years ($600,000 total nominal cash). Discounted at 10.0% per year, what is its total Present Value today in $?",
+      "expected_value": 454894.41,
+      "tolerance": 150.0,
+      "unit": "$",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.discounting_compounding",
+      "remediation_beat_id": "beat.3_1_02_discounting",
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.3_2_bnd_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.3_2_bonds",
+      "concept_ids": ["concept.bond_basics", "concept.bond_price_yield_inverse"],
+      "prompt": "You own an existing 10-year U.S. Treasury bond with $1,000 face value and a fixed 4.5% coupon. Overnight, yields on newly issued 10-year Treasuries climb to 6.0%. What happens to your bond's market price?",
+      "options": [
+        {"option_id": "opt_a", "label": "Its market price drops below $1,000 par because buyers demand a discount to accept fixed 4.5% coupons when new bonds pay 6.0%."},
+        {"option_id": "opt_b", "label": "Its market price rises above $1,000 par because higher interest rates make bonds more valuable."},
+        {"option_id": "opt_c", "label": "Its market price stays at $1,000 because the Treasury still promises $1,000 at maturity."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Its market price rises above $1,000 par because higher interest rates make bonds more valuable.",
+          "misconception": "Assuming bond prices move in the same direction as market yields instead of inversely.",
+          "remediation_concept_id": "concept.bond_price_yield_inverse",
+          "remediation_beat_id": "beat.3_2_01_bond_basics"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Its market price stays at $1,000 because the Treasury still promises $1,000 at maturity.",
+          "misconception": "Confusing face value paid at maturity with live secondary-market present value.",
+          "remediation_concept_id": "concept.bond_basics",
+          "remediation_beat_id": "beat.3_2_01_bond_basics"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_2_bnd_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.3_2_bonds",
+      "concept_ids": ["concept.bond_basics", "concept.bond_price_yield_inverse"],
+      "prompt": "A 5-year bond has $1,000 face value, pays a 5.0% annual coupon ($50/yr), and trades at a 4.0% market yield. What is the bond's market price today in $?",
+      "expected_value": 1044.52,
+      "tolerance": 2.0,
+      "unit": "$",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.bond_basics",
+      "remediation_beat_id": "beat.3_2_01_bond_basics",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_2_bnd_mdl_03",
+      "item_type": "model_task",
+      "objective_id": "obj.3_2_bonds",
+      "concept_ids": ["concept.bond_price_yield_inverse"],
+      "prompt": "Configure the 10-year U.S. Treasury Bond model ($1,000 face value, 4.5% annual coupon, 10-year maturity) to reflect a jump in market yields to 6.0%, and submit the repriced bond model.",
+      "initial_props": {
+        "widget": "BondBuilder",
+        "title": "Reprice a 10-Year Treasury Bond at 6.0% Yield",
+        "explanation": "Set the market yield to 6.0% while holding the $1,000 face value, 4.5% coupon, and 10-year maturity fixed.",
+        "issuer_label": "U.S. Treasury 10-Year Note ($1,000 Face Value)",
+        "currency_symbol": "$",
+        "face_value": 1000.0,
+        "coupon_rate_pct": 4.5,
+        "maturity_years": 10,
+        "yield_pct": 4.25
+      },
+      "expected_assertions": {
+        "yield_pct": 6.0,
+        "price": 889.6
+      },
+      "tolerance": 1.5,
+      "remediation_concept_id": "concept.bond_price_yield_inverse",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_2_bnd_cls_04",
+      "item_type": "classification",
+      "objective_id": "obj.3_2_bonds",
+      "concept_ids": ["concept.bond_basics", "concept.bond_price_yield_inverse"],
+      "prompt": "Classify each bond scenario as trading at a Premium (above par), Par (equal to face value), or Discount (below par).",
+      "prompt_items": [
+        "Coupon 4.5%, Market Yield 6.0%",
+        "Coupon 5.0%, Market Yield 5.0%",
+        "Coupon 5.0%, Market Yield 4.0%"
+      ],
+      "categories": ["Premium (> $1,000)", "Par (= $1,000)", "Discount (< $1,000)"],
+      "expected_mapping": {
+        "Coupon 4.5%, Market Yield 6.0%": "Discount (< $1,000)",
+        "Coupon 5.0%, Market Yield 5.0%": "Par (= $1,000)",
+        "Coupon 5.0%, Market Yield 4.0%": "Premium (> $1,000)"
+      },
+      "explanations": {
+        "Coupon 4.5%, Market Yield 6.0%": "When market yield exceeds the fixed coupon, buyers only pay a discount below face value.",
+        "Coupon 5.0%, Market Yield 5.0%": "When coupon equals market yield, present value equals face value exactly.",
+        "Coupon 5.0%, Market Yield 4.0%": "When the bond pays a richer coupon than market yields, buyers pay a premium above face value."
+      },
+      "remediation_concept_id": "concept.bond_price_yield_inverse",
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.3_2_rf_num_01",
+      "item_type": "numeric",
+      "objective_id": "obj.3_2_risk_free_rate",
+      "concept_ids": ["concept.default_spread", "concept.risk_free_rate"],
+      "prompt": "A 10-year Indian government bond denominated in INR yields 6.75%, and India's Moody's Baa3 sovereign rating implies a 1.85% default spread. Compute the clean INR risk-free rate in %.",
+      "expected_value": 4.9,
+      "tolerance": 0.05,
+      "unit": "%",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.risk_free_rate",
+      "remediation_beat_id": "beat.3_2_02_default_spread",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_2_rf_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.3_2_risk_free_rate",
+      "concept_ids": ["concept.default_spread", "concept.risk_free_rate"],
+      "prompt": "A 10-year Brazilian government bond denominated in BRL yields 11.50%, and Brazil carries a 2.65% sovereign default spread. Compute the clean BRL risk-free rate in %.",
+      "expected_value": 8.85,
+      "tolerance": 0.05,
+      "unit": "%",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.risk_free_rate",
+      "remediation_beat_id": "beat.3_2_02_default_spread",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_2_rf_mc_03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.3_2_risk_free_rate",
+      "concept_ids": ["concept.currency_consistency", "concept.risk_free_rate"],
+      "prompt": "You are valuing an Indian software company whose cash flows you forecast in U.S. Dollars (USD). Which risk-free rate must you use?",
+      "options": [
+        {"option_id": "opt_a", "label": "The clean USD risk-free rate (~4.25%), because risk-free rates match the currency of the cash flows, not corporate headquarters."},
+        {"option_id": "opt_b", "label": "The clean INR risk-free rate (4.90%), because the company is incorporated in Bengaluru."},
+        {"option_id": "opt_c", "label": "The raw Indian government bond yield (6.75%) without stripping default spread."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "The clean INR risk-free rate (4.90%), because the company is incorporated in Bengaluru.",
+          "misconception": "Picking the risk-free rate by country of incorporation instead of cash flow currency.",
+          "remediation_concept_id": "concept.currency_consistency",
+          "remediation_beat_id": "beat.3_2_02_default_spread"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "The raw Indian government bond yield (6.75%) without stripping default spread.",
+          "misconception": "Treating a non-Aaa sovereign bond yield as default-free and violating currency consistency simultaneously.",
+          "remediation_concept_id": "concept.default_spread",
+          "remediation_beat_id": "beat.3_2_02_default_spread"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_2_rf_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.3_2_risk_free_rate",
+      "concept_ids": ["concept.risk_free_rate", "concept.currency_consistency", "concept.default_spread"],
+      "prompt": "Using Damodaran's Jan 2026 sovereign table excerpt below, explain why clean risk-free rates differ between EUR (2.40%), USD (4.25%), and INR (4.90%), and why India's raw 6.75% bond yield cannot be used directly.",
+      "artifact_excerpt": "Damodaran Jan 2026 Sovereign Rates: Germany (Aaa, EUR) 10Y 2.40%, spread 0.00% -> Rf 2.40% | U.S. (USD) 10Y 4.25% -> Rf 4.25% | India (Baa3, INR) 10Y 6.75%, default spread 1.85% -> Rf 4.90%.",
+      "rubric": [
+        {
+          "criterion_id": "crit_inflation_currency",
+          "description": "Explains that clean risk-free rates vary across currencies mainly because expected inflation differs by currency.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_strip_default",
+          "description": "Explains that India's Baa3 sovereign bond yield embeds 1.85% default risk which must be subtracted to isolate a truly risk-free INR rate.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.risk_free_rate",
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.3_3_ke_num_01",
+      "item_type": "numeric",
+      "objective_id": "obj.3_3_cost_of_equity",
+      "concept_ids": ["concept.cost_of_equity", "concept.beta_systematic_risk", "concept.equity_risk_premium"],
+      "prompt": "Using Damodaran's Jan 2026 USD inputs (Risk-Free Rate = 4.25%, Equity Risk Premium = 4.23%) and Coca-Cola's Beta = 0.65, compute Coca-Cola's Cost of Equity in % (rounded to 2 decimals).",
+      "expected_value": 7.0,
+      "tolerance": 0.05,
+      "unit": "%",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.cost_of_equity",
+      "remediation_beat_id": "beat.3_3_01_cost_of_equity",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_3_ke_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.3_3_cost_of_equity",
+      "concept_ids": ["concept.cost_of_equity", "concept.beta_systematic_risk"],
+      "prompt": "Using the same USD market inputs (Rf = 4.25%, ERP = 4.23%), compute the Cost of Equity in % for a cyclical airline with Beta = 1.45.",
+      "expected_value": 10.38,
+      "tolerance": 0.06,
+      "unit": "%",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.cost_of_equity",
+      "remediation_beat_id": "beat.3_3_01_cost_of_equity",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_3_ke_mc_03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.3_3_cost_of_equity",
+      "concept_ids": ["concept.risk_and_diversification", "concept.beta_systematic_risk"],
+      "prompt": "A biotech firm faces huge clinical-trial risk specific to its one drug, but its stock barely moves with the broader economy (low Beta). Why does CAPM price only its market-linked Beta risk?",
+      "options": [
+        {"option_id": "opt_a", "label": "Because diversified investors average away firm-specific surprises across many holdings, so only economy-wide risk demands an extra premium."},
+        {"option_id": "opt_b", "label": "Because clinical-trial failures cannot hurt a company's cash flows."},
+        {"option_id": "opt_c", "label": "Because Beta measures how much cash sits on the balance sheet."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Because clinical-trial failures cannot hurt a company's cash flows.",
+          "misconception": "Thinking diversifiable risk doesn't affect expected cash flows (it belongs in cash flow probabilities, not the discount rate).",
+          "remediation_concept_id": "concept.risk_and_diversification",
+          "remediation_beat_id": "beat.3_3_01_cost_of_equity"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Because Beta measures how much cash sits on the balance sheet.",
+          "misconception": "Confusing systematic market sensitivity (Beta) with balance-sheet liquidity.",
+          "remediation_concept_id": "concept.beta_systematic_risk",
+          "remediation_beat_id": "beat.3_3_01_cost_of_equity"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_3_ke_cls_04",
+      "item_type": "classification",
+      "objective_id": "obj.3_3_cost_of_equity",
+      "concept_ids": ["concept.risk_and_diversification", "concept.equity_risk_premium", "concept.beta_systematic_risk"],
+      "prompt": "Classify each risk factor by whether diversified equity investors can diversify it away (Firm-Specific) or demand compensation in the discount rate (Systematic Market Risk).",
+      "prompt_items": [
+        "A factory fire at one single regional bottling plant",
+        "An economy-wide recession reducing consumer spending everywhere",
+        "A single pharmaceutical drug failing an FDA trial"
+      ],
+      "categories": ["Diversifiable (Firm-Specific)", "Priced in Discount Rate (Systematic)"],
+      "expected_mapping": {
+        "A factory fire at one single regional bottling plant": "Diversifiable (Firm-Specific)",
+        "An economy-wide recession reducing consumer spending everywhere": "Priced in Discount Rate (Systematic)",
+        "A single pharmaceutical drug failing an FDA trial": "Diversifiable (Firm-Specific)"
+      },
+      "explanations": {
+        "A factory fire at one single regional bottling plant": "One-company operational setbacks average out across a diversified portfolio.",
+        "An economy-wide recession reducing consumer spending everywhere": "Macroeconomic recessions hit most firms simultaneously and cannot be diversified away.",
+        "A single pharmaceutical drug failing an FDA trial": "Trial failure affects expected cash flows, not market-wide correlation."
+      },
+      "remediation_concept_id": "concept.risk_and_diversification",
+      "reviewed": true,
+      "active": true
+    },
+
+    {
+      "item_id": "item.3_3_wacc_num_01",
+      "item_type": "numeric",
+      "objective_id": "obj.3_3_wacc",
+      "concept_ids": ["concept.after_tax_cost_of_debt"],
+      "prompt": "Coca-Cola's pre-tax cost of debt today is 5.10% and its marginal tax rate is 25.0%. Compute Coca-Cola's After-Tax Cost of Debt in % (rounded to 3 decimals).",
+      "expected_value": 3.825,
+      "tolerance": 0.04,
+      "unit": "%",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.after_tax_cost_of_debt",
+      "remediation_beat_id": "beat.3_3_02_cost_of_debt",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_3_wacc_mdl_02",
+      "item_type": "model_task",
+      "objective_id": "obj.3_3_wacc",
+      "concept_ids": ["concept.wacc", "concept.capital_structure_weights", "concept.after_tax_cost_of_debt"],
+      "prompt": "Inside the WACC model below, hold Coca-Cola's cost inputs fixed (Rf 4.25%, Beta 0.65, ERP 4.23%, pre-tax debt 5.10%, marginal tax 25%) and adjust Market-Value Debt Weight from 18% to 25%. Submit the updated WACC model.",
+      "initial_props": {
+        "widget": "WaccAssembler",
+        "title": "Re-weight Coca-Cola's WACC at 25% Market-Value Debt",
+        "explanation": "Update debt_weight_pct to 25.0% while keeping Rf=4.25%, Beta=0.65, ERP=4.23%, pre-tax debt=5.10%, and marginal tax=25.0%.",
+        "company_label": "The Coca-Cola Company (KO) — Assessment Model Task",
+        "risk_free_rate_pct": 4.25,
+        "beta": 0.65,
+        "equity_risk_premium_pct": 4.23,
+        "pre_tax_cost_of_debt_pct": 5.1,
+        "tax_rate_pct": 25.0,
+        "debt_weight_pct": 18.0
+      },
+      "expected_assertions": {
+        "debt_weight_pct": 25.0,
+        "after_tax_cost_of_debt_pct": 3.825,
+        "wacc_pct": 6.2059
+      },
+      "tolerance": 0.05,
+      "remediation_concept_id": "concept.wacc",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_3_wacc_mc_03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.3_3_wacc",
+      "concept_ids": ["concept.capital_structure_weights", "concept.wacc"],
+      "prompt": "Coca-Cola's accounting book equity is $21B while its stock market capitalization is roughly $260B, alongside ~$43B of debt. Which weights must you use inside WACC?",
+      "options": [
+        {"option_id": "opt_a", "label": "Current market-value weights (~86% equity / ~14% debt), because WACC reflects the cost of raising capital at today's market prices."},
+        {"option_id": "opt_b", "label": "Accounting book weights (~33% equity / ~67% debt), because book values come straight off the balance sheet."},
+        {"option_id": "opt_c", "label": "Equal 50% / 50% weights so neither lenders nor shareholders dominate."}
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Accounting book weights (~33% equity / ~67% debt), because book values come straight off the balance sheet.",
+          "misconception": "Using historical accounting book weights instead of live market values in WACC.",
+          "remediation_concept_id": "concept.capital_structure_weights",
+          "remediation_beat_id": "beat.3_3_03_wacc"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Equal 50% / 50% weights so neither lenders nor shareholders dominate.",
+          "misconception": "Inventing arbitrary capital structure weights unrelated to actual market capital.",
+          "remediation_concept_id": "concept.capital_structure_weights",
+          "remediation_beat_id": "beat.3_3_03_wacc"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.3_3_wacc_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.3_3_wacc",
+      "concept_ids": ["concept.synthetic_rating_cost_of_debt", "concept.wacc"],
+      "prompt": "Using the summary below, explain why an analyst uses today's synthetic-rating borrowing rate (5.10%) rather than Coca-Cola's historical coupon rate (3.20%) on old bonds when computing WACC.",
+      "artifact_excerpt": "Coca-Cola Debt Profile: Legacy bonds issued years ago carry a 3.20% average coupon. Current Interest Coverage = 10.66x -> Synthetic Rating Aa3/A+ (default spread 0.85%) + 4.25% USD Rf = 5.10% current pre-tax cost of debt.",
+      "rubric": [
+        {
+          "criterion_id": "crit_current_rate",
+          "description": "Explains WACC is a forward-looking opportunity cost of raising debt today, not the sunk coupon paid on historical borrowings.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_synthetic_components",
+          "description": "Identifies that current pre-tax cost of debt builds from the current risk-free rate (4.25%) plus today's default spread (0.85%) implied by interest coverage.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.synthetic_rating_cost_of_debt",
+      "reviewed": true,
+      "active": true
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+# `web/` — Next.js 16 App Router Frontend & WorkOS BFF (§0.3, §13.2)
+
+`web/` is the learner- and maintainer-facing Next.js 16 (React 19, TypeScript, Tailwind CSS 4) frontend for Diversified. It owns WorkOS authentication, a signed Backend-for-Frontend (BFF) proxy to FastAPI, all App Router pages, generated TypeScript/Zod contracts, deterministic client-side finance preview math, and the interactive widget host.
+
+## What Goes In
+- **Browser HTTP requests** for pages and API routes, gated first by `web/src/proxy.ts` using WorkOS AuthKit session cookies (`@workos-inc/authkit-nextjs`) configured in `web/src/lib/auth/config.ts` and `web/src/lib/auth/session.ts`:
+  - **Live WorkOS mode**: validates the session cookie (resolving Vercel preview callback URIs for `ragbot-*.vercel.app` hosts via `resolvePreviewRedirectUri`). Unauthenticated calls to `/api/bff/*` or `/api/rag/api/course/history` return `401`; unauthenticated visits to `/learn*`, `/test*`, `/map`, or `/history` redirect to `/login?returnTo=...` (sanitized by `sanitizeReturnTo` to block open redirects and auth loops). Maintainer routes (`/dev*`) require `session.user.id` in `RAGBOT_MAINTAINER_IDS`, returning `404` otherwise. If WorkOS env vars are missing, APIs return `503`, `/dev*` returns `404`, and protected pages redirect to `/login?error=auth_unconfigured`.
+  - **Local offline mode**: `RAGBOT_OFFLINE=1` (hard-blocked when `VERCEL_ENV` is `production` or `preview`) bypasses WorkOS so local development and automated tests run without external auth. Adding `RAGBOT_OFFLINE_MOCK_USER=1` exposes `/api/auth/offline-mock` for signed-in UI testing.
+- **Signed BFF proxy calls** (`web/src/app/api/bff/[...path]/route.ts`):
+  - Maps `/api/bff/<path>?<query>` to `${RAGBOT_API_URL || http://127.0.0.1:8000}/<path>?<query>` for `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`, rejecting `.` or `..` path traversal (`400`).
+  - Browser `Cookie` and `Authorization` headers never leave Next.js; only `content-type`, `accept`, and `last-event-id` are forwarded.
+  - Learner identity is always set server-side by the BFF: `x-learner-id` is set to the authenticated WorkOS `user.id` and signed via `x-learner-sig` (hex HMAC-SHA256 using `RAGBOT_BFF_HMAC_SECRET`; returns `503` if unset in live mode). Offline mode sets `x-learner-id: offline-learner` with no signature.
+  - Relays `text/event-stream` unbuffered (`x-accel-buffering: no`, `cache-control: no-cache, no-transform`), caches `image/png` (`public, max-age=86400`), marks JSON/other responses `private, no-store`, and returns `502` with a startup hint if FastAPI is unreachable.
+- **Typed & Zod-validated backend JSON** (`web/src/generated/`):
+  - Generated directly from Python Pydantic v2 models by `scripts/generate_ts_types.py` (drift-checked in `tests/test_boundaries.py`):
+    - `web/src/generated/domain.ts` — domain models (`MasteryLevel`, `Item`, `WidgetMount`, `WidgetEvent`, `TutorTurn`, etc.).
+    - `web/src/generated/api.ts` — FastAPI request/response payloads consumed directly by feature components calling `/api/bff/api/...`.
+    - `web/src/generated/widgets.ts` — per-widget props/event types plus runtime Zod validators (`WIDGET_PROPS_SCHEMAS`, `validateWidgetProps`, `isRegisteredWidgetName`) executed on every mount by `web/src/components/widgets/WidgetRenderer.tsx`.
+    - `web/src/generated/widgetRegistry.ts` — client component lookup map (`WIDGET_COMPONENTS`) pointing into `web/widgets/`.
+  - Legacy history responses are also parsed with a local Zod schema in `web/src/app/history/HistoryView.tsx`.
+
+## What Comes Out
+- **App Router learner pages** (wrapped by root layout `web/src/app/layout.tsx`, fonts, KaTeX CSS, `web/src/app/globals.css`, `web/src/app/rex-fusion.css`, pre-paint theme script `web/src/components/theme/themeScript.ts`, and `web/src/components/auth/AuthProvider.tsx`):
+  - `/` (`web/src/app/page.tsx` + `web/src/components/curriculum/CurriculumOverview.tsx`): Seven-track curriculum overview from `GET /api/bff/api/curriculum`, showing live DAG unlock state, missing prerequisites, one-click resume banner, active assessment and certification indicators, mastery-stage legend, and offline `/dev/*` links.
+  - `/learn/[sessionId]` (`web/src/app/learn/[sessionId]/page.tsx` + `web/src/components/lesson/LessonWorkspace.tsx`, `web/src/components/lesson/BeatRail.tsx`, `web/src/components/lesson/ConceptDrawer.tsx`, `web/src/components/lesson/TutorTurnCard.tsx`, `web/src/components/lesson/hydrateMount.ts`): Guided lesson workspace (`POST /api/bff/api/lesson/{sessionId}/start` and `/turn`) with a left beat rail (including prerequisite detours), clickable concept chips/callbacks opening the slide-over `ConceptDrawer` (`GET /api/bff/api/curriculum/concepts/{conceptId}`), `?beat=<beatId>` remediation jumps, saved widget state hydration, and assessment launch (`POST /api/bff/api/assessment/create` → `/test/[assessmentId]`).
+  - `/test/[assessmentId]` (`web/src/app/test/[assessmentId]/page.tsx` + `web/src/components/assessment/AssessmentSurface.tsx`, `web/src/components/assessment/AssessmentItemInput.tsx`, `web/src/components/assessment/AssessmentResultView.tsx`): Strictly isolated, untimed, answer-key-stripped assessment surface (`GET /api/bff/api/assessment/{id}`, `POST .../save`, `POST .../discard`, `POST .../submit`, `GET .../result`) supporting all five item types (`multiple_choice`, `numeric` with required unit + work shown, `classification`, `interpretation`, `model_task`) and post-submit per-concept diagnostic results with targeted `/learn/{sessionId}?beat={beatId}` remediation links and fresh-question retakes.
+  - `/map` (`web/src/app/map/page.tsx` + `web/src/components/mastery/MasteryDashboard.tsx`): Live concept mastery DAG rendered through `web/widgets/ConceptMap.tsx` via `WidgetRenderer`, mastery stage counts, gentle refresh queue, and click-to-inspect immutable `MasteryEvidence` audit ledger (`GET /api/bff/api/mastery` and `GET /api/bff/api/mastery/{conceptId}`).
+  - `/history` (`web/src/app/history/page.tsx` + `web/src/app/history/HistoryView.tsx`): Legacy v1 course lesson and paginated test history (`GET /api/bff/api/course/history`), directing learners to `/map` for current progress.
+- **Maintainer `/dev/*` inspection pages** (gated by `RAGBOT_MAINTAINER_IDS` in live mode; open in offline mode):
+  - `/dev/widgets` (`web/src/app/dev/widgets/page.tsx` + `web/src/components/dev/WidgetsGallery.tsx`): All 15 registered widgets on canonical fixtures, deliberate invalid/unknown mount safety cards, and live persisted `widget_events` log.
+  - `/dev/retrieval` (`web/src/app/dev/retrieval/page.tsx` + `web/src/components/dev/RetrievalPlayground.tsx`): Concept/track/difficulty/source-kind filtered search playground and `retrieval_calls` log.
+  - `/dev/items` (`web/src/app/dev/items/page.tsx` + `web/src/components/dev/ItemPoolReviewer.tsx`): Pre-test assessment item pool review, grounded item generation, approval, prompt editing, and deactivation.
+  - `/dev/traces` (`web/src/app/dev/traces/page.tsx` + `web/src/components/dev/SessionTraceViewer.tsx`): End-to-end session chronological trace plus recent `model_calls` and `retrieval_calls`.
+- **Auth, legal, health, and legacy bookmark routes**:
+  - Auth & legal: `/login` (`web/src/app/login/page.tsx`, `web/src/components/auth/SignInCard.tsx`, `web/src/components/auth/LoginCardActions.tsx`, `web/src/components/auth/InlineMagicAuthForm.tsx`), `/sign-in` (`web/src/app/sign-in/route.ts`), `/sign-up` (`web/src/app/sign-up/route.ts`), `/auth/callback` (`web/src/app/auth/callback/route.ts`), sign-out Server Action (`web/src/app/auth/actions.ts`), `/api/auth/google` (`web/src/app/api/auth/google/route.ts`), `/api/auth/magic-auth/send` & `verify` (`web/src/app/api/auth/magic-auth/send/route.ts`, `web/src/app/api/auth/magic-auth/verify/route.ts`), `/privacy` (`web/src/app/privacy/page.tsx`), and `/terms` (`web/src/app/terms/page.tsx`).
+  - `/api/health` (`web/src/app/api/health/route.ts`): Probes `${RAGBOT_API_URL}/health` with a 20 s timeout (`cache: "no-store"`), returning `200 {"status":"ok"}` or `503 {"status":"unavailable"}`.
+  - Legacy v1 bookmark redirects & rewrite (`web/next.config.ts`): Temporary (`permanent: false`) redirects from `/learn`, `/curriculum`, `/how-it-works`, and `/learn/:course(accounting|statistics|foundations-of-finance|corporate-finance|valuation|investment-philosophies|corporate-life-cycle)` to `/` so bookmarked v1 URLs keep working, plus a rewrite from `/api/rag/api/course/history` to `/api/bff/api/course/history`.
+
+## Strict `/test/[assessmentId]` Isolation Rule (§4.2)
+Tests measure independent mastery without tutor hints, concept lookup, retrieval access, or countdown timers:
+- **Automated UI boundary gate**: `test_assessment_ui_surface_is_strictly_isolated` in `tests/test_boundaries.py` scans every non-test `.tsx` file under `web/src/app/test/` and `web/src/components/assessment/` and fails if any file references `ConceptDrawer`, `LessonWorkspace`, `TutorTurnCard`, `BeatRail`, `/api/lesson`, `/api/dev/retrieval`, `countdown`, `timer_seconds`, or `setInterval`.
+- **Isolated `model_task` widgets**: Inside `web/src/components/assessment/AssessmentItemInput.tsx`, `WidgetRenderer` is mounted **without** `sessionId` or `beatId` and uses `onLocalEvent` exclusively to capture learner inputs and save drafts to `/api/bff/api/assessment/{assessment_id}/save`. No widget events are posted to `/api/bff/api/widgets/events` or visible to the tutor.
+- **Backend counterpart**: `api/assessment.py` and `assessment/` never import `agent` or `retrieval`, strip answer keys/rubrics while `status == "in_progress"`, and grade `model_task` submissions deterministically via `core/finance/`.
+
+## Deterministic Client Finance Math (`valuationMath.ts` & `financeMath.ts`)
+Interactive finance widgets compute instant previews locally while keeping exact numerical parity with Python `core/finance/` (which remains the authoritative source for tutor math and grading):
+- `web/src/lib/valuationMath.ts` mirrors `core/finance/sensitivity.py` (plus `core/finance/dcf.py`, `core/finance/wacc.py`, and `core/finance/multiples.py`), verified by `web/src/lib/valuationMath.test.ts` and `web/src/lib/valuationMath.terminal.test.ts`:
+  - `computeFcffModel`: projects 1–10 (default 5) years of FCFF, discounts explicit cash flows at WACC, computes Gordon terminal value, bridges operating value to equity value (`operating_value + excess_cash - debt`), calculates value per share and terminal value share, and classifies price gap (`undervalued`, `fairly_valued`, `overvalued` at ±5%).
+  - **Terminal reinvestment check**: computes `reinvRatio = roicT > 1e-6 ? terminal_growth_pct / terminal_roic_pct : 0` (matching `stable_reinvestment_ratio` in `core/finance/dcf.py`) without clipping. Negative `terminal_growth_pct` yields negative reinvestment (capital released, raising terminal FCFF above after-tax EBIT); `terminal_growth_pct > terminal_roic_pct` drives `terminal_reinvestment_rate_pct > 100%` and negative terminal FCFF/terminal value (flagged as unsustainable reinvestment in `web/widgets/ValuationModel.tsx`). When `wacc_pct <= terminal_growth_pct`, `computeFcffModel` returns `valuation_status: "invalid_terminal_growth"` with `null` terminal, operating, equity, and per-share outputs rather than dividing by zero.
+  - `computeFcffTornado`: symmetrically shocks six valuation drivers (`wacc_pct`, `target_operating_margin_pct`, `revenue_growth_yr1_5_pct`, `terminal_growth_pct`, `sales_to_capital_ratio`, `tax_rate_pct`), clamping inputs in `clampDriver` to preserve negative terminal growth down to `-2%` and enforce `wacc > g`, then sorts bars by `swing_dollars` descending.
+  - Also exports `computeCashFlowWaterfall`, `computeCostOfEquity`, and `computeImpliedMultiples`.
+- `web/src/lib/financeMath.ts` mirrors `core/finance/tvm_bonds.py` and `core/finance/wacc.py` (`discountCashFlows`, `computeTvmSnapshot`, `priceBond`, `computeBondSnapshot`, `computeWaccSnapshot`, currency/percent formatters), verified by `web/src/lib/financeMath.test.ts`.
+
+## Which File To Edit To Change Behavior X
+| To change… | Edit… |
+| --- | --- |
+| Legacy bookmark redirects, rewrites, or Next.js build flags | `web/next.config.ts` |
+| Route protection, maintainer gating (`RAGBOT_MAINTAINER_IDS`), or offline auth bypass | `web/src/proxy.ts` and `web/src/lib/auth/config.ts` |
+| BFF header allowlist, HMAC `x-learner-sig` signing, SSE relay, or upstream URL | `web/src/app/api/bff/[...path]/route.ts` |
+| Health check probe timeout or response shape | `web/src/app/api/health/route.ts` |
+| Sign-in UI, Google OAuth, or inline WorkOS Magic Auth flow | `web/src/app/login/page.tsx`, `web/src/components/auth/`, `web/src/app/api/auth/google/route.ts`, `web/src/app/api/auth/magic-auth/send/route.ts`, `web/src/app/api/auth/magic-auth/verify/route.ts`, `web/src/lib/auth/` |
+| Curriculum overview layout, track cards, or resume banner (`/`) | `web/src/app/page.tsx` and `web/src/components/curriculum/CurriculumOverview.tsx` |
+| Lesson workspace, beat rail, tutor turns, concept drawer, or saved widget hydration (`/learn/[sessionId]`) | `web/src/app/learn/[sessionId]/page.tsx` and `web/src/components/lesson/` (`LessonWorkspace.tsx`, `BeatRail.tsx`, `ConceptDrawer.tsx`, `TutorTurnCard.tsx`, `hydrateMount.ts`) |
+| Isolated assessment items, draft saving, or diagnostic result view (`/test/[assessmentId]`) | `web/src/app/test/[assessmentId]/page.tsx` and `web/src/components/assessment/` (`AssessmentSurface.tsx`, `AssessmentItemInput.tsx`, `AssessmentResultView.tsx`) |
+| Concept mastery DAG dashboard or evidence audit ledger (`/map`) | `web/src/app/map/page.tsx` and `web/src/components/mastery/MasteryDashboard.tsx` |
+| Legacy v1 lesson/test history view (`/history`) | `web/src/app/history/page.tsx` and `web/src/app/history/HistoryView.tsx` |
+| Maintainer tools (`/dev/widgets`, `/dev/retrieval`, `/dev/items`, `/dev/traces`) | `web/src/app/dev/` and `web/src/components/dev/` (`WidgetsGallery.tsx`, `RetrievalPlayground.tsx`, `ItemPoolReviewer.tsx`, `SessionTraceViewer.tsx`) |
+| Interactive widgets, host validation, or `<Abbrev />` tooltips | See `web/widgets/ARCHITECTURE.md`, `web/widgets/`, and `web/src/components/widgets/` |
+| Client-side valuation, tornado, TVM, bond, or WACC math | `web/src/lib/valuationMath.ts` or `web/src/lib/financeMath.ts` (keep synchronized with `core/finance/`) |
+| Generated domain/API/widget TypeScript types and Zod schemas | Edit the Python Pydantic source, then run `uv run python scripts/generate_ts_types.py` (never edit `web/src/generated/` by hand) |
+| Root shell, typography, light/dark theme tokens, or brand mark | `web/src/app/layout.tsx`, `web/src/app/globals.css`, `web/src/app/rex-fusion.css`, `web/src/components/theme/`, `web/src/components/brand/BrandMark.tsx` |
+
+## Hard Rules
+- **Next.js 16 `cacheComponents: true`**: `web/next.config.ts` enables `cacheComponents: true` and `partialPrefetching: true`. Never export `runtime` or `dynamic` from any App Router page or route handler.
+- **Generated contracts are read-only**: Never hand-edit files in `web/src/generated/`; regenerate with `uv run python scripts/generate_ts_types.py`.
+- **Keep `/test/[assessmentId]` isolated (§4.2)**: Never import lesson, tutor, concept-drawer, retrieval, or timer primitives into `web/src/app/test/` or `web/src/components/assessment/`.
+- **No gamification or timers (§1.4)**: Do not introduce streaks, badges, XP, leaderboards, or countdown timers.
+- **Path aliases (`web/tsconfig.json`)**: Import app code via `@/*` (`web/src/*`) and widget renderers via `@widgets/*` (`web/widgets/*`).

@@ -1,0 +1,307 @@
+{
+  "source": "Verified filings from Prof. Aswath Damodaran Accounting 101 slides (2019 annual reports & IPO prospectus)",
+  "companies": [
+    {
+      "company_id": "coca_cola",
+      "name": "The Coca-Cola Company",
+      "ticker": "KO",
+      "filing_label": "2019 Annual Report (Form 10-K)",
+      "unit_label": "$ in millions",
+      "currency": "USD",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {
+              "key": "revenues",
+              "label": "Net Operating Revenues",
+              "values": [36212.0, 34300.0, 37266.0],
+              "role": "line",
+              "plain_meaning": "Total revenue earned from beverages and concentrates delivered to customers.",
+              "flows_to": []
+            },
+            {
+              "key": "cogs",
+              "label": "Cost of goods sold",
+              "values": [13721.0, 13067.0, 14619.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Direct cost of sweeteners, bottling concentrate, packaging, and plants.",
+              "flows_to": []
+            },
+            {
+              "key": "gross_profit",
+              "label": "Gross Profit",
+              "values": [22491.0, 21233.0, 22647.0],
+              "role": "subtotal",
+              "plain_meaning": "Revenues minus Cost of goods sold before marketing and corporate overhead.",
+              "flows_to": []
+            },
+            {
+              "key": "sga",
+              "label": "Selling, general & administrative",
+              "values": [12834.0, 11002.0, 12103.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Advertising, distribution overhead, and staff running Coca-Cola day to day.",
+              "flows_to": []
+            },
+            {
+              "key": "other_op",
+              "label": "Other operating charges",
+              "values": [1902.0, 1079.0, 458.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Restructuring and other non-recurring operating items.",
+              "flows_to": []
+            },
+            {
+              "key": "operating_income",
+              "label": "Operating Income (EBIT)",
+              "values": [7755.0, 9152.0, 10086.0],
+              "role": "subtotal",
+              "plain_meaning": "Core operating profit earned from selling beverages before interest or taxes.",
+              "flows_to": []
+            },
+            {
+              "key": "interest_income",
+              "label": "Interest income",
+              "values": [679.0, 689.0, 563.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Interest earned on Coca-Cola's cash balances and marketable securities.",
+              "flows_to": []
+            },
+            {
+              "key": "interest_expense",
+              "label": "Interest expense",
+              "values": [853.0, 950.0, 946.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Interest owed on loans and bonds — a financing cost below operating income.",
+              "flows_to": ["balance_sheet.lt_debt", "balance_sheet.st_debt"]
+            },
+            {
+              "key": "equity_income",
+              "label": "Equity income (loss) — net",
+              "values": [1072.0, 1008.0, 1049.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Coca-Cola's share of profit from bottling partners it partially owns.",
+              "flows_to": ["balance_sheet.eq_method"]
+            },
+            {
+              "key": "other_income",
+              "label": "Other income (loss) — net",
+              "values": [-1763.0, -1674.0, 34.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Foreign exchange effects and gains or losses on asset sales.",
+              "flows_to": []
+            },
+            {
+              "key": "pretax_income",
+              "label": "Income before income taxes",
+              "values": [6890.0, 8225.0, 10786.0],
+              "role": "subtotal",
+              "plain_meaning": "Profit left after operating and financing items before paying income tax.",
+              "flows_to": []
+            },
+            {
+              "key": "income_taxes",
+              "label": "Income taxes",
+              "values": [5607.0, 1749.0, 1801.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Income tax expense owed on pre-tax profit (2017 included a one-time US tax law charge).",
+              "flows_to": ["balance_sheet.accrued_taxes"]
+            },
+            {
+              "key": "net_income",
+              "label": "Consolidated Net Income",
+              "values": [1283.0, 6476.0, 8985.0],
+              "role": "total",
+              "plain_meaning": "Bottom-line accounting profit after every operating cost, interest charge, and tax.",
+              "flows_to": ["cash_flow.net_income", "balance_sheet.total_equity"]
+            }
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["Dec 31, 2018", "Dec 31, 2019"],
+          "rows": [
+            {"key": "h_assets", "label": "ASSETS", "values": [null, null], "role": "header", "plain_meaning": "Resources the business owns or controls.", "flows_to": []},
+            {
+              "key": "cash_st_inv",
+              "label": "Cash & short-term investments",
+              "values": [11102.0, 7947.0],
+              "role": "line",
+              "indent": 1,
+              "plain_meaning": "Bank cash ($6,480M in 2019) plus $1,467M in short-term deposits.",
+              "flows_to": ["cash_flow.change_in_cash"]
+            },
+            {"key": "mkt_sec", "label": "Marketable securities", "values": [5013.0, 3228.0], "role": "line", "indent": 1, "plain_meaning": "Liquid investments convertible to cash quickly.", "flows_to": []},
+            {"key": "accounts_receivable", "label": "Trade accounts receivable", "values": [3685.0, 3971.0], "role": "line", "indent": 1, "plain_meaning": "Money customers owe for drinks already delivered.", "flows_to": ["income_statement.revenues"]},
+            {"key": "inventory", "label": "Inventories", "values": [3071.0, 3379.0], "role": "line", "indent": 1, "plain_meaning": "Concentrate, bottles, and finished drinks waiting to be sold.", "flows_to": ["income_statement.cogs"]},
+            {"key": "prepaid", "label": "Prepaid expenses and other assets", "values": [2059.0, 1886.0], "role": "line", "indent": 1, "plain_meaning": "Short-term costs paid ahead of time.", "flows_to": []},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [24930.0, 20411.0], "role": "subtotal", "plain_meaning": "Cash and short-term resources expected to turn into cash within one year.", "flows_to": []},
+            {"key": "eq_method", "label": "Equity method investments", "values": [19412.0, 19025.0], "role": "line", "indent": 1, "plain_meaning": "Ownership stakes in independent Coca-Cola bottling partners.", "flows_to": ["income_statement.equity_income"]},
+            {"key": "other_inv", "label": "Other investments", "values": [867.0, 854.0], "role": "line", "indent": 1, "plain_meaning": "Minority investments held long term.", "flows_to": []},
+            {"key": "other_assets", "label": "Other assets & deferred tax assets", "values": [6822.0, 8487.0], "role": "line", "indent": 1, "plain_meaning": "Long-term tax credits and other non-current claims.", "flows_to": []},
+            {"key": "ppe_net", "label": "Property, plant and equipment — net", "values": [9598.0, 10838.0], "role": "line", "indent": 1, "plain_meaning": "Bottling plants, trucks, and coolers after accumulated depreciation.", "flows_to": ["cash_flow.capex", "cash_flow.da"]},
+            {"key": "trademarks", "label": "Trademarks & bottlers' franchise rights", "values": [6733.0, 9375.0], "role": "line", "indent": 1, "plain_meaning": "Acquired brand names and bottling rights recorded on purchase.", "flows_to": []},
+            {"key": "goodwill", "label": "Goodwill", "values": [14109.0, 16764.0], "role": "line", "indent": 1, "plain_meaning": "Accounting plug created when Coca-Cola bought other businesses above fair net asset value.", "flows_to": []},
+            {"key": "other_intangibles", "label": "Other intangible assets", "values": [745.0, 627.0], "role": "line", "indent": 1, "plain_meaning": "Acquired customer relationships and patents.", "flows_to": []},
+            {"key": "total_assets", "label": "Total Assets", "values": [83216.0, 86381.0], "role": "total", "plain_meaning": "Sum of every resource on Coca-Cola's balance sheet.", "flows_to": []},
+            {"key": "h_le", "label": "LIABILITIES & EQUITY", "values": [null, null], "role": "header", "plain_meaning": "Who funded the assets: lenders/creditors plus shareholders.", "flows_to": []},
+            {"key": "ap_accrued", "label": "Accounts payable and accrued expenses", "values": [9533.0, 11312.0], "role": "line", "indent": 1, "plain_meaning": "Bills owed to suppliers and employees in the short term.", "flows_to": []},
+            {"key": "st_debt", "label": "Loans, notes payable & current debt", "values": [18838.0, 15247.0], "role": "line", "indent": 1, "plain_meaning": "Short-term borrowings and debt coming due within 12 months.", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "accrued_taxes", "label": "Accrued income taxes", "values": [411.0, 414.0], "role": "line", "indent": 1, "plain_meaning": "Income taxes owed to governments shortly.", "flows_to": ["income_statement.income_taxes"]},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [28782.0, 26973.0], "role": "subtotal", "plain_meaning": "Obligations due within one year.", "flows_to": []},
+            {"key": "lt_debt", "label": "Long-term debt", "values": [25376.0, 27516.0], "role": "line", "indent": 1, "plain_meaning": "Bonds and loans maturing more than a year out.", "flows_to": ["income_statement.interest_expense"]},
+            {"key": "other_lt_liab", "label": "Other liabilities & deferred income taxes", "values": [10000.0, 10794.0], "role": "line", "indent": 1, "plain_meaning": "Long-term pension, tax, and other obligations.", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [64158.0, 65283.0], "role": "subtotal", "plain_meaning": "Everything Coca-Cola owes to lenders, suppliers, and governments.", "flows_to": []},
+            {"key": "total_equity", "label": "Total Equity (incl. noncontrolling interests)", "values": [19058.0, 21098.0], "role": "subtotal", "plain_meaning": "Accounting residual claim of owners: Assets ($86,381M) minus Liabilities ($65,283M) = $21,098M.", "flows_to": ["income_statement.net_income", "cash_flow.dividends", "cash_flow.buybacks"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities & Equity", "values": [83216.0, 86381.0], "role": "total", "plain_meaning": "Always equals Total Assets to the dollar.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {"key": "net_income", "label": "Consolidated Net Income", "values": [1283.0, 6476.0, 8985.0], "role": "line", "plain_meaning": "Starting point pulled directly from the bottom of the Income Statement.", "flows_to": ["income_statement.net_income"]},
+            {"key": "da", "label": "Depreciation and amortization", "values": [1260.0, 1086.0, 1365.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash wear-and-tear charge added back because no cash left the bank this year.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "sbc", "label": "Stock-based compensation", "values": [219.0, 225.0, 201.0], "role": "line", "indent": 1, "plain_meaning": "Employee pay settled in shares instead of cash.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "operating_cash_flow", "label": "Net cash provided by operating activities", "values": [7041.0, 7627.0, 10471.0], "role": "subtotal", "plain_meaning": "Actual cash generated by selling drinks and paying operating bills.", "flows_to": []},
+            {"key": "capex", "label": "Purchases of PP&E (CapEx)", "values": [-1750.0, -1548.0, -2054.0], "role": "line", "indent": 1, "plain_meaning": "Cash spent buying bottling equipment, facilities, and coolers.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "investing_cash_flow", "label": "Net cash provided by (used in) investing activities", "values": [-2312.0, 5927.0, -3976.0], "role": "subtotal", "plain_meaning": "Cash spent on long-term assets, acquisitions, and securities.", "flows_to": []},
+            {"key": "dividends", "label": "Dividends paid", "values": [-6320.0, -6644.0, -6845.0], "role": "line", "indent": 1, "plain_meaning": "Cash distributed directly to shareholders.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "buybacks", "label": "Purchases of treasury stock (buybacks)", "values": [-3682.0, -1912.0, -1103.0], "role": "line", "indent": 1, "plain_meaning": "Cash used to repurchase Coca-Cola's own shares.", "flows_to": ["balance_sheet.total_equity"]},
+            {"key": "financing_cash_flow", "label": "Net cash used in financing activities", "values": [-7447.0, -10347.0, -9004.0], "role": "subtotal", "plain_meaning": "Net cash moving between the business and its lenders and shareholders.", "flows_to": []},
+            {"key": "fx", "label": "Effect of exchange rate changes on cash", "values": [241.0, -262.0, -72.0], "role": "line", "indent": 1, "plain_meaning": "Translation change in foreign cash balances.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Net change in cash & restricted cash", "values": [-2477.0, 2945.0, -2581.0], "role": "total", "plain_meaning": "Operating ($10,471M) + Investing (-$3,976M) + Financing (-$9,004M) + FX (-$72M) = -$2,581M.", "flows_to": ["balance_sheet.cash_st_inv"]}
+          ]
+        }
+      ]
+    },
+    {
+      "company_id": "netflix",
+      "name": "Netflix, Inc.",
+      "ticker": "NFLX",
+      "filing_label": "2019 Annual Report (Form 10-K)",
+      "unit_label": "$ in thousands",
+      "currency": "USD",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {"key": "revenues", "label": "Revenues", "values": [11692713.0, 15794341.0, 20156447.0], "role": "line", "plain_meaning": "Streaming membership fees earned during the year.", "flows_to": ["balance_sheet.deferred_revenue"]},
+            {"key": "cogs", "label": "Cost of revenues", "values": [8033000.0, 9967538.0, 12440213.0], "role": "line", "indent": 1, "plain_meaning": "Amortization of licensed and original shows plus streaming delivery costs.", "flows_to": ["cash_flow.amort"]},
+            {"key": "operating_income", "label": "Operating Income (EBIT)", "values": [838679.0, 1605226.0, 2604254.0], "role": "subtotal", "plain_meaning": "Core streaming profit after content amortization, marketing, and engineering.", "flows_to": []},
+            {"key": "interest_expense", "label": "Interest expense", "values": [238204.0, 420493.0, 626023.0], "role": "line", "indent": 1, "plain_meaning": "Interest owed on Netflix's bonds used to fund content production.", "flows_to": ["balance_sheet.lt_debt"]},
+            {"key": "pretax_income", "label": "Income before income taxes", "values": [485321.0, 1226458.0, 2062231.0], "role": "subtotal", "plain_meaning": "Profit before income tax provision.", "flows_to": []},
+            {"key": "income_taxes", "label": "Income taxes", "values": [-73608.0, 15216.0, 195315.0], "role": "line", "indent": 1, "plain_meaning": "Provision for income taxes (negative in 2017 means a tax benefit).", "flows_to": []},
+            {"key": "net_income", "label": "Net Income", "values": [558929.0, 1211242.0, 1866916.0], "role": "total", "plain_meaning": "Reported accounting profit — positive even while Netflix spent heavily up front on new shows.", "flows_to": ["cash_flow.net_income", "balance_sheet.book_equity"]}
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["Dec 31, 2018", "Dec 31, 2019"],
+          "rows": [
+            {"key": "cash", "label": "Cash & equivalents", "values": [3794483.0, 5018437.0], "role": "line", "indent": 1, "plain_meaning": "Cash held in bank accounts and money market funds.", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [9694135.0, 6178504.0], "role": "subtotal", "plain_meaning": "Cash and short-term operating assets.", "flows_to": []},
+            {"key": "content_nca", "label": "Non-current content assets, net", "values": [14951141.0, 24504567.0], "role": "line", "indent": 1, "plain_meaning": "Capitalized show and film production costs not yet expensed.", "flows_to": ["cash_flow.additions", "cash_flow.amort"]},
+            {"key": "ppe_net", "label": "PP&E & other non-current assets", "values": [1329124.0, 3292641.0], "role": "line", "indent": 1, "plain_meaning": "Studios, leases, and equipment.", "flows_to": ["cash_flow.capex"]},
+            {"key": "total_assets", "label": "Total Assets", "values": [25974400.0, 33975712.0], "role": "total", "plain_meaning": "Total resources on Netflix's books.", "flows_to": []},
+            {"key": "deferred_revenue", "label": "Deferred revenue", "values": [760899.0, 924745.0], "role": "line", "indent": 1, "plain_meaning": "Subscription cash collected from members before the month of streaming is delivered.", "flows_to": ["income_statement.revenues"]},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [6487320.0, 6855696.0], "role": "subtotal", "plain_meaning": "Short-term content obligations and payables.", "flows_to": []},
+            {"key": "lt_debt", "label": "Long-term debt & other liabilities", "values": [14248315.0, 19537859.0], "role": "line", "indent": 1, "plain_meaning": "Long-term bonds issued to finance show production plus multi-year content obligations.", "flows_to": ["cash_flow.debt_issued", "income_statement.interest_expense"]},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [20735635.0, 26393555.0], "role": "subtotal", "plain_meaning": "Total obligations owed by Netflix.", "flows_to": []},
+            {"key": "book_equity", "label": "Total Stockholders' Equity", "values": [5238765.0, 7582157.0], "role": "subtotal", "plain_meaning": "Assets minus Liabilities.", "flows_to": ["income_statement.net_income"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities & Equity", "values": [25974400.0, 33975712.0], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["2017", "2018", "2019"],
+          "rows": [
+            {"key": "net_income", "label": "Net Income", "values": [558929.0, 1211242.0, 1866916.0], "role": "line", "plain_meaning": "Accrual profit from the Income Statement.", "flows_to": ["income_statement.net_income"]},
+            {"key": "additions", "label": "Additions to streaming content assets", "values": [-9805763.0, -13043437.0, -13916683.0], "role": "line", "indent": 1, "plain_meaning": "Actual cash paid out up front to produce and license new shows.", "flows_to": ["balance_sheet.content_nca"]},
+            {"key": "amort", "label": "Amortization of streaming content assets", "values": [6197817.0, 7532088.0, 9216247.0], "role": "line", "indent": 1, "plain_meaning": "Non-cash content expense from prior spending added back to net income.", "flows_to": ["income_statement.cogs", "balance_sheet.content_nca"]},
+            {"key": "operating_cash_flow", "label": "Operating Cash Flow", "values": [-1785948.0, -2680479.0, -2887322.0], "role": "subtotal", "plain_meaning": "Negative because upfront cash spending on new shows ($13.9B) far exceeded amortization ($9.2B).", "flows_to": []},
+            {"key": "capex", "label": "Purchases of PP&E (CapEx)", "values": [-173302.0, -173946.0, -253035.0], "role": "line", "indent": 1, "plain_meaning": "Cash spent on studios and equipment.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "investing_cash_flow", "label": "Investing Cash Flow", "values": [34329.0, -339120.0, -387064.0], "role": "subtotal", "plain_meaning": "Net cash spent on equipment and other investing activities.", "flows_to": []},
+            {"key": "debt_issued", "label": "Proceeds from issuance of debt", "values": [3020510.0, 3961852.0, 4469306.0], "role": "line", "indent": 1, "plain_meaning": "New bond borrowings raised to fund the operating cash shortfall.", "flows_to": ["balance_sheet.lt_debt"]},
+            {"key": "financing_cash_flow", "label": "Financing Cash Flow", "values": [3076990.0, 4048527.0, 4505662.0], "role": "subtotal", "plain_meaning": "Cash raised from bondholders and option exercises.", "flows_to": []},
+            {"key": "change_in_cash", "label": "Net change in cash", "values": [1355219.0, 989246.0, 1231745.0], "role": "total", "plain_meaning": "Cash balance grew by $1.23B in 2019 because bond issuance exceeded operating cash burn.", "flows_to": ["balance_sheet.cash"]}
+          ]
+        }
+      ]
+    },
+    {
+      "company_id": "peloton",
+      "name": "Peloton Interactive, Inc.",
+      "ticker": "PTON",
+      "filing_label": "2019 IPO Prospectus (Form S-1, FY ended June 30)",
+      "unit_label": "$ in millions",
+      "currency": "USD",
+      "statements": [
+        {
+          "id": "income_statement",
+          "label": "Income Statement",
+          "periods": ["FY2017", "FY2018", "FY2019"],
+          "rows": [
+            {"key": "cf_rev", "label": "Connected Fitness Products Revenue", "values": [183.5, 348.6, 719.2], "role": "line", "indent": 1, "plain_meaning": "Sales of stationary bikes and treadmills.", "flows_to": []},
+            {"key": "sub_rev", "label": "Subscription Revenue", "values": [32.5, 80.3, 181.1], "role": "line", "indent": 1, "plain_meaning": "Recurring monthly fitness class memberships.", "flows_to": []},
+            {"key": "other_rev", "label": "Other Revenue", "values": [2.6, 6.2, 14.7], "role": "line", "indent": 1, "plain_meaning": "Apparel and accessories.", "flows_to": []},
+            {"key": "total_revenue", "label": "Total Revenue", "values": [218.6, 435.0, 915.0], "role": "subtotal", "plain_meaning": "Total revenue across hardware and subscriptions.", "flows_to": []},
+            {"key": "total_cogs", "label": "Total Cost of Revenue (COGS)", "values": [144.7, 245.4, 531.4], "role": "line", "plain_meaning": "Direct manufacturing, logistics, and streaming delivery costs.", "flows_to": []},
+            {"key": "gross_profit", "label": "Total Gross Profit", "values": [73.9, 189.6, 383.6], "role": "subtotal", "plain_meaning": "Revenue minus Cost of Revenue ($383.6M = 41.9% gross margin in FY2019).", "flows_to": []},
+            {"key": "net_income", "label": "Net Loss", "values": [-71.1, -47.9, -195.6], "role": "total", "plain_meaning": "Bottom-line loss after heavy marketing and product development spend.", "flows_to": ["cash_flow.net_income", "balance_sheet.book_equity"]}
+          ]
+        },
+        {
+          "id": "balance_sheet",
+          "label": "Balance Sheet",
+          "periods": ["June 30, 2018", "June 30, 2019"],
+          "rows": [
+            {"key": "cash", "label": "Cash & Marketable Securities", "values": [150.6, 378.1], "role": "line", "indent": 1, "plain_meaning": "Cash raised from venture investors plus bank balances.", "flows_to": ["cash_flow.change_in_cash"]},
+            {"key": "ar_inv", "label": "Accounts Receivable, Inventory & Other CA", "values": [53.2, 203.6], "role": "line", "indent": 1, "plain_meaning": "Bike inventory and short-term operating assets.", "flows_to": []},
+            {"key": "current_assets", "label": "Total Current Assets", "values": [203.8, 581.7], "role": "subtotal", "plain_meaning": "Short-term assets.", "flows_to": []},
+            {"key": "ppe_net", "label": "PP&E & Long-Term Assets", "values": [67.4, 282.8], "role": "line", "indent": 1, "plain_meaning": "Showrooms, studios, and equipment.", "flows_to": ["cash_flow.capex"]},
+            {"key": "total_assets", "label": "Total Assets", "values": [271.2, 864.5], "role": "total", "plain_meaning": "Total recorded assets.", "flows_to": []},
+            {"key": "current_liabilities", "label": "Total Current Liabilities", "values": [170.2, 290.8], "role": "subtotal", "plain_meaning": "Customer deposits, payables, and accrued bills.", "flows_to": []},
+            {"key": "lt_liab", "label": "Build-to-suit & deferred rent liabilities", "values": [10.4, 170.8], "role": "line", "indent": 1, "plain_meaning": "Long-term studio and showroom lease obligations.", "flows_to": []},
+            {"key": "total_liabilities", "label": "Total Liabilities", "values": [180.5, 462.0], "role": "subtotal", "plain_meaning": "Total accounting liabilities.", "flows_to": []},
+            {"key": "mezzanine", "label": "Redeemable convertible preferred stock", "values": [406.3, 941.1], "role": "line", "indent": 1, "plain_meaning": "Venture capital preferred stock sitting between liabilities and common equity pre-IPO.", "flows_to": []},
+            {"key": "book_equity", "label": "Total Stockholders' Deficit (Book Equity)", "values": [-315.6, -538.6], "role": "subtotal", "plain_meaning": "Cumulative historical losses pushed accounting book equity negative (-$538.6M) even though IPO investors valued Peloton in the billions.", "flows_to": ["income_statement.net_income"]},
+            {"key": "total_liabilities_and_equity", "label": "Total Liabilities, Mezzanine & Deficit", "values": [271.2, 864.5], "role": "total", "plain_meaning": "Balances Total Assets exactly.", "flows_to": []}
+          ]
+        },
+        {
+          "id": "cash_flow",
+          "label": "Cash Flow Statement",
+          "periods": ["FY2017", "FY2018", "FY2019"],
+          "rows": [
+            {"key": "net_income", "label": "Net loss", "values": [-71.1, -47.9, -195.6], "role": "line", "plain_meaning": "Bottom-line loss from the Income Statement.", "flows_to": ["income_statement.net_income"]},
+            {"key": "da", "label": "Depreciation and amortization", "values": [3.7, 6.6, 21.7], "role": "line", "indent": 1, "plain_meaning": "Non-cash depreciation added back.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "sbc", "label": "Stock-based compensation", "values": [10.3, 8.5, 89.5], "role": "line", "indent": 1, "plain_meaning": "Non-cash share awards added back to cash flow — yet still real economic dilution for shareholders.", "flows_to": ["balance_sheet.book_equity"]},
+            {"key": "operating_cash_flow", "label": "Operating Cash Flow", "values": [-18.6, 49.7, -108.6], "role": "subtotal", "plain_meaning": "Cash generated or burned running operations.", "flows_to": []},
+            {"key": "capex", "label": "Capital expenditures (PP&E)", "values": [-10.2, -28.0, -83.0], "role": "line", "indent": 1, "plain_meaning": "Cash spent building studios and retail showrooms.", "flows_to": ["balance_sheet.ppe_net"]},
+            {"key": "investing_cash_flow", "label": "Investing Cash Flow", "values": [-10.2, -56.7, -297.5], "role": "subtotal", "plain_meaning": "CapEx plus short-term marketable security purchases.", "flows_to": []},
+            {"key": "financing_cash_flow", "label": "Financing Cash Flow", "values": [143.6, 3.1, 417.2], "role": "subtotal", "plain_meaning": "Venture capital equity raised ahead of the IPO.", "flows_to": ["balance_sheet.mezzanine"]},
+            {"key": "change_in_cash", "label": "Net change in cash", "values": [114.8, -3.9, 11.3], "role": "total", "plain_meaning": "Net movement in bank cash over the fiscal year.", "flows_to": ["balance_sheet.cash"]}
+          ]
+        }
+      ]
+    }
+  ]
+}

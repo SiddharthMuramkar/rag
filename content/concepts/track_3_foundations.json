@@ -1,0 +1,323 @@
+{
+  "concepts": [
+    {
+      "concept_id": "concept.time_value_of_money",
+      "name": "Time Value of Money",
+      "plain_definition": "A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_1_time_value",
+      "difficulty": 1,
+      "abbreviations": ["TVM"]
+    },
+    {
+      "concept_id": "concept.discounting_compounding",
+      "name": "Discounting & Compounding",
+      "plain_definition": "Compounding moves money forward in time by multiplying by (1 + r)^t; discounting brings future cash flows back to today's value by dividing by (1 + r)^t.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_1_time_value",
+      "difficulty": 1,
+      "abbreviations": ["PV", "FV"]
+    },
+    {
+      "concept_id": "concept.cash_flows_vs_earnings",
+      "name": "Cash Flows vs. Accounting Earnings",
+      "plain_definition": "Finance values cash you can actually put in your pocket, not paper accounting profit — so depreciation is added back while reinvestment and working capital are subtracted.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": null,
+      "difficulty": 2,
+      "abbreviations": ["CF"]
+    },
+    {
+      "concept_id": "concept.inflation_real_vs_nominal",
+      "name": "Inflation: Nominal vs. Real Rates",
+      "plain_definition": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out — never mix the two in the same calculation.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_1_time_value",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.bond_basics",
+      "name": "What a Bond Is",
+      "plain_definition": "A tradable loan where a borrower promises periodic interest payments (coupons) and repayment of the original principal (face value) on a fixed maturity date.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "difficulty": 1,
+      "abbreviations": ["YTM"]
+    },
+    {
+      "concept_id": "concept.bond_price_yield_inverse",
+      "name": "Inverse Bond Price-Yield Relationship",
+      "plain_definition": "Because a bond's promised cash flows are fixed, rising market interest rates make existing bonds worth less today, and falling rates make them worth more.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.default_spread",
+      "name": "Default Risk & Default Spread",
+      "plain_definition": "The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.currency_consistency",
+      "name": "Currency Consistency",
+      "plain_definition": "A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies — match cash flow currency to discount rate currency.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "difficulty": 2,
+      "abbreviations": ["FX"]
+    },
+    {
+      "concept_id": "concept.risk_free_rate",
+      "name": "Risk-Free Rate",
+      "plain_definition": "The guaranteed return on a long-term investment with zero default risk in your chosen currency — estimated as the government bond yield minus any sovereign default spread.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "difficulty": 2,
+      "abbreviations": ["Rf"]
+    },
+    {
+      "concept_id": "concept.risk_and_diversification",
+      "name": "Diversifiable vs. Market Risk",
+      "plain_definition": "Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.equity_risk_premium",
+      "name": "Equity Risk Premium (ERP)",
+      "plain_definition": "The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 2,
+      "abbreviations": ["ERP"]
+    },
+    {
+      "concept_id": "concept.country_risk_premium",
+      "name": "Country Risk Premium (CRP)",
+      "plain_definition": "Additional equity return demanded for operating exposure to countries with higher economic or political risk than a mature market.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": null,
+      "difficulty": 3,
+      "abbreviations": ["CRP"]
+    },
+    {
+      "concept_id": "concept.beta_systematic_risk",
+      "name": "Beta (Systematic Risk Multiplier)",
+      "plain_definition": "A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 2,
+      "abbreviations": ["Beta"]
+    },
+    {
+      "concept_id": "concept.cost_of_equity",
+      "name": "Cost of Equity",
+      "plain_definition": "The annual return shareholders require to invest in a specific business: the risk-free rate plus Beta times the equity risk premium.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 3,
+      "abbreviations": ["Ke", "CAPM"]
+    },
+    {
+      "concept_id": "concept.synthetic_rating_cost_of_debt",
+      "name": "Pre-Tax Cost of Debt & Synthetic Ratings",
+      "plain_definition": "The current interest rate a business would pay to borrow today — estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 3,
+      "abbreviations": ["Kd"]
+    },
+    {
+      "concept_id": "concept.after_tax_cost_of_debt",
+      "name": "After-Tax Cost of Debt",
+      "plain_definition": "Because interest payments reduce taxable income, the true net cost of borrowing is the pre-tax cost of debt multiplied by (1 minus the marginal tax rate).",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 3,
+      "abbreviations": ["Kd(1-t)"]
+    },
+    {
+      "concept_id": "concept.capital_structure_weights",
+      "name": "Market-Value Capital Structure Weights",
+      "plain_definition": "The proportions of equity and debt funding a business measured at current market values — not historical accounting book values.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 3,
+      "abbreviations": ["E/(D+E)", "D/(D+E)"]
+    },
+    {
+      "concept_id": "concept.wacc",
+      "name": "Weighted Average Cost of Capital (WACC)",
+      "plain_definition": "The blended hurdle rate a business must earn across all its funding sources: equity weight times cost of equity plus debt weight times after-tax cost of debt.",
+      "track_id": "track.3_foundations",
+      "introduced_in_session_id": "session.3_3_wacc",
+      "difficulty": 3,
+      "abbreviations": ["WACC"]
+    }
+  ],
+  "edges": [
+    {
+      "prerequisite_id": "concept.time_value_of_money",
+      "dependent_id": "concept.discounting_compounding",
+      "reason": "Discounting and compounding turn the time value of money into exact dollar conversions."
+    },
+    {
+      "prerequisite_id": "concept.cash_flow_statement",
+      "dependent_id": "concept.cash_flows_vs_earnings",
+      "reason": "Cross-track link: the cash flow statement shows how cash diverges from accounting profit."
+    },
+    {
+      "prerequisite_id": "concept.accrual_vs_cash",
+      "dependent_id": "concept.cash_flows_vs_earnings",
+      "reason": "Cross-track link: understanding accrual timing explains why valuation discounts cash, not earnings."
+    },
+    {
+      "prerequisite_id": "concept.time_value_of_money",
+      "dependent_id": "concept.inflation_real_vs_nominal",
+      "reason": "Expected inflation is a core driver of why future dollars buy less than today's dollars."
+    },
+    {
+      "prerequisite_id": "concept.discounting_compounding",
+      "dependent_id": "concept.bond_basics",
+      "reason": "A bond's price is simply the discounted present value of its promised coupons and face value."
+    },
+    {
+      "prerequisite_id": "concept.debt_vs_equity",
+      "dependent_id": "concept.bond_basics",
+      "reason": "Cross-track link: bonds are tradable debt claims with fixed contractual payments."
+    },
+    {
+      "prerequisite_id": "concept.bond_basics",
+      "dependent_id": "concept.bond_price_yield_inverse",
+      "reason": "Knowing how a bond's cash flows are discounted explains why higher yields lower its price."
+    },
+    {
+      "prerequisite_id": "concept.bond_basics",
+      "dependent_id": "concept.default_spread",
+      "reason": "Default spread is the yield premium charged on risky bonds over a default-free bond."
+    },
+    {
+      "prerequisite_id": "concept.inflation_real_vs_nominal",
+      "dependent_id": "concept.currency_consistency",
+      "reason": "Different currencies carry different expected inflation, shifting their nominal risk-free rates."
+    },
+    {
+      "prerequisite_id": "concept.bond_basics",
+      "dependent_id": "concept.risk_free_rate",
+      "reason": "Government bonds provide the starting market yield for estimating a risk-free rate."
+    },
+    {
+      "prerequisite_id": "concept.default_spread",
+      "dependent_id": "concept.risk_free_rate",
+      "reason": "When a government itself has default risk, its default spread must be subtracted to get a clean risk-free rate."
+    },
+    {
+      "prerequisite_id": "concept.currency_consistency",
+      "dependent_id": "concept.risk_free_rate",
+      "reason": "Risk-free rates vary by currency, not by where a company is incorporated."
+    },
+    {
+      "prerequisite_id": "concept.time_value_of_money",
+      "dependent_id": "concept.risk_and_diversification",
+      "reason": "Risky future cash flows require a higher discount rate only for risk that cannot be diversified away."
+    },
+    {
+      "prerequisite_id": "concept.risk_free_rate",
+      "dependent_id": "concept.equity_risk_premium",
+      "reason": "The equity risk premium is measured directly as the extra return demanded above the risk-free rate."
+    },
+    {
+      "prerequisite_id": "concept.risk_and_diversification",
+      "dependent_id": "concept.equity_risk_premium",
+      "reason": "ERP prices the non-diversifiable market risk of owning equities."
+    },
+    {
+      "prerequisite_id": "concept.equity_risk_premium",
+      "dependent_id": "concept.country_risk_premium",
+      "reason": "Country risk premium builds on top of the mature-market ERP."
+    },
+    {
+      "prerequisite_id": "concept.default_spread",
+      "dependent_id": "concept.country_risk_premium",
+      "reason": "Damodaran scales a country's sovereign default spread by relative equity volatility to estimate CRP."
+    },
+    {
+      "prerequisite_id": "concept.risk_and_diversification",
+      "dependent_id": "concept.beta_systematic_risk",
+      "reason": "Beta measures only the market-wide risk left after diversification."
+    },
+    {
+      "prerequisite_id": "concept.risk_free_rate",
+      "dependent_id": "concept.cost_of_equity",
+      "reason": "Cost of equity starts with the currency's risk-free rate."
+    },
+    {
+      "prerequisite_id": "concept.equity_risk_premium",
+      "dependent_id": "concept.cost_of_equity",
+      "reason": "Cost of equity adds Beta multiplied by the equity risk premium."
+    },
+    {
+      "prerequisite_id": "concept.beta_systematic_risk",
+      "dependent_id": "concept.cost_of_equity",
+      "reason": "Beta scales the market equity risk premium to the specific company's risk."
+    },
+    {
+      "prerequisite_id": "concept.risk_free_rate",
+      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+      "reason": "Pre-tax cost of debt starts from the currency's risk-free rate."
+    },
+    {
+      "prerequisite_id": "concept.default_spread",
+      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+      "reason": "Adding the company's default spread to the risk-free rate yields pre-tax cost of debt."
+    },
+    {
+      "prerequisite_id": "concept.accounting_ratios",
+      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+      "reason": "Cross-track link: interest coverage ratio (EBIT / interest) maps unrated firms to synthetic ratings."
+    },
+    {
+      "prerequisite_id": "concept.synthetic_rating_cost_of_debt",
+      "dependent_id": "concept.after_tax_cost_of_debt",
+      "reason": "After-tax cost of debt adjusts pre-tax borrowing cost for the interest tax shield."
+    },
+    {
+      "prerequisite_id": "concept.effective_vs_marginal_tax",
+      "dependent_id": "concept.after_tax_cost_of_debt",
+      "reason": "Cross-track link: the marginal tax rate determines the tax benefit on the next dollar of interest."
+    },
+    {
+      "prerequisite_id": "concept.debt_vs_equity",
+      "dependent_id": "concept.capital_structure_weights",
+      "reason": "Cross-track link: capital structure weights split total funding between debt and equity."
+    },
+    {
+      "prerequisite_id": "concept.bond_basics",
+      "dependent_id": "concept.capital_structure_weights",
+      "reason": "Converting book debt to market value treats total debt as a bond priced at current cost of debt."
+    },
+    {
+      "prerequisite_id": "concept.cost_of_equity",
+      "dependent_id": "concept.wacc",
+      "reason": "WACC weights the cost of equity by equity's share of total capital."
+    },
+    {
+      "prerequisite_id": "concept.after_tax_cost_of_debt",
+      "dependent_id": "concept.wacc",
+      "reason": "WACC weights the after-tax cost of debt by debt's share of total capital."
+    },
+    {
+      "prerequisite_id": "concept.capital_structure_weights",
+      "dependent_id": "concept.wacc",
+      "reason": "Market-value debt and equity weights determine how Ke and Kd(1-t) blend into WACC."
+    }
+  ]
+}

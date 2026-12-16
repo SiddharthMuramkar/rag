@@ -1,0 +1,801 @@
+{
+  "module": {
+    "module_id": "module.5_intrinsic_dcf",
+    "track_id": "track.5_valuation",
+    "order": 1,
+    "title": "Intrinsic Valuation: FCFF, DCF & Sensitivity",
+    "summary": "Convert operating income into true Free Cash Flow to the Firm, build a complete 5-year + Terminal Value DCF model, and identify the three drivers that move value most.",
+    "session_ids": [
+      "session.5_1_fcff_and_cash_flows",
+      "session.5_2_dcf_and_sensitivity"
+    ]
+  },
+  "sessions": [
+    {
+      "session": {
+        "session_id": "session.5_1_fcff_and_cash_flows",
+        "module_id": "module.5_intrinsic_dcf",
+        "track_id": "track.5_valuation",
+        "order": 1,
+        "title": "From Operating Profit to Free Cash Flow (FCFF & FCFE)",
+        "summary": "Step from revenue down to spendable Free Cash Flow to the Firm, separate accrual profit from cash, and contrast firm vs. equity cash flows.",
+        "lesson_id": "lesson.5_1_fcff_and_cash_flows",
+        "objective_ids": [
+          "obj.5_1_fcff_mechanics"
+        ],
+        "callbacks": [
+          "concept.operating_income_ebit",
+          "concept.capex_and_reinvestment",
+          "concept.working_capital",
+          "concept.discounting_compounding"
+        ],
+        "is_capstone": false
+      },
+      "objectives": [
+        {
+          "objective_id": "obj.5_1_fcff_mechanics",
+          "session_id": "session.5_1_fcff_and_cash_flows",
+          "description": "Compute Free Cash Flow to the Firm from EBIT, operating taxes, CapEx, D&A, and working capital, and separate firm (FCFF) from equity (FCFE) cash flows.",
+          "concept_ids": [
+            "concept.working_capital",
+            "concept.capex_and_reinvestment",
+            "concept.cash_flows_vs_earnings",
+            "concept.intrinsic_value_foundation",
+            "concept.fcff_reinvestment",
+            "concept.fcfe_equity_cash_flow"
+          ],
+          "critical": true,
+          "outcome_ref": 5
+        }
+      ],
+      "lesson": {
+        "lesson_id": "lesson.5_1_fcff_and_cash_flows",
+        "session_id": "session.5_1_fcff_and_cash_flows",
+        "beats": [
+          {
+            "beat_id": "beat.5_1_01_intrinsic_dcf",
+            "session_id": "session.5_1_fcff_and_cash_flows",
+            "order": 1,
+            "concept_id": "concept.intrinsic_value_foundation",
+            "title": "Cash Flows — Not Accounting Profit — Drive Value",
+            "paragraphs": [
+              {
+                "text": "Whether you are buying Coca-Cola shares or a local orthopedic clinic, the business is worth one fundamental thing: all the actual spendable cash it will put in owners' pockets over its life, discounted back to today for waiting and risk.",
+                "terms": [
+                  "concept.intrinsic_value_foundation",
+                  "concept.discounting_compounding"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "That core idea is Discounted Cash Flow (DCF) intrinsic valuation. Step through the transaction timeline below to verify why accounting profit and spendable cash diverge period by period.",
+                "terms": [
+                  "concept.intrinsic_value_foundation"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "AccrualVsCash",
+                "props": {
+                  "title": "Why Intrinsic Value Discounts Cash, Not Accrual Profit",
+                  "explanation": "Advance quarter by quarter to watch revenue booked under accrual rules diverge from actual cash arriving in the bank.",
+                  "business_label": "Harborview Outpatient Clinic — Annual Wellness & Diagnostic Cycle",
+                  "unit_label": "$ in thousands",
+                  "periods": [
+                    {
+                      "period_id": "q1",
+                      "label": "Q1 · Launch & Upfront Cash",
+                      "headline": "Annual contracts paid upfront, imaging scanner bought for cash",
+                      "transactions": [
+                        "Collect $480k upfront for 12-month corporate wellness memberships ($120k earned per quarter).",
+                        "Buy diagnostic scanner for $200k cash (depreciated evenly over 4 quarters: $50k/quarter).",
+                        "Pay $60k cash for Q1 clinical staff and supplies."
+                      ],
+                      "accrual_revenue": 120.0,
+                      "accrual_expense": 110.0,
+                      "accrual_profit": 10.0,
+                      "cash_inflow": 480.0,
+                      "cash_outflow": 260.0,
+                      "net_cash_flow": 220.0,
+                      "ending_cash": 220.0,
+                      "ending_receivables": 0.0,
+                      "ending_deferred_revenue": 360.0,
+                      "gap_explanation": "Cash jumps by +$220k because annual members paid upfront, while accrual profit is only +$10k because $360k sits in Deferred Revenue and only one quarter of the scanner ($50k) was expensed.",
+                      "consequence_note": "Mistaking upfront deferred-revenue cash for Q1 profit would lead an owner to overspend cash already obligated to deliver Q2–Q4 care."
+                    },
+                    {
+                      "period_id": "q2",
+                      "label": "Q2 · Billed Credit Growth",
+                      "headline": "Services delivered on 60-day insurance billing; cash lags behind earnings",
+                      "transactions": [
+                        "Deliver $120k of prepaid annual memberships (no new cash collected).",
+                        "Bill insurers $150k for outpatient procedures; payment arrives in Q3 (Accounts Receivable +$150k).",
+                        "Pay $90k cash for Q2 staff/supplies and record $50k scanner depreciation."
+                      ],
+                      "accrual_revenue": 270.0,
+                      "accrual_expense": 140.0,
+                      "accrual_profit": 130.0,
+                      "cash_inflow": 0.0,
+                      "cash_outflow": 90.0,
+                      "net_cash_flow": -90.0,
+                      "ending_cash": 130.0,
+                      "ending_receivables": 150.0,
+                      "ending_deferred_revenue": 240.0,
+                      "gap_explanation": "Accrual profit surges to +$130k, yet bank cash drops by -$90k because $150k of billed revenue is still waiting in Accounts Receivable and $120k was collected back in Q1.",
+                      "consequence_note": "Profitable businesses can still run out of cash when receivables grow faster than collections."
+                    },
+                    {
+                      "period_id": "q3",
+                      "label": "Q3 · Collections Catch Up",
+                      "headline": "Insurer checks clear while supplier bills wait until Q4",
+                      "transactions": [
+                        "Deliver $120k of prepaid memberships and collect the $150k Q2 insurer receivables in cash.",
+                        "Incur $85k in lab supplies billed on 45-day credit (payable in Q4); pay $55k cash wages.",
+                        "Record $50k quarterly depreciation on the scanner."
+                      ],
+                      "accrual_revenue": 120.0,
+                      "accrual_expense": 190.0,
+                      "accrual_profit": -70.0,
+                      "cash_inflow": 150.0,
+                      "cash_outflow": 55.0,
+                      "net_cash_flow": 95.0,
+                      "ending_cash": 225.0,
+                      "ending_receivables": 0.0,
+                      "ending_deferred_revenue": 120.0,
+                      "gap_explanation": "Cash rises +$95k while accrual shows a -$70k loss: old receivables finally turned into cash, and $85k of lab expenses have not left the bank account yet.",
+                      "consequence_note": "Looking only at Q3 cash flow hides an unprofitable operating quarter masked by delayed vendor bills."
+                    },
+                    {
+                      "period_id": "q4",
+                      "label": "Q4 · Full-Year Convergence",
+                      "headline": "Final quarter finishes delivery and pays remaining bills — totals converge",
+                      "transactions": [
+                        "Deliver the final $120k of annual memberships (Deferred Revenue reaches $0).",
+                        "Pay Q3's $85k lab bill plus $55k Q4 staff wages ($140k total cash out).",
+                        "Record the final $50k scanner depreciation (full $200k cost now matched over the year)."
+                      ],
+                      "accrual_revenue": 120.0,
+                      "accrual_expense": 105.0,
+                      "accrual_profit": 15.0,
+                      "cash_inflow": 0.0,
+                      "cash_outflow": 140.0,
+                      "net_cash_flow": -140.0,
+                      "ending_cash": 85.0,
+                      "ending_receivables": 0.0,
+                      "ending_deferred_revenue": 0.0,
+                      "gap_explanation": "Over the full 4 quarters, cumulative accrual profit ($10 + $130 - $70 + $15 = $85k) equals cumulative net cash flow ($220 - $90 + $95 - $140 = $85k) to the exact dollar.",
+                      "consequence_note": "Accrual and cash accounting disagree on timing every quarter, but over the full life of a completed cycle total profit equals total net cash."
+                    }
+                  ],
+                  "initial_period_index": 0
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "What three fundamental inputs determine the intrinsic value of any operating business?",
+              "concept_id": "concept.intrinsic_value_foundation",
+              "expected_idea": "Expected future cash flows, their expected growth over time, and the risk (discount rate) attached to them.",
+              "choices": [
+                "The size of expected cash flows, their growth over time, and the discount rate reflecting their risk.",
+                "Yesterday's stock price, book value of buildings, and number of employees.",
+                "EBITDA multiplied by a fixed constant of 10."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.5_1_02_fcff_waterfall",
+            "session_id": "session.5_1_fcff_and_cash_flows",
+            "order": 2,
+            "concept_id": "concept.fcff_reinvestment",
+            "title": "Building Free Cash Flow to the Firm (FCFF)",
+            "paragraphs": [
+              {
+                "text": "Start with Coca-Cola's FY 2019 revenue ($37,266M) and operating income EBIT ($10,084M). After 25% operating taxes ($2,521M), core operating profit is $7,563M. Now add back non-cash D&A ($1,364M) and subtract actual capital spending ($2,054M CapEx) plus cash tied up in working capital ($335M) to arrive at spendable cash for all capital providers.",
+                "terms": [
+                  "concept.fcff_reinvestment",
+                  "concept.operating_income_ebit",
+                  "concept.capex_and_reinvestment",
+                  "concept.working_capital"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "That pre-debt cash flow — EBIT(1 − t) − (CapEx − D&A + Change in Non-Cash WC) — is Free Cash Flow to the Firm (FCFF). Drag CapEx and margin in the waterfall below to see why EBITDA dangerously overstates real free cash flow.",
+                "terms": [
+                  "concept.fcff_reinvestment"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "CashFlowWaterfall",
+                "props": {
+                  "title": "Step From Revenue to Free Cash Flow to the Firm (FCFF)",
+                  "explanation": "Adjust operating margin, tax rate, D&A, CapEx, and working capital to see exactly how much profit survives as spendable FCFF.",
+                  "company_label": "The Coca-Cola Company (KO) — FY2019 Form 10-K",
+                  "unit_label": "$ in millions",
+                  "revenue": 37266.0,
+                  "operating_margin_pct": 27.06,
+                  "tax_rate_pct": 25.0,
+                  "da_pct_of_revenue": 3.66,
+                  "capex_pct_of_revenue": 5.51,
+                  "wc_change_pct_of_revenue": 0.94
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "A company reports $1,000M EBIT, 25% tax rate, $150M D&A, $350M CapEx, and +$50M increase in non-cash working capital. What is its FCFF?",
+              "concept_id": "concept.fcff_reinvestment",
+              "expected_idea": "$500M: After-tax EBIT ($750M) minus net reinvestment ($350M - $150M + $50M = $250M) = $500M.",
+              "choices": [
+                "$500M ($750M after-tax EBIT minus $250M net reinvestment).",
+                "$1,150M (EBIT plus D&A, ignoring taxes and CapEx).",
+                "$750M (After-tax EBIT alone, because CapEx sits on the Balance Sheet)."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.5_1_03_fcfe_vs_fcff",
+            "session_id": "session.5_1_fcff_and_cash_flows",
+            "order": 3,
+            "concept_id": "concept.fcfe_equity_cash_flow",
+            "title": "Firm Cash Flow (FCFF) vs. Equity Cash Flow (FCFE)",
+            "paragraphs": [
+              {
+                "text": "FCFF belongs to BOTH lenders and shareholders, so we discount FCFF at the blended WACC and subtract debt at the end. If instead you pay after-tax interest and net debt repayments first, what remains belongs strictly to shareholders — Free Cash Flow to Equity (FCFE), which must be discounted at the Cost of Equity.",
+                "terms": [
+                  "concept.fcfe_equity_cash_flow",
+                  "concept.fcff_reinvestment"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Rule of consistency: never discount FCFE at WACC or FCFF at Cost of Equity. Practice sorting unfamiliar filing items onto their exact statements below so you never mix operating items with financing items.",
+                "terms": [
+                  "concept.fcfe_equity_cash_flow"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "StatementSorter",
+                "props": {
+                  "title": "Sort Real Filing Items Before Building Your Cash Flow Bridge",
+                  "explanation": "Place unfamiliar SEC filing line items onto the right statement so operating cash flows stay cleanly separated from financing claims.",
+                  "buckets": [
+                    {
+                      "bucket_id": "is_operating",
+                      "statement": "income_statement",
+                      "label": "Income Statement · Operating",
+                      "short_hint": "Revenues and operating expenses earned or incurred during the period"
+                    },
+                    {
+                      "bucket_id": "is_financing",
+                      "statement": "income_statement",
+                      "label": "Income Statement · Financing & Tax",
+                      "short_hint": "Interest expense, interest income, and income taxes for the period"
+                    },
+                    {
+                      "bucket_id": "bs_asset",
+                      "statement": "balance_sheet",
+                      "label": "Balance Sheet · Asset",
+                      "short_hint": "Economic resources owned at a point in time (cash, receivables, PP&E, goodwill)"
+                    },
+                    {
+                      "bucket_id": "bs_liability",
+                      "statement": "balance_sheet",
+                      "label": "Balance Sheet · Liability",
+                      "short_hint": "Obligations owed to lenders, suppliers, or customers at a point in time"
+                    },
+                    {
+                      "bucket_id": "cf_investing",
+                      "statement": "cash_flow",
+                      "label": "Cash Flow · Investing",
+                      "short_hint": "Actual cash spent on or received from long-lived assets and acquisitions"
+                    },
+                    {
+                      "bucket_id": "cf_financing",
+                      "statement": "cash_flow",
+                      "label": "Cash Flow · Financing",
+                      "short_hint": "Actual cash exchanged with lenders and shareholders (debt, dividends, buybacks)"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "item_id": "deferred_revenue",
+                      "label": "Deferred revenue",
+                      "company_context": "Netflix FY2019 10-K",
+                      "amount_label": "$924.7M",
+                      "correct_statement": "balance_sheet",
+                      "correct_bucket_id": "bs_liability",
+                      "why_here": "Customers already paid cash for upcoming months of streaming, so Netflix owes them future service — an obligation on the balance sheet until earned.",
+                      "common_trap": "Calling it revenue immediately just because the word 'revenue' appears in the name."
+                    },
+                    {
+                      "item_id": "capex_ppe",
+                      "label": "Purchases of property, plant & equipment (CapEx)",
+                      "company_context": "Coca-Cola FY2019 10-K",
+                      "amount_label": "-$2,054M",
+                      "correct_statement": "cash_flow",
+                      "correct_bucket_id": "cf_investing",
+                      "why_here": "Buying bottling equipment is a cash outflow for long-lived assets, shown as a negative investing cash flow rather than an immediate income-statement expense.",
+                      "common_trap": "Placing capital expenditures on the income statement instead of depreciating them over time."
+                    },
+                    {
+                      "item_id": "goodwill",
+                      "label": "Goodwill",
+                      "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                      "amount_label": "$16,764M",
+                      "correct_statement": "balance_sheet",
+                      "correct_bucket_id": "bs_asset",
+                      "why_here": "Goodwill records the acquisition premium paid above identifiable net assets; it sits on the balance sheet as a non-current intangible asset.",
+                      "common_trap": "Treating goodwill as an operating expense or confusing it with brand reputation."
+                    },
+                    {
+                      "item_id": "dividends_paid",
+                      "label": "Dividends paid to shareowners",
+                      "company_context": "Coca-Cola FY2019 10-K",
+                      "amount_label": "-$6,845M",
+                      "correct_statement": "cash_flow",
+                      "correct_bucket_id": "cf_financing",
+                      "why_here": "Dividends return cash to equity owners, making them a financing cash outflow — never an expense that lowers net income.",
+                      "common_trap": "Subtracting dividends as an expense on the income statement."
+                    },
+                    {
+                      "item_id": "cost_of_revenues",
+                      "label": "Cost of goods sold (COGS)",
+                      "company_context": "Coca-Cola FY2019 10-K",
+                      "amount_label": "$14,619M",
+                      "correct_statement": "income_statement",
+                      "correct_bucket_id": "is_operating",
+                      "why_here": "Direct concentrate, packaging, and manufacturing costs matched against 2019 sales sit in operating lines of the income statement to compute gross profit.",
+                      "common_trap": "Confusing Cost of Goods Sold (an expense) with Inventory (unsold stock on the balance sheet)."
+                    },
+                    {
+                      "item_id": "interest_expense",
+                      "label": "Interest expense",
+                      "company_context": "Netflix FY2019 10-K",
+                      "amount_label": "$626.0M",
+                      "correct_statement": "income_statement",
+                      "correct_bucket_id": "is_financing",
+                      "why_here": "Interest on borrowed notes is a financing cost charged below Operating Income (EBIT) on the income statement before taxes.",
+                      "common_trap": "Mixing interest expense into operating costs, which would distort EBIT and ROIC."
+                    },
+                    {
+                      "item_id": "trade_receivables",
+                      "label": "Trade accounts receivable",
+                      "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                      "amount_label": "$3,971M",
+                      "correct_statement": "balance_sheet",
+                      "correct_bucket_id": "bs_asset",
+                      "why_here": "Bottlers and retailers owe Coca-Cola for delivered goods; that unpaid claim is a current asset on the balance sheet until cash arrives.",
+                      "common_trap": "Treating receivables as cash received on the cash flow statement before payment clears."
+                    }
+                  ]
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "Which discount rate pairs consistently with Free Cash Flow to the Firm (FCFF), and which pairs with Free Cash Flow to Equity (FCFE)?",
+              "concept_id": "concept.fcfe_equity_cash_flow",
+              "expected_idea": "FCFF is discounted at WACC (blended firm hurdle); FCFE is discounted at Cost of Equity (shareholder hurdle).",
+              "choices": [
+                "Discount FCFF at WACC and discount FCFE at Cost of Equity.",
+                "Discount both FCFF and FCFE at the pre-tax cost of debt.",
+                "Discount FCFF at Cost of Equity and FCFE at WACC."
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "session": {
+        "session_id": "session.5_2_dcf_and_sensitivity",
+        "module_id": "module.5_intrinsic_dcf",
+        "track_id": "track.5_valuation",
+        "order": 2,
+        "title": "Building a Full DCF Model & Sensitivity Tornado",
+        "summary": "Link growth to reinvestment, cap terminal value cleanly, bridge operating value to value per share, and rank your top value drivers.",
+        "lesson_id": "lesson.5_2_dcf_and_sensitivity",
+        "objective_ids": [
+          "obj.5_2_full_fcff_model",
+          "obj.5_2_sensitivity_drivers"
+        ],
+        "callbacks": [
+          "concept.fcff_reinvestment",
+          "concept.wacc",
+          "concept.risk_free_rate",
+          "concept.balance_sheet"
+        ],
+        "is_capstone": false
+      },
+      "objectives": [
+        {
+          "objective_id": "obj.5_2_full_fcff_model",
+          "session_id": "session.5_2_dcf_and_sensitivity",
+          "description": "Build a complete 5-year FCFF valuation linking growth to reinvestment, enforcing the risk-free cap on terminal growth, and bridging operating value to equity value per share.",
+          "concept_ids": [
+            "concept.growth_from_reinvestment",
+            "concept.terminal_value_gordon",
+            "concept.operating_to_equity_bridge"
+          ],
+          "critical": true,
+          "outcome_ref": 5
+        },
+        {
+          "objective_id": "obj.5_2_sensitivity_drivers",
+          "session_id": "session.5_2_dcf_and_sensitivity",
+          "description": "Identify and rank the two or three assumptions that swing intrinsic value most using a sensitivity tornado.",
+          "concept_ids": [
+            "concept.sensitivity_and_value_drivers"
+          ],
+          "critical": false,
+          "outcome_ref": 5
+        }
+      ],
+      "lesson": {
+        "lesson_id": "lesson.5_2_dcf_and_sensitivity",
+        "session_id": "session.5_2_dcf_and_sensitivity",
+        "beats": [
+          {
+            "beat_id": "beat.5_2_01_growth_reinvestment",
+            "session_id": "session.5_2_dcf_and_sensitivity",
+            "order": 1,
+            "concept_id": "concept.growth_from_reinvestment",
+            "title": "Growth Is Never Free: Sales-to-Capital & ROIC",
+            "paragraphs": [
+              {
+                "text": "The most common spreadsheet fantasy is typing '15% annual revenue growth' while leaving CapEx at zero. Real businesses need factories, servers, clinics, or inventory to deliver extra sales. If a firm's Sales-to-Capital ratio is 2.0x, adding $1,000M of new revenue forces $500M of fresh reinvestment.",
+                "terms": [
+                  "concept.growth_from_reinvestment",
+                  "concept.fcff_reinvestment"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "In steady state, the same law holds as g = Reinvestment Rate x ROIC. So growing 3% forever at a 12% terminal ROIC requires reinvesting 3% / 12% = 25% of after-tax EBIT every year — leaving 75% as distributable FCFF.",
+                "terms": [
+                  "concept.growth_from_reinvestment"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [],
+            "check": {
+              "prompt": "If a mature business plans to grow 3.0% forever with a 15.0% terminal ROIC, what fraction of after-tax operating profit must it reinvest every year?",
+              "concept_id": "concept.growth_from_reinvestment",
+              "expected_idea": "20% (Reinvestment Rate = g / ROIC = 3.0% / 15.0% = 20%).",
+              "choices": [
+                "20% (g / ROIC = 3% / 15%), leaving 80% as terminal FCFF.",
+                "0%, because mature businesses stop reinvesting after Year 5.",
+                "45% (3% multiplied by 15%)."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.5_2_02_terminal_value",
+            "session_id": "session.5_2_dcf_and_sensitivity",
+            "order": 2,
+            "concept_id": "concept.terminal_value_gordon",
+            "title": "Terminal Value & Why Perpetual Growth Caps at Rf",
+            "paragraphs": [
+              {
+                "text": "Businesses don't shut down in Year 5. Terminal Value captures every cash flow from Year 6 to infinity as FCFF_terminal / (WACC - g). Because a single company cannot grow faster than the entire economy forever without becoming larger than the economy itself, perpetual growth g must stay at or below the currency's clean risk-free rate.",
+                "terms": [
+                  "concept.terminal_value_gordon",
+                  "concept.risk_free_rate",
+                  "concept.wacc"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Check the clean risk-free rate across currencies in the picker below before setting terminal growth in your valuation model.",
+                "terms": [
+                  "concept.terminal_value_gordon",
+                  "concept.risk_free_rate"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "RiskFreePicker",
+                "props": {
+                  "title": "Anchor Your Terminal Growth Cap to the Clean Risk-Free Rate",
+                  "explanation": "Pick a currency to see its clean risk-free rate (government yield minus sovereign default spread) — the natural ceiling on stable perpetual growth.",
+                  "as_of": "January 2026",
+                  "countries": [
+                    {
+                      "country": "United States",
+                      "currency": "USD",
+                      "moodys_rating": "Aa1",
+                      "govt_bond_yield_pct": 4.48,
+                      "default_spread_pct": 0.23,
+                      "reasoning": "Even U.S. Treasuries carry a small Aa1 sovereign spread (0.23%) in Jan 2026, putting clean USD Rf near 4.25%."
+                    },
+                    {
+                      "country": "Germany",
+                      "currency": "EUR",
+                      "moodys_rating": "Aaa",
+                      "govt_bond_yield_pct": 2.55,
+                      "default_spread_pct": 0.0,
+                      "reasoning": "Aaa-rated Bunds carry 0.00% default spread, making the 10-year German Bund the clean Euro risk-free benchmark."
+                    },
+                    {
+                      "country": "United Kingdom",
+                      "currency": "GBP",
+                      "moodys_rating": "Aa3",
+                      "govt_bond_yield_pct": 4.55,
+                      "default_spread_pct": 0.51,
+                      "reasoning": "UK 10-year Gilts include a modest Aa3 default spread (0.51%); stripping it yields the clean GBP risk-free rate."
+                    },
+                    {
+                      "country": "Japan",
+                      "currency": "JPY",
+                      "moodys_rating": "A1",
+                      "govt_bond_yield_pct": 1.18,
+                      "default_spread_pct": 0.6,
+                      "reasoning": "Low expected Yen inflation keeps JGB yields low; subtracting Japan's A1 default spread leaves a low nominal JPY Rf."
+                    },
+                    {
+                      "country": "India",
+                      "currency": "INR",
+                      "moodys_rating": "Baa3",
+                      "govt_bond_yield_pct": 6.85,
+                      "default_spread_pct": 1.87,
+                      "reasoning": "India's 10-year rupee bond yield embeds a Baa3 sovereign default spread (1.87%); subtracting it prevents double-counting default risk."
+                    },
+                    {
+                      "country": "Mexico",
+                      "currency": "MXN",
+                      "moodys_rating": "Baa2",
+                      "govt_bond_yield_pct": 9.4,
+                      "default_spread_pct": 1.62,
+                      "reasoning": "High local peso yields reflect both higher expected inflation and Mexico's Baa2 sovereign default spread (1.62%)."
+                    },
+                    {
+                      "country": "Brazil",
+                      "currency": "BRL",
+                      "moodys_rating": "Ba1",
+                      "govt_bond_yield_pct": 13.2,
+                      "default_spread_pct": 2.13,
+                      "reasoning": "Brazilian 10-year real bonds price elevated inflation plus a Ba1 default spread (2.13%); never plug raw 13.2% into a USD DCF."
+                    },
+                    {
+                      "country": "Turkey",
+                      "currency": "TRY",
+                      "moodys_rating": "Ba3",
+                      "govt_bond_yield_pct": 27.5,
+                      "default_spread_pct": 3.06,
+                      "reasoning": "Very high lira yields reflect high expected Turkish inflation plus Ba3 default risk (3.06%); cash flows must be in TRY to match."
+                    }
+                  ],
+                  "initial_country": "India",
+                  "deduct_default_spread": true
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "In a USD DCF model where the U.S. 10-year Treasury risk-free rate is 4.25% and WACC is 7.5%, why is a 5.5% perpetual terminal growth rate invalid?",
+              "concept_id": "concept.terminal_value_gordon",
+              "expected_idea": "A company growing perpetually faster than the economy's risk-free rate (4.25%) would eventually become larger than the entire economy.",
+              "choices": [
+                "No single business can perpetually outgrow the nominal economy proxied by the 4.25% risk-free rate.",
+                "Terminal growth rates can never exceed 1% in any currency.",
+                "It is valid as long as WACC is higher than 5.5%."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.5_2_03_equity_bridge",
+            "session_id": "session.5_2_dcf_and_sensitivity",
+            "order": 3,
+            "concept_id": "concept.operating_to_equity_bridge",
+            "title": "From Operating Value to Value Per Share",
+            "paragraphs": [
+              {
+                "text": "Discounting FCFF at WACC gives you the value of operating assets (Enterprise Value). But shareholders also own excess cash sitting in the bank, and lenders have first claim on all debt on the balance sheet. So Equity Value = Operating Value + Excess Cash - Debt, then divide by diluted shares.",
+                "terms": [
+                  "concept.operating_to_equity_bridge",
+                  "concept.balance_sheet"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Open the full FCFF Valuation Model below. Click any row in the 5-year table to inspect its formula, try switching between Coca-Cola, Netflix, and Harborview Clinic, and see what happens if you drag Terminal Growth above 4.25% or up to WACC.",
+                "terms": [
+                  "concept.operating_to_equity_bridge",
+                  "concept.terminal_value_gordon"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "ValuationModel",
+                "props": {
+                  "title": "Full FCFF Intrinsic Valuation Model (Real Companies + Clinic)",
+                  "explanation": "Manipulate growth, margin, reinvestment, WACC, terminal growth, cash, and debt to build a real intrinsic value per share and compare it to price.",
+                  "currency_symbol": "$",
+                  "unit_label": "$ in millions",
+                  "share_unit_label": "per share",
+                  "risk_free_rate_reference_pct": 4.25,
+                  "active_preset_id": "coca_cola",
+                  "company_name": "The Coca-Cola Company",
+                  "ticker": "KO",
+                  "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+                  "base_revenue": 37266.0,
+                  "revenue_growth_yr1_5_pct": 4.5,
+                  "target_operating_margin_pct": 27.5,
+                  "tax_rate_pct": 25.0,
+                  "sales_to_capital_ratio": 1.8,
+                  "wacc_pct": 6.5,
+                  "terminal_growth_pct": 2.5,
+                  "terminal_roic_pct": 15.0,
+                  "excess_cash": 11175.0,
+                  "debt": 42763.0,
+                  "shares_outstanding": 4314.0,
+                  "current_market_price": 55.35,
+                  "presets": [
+                    {
+                      "preset_id": "coca_cola",
+                      "company_name": "The Coca-Cola Company",
+                      "ticker": "KO",
+                      "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+                      "unit_label": "$ in millions",
+                      "share_unit_label": "per share",
+                      "base_revenue": 37266.0,
+                      "revenue_growth_yr1_5_pct": 4.5,
+                      "target_operating_margin_pct": 27.5,
+                      "tax_rate_pct": 25.0,
+                      "sales_to_capital_ratio": 1.8,
+                      "wacc_pct": 6.5,
+                      "terminal_growth_pct": 2.5,
+                      "terminal_roic_pct": 15.0,
+                      "excess_cash": 11175.0,
+                      "debt": 42763.0,
+                      "shares_outstanding": 4314.0,
+                      "current_market_price": 55.35
+                    },
+                    {
+                      "preset_id": "netflix",
+                      "company_name": "Netflix, Inc.",
+                      "ticker": "NFLX",
+                      "filing_source": "FY2019 Form 10-K ($M normalized) + Damodaran Entertainment Beta",
+                      "unit_label": "$ in millions",
+                      "share_unit_label": "per share",
+                      "base_revenue": 20156.0,
+                      "revenue_growth_yr1_5_pct": 16.0,
+                      "target_operating_margin_pct": 22.0,
+                      "tax_rate_pct": 25.0,
+                      "sales_to_capital_ratio": 1.6,
+                      "wacc_pct": 8.4,
+                      "terminal_growth_pct": 3.0,
+                      "terminal_roic_pct": 18.0,
+                      "excess_cash": 5018.0,
+                      "debt": 14759.0,
+                      "shares_outstanding": 451.8,
+                      "current_market_price": 323.57
+                    },
+                    {
+                      "preset_id": "harborview_clinic",
+                      "company_name": "Harborview Outpatient Orthopedic Clinic",
+                      "ticker": "PRIVATE",
+                      "filing_source": "Owner-Operated Practice P&L & Equipment Schedule (Outcome #7 Case)",
+                      "unit_label": "$ in thousands",
+                      "share_unit_label": "per 1% stake",
+                      "base_revenue": 4800.0,
+                      "revenue_growth_yr1_5_pct": 6.0,
+                      "target_operating_margin_pct": 24.0,
+                      "tax_rate_pct": 26.0,
+                      "sales_to_capital_ratio": 2.2,
+                      "wacc_pct": 10.8,
+                      "terminal_growth_pct": 2.5,
+                      "terminal_roic_pct": 14.0,
+                      "excess_cash": 620.0,
+                      "debt": 1450.0,
+                      "shares_outstanding": 100.0,
+                      "current_market_price": 68.0
+                    }
+                  ]
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "Your DCF produces $172B of Operating Value for Coca-Cola, which holds $11.2B of cash, $42.8B of debt, and 4,314M shares. How do you compute Equity Value?",
+              "concept_id": "concept.operating_to_equity_bridge",
+              "expected_idea": "Add cash ($11.2B) and subtract debt ($42.8B) to get ~$140.4B Equity Value, then divide by 4,314M shares.",
+              "choices": [
+                "Operating Value + $11.2B cash - $42.8B debt = $140.4B Equity Value, then divide by 4,314M shares.",
+                "Operating Value + $42.8B debt - $11.2B cash, because debt boosts firm size.",
+                "Divide $172B Operating Value directly by 4,314M shares and ignore the balance sheet."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.5_2_04_sensitivity_tornado",
+            "session_id": "session.5_2_dcf_and_sensitivity",
+            "order": 4,
+            "concept_id": "concept.sensitivity_and_value_drivers",
+            "title": "Which Three Inputs Actually Move the Needle?",
+            "paragraphs": [
+              {
+                "text": "Every DCF has a dozen inputs, but they are not created equal. Changing the effective tax rate by 3% barely nudges value, while moving WACC by 1% or Target Operating Margin by 2% can swing intrinsic value per share by $10+.",
+                "terms": [
+                  "concept.sensitivity_and_value_drivers"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Ranking each input by its dollar swing creates a Sensitivity Tornado. Click the top three bars below and scale uncertainty up or down to see where your real research judgment belongs.",
+                "terms": [
+                  "concept.sensitivity_and_value_drivers"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "SensitivityTornado",
+                "props": {
+                  "title": "Rank Coca-Cola's Top Intrinsic Value Drivers",
+                  "explanation": "Click each input bar and adjust the uncertainty shock scale to see which 3 assumptions swing value per share the most.",
+                  "company_label": "The Coca-Cola Company (KO) — 5-Year FCFF Sensitivity",
+                  "currency_symbol": "$",
+                  "share_unit_label": "per share",
+                  "base_revenue": 37266.0,
+                  "revenue_growth_yr1_5_pct": 4.5,
+                  "target_operating_margin_pct": 27.5,
+                  "tax_rate_pct": 25.0,
+                  "sales_to_capital_ratio": 1.8,
+                  "wacc_pct": 6.5,
+                  "terminal_growth_pct": 2.5,
+                  "terminal_roic_pct": 15.0,
+                  "excess_cash": 11175.0,
+                  "debt": 42763.0,
+                  "shares_outstanding": 4314.0,
+                  "current_market_price": 55.35,
+                  "shock_scale": 1.0,
+                  "selected_driver": "wacc_pct"
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "Why does Damodaran run a sensitivity tornado after completing a baseline DCF valuation?",
+              "concept_id": "concept.sensitivity_and_value_drivers",
+              "expected_idea": "To isolate the 2-3 load-bearing assumptions that move intrinsic value most so you spend your defense and research effort on them.",
+              "choices": [
+                "To reveal which 2-3 assumptions swing value per share most so you focus judgment and defense where it matters.",
+                "To guarantee that intrinsic value will exactly match today's stock price.",
+                "To replace cash-flow forecasting with stock price momentum."
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

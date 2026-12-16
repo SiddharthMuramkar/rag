@@ -19,12 +19,12 @@ __pycache__/
 # Source audio/slide assets (about 1.6 GB). Not read by the upload.
 /assets/
 
-# Not runtime inputs.
+# Leave prepared text, transcripts, and the retrieval eval available to the
+# Python build. The backend function excludes the raw corpus at runtime.
 /tests/
 /docs/
-/eval/
-/transcripts/
-/prepared/text/
+/eval/*
+!/eval/retrieval_eval.json
 /.ragbot-cache/
 /.git/
 /.claude/
