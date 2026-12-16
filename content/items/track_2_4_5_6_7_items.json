@@ -1,0 +1,1367 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "item_id": "item.2_1_dp_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.2_1_data_and_peers",
+      "concept_ids": [
+        "concept.sampling_and_bias",
+        "concept.comparable_peer_selection"
+      ],
+      "prompt": "A broker quotes an average EV/EBITDA of 18x for cloud software companies, but excluded every company with negative EBITDA or delisted over the last five years. Why is this benchmark unreliable?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Selection and survivorship bias removes distressed and failed firms, inflating the benchmark multiple upward."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Negative-EBITDA firms have infinite value and would raise the average further."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Using a five-year window always eliminates selection bias automatically."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Negative-EBITDA firms have infinite value and would raise the average further.",
+          "misconception": "Misunderstanding how dropping struggling firms biases surviving peer benchmarks upward.",
+          "remediation_concept_id": "concept.sampling_and_bias",
+          "remediation_beat_id": "beat.2_1_01_sampling_bias"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Using a five-year window always eliminates selection bias automatically.",
+          "misconception": "Assuming longer time windows cure survivorship bias.",
+          "remediation_concept_id": "concept.sampling_and_bias",
+          "remediation_beat_id": "beat.2_1_01_sampling_bias"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.2_1_dp_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.2_1_data_and_peers",
+      "concept_ids": [
+        "concept.mean_vs_median",
+        "concept.distributions_skewness"
+      ],
+      "prompt": "Five consumer-staples peers trade at P/E ratios of 12.0x, 19.0x, 22.5x, 24.0x, and 72.5x. Compute the peer MEDIAN P/E ratio (in x) so the 72.5x outlier does not skew your benchmark.",
+      "expected_value": 22.5,
+      "tolerance": 0.05,
+      "unit": "x",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.mean_vs_median",
+      "remediation_beat_id": "beat.2_1_02_mean_median",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.2_1_dp_cls_03",
+      "item_type": "classification",
+      "objective_id": "obj.2_1_data_and_peers",
+      "concept_ids": [
+        "concept.sampling_and_bias",
+        "concept.distributions_skewness",
+        "concept.correlation_vs_causation"
+      ],
+      "prompt": "Match each real analytical mistake to the exact statistical pitfall it commits.",
+      "prompt_items": [
+        "Quoting the 48x average P/E of a group where 4 of 5 firms trade near 18x",
+        "Measuring fund performance using only funds that did not shut down",
+        "Claiming tall headquarters buildings cause higher corporate margins"
+      ],
+      "categories": [
+        "Skewed Mean vs. Median",
+        "Survivorship / Selection Bias",
+        "Correlation Mistaken for Causation"
+      ],
+      "expected_mapping": {
+        "Quoting the 48x average P/E of a group where 4 of 5 firms trade near 18x": "Skewed Mean vs. Median",
+        "Measuring fund performance using only funds that did not shut down": "Survivorship / Selection Bias",
+        "Claiming tall headquarters buildings cause higher corporate margins": "Correlation Mistaken for Causation"
+      },
+      "explanations": {
+        "Quoting the 48x average P/E of a group where 4 of 5 firms trade near 18x": "One right-tail outlier inflates the arithmetic mean far above the median.",
+        "Measuring fund performance using only funds that did not shut down": "Excluding liquidated funds creates survivorship bias.",
+        "Claiming tall headquarters buildings cause higher corporate margins": "Association with firm size is not a causal mechanism."
+      },
+      "remediation_concept_id": "concept.distributions_skewness",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.2_1_dp_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.2_1_data_and_peers",
+      "concept_ids": [
+        "concept.regression_and_beta",
+        "concept.comparable_peer_selection"
+      ],
+      "prompt": "Using the regression summary below, explain why an analyst should NOT rely solely on this single-stock regression beta and what they should do instead.",
+      "artifact_excerpt": "5-Year Monthly Return Regression vs. S&P 500: Estimated Beta = 1.18 | Standard Error = 0.42 | R-squared = 14% (95% range: 0.34 to 2.02).",
+      "rubric": [
+        {
+          "criterion_id": "crit_noise",
+          "description": "Identifies the large standard error (0.42) and wide confidence range (0.34 to 2.02) making the single-stock slope unreliable.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_bottom_up",
+          "description": "Recommends averaging unlevered betas across comparable business peers (bottom-up beta) to reduce estimation noise.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.regression_and_beta",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_inv_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.4_1_investment_decisions",
+      "concept_ids": [
+        "concept.investment_hurdle_rate",
+        "concept.excess_return_spread"
+      ],
+      "prompt": "A mature beverage firm (WACC = 6.5%) evaluates expanding into volatile biotech ventures (project hurdle rate = 13.0%) expected to earn 9.5% ROIC. Should it invest?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "No — the project earns 9.5% against its own 13.0% risk-adjusted hurdle rate, creating a negative excess return spread (-3.5%)."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Yes — 9.5% beats the parent company's 6.5% WACC."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Yes — any project earning positive ROIC increases intrinsic value."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Yes — 9.5% beats the parent company's 6.5% WACC.",
+          "misconception": "Using the parent company's low-risk WACC instead of the project's own risk-adjusted hurdle rate.",
+          "remediation_concept_id": "concept.investment_hurdle_rate",
+          "remediation_beat_id": "beat.4_1_01_hurdle_rate"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Yes — any project earning positive ROIC increases intrinsic value.",
+          "misconception": "Ignoring cost of capital when judging whether growth creates or destroys value.",
+          "remediation_concept_id": "concept.excess_return_spread",
+          "remediation_beat_id": "beat.4_1_03_excess_return"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_inv_mdl_02",
+      "item_type": "model_task",
+      "objective_id": "obj.4_1_investment_decisions",
+      "concept_ids": [
+        "concept.investment_hurdle_rate",
+        "concept.cost_of_equity"
+      ],
+      "prompt": "Inside the Cost of Equity model below, keep Risk-Free Rate at 4.25% and ERP at 4.23%, and raise Beta to 1.15 to reflect a higher-risk expansion project. Submit the updated equity hurdle rate.",
+      "initial_props": {
+        "widget": "CostOfEquityBuilder",
+        "title": "Re-price Equity Hurdle Rate for a 1.15-Beta Project",
+        "explanation": "Raise Beta to 1.15 while holding Rf=4.25% and ERP=4.23% fixed.",
+        "company_label": "Netflix, Inc. (NFLX) — Bottom-Up Entertainment Beta & Damodaran Jan 2026 ERP",
+        "risk_free_rate_pct": 4.25,
+        "beta": 1.18,
+        "equity_risk_premium_pct": 4.23,
+        "guides": [
+          {
+            "control": "risk_free_rate_pct",
+            "label": "Risk-Free Rate (Rf)",
+            "where_it_comes_from": "10-year sovereign bond yield in the valuation currency minus that government's default spread (4.48% U.S. 10-yr Treasury - 0.23% Aa1 spread = 4.25% in Jan 2026).",
+            "common_mistake": "Mixing a local emerging-market bond yield with USD cash flows."
+          },
+          {
+            "control": "beta",
+            "label": "Levered Bottom-Up Beta",
+            "where_it_comes_from": "Start from the median unlevered beta of comparable pure-play businesses in Damodaran's Entertainment sector, then re-lever for the firm's own Debt-to-Equity ratio.",
+            "common_mistake": "Trusting a noisy single-company historical regression beta with a wide standard error."
+          },
+          {
+            "control": "equity_risk_premium_pct",
+            "label": "Equity Risk Premium (ERP)",
+            "where_it_comes_from": "Forward-looking implied ERP backed out from current S&P 500 prices and expected cash flows (4.23% mature-market base in Jan 2026), plus revenue-weighted country risk premium.",
+            "common_mistake": "Using a stale textbook 8% historical arithmetic average or ignoring geographic revenue mix."
+          }
+        ]
+      },
+      "expected_assertions": {
+        "beta": 1.15,
+        "risk_premium_component_pct": 4.8645,
+        "cost_of_equity_pct": 9.1145
+      },
+      "tolerance": 0.05,
+      "remediation_concept_id": "concept.investment_hurdle_rate",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_inv_num_03",
+      "item_type": "numeric",
+      "objective_id": "obj.4_1_investment_decisions",
+      "concept_ids": [
+        "concept.npv_and_irr"
+      ],
+      "prompt": "A clinic spends $650,000 today for equipment whose future cash flows have a present value of $787,362 at the 8.5% hurdle rate. What is the project's Net Present Value (NPV) in $?",
+      "expected_value": 137362.0,
+      "tolerance": 20.0,
+      "unit": "$",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.npv_and_irr",
+      "remediation_beat_id": "beat.4_1_02_npv_irr",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_inv_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.4_1_investment_decisions",
+      "concept_ids": [
+        "concept.excess_return_spread",
+        "concept.investment_hurdle_rate"
+      ],
+      "prompt": "Using the division summary below, explain why doubling capital poured into Division B destroys value despite rapid revenue growth.",
+      "artifact_excerpt": "Division A: Revenue growth 4%/yr | ROIC 19.0% | WACC 7.5% (+11.5% spread). Division B: Revenue growth 24%/yr | ROIC 6.2% | WACC 9.8% (-3.6% spread).",
+      "rubric": [
+        {
+          "criterion_id": "crit_spread",
+          "description": "Points out that Division B's ROIC (6.2%) sits below its 9.8% WACC (-3.6% excess return spread).",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_destruction",
+          "description": "Explains that growing faster at a negative spread locks more capital into value-destroying projects, lowering firm value.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.excess_return_spread",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_fin_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.4_1_financing_and_cash_return",
+      "concept_ids": [
+        "concept.financing_mix_tradeoff",
+        "concept.optimal_capital_structure"
+      ],
+      "prompt": "A software startup has negative operating income (-$40M EBIT) and volatile cash flows. Why is taking on heavy long-term debt usually a bad financing decision at this stage?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "With no taxable profit to shield and high risk of missing fixed payments, debt adds severe distress cost without delivering an immediate tax benefit."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Debt is only legally available to companies with positive dividends."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Debt always has a higher cost than equity regardless of tax rate."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Debt is only legally available to companies with positive dividends.",
+          "misconception": "Confusing economic distress/tax-shield trade-offs with legal dividend rules.",
+          "remediation_concept_id": "concept.financing_mix_tradeoff",
+          "remediation_beat_id": "beat.4_1_04_financing_tradeoff"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Debt always has a higher cost than equity regardless of tax rate.",
+          "misconception": "Missing why debt can be cheaper for mature profitable firms while dangerous for unprofitable startups.",
+          "remediation_concept_id": "concept.optimal_capital_structure",
+          "remediation_beat_id": "beat.4_1_05_optimal_structure"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_fin_cls_02",
+      "item_type": "classification",
+      "objective_id": "obj.4_1_financing_and_cash_return",
+      "concept_ids": [
+        "concept.financing_mix_tradeoff",
+        "concept.dividend_buyback_policy"
+      ],
+      "prompt": "Classify each financing or cash-return characteristic as a Benefit of Debt, a Cost of Debt, or a Cash-Return Mechanism.",
+      "prompt_items": [
+        "Tax deductibility of interest expense",
+        "Expected bankruptcy costs and lost operating flexibility",
+        "Flexible share repurchases when surplus cash exceeds high-ROIC projects"
+      ],
+      "categories": [
+        "Benefit of Debt",
+        "Cost of Debt",
+        "Cash-Return Mechanism"
+      ],
+      "expected_mapping": {
+        "Tax deductibility of interest expense": "Benefit of Debt",
+        "Expected bankruptcy costs and lost operating flexibility": "Cost of Debt",
+        "Flexible share repurchases when surplus cash exceeds high-ROIC projects": "Cash-Return Mechanism"
+      },
+      "explanations": {
+        "Tax deductibility of interest expense": "Interest shields operating income from corporate taxes.",
+        "Expected bankruptcy costs and lost operating flexibility": "Fixed debt payments raise distress risk during downturns.",
+        "Flexible share repurchases when surplus cash exceeds high-ROIC projects": "Buybacks return surplus cash without locking in a sticky dividend commitment."
+      },
+      "remediation_concept_id": "concept.financing_mix_tradeoff",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_fin_num_03",
+      "item_type": "numeric",
+      "objective_id": "obj.4_1_financing_and_cash_return",
+      "concept_ids": [
+        "concept.financing_mix_tradeoff"
+      ],
+      "prompt": "A profitable company borrows $100M at a 6.0% pre-tax interest rate ($6.0M annual interest) and faces a 25% marginal tax rate. How much corporate tax does the interest deduction save per year (in $M)?",
+      "expected_value": 1.5,
+      "tolerance": 0.05,
+      "unit": "$M",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.financing_mix_tradeoff",
+      "remediation_beat_id": "beat.4_1_04_financing_tradeoff",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.4_1_fin_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.4_1_financing_and_cash_return",
+      "concept_ids": [
+        "concept.dividend_buyback_policy",
+        "concept.optimal_capital_structure"
+      ],
+      "prompt": "Based on the cash-allocation profile below, advise management on whether to keep hoarding cash or increase cash returned to shareholders, and why.",
+      "artifact_excerpt": "Mature Consumer Firm: Annual FCFE = $7.8B | Available projects beating 7.0% WACC = $2.1B/yr | Cash balance earning 3.8% after tax = $19.4B.",
+      "rubric": [
+        {
+          "criterion_id": "crit_surplus",
+          "description": "Identifies $5.7B/yr of excess free cash flow beyond positive-NPV projects, currently earning below WACC (3.8% vs 7.0%).",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_return",
+          "description": "Recommends returning surplus cash via dividends or buybacks so owners can redeploy it at market returns rather than letting it destroy value.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.dividend_buyback_policy",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_1_fcff_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.5_1_fcff_mechanics",
+      "concept_ids": [
+        "concept.fcff_reinvestment",
+        "concept.fcfe_equity_cash_flow"
+      ],
+      "prompt": "Why do we NOT subtract interest expense when computing Free Cash Flow to the Firm (FCFF)?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "FCFF is the pre-debt cash flow available to BOTH lenders and shareholders, and the interest tax shield is already captured inside WACC."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Because interest expense is a non-cash accounting charge like depreciation."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Because lenders are never paid out of operating cash flows."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Because interest expense is a non-cash accounting charge like depreciation.",
+          "misconception": "Confusing actual cash interest payments with non-cash D&A charges.",
+          "remediation_concept_id": "concept.fcff_reinvestment",
+          "remediation_beat_id": "beat.5_1_02_fcff_waterfall"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Because lenders are never paid out of operating cash flows.",
+          "misconception": "Forgetting that FCFF serves both debt and equity claimholders before financing distributions.",
+          "remediation_concept_id": "concept.fcfe_equity_cash_flow",
+          "remediation_beat_id": "beat.5_1_03_fcfe_vs_fcff"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_1_fcff_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.5_1_fcff_mechanics",
+      "concept_ids": [
+        "concept.fcff_reinvestment"
+      ],
+      "prompt": "A business earns $2,000M EBIT at a 25% operating tax rate, with $300M D&A, $550M CapEx, and +$100M increase in non-cash working capital. Compute Free Cash Flow to the Firm (FCFF) in $M.",
+      "expected_value": 1150.0,
+      "tolerance": 2.0,
+      "unit": "$M",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.fcff_reinvestment",
+      "remediation_beat_id": "beat.5_1_02_fcff_waterfall",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_1_fcff_mdl_03",
+      "item_type": "model_task",
+      "objective_id": "obj.5_1_fcff_mechanics",
+      "concept_ids": [
+        "concept.fcff_reinvestment"
+      ],
+      "prompt": "In the Cash Flow Waterfall below (Coca-Cola FY 2019 base), hold revenue, margin, tax rate, D&A, and working capital fixed, and increase CapEx (% of revenue) to 8.0% to model a heavy bottling-plant expansion year. Submit the updated waterfall.",
+      "initial_props": {
+        "widget": "CashFlowWaterfall",
+        "title": "Model Heavy CapEx Impact on Coca-Cola FCFF",
+        "explanation": "Raise capex_pct_of_revenue to 8.0% and observe how higher reinvestment reduces spendable FCFF.",
+        "company_label": "The Coca-Cola Company (KO) — FY2019 Form 10-K",
+        "unit_label": "$ in millions",
+        "revenue": 37266.0,
+        "operating_margin_pct": 27.06,
+        "tax_rate_pct": 25.0,
+        "da_pct_of_revenue": 3.66,
+        "capex_pct_of_revenue": 5.51,
+        "wc_change_pct_of_revenue": 0.94
+      },
+      "expected_assertions": {
+        "after_tax_ebit": 7563.13,
+        "net_reinvestment": 1967.64,
+        "fcff": 5595.49
+      },
+      "tolerance": 5.0,
+      "remediation_concept_id": "concept.fcff_reinvestment",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_1_fcff_cls_04",
+      "item_type": "classification",
+      "objective_id": "obj.5_1_fcff_mechanics",
+      "concept_ids": [
+        "concept.fcff_reinvestment",
+        "concept.fcfe_equity_cash_flow"
+      ],
+      "prompt": "Match each valuation cash flow or adjustment to whether it belongs in Firm Valuation (FCFF / WACC) or Equity Valuation (FCFE / Cost of Equity).",
+      "prompt_items": [
+        "Discount rate = WACC",
+        "Subtract after-tax interest expense and net debt repayments",
+        "Discount rate = Cost of Equity (Ke)",
+        "Start from EBIT(1 - t) before financing payments"
+      ],
+      "categories": [
+        "Firm Valuation (FCFF)",
+        "Equity Valuation (FCFE)"
+      ],
+      "expected_mapping": {
+        "Discount rate = WACC": "Firm Valuation (FCFF)",
+        "Subtract after-tax interest expense and net debt repayments": "Equity Valuation (FCFE)",
+        "Discount rate = Cost of Equity (Ke)": "Equity Valuation (FCFE)",
+        "Start from EBIT(1 - t) before financing payments": "Firm Valuation (FCFF)"
+      },
+      "explanations": {
+        "Discount rate = WACC": "WACC blends debt and equity hurdle rates for pre-debt FCFF.",
+        "Subtract after-tax interest expense and net debt repayments": "FCFE removes lender cash flows to isolate shareholder cash.",
+        "Discount rate = Cost of Equity (Ke)": "Equity cash flows are discounted strictly at Cost of Equity.",
+        "Start from EBIT(1 - t) before financing payments": "FCFF begins with operating income after operating taxes."
+      },
+      "remediation_concept_id": "concept.fcfe_equity_cash_flow",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_dcf_mdl_01",
+      "item_type": "model_task",
+      "objective_id": "obj.5_2_full_fcff_model",
+      "concept_ids": [
+        "concept.growth_from_reinvestment",
+        "concept.terminal_value_gordon",
+        "concept.operating_to_equity_bridge"
+      ],
+      "prompt": "Inside the Coca-Cola FCFF Valuation Model below, keep operating growth (4.5%), margin (27.5%), tax (25%), sales-to-capital (1.8x), terminal ROIC, cash, and debt fixed, and update WACC to 7.0% and Terminal Growth Rate to 3.0%. Submit the updated intrinsic valuation.",
+      "initial_props": {
+        "widget": "ValuationModel",
+        "title": "Value Coca-Cola at 7.0% WACC & 3.0% Terminal Growth",
+        "explanation": "Set wacc_pct to 7.0% and terminal_growth_pct to 3.0% while preserving Coca-Cola's operating and balance-sheet baseline.",
+        "currency_symbol": "$",
+        "unit_label": "$ in millions",
+        "share_unit_label": "per share",
+        "risk_free_rate_reference_pct": 4.25,
+        "active_preset_id": "coca_cola",
+        "company_name": "The Coca-Cola Company",
+        "ticker": "KO",
+        "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+        "base_revenue": 37266.0,
+        "revenue_growth_yr1_5_pct": 4.5,
+        "target_operating_margin_pct": 27.5,
+        "tax_rate_pct": 25.0,
+        "sales_to_capital_ratio": 1.8,
+        "wacc_pct": 6.5,
+        "terminal_growth_pct": 2.5,
+        "terminal_roic_pct": 15.0,
+        "excess_cash": 11175.0,
+        "debt": 42763.0,
+        "shares_outstanding": 4314.0,
+        "current_market_price": 55.35,
+        "presets": [
+          {
+            "preset_id": "coca_cola",
+            "company_name": "The Coca-Cola Company",
+            "ticker": "KO",
+            "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+            "unit_label": "$ in millions",
+            "share_unit_label": "per share",
+            "base_revenue": 37266.0,
+            "revenue_growth_yr1_5_pct": 4.5,
+            "target_operating_margin_pct": 27.5,
+            "tax_rate_pct": 25.0,
+            "sales_to_capital_ratio": 1.8,
+            "wacc_pct": 6.5,
+            "terminal_growth_pct": 2.5,
+            "terminal_roic_pct": 15.0,
+            "excess_cash": 11175.0,
+            "debt": 42763.0,
+            "shares_outstanding": 4314.0,
+            "current_market_price": 55.35
+          },
+          {
+            "preset_id": "netflix",
+            "company_name": "Netflix, Inc.",
+            "ticker": "NFLX",
+            "filing_source": "FY2019 Form 10-K ($M normalized) + Damodaran Entertainment Beta",
+            "unit_label": "$ in millions",
+            "share_unit_label": "per share",
+            "base_revenue": 20156.0,
+            "revenue_growth_yr1_5_pct": 16.0,
+            "target_operating_margin_pct": 22.0,
+            "tax_rate_pct": 25.0,
+            "sales_to_capital_ratio": 1.6,
+            "wacc_pct": 8.4,
+            "terminal_growth_pct": 3.0,
+            "terminal_roic_pct": 18.0,
+            "excess_cash": 5018.0,
+            "debt": 14759.0,
+            "shares_outstanding": 451.8,
+            "current_market_price": 323.57
+          },
+          {
+            "preset_id": "harborview_clinic",
+            "company_name": "Harborview Outpatient Orthopedic Clinic",
+            "ticker": "PRIVATE",
+            "filing_source": "Owner-Operated Practice P&L & Equipment Schedule (Outcome #7 Case)",
+            "unit_label": "$ in thousands",
+            "share_unit_label": "per 1% stake",
+            "base_revenue": 4800.0,
+            "revenue_growth_yr1_5_pct": 6.0,
+            "target_operating_margin_pct": 24.0,
+            "tax_rate_pct": 26.0,
+            "sales_to_capital_ratio": 2.2,
+            "wacc_pct": 10.8,
+            "terminal_growth_pct": 2.5,
+            "terminal_roic_pct": 14.0,
+            "excess_cash": 620.0,
+            "debt": 1450.0,
+            "shares_outstanding": 100.0,
+            "current_market_price": 68.0
+          }
+        ]
+      },
+      "expected_assertions": {
+        "wacc_pct": 7.0,
+        "terminal_growth_pct": 3.0,
+        "operating_value": 172345.8,
+        "equity_value": 140757.8,
+        "value_per_share": 32.63
+      },
+      "tolerance": 0.5,
+      "remediation_concept_id": "concept.operating_to_equity_bridge",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_dcf_mc_02",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.5_2_full_fcff_model",
+      "concept_ids": [
+        "concept.terminal_value_gordon"
+      ],
+      "prompt": "An analyst models a U.S. retail chain in USD (10-year Treasury Rf = 4.25%, WACC = 8.0%) using a 6.0% perpetual terminal growth rate. What is wrong with this valuation?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "A 6.0% perpetual growth rate exceeds the economy's risk-free rate (4.25%), implying the retailer eventually outgrows the entire U.S. economy."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Nothing — any terminal growth rate strictly below WACC (8.0%) is economically valid."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Terminal growth must always equal WACC for mature firms."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Nothing — any terminal growth rate strictly below WACC (8.0%) is economically valid.",
+          "misconception": "Confusing mathematical positivity of (WACC - g) with the economic ceiling set by the risk-free rate.",
+          "remediation_concept_id": "concept.terminal_value_gordon",
+          "remediation_beat_id": "beat.5_2_02_terminal_value"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Terminal growth must always equal WACC for mature firms.",
+          "misconception": "Setting g = WACC makes the Gordon Growth denominator zero and blows up Terminal Value to infinity.",
+          "remediation_concept_id": "concept.terminal_value_gordon",
+          "remediation_beat_id": "beat.5_2_02_terminal_value"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_dcf_num_03",
+      "item_type": "numeric",
+      "objective_id": "obj.5_2_full_fcff_model",
+      "concept_ids": [
+        "concept.operating_to_equity_bridge"
+      ],
+      "prompt": "Your FCFF model yields $160,000M in Operating Value for a company holding $12,000M of excess cash, $32,000M of market-value debt, and 2,000M diluted shares. What is intrinsic Equity Value per share in $?",
+      "expected_value": 70.0,
+      "tolerance": 0.2,
+      "unit": "$",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.operating_to_equity_bridge",
+      "remediation_beat_id": "beat.5_2_03_equity_bridge",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_dcf_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.5_2_full_fcff_model",
+      "concept_ids": [
+        "concept.growth_from_reinvestment",
+        "concept.terminal_value_gordon"
+      ],
+      "prompt": "Spot the hidden economic flaw in the analyst's Year 6 Terminal Value calculation below and explain how fixing it changes Terminal Value.",
+      "artifact_excerpt": "Analyst Terminal Year: After-Tax EBIT = $1,000M | Assumed Perpetual Growth g = 3.0% | Terminal ROIC = 12.0% | Analyst sets Terminal Reinvestment = $0 so Terminal FCFF = $1,000M.",
+      "rubric": [
+        {
+          "criterion_id": "crit_reinvestment_math",
+          "description": "Computes required terminal reinvestment rate = g / ROIC = 3% / 12% = 25% ($250M), lowering true Terminal FCFF from $1,000M to $750M.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_impact",
+          "description": "Explains that ignoring perpetual reinvestment overstates Terminal Value by 33% (treating growth as free).",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.growth_from_reinvestment",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_sen_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.5_2_sensitivity_drivers",
+      "concept_ids": [
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "prompt": "Your sensitivity tornado shows WACC (±1%) swings value per share by $14.20, Target Margin (±2%) by $7.40, Revenue Growth (±2%) by $5.10, and Effective Tax Rate (±3%) by $1.80. Where should you spend 80% of your diligence?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Defending WACC, target operating margin, and revenue growth — the three levers driving the widest dollar swing in value."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Refining the effective tax rate to two decimal places since it has the widest ±3% percentage shock."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Averaging all four bars together so every assumption gets identical weight."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Refining the effective tax rate to two decimal places since it has the widest ±3% percentage shock.",
+          "misconception": "Confusing the percentage shock size with actual dollar impact on intrinsic value.",
+          "remediation_concept_id": "concept.sensitivity_and_value_drivers",
+          "remediation_beat_id": "beat.5_2_04_sensitivity_tornado"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Averaging all four bars together so every assumption gets identical weight.",
+          "misconception": "Treating low-impact inputs as equally load-bearing as primary value drivers.",
+          "remediation_concept_id": "concept.sensitivity_and_value_drivers",
+          "remediation_beat_id": "beat.5_2_04_sensitivity_tornado"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_sen_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.5_2_sensitivity_drivers",
+      "concept_ids": [
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "prompt": "Varying WACC from 6.0% to 8.0% shifts a company's intrinsic value per share from $44.80 down to $26.30. What is the total dollar sensitivity swing (in $) for WACC?",
+      "expected_value": 18.5,
+      "tolerance": 0.1,
+      "unit": "$",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.sensitivity_and_value_drivers",
+      "remediation_beat_id": "beat.5_2_04_sensitivity_tornado",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_sen_cls_03",
+      "item_type": "classification",
+      "objective_id": "obj.5_2_sensitivity_drivers",
+      "concept_ids": [
+        "concept.sensitivity_and_value_drivers",
+        "concept.operating_to_equity_bridge"
+      ],
+      "prompt": "Classify how increasing each valuation input moves intrinsic value per share (assuming positive cash flows and ROIC > WACC).",
+      "prompt_items": [
+        "Higher Target Operating Margin",
+        "Higher Discount Rate (WACC)",
+        "Higher Market Value of Debt",
+        "Higher Sales-to-Capital Ratio (less reinvestment needed per $ of growth)"
+      ],
+      "categories": [
+        "Raises Value Per Share",
+        "Lowers Value Per Share"
+      ],
+      "expected_mapping": {
+        "Higher Target Operating Margin": "Raises Value Per Share",
+        "Higher Discount Rate (WACC)": "Lowers Value Per Share",
+        "Higher Market Value of Debt": "Lowers Value Per Share",
+        "Higher Sales-to-Capital Ratio (less reinvestment needed per $ of growth)": "Raises Value Per Share"
+      },
+      "explanations": {
+        "Higher Target Operating Margin": "More operating profit per dollar of sales increases FCFF.",
+        "Higher Discount Rate (WACC)": "Higher risk shrinks the present value of future cash flows and Terminal Value.",
+        "Higher Market Value of Debt": "More lender claims subtracted from operating value leaves less for equity.",
+        "Higher Sales-to-Capital Ratio (less reinvestment needed per $ of growth)": "Needing less capital to generate growth leaves more spendable FCFF."
+      },
+      "remediation_concept_id": "concept.sensitivity_and_value_drivers",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.5_2_sen_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.5_2_sensitivity_drivers",
+      "concept_ids": [
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "prompt": "Using the tornado output below for a stock trading at $52.00, interpret whether the 'undervalued' verdict ($55.40 base case) is robust or fragile.",
+      "artifact_excerpt": "Base Intrinsic Value = $55.40 vs. Market Price $52.00 (+6.5%). WACC ±1% range: $43.20 - $73.80 ($30.60 swing). Operating Margin ±2% range: $49.10 - $61.70 ($12.60 swing).",
+      "rubric": [
+        {
+          "criterion_id": "crit_fragility",
+          "description": "Recognizes the +6.5% gap ($3.40) is tiny relative to the $30.60 WACC swing and $12.60 margin swing, making the verdict fragile.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_margin_safety",
+          "description": "Concludes you need either strong conviction in WACC/margin or a wider margin of safety before acting on a small gap.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.sensitivity_and_value_drivers",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_mul_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.6_1_multiples_assumptions",
+      "concept_ids": [
+        "concept.pe_ratio_fundamentals",
+        "concept.value_vs_price"
+      ],
+      "prompt": "Two mature firms both earn $4.00 EPS and pay out 60% of earnings. Firm A has Cost of Equity 8% and 3% stable growth; Firm B has Cost of Equity 10% and 3% stable growth. Why should Firm A trade at a higher P/E?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Firm A carries lower equity risk (8% vs. 10% Cost of Equity), shrinking the denominator (Ke - g) and raising its justified P/E from 8.6x to 12.0x."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Both firms have identical EPS and growth, so both must trade at identical P/E ratios."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Firm B should trade higher because a 10% Cost of Equity signals higher expected profit."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Both firms have identical EPS and growth, so both must trade at identical P/E ratios.",
+          "misconception": "Forgetting that risk (Cost of Equity) directly drives the justified P/E ratio.",
+          "remediation_concept_id": "concept.pe_ratio_fundamentals",
+          "remediation_beat_id": "beat.6_1_02_pe_fundamentals"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Firm B should trade higher because a 10% Cost of Equity signals higher expected profit.",
+          "misconception": "Confusing required investor return (risk discount rate) with realized corporate earnings.",
+          "remediation_concept_id": "concept.pe_ratio_fundamentals",
+          "remediation_beat_id": "beat.6_1_02_pe_fundamentals"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_mul_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.6_1_multiples_assumptions",
+      "concept_ids": [
+        "concept.pe_ratio_fundamentals"
+      ],
+      "prompt": "A stable company pays out 60% of earnings (0.60), faces an 8.0% Cost of Equity, and grows 3.0% forever. Using the fundamental formula P/E = Payout / (Ke - g), what is its justified P/E ratio (in x)?",
+      "expected_value": 12.0,
+      "tolerance": 0.1,
+      "unit": "x",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.pe_ratio_fundamentals",
+      "remediation_beat_id": "beat.6_1_02_pe_fundamentals",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_mul_cls_03",
+      "item_type": "classification",
+      "objective_id": "obj.6_1_multiples_assumptions",
+      "concept_ids": [
+        "concept.value_vs_price",
+        "concept.ev_ebitda_multiple"
+      ],
+      "prompt": "Sort each valuation driver by whether it primarily governs Intrinsic Value (DCF) or Market Pricing (Multiples & Sentiment).",
+      "prompt_items": [
+        "Expected free cash flow after taxes and reinvestment",
+        "Short-term sector momentum and investor mood",
+        "WACC reflecting operating and financial risk",
+        "What comparable stocks closed at yesterday"
+      ],
+      "categories": [
+        "Intrinsic Value Driver",
+        "Market Pricing Driver"
+      ],
+      "expected_mapping": {
+        "Expected free cash flow after taxes and reinvestment": "Intrinsic Value Driver",
+        "Short-term sector momentum and investor mood": "Market Pricing Driver",
+        "WACC reflecting operating and financial risk": "Intrinsic Value Driver",
+        "What comparable stocks closed at yesterday": "Market Pricing Driver"
+      },
+      "explanations": {
+        "Expected free cash flow after taxes and reinvestment": "Spendable cash flows form the numerator of DCF.",
+        "Short-term sector momentum and investor mood": "Mood shifts market prices even when fundamentals haven't moved.",
+        "WACC reflecting operating and financial risk": "Discount rate reflects cash-flow risk in DCF.",
+        "What comparable stocks closed at yesterday": "Peer closing multiples drive relative pricing, not intrinsic cash flow."
+      },
+      "remediation_concept_id": "concept.value_vs_price",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_mul_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.6_1_multiples_assumptions",
+      "concept_ids": [
+        "concept.ev_ebitda_multiple"
+      ],
+      "prompt": "Both industrial firms below trade at 9.5x EV/EBITDA. Explain why Firm Beta is materially less attractive than Firm Alpha despite identical headline EV/EBITDA.",
+      "artifact_excerpt": "Firm Alpha: EV/EBITDA 9.5x | Tax Rate 21% | CapEx = 22% of EBITDA | WACC 7.8%. Firm Beta: EV/EBITDA 9.5x | Tax Rate 28% | CapEx = 68% of EBITDA | WACC 9.6%.",
+      "rubric": [
+        {
+          "criterion_id": "crit_reinvest_tax",
+          "description": "Identifies that Firm Beta loses far more EBITDA to CapEx (68% vs. 22%) and taxes (28% vs. 21%), leaving much less true FCFF.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_wacc",
+          "description": "Notes Firm Beta also carries higher risk (9.6% vs. 7.8% WACC), so it deserves a lower EV/EBITDA multiple.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.ev_ebitda_multiple",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_cmp_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.6_1_comparables_and_traps",
+      "concept_ids": [
+        "concept.companion_variables_mismatch"
+      ],
+      "prompt": "Kraft Heinz trades at 10.6x P/E while Coca-Cola trades at 23.8x P/E. When you divide P/E by expected growth (PEG), Kraft Heinz sits at 4.82x vs. Coca-Cola's 3.66x. What does this reveal?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Kraft Heinz is a cheap trap on headline P/E — once adjusted for its much weaker expected earnings growth, investors pay MORE per unit of growth than for Coca-Cola."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Kraft Heinz is still more than twice as cheap because headline P/E overrides growth."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Higher PEG always means a stock is cheaper."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Kraft Heinz is still more than twice as cheap because headline P/E overrides growth.",
+          "misconception": "Relying on raw multiples without controlling for the companion variable (growth).",
+          "remediation_concept_id": "concept.companion_variables_mismatch",
+          "remediation_beat_id": "beat.6_1_04_cheap_traps"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Higher PEG always means a stock is cheaper.",
+          "misconception": "Inverting PEG interpretation — lower PEG indicates cheaper price per unit of growth.",
+          "remediation_concept_id": "concept.companion_variables_mismatch",
+          "remediation_beat_id": "beat.6_1_04_cheap_traps"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_cmp_num_02",
+      "item_type": "numeric",
+      "objective_id": "obj.6_1_comparables_and_traps",
+      "concept_ids": [
+        "concept.companion_variables_mismatch"
+      ],
+      "prompt": "A beverage company trades at a 21.0x P/E ratio with expected annual EPS growth of 6.0%. Compute its PEG ratio (P/E divided by expected growth in percentage points).",
+      "expected_value": 3.5,
+      "tolerance": 0.05,
+      "unit": "x",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.companion_variables_mismatch",
+      "remediation_beat_id": "beat.6_1_04_cheap_traps",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_cmp_cls_03",
+      "item_type": "classification",
+      "objective_id": "obj.6_1_comparables_and_traps",
+      "concept_ids": [
+        "concept.peer_group_comparables"
+      ],
+      "prompt": "Classify each valuation ratio as Consistent (matching claimholders in numerator and denominator) or Inconsistent (mismatched claimholders).",
+      "prompt_items": [
+        "Price / Earnings (P/E)",
+        "Enterprise Value / EBITDA (EV/EBITDA)",
+        "Market Cap / EBITDA",
+        "Enterprise Value / Net Income"
+      ],
+      "categories": [
+        "Consistent Multiple",
+        "Inconsistent Multiple"
+      ],
+      "expected_mapping": {
+        "Price / Earnings (P/E)": "Consistent Multiple",
+        "Enterprise Value / EBITDA (EV/EBITDA)": "Consistent Multiple",
+        "Market Cap / EBITDA": "Inconsistent Multiple",
+        "Enterprise Value / Net Income": "Inconsistent Multiple"
+      },
+      "explanations": {
+        "Price / Earnings (P/E)": "Both stock price and net earnings belong strictly to equity holders.",
+        "Enterprise Value / EBITDA (EV/EBITDA)": "Both Enterprise Value and EBITDA belong to the entire operating firm.",
+        "Market Cap / EBITDA": "Mismatches equity-only numerator with pre-debt firm denominator.",
+        "Enterprise Value / Net Income": "Mismatches whole-firm numerator with post-interest equity denominator."
+      },
+      "remediation_concept_id": "concept.peer_group_comparables",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.6_1_cmp_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.6_1_comparables_and_traps",
+      "concept_ids": [
+        "concept.companion_variables_mismatch",
+        "concept.peer_group_comparables"
+      ],
+      "prompt": "Explain why a pitch deck comparing a slow-growing regional grocer (8x EV/EBITDA, ROIC 7%, WACC 8%) to Costco (28x EV/EBITDA, ROIC 26%, WACC 7%) misleads investors.",
+      "artifact_excerpt": "Regional Grocer: EV/EBITDA 8.0x | Growth 2% | ROIC 7.0% vs. WACC 8.0% (-1% spread). Costco: EV/EBITDA 28.0x | Growth 9% | ROIC 26.0% vs. WACC 7.0% (+19% spread).",
+      "rubric": [
+        {
+          "criterion_id": "crit_companion",
+          "description": "Contrasts companion variables: Costco earns a huge positive ROIC-WACC spread (+19%) and 9% growth, whereas the grocer destroys capital (-1% spread) at 2% growth.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_verdict",
+          "description": "Concludes the regional grocer does NOT deserve Costco's multiple and is not automatically undervalued just because 8x < 28x.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.companion_variables_mismatch",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_1_nar_mc_01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.7_1_narrative_and_judgment",
+      "concept_ids": [
+        "concept.valuation_biases_and_anchors",
+        "concept.narrative_and_numbers"
+      ],
+      "prompt": "An analyst checks that a stock trades at $100, gets $74 from their first DCF, and tweaks WACC down by 0.8% and terminal growth up by 0.6% until the model outputs $108. What failure occurred?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Price anchoring and confirmation bias — reverse-engineering inputs to justify a preconceived price instead of valuing cash flows independently."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Smart calibration — a DCF should always converge within 10% of the live stock price."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Routine rounding adjustment with no impact on investment judgment."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Smart calibration — a DCF should always converge within 10% of the live stock price.",
+          "misconception": "Treating today's market price as the true intrinsic value target.",
+          "remediation_concept_id": "concept.valuation_biases_and_anchors",
+          "remediation_beat_id": "beat.7_1_02_biases_anchors"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Routine rounding adjustment with no impact on investment judgment.",
+          "misconception": "Underestimating how massive a 0.8% WACC and 0.6% terminal-growth nudge is on Terminal Value.",
+          "remediation_concept_id": "concept.valuation_biases_and_anchors",
+          "remediation_beat_id": "beat.7_1_02_biases_anchors"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_1_nar_cls_02",
+      "item_type": "classification",
+      "objective_id": "obj.7_1_narrative_and_judgment",
+      "concept_ids": [
+        "concept.corporate_life_cycle"
+      ],
+      "prompt": "Match each business profile to its Corporate Life Cycle stage.",
+      "prompt_items": [
+        "Negative operating cash flow, high growth uncertainty, funded almost entirely with equity",
+        "Slow 3-4% revenue growth, stable 27% margins, steady dividends and moderate debt",
+        "Shrinking customer base, divesting assets, returning liquidation cash rather than reinvesting"
+      ],
+      "categories": [
+        "Young Startup",
+        "Mature Cash Cow",
+        "Declining Business"
+      ],
+      "expected_mapping": {
+        "Negative operating cash flow, high growth uncertainty, funded almost entirely with equity": "Young Startup",
+        "Slow 3-4% revenue growth, stable 27% margins, steady dividends and moderate debt": "Mature Cash Cow",
+        "Shrinking customer base, divesting assets, returning liquidation cash rather than reinvesting": "Declining Business"
+      },
+      "explanations": {
+        "Negative operating cash flow, high growth uncertainty, funded almost entirely with equity": "Young firms lack debt capacity and survive on equity funding.",
+        "Slow 3-4% revenue growth, stable 27% margins, steady dividends and moderate debt": "Mature cash cows return surplus cash and carry safe leverage.",
+        "Shrinking customer base, divesting assets, returning liquidation cash rather than reinvesting": "Declining firms maximize value by shrinking responsibly rather than forcing negative-NPV growth."
+      },
+      "remediation_concept_id": "concept.corporate_life_cycle",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_1_nar_num_03",
+      "item_type": "numeric",
+      "objective_id": "obj.7_1_narrative_and_judgment",
+      "concept_ids": [
+        "concept.narrative_and_numbers"
+      ],
+      "prompt": "A regional specialty clinic pitches a 'story' of growing revenue from $5.0M today to $20.0M in 5 years, with a 2.0x Sales-to-Capital ratio. How much cumulative capital reinvestment (in $M) does that narrative require?",
+      "expected_value": 7.5,
+      "tolerance": 0.1,
+      "unit": "$M",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.narrative_and_numbers",
+      "remediation_beat_id": "beat.7_1_01_narrative_numbers",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_1_nar_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.7_1_narrative_and_judgment",
+      "concept_ids": [
+        "concept.narrative_and_numbers",
+        "concept.corporate_life_cycle"
+      ],
+      "prompt": "Apply Damodaran's 3P test (Possible, Plausible, Probable) to the founder narrative below and name the single biggest contradiction between their story and their numbers.",
+      "artifact_excerpt": "Founder Pitch: 'We are a 12-physician outpatient clinic expanding into 4 neighboring states over 5 years (25% annual revenue growth) while raising operating margins from 22% to 35% and spending zero on new clinic build-outs or recruiting.'",
+      "rubric": [
+        {
+          "criterion_id": "crit_reinvestment_gap",
+          "description": "Exposes the impossible contradiction between 4-state physical expansion (25% growth) and zero capital/recruiting reinvestment.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_margin_pressure",
+          "description": "Notes that aggressive multi-state expansion normally compresses margins early on rather than jumping from 22% to 35%.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.narrative_and_numbers",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_2_cap_mdl_01",
+      "item_type": "model_task",
+      "objective_id": "obj.7_2_capstone_defense",
+      "concept_ids": [
+        "concept.capstone_business_valuation"
+      ],
+      "prompt": "Capstone Valuation Task (Outcome #7): You own Harborview Outpatient Orthopedic Clinic ($4,800k revenue, $620k cash, $1,450k equipment debt, 100 equity units) and received a buyout offer at $68k per 1% stake. Inside ValuationModel, adjust Target Operating Margin to 22.0%, WACC to 10.0%, and Terminal Growth Rate to 3.0% (leaving other clinic baselines fixed) to compute intrinsic value per 1% stake.",
+      "initial_props": {
+        "widget": "ValuationModel",
+        "title": "Capstone Model Task: Value Harborview Outpatient Clinic",
+        "explanation": "Set target_operating_margin_pct to 22.0%, wacc_pct to 10.0%, and terminal_growth_pct to 3.0% while keeping clinic base financials intact.",
+        "currency_symbol": "$",
+        "unit_label": "$ in thousands",
+        "share_unit_label": "per 1% stake",
+        "risk_free_rate_reference_pct": 4.25,
+        "active_preset_id": "harborview_clinic",
+        "company_name": "Harborview Outpatient Orthopedic Clinic",
+        "ticker": "PRIVATE",
+        "filing_source": "Owner-Operated Practice P&L & Equipment Schedule (Outcome #7 Case)",
+        "base_revenue": 4800.0,
+        "revenue_growth_yr1_5_pct": 6.0,
+        "target_operating_margin_pct": 24.0,
+        "tax_rate_pct": 26.0,
+        "sales_to_capital_ratio": 2.2,
+        "wacc_pct": 10.8,
+        "terminal_growth_pct": 2.5,
+        "terminal_roic_pct": 14.0,
+        "excess_cash": 620.0,
+        "debt": 1450.0,
+        "shares_outstanding": 100.0,
+        "current_market_price": 68.0,
+        "presets": [
+          {
+            "preset_id": "coca_cola",
+            "company_name": "The Coca-Cola Company",
+            "ticker": "KO",
+            "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+            "unit_label": "$ in millions",
+            "share_unit_label": "per share",
+            "base_revenue": 37266.0,
+            "revenue_growth_yr1_5_pct": 4.5,
+            "target_operating_margin_pct": 27.5,
+            "tax_rate_pct": 25.0,
+            "sales_to_capital_ratio": 1.8,
+            "wacc_pct": 6.5,
+            "terminal_growth_pct": 2.5,
+            "terminal_roic_pct": 15.0,
+            "excess_cash": 11175.0,
+            "debt": 42763.0,
+            "shares_outstanding": 4314.0,
+            "current_market_price": 55.35
+          },
+          {
+            "preset_id": "netflix",
+            "company_name": "Netflix, Inc.",
+            "ticker": "NFLX",
+            "filing_source": "FY2019 Form 10-K ($M normalized) + Damodaran Entertainment Beta",
+            "unit_label": "$ in millions",
+            "share_unit_label": "per share",
+            "base_revenue": 20156.0,
+            "revenue_growth_yr1_5_pct": 16.0,
+            "target_operating_margin_pct": 22.0,
+            "tax_rate_pct": 25.0,
+            "sales_to_capital_ratio": 1.6,
+            "wacc_pct": 8.4,
+            "terminal_growth_pct": 3.0,
+            "terminal_roic_pct": 18.0,
+            "excess_cash": 5018.0,
+            "debt": 14759.0,
+            "shares_outstanding": 451.8,
+            "current_market_price": 323.57
+          },
+          {
+            "preset_id": "harborview_clinic",
+            "company_name": "Harborview Outpatient Orthopedic Clinic",
+            "ticker": "PRIVATE",
+            "filing_source": "Owner-Operated Practice P&L & Equipment Schedule (Outcome #7 Case)",
+            "unit_label": "$ in thousands",
+            "share_unit_label": "per 1% stake",
+            "base_revenue": 4800.0,
+            "revenue_growth_yr1_5_pct": 6.0,
+            "target_operating_margin_pct": 24.0,
+            "tax_rate_pct": 26.0,
+            "sales_to_capital_ratio": 2.2,
+            "wacc_pct": 10.8,
+            "terminal_growth_pct": 2.5,
+            "terminal_roic_pct": 14.0,
+            "excess_cash": 620.0,
+            "debt": 1450.0,
+            "shares_outstanding": 100.0,
+            "current_market_price": 68.0
+          }
+        ]
+      },
+      "expected_assertions": {
+        "target_operating_margin_pct": 22.0,
+        "wacc_pct": 10.0,
+        "terminal_growth_pct": 3.0,
+        "operating_value": 10454.72,
+        "equity_value": 9624.72,
+        "value_per_share": 96.25
+      },
+      "tolerance": 0.5,
+      "remediation_concept_id": "concept.capstone_business_valuation",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_2_cap_mc_02",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.7_2_capstone_defense",
+      "concept_ids": [
+        "concept.capstone_business_valuation"
+      ],
+      "prompt": "In your Harborview Clinic valuation, intrinsic equity value lands at $96.25k per 1% stake ($9.62M total equity) while a private-equity buyer offers $68.00k per 1% stake ($6.80M). Which next step reflects complete operational competence?",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Stress-test your top 3 drivers (WACC, operating margin, revenue growth), verify owner-compensation normalization and private liquidity risk, and cross-check clinic EV/EBITDA comparables before rejecting or countering the offer."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Immediately assume the buyer is clueless and never check whether WACC omitted private-practice risk or owner labor."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Raise your clinic WACC to 16% until your DCF drops down to $68k so the offer looks fair."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Immediately assume the buyer is clueless and never check whether WACC omitted private-practice risk or owner labor.",
+          "misconception": "Treating an unchallenged first-pass DCF point estimate as infallible truth.",
+          "remediation_concept_id": "concept.capstone_business_valuation",
+          "remediation_beat_id": "beat.7_2_02_capstone_sensitivity_defense"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Raise your clinic WACC to 16% until your DCF drops down to $68k so the offer looks fair.",
+          "misconception": "Anchoring on the buyer's offer price and reverse-engineering your valuation to agree with it.",
+          "remediation_concept_id": "concept.capstone_business_valuation",
+          "remediation_beat_id": "beat.7_2_01_capstone_story_and_model"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_2_cap_num_03",
+      "item_type": "numeric",
+      "objective_id": "obj.7_2_capstone_defense",
+      "concept_ids": [
+        "concept.capstone_business_valuation"
+      ],
+      "prompt": "Your Capstone DCF values Harborview Clinic's operating assets at $10,455k. The clinic holds $620k of excess cash and owes $1,450k of equipment debt, split across 100 equal 1% ownership stakes. What is intrinsic equity value per 1% stake (in $k, rounded to 2 decimals)?",
+      "expected_value": 96.25,
+      "tolerance": 0.15,
+      "unit": "$k",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.capstone_business_valuation",
+      "remediation_beat_id": "beat.7_2_01_capstone_story_and_model",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.7_2_cap_int_04",
+      "item_type": "interpretation",
+      "objective_id": "obj.7_2_capstone_defense",
+      "concept_ids": [
+        "concept.capstone_business_valuation"
+      ],
+      "prompt": "Capstone Assumption Defense: Using the valuation summary below for Harborview Outpatient Clinic, state the three assumptions that matter most and defend whether the clinic owner should accept or counter the $68k per 1% buyout offer.",
+      "artifact_excerpt": "Harborview Clinic Base DCF: Value = $96.25k per 1% stake vs. Offer $68.00k (+41.5% above offer). Top 3 Tornado Drivers: (1) WACC 10% ±1%: $83.5k-$112.9k ($29.4k swing); (2) Operating Margin 22% ±2%: $86.7k-$105.8k ($19.1k swing); (3) Yr 1-5 Revenue Growth 6% ±2%: $90.2k-$102.6k ($12.4k swing). Terminal Growth = 3.0% (<= 4.25% Rf). Regional clinic peers trade at 8.5x EV/EBITDA vs. offer's implied 6.4x.",
+      "rubric": [
+        {
+          "criterion_id": "crit_top_three",
+          "description": "Explicitly names the top 3 load-bearing assumptions (WACC, target operating margin, and Yr 1-5 revenue growth) with their sensitivity impacts.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_verdict_crosscheck",
+          "description": "Defends countering or rejecting the $68k offer because even the downside sensitivity cases ($83.5k-$90.2k) exceed $68k and peer EV/EBITDA (8.5x vs 6.4x) corroborates underpricing.",
+          "max_points": 2
+        }
+      ],
+      "remediation_concept_id": "concept.capstone_business_valuation",
+      "reviewed": true,
+      "active": true
+    }
+  ]
+}

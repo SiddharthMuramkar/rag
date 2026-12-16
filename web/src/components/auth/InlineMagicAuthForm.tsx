@@ -20,7 +20,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { swissButtonClass } from "@/components/brand/BrandMark";
-import { cn } from "@/components/workspace/cn";
+import { cn } from "@/lib/cn";
 import { DEFAULT_POST_LOGIN_PATH, sanitizeReturnTo } from "@/lib/auth/config";
 
 const OTP_LENGTH = 6;

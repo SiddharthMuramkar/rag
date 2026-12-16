@@ -1,0 +1,2624 @@
+{
+  "module": {
+    "module_id": "module.7_synthesis_and_capstone",
+    "track_id": "track.7_synthesis",
+    "order": 1,
+    "title": "Narrative, Judgment & End-to-End Business Valuation Capstone",
+    "summary": "Connect business stories to disciplined cash-flow numbers, neutralize bias, and value a real company or owner-operated business end-to-end.",
+    "session_ids": [
+      "session.7_1_narrative_and_bias",
+      "session.7_2_capstone_valuation"
+    ]
+  },
+  "sessions": [
+    {
+      "session": {
+        "session_id": "session.7_1_narrative_and_bias",
+        "module_id": "module.7_synthesis_and_capstone",
+        "track_id": "track.7_synthesis",
+        "order": 1,
+        "title": "Narrative & Numbers, Biases & the Corporate Life Cycle",
+        "summary": "Bridge qualitative stories to DCF numbers, fight price anchoring, and match valuation assumptions to where a firm sits in its life cycle.",
+        "lesson_id": "lesson.7_1_narrative_and_bias",
+        "objective_ids": [
+          "obj.7_1_narrative_and_judgment"
+        ],
+        "callbacks": [
+          "concept.sensitivity_and_value_drivers",
+          "concept.value_vs_price",
+          "concept.sampling_and_bias",
+          "concept.optimal_capital_structure"
+        ],
+        "is_capstone": false
+      },
+      "objectives": [
+        {
+          "objective_id": "obj.7_1_narrative_and_judgment",
+          "session_id": "session.7_1_narrative_and_bias",
+          "description": "Translate a business narrative into testable 3P cash-flow assumptions, detect valuation bias/anchoring, and align assumptions with corporate life-cycle stage.",
+          "concept_ids": [
+            "concept.narrative_and_numbers",
+            "concept.valuation_biases_and_anchors",
+            "concept.corporate_life_cycle"
+          ],
+          "critical": true,
+          "outcome_ref": 7
+        }
+      ],
+      "lesson": {
+        "lesson_id": "lesson.7_1_narrative_and_bias",
+        "session_id": "session.7_1_narrative_and_bias",
+        "beats": [
+          {
+            "beat_id": "beat.7_1_01_narrative_numbers",
+            "session_id": "session.7_1_narrative_and_bias",
+            "order": 1,
+            "concept_id": "concept.narrative_and_numbers",
+            "title": "The 3P Test: Possible, Plausible, Probable",
+            "paragraphs": [
+              {
+                "text": "Numbers without a story are fragile spreadsheet guesses; stories without numbers are fairy tales. Damodaran tests every business narrative against three filters: Is it Possible? Is it Plausible given competition and capital? Is it Probable enough to anchor your base case?",
+                "terms": [
+                  "concept.narrative_and_numbers",
+                  "concept.sensitivity_and_value_drivers"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Every single Track you studied converges right here. Explore the Concept Map below to see how accounting statements, statistics, discount rates, corporate finance, DCF, and multiples weave into one framework.",
+                "terms": [
+                  "concept.narrative_and_numbers"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "ConceptMap",
+                "props": {
+                  "title": "The Full Curriculum Weave Leading Into Valuation Judgment",
+                  "explanation": "Inspect how accounting, discount rates, DCF, and multiples connect across tracks into narrative-and-numbers judgment.",
+                  "tracks": [
+                    {
+                      "track_id": "track.1_accounting",
+                      "number": 1,
+                      "title": "Accounting"
+                    },
+                    {
+                      "track_id": "track.2_statistics",
+                      "number": 2,
+                      "title": "Statistics & Data"
+                    },
+                    {
+                      "track_id": "track.3_foundations",
+                      "number": 3,
+                      "title": "Foundations of Finance"
+                    },
+                    {
+                      "track_id": "track.4_corporate_finance",
+                      "number": 4,
+                      "title": "Corporate Finance"
+                    },
+                    {
+                      "track_id": "track.5_valuation",
+                      "number": 5,
+                      "title": "Valuation"
+                    },
+                    {
+                      "track_id": "track.6_relative_valuation",
+                      "number": 6,
+                      "title": "Relative Valuation & Pricing"
+                    },
+                    {
+                      "track_id": "track.7_synthesis",
+                      "number": 7,
+                      "title": "Synthesis & Philosophy"
+                    }
+                  ],
+                  "nodes": [
+                    {
+                      "concept_id": "concept.accounting_identity",
+                      "name": "The Accounting Identity",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Everything a business owns (assets) was funded either by borrowing (liabilities) or by owners (equity), so Assets always equal Liabilities plus Equity.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.95,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.1_1_three_statements",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.balance_sheet",
+                      "name": "Balance Sheet",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "A photograph on one specific date showing what a business owns, what it owes, and what is left over for owners on paper.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.62,
+                      "decay_status": "due",
+                      "needs_resurfacing": true,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.1_1_three_statements",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.income_statement",
+                      "name": "Income Statement",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "A scoreboard over a period (a quarter or a year) tracking sales earned minus expenses incurred to show accounting profit.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.95,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.1_1_three_statements",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.cash_flow_statement",
+                      "name": "Cash Flow Statement",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "A checkbook summary tracking actual dollars entering and leaving the bank across operations, investing in equipment, and financing.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.92,
+                      "decay_status": "aging",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.1_1_three_statements",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.accrual_vs_cash",
+                      "name": "Accrual vs. Cash Accounting",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Accrual accounting records sales when you deliver the work and costs when you use them, even if cash moves months earlier or later.",
+                      "difficulty": 1,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.1_2_claims_and_taxes",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.revenue_recognition",
+                      "name": "Revenue Recognition & Deferred Revenue",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Cash collected before you deliver a product or service sits as a liability (deferred revenue) until you actually earn it.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 1,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.cogs_and_gross_margin",
+                      "name": "Cost of Goods Sold & Gross Margin",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "The direct cost of making or delivering each unit sold subtracted from sales leaves gross profit — what remains before office overhead.",
+                      "difficulty": 1,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.1_2_claims_and_taxes",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.depreciation_amortization",
+                      "name": "Depreciation & Amortization",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Spreading the upfront cash cost of long-lasting equipment or intangible rights across the years they help earn sales, without cash leaving the bank again.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 1,
+                      "introduced_in_session_id": "session.1_2_claims_and_taxes",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.operating_income_ebit",
+                      "name": "Operating Income (EBIT)",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Profit earned purely from running the core business — before paying interest to lenders or income tax to governments.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.1_2_claims_and_taxes",
+                      "unmet_prerequisite_ids": [
+                        "concept.cogs_and_gross_margin"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.ebitda",
+                      "name": "EBITDA",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Operating income with non-cash depreciation and amortization added back — a rough proxy for pre-tax operating cash flow before equipment spending.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [
+                        "concept.operating_income_ebit"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.working_capital",
+                      "name": "Non-Cash Working Capital",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Cash tied up in day-to-day operations: unpaid customer bills plus inventory minus unpaid supplier bills.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.51,
+                      "decay_status": "due",
+                      "needs_resurfacing": true,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.capex_and_reinvestment",
+                      "name": "Capital Expenditures & Reinvestment",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Cash spent on long-lasting assets (machines, stores, servers) plus working capital increases needed to sustain and grow the business.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.debt_vs_equity",
+                      "name": "Debt vs. Equity Claims",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Debt is a fixed contractual promise to lenders paid first with tax-deductible interest; equity is the residual ownership claim paid last with unlimited upside.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.95,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.1_2_claims_and_taxes",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.effective_vs_marginal_tax",
+                      "name": "Effective vs. Marginal Tax Rate",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "The effective tax rate is what a company actually paid on reported profit this year; the marginal tax rate is the statutory rate charged on the next dollar of income.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.1_2_claims_and_taxes",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": true
+                    },
+                    {
+                      "concept_id": "concept.three_statement_links",
+                      "name": "How the Three Statements Connect",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Net income flows from the income statement into both retained equity on the balance sheet and the top line of the cash flow statement, whose bottom line updates balance sheet cash.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.1_1_three_statements",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.accounting_ratios",
+                      "name": "Liquidity, Coverage & Margin Ratios",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Comparing statement lines against each other — such as operating profit divided by interest expense — reveals whether a business can pay its bills.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.72,
+                      "decay_status": "aging",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.1_2_claims_and_taxes",
+                      "unmet_prerequisite_ids": [
+                        "concept.operating_income_ebit"
+                      ],
+                      "is_current": false,
+                      "is_callback": true
+                    },
+                    {
+                      "concept_id": "concept.roe_and_roic",
+                      "name": "Return on Equity & Return on Invested Capital",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Measuring how much profit a business generates for each dollar of owner equity (ROE) or total operating capital invested by lenders and owners combined (ROIC).",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [
+                        "concept.operating_income_ebit"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.rd_and_lease_capitalization",
+                      "name": "Capitalizing R&D & Operating Leases",
+                      "track_id": "track.1_accounting",
+                      "track_number": 1,
+                      "plain_definition": "Treating multi-year research spending as an asset and contractual lease commitments as debt so accounting statements reflect economic reality.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [
+                        "concept.roe_and_roic"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.sampling_and_bias",
+                      "name": "Sampling & Selection Bias",
+                      "track_id": "track.2_statistics",
+                      "track_number": 2,
+                      "plain_definition": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                      "difficulty": 1,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.mean_vs_median",
+                      "name": "Average (Mean) vs. Median",
+                      "track_id": "track.2_statistics",
+                      "track_number": 2,
+                      "plain_definition": "The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+                      "difficulty": 1,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.distributions_skewness",
+                      "name": "Distributions & Skewness",
+                      "track_id": "track.2_statistics",
+                      "track_number": 2,
+                      "plain_definition": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve — they are bounded below near zero and have long right tails of extreme winners.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+                      "unmet_prerequisite_ids": [
+                        "concept.mean_vs_median"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.correlation_vs_causation",
+                      "name": "Correlation vs. Causation",
+                      "track_id": "track.2_statistics",
+                      "track_number": 2,
+                      "plain_definition": "Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+                      "unmet_prerequisite_ids": [
+                        "concept.sampling_and_bias"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.comparable_peer_selection",
+                      "name": "Comparable Peer Selection",
+                      "track_id": "track.2_statistics",
+                      "track_number": 2,
+                      "plain_definition": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity — not just the same industry label.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+                      "unmet_prerequisite_ids": [
+                        "concept.distributions_skewness",
+                        "concept.sampling_and_bias"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.regression_and_beta",
+                      "name": "Regression & Slope Estimation",
+                      "track_id": "track.2_statistics",
+                      "track_number": 2,
+                      "plain_definition": "Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+                      "unmet_prerequisite_ids": [
+                        "concept.correlation_vs_causation"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.time_value_of_money",
+                      "name": "Time Value of Money",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.95,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.3_1_time_value",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.discounting_compounding",
+                      "name": "Discounting & Compounding",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "Compounding moves money forward in time by multiplying by (1 + r)^t; discounting brings future cash flows back to today's value by dividing by (1 + r)^t.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.95,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.3_1_time_value",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.cash_flows_vs_earnings",
+                      "name": "Cash Flows vs. Accounting Earnings",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "Finance values cash you can actually put in your pocket, not paper accounting profit — so depreciation is added back while reinvestment and working capital are subtracted.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.inflation_real_vs_nominal",
+                      "name": "Inflation: Nominal vs. Real Rates",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out — never mix the two in the same calculation.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.3_1_time_value",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.bond_basics",
+                      "name": "What a Bond Is",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "A tradable loan where a borrower promises periodic interest payments (coupons) and repayment of the original principal (face value) on a fixed maturity date.",
+                      "difficulty": 1,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.95,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": true
+                    },
+                    {
+                      "concept_id": "concept.bond_price_yield_inverse",
+                      "name": "Inverse Bond Price-Yield Relationship",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "Because a bond's promised cash flows are fixed, rising market interest rates make existing bonds worth less today, and falling rates make them worth more.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.default_spread",
+                      "name": "Default Risk & Default Spread",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.currency_consistency",
+                      "name": "Currency Consistency",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies — match cash flow currency to discount rate currency.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.risk_free_rate",
+                      "name": "Risk-Free Rate",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "The guaranteed return on a long-term investment with zero default risk in your chosen currency — estimated as the government bond yield minus any sovereign default spread.",
+                      "difficulty": 2,
+                      "level": "solid",
+                      "status": "solid",
+                      "effective_confidence": 0.95,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 3,
+                      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+                      "unmet_prerequisite_ids": [
+                        "concept.default_spread",
+                        "concept.currency_consistency"
+                      ],
+                      "is_current": false,
+                      "is_callback": true
+                    },
+                    {
+                      "concept_id": "concept.risk_and_diversification",
+                      "name": "Diversifiable vs. Market Risk",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.equity_risk_premium",
+                      "name": "Equity Risk Premium (ERP)",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [
+                        "concept.risk_and_diversification"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.country_risk_premium",
+                      "name": "Country Risk Premium (CRP)",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "Additional equity return demanded for operating exposure to countries with higher economic or political risk than a mature market.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": null,
+                      "unmet_prerequisite_ids": [
+                        "concept.default_spread"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.beta_systematic_risk",
+                      "name": "Beta (Systematic Risk Multiplier)",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
+                      "difficulty": 2,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [
+                        "concept.risk_and_diversification"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.cost_of_equity",
+                      "name": "Cost of Equity",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "The annual return shareholders require to invest in a specific business: the risk-free rate plus Beta times the equity risk premium.",
+                      "difficulty": 3,
+                      "level": "working",
+                      "status": "working",
+                      "effective_confidence": 0.75,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 2,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.synthetic_rating_cost_of_debt",
+                      "name": "Pre-Tax Cost of Debt & Synthetic Ratings",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "The current interest rate a business would pay to borrow today — estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [
+                        "concept.default_spread"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.after_tax_cost_of_debt",
+                      "name": "After-Tax Cost of Debt",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "Because interest payments reduce taxable income, the true net cost of borrowing is the pre-tax cost of debt multiplied by (1 minus the marginal tax rate).",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [
+                        "concept.synthetic_rating_cost_of_debt"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.capital_structure_weights",
+                      "name": "Market-Value Capital Structure Weights",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "The proportions of equity and debt funding a business measured at current market values — not historical accounting book values.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "frontier",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.wacc",
+                      "name": "Weighted Average Cost of Capital (WACC)",
+                      "track_id": "track.3_foundations",
+                      "track_number": 3,
+                      "plain_definition": "The blended hurdle rate a business must earn across all its funding sources: equity weight times cost of equity plus debt weight times after-tax cost of debt.",
+                      "difficulty": 3,
+                      "level": "introduced",
+                      "status": "introduced",
+                      "effective_confidence": 0.4,
+                      "decay_status": "fresh",
+                      "needs_resurfacing": false,
+                      "evidence_count": 1,
+                      "introduced_in_session_id": "session.3_3_wacc",
+                      "unmet_prerequisite_ids": [
+                        "concept.after_tax_cost_of_debt",
+                        "concept.capital_structure_weights"
+                      ],
+                      "is_current": true,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.investment_hurdle_rate",
+                      "name": "Investment Hurdle Rate",
+                      "track_id": "track.4_corporate_finance",
+                      "track_number": 4,
+                      "plain_definition": "The minimum return a project must earn to justify the risk of the capital put into it — set by the risk of the project, not the cash sitting in the bank.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.4_1_invest_finance_return",
+                      "unmet_prerequisite_ids": [
+                        "concept.wacc",
+                        "concept.roe_and_roic"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.npv_and_irr",
+                      "name": "Net Present Value & Internal Rate of Return",
+                      "track_id": "track.4_corporate_finance",
+                      "track_number": 4,
+                      "plain_definition": "Net Present Value sums discounted project cash flows minus initial outlay; positive NPV means the project beats its hurdle rate and creates real value.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.4_1_invest_finance_return",
+                      "unmet_prerequisite_ids": [
+                        "concept.investment_hurdle_rate"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.excess_return_spread",
+                      "name": "Excess Return Spread (ROIC vs. WACC)",
+                      "track_id": "track.4_corporate_finance",
+                      "track_number": 4,
+                      "plain_definition": "Growth creates value only when Return on Invested Capital exceeds the Weighted Average Cost of Capital; growth below WACC destroys value.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.4_1_invest_finance_return",
+                      "unmet_prerequisite_ids": [
+                        "concept.investment_hurdle_rate",
+                        "concept.roe_and_roic"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.financing_mix_tradeoff",
+                      "name": "Debt vs. Equity Financing Trade-Off",
+                      "track_id": "track.4_corporate_finance",
+                      "track_number": 4,
+                      "plain_definition": "Borrowing brings a tax deduction on interest and management discipline, but adds expected distress costs and loss of operating flexibility.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.4_1_invest_finance_return",
+                      "unmet_prerequisite_ids": [
+                        "concept.after_tax_cost_of_debt",
+                        "concept.capital_structure_weights"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.optimal_capital_structure",
+                      "name": "Optimal Capital Structure",
+                      "track_id": "track.4_corporate_finance",
+                      "track_number": 4,
+                      "plain_definition": "The debt-to-equity mix that minimizes a company's WACC and maximizes firm value without pushing expected bankruptcy costs too high.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.4_1_invest_finance_return",
+                      "unmet_prerequisite_ids": [
+                        "concept.financing_mix_tradeoff",
+                        "concept.wacc"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.dividend_buyback_policy",
+                      "name": "Returning Cash: Dividends & Buybacks",
+                      "track_id": "track.4_corporate_finance",
+                      "track_number": 4,
+                      "plain_definition": "When a mature business generates more cash than it can reinvest above its hurdle rate, returning cash via dividends or share buybacks protects owners from value-destroying projects.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.4_1_invest_finance_return",
+                      "unmet_prerequisite_ids": [
+                        "concept.excess_return_spread"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.intrinsic_value_foundation",
+                      "name": "Intrinsic Value Foundation (DCF)",
+                      "track_id": "track.5_valuation",
+                      "track_number": 5,
+                      "plain_definition": "The intrinsic value of any operating business is the present value of all expected future cash flows it can generate, discounted for their risk.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.5_1_fcff_and_cash_flows",
+                      "unmet_prerequisite_ids": [
+                        "concept.cash_flows_vs_earnings"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.fcff_reinvestment",
+                      "name": "Free Cash Flow to the Firm (FCFF)",
+                      "track_id": "track.5_valuation",
+                      "track_number": 5,
+                      "plain_definition": "Operating profit after taxes minus net reinvestment in capital expenditures and working capital — the cash available to pay both lenders and shareholders.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.5_1_fcff_and_cash_flows",
+                      "unmet_prerequisite_ids": [
+                        "concept.operating_income_ebit",
+                        "concept.capex_and_reinvestment"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.fcfe_equity_cash_flow",
+                      "name": "Free Cash Flow to Equity (FCFE)",
+                      "track_id": "track.5_valuation",
+                      "track_number": 5,
+                      "plain_definition": "The residual cash flow left strictly for shareholders after paying taxes, reinvestment, interest, and net debt repayments.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.5_1_fcff_and_cash_flows",
+                      "unmet_prerequisite_ids": [
+                        "concept.fcff_reinvestment"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.growth_from_reinvestment",
+                      "name": "Growth Linked to Reinvestment",
+                      "track_id": "track.5_valuation",
+                      "track_number": 5,
+                      "plain_definition": "Revenue growth is never free: a business must reinvest capital (measured via sales-to-capital or reinvestment rate times ROIC) to sustain higher future sales.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+                      "unmet_prerequisite_ids": [
+                        "concept.fcff_reinvestment",
+                        "concept.roe_and_roic"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.terminal_value_gordon",
+                      "name": "Terminal Value & Stable Growth Cap",
+                      "track_id": "track.5_valuation",
+                      "track_number": 5,
+                      "plain_definition": "The lump-sum value of all cash flows after the explicit forecast period, where perpetual growth can never exceed the economy's risk-free rate and must still fund reinvestment.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+                      "unmet_prerequisite_ids": [
+                        "concept.growth_from_reinvestment",
+                        "concept.wacc"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.operating_to_equity_bridge",
+                      "name": "Operating Assets to Equity Value Bridge",
+                      "track_id": "track.5_valuation",
+                      "track_number": 5,
+                      "plain_definition": "Discounting FCFF values operating assets; to reach equity value per share you add excess cash, subtract market value of debt, and divide by diluted shares.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+                      "unmet_prerequisite_ids": [
+                        "concept.terminal_value_gordon"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.sensitivity_and_value_drivers",
+                      "name": "Sensitivity Analysis & Value Drivers",
+                      "track_id": "track.5_valuation",
+                      "track_number": 5,
+                      "plain_definition": "Every valuation depends heavily on two or three load-bearing assumptions (typically WACC, target margin, and revenue growth); ranking their dollar swing focuses your judgment where it matters.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+                      "unmet_prerequisite_ids": [
+                        "concept.operating_to_equity_bridge",
+                        "concept.intrinsic_value_foundation"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.value_vs_price",
+                      "name": "Value vs. Price",
+                      "track_id": "track.6_relative_valuation",
+                      "track_number": 6,
+                      "plain_definition": "Intrinsic value is driven by cash flows, growth, and risk; market price is driven by supply, demand, mood, and what peers trade for today.",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.6_1_multiples_and_pricing",
+                      "unmet_prerequisite_ids": [
+                        "concept.intrinsic_value_foundation"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.pe_ratio_fundamentals",
+                      "name": "P/E Ratio & Its Implicit Assumptions",
+                      "track_id": "track.6_relative_valuation",
+                      "track_number": 6,
+                      "plain_definition": "Price-to-Earnings is not an arbitrary shortcut: mathematically it rises with expected growth and payout efficiency, and falls with equity risk (cost of equity).",
+                      "difficulty": 2,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.6_1_multiples_and_pricing",
+                      "unmet_prerequisite_ids": [
+                        "concept.value_vs_price"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.ev_ebitda_multiple",
+                      "name": "EV/EBITDA Multiple",
+                      "track_id": "track.6_relative_valuation",
+                      "track_number": 6,
+                      "plain_definition": "Enterprise Value divided by EBITDA compares whole-firm pricing across different debt loads, but implicitly assumes tax rates, reinvestment needs, and WACC.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.6_1_multiples_and_pricing",
+                      "unmet_prerequisite_ids": [
+                        "concept.value_vs_price",
+                        "concept.ebitda",
+                        "concept.wacc"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.companion_variables_mismatch",
+                      "name": "Companion Variables & Cheap Traps",
+                      "track_id": "track.6_relative_valuation",
+                      "track_number": 6,
+                      "plain_definition": "A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable — lower growth, lower ROE, or higher risk — explains the discount.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.6_1_multiples_and_pricing",
+                      "unmet_prerequisite_ids": [
+                        "concept.pe_ratio_fundamentals",
+                        "concept.ev_ebitda_multiple"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.peer_group_comparables",
+                      "name": "Consistent Peer Multiples",
+                      "track_id": "track.6_relative_valuation",
+                      "track_number": 6,
+                      "plain_definition": "Every valid multiple must pair a numerator and denominator belonging to the same claimholders (equity-to-equity or firm-to-firm) and adjust for differences across peers.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.6_1_multiples_and_pricing",
+                      "unmet_prerequisite_ids": [
+                        "concept.comparable_peer_selection",
+                        "concept.companion_variables_mismatch"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.narrative_and_numbers",
+                      "name": "Narrative & Numbers Discipline",
+                      "track_id": "track.7_synthesis",
+                      "track_number": 7,
+                      "plain_definition": "Every valuation is a bridge between a business story and spreadsheet inputs: test every story for whether it is possible, plausible, and probable, then lock it to cash-flow numbers.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.7_1_narrative_and_bias",
+                      "unmet_prerequisite_ids": [
+                        "concept.sensitivity_and_value_drivers",
+                        "concept.value_vs_price"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.valuation_biases_and_anchors",
+                      "name": "Valuation Biases & Price Anchoring",
+                      "track_id": "track.7_synthesis",
+                      "track_number": 7,
+                      "plain_definition": "Most bad valuations fail not from math bugs, but from starting with a desired answer or anchoring on today's stock price and reverse-engineering inputs to match it.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.7_1_narrative_and_bias",
+                      "unmet_prerequisite_ids": [
+                        "concept.narrative_and_numbers",
+                        "concept.sampling_and_bias"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.corporate_life_cycle",
+                      "name": "The Corporate Life Cycle",
+                      "track_id": "track.7_synthesis",
+                      "track_number": 7,
+                      "plain_definition": "A young startup, a high-growth scaler, a mature cash cow, and a declining firm face completely different investing, financing, dividend, and valuation realities.",
+                      "difficulty": 3,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.7_1_narrative_and_bias",
+                      "unmet_prerequisite_ids": [
+                        "concept.narrative_and_numbers",
+                        "concept.optimal_capital_structure"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    },
+                    {
+                      "concept_id": "concept.capstone_business_valuation",
+                      "name": "End-to-End Business Valuation & Assumption Defense",
+                      "track_id": "track.7_synthesis",
+                      "track_number": 7,
+                      "plain_definition": "Synthesizing accounting filings, risk-adjusted discount rates, FCFF reinvestment, sensitivity drivers, and peer pricing to value a real business and defend the three assumptions that matter most.",
+                      "difficulty": 4,
+                      "level": "unseen",
+                      "status": "locked",
+                      "effective_confidence": 0.0,
+                      "decay_status": "unseen",
+                      "needs_resurfacing": false,
+                      "evidence_count": 0,
+                      "introduced_in_session_id": "session.7_2_capstone_valuation",
+                      "unmet_prerequisite_ids": [
+                        "concept.terminal_value_gordon",
+                        "concept.operating_to_equity_bridge",
+                        "concept.sensitivity_and_value_drivers",
+                        "concept.ev_ebitda_multiple",
+                        "concept.peer_group_comparables",
+                        "concept.narrative_and_numbers"
+                      ],
+                      "is_current": false,
+                      "is_callback": false
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "prerequisite_id": "concept.accounting_identity",
+                      "dependent_id": "concept.balance_sheet",
+                      "reason": "The balance sheet is the structured expression of Assets = Liabilities + Equity.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.balance_sheet",
+                      "dependent_id": "concept.debt_vs_equity",
+                      "reason": "Understanding the right side of the balance sheet explains lender vs. owner claims.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.income_statement",
+                      "dependent_id": "concept.accrual_vs_cash",
+                      "reason": "Seeing how profit is reported motivates why accounting profit differs from cash.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cash_flow_statement",
+                      "dependent_id": "concept.accrual_vs_cash",
+                      "reason": "Comparing the checkbook view against the income statement makes accrual timing visible.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.accrual_vs_cash",
+                      "dependent_id": "concept.revenue_recognition",
+                      "reason": "Deferred revenue is a direct consequence of earning sales separately from collecting cash.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.income_statement",
+                      "dependent_id": "concept.cogs_and_gross_margin",
+                      "reason": "Gross margin separates direct delivery costs from overhead on the income statement.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.accrual_vs_cash",
+                      "dependent_id": "concept.depreciation_amortization",
+                      "reason": "Depreciation matches long-lived equipment cost to the years it generates sales.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cogs_and_gross_margin",
+                      "dependent_id": "concept.operating_income_ebit",
+                      "reason": "Operating income subtracts operating overhead and depreciation from gross profit.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.depreciation_amortization",
+                      "dependent_id": "concept.operating_income_ebit",
+                      "reason": "Depreciation is an operating expense deducted to reach EBIT.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.operating_income_ebit",
+                      "dependent_id": "concept.ebitda",
+                      "reason": "EBITDA starts from EBIT and adds back non-cash depreciation and amortization.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.balance_sheet",
+                      "dependent_id": "concept.working_capital",
+                      "reason": "Non-cash working capital is built from operating current assets and current liabilities.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.accrual_vs_cash",
+                      "dependent_id": "concept.working_capital",
+                      "reason": "Receivables, inventory, and payables capture timing gaps between accrual earnings and cash.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cash_flow_statement",
+                      "dependent_id": "concept.capex_and_reinvestment",
+                      "reason": "CapEx appears in investing cash flows and combines with working capital into reinvestment.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.working_capital",
+                      "dependent_id": "concept.capex_and_reinvestment",
+                      "reason": "Total reinvestment includes both net CapEx and changes in non-cash working capital.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.income_statement",
+                      "dependent_id": "concept.effective_vs_marginal_tax",
+                      "reason": "Income tax expense on the income statement determines the effective tax rate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.income_statement",
+                      "dependent_id": "concept.three_statement_links",
+                      "reason": "Net income starts the bridge from the income statement to equity and operating cash flow.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.balance_sheet",
+                      "dependent_id": "concept.three_statement_links",
+                      "reason": "Ending cash, PP&E, and retained equity on the balance sheet close the three-statement loop.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cash_flow_statement",
+                      "dependent_id": "concept.three_statement_links",
+                      "reason": "Net change in cash reconciles beginning and ending balance sheet cash.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.operating_income_ebit",
+                      "dependent_id": "concept.accounting_ratios",
+                      "reason": "Interest coverage and operating margin rely on EBIT.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.balance_sheet",
+                      "dependent_id": "concept.accounting_ratios",
+                      "reason": "Liquidity and leverage ratios compare balance sheet claims and assets.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.operating_income_ebit",
+                      "dependent_id": "concept.roe_and_roic",
+                      "reason": "After-tax operating profit (NOPAT) is the numerator of ROIC.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.effective_vs_marginal_tax",
+                      "dependent_id": "concept.roe_and_roic",
+                      "reason": "Computing after-tax ROIC requires subtracting taxes on operating income.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.debt_vs_equity",
+                      "dependent_id": "concept.roe_and_roic",
+                      "reason": "Invested capital combines debt and equity minus cash to match operating profits.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.depreciation_amortization",
+                      "dependent_id": "concept.rd_and_lease_capitalization",
+                      "reason": "Capitalizing R&D or leases replaces immediate expense with an asset and amortization schedule.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.roe_and_roic",
+                      "dependent_id": "concept.rd_and_lease_capitalization",
+                      "reason": "Capitalizing R&D and leases corrects distorted operating profit, debt, and ROIC.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.mean_vs_median",
+                      "dependent_id": "concept.distributions_skewness",
+                      "reason": "Skewness explains why the average drifts away from the median in financial multiples.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.sampling_and_bias",
+                      "dependent_id": "concept.correlation_vs_causation",
+                      "reason": "Biased samples create spurious correlations that vanish out of sample.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.distributions_skewness",
+                      "dependent_id": "concept.comparable_peer_selection",
+                      "reason": "Choosing honest peer benchmarks requires reading the full distribution, not one summary average.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.sampling_and_bias",
+                      "dependent_id": "concept.comparable_peer_selection",
+                      "reason": "Cherry-picking peers introduces selection bias into every pricing comparison.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.correlation_vs_causation",
+                      "dependent_id": "concept.regression_and_beta",
+                      "reason": "Regression quantifies co-movement and noise around a slope estimate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.time_value_of_money",
+                      "dependent_id": "concept.discounting_compounding",
+                      "reason": "Discounting and compounding turn the time value of money into exact dollar conversions.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cash_flow_statement",
+                      "dependent_id": "concept.cash_flows_vs_earnings",
+                      "reason": "Cross-track link: the cash flow statement shows how cash diverges from accounting profit.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.accrual_vs_cash",
+                      "dependent_id": "concept.cash_flows_vs_earnings",
+                      "reason": "Cross-track link: understanding accrual timing explains why valuation discounts cash, not earnings.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.time_value_of_money",
+                      "dependent_id": "concept.inflation_real_vs_nominal",
+                      "reason": "Expected inflation is a core driver of why future dollars buy less than today's dollars.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.discounting_compounding",
+                      "dependent_id": "concept.bond_basics",
+                      "reason": "A bond's price is simply the discounted present value of its promised coupons and face value.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.debt_vs_equity",
+                      "dependent_id": "concept.bond_basics",
+                      "reason": "Cross-track link: bonds are tradable debt claims with fixed contractual payments.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.bond_basics",
+                      "dependent_id": "concept.bond_price_yield_inverse",
+                      "reason": "Knowing how a bond's cash flows are discounted explains why higher yields lower its price.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.bond_basics",
+                      "dependent_id": "concept.default_spread",
+                      "reason": "Default spread is the yield premium charged on risky bonds over a default-free bond.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.inflation_real_vs_nominal",
+                      "dependent_id": "concept.currency_consistency",
+                      "reason": "Different currencies carry different expected inflation, shifting their nominal risk-free rates.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.bond_basics",
+                      "dependent_id": "concept.risk_free_rate",
+                      "reason": "Government bonds provide the starting market yield for estimating a risk-free rate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.default_spread",
+                      "dependent_id": "concept.risk_free_rate",
+                      "reason": "When a government itself has default risk, its default spread must be subtracted to get a clean risk-free rate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.currency_consistency",
+                      "dependent_id": "concept.risk_free_rate",
+                      "reason": "Risk-free rates vary by currency, not by where a company is incorporated.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.time_value_of_money",
+                      "dependent_id": "concept.risk_and_diversification",
+                      "reason": "Risky future cash flows require a higher discount rate only for risk that cannot be diversified away.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.risk_free_rate",
+                      "dependent_id": "concept.equity_risk_premium",
+                      "reason": "The equity risk premium is measured directly as the extra return demanded above the risk-free rate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.risk_and_diversification",
+                      "dependent_id": "concept.equity_risk_premium",
+                      "reason": "ERP prices the non-diversifiable market risk of owning equities.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.equity_risk_premium",
+                      "dependent_id": "concept.country_risk_premium",
+                      "reason": "Country risk premium builds on top of the mature-market ERP.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.default_spread",
+                      "dependent_id": "concept.country_risk_premium",
+                      "reason": "Damodaran scales a country's sovereign default spread by relative equity volatility to estimate CRP.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.risk_and_diversification",
+                      "dependent_id": "concept.beta_systematic_risk",
+                      "reason": "Beta measures only the market-wide risk left after diversification.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.risk_free_rate",
+                      "dependent_id": "concept.cost_of_equity",
+                      "reason": "Cost of equity starts with the currency's risk-free rate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.equity_risk_premium",
+                      "dependent_id": "concept.cost_of_equity",
+                      "reason": "Cost of equity adds Beta multiplied by the equity risk premium.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.beta_systematic_risk",
+                      "dependent_id": "concept.cost_of_equity",
+                      "reason": "Beta scales the market equity risk premium to the specific company's risk.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.risk_free_rate",
+                      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+                      "reason": "Pre-tax cost of debt starts from the currency's risk-free rate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.default_spread",
+                      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+                      "reason": "Adding the company's default spread to the risk-free rate yields pre-tax cost of debt.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.accounting_ratios",
+                      "dependent_id": "concept.synthetic_rating_cost_of_debt",
+                      "reason": "Cross-track link: interest coverage ratio (EBIT / interest) maps unrated firms to synthetic ratings.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.synthetic_rating_cost_of_debt",
+                      "dependent_id": "concept.after_tax_cost_of_debt",
+                      "reason": "After-tax cost of debt adjusts pre-tax borrowing cost for the interest tax shield.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.effective_vs_marginal_tax",
+                      "dependent_id": "concept.after_tax_cost_of_debt",
+                      "reason": "Cross-track link: the marginal tax rate determines the tax benefit on the next dollar of interest.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.debt_vs_equity",
+                      "dependent_id": "concept.capital_structure_weights",
+                      "reason": "Cross-track link: capital structure weights split total funding between debt and equity.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.bond_basics",
+                      "dependent_id": "concept.capital_structure_weights",
+                      "reason": "Converting book debt to market value treats total debt as a bond priced at current cost of debt.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cost_of_equity",
+                      "dependent_id": "concept.wacc",
+                      "reason": "WACC weights the cost of equity by equity's share of total capital.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.after_tax_cost_of_debt",
+                      "dependent_id": "concept.wacc",
+                      "reason": "WACC weights the after-tax cost of debt by debt's share of total capital.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.capital_structure_weights",
+                      "dependent_id": "concept.wacc",
+                      "reason": "Market-value debt and equity weights determine how Ke and Kd(1-t) blend into WACC.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.wacc",
+                      "dependent_id": "concept.investment_hurdle_rate",
+                      "reason": "Firm-wide WACC is the starting hurdle rate for average-risk investments.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.roe_and_roic",
+                      "dependent_id": "concept.investment_hurdle_rate",
+                      "reason": "You compare earned returns on capital (ROIC) directly against the hurdle rate.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.discounting_compounding",
+                      "dependent_id": "concept.npv_and_irr",
+                      "reason": "NPV discounts each year's expected cash flow back to today.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.investment_hurdle_rate",
+                      "dependent_id": "concept.npv_and_irr",
+                      "reason": "The hurdle rate is the discount rate used inside NPV and the benchmark for IRR.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.investment_hurdle_rate",
+                      "dependent_id": "concept.excess_return_spread",
+                      "reason": "Excess return is earned return minus the hurdle rate.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.roe_and_roic",
+                      "dependent_id": "concept.excess_return_spread",
+                      "reason": "ROIC measures operating return on invested capital before comparing to WACC.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.after_tax_cost_of_debt",
+                      "dependent_id": "concept.financing_mix_tradeoff",
+                      "reason": "Interest tax shields make debt cheaper than equity up to the point where distress rises.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.capital_structure_weights",
+                      "dependent_id": "concept.financing_mix_tradeoff",
+                      "reason": "Changing leverage shifts the market-value weights of debt and equity.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.debt_vs_equity",
+                      "dependent_id": "concept.financing_mix_tradeoff",
+                      "reason": "Fixed debt commitments create distress risk that residual equity claims do not.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.financing_mix_tradeoff",
+                      "dependent_id": "concept.optimal_capital_structure",
+                      "reason": "Optimal leverage balances the marginal tax benefit of debt against expected distress cost.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.wacc",
+                      "dependent_id": "concept.optimal_capital_structure",
+                      "reason": "Optimal capital structure is the mix that minimizes WACC.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.excess_return_spread",
+                      "dependent_id": "concept.dividend_buyback_policy",
+                      "reason": "Businesses with shrinking excess-return opportunities should return excess cash to owners.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cash_flow_statement",
+                      "dependent_id": "concept.dividend_buyback_policy",
+                      "reason": "Dividends and buybacks are cash outflows funded from actual free cash flow, not accounting earnings.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.discounting_compounding",
+                      "dependent_id": "concept.intrinsic_value_foundation",
+                      "reason": "DCF values a business by discounting every expected future cash flow back to today.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.cash_flows_vs_earnings",
+                      "dependent_id": "concept.intrinsic_value_foundation",
+                      "reason": "Intrinsic value discounts actual spendable cash flows, not accrual earnings.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.operating_income_ebit",
+                      "dependent_id": "concept.fcff_reinvestment",
+                      "reason": "FCFF begins with operating income (EBIT) before financing costs.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.effective_vs_marginal_tax",
+                      "dependent_id": "concept.fcff_reinvestment",
+                      "reason": "Taxes paid on operating income reduce pre-debt cash flow.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.capex_and_reinvestment",
+                      "dependent_id": "concept.fcff_reinvestment",
+                      "reason": "Net capital expenditures (CapEx minus D&A) are subtracted to arrive at free cash flow.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.working_capital",
+                      "dependent_id": "concept.fcff_reinvestment",
+                      "reason": "Increases in non-cash working capital consume cash and lower FCFF.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.fcff_reinvestment",
+                      "dependent_id": "concept.fcfe_equity_cash_flow",
+                      "reason": "FCFE starts from firm cash flows and removes lender claims (after-tax interest and debt changes).",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.debt_vs_equity",
+                      "dependent_id": "concept.fcfe_equity_cash_flow",
+                      "reason": "Distinguishing equity cash flows from firm cash flows rests on who owns each claim.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.fcff_reinvestment",
+                      "dependent_id": "concept.growth_from_reinvestment",
+                      "reason": "Reinvestment reduces today's FCFF in exchange for higher future revenue and profit.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.roe_and_roic",
+                      "dependent_id": "concept.growth_from_reinvestment",
+                      "reason": "Expected growth equals reinvestment rate multiplied by return on invested capital.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.growth_from_reinvestment",
+                      "dependent_id": "concept.terminal_value_gordon",
+                      "reason": "Stable perpetual growth still requires terminal reinvestment equal to g / ROIC.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.wacc",
+                      "dependent_id": "concept.terminal_value_gordon",
+                      "reason": "Terminal value divides next year's stable FCFF by (WACC minus terminal growth).",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.risk_free_rate",
+                      "dependent_id": "concept.terminal_value_gordon",
+                      "reason": "Perpetual growth in a currency cannot exceed the economy's risk-free rate forever.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.terminal_value_gordon",
+                      "dependent_id": "concept.operating_to_equity_bridge",
+                      "reason": "Operating value sums the PV of explicit FCFF and the PV of terminal value before bridging to equity.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.balance_sheet",
+                      "dependent_id": "concept.operating_to_equity_bridge",
+                      "reason": "Cash balances and debt obligations come from the company's balance sheet.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.debt_vs_equity",
+                      "dependent_id": "concept.operating_to_equity_bridge",
+                      "reason": "Debt claims are subtracted from total firm value to isolate shareholder equity value.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.operating_to_equity_bridge",
+                      "dependent_id": "concept.sensitivity_and_value_drivers",
+                      "reason": "Sensitivity tests measure how each input swings final intrinsic value per share.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.intrinsic_value_foundation",
+                      "dependent_id": "concept.sensitivity_and_value_drivers",
+                      "reason": "Every sensitivity bar traces back to cash flow, growth, or discount-rate drivers.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.intrinsic_value_foundation",
+                      "dependent_id": "concept.value_vs_price",
+                      "reason": "Knowing what drives intrinsic value lets you see when market pricing diverges from fundamentals.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.value_vs_price",
+                      "dependent_id": "concept.pe_ratio_fundamentals",
+                      "reason": "P/E is a pricing multiple whose fundamental formula comes directly from discounting equity cash flows.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.cost_of_equity",
+                      "dependent_id": "concept.pe_ratio_fundamentals",
+                      "reason": "Higher cost of equity shrinks the P/E ratio an investor should pay.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.income_statement",
+                      "dependent_id": "concept.pe_ratio_fundamentals",
+                      "reason": "Earnings per share (the denominator of P/E) comes from the bottom line of the income statement.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.value_vs_price",
+                      "dependent_id": "concept.ev_ebitda_multiple",
+                      "reason": "EV/EBITDA prices the entire operating business relative to operating cash proxy EBITDA.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.ebitda",
+                      "dependent_id": "concept.ev_ebitda_multiple",
+                      "reason": "EBITDA is the operating denominator of EV/EBITDA.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.wacc",
+                      "dependent_id": "concept.ev_ebitda_multiple",
+                      "reason": "Higher WACC lowers the fundamental EV/EBITDA multiple a business deserves.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.pe_ratio_fundamentals",
+                      "dependent_id": "concept.companion_variables_mismatch",
+                      "reason": "Expected earnings growth is the primary companion variable for P/E.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.ev_ebitda_multiple",
+                      "dependent_id": "concept.companion_variables_mismatch",
+                      "reason": "Reinvestment rate, tax rate, and WACC explain why two firms trade at different EV/EBITDA multiples.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.comparable_peer_selection",
+                      "dependent_id": "concept.peer_group_comparables",
+                      "reason": "Honest peer selection and median comparisons prevent cherry-picked relative valuations.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.companion_variables_mismatch",
+                      "dependent_id": "concept.peer_group_comparables",
+                      "reason": "Comparing multiples across peers without adjusting for companion variables creates cheap traps.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.sensitivity_and_value_drivers",
+                      "dependent_id": "concept.narrative_and_numbers",
+                      "reason": "Narrative checks focus sharpest on the 2-3 assumptions that move intrinsic value most.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.value_vs_price",
+                      "dependent_id": "concept.narrative_and_numbers",
+                      "reason": "Separating your business narrative from market mood keeps valuation independent of price.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.narrative_and_numbers",
+                      "dependent_id": "concept.valuation_biases_and_anchors",
+                      "reason": "Explicitly stating your story before touching the spreadsheet counters bias and anchoring.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.sampling_and_bias",
+                      "dependent_id": "concept.valuation_biases_and_anchors",
+                      "reason": "Statistical bias and survivorship bias mirror the cognitive biases that warp valuations.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.narrative_and_numbers",
+                      "dependent_id": "concept.corporate_life_cycle",
+                      "reason": "Where a firm sits in its life cycle bounds what stories are plausible.",
+                      "cross_track": false
+                    },
+                    {
+                      "prerequisite_id": "concept.optimal_capital_structure",
+                      "dependent_id": "concept.corporate_life_cycle",
+                      "reason": "Debt capacity and dividend policy shift predictably as a business matures.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.terminal_value_gordon",
+                      "dependent_id": "concept.capstone_business_valuation",
+                      "reason": "End-to-end valuation requires a defensible stable-growth terminal value capped by the risk-free rate.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.operating_to_equity_bridge",
+                      "dependent_id": "concept.capstone_business_valuation",
+                      "reason": "Translating operating value into intrinsic value per share requires a clean cash/debt equity bridge.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.sensitivity_and_value_drivers",
+                      "dependent_id": "concept.capstone_business_valuation",
+                      "reason": "Defending a valuation requires naming and stress-testing the three inputs value is most sensitive to.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.ev_ebitda_multiple",
+                      "dependent_id": "concept.capstone_business_valuation",
+                      "reason": "Cross-checking intrinsic DCF value against peer pricing requires understanding EV/EBITDA assumptions.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.peer_group_comparables",
+                      "dependent_id": "concept.capstone_business_valuation",
+                      "reason": "Comparing your valuation to comparable peers prevents confusing a cheap price with high value.",
+                      "cross_track": true
+                    },
+                    {
+                      "prerequisite_id": "concept.narrative_and_numbers",
+                      "dependent_id": "concept.capstone_business_valuation",
+                      "reason": "Every number in the Capstone valuation must tie back to an explicit, defensible business story.",
+                      "cross_track": false
+                    }
+                  ],
+                  "selected_concept_id": "concept.wacc",
+                  "current_concept_id": "concept.wacc",
+                  "highlight_cross_track_only": false
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "A founder claims their local coffee shop will capture 60% of the entire national coffee market within five years at 45% margins with zero new store capital. Which part of Damodaran's 3P test does this fail immediately?",
+              "concept_id": "concept.narrative_and_numbers",
+              "expected_idea": "It fails Plausibility and Probability — capturing huge market share requires heavy capital reinvestment and faces fierce competition.",
+              "choices": [
+                "Plausibility and Probability — scale requires capital reinvestment and competitive reality caps margins.",
+                "None — high ambition automatically raises intrinsic value.",
+                "Only the accounting identity check."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.7_1_02_biases_anchors",
+            "session_id": "session.7_1_narrative_and_bias",
+            "order": 2,
+            "concept_id": "concept.valuation_biases_and_anchors",
+            "title": "Fighting Price Anchoring & Preconceived Answers",
+            "paragraphs": [
+              {
+                "text": "Watch how most analysts cheat unconsciously: they check today's $60 stock price first, run a DCF that lands at $41, and quietly nudge terminal growth up by 0.75% and trim WACC by 0.5% until the spreadsheet spits out $63. That is not valuation — that is reverse-engineering the market price.",
+                "terms": [
+                  "concept.valuation_biases_and_anchors",
+                  "concept.value_vs_price"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "The antidote is discipline: write down your business story and lock your three load-bearing drivers BEFORE looking at the market price gap.",
+                "terms": [
+                  "concept.valuation_biases_and_anchors",
+                  "concept.sampling_and_bias"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "SensitivityTornado",
+                "props": {
+                  "title": "See How Easily Small Biased Nudges Swing Final Value",
+                  "explanation": "Notice how tweaking WACC or Terminal Growth by less than 1% lets a biased analyst manufacture almost any desired price.",
+                  "company_label": "The Coca-Cola Company (KO) — 5-Year FCFF Sensitivity",
+                  "currency_symbol": "$",
+                  "share_unit_label": "per share",
+                  "base_revenue": 37266.0,
+                  "revenue_growth_yr1_5_pct": 4.5,
+                  "target_operating_margin_pct": 27.5,
+                  "tax_rate_pct": 25.0,
+                  "sales_to_capital_ratio": 1.8,
+                  "wacc_pct": 6.5,
+                  "terminal_growth_pct": 2.5,
+                  "terminal_roic_pct": 15.0,
+                  "excess_cash": 11175.0,
+                  "debt": 42763.0,
+                  "shares_outstanding": 4314.0,
+                  "current_market_price": 55.35,
+                  "shock_scale": 1.0,
+                  "selected_driver": "wacc_pct"
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "What is the best practical habit to prevent price anchoring from corrupting your valuation?",
+              "concept_id": "concept.valuation_biases_and_anchors",
+              "expected_idea": "Commit to your business story and key operating/risk inputs before comparing your resulting intrinsic value to the current price.",
+              "choices": [
+                "Write your business story and set operating/risk inputs from fundamentals before comparing to today's price.",
+                "Always adjust terminal growth until your DCF equals the current stock price.",
+                "Ignore cash flows whenever the market disagrees with your model."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.7_1_03_life_cycle",
+            "session_id": "session.7_1_narrative_and_bias",
+            "order": 3,
+            "concept_id": "concept.corporate_life_cycle",
+            "title": "Matching Your Model to the Corporate Life Cycle",
+            "paragraphs": [
+              {
+                "text": "Coca-Cola (mature cash cow: ~4.5% growth, ~27.5% margin, moderate debt, steady dividends) and Netflix (scaling growth firm: ~12% growth, expanding margins, higher reinvestment) sit at completely different stages of the corporate life cycle.",
+                "terms": [
+                  "concept.corporate_life_cycle",
+                  "concept.optimal_capital_structure"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Switch presets inside the Valuation Model below to compare a mature public company (Coca-Cola), a scaling growth company (Netflix), and a private owner-operated medical practice (Harborview Outpatient Clinic).",
+                "terms": [
+                  "concept.corporate_life_cycle"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "ValuationModel",
+                "props": {
+                  "title": "Compare Mature, High-Growth & Owner-Operated Businesses Across the Life Cycle",
+                  "explanation": "Toggle between Coca-Cola, Netflix, and Harborview Clinic to see how growth, reinvestment, and WACC shift across life-cycle stages.",
+                  "currency_symbol": "$",
+                  "unit_label": "$ in millions",
+                  "share_unit_label": "per share",
+                  "risk_free_rate_reference_pct": 4.25,
+                  "active_preset_id": "coca_cola",
+                  "company_name": "The Coca-Cola Company",
+                  "ticker": "KO",
+                  "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+                  "base_revenue": 37266.0,
+                  "revenue_growth_yr1_5_pct": 4.5,
+                  "target_operating_margin_pct": 27.5,
+                  "tax_rate_pct": 25.0,
+                  "sales_to_capital_ratio": 1.8,
+                  "wacc_pct": 6.5,
+                  "terminal_growth_pct": 2.5,
+                  "terminal_roic_pct": 15.0,
+                  "excess_cash": 11175.0,
+                  "debt": 42763.0,
+                  "shares_outstanding": 4314.0,
+                  "current_market_price": 55.35,
+                  "presets": [
+                    {
+                      "preset_id": "coca_cola",
+                      "company_name": "The Coca-Cola Company",
+                      "ticker": "KO",
+                      "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+                      "unit_label": "$ in millions",
+                      "share_unit_label": "per share",
+                      "base_revenue": 37266.0,
+                      "revenue_growth_yr1_5_pct": 4.5,
+                      "target_operating_margin_pct": 27.5,
+                      "tax_rate_pct": 25.0,
+                      "sales_to_capital_ratio": 1.8,
+                      "wacc_pct": 6.5,
+                      "terminal_growth_pct": 2.5,
+                      "terminal_roic_pct": 15.0,
+                      "excess_cash": 11175.0,
+                      "debt": 42763.0,
+                      "shares_outstanding": 4314.0,
+                      "current_market_price": 55.35
+                    },
+                    {
+                      "preset_id": "netflix",
+                      "company_name": "Netflix, Inc.",
+                      "ticker": "NFLX",
+                      "filing_source": "FY2019 Form 10-K ($M normalized) + Damodaran Entertainment Beta",
+                      "unit_label": "$ in millions",
+                      "share_unit_label": "per share",
+                      "base_revenue": 20156.0,
+                      "revenue_growth_yr1_5_pct": 16.0,
+                      "target_operating_margin_pct": 22.0,
+                      "tax_rate_pct": 25.0,
+                      "sales_to_capital_ratio": 1.6,
+                      "wacc_pct": 8.4,
+                      "terminal_growth_pct": 3.0,
+                      "terminal_roic_pct": 18.0,
+                      "excess_cash": 5018.0,
+                      "debt": 14759.0,
+                      "shares_outstanding": 451.8,
+                      "current_market_price": 323.57
+                    },
+                    {
+                      "preset_id": "harborview_clinic",
+                      "company_name": "Harborview Outpatient Orthopedic Clinic",
+                      "ticker": "PRIVATE",
+                      "filing_source": "Owner-Operated Practice P&L & Equipment Schedule (Outcome #7 Case)",
+                      "unit_label": "$ in thousands",
+                      "share_unit_label": "per 1% stake",
+                      "base_revenue": 4800.0,
+                      "revenue_growth_yr1_5_pct": 6.0,
+                      "target_operating_margin_pct": 24.0,
+                      "tax_rate_pct": 26.0,
+                      "sales_to_capital_ratio": 2.2,
+                      "wacc_pct": 10.8,
+                      "terminal_growth_pct": 2.5,
+                      "terminal_roic_pct": 14.0,
+                      "excess_cash": 620.0,
+                      "debt": 1450.0,
+                      "shares_outstanding": 100.0,
+                      "current_market_price": 68.0
+                    }
+                  ]
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "How do cash-flow and financing realities typically change as a company matures from a young scaler into a mature cash cow?",
+              "concept_id": "concept.corporate_life_cycle",
+              "expected_idea": "Revenue growth slows, reinvestment needs decline, operating margins stabilize, debt capacity increases, and excess cash gets returned via dividends or buybacks.",
+              "choices": [
+                "Growth slows, reinvestment drops, debt capacity rises, and surplus free cash flow is returned to owners.",
+                "Growth accelerates forever while WACC climbs above 20%.",
+                "Mature companies never pay taxes or dividends."
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "session": {
+        "session_id": "session.7_2_capstone_valuation",
+        "module_id": "module.7_synthesis_and_capstone",
+        "track_id": "track.7_synthesis",
+        "order": 2,
+        "title": "Capstone: End-to-End Business Valuation & Assumption Defense",
+        "summary": "Value a real company or owner-operated medical practice end to end inside ValuationModel, rank your top three value drivers, cross-check peer pricing, and defend every assumption.",
+        "lesson_id": "lesson.7_2_capstone_valuation",
+        "objective_ids": [
+          "obj.7_2_capstone_defense"
+        ],
+        "callbacks": [
+          "concept.terminal_value_gordon",
+          "concept.operating_to_equity_bridge",
+          "concept.sensitivity_and_value_drivers",
+          "concept.ev_ebitda_multiple",
+          "concept.peer_group_comparables",
+          "concept.narrative_and_numbers"
+        ],
+        "is_capstone": true
+      },
+      "objectives": [
+        {
+          "objective_id": "obj.7_2_capstone_defense",
+          "session_id": "session.7_2_capstone_valuation",
+          "description": "Build an end-to-end FCFF valuation of a real company or owner-operated business, cross-check against peer pricing, and state and defend the three assumptions value is most sensitive to.",
+          "concept_ids": [
+            "concept.capstone_business_valuation"
+          ],
+          "critical": true,
+          "outcome_ref": 7
+        }
+      ],
+      "lesson": {
+        "lesson_id": "lesson.7_2_capstone_valuation",
+        "session_id": "session.7_2_capstone_valuation",
+        "beats": [
+          {
+            "beat_id": "beat.7_2_01_capstone_story_and_model",
+            "session_id": "session.7_2_capstone_valuation",
+            "order": 1,
+            "concept_id": "concept.capstone_business_valuation",
+            "title": "Capstone Step 1: Value Your Business End-to-End",
+            "paragraphs": [
+              {
+                "text": "This is the outcome test the entire curriculum built toward. Inside the Valuation Model below, choose either a real public company (Coca-Cola or Netflix) or the owner-operated Harborview Outpatient Orthopedic Clinic ($4.8M revenue, evaluating a private buyout offer of $68k per 1% stake).",
+                "terms": [
+                  "concept.capstone_business_valuation",
+                  "concept.narrative_and_numbers",
+                  "concept.operating_to_equity_bridge"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "Set your own growth, margin, reinvestment, WACC, and terminal growth assumptions. I will NOT hand you the 'right' inputs — instead, move the controls and I will interrogate your assumptions and compute the consequences deterministically.",
+                "terms": [
+                  "concept.capstone_business_valuation",
+                  "concept.terminal_value_gordon"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "ValuationModel",
+                "props": {
+                  "title": "Capstone Valuation Workbench: Real Company or Owner-Operated Practice",
+                  "explanation": "Build your own defensible FCFF valuation. Every assumption you move flows back to the tutor for interrogation.",
+                  "currency_symbol": "$",
+                  "unit_label": "$ in millions",
+                  "share_unit_label": "per share",
+                  "risk_free_rate_reference_pct": 4.25,
+                  "active_preset_id": "coca_cola",
+                  "company_name": "The Coca-Cola Company",
+                  "ticker": "KO",
+                  "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+                  "base_revenue": 37266.0,
+                  "revenue_growth_yr1_5_pct": 4.5,
+                  "target_operating_margin_pct": 27.5,
+                  "tax_rate_pct": 25.0,
+                  "sales_to_capital_ratio": 1.8,
+                  "wacc_pct": 6.5,
+                  "terminal_growth_pct": 2.5,
+                  "terminal_roic_pct": 15.0,
+                  "excess_cash": 11175.0,
+                  "debt": 42763.0,
+                  "shares_outstanding": 4314.0,
+                  "current_market_price": 55.35,
+                  "presets": [
+                    {
+                      "preset_id": "coca_cola",
+                      "company_name": "The Coca-Cola Company",
+                      "ticker": "KO",
+                      "filing_source": "FY2019 Form 10-K + Damodaran Jan 2026 Market Inputs",
+                      "unit_label": "$ in millions",
+                      "share_unit_label": "per share",
+                      "base_revenue": 37266.0,
+                      "revenue_growth_yr1_5_pct": 4.5,
+                      "target_operating_margin_pct": 27.5,
+                      "tax_rate_pct": 25.0,
+                      "sales_to_capital_ratio": 1.8,
+                      "wacc_pct": 6.5,
+                      "terminal_growth_pct": 2.5,
+                      "terminal_roic_pct": 15.0,
+                      "excess_cash": 11175.0,
+                      "debt": 42763.0,
+                      "shares_outstanding": 4314.0,
+                      "current_market_price": 55.35
+                    },
+                    {
+                      "preset_id": "netflix",
+                      "company_name": "Netflix, Inc.",
+                      "ticker": "NFLX",
+                      "filing_source": "FY2019 Form 10-K ($M normalized) + Damodaran Entertainment Beta",
+                      "unit_label": "$ in millions",
+                      "share_unit_label": "per share",
+                      "base_revenue": 20156.0,
+                      "revenue_growth_yr1_5_pct": 16.0,
+                      "target_operating_margin_pct": 22.0,
+                      "tax_rate_pct": 25.0,
+                      "sales_to_capital_ratio": 1.6,
+                      "wacc_pct": 8.4,
+                      "terminal_growth_pct": 3.0,
+                      "terminal_roic_pct": 18.0,
+                      "excess_cash": 5018.0,
+                      "debt": 14759.0,
+                      "shares_outstanding": 451.8,
+                      "current_market_price": 323.57
+                    },
+                    {
+                      "preset_id": "harborview_clinic",
+                      "company_name": "Harborview Outpatient Orthopedic Clinic",
+                      "ticker": "PRIVATE",
+                      "filing_source": "Owner-Operated Practice P&L & Equipment Schedule (Outcome #7 Case)",
+                      "unit_label": "$ in thousands",
+                      "share_unit_label": "per 1% stake",
+                      "base_revenue": 4800.0,
+                      "revenue_growth_yr1_5_pct": 6.0,
+                      "target_operating_margin_pct": 24.0,
+                      "tax_rate_pct": 26.0,
+                      "sales_to_capital_ratio": 2.2,
+                      "wacc_pct": 10.8,
+                      "terminal_growth_pct": 2.5,
+                      "terminal_roic_pct": 14.0,
+                      "excess_cash": 620.0,
+                      "debt": 1450.0,
+                      "shares_outstanding": 100.0,
+                      "current_market_price": 68.0
+                    }
+                  ]
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "Before locking your Capstone valuation, which check ensures your model does not violate basic economic reality?",
+              "concept_id": "concept.capstone_business_valuation",
+              "expected_idea": "Terminal growth stays at or below the risk-free rate, growth is funded by realistic reinvestment (Sales-to-Capital / Terminal ROIC), and operating value bridges cleanly to equity (+ cash - debt).",
+              "choices": [
+                "Terminal growth <= Rf, growth funded by realistic reinvestment, and equity value = Operating Value + Cash - Debt.",
+                "Adjusting WACC downward until intrinsic value matches the buyout offer or stock price.",
+                "Ignoring working capital and CapEx so free cash flow equals EBIT."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.7_2_02_capstone_sensitivity_defense",
+            "session_id": "session.7_2_capstone_valuation",
+            "order": 2,
+            "concept_id": "concept.capstone_business_valuation",
+            "title": "Capstone Step 2: Name & Defend Your Top 3 Drivers",
+            "paragraphs": [
+              {
+                "text": "No valuation is a point guarantee — every forecast carries uncertainty. Inspect the Sensitivity Tornado below for your model and identify the top three assumptions that drive the widest dollar swing in intrinsic value.",
+                "terms": [
+                  "concept.capstone_business_valuation",
+                  "concept.sensitivity_and_value_drivers"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "For an owner weighing an offer or an investor weighing a stock, being able to state 'my decision hinges on these three numbers, and here is my evidence for each' is what operational competence looks like.",
+                "terms": [
+                  "concept.capstone_business_valuation"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "SensitivityTornado",
+                "props": {
+                  "title": "Capstone Assumption Defense: Identify Your Top 3 Value Drivers",
+                  "explanation": "Inspect the dollar swing of every model driver and widen uncertainty shocks to test whether your buy/sell verdict survives.",
+                  "company_label": "Harborview Outpatient Orthopedic Clinic (PRIVATE)",
+                  "currency_symbol": "$",
+                  "share_unit_label": "per 1% stake",
+                  "base_revenue": 4800.0,
+                  "revenue_growth_yr1_5_pct": 6.0,
+                  "target_operating_margin_pct": 24.0,
+                  "tax_rate_pct": 26.0,
+                  "sales_to_capital_ratio": 2.2,
+                  "wacc_pct": 10.8,
+                  "terminal_growth_pct": 2.5,
+                  "terminal_roic_pct": 14.0,
+                  "excess_cash": 620.0,
+                  "debt": 1450.0,
+                  "shares_outstanding": 100.0,
+                  "current_market_price": 68.0,
+                  "shock_scale": 1.0,
+                  "selected_driver": "wacc_pct"
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "When defending your Capstone valuation to a partner or buyer, which three inputs typically dominate intrinsic value sensitivity?",
+              "concept_id": "concept.capstone_business_valuation",
+              "expected_idea": "Discount rate (WACC), target operating margin, and Year 1-5 revenue growth (plus terminal growth cap).",
+              "choices": [
+                "WACC (discount rate), target operating margin, and revenue growth — the three biggest levers on the tornado.",
+                "Historical book value of equipment, prior-year tax rate, and share count rounding.",
+                "Only today's headline P/E multiple."
+              ]
+            }
+          },
+          {
+            "beat_id": "beat.7_2_03_capstone_pricing_crosscheck",
+            "session_id": "session.7_2_capstone_valuation",
+            "order": 3,
+            "concept_id": "concept.capstone_business_valuation",
+            "title": "Capstone Step 3: Cross-Check Value Against Market Pricing",
+            "paragraphs": [
+              {
+                "text": "Now compare your intrinsic DCF value against what peer multiples are paying today. If your DCF says a business is worth $96k per 1% stake while buyers are offering $68k (or if a stock looks cheap on headline P/E but fails companion adjustment), ask why the gap exists: is the market missing your operating story, or are your DCF assumptions too optimistic?",
+                "terms": [
+                  "concept.capstone_business_valuation",
+                  "concept.ev_ebitda_multiple",
+                  "concept.peer_group_comparables"
+                ],
+                "source_refs": []
+              },
+              {
+                "text": "When you can reconcile your intrinsic DCF model, your top three sensitivity drivers, and peer multiples in plain language, you are ready for the isolated Capstone certification assessment.",
+                "terms": [
+                  "concept.capstone_business_valuation"
+                ],
+                "source_refs": []
+              }
+            ],
+            "widgets": [
+              {
+                "widget": "MultiplesComparator",
+                "props": {
+                  "title": "Capstone Cross-Check: Intrinsic DCF Value vs. Peer Multiples",
+                  "explanation": "Compare headline P/E and EV/EBITDA with companion-adjusted multiples to verify whether your DCF verdict aligns with or challenges market pricing.",
+                  "sector_label": "Beverages & Branded Consumer Peers (Damodaran Jan 2026 Companion Benchmark)",
+                  "as_of": "January 2026",
+                  "initial_metric": "ev_ebitda",
+                  "initial_target_ticker": "KHC",
+                  "adjust_for_fundamentals": true,
+                  "target_growth_override_pct": 2.2,
+                  "target_wacc_override_pct": 7.4,
+                  "peers": [
+                    {
+                      "ticker": "KHC",
+                      "name": "The Kraft Heinz Company",
+                      "pe_ratio": 12.4,
+                      "ev_ebitda": 9.1,
+                      "expected_growth_pct": 2.2,
+                      "roic_pct": 6.8,
+                      "wacc_pct": 7.4,
+                      "payout_ratio_pct": 58.0,
+                      "story_note": "Lowest headline P/E (12.4x) and EV/EBITDA (9.1x), but weak 2.2% growth and ROIC below WACC."
+                    },
+                    {
+                      "ticker": "KDP",
+                      "name": "Keurig Dr Pepper Inc.",
+                      "pe_ratio": 18.8,
+                      "ev_ebitda": 12.9,
+                      "expected_growth_pct": 6.5,
+                      "roic_pct": 11.4,
+                      "wacc_pct": 6.8,
+                      "payout_ratio_pct": 45.0,
+                      "story_note": "Mid-tier beverage multiple paired with steady mid-single-digit volume and pricing growth."
+                    },
+                    {
+                      "ticker": "PEP",
+                      "name": "PepsiCo, Inc.",
+                      "pe_ratio": 21.2,
+                      "ev_ebitda": 14.6,
+                      "expected_growth_pct": 6.2,
+                      "roic_pct": 16.8,
+                      "wacc_pct": 6.6,
+                      "payout_ratio_pct": 67.0,
+                      "story_note": "Strong snack-and-beverage ROIC supports a multiple near the peer group median."
+                    },
+                    {
+                      "ticker": "KO",
+                      "name": "The Coca-Cola Company",
+                      "pe_ratio": 23.6,
+                      "ev_ebitda": 19.8,
+                      "expected_growth_pct": 5.8,
+                      "roic_pct": 19.5,
+                      "wacc_pct": 6.5,
+                      "payout_ratio_pct": 72.0,
+                      "story_note": "Asset-light concentrate model earns high ROIC and cash payout, commanding a quality premium."
+                    },
+                    {
+                      "ticker": "MNST",
+                      "name": "Monster Beverage Corp.",
+                      "pe_ratio": 34.5,
+                      "ev_ebitda": 25.4,
+                      "expected_growth_pct": 13.5,
+                      "roic_pct": 24.2,
+                      "wacc_pct": 7.6,
+                      "payout_ratio_pct": 0.0,
+                      "story_note": "Highest headline multiple, yet faster expected growth keeps its PEG ratio below slower peers."
+                    }
+                  ]
+                },
+                "anchor": "after_text",
+                "interactive": true,
+                "report_events": true
+              }
+            ],
+            "check": {
+              "prompt": "Your DCF values a business 30% above its current market price, while peer EV/EBITDA multiples look slightly higher than your firm's. How should you use both signals together?",
+              "concept_id": "concept.capstone_business_valuation",
+              "expected_idea": "Check whether your operating margin, growth, and risk assumptions justify the higher intrinsic value and verify whether peers differ in companion fundamentals before acting.",
+              "choices": [
+                "Verify your top DCF assumptions and companion variables (growth, ROIC, WACC) to confirm whether the market is mispricing fundamentals or your DCF is too rosy.",
+                "Throw away the DCF and blindly adopt the peer median multiple.",
+                "Average the DCF value and stock price without checking assumptions."
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

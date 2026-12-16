@@ -1,0 +1,49 @@
+# `assessment/` — Isolated Assessment Engine, Grading & Pre-Test Item Generation
+
+## What Goes In
+- **Isolated test runtime:** A learner `user_id`, `session_id` or `assessment_id`, append-only draft `Response` payloads (answer + optional `work_shown`), `CurriculumCatalog`, `AssessmentRepository`, `MasteryRepository`, an optional `clock`, and an injected `RubricGraderPort`.
+- **Pre-test item generator (`/dev/items` only):** A `Session`, target `Objective`, concept-filtered `RetrievalPort` chunks, and `ModelPort(call_site="item_generation")`.
+- **Seed item bank:** Authored baseline JSON files under `content/items/*.json`, validated against `CurriculumCatalog` at startup.
+
+## What Comes Out
+- **Frozen `Assessment` snapshots (`AssessmentAttemptView`):** Answer keys, distractors, expected numeric/classification answers, model assertions, and rubrics are stripped while `in_progress`. Overdue prior-track review items are marked `is_interleaved_review=True`.
+- **Per-Item grades (`ItemGrade`):** Deterministic grades for `multiple_choice` (named misconception distractors), `numeric` (normalized units + tolerance), `classification`, and `model_task` (recomputed through `core/finance/` so spoofed UI outputs fail), plus rubric-scored `CriterionScore`s for `interpretation`.
+- **Diagnostic work order (`AssessmentResultView`):** Per-Objective critical gates (`failed_critical_objective_ids` — never an aggregate percentage rule, §4.3), per-Concept `ConceptBreakdown` (`solid` vs `gap` with concrete `remediation_beat_ids`), downstream `unlocked_session_ids` / `blocked_session_ids`, and immutable `assessment_item` `MasteryEvidence` rows (the sole path that grants `solid`, §9.1).
+
+## Isolation Boundary (§4.2) & Atomic Submit Transaction
+- **Strict runtime isolation (§4.2):** The isolated assessment core (`__init__.py`, `ports.py`, `item_bank.py`, `runtime.py`, `submission.py`, `sampler.py`, `grader.py`, `open_graders.py`, `remediation.py`, `views.py`) never imports `agent`, `retrieval`, `assessment.generator`, or `assessment.adapters`. Only two outer edges cross into `agent`/`retrieval`:
+  - `assessment/adapters/rubric_grader.py` calls `ModelPort(call_site="grading")` inside a strict `RubricGradingDeps` envelope containing only the `InterpretationItem`, its rubric, and the learner's response — never lesson transcripts, tutor memory, or retrieval context.
+  - `assessment/generator.py` runs strictly offline/pre-test from `/dev/items` (never during an active `Attempt`), saving candidate items as `reviewed=False` grounded in concept-filtered retrieval.
+- **Atomic submit-grade-mastery transaction:** `AssessmentRuntime.submit_assessment` grades all frozen items first (including any slow rubric call), then `assessment/submission.py` hands the evaluated grades and a `write_mastery(conn)` callback to `AssessmentRepository.finalize_submitted_attempt(...)`. Inside one SQL transaction, the repository locks the `in_progress` attempt, verifies no concurrent draft save or discard changed the attempt while grading ran (raising `AttemptImmutableError` / HTTP 409 if modified), seals the `attempts` row (`status='submitted'`, grades, breakdown, `passed`), and writes every `assessment_item` `MasteryEvidence` row on that same connection. If any mastery write fails, the entire transaction rolls back so attempt state and mastery records never diverge.
+
+## Module Map
+- `assessment/runtime.py` — `AssessmentRuntime` lifecycle: create/resume frozen tests, fetch stripped views, list session attempts, append-only draft saves, penalty-free discard, and submit/result entrypoints.
+- `assessment/submission.py` — Post-grading submission coordination: Objective/Concept evaluation, atomic `finalize_submitted_attempt` + `assessment_item` mastery persistence, and `AssessmentResultView` + downstream gate assembly.
+- `assessment/sampler.py` — Pre-test frozen sampler covering every Session Objective, weighting critical Objectives and thin/decayed Mastery, rotating fresh retakes, and appending interleaved overdue-concept review items.
+- `assessment/grader.py` — Unit normalization, append-only response collapsing, deterministic `multiple_choice`, `numeric`, and `classification` graders, and top-level `grade_item` / `grade_assessment` dispatch.
+- `assessment/open_graders.py` — Deterministic `core/finance/` recomputation for `model_task` items (anti-spoofing) and isolated rubric grading for `interpretation` items.
+- `assessment/remediation.py` — Per-Objective pass rules, critical-objective progression blocking, per-Concept `solid`/`gap` work orders, remediation beat resolution, and downstream Session unlock checks.
+- `assessment/views.py` — Answer-key-stripped Pydantic view contracts (`AssessmentItemView`, `DraftAnswerView`, `AssessmentAttemptView`, `AssessmentResultView`, `SessionAttemptSummary`) and projection helpers.
+- `assessment/ports.py` — `RubricGraderPort`, `RubricGradeOutput`, and domain exceptions (`AssessmentNotFoundError`, `AttemptImmutableError`, `EmptyItemPoolError`).
+- `assessment/item_bank.py` — Loader and `CurriculumCatalog` validator for baseline seed items under `content/items/*.json`.
+- `assessment/adapters/rubric_grader.py` — `ModelRubricGrader` implementing `RubricGraderPort` via `ModelPort(call_site="grading")` and `prompts/grader_v1.md`.
+- `assessment/generator.py` — `ItemPoolGenerator` for pre-test `/dev/items` item generation (`reviewed=False`) grounded in concept-filtered retrieval and `prompts/item_gen_v1.md`.
+- `assessment/prompts/grader_v1.md` & `assessment/prompts/item_gen_v1.md` — Versioned, reviewable prompt files for rubric grading and item generation.
+
+## Which File To Edit To Change Behavior X
+
+| Behavior to change | File(s) to edit |
+| --- | --- |
+| Grade `multiple_choice`, `numeric` (units/tolerance), or `classification` items | `assessment/grader.py` |
+| Grade `model_task` recomputation or `interpretation` rubric threshold | `assessment/open_graders.py` |
+| Change frozen sampling weights, fresh retake rotation, or interleaved review selection | `assessment/sampler.py` (decay windows live in `mastery/decay.py`) |
+| Edit rubric-grading or pre-test item-generation prompts | `assessment/prompts/grader_v1.md`, `assessment/prompts/item_gen_v1.md` (adapters in `assessment/adapters/rubric_grader.py`, `assessment/generator.py`) |
+| Change remediation beat routing, Objective pass rules, or critical-objective blocking | `assessment/remediation.py` |
+| Change atomic submit-grade-mastery coordination or result view assembly | `assessment/submission.py` (SQL transaction lives in `persistence/assessment_repo.py`) |
+| Change create/resume, append-only draft save, discard, or stripped test payloads | `assessment/runtime.py`, `assessment/views.py` |
+| Add or validate baseline seed items | `content/items/*.json`, `assessment/item_bank.py` |
+
+## Hard Rules (Enforced by AST Tests)
+- Isolated runtime modules (`assessment/__init__.py`, `ports.py`, `item_bank.py`, `runtime.py`, `submission.py`, `sampler.py`, `grader.py`, `open_graders.py`, `remediation.py`, `views.py`, and `api/assessment.py`) must never import `agent`, `retrieval`, `assessment.generator`, or `assessment.adapters` (§4.2).
+- Never generate items during an active `Attempt`; assessments are sampled and frozen before the test begins.
+- Never compute pass/fail from an aggregate percentage; failing any `critical: true` Objective blocks progression regardless of total score (§4.3).

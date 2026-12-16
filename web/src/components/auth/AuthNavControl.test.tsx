@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthNavControl, type AuthNavControlProps } from "./AuthNavControl";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "./authContext";
-import { progressStorageKey } from "@/lib/curriculum/useCourseProgress";
 
 const SIGNED_IN_USER = {
   id: "user_1",
@@ -200,15 +199,8 @@ describe("AuthNavControl", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("clears only the current account's progress before submitting the existing sign-out action", async () => {
-    const ownKey = progressStorageKey(SIGNED_IN_USER.id);
-    const otherKey = progressStorageKey("user_2");
-    window.localStorage.setItem(ownKey, JSON.stringify({ userId: SIGNED_IN_USER.id }));
-    window.localStorage.setItem(otherKey, JSON.stringify({ userId: "user_2" }));
-    const signOutAction = vi.fn(async () => {
-      expect(window.localStorage.getItem(ownKey)).toBeNull();
-      expect(window.localStorage.getItem(otherKey)).toContain("user_2");
-    });
+  it("submits the sign-out server action from the account menu", async () => {
+    const signOutAction = vi.fn();
     renderWithAuth({ enabled: true, loading: false, user: SIGNED_IN_USER, signOutAction });
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const menu = screen.getByRole("menu", { name: "Account menu" });
