@@ -103,19 +103,6 @@ class TutorLessonService:
     def _run_planned_turn(
         self, *, user_id: UserId, session: Session, action: UserTurnAction, plan: PlannedTurn
     ) -> None:
-        if plan.progress_changed:
-            upsert_lesson_progress(self._db, plan.progress)
-        if plan.enrollment_changed:
-            upsert_enrollment(
-                self._db,
-                user_id=user_id,
-                track_id=session.track_id,
-                session_id=session.session_id,
-                beat_id=plan.beat.beat_id,
-            )
-        if plan.remediation_to_save is not None:
-            save_remediation_path(self._db, plan.remediation_to_save)
-
         graph = self._catalog.concept_graph
         raw_mastery = self._mastery_repo.get_mastery(user_id)
         mastery, declared_cbs, resurfaced_cbs = resolve_lesson_weave(
@@ -154,6 +141,18 @@ class TutorLessonService:
             plan.user_message.strip() or f"Learner action: {action} on beat {plan.beat.beat_id} ({plan.beat.title})."
         )
         execution = run_tutor_turn(deps=deps, user_prompt=prompt, model_port=self._model_port)
+        if plan.progress_changed:
+            upsert_lesson_progress(self._db, plan.progress)
+        if plan.enrollment_changed:
+            upsert_enrollment(
+                self._db,
+                user_id=user_id,
+                track_id=session.track_id,
+                session_id=session.session_id,
+                beat_id=plan.beat.beat_id,
+            )
+        if plan.remediation_to_save is not None:
+            save_remediation_path(self._db, plan.remediation_to_save)
         append_lesson_turn(
             self._db,
             user_id=user_id,

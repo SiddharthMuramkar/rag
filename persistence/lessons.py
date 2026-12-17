@@ -127,7 +127,7 @@ def merge_widget_state(
     if existing is None:
         return
     states = {k: dict(v) for k, v in existing.widget_states.items()}
-    widget_state = dict(states.get(widget, {}))
+    widget_state = {} if widget == "ValuationModel" and control == "preset_id" else dict(states.get(widget, {}))
     widget_state[control] = new_value
     widget_state["_last_snapshot"] = output_snapshot
     states[widget] = widget_state

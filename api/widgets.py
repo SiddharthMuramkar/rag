@@ -185,7 +185,8 @@ def get_widget_events(
     widget: str | None = None,
     limit: int = 25,
 ) -> WidgetEventListResponse:
-    """Return recent persisted WidgetEvent rows for the current session or maintainer gallery."""
+    """Return recent persisted WidgetEvent rows scoped to the authenticated learner."""
     db: Database = request.app.state.db
-    events = list_widget_events(db, session_id=session_id, widget=widget, limit=limit)
+    user_id = resolve_user_id(request)
+    events = list_widget_events(db, user_id=user_id, session_id=session_id, widget=widget, limit=limit)
     return WidgetEventListResponse(events=events)

@@ -14,8 +14,26 @@ export function hydrateMountWithSavedState(
   }
 
   const nextProps: Record<string, unknown> = { ...mount.props };
+
+  if (mount.widget === "ValuationModel" && typeof saved.preset_id === "string" && Array.isArray(nextProps.presets)) {
+    const matched = nextProps.presets.find(
+      (entry): entry is Record<string, unknown> =>
+        Boolean(entry) && typeof entry === "object" && (entry as Record<string, unknown>).preset_id === saved.preset_id,
+    );
+    if (matched) {
+      if ("active_preset_id" in nextProps) {
+        nextProps.active_preset_id = matched.preset_id;
+      }
+      for (const [key, val] of Object.entries(matched)) {
+        if (key !== "preset_id" && key in nextProps && val !== undefined) {
+          nextProps[key] = val;
+        }
+      }
+    }
+  }
+
   for (const [key, val] of Object.entries(saved)) {
-    if (key === "_last_snapshot") continue;
+    if (key === "_last_snapshot" || key === "preset_id") continue;
     if (key in nextProps && val !== undefined) {
       nextProps[key] = val;
     }

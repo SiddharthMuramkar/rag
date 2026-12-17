@@ -403,12 +403,22 @@ def test_widget_api_and_dev_fixtures_endpoints(monkeypatch: pytest.MonkeyPatch) 
         )
         assert bad_beat.status_code == 404
 
-        # GET /api/widgets/events returns all 5 persisted events
-        list_res = client.get(f"/api/widgets/events?session_id={DEV_WIDGETS_SESSION_ID}&limit=10")
+        # GET /api/widgets/events scopes strictly to the authenticated learner
+        list_res = client.get(
+            f"/api/widgets/events?session_id={DEV_WIDGETS_SESSION_ID}&limit=10",
+            headers={"x-learner-id": "doctor_jane"},
+        )
         assert list_res.status_code == 200
         returned = list_res.json()["events"]
         assert len(returned) == len(event_payloads)
         assert {e["widget"] for e in returned} == {p["widget"] for p in event_payloads}
+
+        other_res = client.get(
+            f"/api/widgets/events?session_id={DEV_WIDGETS_SESSION_ID}&limit=10",
+            headers={"x-learner-id": "other_learner"},
+        )
+        assert other_res.status_code == 200
+        assert other_res.json()["events"] == []
 
 
 def test_schema_drift_breaks_codegen_check_loudly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -129,6 +129,7 @@ def _build_tutor_instructions(ctx: RunContext[TutorDeps]) -> str:
         needs_reassembly=deps.needs_reassembly,
         reassembly_statement=deps.reassembly_statement,
         recent_widget_events=deps.recent_widget_events,
+        active_check=deps.active_check,
     )
     return "\n\n".join([load_tutor_prompt(), describe_catalog_for_agent(), context_block])
 

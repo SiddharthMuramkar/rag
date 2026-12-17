@@ -187,7 +187,7 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
     failures: list[str] = []
     for metric, expected in item.expected_assertions.items():
         actual = computed.get(metric)
-        if actual is None or abs(actual - expected) > item.tolerance:
+        if actual is None or not math.isfinite(actual) or abs(actual - expected) > item.tolerance:
             failures.append(f"{metric}={actual!r} (expected {expected:g} ±{item.tolerance:g})")
 
     if not failures:

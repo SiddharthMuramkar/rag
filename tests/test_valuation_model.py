@@ -236,6 +236,19 @@ def test_model_task_grading_recomputes_deterministically_for_new_widgets() -> No
         spoof_grade = grade_model_task(item, spoofed_resp)
         assert spoof_grade.correct is False, f"{item.item_id} must reject spoofed outputs"
 
+    # Non-finite numeric inputs (NaN / Inf) must never bypass tolerance checks.
+    beta_item = synthetic_items[1][0]
+    for idx, non_finite in enumerate(("NaN", "inf", "-inf", float("nan"), float("inf"))):
+        bad_num_resp = Response(
+            response_id=f"resp.nonfinite_{idx}",
+            attempt_id="att.phase6",
+            item_id=beta_item.item_id,
+            answer={"inputs": {"beta": non_finite}},
+            answered_at=datetime.now(UTC),
+        )
+        nf_grade = grade_model_task(beta_item, bad_num_resp)
+        assert nf_grade.correct is False, f"non-finite input {non_finite!r} must fail"
+
     # Also verify direct recompute_model_metrics handles invalid ValuationModel g >= WACC without raising.
     ko_props = dict(val_props)
     ko_props["wacc_pct"] = 6.0
@@ -423,3 +436,44 @@ def test_all_ten_phase6_widget_schemas_validate_fixtures_and_typed_events() -> N
                 new_value=payload["new_value"],
                 output_snapshot=payload["output_snapshot"],  # type: ignore[arg-type]
             )
+
+
+def test_valuation_model_preset_switch_clears_prior_slider_overrides() -> None:
+    """Switching ValuationModel preset drops earlier company overrides so they cannot bleed across presets."""
+    from api.app import create_app
+    from core.domain import LessonProgress
+    from persistence.lessons import get_lesson_progress, merge_widget_state, upsert_lesson_progress
+
+    app = create_app(":memory:")
+    db = app.state.db
+    try:
+        session = app.state.catalog.get_session("session.1_00_preview")
+        beat_id = app.state.catalog.get_lesson("session.1_00_preview").beats[0].beat_id
+        now = datetime.now(UTC)
+        upsert_lesson_progress(
+            db,
+            LessonProgress(
+                user_id="learner_preset",
+                session_id=session.session_id,
+                current_beat_id=beat_id,
+                widget_states={"ValuationModel": {"wacc_pct": 11.2, "revenue_growth_yr1_5_pct": 14.0}},
+                updated_at=now,
+            ),
+        )
+        merge_widget_state(
+            db,
+            user_id="learner_preset",
+            session_id=session.session_id,
+            widget="ValuationModel",
+            control="preset_id",
+            new_value="nvda_fy2025",
+            output_snapshot={"value_per_share": 115.0},
+        )
+        prog = get_lesson_progress(db, user_id="learner_preset", session_id=session.session_id)
+        assert prog is not None
+        assert prog.widget_states["ValuationModel"] == {
+            "preset_id": "nvda_fy2025",
+            "_last_snapshot": {"value_per_share": 115.0},
+        }
+    finally:
+        db.close()

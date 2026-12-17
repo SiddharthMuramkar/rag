@@ -444,3 +444,118 @@ def test_model_failure_surfaces_http_502_with_call_id() -> None:
     assert resp.status_code == 502
     assert resp.json()["detail"]["call_id"] == "mcall.fail_visible_1"
     app.state.db.close()
+
+
+def test_model_failure_on_continue_does_not_skip_beat() -> None:
+    """A 502 from run_tutor_turn must not advance lesson_progress.current_beat_id or skip a beat."""
+
+    class _FailingAfterStartPort:
+        def run_structured(self, **kwargs: Any) -> Any:
+            rec = ModelCallRecord(
+                call_id="mcall.fail_continue_1",
+                call_site="tutor",
+                model_id="openai/gpt-4o-mini",
+                prompt_version="tutor_v1",
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=8,
+                first_attempt_valid=False,
+                error="RuntimeError: transient 503",
+                session_id=kwargs.get("session_id"),
+                created_at=datetime.now(UTC),
+            )
+            raise ModelExecutionError("transient 503", call_record=rec)
+
+    app = create_app(":memory:")
+    client = TestClient(app)
+    headers = {"x-learner-id": "learner_no_skip"}
+    sid = "session.1_00_preview"
+
+    started = client.post(f"/api/lesson/{sid}/start", headers=headers)
+    assert started.status_code == 200
+    beat_before = started.json()["progress"]["current_beat_id"]
+
+    original_port = app.state.lesson_service._model_port
+    app.state.lesson_service._model_port = _FailingAfterStartPort()
+    failed = client.post(f"/api/lesson/{sid}/turn", json={"action": "continue"}, headers=headers)
+    assert failed.status_code == 502
+
+    # Progress must remain at the pre-failure beat so retrying delivers the next beat cleanly.
+    resumed = client.post(f"/api/lesson/{sid}/start", headers=headers)
+    assert resumed.status_code == 200
+    assert resumed.json()["progress"]["current_beat_id"] == beat_before
+
+    app.state.lesson_service._model_port = original_port
+    retried = client.post(f"/api/lesson/{sid}/turn", json={"action": "continue"}, headers=headers)
+    assert retried.status_code == 200
+    assert retried.json()["progress"]["current_beat_id"] != beat_before
+    app.state.db.close()
+
+
+def test_validate_tutor_turn_pins_active_check_verbatim() -> None:
+    """Live models cannot substitute a different check question than the one turn_planner grades."""
+    from agent.tutor import TutorDeps
+    from agent.tutor_validation import validate_tutor_turn
+    from core.domain import CheckQuestion, Paragraph, TutorTurn
+    from persistence.db import Database
+    from persistence.mastery_repo import MasteryRepository
+    from persistence.migrator import apply_migrations
+
+    app = create_app(":memory:")
+    catalog = app.state.catalog
+    session = catalog.get_session("session.1_00_preview")
+    beat = catalog.get_lesson("session.1_00_preview").beats[0]
+    planned_check = CheckQuestion(
+        prompt="Planned check question?",
+        concept_id=beat.concept_id,
+        expected_idea="Planned A",
+        choices=["Planned A", "Planned B"],
+    )
+    invented_check = CheckQuestion(
+        prompt="Invented LLM question?",
+        concept_id=beat.concept_id,
+        expected_idea="Wrong X",
+        choices=["Wrong X", "Wrong Y"],
+    )
+
+    db = Database("sqlite:///:memory:")
+    try:
+        apply_migrations(db)
+        deps = TutorDeps(
+            user_id="learner_check_pin",
+            session=session,
+            beat=beat,
+            concept_graph=catalog.concept_graph,
+            mastery={},
+            mastery_store=MasteryRepository(db),
+            retrieval=app.state.retrieval,
+            callbacks=[],
+            active_concept_id=beat.concept_id,
+            active_check=planned_check,
+            user_action="continue",
+        )
+        raw = TutorTurn(
+            say=[Paragraph(text="Plain language explanation.")],
+            check=invented_check,
+        )
+        validated = validate_tutor_turn(deps, raw)
+        assert validated.check == planned_check
+
+        deps_no_check = TutorDeps(
+            user_id="learner_check_pin",
+            session=session,
+            beat=beat,
+            concept_graph=catalog.concept_graph,
+            mastery={},
+            mastery_store=MasteryRepository(db),
+            retrieval=app.state.retrieval,
+            callbacks=[],
+            active_concept_id=beat.concept_id,
+            active_check=None,
+            user_action="continue",
+        )
+        validated_none = validate_tutor_turn(deps_no_check, raw)
+        assert validated_none.check is None
+    finally:
+        db.close()
+        app.state.db.close()

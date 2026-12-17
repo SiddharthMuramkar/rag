@@ -73,4 +73,4 @@ def validate_tutor_turn(deps: TutorDeps, output: TutorTurn) -> TutorTurn:
     if weave_errors:
         raise ModelRetry(" ".join(weave_errors))
 
-    return output.model_copy(update={"mount": validated_mounts})
+    return output.model_copy(update={"mount": validated_mounts, "check": deps.active_check})

@@ -8,6 +8,7 @@ from datetime import datetime
 from core.dag import ConceptGraph
 from core.domain import (
     Beat,
+    CheckQuestion,
     Concept,
     ConceptId,
     Mastery,
@@ -91,6 +92,7 @@ def format_tutor_context_block(
     needs_reassembly: bool,
     reassembly_statement: str | None,
     recent_widget_events: Sequence[WidgetEvent],
+    active_check: CheckQuestion | None = None,
 ) -> str:
     """Build the dynamic Lesson Context instructions block injected into every stateless tutor turn."""
     concept = concept_graph.get(active_concept_id)
@@ -136,6 +138,10 @@ def format_tutor_context_block(
         if session.has_test
         else "In-lesson exercises only (no separate post-class test; mark lesson complete to unlock next session)."
     )
+    check_block = ""
+    if active_check is not None:
+        choices_txt = f" Choices: {active_check.choices}." if active_check.choices else ""
+        check_block = f"\nPlanned Check Question (enforced verbatim): {active_check.prompt}{choices_txt}"
     return (
         f"## Current Lesson Context\n"
         f"Session: {session.session_id} — {session.title}\n"
@@ -147,6 +153,7 @@ def format_tutor_context_block(
         f"Current Learner Mastery:\n{mastery_lines}\n"
         f"Adaptive Decomposition State:\n{remediation_block}\n"
         f"Recent Widget Interaction:\n{widget_event_summary}"
+        f"{check_block}"
         f"{capstone_block}"
     )
 
