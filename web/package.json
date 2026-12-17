@@ -10,11 +10,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
-    "gen:types": "uv run python ../scripts/generate_ts_types.py",
-    "check:types": "uv run python ../scripts/generate_ts_types.py --check"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@a2ui/markdown-it": "^0.2.5",
+    "@a2ui/react": "^0.17.0",
+    "@a2ui/web_core": "^0.17.0",
     "@workos-inc/authkit-nextjs": "^4.6.4",
     "@workos-inc/node": "^12.4.2",
     "clsx": "^2.1.1",

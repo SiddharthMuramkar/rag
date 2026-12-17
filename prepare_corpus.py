@@ -7,7 +7,6 @@ Reads assets/ (never writes to it). Writes to prepared/:
   chunks.jsonl     chunks with metadata for embedding / Pinecone upsert
   REPORT.md        counts and sanity stats
 """
-
 import hashlib
 import json
 import re
@@ -25,7 +24,7 @@ PAGE_RE = re.compile(r"^<!-- page (\d+) -->\s*$")
 IMG_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 README_RE = re.compile(r"\]\(([^)]+\.md)\)\s*—\s*source:\s*(\S+)")
 
-MAX_CHARS = 2400  # ~600 tokens at ~4 chars/token
+MAX_CHARS = 2400   # ~600 tokens at ~4 chars/token
 OVERLAP_CHARS = 240  # ~60 tokens
 
 
@@ -126,14 +125,12 @@ def chunk(paras):
     chunks, cur, cur_len = [], [], 0
 
     def emit():
-        chunks.append(
-            {
-                "text": "\n\n".join(p["text"] for p in cur),
-                "page_start": cur[0]["page"],
-                "page_end": cur[-1]["page"],
-                "heading": cur[0]["heading"],
-            }
-        )
+        chunks.append({
+            "text": "\n\n".join(p["text"] for p in cur),
+            "page_start": cur[0]["page"],
+            "page_end": cur[-1]["page"],
+            "heading": cur[0]["heading"],
+        })
 
     for para in (p for raw in paras for p in split_long(raw)):
         add = len(para["text"]) + 2
@@ -217,9 +214,7 @@ def main():
             "session": session,
             "file": rel.name,
             "text_path": str(out_path.relative_to(ROOT)),
-            "image_dir": str((p.parent / f"{p.stem}_assets").relative_to(ROOT))
-            if (p.parent / f"{p.stem}_assets").exists()
-            else None,
+            "image_dir": str((p.parent / f"{p.stem}_assets").relative_to(ROOT)) if (p.parent / f"{p.stem}_assets").exists() else None,
             "source_url": src_url,
             "pages": pages,
             "chars": len(text),

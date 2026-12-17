@@ -11,22 +11,11 @@ import {
 } from "@/lib/auth/config";
 
 function isProtectedApiPath(pathname: string): boolean {
-  return (
-    pathname === "/api/bff" ||
-    pathname.startsWith("/api/bff/") ||
-    pathname === "/api/rag/api/course/history"
-  );
+  return pathname === "/api/rag" || pathname.startsWith("/api/rag/");
 }
 
 function isProtectedPagePath(pathname: string): boolean {
-  return (
-    pathname === "/learn" ||
-    pathname.startsWith("/learn/") ||
-    pathname === "/history" ||
-    pathname === "/map" ||
-    pathname === "/test" ||
-    pathname.startsWith("/test/")
-  );
+  return pathname === "/learn" || pathname.startsWith("/learn/");
 }
 
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
@@ -45,7 +34,6 @@ function clearStaleOfflineMockCookie(request: NextRequest, response: NextRespons
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isDevPage = pathname === "/dev" || pathname.startsWith("/dev/");
 
   if (pathname === OFFLINE_MOCK_SESSION_PATH) {
     const mockUser = getOfflineMockUser();
@@ -93,7 +81,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!isWorkosAuthConfigured()) {
-    if (isDevPage) return new NextResponse(null, { status: 404 });
     if (isProtectedApiPath(pathname)) {
       return NextResponse.json(
         { message: "Authentication is not configured." },
@@ -115,13 +102,6 @@ export async function proxy(request: NextRequest) {
     request,
     previewRedirectUri ? { redirectUri: previewRedirectUri } : undefined,
   );
-
-  if (isDevPage) {
-    const maintainers = (process.env.RAGBOT_MAINTAINER_IDS ?? "").split(",").map((id) => id.trim());
-    if (!session.user || !maintainers.includes(session.user.id)) {
-      return new NextResponse(null, { status: 404 });
-    }
-  }
 
   if (isProtectedApiPath(pathname) && !session.user) {
     return NextResponse.json(
@@ -149,8 +129,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Always protect every BFF route, including proxied slide PNG assets under /api/bff/api/assets/*.png.
-    "/api/bff/:path*",
+    // Always protect every BFF route, including proxied slide PNG assets under /api/rag/api/assets/*.png.
+    "/api/rag/:path*",
     // Run on all app routes while excluding Next.js static assets and public image/font files.
     "/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon\\.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
   ],

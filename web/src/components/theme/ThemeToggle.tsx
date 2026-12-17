@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "@/components/workspace/cn";
 import { useTheme } from "./theme";
 
 /** Circular Liquid Glass theme orb. Flips html.dark + data-theme + theme-color safely. */
