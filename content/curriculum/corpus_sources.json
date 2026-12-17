@@ -1,0 +1,2065 @@
+{
+  "sessions": [
+    {
+      "session_id": "session.1_00_preview",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "Preview",
+      "title": "Introduction to sessions",
+      "primary_concept_id": "concept.accounting_identity",
+      "extra_concept_ids": [],
+      "slide_path": null,
+      "transcript_path": "transcripts/02_accounting/01_introduction-to-sessions.md"
+    },
+    {
+      "session_id": "session.1_01_financial_statements_overview",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "1",
+      "title": "Financial Statements: An Overview",
+      "primary_concept_id": "concept.three_statement_links",
+      "extra_concept_ids": [
+        "concept.balance_sheet",
+        "concept.income_statement",
+        "concept.cash_flow_statement"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session1.md",
+      "transcript_path": "transcripts/02_accounting/02_financial-statements-an-overview.md"
+    },
+    {
+      "session_id": "session.1_02_income_statements",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "2",
+      "title": "Income Statements: Measuring Profits",
+      "primary_concept_id": "concept.income_statement",
+      "extra_concept_ids": [
+        "concept.accrual_vs_cash",
+        "concept.revenue_recognition",
+        "concept.cogs_and_gross_margin",
+        "concept.operating_income_ebit",
+        "concept.ebitda"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session2.md",
+      "transcript_path": "transcripts/02_accounting/03_income-statements-measuring-profits.md"
+    },
+    {
+      "session_id": "session.1_02a_income_statements_illustrations",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "2A",
+      "title": "Income Statements: Illustrations",
+      "primary_concept_id": "concept.cogs_and_gross_margin",
+      "extra_concept_ids": [
+        "concept.operating_income_ebit",
+        "concept.effective_vs_marginal_tax"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session2A.md",
+      "transcript_path": "transcripts/02_accounting/04_income-statements-illustrations.md"
+    },
+    {
+      "session_id": "session.1_03_balance_sheets",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "3",
+      "title": "Balance Sheets: Asset Base and Debt Due",
+      "primary_concept_id": "concept.balance_sheet",
+      "extra_concept_ids": [
+        "concept.debt_vs_equity",
+        "concept.working_capital",
+        "concept.depreciation_amortization"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session3.md",
+      "transcript_path": "transcripts/02_accounting/05_balance-sheets-asset-base-and-debt-due.md"
+    },
+    {
+      "session_id": "session.1_03a_balance_sheets_illustrations",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "3A",
+      "title": "Balance Sheets: Illustrations",
+      "primary_concept_id": "concept.debt_vs_equity",
+      "extra_concept_ids": [
+        "concept.balance_sheet",
+        "concept.working_capital"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session3A.md",
+      "transcript_path": "transcripts/02_accounting/06_balance-sheets-illustrations.md"
+    },
+    {
+      "session_id": "session.1_04_cashflow_statements",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "4",
+      "title": "Cashflow Statements: Cash In and Out",
+      "primary_concept_id": "concept.cash_flow_statement",
+      "extra_concept_ids": [
+        "concept.accrual_vs_cash",
+        "concept.capex_and_reinvestment",
+        "concept.working_capital"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session4.md",
+      "transcript_path": "transcripts/02_accounting/07_cashflow-statements-cash-in-and-out.md"
+    },
+    {
+      "session_id": "session.1_04a_cashflow_statements_illustrations",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "4A",
+      "title": "Cash Flow Statements: Illustrations",
+      "primary_concept_id": "concept.capex_and_reinvestment",
+      "extra_concept_ids": [
+        "concept.cash_flow_statement",
+        "concept.three_statement_links"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session4A.md",
+      "transcript_path": "transcripts/02_accounting/08_cash-flow-statements-illustrations.md"
+    },
+    {
+      "session_id": "session.1_05_accounting_inconsistencies",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "5",
+      "title": "Accounting Inconsistencies & Consequences",
+      "primary_concept_id": "concept.rd_and_lease_capitalization",
+      "extra_concept_ids": [
+        "concept.effective_vs_marginal_tax",
+        "concept.operating_income_ebit"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session5.md",
+      "transcript_path": "transcripts/02_accounting/09_accounting-inconsistencies-consequences.md"
+    },
+    {
+      "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "5A",
+      "title": "Accounting Inconsistencies: Illustrations",
+      "primary_concept_id": "concept.effective_vs_marginal_tax",
+      "extra_concept_ids": [
+        "concept.rd_and_lease_capitalization"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session5A.md",
+      "transcript_path": "transcripts/02_accounting/10_accounting-inconsistencies-illustrations.md"
+    },
+    {
+      "session_id": "session.1_06_financial_ratios",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "6",
+      "title": "Financial Ratios: Of comps and peer groups",
+      "primary_concept_id": "concept.accounting_ratios",
+      "extra_concept_ids": [
+        "concept.roe_and_roic"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session6.md",
+      "transcript_path": "transcripts/02_accounting/11_financial-ratios-of-comps-and-peer-groups.md"
+    },
+    {
+      "session_id": "session.1_06a_financial_ratios_illustrations",
+      "track_id": "track.1_accounting",
+      "module_id": "module.1_1_statements_and_ratios",
+      "code": "6A",
+      "title": "Financial Ratios: Illustrations",
+      "primary_concept_id": "concept.roe_and_roic",
+      "extra_concept_ids": [
+        "concept.accounting_ratios"
+      ],
+      "slide_path": "prepared/text/01-Accounting-101/slides/session6A.md",
+      "transcript_path": "transcripts/02_accounting/12_financial-ratios-illustrations.md"
+    },
+    {
+      "session_id": "session.2_00_preview",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "Preview",
+      "title": "Class Preview",
+      "primary_concept_id": "concept.sampling_and_bias",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Stat101Preview.md",
+      "transcript_path": "transcripts/03_statistics/01_class-preview.md"
+    },
+    {
+      "session_id": "session.2_01_statistics_101",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "1",
+      "title": "Statistics 101: What and Why?",
+      "primary_concept_id": "concept.sampling_and_bias",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session1.md",
+      "transcript_path": "transcripts/03_statistics/02_statistics-101-what-and-why.md"
+    },
+    {
+      "session_id": "session.2_02_sampling_lead_in",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "2",
+      "title": "Sampling: Lead In",
+      "primary_concept_id": "concept.sampling_and_bias",
+      "extra_concept_ids": [
+        "concept.comparable_peer_selection"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session2.md",
+      "transcript_path": "transcripts/03_statistics/03_sampling-lead-in.md"
+    },
+    {
+      "session_id": "session.2_02a_sampling_applications",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "2A",
+      "title": "Sampling: Applications",
+      "primary_concept_id": "concept.comparable_peer_selection",
+      "extra_concept_ids": [
+        "concept.sampling_and_bias"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session2A.md",
+      "transcript_path": "transcripts/03_statistics/04_sampling-applications.md"
+    },
+    {
+      "session_id": "session.2_03_data_descriptives_lead_in",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "3",
+      "title": "Data Descriptives: Lead In",
+      "primary_concept_id": "concept.mean_vs_median",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session3.md",
+      "transcript_path": "transcripts/03_statistics/05_data-descriptives-lead-in.md"
+    },
+    {
+      "session_id": "session.2_03a_data_descriptives_applications",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "3A",
+      "title": "Data Descriptives: Applications",
+      "primary_concept_id": "concept.mean_vs_median",
+      "extra_concept_ids": [
+        "concept.distributions_skewness"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session3A.md",
+      "transcript_path": "transcripts/03_statistics/06_data-descriptives-applications.md"
+    },
+    {
+      "session_id": "session.2_04_data_distributions_lead_in",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "4",
+      "title": "Data Distributions: Lead In",
+      "primary_concept_id": "concept.distributions_skewness",
+      "extra_concept_ids": [
+        "concept.mean_vs_median"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session4.md",
+      "transcript_path": "transcripts/03_statistics/07_data-distributions-lead-in.md"
+    },
+    {
+      "session_id": "session.2_04a_data_distributions_applications",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "4A",
+      "title": "Data Distributions: Applications",
+      "primary_concept_id": "concept.distributions_skewness",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session4A.md",
+      "transcript_path": "transcripts/03_statistics/08_data-distributions-applications.md"
+    },
+    {
+      "session_id": "session.2_05_data_relationships_lead_in",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "5",
+      "title": "Data Relationships: Lead In",
+      "primary_concept_id": "concept.correlation_vs_causation",
+      "extra_concept_ids": [
+        "concept.regression_and_beta"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session5.md",
+      "transcript_path": "transcripts/03_statistics/09_data-relationships-lead-in.md"
+    },
+    {
+      "session_id": "session.2_05a_data_relationships_applications",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "5A",
+      "title": "Data Relationships: Applications",
+      "primary_concept_id": "concept.regression_and_beta",
+      "extra_concept_ids": [
+        "concept.correlation_vs_causation"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session5A.md",
+      "transcript_path": "transcripts/03_statistics/10_data-relationships-applications.md"
+    },
+    {
+      "session_id": "session.2_05b_data_relationships_more_applications",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "5B",
+      "title": "Data Relationships: More Applications",
+      "primary_concept_id": "concept.regression_and_beta",
+      "extra_concept_ids": [
+        "concept.comparable_peer_selection"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session5B.md",
+      "transcript_path": "transcripts/03_statistics/11_data-relationships-more-applications.md"
+    },
+    {
+      "session_id": "session.2_06_probabilities_lead_in",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "6",
+      "title": "Probabilities: Lead In",
+      "primary_concept_id": "concept.distributions_skewness",
+      "extra_concept_ids": [
+        "concept.sampling_and_bias"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session6.md",
+      "transcript_path": "transcripts/03_statistics/12_probabilities-lead-in.md"
+    },
+    {
+      "session_id": "session.2_06a_probability_tools_applications",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "6A",
+      "title": "Probability Tools: Applications",
+      "primary_concept_id": "concept.distributions_skewness",
+      "extra_concept_ids": [
+        "concept.correlation_vs_causation"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session6A.md",
+      "transcript_path": "transcripts/03_statistics/13_probability-tools-applications.md"
+    },
+    {
+      "session_id": "session.2_06b_simulations_applications",
+      "track_id": "track.2_statistics",
+      "module_id": "module.2_1_statistics_and_probabilities",
+      "code": "6B",
+      "title": "Simulations: Applications",
+      "primary_concept_id": "concept.distributions_skewness",
+      "extra_concept_ids": [
+        "concept.sampling_and_bias"
+      ],
+      "slide_path": "prepared/text/02-Statistics-101/slides/Session6B.md",
+      "transcript_path": "transcripts/03_statistics/14_simulations-applications.md"
+    },
+    {
+      "session_id": "session.3_01_introduction",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "1",
+      "title": "Introduction",
+      "primary_concept_id": "concept.time_value_of_money",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session1.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/01_introduction.md"
+    },
+    {
+      "session_id": "session.3_02_structure_of_business",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "2",
+      "title": "The Structure of a Business",
+      "primary_concept_id": "concept.capital_structure_weights",
+      "extra_concept_ids": [
+        "concept.debt_vs_equity"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session2.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/02_the-structure-of-a-business.md"
+    },
+    {
+      "session_id": "session.3_03_cash_flows",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "3",
+      "title": "Cash Flows",
+      "primary_concept_id": "concept.cash_flows_vs_earnings",
+      "extra_concept_ids": [
+        "concept.accrual_vs_cash"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session3.md",
+      "transcript_path": null
+    },
+    {
+      "session_id": "session.3_04_what_is_risk",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "4",
+      "title": "What is risk?",
+      "primary_concept_id": "concept.risk_and_diversification",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session4.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/04_what-is-risk.md"
+    },
+    {
+      "session_id": "session.3_05_measuring_risk",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "5",
+      "title": "Measuring Risk",
+      "primary_concept_id": "concept.beta_systematic_risk",
+      "extra_concept_ids": [
+        "concept.risk_and_diversification",
+        "concept.equity_risk_premium",
+        "concept.cost_of_equity"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session5.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/05_measuring-risk.md"
+    },
+    {
+      "session_id": "session.3_06_time_value_of_money",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "6",
+      "title": "The Time Value of Money",
+      "primary_concept_id": "concept.discounting_compounding",
+      "extra_concept_ids": [
+        "concept.time_value_of_money"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session6.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/06_the-time-value-of-money.md"
+    },
+    {
+      "session_id": "session.3_07_valuing_bonds",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "7",
+      "title": "Valuing Contractual Claims (Bonds)",
+      "primary_concept_id": "concept.bond_basics",
+      "extra_concept_ids": [
+        "concept.bond_price_yield_inverse",
+        "concept.default_spread"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session7.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/07_valuing-contractual-claims-bonds.md"
+    },
+    {
+      "session_id": "session.3_08_valuing_equity",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "8",
+      "title": "Valuing Residual Claims (Equity)",
+      "primary_concept_id": "concept.cost_of_equity",
+      "extra_concept_ids": [
+        "concept.equity_risk_premium"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session8.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/08_valuing-residual-claims-equity.md"
+    },
+    {
+      "session_id": "session.3_09_valuing_options",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "9",
+      "title": "Valuing Contingent Claims (Options)",
+      "primary_concept_id": "concept.risk_and_diversification",
+      "extra_concept_ids": [
+        "concept.discounting_compounding"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session9.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/09_valuing-contingent-claims-options.md"
+    },
+    {
+      "session_id": "session.3_10_inflation",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "10",
+      "title": "Inflation",
+      "primary_concept_id": "concept.inflation_real_vs_nominal",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session10.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/10_inflation.md"
+    },
+    {
+      "session_id": "session.3_11_interest_rates",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "11",
+      "title": "Interest Rates",
+      "primary_concept_id": "concept.risk_free_rate",
+      "extra_concept_ids": [
+        "concept.default_spread",
+        "concept.after_tax_cost_of_debt",
+        "concept.wacc"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session11.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/11_interest-rates.md"
+    },
+    {
+      "session_id": "session.3_12_exchange_rates",
+      "track_id": "track.3_foundations",
+      "module_id": "module.3_1_foundations_of_finance",
+      "code": "12",
+      "title": "Exchange Rates",
+      "primary_concept_id": "concept.currency_consistency",
+      "extra_concept_ids": [
+        "concept.inflation_real_vs_nominal",
+        "concept.risk_free_rate"
+      ],
+      "slide_path": "prepared/text/03-Foundations-of-Finance/slides/session12.md",
+      "transcript_path": "transcripts/01_foundations_of_finance/12_exchange-rates.md"
+    },
+    {
+      "session_id": "session.4_00_class_overview",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_1_overview",
+      "code": "Intro",
+      "title": "Class Overview",
+      "primary_concept_id": "concept.investment_hurdle_rate",
+      "extra_concept_ids": [],
+      "slide_path": null,
+      "transcript_path": "transcripts/05_corporate_finance_online/01_class-overview.md"
+    },
+    {
+      "session_id": "session.4_01_what_is_corporate_finance",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_1_overview",
+      "code": "1",
+      "title": "What is corporate finance?",
+      "primary_concept_id": "concept.investment_hurdle_rate",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session1.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/02_what-is-corporate-finance.md"
+    },
+    {
+      "session_id": "session.4_02_objective_utopia",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_2_objective",
+      "code": "2",
+      "title": "The Objective in Decision Making I: Utopia and Let Down",
+      "primary_concept_id": "concept.investment_hurdle_rate",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session2.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/03_the-objective-in-decision-making-i.md"
+    },
+    {
+      "session_id": "session.4_03_objective_reality",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_2_objective",
+      "code": "3",
+      "title": "The Objective in Decision Making II: Reality and Reaction",
+      "primary_concept_id": "concept.investment_hurdle_rate",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session3.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/04_the-objective-in-decision-making-ii.md"
+    },
+    {
+      "session_id": "session.4_04_hurdle_rates_defining_risk",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "4",
+      "title": "Hurdle Rates I: Defining and Measuring Risk",
+      "primary_concept_id": "concept.risk_and_diversification",
+      "extra_concept_ids": [
+        "concept.investment_hurdle_rate"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session4.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/05_hurdle-rates-i.md"
+    },
+    {
+      "session_id": "session.4_05_hurdle_rates_risk_free",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "5",
+      "title": "Hurdle Rates II: Risk free Rates",
+      "primary_concept_id": "concept.risk_free_rate",
+      "extra_concept_ids": [
+        "concept.default_spread",
+        "concept.currency_consistency"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session5.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/06_hurdle-rates-ii.md"
+    },
+    {
+      "session_id": "session.4_06_hurdle_rates_erp_basics",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "6",
+      "title": "Hurdle Rates III: Equity Risk Premium Basics",
+      "primary_concept_id": "concept.equity_risk_premium",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session6.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/07_hurdle-rates-iii.md"
+    },
+    {
+      "session_id": "session.4_07_hurdle_rates_implied_country_erp",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "7",
+      "title": "Hurdle Rates IV: Implied, Country and Company ERP",
+      "primary_concept_id": "concept.country_risk_premium",
+      "extra_concept_ids": [
+        "concept.equity_risk_premium"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session7.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/08_hurdle-rates-iv.md"
+    },
+    {
+      "session_id": "session.4_08_hurdle_rates_regression_betas",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "8",
+      "title": "Hurdle Rates V: Regression Betas",
+      "primary_concept_id": "concept.regression_and_beta",
+      "extra_concept_ids": [
+        "concept.beta_systematic_risk"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session8.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/09_hurdle-rates-v.md"
+    },
+    {
+      "session_id": "session.4_09_hurdle_rates_beta_fundamentals",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "9",
+      "title": "Hurdle Rates VI: Beta Fundamentals",
+      "primary_concept_id": "concept.beta_systematic_risk",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session9.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/10_hurdle-rates-vi.md"
+    },
+    {
+      "session_id": "session.4_10_hurdle_rates_bottom_up_basics",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "10",
+      "title": "Hurdle Rates VII: Bottom up Betas - Basics",
+      "primary_concept_id": "concept.cost_of_equity",
+      "extra_concept_ids": [
+        "concept.beta_systematic_risk"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session10.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/11_hurdle-rates-vii.md"
+    },
+    {
+      "session_id": "session.4_11_hurdle_rates_bottom_up_extensions",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "11",
+      "title": "Hurdle Rates VIII: Bottom up Betas - Extensions",
+      "primary_concept_id": "concept.cost_of_equity",
+      "extra_concept_ids": [
+        "concept.beta_systematic_risk"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session11.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/12_hurdle-rates-viii.md"
+    },
+    {
+      "session_id": "session.4_12_hurdle_rates_debt_and_cost",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "12",
+      "title": "Hurdle Rates IX: Debt and its Cost",
+      "primary_concept_id": "concept.synthetic_rating_cost_of_debt",
+      "extra_concept_ids": [
+        "concept.after_tax_cost_of_debt",
+        "concept.effective_vs_marginal_tax"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session12.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/13_hurdle-rates-ix.md"
+    },
+    {
+      "session_id": "session.4_13_hurdle_rates_weights_and_wacc",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_3_hurdle_rates",
+      "code": "13",
+      "title": "Hurdle Rates X: Weights & Cost of Capital",
+      "primary_concept_id": "concept.wacc",
+      "extra_concept_ids": [
+        "concept.capital_structure_weights",
+        "concept.after_tax_cost_of_debt"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session13.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/14_hurdle-rates-x.md"
+    },
+    {
+      "session_id": "session.4_14_investment_returns_setting_table",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_4_investment_returns",
+      "code": "14",
+      "title": "Investment Returns I: Setting the Table",
+      "primary_concept_id": "concept.excess_return_spread",
+      "extra_concept_ids": [
+        "concept.roe_and_roic",
+        "concept.investment_hurdle_rate"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session14.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/15_investment-returns-i.md"
+    },
+    {
+      "session_id": "session.4_15_investment_returns_cash_flows",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_4_investment_returns",
+      "code": "15",
+      "title": "Investment Returns II: Getting to time-weighted cash flows",
+      "primary_concept_id": "concept.npv_and_irr",
+      "extra_concept_ids": [
+        "concept.discounting_compounding",
+        "concept.excess_return_spread"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session15.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/16_investment-returns-ii.md"
+    },
+    {
+      "session_id": "session.4_16_investment_returns_loose_ends",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_4_investment_returns",
+      "code": "16",
+      "title": "Investment Returns III: Wrapping up loose ends",
+      "primary_concept_id": "concept.npv_and_irr",
+      "extra_concept_ids": [
+        "concept.excess_return_spread"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session16.md",
+      "transcript_path": null
+    },
+    {
+      "session_id": "session.4_17_financing_mix_tradeoff",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "code": "17",
+      "title": "Optimal Financing Mix I: The trade off",
+      "primary_concept_id": "concept.financing_mix_tradeoff",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session17.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/18_optimal-financing-mix-i.md"
+    },
+    {
+      "session_id": "session.4_18_financing_mix_cost_of_capital",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "code": "18",
+      "title": "Optimal Financing Mix II: The cost of capital approach",
+      "primary_concept_id": "concept.optimal_capital_structure",
+      "extra_concept_ids": [
+        "concept.wacc",
+        "concept.financing_mix_tradeoff"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session18.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/19_optimal-financing-mix-ii.md"
+    },
+    {
+      "session_id": "session.4_19_financing_mix_followup",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "code": "19",
+      "title": "Optimal Financing Mix III: Following up the cost of capital approach",
+      "primary_concept_id": "concept.optimal_capital_structure",
+      "extra_concept_ids": [
+        "concept.synthetic_rating_cost_of_debt"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session19.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/20_optimal-financing-mix-iii.md"
+    },
+    {
+      "session_id": "session.4_20_financing_mix_wrapping_up",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "code": "20",
+      "title": "Optimal Financing Mix IV: Wrapping up the cost of capital approach",
+      "primary_concept_id": "concept.optimal_capital_structure",
+      "extra_concept_ids": [
+        "concept.financing_mix_tradeoff"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session20.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/21_optimal-financing-mix-iv.md"
+    },
+    {
+      "session_id": "session.4_21_financing_mix_alternate",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "code": "21",
+      "title": "Optimal Financing Mix V: Alternate Approaches",
+      "primary_concept_id": "concept.optimal_capital_structure",
+      "extra_concept_ids": [
+        "concept.comparable_peer_selection"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session21.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/22_optimal-financing-mix-v.md"
+    },
+    {
+      "session_id": "session.4_22_moving_to_optimal_mix",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "code": "22",
+      "title": "Moving to Optimal Financing Mix",
+      "primary_concept_id": "concept.optimal_capital_structure",
+      "extra_concept_ids": [
+        "concept.financing_mix_tradeoff"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session22.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/23_moving-to-optimal-financing-mix.md"
+    },
+    {
+      "session_id": "session.4_23_right_type_of_financing",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_5_financing_mix",
+      "code": "23",
+      "title": "The Right Type of Financing",
+      "primary_concept_id": "concept.financing_mix_tradeoff",
+      "extra_concept_ids": [
+        "concept.currency_consistency"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session23.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/24_the-right-type-of-financing.md"
+    },
+    {
+      "session_id": "session.4_24_dividend_trends_measures",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "code": "24",
+      "title": "Dividend Policy: Trends & Measures",
+      "primary_concept_id": "concept.dividend_buyback_policy",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session24.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/25_dividend-policy-trends-measures.md"
+    },
+    {
+      "session_id": "session.4_25_dividend_tradeoff",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "code": "25",
+      "title": "Dividend Policy: The Trade off",
+      "primary_concept_id": "concept.dividend_buyback_policy",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session25.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/26_dividend-policy-the-trade-off.md"
+    },
+    {
+      "session_id": "session.4_26_dividend_assessment",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "code": "26",
+      "title": "Dividend Policy: Assessment",
+      "primary_concept_id": "concept.dividend_buyback_policy",
+      "extra_concept_ids": [
+        "concept.fcfe_equity_cash_flow"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session26.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/27_dividend-policy-assessment.md"
+    },
+    {
+      "session_id": "session.4_27_dividend_action_followup",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "code": "27",
+      "title": "Dividend Policy: Action and follow up",
+      "primary_concept_id": "concept.dividend_buyback_policy",
+      "extra_concept_ids": [
+        "concept.excess_return_spread"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session27.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/28_dividend-policy-action-and-follow-up.md"
+    },
+    {
+      "session_id": "session.4_28_dividend_end_game",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_6_dividend_policy",
+      "code": "28",
+      "title": "Dividend Policy: End Game",
+      "primary_concept_id": "concept.dividend_buyback_policy",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session28.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/29_dividend-policy-end-game.md"
+    },
+    {
+      "session_id": "session.4_29_valuation_first_steps",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "29",
+      "title": "Valuation: First Steps",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session29.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/30_valuation-first-steps.md"
+    },
+    {
+      "session_id": "session.4_30_valuation_cash_flows_discount_rates",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "30",
+      "title": "Valuation: Cash flows & Discount Rates",
+      "primary_concept_id": "concept.fcff_reinvestment",
+      "extra_concept_ids": [
+        "concept.fcfe_equity_cash_flow",
+        "concept.wacc"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session30.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/31_valuation-cash-flows-discount-rates.md"
+    },
+    {
+      "session_id": "session.4_31_valuation_future_growth",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "31",
+      "title": "Valuation: Future Growth",
+      "primary_concept_id": "concept.growth_from_reinvestment",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session31.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/32_valuation-future-growth.md"
+    },
+    {
+      "session_id": "session.4_32_valuation_terminal_value",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "32",
+      "title": "Valuation: Terminal Value",
+      "primary_concept_id": "concept.terminal_value_gordon",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session32.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/33_valuation-terminal-value.md"
+    },
+    {
+      "session_id": "session.4_33_valuation_loose_ends",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "33",
+      "title": "Valuation: Loose Ends",
+      "primary_concept_id": "concept.operating_to_equity_bridge",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session33.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/34_valuation-loose-ends.md"
+    },
+    {
+      "session_id": "session.4_34_valuation_value_of_control",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "34",
+      "title": "Valuation: The value of control",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [
+        "concept.optimal_capital_structure"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session34.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/35_valuation-the-value-of-control.md"
+    },
+    {
+      "session_id": "session.4_35_valuation_all_relative",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "35",
+      "title": "Valuation: It is all relative",
+      "primary_concept_id": "concept.value_vs_price",
+      "extra_concept_ids": [
+        "concept.pe_ratio_fundamentals"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session35.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/36_valuation-it-is-all-relative.md"
+    },
+    {
+      "session_id": "session.4_36_closing_thoughts",
+      "track_id": "track.4_corporate_finance",
+      "module_id": "module.4_7_valuation_and_closing",
+      "code": "36",
+      "title": "Corporate Finance: Closing Thoughts",
+      "primary_concept_id": "concept.investment_hurdle_rate",
+      "extra_concept_ids": [
+        "concept.optimal_capital_structure",
+        "concept.dividend_buyback_policy"
+      ],
+      "slide_path": "prepared/text/04-Corporate-Finance-Online/slides/session36.md",
+      "transcript_path": "transcripts/05_corporate_finance_online/37_corporate-finance-closing-thoughts.md"
+    },
+    {
+      "session_id": "session.5_01_intro_to_valuation",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "1",
+      "title": "Introduction to valuation",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [
+        "concept.valuation_biases_and_anchors"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session1__2.md",
+      "transcript_path": "transcripts/06_valuation_online/01_introduction-to-valuation.md"
+    },
+    {
+      "session_id": "session.5_02_intrinsic_value_foundations",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "2",
+      "title": "Intrinsic Value - Foundations",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [
+        "concept.fcff_reinvestment",
+        "concept.fcfe_equity_cash_flow"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session2.md",
+      "transcript_path": "transcripts/06_valuation_online/02_intrinsic-value-foundations.md"
+    },
+    {
+      "session_id": "session.5_03_risk_free_rate",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "3",
+      "title": "The Risk Free Rate",
+      "primary_concept_id": "concept.risk_free_rate",
+      "extra_concept_ids": [
+        "concept.default_spread",
+        "concept.currency_consistency"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session3.md",
+      "transcript_path": "transcripts/06_valuation_online/03_the-risk-free-rate.md"
+    },
+    {
+      "session_id": "session.5_04_equity_risk_premium",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "4",
+      "title": "The Equity Risk Premium",
+      "primary_concept_id": "concept.equity_risk_premium",
+      "extra_concept_ids": [
+        "concept.country_risk_premium"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session4.md",
+      "transcript_path": "transcripts/06_valuation_online/04_the-equity-risk-premium.md"
+    },
+    {
+      "session_id": "session.5_05_betas_relative_risk",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "5",
+      "title": "Betas - Relative Risk Measures",
+      "primary_concept_id": "concept.beta_systematic_risk",
+      "extra_concept_ids": [
+        "concept.cost_of_equity"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session5.md",
+      "transcript_path": "transcripts/06_valuation_online/05_betas-relative-risk-measures.md"
+    },
+    {
+      "session_id": "session.5_06_costs_of_debt_and_capital",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "6",
+      "title": "Costs of Debt & Capital",
+      "primary_concept_id": "concept.wacc",
+      "extra_concept_ids": [
+        "concept.synthetic_rating_cost_of_debt",
+        "concept.after_tax_cost_of_debt"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session6.md",
+      "transcript_path": "transcripts/06_valuation_online/06_costs-of-debt-capital.md"
+    },
+    {
+      "session_id": "session.5_07_estimating_cash_flows",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "7",
+      "title": "Estimating Cash Flows",
+      "primary_concept_id": "concept.fcff_reinvestment",
+      "extra_concept_ids": [
+        "concept.fcfe_equity_cash_flow",
+        "concept.rd_and_lease_capitalization"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session7.md",
+      "transcript_path": "transcripts/06_valuation_online/07_estimating-cash-flows.md"
+    },
+    {
+      "session_id": "session.5_08_estimating_growth",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "8",
+      "title": "Estimating Growth",
+      "primary_concept_id": "concept.growth_from_reinvestment",
+      "extra_concept_ids": [
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session8.md",
+      "transcript_path": "transcripts/06_valuation_online/08_estimating-growth.md"
+    },
+    {
+      "session_id": "session.5_09_terminal_value",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "9",
+      "title": "Terminal Value",
+      "primary_concept_id": "concept.terminal_value_gordon",
+      "extra_concept_ids": [
+        "concept.growth_from_reinvestment"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session9.md",
+      "transcript_path": "transcripts/06_valuation_online/09_terminal-value.md"
+    },
+    {
+      "session_id": "session.5_10_value_enhancement",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_1_intrinsic_foundations",
+      "code": "10",
+      "title": "Value Enhancement",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [
+        "concept.excess_return_spread",
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session10.md",
+      "transcript_path": "transcripts/06_valuation_online/10_value-enhancement.md"
+    },
+    {
+      "session_id": "session.5_11_loose_ends_valuation",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_2_loose_ends",
+      "code": "11",
+      "title": "Loose Ends in Valuation",
+      "primary_concept_id": "concept.operating_to_equity_bridge",
+      "extra_concept_ids": [
+        "concept.sensitivity_and_value_drivers"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session11.md",
+      "transcript_path": "transcripts/06_valuation_online/11_loose-ends-in-valuation.md"
+    },
+    {
+      "session_id": "session.5_12_acquisition_ornaments",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_2_loose_ends",
+      "code": "12",
+      "title": "Acquisition Ornaments: Synergy, Control & Complexity",
+      "primary_concept_id": "concept.operating_to_equity_bridge",
+      "extra_concept_ids": [
+        "concept.intrinsic_value_foundation"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session12.md",
+      "transcript_path": "transcripts/06_valuation_online/12_acquisition-ornaments-synergy-control-complexity.md"
+    },
+    {
+      "session_id": "session.5_13_distress_dilution_illiquidity",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_2_loose_ends",
+      "code": "13",
+      "title": "Loose Ends in Valuation: Distress, Dilution & Illiquidity",
+      "primary_concept_id": "concept.operating_to_equity_bridge",
+      "extra_concept_ids": [
+        "concept.default_spread"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session13.md",
+      "transcript_path": "transcripts/06_valuation_online/13_loose-ends-distress-dilution-illiquidity.md"
+    },
+    {
+      "session_id": "session.5_14_relative_valuation",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "code": "14",
+      "title": "Relative Valuation - First Principles",
+      "primary_concept_id": "concept.value_vs_price",
+      "extra_concept_ids": [
+        "concept.peer_group_comparables",
+        "concept.companion_variables_mismatch"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session14.md",
+      "transcript_path": "transcripts/06_valuation_online/14_relative-valuation-first-principles.md"
+    },
+    {
+      "session_id": "session.5_15_pe_ratios",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "code": "15",
+      "title": "PE Ratios",
+      "primary_concept_id": "concept.pe_ratio_fundamentals",
+      "extra_concept_ids": [
+        "concept.companion_variables_mismatch"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session15.md",
+      "transcript_path": "transcripts/06_valuation_online/15_pe-ratios.md"
+    },
+    {
+      "session_id": "session.5_16_other_earnings_multiples",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "code": "16",
+      "title": "Other Earnings Multiples",
+      "primary_concept_id": "concept.ev_ebitda_multiple",
+      "extra_concept_ids": [
+        "concept.companion_variables_mismatch"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session16.md",
+      "transcript_path": "transcripts/06_valuation_online/16_other-earnings-multiples.md"
+    },
+    {
+      "session_id": "session.5_17_book_value_multiples",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "code": "17",
+      "title": "Book Value Multiples",
+      "primary_concept_id": "concept.companion_variables_mismatch",
+      "extra_concept_ids": [
+        "concept.roe_and_roic",
+        "concept.peer_group_comparables"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session17.md",
+      "transcript_path": "transcripts/06_valuation_online/17_book-value-multiples.md"
+    },
+    {
+      "session_id": "session.5_18_revenue_multiples",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "code": "18",
+      "title": "Revenue Multiples",
+      "primary_concept_id": "concept.peer_group_comparables",
+      "extra_concept_ids": [
+        "concept.companion_variables_mismatch"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session18.md",
+      "transcript_path": "transcripts/06_valuation_online/18_revenue-multiples.md"
+    },
+    {
+      "session_id": "session.5_19_asset_based_valuation",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "code": "19",
+      "title": "Asset Based Valuation",
+      "primary_concept_id": "concept.balance_sheet",
+      "extra_concept_ids": [
+        "concept.intrinsic_value_foundation"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session19.md",
+      "transcript_path": "transcripts/06_valuation_online/19_asset-based-valuation.md"
+    },
+    {
+      "session_id": "session.5_20_private_company_valuation",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_3_relative_and_private",
+      "code": "20",
+      "title": "Private Company Valuation",
+      "primary_concept_id": "concept.cost_of_equity",
+      "extra_concept_ids": [
+        "concept.operating_to_equity_bridge"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session19A.md",
+      "transcript_path": "transcripts/06_valuation_online/20_private-company-valuation.md"
+    },
+    {
+      "session_id": "session.5_21_essence_of_real_options",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "code": "21",
+      "title": "The Essence of Real Options",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [
+        "concept.risk_and_diversification"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session20.md",
+      "transcript_path": "transcripts/06_valuation_online/21_the-essence-of-real-options.md"
+    },
+    {
+      "session_id": "session.5_22_option_to_delay",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "code": "22",
+      "title": "The Option to Delay (Valuing Patents & Undeveloped Reserves)",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [
+        "concept.npv_and_irr"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session21.md",
+      "transcript_path": "transcripts/06_valuation_online/22_the-option-to-delay-patents-undeveloped-reserves.md"
+    },
+    {
+      "session_id": "session.5_23_option_to_expand_abandon",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "code": "23",
+      "title": "The Option to Expand & Abandon",
+      "primary_concept_id": "concept.intrinsic_value_foundation",
+      "extra_concept_ids": [
+        "concept.npv_and_irr"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session22.md",
+      "transcript_path": "transcripts/06_valuation_online/23_the-option-to-expand-abandon.md"
+    },
+    {
+      "session_id": "session.5_24_distressed_equity_option",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "code": "24",
+      "title": "Distressed Equity as an Option",
+      "primary_concept_id": "concept.debt_vs_equity",
+      "extra_concept_ids": [
+        "concept.default_spread",
+        "concept.operating_to_equity_bridge"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session23.md",
+      "transcript_path": "transcripts/06_valuation_online/24_distressed-equity-as-an-option.md"
+    },
+    {
+      "session_id": "session.5_25_closing_thoughts",
+      "track_id": "track.5_valuation",
+      "module_id": "module.5_4_real_options_and_closing",
+      "code": "25",
+      "title": "Closing Thoughts",
+      "primary_concept_id": "concept.narrative_and_numbers",
+      "extra_concept_ids": [
+        "concept.valuation_biases_and_anchors"
+      ],
+      "slide_path": "prepared/text/05-Valuation-Online/slides/session24.md",
+      "transcript_path": "transcripts/06_valuation_online/25_closing-thoughts.md"
+    },
+    {
+      "session_id": "session.6_01_intro_investment_philosophies",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_1_foundations_and_risk",
+      "code": "1",
+      "title": "Introduction to Investment Philosophies",
+      "primary_concept_id": "concept.investment_philosophies",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session1.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/01_introduction-to-investment-philosophies.md"
+    },
+    {
+      "session_id": "session.6_02_understanding_risk_defining",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_1_foundations_and_risk",
+      "code": "2",
+      "title": "Understanding Risk I: Defining and Measuring Risk",
+      "primary_concept_id": "concept.investment_philosophies",
+      "extra_concept_ids": [
+        "concept.risk_and_diversification"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session2.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/02_understanding-risk-i-defining-and-measuring-risk.md"
+    },
+    {
+      "session_id": "session.6_03_understanding_risk_bonds",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_1_foundations_and_risk",
+      "code": "3",
+      "title": "Understanding Risk II: The risk in bonds",
+      "primary_concept_id": "concept.bond_price_yield_inverse",
+      "extra_concept_ids": [
+        "concept.default_spread"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session3.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/03_understanding-risk-ii-the-risk-in-bonds.md"
+    },
+    {
+      "session_id": "session.6_04_understanding_risk_equities",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_1_foundations_and_risk",
+      "code": "4",
+      "title": "Understanding Risk III: The risk in equities",
+      "primary_concept_id": "concept.beta_systematic_risk",
+      "extra_concept_ids": [
+        "concept.cost_of_equity"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session4.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/04_understanding-risk-iii-the-risk-in-equities.md"
+    },
+    {
+      "session_id": "session.6_05_valuation_basics",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_1_foundations_and_risk",
+      "code": "5",
+      "title": "Valuation: The Basics",
+      "primary_concept_id": "concept.value_vs_price",
+      "extra_concept_ids": [
+        "concept.intrinsic_value_foundation"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session5.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/05_valuation-the-basics.md"
+    },
+    {
+      "session_id": "session.6_06_trading_costs_and_taxes",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_1_foundations_and_risk",
+      "code": "6",
+      "title": "Trading Costs and Taxes",
+      "primary_concept_id": "concept.trading_costs_and_taxes",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session6.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/06_trading-costs-and-taxes.md"
+    },
+    {
+      "session_id": "session.6_07_market_efficiency_groundwork",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_2_market_efficiency_and_technicals",
+      "code": "7",
+      "title": "Market Efficiency I: Laying the Groundwork",
+      "primary_concept_id": "concept.market_efficiency",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session7.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/07_market-efficiency-i-laying-the-groundwork.md"
+    },
+    {
+      "session_id": "session.6_08_market_efficiency_testing",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_2_market_efficiency_and_technicals",
+      "code": "8",
+      "title": "Market Efficiency II: Testing market beating schemes and strategies",
+      "primary_concept_id": "concept.market_efficiency",
+      "extra_concept_ids": [
+        "concept.sampling_and_bias"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session8.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/08_market-efficiency-ii-testing-market-beating-schemes.md"
+    },
+    {
+      "session_id": "session.6_09_random_walks_and_momentum",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_2_market_efficiency_and_technicals",
+      "code": "9",
+      "title": "Random Walks and Momentum",
+      "primary_concept_id": "concept.momentum_and_technicals",
+      "extra_concept_ids": [
+        "concept.market_efficiency"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session9.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/09_random-walks-and-momentum.md"
+    },
+    {
+      "session_id": "session.6_10_temporal_patterns",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_2_market_efficiency_and_technicals",
+      "code": "10",
+      "title": "Temporal Patterns",
+      "primary_concept_id": "concept.momentum_and_technicals",
+      "extra_concept_ids": [
+        "concept.trading_costs_and_taxes"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session10.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/10_temporal-patterns.md"
+    },
+    {
+      "session_id": "session.6_11_technical_analysis",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_2_market_efficiency_and_technicals",
+      "code": "11",
+      "title": "Technical Analysis",
+      "primary_concept_id": "concept.momentum_and_technicals",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session11.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/11_technical-analysis.md"
+    },
+    {
+      "session_id": "session.6_12_intro_value_investing",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_3_value_investing",
+      "code": "12",
+      "title": "Introduction to Value Investing",
+      "primary_concept_id": "concept.value_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session12.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/12_introduction-to-value-investing.md"
+    },
+    {
+      "session_id": "session.6_13_passive_screeners",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_3_value_investing",
+      "code": "13",
+      "title": "The Passive Screeners",
+      "primary_concept_id": "concept.value_investing",
+      "extra_concept_ids": [
+        "concept.pe_ratio_fundamentals",
+        "concept.companion_variables_mismatch"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session13.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/13_value-investing-the-passive-screeners.md"
+    },
+    {
+      "session_id": "session.6_14_contrarians",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_3_value_investing",
+      "code": "14",
+      "title": "The Contrarians",
+      "primary_concept_id": "concept.value_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session14.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/14_value-investing-the-contrarians.md"
+    },
+    {
+      "session_id": "session.6_15_activists",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_3_value_investing",
+      "code": "15",
+      "title": "The Activists",
+      "primary_concept_id": "concept.value_investing",
+      "extra_concept_ids": [
+        "concept.optimal_capital_structure"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session15.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/15_value-investing-the-activists.md"
+    },
+    {
+      "session_id": "session.6_16_value_where_is_beef",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_3_value_investing",
+      "code": "16",
+      "title": "Where is the beef?",
+      "primary_concept_id": "concept.value_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session16.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/16_value-investing-where-is-the-beef.md"
+    },
+    {
+      "session_id": "session.6_17_intro_growth_investing",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_4_growth_investing",
+      "code": "17",
+      "title": "Investing on hope: Introduction to Growth investing",
+      "primary_concept_id": "concept.growth_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session17.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/17_investing-on-hope-introduction-to-growth-investing.md"
+    },
+    {
+      "session_id": "session.6_18_ipo_story",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_4_growth_investing",
+      "code": "18",
+      "title": "Get in on the ground floor: The IPO story",
+      "primary_concept_id": "concept.growth_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session18.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/18_get-in-on-the-ground-floor-the-ipo-story.md"
+    },
+    {
+      "session_id": "session.6_19_garp",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_4_growth_investing",
+      "code": "19",
+      "title": "Growth at a reasonable price (GARP)",
+      "primary_concept_id": "concept.growth_investing",
+      "extra_concept_ids": [
+        "concept.pe_ratio_fundamentals"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session19.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/19_growth-investing-garp.md"
+    },
+    {
+      "session_id": "session.6_20_activist_growth",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_4_growth_investing",
+      "code": "20",
+      "title": "Activist Growth Investing: Be your own change agent",
+      "primary_concept_id": "concept.growth_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session20.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/20_activist-growth-investing.md"
+    },
+    {
+      "session_id": "session.6_21_growth_tide_of_history",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_4_growth_investing",
+      "code": "21",
+      "title": "Against the tide of history?",
+      "primary_concept_id": "concept.growth_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session21.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/21_growth-investing-against-the-tide-of-history.md"
+    },
+    {
+      "session_id": "session.6_22_trade_on_news",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_5_information_trading",
+      "code": "22",
+      "title": "Trade on the news?",
+      "primary_concept_id": "concept.information_trading",
+      "extra_concept_ids": [
+        "concept.market_efficiency"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session22.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/22_information-trading-trade-on-the-news.md"
+    },
+    {
+      "session_id": "session.6_23_following_insiders",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_5_information_trading",
+      "code": "23",
+      "title": "Following the Insiders",
+      "primary_concept_id": "concept.information_trading",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session23.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/23_information-trading-following-the-insiders.md"
+    },
+    {
+      "session_id": "session.6_24_following_analysts",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_5_information_trading",
+      "code": "24",
+      "title": "Following the analysts",
+      "primary_concept_id": "concept.information_trading",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session24.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/24_information-trading-following-the-analysts.md"
+    },
+    {
+      "session_id": "session.6_25_earnings_reports",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_5_information_trading",
+      "code": "25",
+      "title": "Public Information: Earnings Reports",
+      "primary_concept_id": "concept.information_trading",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session25.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/25_information-trading-earnings-reports.md"
+    },
+    {
+      "session_id": "session.6_26_other_public_info",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_5_information_trading",
+      "code": "26",
+      "title": "Public Information: Other than Earnings",
+      "primary_concept_id": "concept.information_trading",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session26.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/26_information-trading-other-than-earnings.md"
+    },
+    {
+      "session_id": "session.6_27_pure_arbitrage",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_6_arbitrage",
+      "code": "27",
+      "title": "Too good to be true? Pure Arbitrage",
+      "primary_concept_id": "concept.arbitrage_strategies",
+      "extra_concept_ids": [
+        "concept.trading_costs_and_taxes"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session27.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/27_too-good-to-be-true-pure-arbitrage.md"
+    },
+    {
+      "session_id": "session.6_28_near_arbitrage",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_6_arbitrage",
+      "code": "28",
+      "title": "Close Enough? Near Arbitrage",
+      "primary_concept_id": "concept.arbitrage_strategies",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session28.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/28_close-enough-near-arbitrage.md"
+    },
+    {
+      "session_id": "session.6_29_speculative_arbitrage",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_6_arbitrage",
+      "code": "29",
+      "title": "Not riskless, not even close! Pseudo or Speculative Arbitrage",
+      "primary_concept_id": "concept.arbitrage_strategies",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session29.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/29_not-riskless-not-even-close-speculative-arbitrage.md"
+    },
+    {
+      "session_id": "session.6_30_market_timing_table",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_7_market_timing",
+      "code": "30",
+      "title": "Market Timing: Setting the table",
+      "primary_concept_id": "concept.market_timing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session30.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/30_market-timing-setting-the-table.md"
+    },
+    {
+      "session_id": "session.6_31_non_financial_indicators",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_7_market_timing",
+      "code": "31",
+      "title": "Non-financial & Technical Indicators",
+      "primary_concept_id": "concept.market_timing",
+      "extra_concept_ids": [
+        "concept.momentum_and_technicals"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session31.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/31_market-timing-non-financial-technical-indicators.md"
+    },
+    {
+      "session_id": "session.6_32_mean_reversion_macro",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_7_market_timing",
+      "code": "32",
+      "title": "Mean Reversion & Macro Fundamentals",
+      "primary_concept_id": "concept.market_timing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session32.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/32_market-timing-mean-reversion-macro-fundamentals.md"
+    },
+    {
+      "session_id": "session.6_33_valuing_the_market",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_7_market_timing",
+      "code": "33",
+      "title": "Valuing the Market",
+      "primary_concept_id": "concept.market_timing",
+      "extra_concept_ids": [
+        "concept.equity_risk_premium"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session33.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/33_market-timing-valuing-the-market.md"
+    },
+    {
+      "session_id": "session.6_34_market_timing_does_it_work",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_7_market_timing",
+      "code": "34",
+      "title": "Does it work?",
+      "primary_concept_id": "concept.market_timing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session34.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/34_market-timing-does-it-work.md"
+    },
+    {
+      "session_id": "session.6_35_case_for_passive",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_8_passive_investing",
+      "code": "35",
+      "title": "The case for passive investing: Active investors' track record",
+      "primary_concept_id": "concept.passive_and_alternative_investing",
+      "extra_concept_ids": [
+        "concept.trading_costs_and_taxes"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session35.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/35_the-case-for-passive-investing.md"
+    },
+    {
+      "session_id": "session.6_36_continuity_consistency",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_8_passive_investing",
+      "code": "36",
+      "title": "More on investor performance: Continuity & Consistency",
+      "primary_concept_id": "concept.passive_and_alternative_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session36.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/36_more-on-investor-performance-continuity-consistency.md"
+    },
+    {
+      "session_id": "session.6_37_passive_choices",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_8_passive_investing",
+      "code": "37",
+      "title": "Passive Investing Choices",
+      "primary_concept_id": "concept.passive_and_alternative_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session37.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/37_passive-investing-choices.md"
+    },
+    {
+      "session_id": "session.6_38_alternative_investments",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_9_alternatives_and_finale",
+      "code": "38",
+      "title": "Alternative Investments",
+      "primary_concept_id": "concept.passive_and_alternative_investing",
+      "extra_concept_ids": [
+        "concept.value_vs_price"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session38.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/38_alternative-investments.md"
+    },
+    {
+      "session_id": "session.6_39_collectibles",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_9_alternatives_and_finale",
+      "code": "39",
+      "title": "Collectibles",
+      "primary_concept_id": "concept.passive_and_alternative_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session39.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/39_collectibles.md"
+    },
+    {
+      "session_id": "session.6_40_bitcoin_and_crypto",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_9_alternatives_and_finale",
+      "code": "40",
+      "title": "Bitcoin and Crypto",
+      "primary_concept_id": "concept.passive_and_alternative_investing",
+      "extra_concept_ids": [
+        "concept.value_vs_price"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session40.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/40_bitcoin-and-crypto.md"
+    },
+    {
+      "session_id": "session.6_41_promise_peril_alternatives",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_9_alternatives_and_finale",
+      "code": "41",
+      "title": "The Promise and Peril of Alternatives",
+      "primary_concept_id": "concept.passive_and_alternative_investing",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session41.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/41_the-promise-and-peril-of-alternatives.md"
+    },
+    {
+      "session_id": "session.6_42_grand_finale",
+      "track_id": "track.6_investment_philosophies",
+      "module_id": "module.6_9_alternatives_and_finale",
+      "code": "42",
+      "title": "The Grand Finale",
+      "primary_concept_id": "concept.investment_philosophies",
+      "extra_concept_ids": [
+        "concept.passive_and_alternative_investing",
+        "concept.value_investing",
+        "concept.growth_investing"
+      ],
+      "slide_path": "prepared/text/06-Investment-Philosophies/slides/session42.md",
+      "transcript_path": "transcripts/07_investment_philosophies_2025/42_the-grand-finale.md"
+    },
+    {
+      "session_id": "session.7_00_class_overview",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_1_life_cycle_foundations",
+      "code": "Overview",
+      "title": "Class Overview",
+      "primary_concept_id": "concept.corporate_life_cycle",
+      "extra_concept_ids": [
+        "concept.narrative_and_numbers"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/CLCclassintro.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/00_class-overview.md"
+    },
+    {
+      "session_id": "session.7_01_search_unifying_theory",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_1_life_cycle_foundations",
+      "code": "1",
+      "title": "The Search for a Unifying Theory",
+      "primary_concept_id": "concept.corporate_life_cycle",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch1.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/01_the-search-for-a-unifying-theory.md"
+    },
+    {
+      "session_id": "session.7_02_basics_corporate_life_cycle",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_1_life_cycle_foundations",
+      "code": "2",
+      "title": "The Basics of the Corporate Life Cycle",
+      "primary_concept_id": "concept.corporate_life_cycle",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch2.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/02_the-basics-of-the-corporate-life-cycle.md"
+    },
+    {
+      "session_id": "session.7_03_measures_and_determinants",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_1_life_cycle_foundations",
+      "code": "3",
+      "title": "Corporate Life Cycle: Measures and Determinants",
+      "primary_concept_id": "concept.life_cycle_transitions",
+      "extra_concept_ids": [
+        "concept.corporate_life_cycle"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch3.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/03_corporate-life-cycle-measures-and-determinants.md"
+    },
+    {
+      "session_id": "session.7_04_transitions",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_1_life_cycle_foundations",
+      "code": "4",
+      "title": "Corporate Life Cycle: Transitions",
+      "primary_concept_id": "concept.life_cycle_transitions",
+      "extra_concept_ids": [],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch4.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/04_corporate-life-cycle-transitions.md"
+    },
+    {
+      "session_id": "session.7_05_corporate_finance_101",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_2_corporate_finance_life_cycle",
+      "code": "5",
+      "title": "Corporate Finance 101",
+      "primary_concept_id": "concept.corporate_life_cycle",
+      "extra_concept_ids": [
+        "concept.investment_hurdle_rate"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch5.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/05_corporate-finance-101.md"
+    },
+    {
+      "session_id": "session.7_06_investing_across_life_cycle",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_2_corporate_finance_life_cycle",
+      "code": "6",
+      "title": "Investing across the Life Cycle",
+      "primary_concept_id": "concept.life_cycle_transitions",
+      "extra_concept_ids": [
+        "concept.excess_return_spread"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch6.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/06_investing-across-the-life-cycle.md"
+    },
+    {
+      "session_id": "session.7_07_financing_across_life_cycle",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_2_corporate_finance_life_cycle",
+      "code": "7",
+      "title": "Financing across the Life Cycle",
+      "primary_concept_id": "concept.life_cycle_transitions",
+      "extra_concept_ids": [
+        "concept.optimal_capital_structure"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch7.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/07_financing-across-the-life-cycle.md"
+    },
+    {
+      "session_id": "session.7_08_dividends_across_life_cycle",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_2_corporate_finance_life_cycle",
+      "code": "8",
+      "title": "Dividends across the Life Cycle",
+      "primary_concept_id": "concept.life_cycle_transitions",
+      "extra_concept_ids": [
+        "concept.dividend_buyback_policy"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch8.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/08_dividends-across-the-life-cycle.md"
+    },
+    {
+      "session_id": "session.7_09_valuation_and_pricing_101",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_3_valuation_life_cycle",
+      "code": "9",
+      "title": "Valuation and Pricing 101",
+      "primary_concept_id": "concept.narrative_and_numbers",
+      "extra_concept_ids": [
+        "concept.life_cycle_valuation_and_aging"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch9.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/09_valuation-and-pricing-101.md"
+    },
+    {
+      "session_id": "session.7_10_valuing_startups",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_3_valuation_life_cycle",
+      "code": "10",
+      "title": "Valuing and Pricing Start-ups and Young Growth Firms",
+      "primary_concept_id": "concept.life_cycle_valuation_and_aging",
+      "extra_concept_ids": [
+        "concept.narrative_and_numbers"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch10.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/10_valuing-and-pricing-start-ups-and-young-growth-firms.md"
+    },
+    {
+      "session_id": "session.7_11_valuing_high_growth",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_3_valuation_life_cycle",
+      "code": "11",
+      "title": "Valuing and Pricing High Growth Firms",
+      "primary_concept_id": "concept.life_cycle_valuation_and_aging",
+      "extra_concept_ids": [
+        "concept.growth_from_reinvestment"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch11.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/11_valuing-and-pricing-high-growth-firms.md"
+    },
+    {
+      "session_id": "session.7_12_valuing_mature_firms",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_3_valuation_life_cycle",
+      "code": "12",
+      "title": "Valuing and Pricing Mature Firms",
+      "primary_concept_id": "concept.life_cycle_valuation_and_aging",
+      "extra_concept_ids": [
+        "concept.terminal_value_gordon"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch12.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/12_valuing-and-pricing-mature-firms.md"
+    },
+    {
+      "session_id": "session.7_13_valuing_declining_distressed",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_3_valuation_life_cycle",
+      "code": "13",
+      "title": "Valuing and Pricing Declining/Distressed Firms",
+      "primary_concept_id": "concept.life_cycle_valuation_and_aging",
+      "extra_concept_ids": [
+        "concept.valuation_biases_and_anchors"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch13.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/13_valuing-and-pricing-declining-distressed-firms.md"
+    },
+    {
+      "session_id": "session.7_14_investing_101",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_4_investing_and_managing_life_cycle",
+      "code": "14",
+      "title": "Investing 101",
+      "primary_concept_id": "concept.investment_philosophies",
+      "extra_concept_ids": [
+        "concept.corporate_life_cycle"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch14.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/14_investing-101.md"
+    },
+    {
+      "session_id": "session.7_15_investing_in_youth",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_4_investing_and_managing_life_cycle",
+      "code": "15",
+      "title": "Investing in Youth",
+      "primary_concept_id": "concept.growth_investing",
+      "extra_concept_ids": [
+        "concept.life_cycle_valuation_and_aging"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch15.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/15_investing-in-youth.md"
+    },
+    {
+      "session_id": "session.7_16_investing_in_middle_age",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_4_investing_and_managing_life_cycle",
+      "code": "16",
+      "title": "Investing in Middle Age",
+      "primary_concept_id": "concept.value_investing",
+      "extra_concept_ids": [
+        "concept.life_cycle_valuation_and_aging"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch16.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/16_investing-in-middle-age.md"
+    },
+    {
+      "session_id": "session.7_17_investing_in_decline",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_4_investing_and_managing_life_cycle",
+      "code": "17",
+      "title": "Investing In Decline",
+      "primary_concept_id": "concept.value_investing",
+      "extra_concept_ids": [
+        "concept.valuation_biases_and_anchors"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch17.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/17_investing-in-decline.md"
+    },
+    {
+      "session_id": "session.7_18_managing_across_life_cycle",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_4_investing_and_managing_life_cycle",
+      "code": "18",
+      "title": "Managing across the Life Cycle",
+      "primary_concept_id": "concept.life_cycle_transitions",
+      "extra_concept_ids": [
+        "concept.narrative_and_numbers"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch18.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/18_managing-across-the-life-cycle.md"
+    },
+    {
+      "session_id": "session.7_19_fighting_aging",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_4_investing_and_managing_life_cycle",
+      "code": "19",
+      "title": "Fighting Aging",
+      "primary_concept_id": "concept.valuation_biases_and_anchors",
+      "extra_concept_ids": [
+        "concept.life_cycle_valuation_and_aging"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch19.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/19_fighting-aging.md"
+    },
+    {
+      "session_id": "session.7_20_aging_gracefully",
+      "track_id": "track.7_corporate_life_cycle",
+      "module_id": "module.7_4_investing_and_managing_life_cycle",
+      "code": "20",
+      "title": "Aging Gracefully",
+      "primary_concept_id": "concept.capstone_business_valuation",
+      "extra_concept_ids": [
+        "concept.corporate_life_cycle",
+        "concept.narrative_and_numbers"
+      ],
+      "slide_path": "prepared/text/07-Corporate-Life-Cycle/slides/Ch20.md",
+      "transcript_path": "transcripts/04_corporate_life_cycle/20_aging-gracefully.md"
+    }
+  ]
+}

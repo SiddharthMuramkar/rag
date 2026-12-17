@@ -1,0 +1,71 @@
+# `persistence/` — Relational Storage, Migrations & Repositories
+
+Plain-language guide to how Diversified stores curriculum structure, learner progress, assessments, mastery evidence, observability logs, and legacy course history in SQLite or PostgreSQL (§0.3, §10, §13.2).
+
+## What goes in
+
+- **Database connection string (DSN):** `sqlite:///data/diversified.db` or `:memory:` for local development and tests, or `postgresql://...` / `postgres://...` for Neon in production.
+- **Ordered SQL migrations:** Numbered `.sql` files in `migrations/` (`001_initial_schema.sql` defining all 20 normative §10 tables, `002_lesson_turns.sql`, and `003_linear_progression.sql` adding `user_preferences` and `session_completions`).
+- **Curriculum seed inputs:** Validated `Track` records, `ConceptGraph`, `CurriculumCatalog` (7 classes, 163 sessions, 76 concepts, 135 prerequisite edges, modules, objectives, beats), and baseline Damodaran post-class assessment items from `content/items/*.json` (681 items across 136 testable sessions).
+- **Validated domain models:** `LessonProgress`, `TutorTurn`, `WidgetEvent`, `RemediationPath`, `Item`, `Assessment`, `Attempt`, `Response`, `ItemGrade`, `ConceptBreakdown`, `Mastery`, `MasteryEvidence`, and `ModelCallRecord`, plus a signed-in learner's `user_id` for read-only legacy history lookups.
+
+## What comes out
+
+- **Dialect-normalized transactions (`Database.transaction()`):** Translates `?` SQL placeholders to `%s` on PostgreSQL, enables `PRAGMA foreign_keys = ON` and `WAL` mode on SQLite, and commits or rolls back atomically.
+- **Concurrency-safe idempotent migrations (`apply_migrations()`):** Acquires a transaction lock (`pg_advisory_xact_lock` on Postgres, `BEGIN IMMEDIATE` on SQLite), applies unapplied `.sql` files in order, and records each version in `schema_migrations`.
+- **Idempotent baseline curriculum rows:** Upserts canonical `tracks`, `concepts`, `concept_edges`, `modules`, `sessions`, `objectives`, `beats`, and the `/dev/widgets` sandbox fixture on startup without wiping learner rows.
+- **Lesson resume & telemetry state:** Per-beat checkpoints and merged widget states (`lesson_progress`), per-track resume pointers (`enrollments`), ordered tutor turns (`lesson_turns`), typed `widget_events`, and adaptive decomposition `remediation_paths`.
+- **Pre-test item pool & frozen assessments:**
+  - `ItemPoolRepository` manages pre-test items in `item_pool` (idempotent startup seeding that preserves `/dev/items` edits, upserts, and filtered lookups).
+  - `AssessmentRepository` persists immutable frozen `assessments` (`frozen = 1`), append-only `responses` (locked against closed attempts), clean `discard_attempt` transitions, and **atomic grading + mastery finalization**: `finalize_submitted_attempt()` locks the `in_progress` attempt, confirms no new draft response arrived during grading (`response_count` check), writes the sealed result, and executes `write_mastery(conn)` on the **same SQL connection/transaction** so a concurrent edit or mid-write failure rolls back both the attempt result and mastery evidence together.
+- **Auditable mastery state:** `MasteryRepository` updates `mastery` and appends immutable `mastery_evidence` rows, enforcing §9.1 (lesson evidence caps at `working`; only isolated assessment passes grant `solid`; failed assessment items step back to `introduced`) and accepting an optional shared `Connection` for atomic assessment commits.
+- **First-class observability tables:** Structured `model_calls` rows (`persistence/model_calls.py`) and `retrieval_calls` rows (schema in `migrations/001_initial_schema.sql`, written and queried via `Database.transaction()` by `retrieval/service.py`) stored as relational tables rather than log files.
+- **Read-only legacy course history:** `read_legacy_history()` (`persistence/legacy_history.py`) reads previous-course `learner_state` and `test_attempts` tables if they already exist (supporting both Postgres `JSONB`/`TIMESTAMPTZ` and SQLite `TEXT`), strictly scoped to the signed-in learner, with pagination and zero table creation or writes.
+
+## Module map
+
+| File | Responsibility |
+| --- | --- |
+| `migrations/001_initial_schema.sql` | Initial SQLite + PostgreSQL DDL for the 20 normative §10 tables and core indexes (including `model_calls` and `retrieval_calls`). |
+| `migrations/002_lesson_turns.sql` | Adds `lesson_turns` for structured mid-lesson resume and per-session traces. |
+| `migrations/003_linear_progression.sql` | Adds `user_preferences` (`unlock_all` toggle) and `session_completions` (`passed_test` / `exercise_completed`) for linear 7-class progression. |
+| `persistence/progression.py` | `ProgressionRepository`: persisted `unlock_all` preferences and `session_completions` reads/writes (supports shared `Connection` for atomic assessment commits). |
+| `persistence/db.py` | `Database` and `Connection` adapter: dialect detection (`sqlite` / `postgres`), `?` → `%s` translation, SQLite pragmas, and transactional context manager. |
+| `persistence/migrator.py` | Concurrency-locked, idempotent numbered `.sql` migration runner and `schema_migrations` version tracker. |
+| `persistence/seed.py` | Idempotent `ensure_user()` and `seed_baseline_rows()` for curriculum tables and the `/dev/widgets` sandbox fixture. |
+| `persistence/lessons.py` | `lesson_progress`, `enrollments`, `lesson_turns`, and live `merge_widget_state()` persistence for exact resume. |
+| `persistence/widget_events.py` | Validates session/beat ownership, records typed `WidgetEvent` rows to `widget_events`, and merges state into `lesson_progress`. |
+| `persistence/remediation.py` | Saves and queries adaptive decomposition `RemediationPath` records (`remediation_paths`). |
+| `persistence/item_pool.py` | `ItemPoolRepository`: SQL serialization, idempotent seeding, upserting, and filtered reads for pre-test `item_pool` items. |
+| `persistence/assessment_repo.py` | `AssessmentRepository`: delegates item-pool methods to `ItemPoolRepository` and owns frozen `assessments`, `attempts`, append-only `responses`, discard, and atomic `finalize_submitted_attempt()`. |
+| `persistence/mastery_repo.py` | `MasteryRepository`: `mastery` + immutable `mastery_evidence` persistence, §9.1 level rules, and shared-connection transaction support. |
+| `persistence/model_calls.py` | Writes and queries first-class `model_calls` observability rows. |
+| `persistence/legacy_history.py` | Read-only adapter for previous-course `learner_state` and `test_attempts` history with Postgres/SQLite compatibility and private-field stripping. |
+| `persistence/__init__.py` | Public package re-exports (`Database`, `Connection`, `AssessmentRepository`, `ItemPoolRepository`, `MasteryRepository`, migration/seed/repository helpers). |
+
+## Which file to edit to change behavior X
+
+| To change behavior X | Edit this file |
+| --- | --- |
+| Add a table, column, check constraint, or index | Add a new numbered `migrations/00N_*.sql` (never edit shipped migrations) |
+| Change SQLite pragmas, Postgres connection setup, or placeholder translation | `persistence/db.py` |
+| Change migration locking or SQL statement splitting | `persistence/migrator.py` |
+| Change startup curriculum seeding, `ensure_user`, or `/dev/widgets` sandbox rows | `persistence/seed.py` |
+| Change linear progression `unlock_all` preferences or `session_completions` persistence | `persistence/progression.py` |
+| Change lesson resume checkpoints, track enrollments, or structured turn history | `persistence/lessons.py` |
+| Change widget event validation/storage or how widget changes merge into `lesson_progress` | `persistence/widget_events.py` (and `merge_widget_state` in `persistence/lessons.py`) |
+| Change adaptive decomposition path storage or active-path lookup | `persistence/remediation.py` |
+| Change pre-test `item_pool` seeding, upserts, or query filters | `persistence/item_pool.py` |
+| Change frozen assessment creation, append-only responses, attempt locking, discard, or atomic submit + mastery commit | `persistence/assessment_repo.py` |
+| Change mastery level transitions, default confidence/decay intervals, §9.1 test-only `solid` enforcement, or evidence ledger queries | `persistence/mastery_repo.py` |
+| Change how `model_calls` rows are stored or filtered | `persistence/model_calls.py` |
+| Change how `retrieval_calls` rows are written or queried | `retrieval/service.py` (schema in `migrations/001_initial_schema.sql`) |
+| Change read-only previous-course history mapping, title lookup, or pagination | `persistence/legacy_history.py` |
+
+## Hard rules
+
+- **Never alter an already-shipped migration file** after release; always add the next numbered `.sql` file and keep DDL compatible with both SQLite 3 and PostgreSQL.
+- **Frozen assessments & append-only responses:** `assessments` are frozen at creation (`frozen = 1`); `responses` are strictly append-only while an attempt is `in_progress`; `finalize_submitted_attempt()` commits the sealed result and its `mastery`/`mastery_evidence` updates in one transaction.
+- **First-class observability:** `model_calls` and `retrieval_calls` are relational SQL tables, never ad-hoc log files.
+- **Read-only legacy compatibility:** `legacy_history.py` must never create, migrate, or write to legacy tables, and must never leak private JSON fields across accounts.
+- **Referential integrity:** Keep `PRAGMA foreign_keys = ON` active on SQLite; never bypass foreign-key or check constraints.

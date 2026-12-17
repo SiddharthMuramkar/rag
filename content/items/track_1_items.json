@@ -1,0 +1,2493 @@
+{
+  "items": [
+    {
+      "item_id": "item.1_02_income_statements_q01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_02_income_statements",
+      "concept_ids": [
+        "concept.income_statement",
+        "concept.accrual_vs_cash",
+        "concept.revenue_recognition"
+      ],
+      "prompt": "In accrual accounting, you record transactions as they occur, not when payment is received or made. Assume that you sell a 3-year service contract for $150 million at the start of a fiscal year, and that you get paid half of that amount up front and the other half two years from now. Using accrual accounting principles, how much should you show as revenues this year?",
+      "explanation": "a. $50 million. Since it is a 3-year contract and the services will be spread over three years, I would record one third of the transaction revenues this year. The payment schedule is irrelevant (at least for income statements)",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "$ 50 million"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "$ 75 million"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "$ 125 million"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "$ 150 million"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "$ 75 million",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "$ 125 million",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "$ 150 million",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02_income_statements_q02",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_02_income_statements",
+      "concept_ids": [
+        "concept.income_statement",
+        "concept.accrual_vs_cash",
+        "concept.revenue_recognition"
+      ],
+      "prompt": "Accountants draw a distinction between cost of goods sold and other operating expenses in computing gross and operating income. As a manufacturing company, in which of these two groups would you include each of the following expenses?",
+      "explanation": "a, b and e are cost of goods sold, and c & d are other operating expenses. Factory maintenance, labor and material are all related directly to products that are sold. Selling and G&A expenses are not. (Factory maintenance may not be a variable cost, but it is still part of cost of goods sold).",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Measuring Profits\nOptions listed in the original problem:\n- a. Material used to produce products/services\n- b. Labor expenses\n- c. Selling and Marketing Expenses\n- d. G&A costs\n- e. Factory maintenance costs",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: a, b and e are cost of goods sold, and c & d are other operating expenses. Factory maintenance, labor and material are all related directly to products that are sold. Selling and G&A expenses are not. (Factory maintenance may not be a variable cost, but it is ",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Income Statements: Measuring Profits.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.income_statement",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02_income_statements_q03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_02_income_statements",
+      "concept_ids": [
+        "concept.income_statement",
+        "concept.accrual_vs_cash",
+        "concept.revenue_recognition"
+      ],
+      "prompt": "There are usually three measures of income in an income statement: gross profits, operating income and net income. For a company that has a very low cost of goods sold, very high selling and G&A expenses and lots of debt, which of the following would you expect to see in the income statement?",
+      "explanation": "c. High gross profits, low operating profits, even lower net profits. Low cost of goods sold should translate into high gross profits, but high selling and G&A expenses will make operating profit low, and high interest payments on debt will make net profit even lower.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "High gross profits, high operating profits, high net profits"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "High gross profits, low operating profits, high net profits"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "High gross profits, low operating profits, even lower net profits"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Low gross profits, low operating profits, even lower net profits"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "High gross profits, high operating profits, low net profits"
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "High gross profits, high operating profits, high net profits",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "High gross profits, low operating profits, high net profits",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Low gross profits, low operating profits, even lower net profits",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "High gross profits, high operating profits, low net profits",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02_income_statements_q04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_02_income_statements",
+      "concept_ids": [
+        "concept.income_statement",
+        "concept.accrual_vs_cash",
+        "concept.revenue_recognition"
+      ],
+      "prompt": "If your company owns a 5% (minority) stake in another company (subsidiary), where in the income statement would you expect to see the profit effects of this holding?",
+      "explanation": "d. In the company\u2019s net profits. When you own a 5% stake in another company, the profits from this holding will show up in the income statement below the operating income line and thus will be part of net income.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "In the company\u2019s revenues"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "In the company\u2019s gross profits"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "In the company\u2019s operating profits"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "In the company\u2019s net profits"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "No where"
+        }
+      ],
+      "correct_option_id": "opt_d",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "In the company\u2019s revenues",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "In the company\u2019s gross profits",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "In the company\u2019s operating profits",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "No where",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Measuring Profits.",
+          "remediation_concept_id": "concept.income_statement",
+          "remediation_beat_id": "beat.1_02_income_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02a_income_statements_illustrations_q01",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_02a_income_statements_illustrations",
+      "concept_ids": [
+        "concept.cogs_and_gross_margin",
+        "concept.operating_income_ebit",
+        "concept.effective_vs_marginal_tax"
+      ],
+      "prompt": "Using the income statements for Navistar, Nordstrom and Google, estimate COGS as a percent of revenues. How would you explain the differences and why do they matter?",
+      "explanation": "Navistar has the highest COGS, relative to revenue, and Google has the lowest. They reflect\n(a) Differences in business models. Navistar manufactures the equipment that it sells, Nordstrom marks up goods that its gets from others and Google\u2019s services cost little to produce.\n(b) Differences in accounting: Navistar\u2019s manufacturing business generates much higher depreciation charges which are part of COGS.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Total Revenue|$9,585.00|$ 15,524.00|161,857.0|\n|Cost of Goods Sold|$7,904.00|$ 9,932.00|71,896.0|\n|COGS as % of Revenues|82.46%|63.98%|44.42%|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Navistar has the highest COGS, relative to revenue, and Google has the lowest. They reflect (a) Differences in business models. Navistar manufactures the equipment that it sells, Nordstrom marks up goods that its gets from others and Google\u2019s services cost lit",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Income Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.cogs_and_gross_margin",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02a_income_statements_illustrations_q02",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_02a_income_statements_illustrations",
+      "concept_ids": [
+        "concept.cogs_and_gross_margin",
+        "concept.operating_income_ebit",
+        "concept.effective_vs_marginal_tax"
+      ],
+      "prompt": "Using the income statements for Navistar, Nordstrom and Google, estimate SG&A expenses as a percent of total operating expenses. How would you explain the differences and what are the implications?",
+      "explanation": "Most of the operating expenses at Navistar are from COGS, whereas Nordstrom and Google have a higher percent from SG&A expenses. If you assume that COGS are more likely to be variable and SG&A to be fixed, this becomes a rough proxy for economies of scale, with Nordstrom and Google benefiting more from scaling up.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Cost Of Goods Sold|$ 7,904.00|$ 9,932.00|71,896.0|\n|SellingGeneral & Admin Exp.|$ 742.00|$ 4,776.00|27,461.0|\n|Total OperatingExpenses|$8,646.00|$14,708.00|$99,357.00|\n|SG&A as % of OperatingExp|8.58%|32.47%|27.64%|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Most of the operating expenses at Navistar are from COGS, whereas Nordstrom and Google have a higher percent from SG&A expenses. If you assume that COGS are more likely to be variable and SG&A to be fixed, this becomes a rough proxy for economies of scale, wit",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Income Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.cogs_and_gross_margin",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02a_income_statements_illustrations_q03",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_02a_income_statements_illustrations",
+      "concept_ids": [
+        "concept.cogs_and_gross_margin",
+        "concept.operating_income_ebit",
+        "concept.effective_vs_marginal_tax"
+      ],
+      "prompt": "Navistar reports a financing revenue and expense. What is your reading of what these items are and why they exist?",
+      "explanation": "Navistar\u2019s financing revenues and expenses reflect the presence of a captive financing division of the company, which finances the sales of Navistar equipment.",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Navistar\u2019s financing revenues and expenses reflect the presence of a captive financing division of the company, which finances the sales of Navistar equipment.",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Income Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.cogs_and_gross_margin",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02a_income_statements_illustrations_q04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_02a_income_statements_illustrations",
+      "concept_ids": [
+        "concept.cogs_and_gross_margin",
+        "concept.operating_income_ebit",
+        "concept.effective_vs_marginal_tax"
+      ],
+      "prompt": "Each of the companies reports a tax expense on its income statement. Which of the following best describes what these taxes represent?",
+      "explanation": "d. Taxes on taxable income in tax books, based upon tax code. If taxes were computed on the taxable income in the income statement, the taxes would be more reflective of the statutory tax rates, but they are not.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Cash taxes paid by the company during the fiscal year"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Taxes on taxable income in income statement, based upon the tax code"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Taxes on operating income, ignoring interest expenses"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Taxes on taxable income in tax books, based upon the tax code"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_d",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Cash taxes paid by the company during the fiscal year",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Illustrations.",
+          "remediation_concept_id": "concept.cogs_and_gross_margin",
+          "remediation_beat_id": "beat.1_02a_income_statements_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Taxes on taxable income in income statement, based upon the tax code",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Illustrations.",
+          "remediation_concept_id": "concept.cogs_and_gross_margin",
+          "remediation_beat_id": "beat.1_02a_income_statements_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Taxes on operating income, ignoring interest expenses",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Illustrations.",
+          "remediation_concept_id": "concept.cogs_and_gross_margin",
+          "remediation_beat_id": "beat.1_02a_income_statements_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above",
+          "misconception": "Does not match Damodaran's analysis for Income Statements: Illustrations.",
+          "remediation_concept_id": "concept.cogs_and_gross_margin",
+          "remediation_beat_id": "beat.1_02a_income_statements_illustrations_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02a_income_statements_illustrations_q05",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_02a_income_statements_illustrations",
+      "concept_ids": [
+        "concept.cogs_and_gross_margin",
+        "concept.operating_income_ebit",
+        "concept.effective_vs_marginal_tax"
+      ],
+      "prompt": "Navistar reports a currency exchange loss and Google reports a currency exchange gain, in the same year. How would you explain the difference?",
+      "explanation": "Currency gains and losses reflect the effect of movements in the US dollar against other currencies. The reason it can play out as a profit for some companies and a loss for others comes from the fact that it can affect both revenues and expenses. For companies that derive their revenues from outside the US, while their costs are in US dollars, a stronger dollar will cause losses, since foreign currency revenues will be devalued, after the currency adjustment. For companies that have costs in other currencies but revenues in US dollars, a stronger dollar will cause profits, since foreign currency costs will be lowered, after the currency adjustment.",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Currency gains and losses reflect the effect of movements in the US dollar against other currencies. The reason it can play out as a profit for some companies and a loss for others comes from the fact that it can affect both revenues and expenses. For companie",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Income Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.cogs_and_gross_margin",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03_balance_sheets_q01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03_balance_sheets",
+      "concept_ids": [
+        "concept.balance_sheet",
+        "concept.debt_vs_equity",
+        "concept.working_capital"
+      ],
+      "prompt": "In conventional (as opposed to fair value) accounting, which of the following best describes how fixed assets are recorded?",
+      "explanation": "c. At original cost, adjusted for loss is value from aging of the asset (estimated with depreciation). Book value in conventional accounting is a reflection of original investment, net of depreciation. There is no inflation adjustment.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "At original cost"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "At current market value"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "At original cost, adjusted for loss is value from aging of the asset (estimated with depreciation)"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "At original cost, adjusted for loss is value from aging of the asset (estimated with depreciation), as well as for inflation."
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "At original cost",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "At current market value",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "At original cost, adjusted for loss is value from aging of the asset (estimated with depreciation), as well as for inflation.",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03_balance_sheets_q02",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03_balance_sheets",
+      "concept_ids": [
+        "concept.balance_sheet",
+        "concept.debt_vs_equity",
+        "concept.working_capital"
+      ],
+      "prompt": "When a company owns 10% of another company for a strategic/business reason, how is that investment recorded on the balance sheet?",
+      "explanation": "b. At book value for the 10% holding. The investment is recorded at original cost at the time it is made, but augmented by retained earnings since the investment, making it a current book value.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "At original cost for the 10% holding"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "At book value for the 10% holding"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "At market value for the 10% holding"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "At liquidation value for the 10% holding"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "At book value for a 100% holding on assets, with a liability (minority interests) shown for the 90% that does not belong to the company."
+        }
+      ],
+      "correct_option_id": "opt_b",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "At original cost for the 10% holding",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "At market value for the 10% holding",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "At liquidation value for the 10% holding",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "At book value for a 100% holding on assets, with a liability (minority interests) shown for the 90% that does not belong to the company.",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03_balance_sheets_q03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03_balance_sheets",
+      "concept_ids": [
+        "concept.balance_sheet",
+        "concept.debt_vs_equity",
+        "concept.working_capital"
+      ],
+      "prompt": "When a company owns 60% of another company for a strategic/business reason, how is that investment recorded on the balance sheet?",
+      "explanation": "e. At book value for a 100% holding on assets, with a liability (minority interests) shown for the 40% that does not belong to the company. Companies that have majority stakes have to consolidate, thus showing the entire subsidiary company on the asset side and offsetting it with a minority interest reflecting the portion not owned.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "At original cost for the 60% holding"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "At book value for the 60% holding"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "At market value for the 60% holding"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "At liquidation value for the 60% holding"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "At book value for a 100% holding on assets, with a liability (minority interests) shown for the 40% that does not belong to the company."
+        }
+      ],
+      "correct_option_id": "opt_e",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "At original cost for the 60% holding",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "At book value for the 60% holding",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "At market value for the 60% holding",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "At liquidation value for the 60% holding",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03_balance_sheets_q04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03_balance_sheets",
+      "concept_ids": [
+        "concept.balance_sheet",
+        "concept.debt_vs_equity",
+        "concept.working_capital"
+      ],
+      "prompt": "Goodwill often is the biggest intangible asset on a balance sheet. Which of the following is the best description of goodwill?",
+      "explanation": "c. It measures the premium paid over and above the book value to acquire a company. This is the closest description of goodwill, though accountants are allowed to adjust the book value of assets of the target company.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "It measures value of intangible assets in an acquired company"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "It measures the value of growth in an acquired company"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "It measures the premium paid over and above the book value to acquire a company."
+        },
+        {
+          "option_id": "opt_d",
+          "label": "It measures overpayment on an acquisition"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "It measures value of intangible assets in an acquired company",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "It measures the value of growth in an acquired company",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "It measures overpayment on an acquisition",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03_balance_sheets_q05",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03_balance_sheets",
+      "concept_ids": [
+        "concept.balance_sheet",
+        "concept.debt_vs_equity",
+        "concept.working_capital"
+      ],
+      "prompt": "The shareholders\u2019 equity in a company reflects the accounting value for the equity in the company, or book value. For which of the following companies is book value likely to be closest to market or intrinsic value?",
+      "explanation": "d. For mature companies, with significant physical and tangible assets. Growth companies will usually have intrinsic values that exceed book value, because the value of growth cannot be easily captured on an accounting balance sheet. Tangible assets are also more likely to be recorded on accounting balance sheets at meaningful values than intangible assets.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "For growth companies, with significant intangible assets"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "For mature companies, with significant intangible assets"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "For growth companies, with significant physical and tangible assets"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "For mature companies, with significant physical and tangible assets"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above."
+        }
+      ],
+      "correct_option_id": "opt_d",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "For growth companies, with significant intangible assets",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "For mature companies, with significant intangible assets",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "For growth companies, with significant physical and tangible assets",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above.",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Asset Base and Debt Due.",
+          "remediation_concept_id": "concept.balance_sheet",
+          "remediation_beat_id": "beat.1_03_balance_sheets_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03a_balance_sheets_illustrations_q01",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_03a_balance_sheets_illustrations",
+      "concept_ids": [
+        "concept.debt_vs_equity",
+        "concept.balance_sheet",
+        "concept.working_capital"
+      ],
+      "prompt": "Net property, plant and equipment (Net P,P&E) at each of these companies is computed by netting out accumulated depreciation from gross property, plant and equipment (Gross P,P&E). Estimate Net PP&E as a percent of Gross PP&E at each company and explain why they are different.",
+      "explanation": "Navistar has the lowest percent for Net PP&E as a percent of Gross PP&E, reflecting both its age (older companies tend to have written off more of their asset base than younger ones) and its asset types (physical equipment gets depreciated more quickly and completely).\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Gross Property, Plant & Equipment|$ 3,660.00|$ 13,131.00|$ 115,148.00|\n|Accumulated Depreciation|$(2,333.00)|$(7,178.00)|$(30,561.00)|\n|Net Property,Plant & Equipment|$ 1,327.00|$ 5,953.00|$ 84,587.00|\n|Net PP&E as % of Gross PP&E|36.26%|45.34%|73.46%|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Balance Sheets: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Navistar has the lowest percent for Net PP&E as a percent of Gross PP&E, reflecting both its age (older companies tend to have written off more of their asset base than younger ones) and its asset types (physical equipment gets depreciated more quickly and com",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Balance Sheets: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.debt_vs_equity",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03a_balance_sheets_illustrations_q02",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_03a_balance_sheets_illustrations",
+      "concept_ids": [
+        "concept.debt_vs_equity",
+        "concept.balance_sheet",
+        "concept.working_capital"
+      ],
+      "prompt": "Estimate working capital (current assets minus current liabilities) at each of these companies and analyze the differences across them. How would you modify the definition of working capital to make it more meaningful in financial analysis?",
+      "explanation": "The conventional definition of working capital indicates that Google has the largest working capital needs, and that Nordstrom has negative working capital. However, cash & marketable securities are a large part of Google\u2019s current assets, and short-term debt comprises some part of working capital for each company. A more meaningful measure of working capital can be computed by netting out non-debt current liabilities from non-cash current assets. That adjustment makes a huge difference for Google.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Current Assets|$4,525.00|$3,230.00|$152,578.00|\n|Current Liabilities|$2,683.00|$3,520.00|$45,221.00|\n|WorkingCapital|$1,842.00|$ (290.00)|$107,357.00|\n|Non-cash Current Assets|$3,028.00|$2,377.00|$32,903.00|\n|Non-debt Current Liabilities|$2,587.00|$3,276.00|$44,022.00|\n|Non-cash & non-debt workingcapital|$441.00|$ (899.00)|$ (11,119.00)|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Balance Sheets: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: The conventional definition of working capital indicates that Google has the largest working capital needs, and that Nordstrom has negative working capital. However, cash & marketable securities are a large part of Google\u2019s current assets, and short-term debt ",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Balance Sheets: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.debt_vs_equity",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03a_balance_sheets_illustrations_q03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03a_balance_sheets_illustrations",
+      "concept_ids": [
+        "concept.debt_vs_equity",
+        "concept.balance_sheet",
+        "concept.working_capital"
+      ],
+      "prompt": "Navistar has a negative value for shareholders\u2019 equity. How would you explain this?",
+      "explanation": "e. All of the above. Taking big restructuring charges, losing money, paying dividends that exceed earnings and buying back stock all drain shareholders\u2019 equity.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "The company may have had major restructuring and extraordinary charges against income in prior years."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "The company may have reported losses in prior years"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "The company may have paid far more in dividends than it reported in net income in prior years"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "The company may have bought back stock in large quantities in prior years"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "All of the above"
+        }
+      ],
+      "correct_option_id": "opt_e",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "The company may have had major restructuring and extraordinary charges against income in prior years.",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "The company may have reported losses in prior years",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "The company may have paid far more in dividends than it reported in net income in prior years",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "The company may have bought back stock in large quantities in prior years",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03a_balance_sheets_illustrations_q04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03a_balance_sheets_illustrations",
+      "concept_ids": [
+        "concept.debt_vs_equity",
+        "concept.balance_sheet",
+        "concept.working_capital"
+      ],
+      "prompt": "Google reports goodwill of $20.6 billion on its balance sheet. Which of the following information does this item give you about the company?",
+      "explanation": "c. Google has made a substantial acquisition and paid significantly more than book value for the target firm. It is possible that the target company has significant intangible assets or that Google overpaid, but goodwill by itself does not give you that information.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Google has made a substantial acquisition and the target company has significant intangible assets."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Google has made a substantial acquisition and paid more than it should have on the acquisition"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Google has made a substantial acquisition and paid significantly more than book value for the target firm"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Google has made a substantial acquisition and got itself a bargain (price paid was well below value)"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above."
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Google has made a substantial acquisition and the target company has significant intangible assets.",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Google has made a substantial acquisition and paid more than it should have on the acquisition",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Google has made a substantial acquisition and got itself a bargain (price paid was well below value)",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above.",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03a_balance_sheets_illustrations_q05",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_03a_balance_sheets_illustrations",
+      "concept_ids": [
+        "concept.debt_vs_equity",
+        "concept.balance_sheet",
+        "concept.working_capital"
+      ],
+      "prompt": "Navistar has a significant pension and post-retirement obligation shown as a liability. Which of the following does this measure?",
+      "explanation": "b. Underfunded pension fund and post-retirement obligations (total obligations netted out against pension fund assets). In some countries, companies show pension fund assets on the asset side of the balance sheet and pension fund liabilities on the liability side, but the fact that Navistar has this item only on the liability side indicates that it is underfunded pension obligations.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Total pension fund and post-retirement obligations"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Underfunded pension fund and post-retirement obligations (total obligations netted out against pension fund assets)"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Overfunded pension fund and post-retirement obligations"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_b",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Total pension fund and post-retirement obligations",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Overfunded pension fund and post-retirement obligations",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "None of the above",
+          "misconception": "Does not match Damodaran's analysis for Balance Sheets: Illustrations.",
+          "remediation_concept_id": "concept.debt_vs_equity",
+          "remediation_beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04_cashflow_statements_q01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_04_cashflow_statements",
+      "concept_ids": [
+        "concept.cash_flow_statement",
+        "concept.accrual_vs_cash",
+        "concept.capex_and_reinvestment"
+      ],
+      "prompt": "To get to operating cash flows, which of the following do we do, to start the process?",
+      "explanation": "c. Start with Net Income and add back depreciation, amortization and other non-cash charges. The statement of cashflows is constructed from the perspective of equity investors and it starts with net income, not EBITDA or operating income.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Start with EBITDA and subtract out depreciation, amortization and other non-cash charges"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Start with EBIT and add back depreciation, amortization and other non-cash charges"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Start with Net Income and add back depreciation, amortization and other non-cash charges"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Start with EBIT and subtract out depreciation, amortization and other non-cash charges"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Start with Net Income and subtract out depreciation, amortization and other non-cash charges"
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Start with EBITDA and subtract out depreciation, amortization and other non-cash charges",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Start with EBIT and add back depreciation, amortization and other non-cash charges",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Start with EBIT and subtract out depreciation, amortization and other non-cash charges",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Start with Net Income and subtract out depreciation, amortization and other non-cash charges",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04_cashflow_statements_q02",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_04_cashflow_statements",
+      "concept_ids": [
+        "concept.cash_flow_statement",
+        "concept.accrual_vs_cash",
+        "concept.capex_and_reinvestment"
+      ],
+      "prompt": "Following up, we then bring in changes in current assets, like inventory, and current liabilities, like accounts payable. Which of the following best describes the effect of those changes?",
+      "explanation": "a. Increases in inventory decrease cash flows and increases in accounts payable increase cash flows. An increase in inventory ties up cash flows, but an increased use of supplier credit (accounts payable) releases cash flows.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Increases in inventory decrease cash flows and increases in accounts payable increase cash flows."
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Increases in inventory increase cash flows and increases in accounts payable decrease cash flows."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Increases in inventory decrease cash flows and increases in accounts payable also decrease cash flows."
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Increases in inventory increase cash flows and increases in accounts payable also increase cash flows."
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Increases in inventory and increases in accounts payable do not affect cash flows."
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Increases in inventory increase cash flows and increases in accounts payable decrease cash flows.",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Increases in inventory decrease cash flows and increases in accounts payable also decrease cash flows.",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Increases in inventory increase cash flows and increases in accounts payable also increase cash flows.",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Increases in inventory and increases in accounts payable do not affect cash flows.",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04_cashflow_statements_q03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_04_cashflow_statements",
+      "concept_ids": [
+        "concept.cash_flow_statement",
+        "concept.accrual_vs_cash",
+        "concept.capex_and_reinvestment"
+      ],
+      "prompt": "Embedded in investing cash flows are acquisitions made by the company. These acquisitions can be paid for with cash, with stock or with a mix of cash and stock. Which of the following will show up under investing activities?",
+      "explanation": "c. Cash-based acquisitions and cash portion of mixed acquisitions. It is a statement of cash flows. So, only cash spent on acquisitions, in part or in full, show up under investing.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Only stock-based acquisitions"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Only cash-based acquisitions."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Cash-based acquisitions and cash portion of mixed acquisitions"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Cash-based acquisitions and stock portion of mixed acquisitions"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "All acquisitions"
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Only stock-based acquisitions",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Only cash-based acquisitions.",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Cash-based acquisitions and stock portion of mixed acquisitions",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "All acquisitions",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04_cashflow_statements_q04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_04_cashflow_statements",
+      "concept_ids": [
+        "concept.cash_flow_statement",
+        "concept.accrual_vs_cash",
+        "concept.capex_and_reinvestment"
+      ],
+      "prompt": "Dividends can be cash dividends or stock dividends and share buybacks can be either to keep as treasury stock or to reduce share count. Which of the following will show up in the financing section?",
+      "explanation": "d. Cash dividends, all share buybacks. Stock dividends have no cash effect and all stock buybacks, no matter what the motive, are going to be cash outflows.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "All dividends, no share buybacks"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "All dividends, all buybacks"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Cash dividends, no share buybacks"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Cash dividends, all share buybacks"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Cash dividends, only share buybacks that reduce share count"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Cash dividends, only share buybacks for treasury stock"
+        }
+      ],
+      "correct_option_id": "opt_d",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "All dividends, no share buybacks",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "All dividends, all buybacks",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Cash dividends, no share buybacks",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Cash dividends, only share buybacks that reduce share count",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Cash dividends, only share buybacks for treasury stock",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04_cashflow_statements_q05",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_04_cashflow_statements",
+      "concept_ids": [
+        "concept.cash_flow_statement",
+        "concept.accrual_vs_cash",
+        "concept.capex_and_reinvestment"
+      ],
+      "prompt": "If you are looking at the statement of cash flows for a very young, highgrowth company, which of the following would you expect to see?",
+      "explanation": "b. Negative cash flow from operations, Negative cash flow from investing and Positive cash flow from financing. Young companies generally lose money and have little depreciation to add back, as well as substantial investment needs (to deliver future growth). These cash outflows all have to be funded with cash infusions from financing (mostly from equity).",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Positive cash flow from operations, Negative cash flow from investing and Negative cash flow from financing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Negative cash flow from operations, Negative cash flow from investing and Positive cash flow from financing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Negative cash flow from operations, Positive cash flow from investing and Negative cash flow from financing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Negative cash flow from operations, Negative cash flow from investing and Negative cash flow from financing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Positive cash flow from operations, Positive cash flow from investing and Positive cash flow from financing"
+        }
+      ],
+      "correct_option_id": "opt_b",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Positive cash flow from operations, Negative cash flow from investing and Negative cash flow from financing",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Negative cash flow from operations, Positive cash flow from investing and Negative cash flow from financing",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Negative cash flow from operations, Negative cash flow from investing and Negative cash flow from financing",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Positive cash flow from operations, Positive cash flow from investing and Positive cash flow from financing",
+          "misconception": "Does not match Damodaran's analysis for Cashflow Statements: Cash In and Out.",
+          "remediation_concept_id": "concept.cash_flow_statement",
+          "remediation_beat_id": "beat.1_04_cashflow_statements_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04a_cashflow_statements_illustrations_q01",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_04a_cashflow_statements_illustrations",
+      "concept_ids": [
+        "concept.capex_and_reinvestment",
+        "concept.cash_flow_statement",
+        "concept.three_statement_links"
+      ],
+      "prompt": "For each of the three companies, estimate the effect that changes in non-cash working capital are having (or taking away) on operating cash flows. What are the implications?",
+      "explanation": "Navistar and Google saw increases in non-cash working capital, leading to negative cash flows in the aggregate, but Nordstrom decreased non-cash working capital, creating a positive cash flow. (I did not include the tax increase in Google\u2019s CF statement in working capital). The implications are simple. If Nordstrom can continue to keep working capital in check or decrease it, its cash flows will benefit.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Change in Acc. Receivable|$ 141.00|$ 82.00|$(1,844.00)|\n|Change In Inventories|$ 103.00|$ 30.00|-|\n|Change in Acc. Payable|$(250.00)|$ 98.00|$ 182.00|\n|Change in Unearned Rev.|||$ 275.00|\n|CF effect of Changein WC|$ (6.00)|$210.00|$ (1,662.00)|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Navistar and Google saw increases in non-cash working capital, leading to negative cash flows in the aggregate, but Nordstrom decreased non-cash working capital, creating a positive cash flow. (I did not include the tax increase in Google\u2019s CF statement in wor",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Cash Flow Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.capex_and_reinvestment",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04a_cashflow_statements_illustrations_q02",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_04a_cashflow_statements_illustrations",
+      "concept_ids": [
+        "concept.capex_and_reinvestment",
+        "concept.cash_flow_statement",
+        "concept.three_statement_links"
+      ],
+      "prompt": "Under operating cash flows, each company is adding back stock-based compensation. What is the rationale for doing so?",
+      "explanation": "c. Stock based compensation is an accounting expense, but it is not a cash expense. Stock based compensation is an expense, but since it uses shares or options, it does not affect the cash flows. (That said, it is very different from depreciation and amortization in its effects on investors)>",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Stock based compensation is not an expense"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Stock based compensation is not an accounting expense, but it is a cash expense"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Stock based compensation is an accounting expense, but it is not a cash expense"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Stock based compensation is a financing cash flow, not an operating cash flow"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Stock based compensation is not an expense",
+          "misconception": "Does not match Damodaran's analysis for Cash Flow Statements: Illustrations.",
+          "remediation_concept_id": "concept.capex_and_reinvestment",
+          "remediation_beat_id": "beat.1_04a_cashflow_statements_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Stock based compensation is not an accounting expense, but it is a cash expense",
+          "misconception": "Does not match Damodaran's analysis for Cash Flow Statements: Illustrations.",
+          "remediation_concept_id": "concept.capex_and_reinvestment",
+          "remediation_beat_id": "beat.1_04a_cashflow_statements_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Stock based compensation is a financing cash flow, not an operating cash flow",
+          "misconception": "Does not match Damodaran's analysis for Cash Flow Statements: Illustrations.",
+          "remediation_concept_id": "concept.capex_and_reinvestment",
+          "remediation_beat_id": "beat.1_04a_cashflow_statements_illustrations_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above",
+          "misconception": "Does not match Damodaran's analysis for Cash Flow Statements: Illustrations.",
+          "remediation_concept_id": "concept.capex_and_reinvestment",
+          "remediation_beat_id": "beat.1_04a_cashflow_statements_illustrations_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04a_cashflow_statements_illustrations_q03",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_04a_cashflow_statements_illustrations",
+      "concept_ids": [
+        "concept.capex_and_reinvestment",
+        "concept.cash_flow_statement",
+        "concept.three_statement_links"
+      ],
+      "prompt": "For each of the three companies, estimate how much of the investing cash flow represents investment in operating assets and how much in nonoperating assets. Why do we care?",
+      "explanation": "All three companies invested in operating assets, with Google investing the most. All three companies reduced their holdings of non-operating assets, creating positive cash flows from that grouping. Investments in the former are what we look at in forecasting growth in operating metrics. The income from investments in the latter show up below the operating income line.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Capital Expenditure|$(250.00)|$(935.00)|$(24,180.00)|\n|Sale of Property, Plant, and Equipment|$ 16.00||-|\n|Cash Acquisitions|-|-|$ (2,623.00)|\n|Divestitures|-|-|-|\n|Sale (Purchase) of Intangible assets|-||-|\n|Investing in operating assets|$(234.00)|$(935.00) |$(26,803.00)|\n|Invest. in Marketable & Equity Securt.|$ 38.00|-|$ 1,829.00|\n|Net (Inc.) Dec. in Loans Originated/Sold|-|-|-|\n|Other InvestingActivities|$ 2.00|$ 26.00|$ 1,031.00|\n|Investing in non-operating assets|$ 40.00|$ 26.00|$ 2,860.00|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: All three companies invested in operating assets, with Google investing the most. All three companies reduced their holdings of non-operating assets, creating positive cash flows from that grouping. Investments in the former are what we look at in forecasting ",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Cash Flow Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.capex_and_reinvestment",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04a_cashflow_statements_illustrations_q04",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_04a_cashflow_statements_illustrations",
+      "concept_ids": [
+        "concept.capex_and_reinvestment",
+        "concept.cash_flow_statement",
+        "concept.three_statement_links"
+      ],
+      "prompt": "For each of the three companies, estimate how much total debt changed during the course of the year, based upon the financing cash flows.",
+      "explanation": "Navistar and Nordstrom increased their total debt, whereas Google reduce its total debt.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Total Debt Issued|$ 1,310.00|$ 507.00|$ 1,898.00|\n|Total Debt Repaid|$(1,122.00)|$(500.00)|$(2,174.00)|\nNet CF from Debt $ 188.00 $ 7.00 $ (276.00)",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Navistar and Nordstrom increased their total debt, whereas Google reduce its total debt. ||Navistar|Nordstrom|Google| |---|---|---|---| |Total Debt Issued|$ 1,310.00|$ 507.00|$ 1,898.00| |Total Debt Repaid|$(1,122.00)|$(500.00)|$(2,174.00)| Net CF from Debt $ ",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Cash Flow Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.capex_and_reinvestment",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_04a_cashflow_statements_illustrations_q05",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_04a_cashflow_statements_illustrations",
+      "concept_ids": [
+        "concept.capex_and_reinvestment",
+        "concept.cash_flow_statement",
+        "concept.three_statement_links"
+      ],
+      "prompt": "For each of the three companies, estimate how much was returned to stockholders in dividends and how much in net stock buybacks. What are the implications?",
+      "explanation": "Navistar returned no cash to its stockholders and issued $5 million in stock, reflecting its cash flow constraints. Nordstrom returned cash in both dividends and buybacks, in roughly the same amounts. Google paid no dividends but did a significant stock buyback. Dividends are sticky and Nordstrom will have a difficult time decreasing them, if it needed to. Buybacks are not and Google can increase them or not do them next year, with little consequence.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Issuance of Common Stock|$ 5.00|$ 29.00|$ -|\n|Repurchase of Common Stock|$ -|$(227.00)|$(27,142.00)|\n|Net Buybacks|$ 5.00|$(198.00) |$(27,142.00)|\n|Common Dividends Paid||$(229.00)||\n|Total Dividends Paid|-|$ (229.00)|-|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Navistar returned no cash to its stockholders and issued $5 million in stock, reflecting its cash flow constraints. Nordstrom returned cash in both dividends and buybacks, in roughly the same amounts. Google paid no dividends but did a significant stock buybac",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Cash Flow Statements: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.capex_and_reinvestment",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05_accounting_inconsistencies_q01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_05_accounting_inconsistencies",
+      "concept_ids": [
+        "concept.rd_and_lease_capitalization",
+        "concept.effective_vs_marginal_tax",
+        "concept.operating_income_ebit"
+      ],
+      "prompt": "Which of the following explains why effective tax rates are usually lower than marginal (or statutory) tax rates for most firms?",
+      "explanation": "e. All of the above. All of the listed answers (a,b,c,d) are reasons for the difference. Some are permanent (a) and some are temporary (b,c,d)..",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Multinational companies generate significant revenues from foreign markets"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Tax deferral strategies used by firms"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Differences in taxable income between tax books and reporting books"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Operating loss carry forwards"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "All of the above"
+        }
+      ],
+      "correct_option_id": "opt_e",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Multinational companies generate significant revenues from foreign markets",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Tax deferral strategies used by firms",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Differences in taxable income between tax books and reporting books",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Operating loss carry forwards",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05_accounting_inconsistencies_q02",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_05_accounting_inconsistencies",
+      "concept_ids": [
+        "concept.rd_and_lease_capitalization",
+        "concept.effective_vs_marginal_tax",
+        "concept.operating_income_ebit"
+      ],
+      "prompt": "In accounting, the primary reason for R&D being treated as operating expenses, rather than capital expenses, is:",
+      "explanation": "b. That the benefits from R&D are too uncertain. Accounting\u2019s primary reason for treating R&D as operating expenses is that the benefits are too uncertain.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "That R&D expenses are usually small, relative to other operating expenses"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "That the benefits from R&D are too uncertain."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "That R&D expenses deliver benefits primarily in the current year"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "That the objective in accounting is to be conservative in estimating earnings."
+        },
+        {
+          "option_id": "opt_e",
+          "label": "That they are investments in intangible assets"
+        }
+      ],
+      "correct_option_id": "opt_b",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "That R&D expenses are usually small, relative to other operating expenses",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "That R&D expenses deliver benefits primarily in the current year",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "That the objective in accounting is to be conservative in estimating earnings.",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "That they are investments in intangible assets",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05_accounting_inconsistencies_q03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_05_accounting_inconsistencies",
+      "concept_ids": [
+        "concept.rd_and_lease_capitalization",
+        "concept.effective_vs_marginal_tax",
+        "concept.operating_income_ebit"
+      ],
+      "prompt": "When converting leases to debt, which of the following processes do we follow to make the conversion?",
+      "explanation": "a. Discount contractual lease commitments in future years back to today, using the pre-tax cost of debt as the discount rate. The commitments are pre-tax and require a pre-tax rate, and since they are debt commitments, they are discounted as the pre-tax cost of debt.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Discount contractual lease commitments in future years back to today, using the pre-tax cost of debt as the discount rate"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Discount contractual lease commitments in future years back to today, using the after-tax cost of debt as the discount rate"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Discount contractual lease commitments in future years back to today, using the cost of capital as the discount rate"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Discount expected lease payments in future years back to today, using the pre-tax cost of debt as the discount rate"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Discount expected lease payments in future years back to today, using the after-tax cost of debt as the discount rate"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Discount expected lease payments in future years back to today, using the cost of capital as the discount rate"
+        }
+      ],
+      "correct_option_id": "opt_a",
+      "distractors": [
+        {
+          "option_id": "opt_b",
+          "label": "Discount contractual lease commitments in future years back to today, using the after-tax cost of debt as the discount rate",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Discount contractual lease commitments in future years back to today, using the cost of capital as the discount rate",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Discount expected lease payments in future years back to today, using the pre-tax cost of debt as the discount rate",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Discount expected lease payments in future years back to today, using the after-tax cost of debt as the discount rate",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Discount expected lease payments in future years back to today, using the cost of capital as the discount rate",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05_accounting_inconsistencies_q04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_05_accounting_inconsistencies",
+      "concept_ids": [
+        "concept.rd_and_lease_capitalization",
+        "concept.effective_vs_marginal_tax",
+        "concept.operating_income_ebit"
+      ],
+      "prompt": "Based upon current IFRS and GAAP accounting, when companies use options to compensate employees, how and when are earnings affected?",
+      "explanation": "b. Lowered in the period of the grant, by the estimated value of options. The options should be valued at the time of the grant, based upon their optionality (remaining life to expiration) and treated as an expense.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Lowered in the period of the grant, by the exercise value of options (Stock price minus Exercise price on the option)"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Lowered in the period of the grant, by the estimated value of options at the time of the grant"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Lowered in the period of the grant, by the estimated value of options, but only if they are in-the-money. (Stock price > Exercise price)"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Lowered in the period that they are exercised, by the exercise value of the options (Stock price minus Exercise price on the option)"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "They have no effect on earnings"
+        }
+      ],
+      "correct_option_id": "opt_b",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Lowered in the period of the grant, by the exercise value of options (Stock price minus Exercise price on the option)",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Lowered in the period of the grant, by the estimated value of options, but only if they are in-the-money. (Stock price > Exercise price)",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Lowered in the period that they are exercised, by the exercise value of the options (Stock price minus Exercise price on the option)",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "They have no effect on earnings",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05_accounting_inconsistencies_q05",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_05_accounting_inconsistencies",
+      "concept_ids": [
+        "concept.rd_and_lease_capitalization",
+        "concept.effective_vs_marginal_tax",
+        "concept.operating_income_ebit"
+      ],
+      "prompt": "When companies use restricted stock to compensate employees, these shares cannot be claimed by employees until they are vested. What effect do these grants have on share count?",
+      "explanation": "e. None of the above. Vesting does matter, but to ignore restricted shares until they are vested is short sighted. If you want to consider the probability of vesting and bring in the expected value of shares, it is more accurate. If you cannot estimate this probability, you should count all restricted shares.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Share count is not affected, until the restrictions on shares are removed"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Share count is not affected, until the restricted shares get vested."
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Share count will increase by the number of restricted shares, at the time of the grant."
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Share count will never be affected. Restricted shares don\u2019t count."
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_e",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Share count is not affected, until the restrictions on shares are removed",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Share count is not affected, until the restricted shares get vested.",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Share count will increase by the number of restricted shares, at the time of the grant.",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Share count will never be affected. Restricted shares don\u2019t count.",
+          "misconception": "Does not match Damodaran's analysis for Accounting Inconsistencies & Consequences.",
+          "remediation_concept_id": "concept.rd_and_lease_capitalization",
+          "remediation_beat_id": "beat.1_05_accounting_inconsistencies_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05a_accounting_inconsistencies_illustrations_q01",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+      "concept_ids": [
+        "concept.effective_vs_marginal_tax",
+        "concept.rd_and_lease_capitalization"
+      ],
+      "prompt": "Assuming that Google\u2019s R&D takes 3 years to pay off in commercial use, estimate how much Google\u2019s pre-tax operating income in the last 12 months will change if R&D is capitalized?",
+      "explanation": "Effect on operating income = Add back the R&D expense from the last 12 months and subtract out amortization of R&D = +$26,018 - $17,331 = $8,687 million",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Effect on operating income = Add back the R&D expense from the last 12 months and subtract out amortization of R&D = +$26,018 - $17,331 = $8,687 million",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Accounting Inconsistencies: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.effective_vs_marginal_tax",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05a_accounting_inconsistencies_illustrations_q02",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+      "concept_ids": [
+        "concept.effective_vs_marginal_tax",
+        "concept.rd_and_lease_capitalization"
+      ],
+      "prompt": "Assuming that Google\u2019s R&D takes 3 years to pay off in commercial use, estimate how much Google\u2019s book value of equity will change if R&D is capitalized?\n_ Nordstrom operating leases _\n||Lease commitments(in US$millions)|\n|---|---|\n|Last 12 months|$374.00|\n|Year +1|$ 333.00|\n|Year +2|$ 353.00|\n|Year +3|$ 327.00|\n|Year +4|$ 300.00|\n|Year +5|$ 252.00|\n|Afteryear 5|$ 1,136.00|",
+      "explanation": "Effect on book value of equity = Add back the unamortized portion of R&D = +$45,839 million\n|Year|Lease commitment|PV at 3%|\n|---|---|---|\n|1|$333.00|$323.30|\n|2|$353.00|$332.74|\n|3|$327.00|$299.25|\n|4|$300.00|$266.55|\n|5|$252.00|$217.38|\n|Yrs 6-10|$227.20|$897.55|\n|Sum of PV of lea|se commitments|$2,336.76|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Effect on book value of equity = Add back the unamortized portion of R&D = +$45,839 million |Year|Lease commitment|PV at 3%| |---|---|---| |1|$333.00|$323.30| |2|$353.00|$332.74| |3|$327.00|$299.25| |4|$300.00|$266.55| |5|$252.00|$217.38| |Yrs 6-10|$227.20|$89",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Accounting Inconsistencies: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.effective_vs_marginal_tax",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05a_accounting_inconsistencies_illustrations_q03",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+      "concept_ids": [
+        "concept.effective_vs_marginal_tax",
+        "concept.rd_and_lease_capitalization"
+      ],
+      "prompt": "Assume that you are capitalizing Nordstrom\u2019s leases, and that the company has a tax rate of 25%, a cost of debt of 3%, a cost of equity of 8% and a cost of capital of 7%. Estimate the debt value of the lease commitment.",
+      "explanation": "Effect on debt = Increase by PV of lease commitments = +$2,337 million",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Effect on debt = Increase by PV of lease commitments = +$2,337 million",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Accounting Inconsistencies: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.effective_vs_marginal_tax",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05a_accounting_inconsistencies_illustrations_q04",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+      "concept_ids": [
+        "concept.effective_vs_marginal_tax",
+        "concept.rd_and_lease_capitalization"
+      ],
+      "prompt": "What effect will capitalizing Nordstrom\u2019s leases have on the company\u2019s operating income for the year? (You can assume that Nordstrom\u2019s lease commitments were similar in the prior year.)",
+      "explanation": "Effect on operating income = Add back the lease expense from the last 12 months and subtract out depreciation of leased asset = +374 million - $2337/10 = +$140 million. (The depreciation should be based upon the value of the leased asset last year, but given that the lease commitment did not change much, I am assuming it was similar in value to this year\u2019s number.)",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Effect on operating income = Add back the lease expense from the last 12 months and subtract out depreciation of leased asset = +374 million - $2337/10 = +$140 million. (The depreciation should be based upon the value of the leased asset last year, but given t",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Accounting Inconsistencies: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.effective_vs_marginal_tax",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_05a_accounting_inconsistencies_illustrations_q05",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+      "concept_ids": [
+        "concept.effective_vs_marginal_tax",
+        "concept.rd_and_lease_capitalization"
+      ],
+      "prompt": "What effect will capitalizing Nordstrom\u2019s leases have on the company\u2019s interest expense for the year? (You can assume that Nordstrom\u2019s lease commitments were similar in the prior year.)",
+      "explanation": "Effect on interest expense = PV of lease commitments * Pre-tax cost of debt = $2,337 million *.03 = $70.10 million",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Effect on interest expense = PV of lease commitments * Pre-tax cost of debt = $2,337 million *.03 = $70.10 million",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Accounting Inconsistencies: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.effective_vs_marginal_tax",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06_financial_ratios_q01",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_06_financial_ratios",
+      "concept_ids": [
+        "concept.accounting_ratios",
+        "concept.roe_and_roic"
+      ],
+      "prompt": "If you wanted to measure the capacity of a business to increase profits as it scales up, which of the following measures of profitability would you look at?",
+      "explanation": "d. Difference between gross and operating margin. To the extent that COGS represents variable costs and other operating expenses are fixed, companies which have high gross margins and low operating margins should benefit more from economies of scale.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Gross margins"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Operating margins"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Net margins"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Difference between gross and operating margins"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Difference between operating and net margins"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Difference between gross and net margins"
+        }
+      ],
+      "correct_option_id": "opt_d",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Gross margins",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Operating margins",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Net margins",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Difference between operating and net margins",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Difference between gross and net margins",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06_financial_ratios_q02",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_06_financial_ratios",
+      "concept_ids": [
+        "concept.accounting_ratios",
+        "concept.roe_and_roic"
+      ],
+      "prompt": "The return on equity and the return on invested capital are designed to measure the quality of investments made by a company and both are computed using book value measures for equity and invested capital in the denominator. Why do we use book values (rather than market values) in this computation?",
+      "explanation": "c. Because book values are more likely to reflect the capital invested in existing assets and projects. Market values may reflect current values for assets better than book values, but the objective in accounting return is to measure how much you make on existing investments, given how much you invested in them (not how much they are worth today).",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Because book values are less volatile than market values"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Because book values more accurately reflect the values of assets than market values"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Because book values are more likely to reflect the capital invested in existing assets and projects"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Because you may not be able to get the market value of equity and/or the market value of debt for most companies"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above"
+        }
+      ],
+      "correct_option_id": "opt_c",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Because book values are less volatile than market values",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Because book values more accurately reflect the values of assets than market values",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Because you may not be able to get the market value of equity and/or the market value of debt for most companies",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "None of the above",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06_financial_ratios_q03",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_06_financial_ratios",
+      "concept_ids": [
+        "concept.accounting_ratios",
+        "concept.roe_and_roic"
+      ],
+      "prompt": "If you wanted a debt ratio that would be an indicator of default risk in a company, which of the following would you use? Explain why.",
+      "explanation": "d. Total Debt/ EBITDA. Distress risk comes from the inability to make debt payments and EBITDA is the cash available to make these debt payments. A company that has a lot of debt relative to its EBITDA has more distress risk, even if it has low debt to capital ratios. And total debt is a more comprehensive measure of what is owed than long term debt.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Total Debt/ (Total Debt + Equity)"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Long Term Debt/ (Long Term Debt + Equity)"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Short Term Debt/ (Short Term Debt + Equity)"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Total Debt/ EBITDA"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Long Term Debt/ EBITDA"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Short Term Debt/ EBITDA"
+        }
+      ],
+      "correct_option_id": "opt_d",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Total Debt/ (Total Debt + Equity)",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Long Term Debt/ (Long Term Debt + Equity)",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Short Term Debt/ (Short Term Debt + Equity)",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_e",
+          "label": "Long Term Debt/ EBITDA",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_f",
+          "label": "Short Term Debt/ EBITDA",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06_financial_ratios_q04",
+      "item_type": "multiple_choice",
+      "objective_id": "obj.1_06_financial_ratios",
+      "concept_ids": [
+        "concept.accounting_ratios",
+        "concept.roe_and_roic"
+      ],
+      "prompt": "If you are computing an interest coverage ratio for a company with volatile earnings and rising debt, with the intent to measure its buffer against default, which of the following would you use?",
+      "explanation": "b. Average EBIT over time/ Current year\u2019s interest expense. Since the company\u2019s income is volatile, I would use the average EBIT. However, since its debt load has been increasing, I should be looking at the current year\u2019s interest expense (since it will be higher than the interest expenses in the past) and is more indicative of what the company owes.",
+      "options": [
+        {
+          "option_id": "opt_a",
+          "label": "Current year\u2019s EBIT/ Current year\u2019s interest expense"
+        },
+        {
+          "option_id": "opt_b",
+          "label": "Average EBIT over time/ Current year\u2019s interest expense"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Average EBIT over time/ Average interest expense over time"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Current year\u2019s EBIT/ Average interest expense over time"
+        }
+      ],
+      "correct_option_id": "opt_b",
+      "distractors": [
+        {
+          "option_id": "opt_a",
+          "label": "Current year\u2019s EBIT/ Current year\u2019s interest expense",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_c",
+          "label": "Average EBIT over time/ Average interest expense over time",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        },
+        {
+          "option_id": "opt_d",
+          "label": "Current year\u2019s EBIT/ Average interest expense over time",
+          "misconception": "Does not match Damodaran's analysis for Financial Ratios: Of comps and peer groups.",
+          "remediation_concept_id": "concept.accounting_ratios",
+          "remediation_beat_id": "beat.1_06_financial_ratios_01_framing"
+        }
+      ],
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06_financial_ratios_q05",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_06_financial_ratios",
+      "concept_ids": [
+        "concept.accounting_ratios",
+        "concept.roe_and_roic"
+      ],
+      "prompt": "Turnover ratios are measures of investment efficiency, but often have to be read in conjunction with operating margins. Rank the following from most efficient to least investment-efficient companies:",
+      "explanation": "Ranking from most to least efficient:\nMost efficient: High sales to capital and high operating margins\nLease efficient: Low sales to capital and low operating margins\nThe other two will fall in the middle\nIn fact, the product of sales to capital and operating margin is the return on invested capital, with higher returns on capital going with more efficient investing.\nPre-tax ROIC = Sales/Invested Capital * EBIT/Sales",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Of comps and peer groups\nOptions listed in the original problem:\n- a. High sales to capital and low operating margins\n- b. Low sales to capital and low operating margins\n- c. High sales to capital and high operating margins\n- d. Low sales to capital and high operating margins",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: Ranking from most to least efficient: Most efficient: High sales to capital and high operating margins Lease efficient: Low sales to capital and low operating margins The other two will fall in the middle In fact, the product of sales to capital and operating ",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Financial Ratios: Of comps and peer groups.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.accounting_ratios",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06a_financial_ratios_illustrations_q01",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_06a_financial_ratios_illustrations",
+      "concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "prompt": "Compute the gross margins, operating margins (pre-tax and post- tax) and net margins for Navistar, based upon the most recent year\u2019s numbers.",
+      "explanation": "|Gross Margin =|15.49%|Gross Profit/Revenues|\n|---|---|---|\n|OperatingMargin =|4.39%|OperatingIncome/Revenues|\n|Effective tax rate =|16.73%|Taxes/Earnings Before taxes|\n|After-tax Operating||Operating Income (1 - Effective tax rate) /|\n|Margin =|3.66%|Revenues|\n|Net Margin =|1.92%|Net Income/Revenues|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: |Gross Margin =|15.49%|Gross Profit/Revenues| |---|---|---| |OperatingMargin =|4.39%|OperatingIncome/Revenues| |Effective tax rate =|16.73%|Taxes/Earnings Before taxes| |After-tax Operating||Operating Income (1 - Effective tax rate) /| |Margin =|3.66%|Revenues",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Financial Ratios: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.roe_and_roic",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06a_financial_ratios_illustrations_q02",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_06a_financial_ratios_illustrations",
+      "concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "prompt": "Compute the returns on equity and after-tax returns on invested capital for Navistar.",
+      "explanation": "|Return on equity (starting book equity)=|21.08%|Net Income/Shareholders Equitylastyear|\n|---|---|---|\n|Return on|||\n|equity (average||Net Income/ ((Shareholders equity last year + this|\n|book equity)=|19.87%|year)/2)|\n|Invested capital||Book Equity + LT Debt + Leases + ST Debt + ST|\n|(lastyear)=|$2,352.00|Leases - Cash - Goodwill|\n|Invested capital (current)=|$4,672.00|Book Equity + LT Debt + Leases + ST Debt + ST Leases - Cash \u2013 Goodwill*|\n|Invested capital|||\n|(average)=|$3,512.00|(Invested Caplastyear + Invested Capthisyear)/2|\n|ROIC (starting capital)|14.90%|Operating Income (1 - Effective tax rate) / Inv Cap lastyear|\n|ROIC (average capital)|9.98%|Operating Income (1 - Effective tax rate) / Average Inv Cap|\n*I net out goodwill from invested capital with mixed feelings. If goodwill represents the value of growth potential in a target firm, it should be netted out. If it is overpayment or because the accounting book value is miststated, it should not be.",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: |Return on equity (starting book equity)=|21.08%|Net Income/Shareholders Equitylastyear| |---|---|---| |Return on||| |equity (average||Net Income/ ((Shareholders equity last year + this| |book equity)=|19.87%|year)/2)| |Invested capital||Book Equity + LT Debt ",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Financial Ratios: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.roe_and_roic",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06a_financial_ratios_illustrations_q03",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_06a_financial_ratios_illustrations",
+      "concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "prompt": "Compute the turnover ratios (asset and capital) for Navistar.",
+      "explanation": "|Sales to Total Assets(starting)|1.22|Revenues/Total Assets lastyear|\n|---|---|---|\n|||Revenues/ ((Total Assets last year + this|\n|Sales to Total Assets(average)|1.09|year)/2)|\n|Sales to Invested Capital|||\n|(starting)|4.08|Revenues/Inv Caplastyear|\n|Sales to Invested Capital|||\n|(average)|2.73|Revenues/Average Inv Cap|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: |Sales to Total Assets(starting)|1.22|Revenues/Total Assets lastyear| |---|---|---| |||Revenues/ ((Total Assets last year + this| |Sales to Total Assets(average)|1.09|year)/2)| |Sales to Invested Capital||| |(starting)|4.08|Revenues/Inv Caplastyear| |Sales to ",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Financial Ratios: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.roe_and_roic",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06a_financial_ratios_illustrations_q04",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_06a_financial_ratios_illustrations",
+      "concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "prompt": "Compute the debt to equity and debt to capital ratios for Navistar, based upon book values. If the market value of Navistar\u2019s equity is 3,200 million and the market value of Navistar\u2019s debt is close to its book value, re-estimate the ratios based upon market values.",
+      "explanation": "|Debt to Equity (Book)|489.79%|(LT Debt + Leases + ST Debt + ST Leases)/ Book Equity|\n|---|---|---|\n|Debt to Equity||(LT Debt + Leases + ST Debt + ST Leases)/ Market|\n|(Market)|149.84%|Equity|\n||$|LT Debt + Leases + ST Debt + ST Leases + Book|\n|Book value of capital|5,774.00|Equity|\n|Market value of capital|$7,995.00|LT Debt + Leases + ST Debt + ST Leases + Market Equity|\n|Debt to Capital||(LT Debt + Leases + ST Debt + ST Leases)/ Book|\n|(Book)|83.04%|Capital|\n|Debt to Capital||(LT Debt + Leases + ST Debt + ST Leases)/ Market|\n|(Market)|59.97%|Capital|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: |Debt to Equity (Book)|489.79%|(LT Debt + Leases + ST Debt + ST Leases)/ Book Equity| |---|---|---| |Debt to Equity||(LT Debt + Leases + ST Debt + ST Leases)/ Market| |(Market)|149.84%|Equity| ||$|LT Debt + Leases + ST Debt + ST Leases + Book| |Book value of c",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Financial Ratios: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.roe_and_roic",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_06a_financial_ratios_illustrations_q05",
+      "item_type": "interpretation",
+      "objective_id": "obj.1_06a_financial_ratios_illustrations",
+      "concept_ids": [
+        "concept.roe_and_roic",
+        "concept.accounting_ratios"
+      ],
+      "prompt": "Compute the interest coverage ratios for Navistar, with and without the financing division.",
+      "explanation": "|Interest coverage|||\n|---|---|---|\n|ratio (without||(Operating Income- Financing Rev + Financing Op Exp)/|\n|financing)|1.85|Int expense company|\n|Interest coverage|||\n|ratio (with||Operating Income/ (Int exp financing + Int expense|\n|financing)|1.54|company)|",
+      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "rubric": [
+        {
+          "criterion_id": "crit_core_answer",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: |Interest coverage||| |---|---|---| |ratio (without||(Operating Income- Financing Rev + Financing Op Exp)/| |financing)|1.85|Int expense company| |Interest coverage||| |ratio (with||Operating Income/ (Int exp financing + Int expense| |financing)|1.54|company)|",
+          "max_points": 2
+        },
+        {
+          "criterion_id": "crit_reasoning",
+          "description": "Explains the financial logic or calculation steps clearly for Financial Ratios: Illustrations.",
+          "max_points": 1
+        }
+      ],
+      "remediation_concept_id": "concept.roe_and_roic",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_02_income_statements_cls01",
+      "item_type": "classification",
+      "objective_id": "obj.1_02_income_statements",
+      "concept_ids": [
+        "concept.income_statement",
+        "concept.balance_sheet",
+        "concept.cash_flow_statement"
+      ],
+      "prompt": "Match each real line item from Coca-Cola's 2019 10-K filing to the financial statement where it is reported.",
+      "explanation": "Revenues belong on the Income Statement, debt and equity balances belong on the Balance Sheet, and operating cash flow belongs on the Cash Flow Statement.",
+      "prompt_items": [
+        "Net Operating Revenues ($37,266M)",
+        "Long-Term Debt ($27,516M)",
+        "Cash Provided by Operating Activities ($10,471M)",
+        "Total Shareowners' Equity ($21,098M)"
+      ],
+      "categories": [
+        "Income Statement",
+        "Balance Sheet",
+        "Cash Flow Statement"
+      ],
+      "expected_mapping": {
+        "Net Operating Revenues ($37,266M)": "Income Statement",
+        "Long-Term Debt ($27,516M)": "Balance Sheet",
+        "Cash Provided by Operating Activities ($10,471M)": "Cash Flow Statement",
+        "Total Shareowners' Equity ($21,098M)": "Balance Sheet"
+      },
+      "explanations": {
+        "Net Operating Revenues ($37,266M)": "Sales earned over the year belong on the Income Statement.",
+        "Long-Term Debt ($27,516M)": "Money owed to lenders on one snapshot date is a Balance Sheet liability.",
+        "Cash Provided by Operating Activities ($10,471M)": "Cash generated by operations appears on the Cash Flow Statement.",
+        "Total Shareowners' Equity ($21,098M)": "Residual shareholder book claim is reported on the Balance Sheet."
+      },
+      "remediation_concept_id": "concept.income_statement",
+      "reviewed": true,
+      "active": true
+    },
+    {
+      "item_id": "item.1_03_balance_sheets_num01",
+      "item_type": "numeric",
+      "objective_id": "obj.1_03_balance_sheets",
+      "concept_ids": [
+        "concept.balance_sheet",
+        "concept.accounting_identity"
+      ],
+      "prompt": "On December 31, 2019, Coca-Cola reported Total Assets of $86,381M and Total Liabilities of $65,283M. Using the accounting identity, what was Coca-Cola's Total Shareowners' Equity in $M?",
+      "explanation": "Equity = Assets - Liabilities = $86,381M - $65,283M = $21,098M.",
+      "expected_value": 21098.0,
+      "tolerance": 2.0,
+      "unit": "$M",
+      "accepts_work": true,
+      "remediation_concept_id": "concept.balance_sheet",
+      "remediation_beat_id": "beat.1_03_balance_sheets_01_framing",
+      "reviewed": true,
+      "active": true
+    }
+  ]
+}

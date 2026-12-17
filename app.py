@@ -1,11 +1,8 @@
-"""Vercel entrypoint for the private ``backend`` service: the ragbot FastAPI app.
+"""Vercel and local uvicorn entrypoint for the Diversified FastAPI backend.
 
-``vercel.json`` points the backend service at ``app:app``. Vercel loads the
-module-level ``app`` below. Settings come from the Vercel project environment.
-``app_from_env`` also reads a local ``.env`` when one exists; the deploy never
-includes ``.env``, so that only happens in local development.
+``vercel.json`` points the backend service at ``app:app``.
 """
 
-from ragbot.server import app_from_env
+from api.app import create_app
 
-app = app_from_env()
+app = create_app()

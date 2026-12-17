@@ -1,0 +1,137 @@
+{
+  "concepts": [
+    {
+      "concept_id": "concept.investment_hurdle_rate",
+      "name": "Investment Hurdle Rate",
+      "plain_definition": "The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_00_class_overview",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.npv_and_irr",
+      "name": "Net Present Value & Internal Rate of Return",
+      "plain_definition": "Net Present Value sums discounted project cash flows minus initial outlay; positive NPV means the project beats its hurdle rate and creates real value.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_15_investment_returns_cash_flows",
+      "difficulty": 2,
+      "abbreviations": [
+        "NPV",
+        "IRR"
+      ]
+    },
+    {
+      "concept_id": "concept.excess_return_spread",
+      "name": "Excess Return Spread (ROIC vs. WACC)",
+      "plain_definition": "Growth creates value only when Return on Invested Capital exceeds the Weighted Average Cost of Capital; growth below WACC destroys value.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_14_investment_returns_setting_table",
+      "difficulty": 3,
+      "abbreviations": [
+        "ROIC",
+        "WACC"
+      ]
+    },
+    {
+      "concept_id": "concept.financing_mix_tradeoff",
+      "name": "Debt vs. Equity Financing Trade-Off",
+      "plain_definition": "Borrowing brings a tax deduction on interest and management discipline, but adds expected distress costs and loss of operating flexibility.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_17_financing_mix_tradeoff",
+      "difficulty": 3,
+      "abbreviations": [
+        "D/E"
+      ]
+    },
+    {
+      "concept_id": "concept.optimal_capital_structure",
+      "name": "Optimal Capital Structure",
+      "plain_definition": "The debt-to-equity mix that minimizes a company's WACC and maximizes firm value without pushing expected bankruptcy costs too high.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_18_financing_mix_cost_of_capital",
+      "difficulty": 3,
+      "abbreviations": [
+        "WACC"
+      ]
+    },
+    {
+      "concept_id": "concept.dividend_buyback_policy",
+      "name": "Returning Cash: Dividends & Buybacks",
+      "plain_definition": "When a mature business generates more cash than it can reinvest above its hurdle rate, returning cash via dividends or share buybacks protects owners from value-destroying projects.",
+      "track_id": "track.4_corporate_finance",
+      "introduced_in_session_id": "session.4_24_dividend_trends_measures",
+      "difficulty": 3,
+      "abbreviations": [
+        "FCFE"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "prerequisite_id": "concept.wacc",
+      "dependent_id": "concept.investment_hurdle_rate",
+      "reason": "Firm-wide WACC is the starting hurdle rate for average-risk investments."
+    },
+    {
+      "prerequisite_id": "concept.roe_and_roic",
+      "dependent_id": "concept.investment_hurdle_rate",
+      "reason": "You compare earned returns on capital (ROIC) directly against the hurdle rate."
+    },
+    {
+      "prerequisite_id": "concept.discounting_compounding",
+      "dependent_id": "concept.npv_and_irr",
+      "reason": "NPV discounts each year's expected cash flow back to today."
+    },
+    {
+      "prerequisite_id": "concept.investment_hurdle_rate",
+      "dependent_id": "concept.npv_and_irr",
+      "reason": "The hurdle rate is the discount rate used inside NPV and the benchmark for IRR."
+    },
+    {
+      "prerequisite_id": "concept.investment_hurdle_rate",
+      "dependent_id": "concept.excess_return_spread",
+      "reason": "Excess return is earned return minus the hurdle rate."
+    },
+    {
+      "prerequisite_id": "concept.roe_and_roic",
+      "dependent_id": "concept.excess_return_spread",
+      "reason": "ROIC measures operating return on invested capital before comparing to WACC."
+    },
+    {
+      "prerequisite_id": "concept.after_tax_cost_of_debt",
+      "dependent_id": "concept.financing_mix_tradeoff",
+      "reason": "Interest tax shields make debt cheaper than equity up to the point where distress rises."
+    },
+    {
+      "prerequisite_id": "concept.capital_structure_weights",
+      "dependent_id": "concept.financing_mix_tradeoff",
+      "reason": "Changing leverage shifts the market-value weights of debt and equity."
+    },
+    {
+      "prerequisite_id": "concept.debt_vs_equity",
+      "dependent_id": "concept.financing_mix_tradeoff",
+      "reason": "Fixed debt commitments create distress risk that residual equity claims do not."
+    },
+    {
+      "prerequisite_id": "concept.financing_mix_tradeoff",
+      "dependent_id": "concept.optimal_capital_structure",
+      "reason": "Optimal leverage balances the marginal tax benefit of debt against expected distress cost."
+    },
+    {
+      "prerequisite_id": "concept.wacc",
+      "dependent_id": "concept.optimal_capital_structure",
+      "reason": "Optimal capital structure is the mix that minimizes WACC."
+    },
+    {
+      "prerequisite_id": "concept.excess_return_spread",
+      "dependent_id": "concept.dividend_buyback_policy",
+      "reason": "Businesses with shrinking excess-return opportunities should return excess cash to owners."
+    },
+    {
+      "prerequisite_id": "concept.cash_flow_statement",
+      "dependent_id": "concept.dividend_buyback_policy",
+      "reason": "Dividends and buybacks are cash outflows funded from actual free cash flow, not accounting earnings."
+    }
+  ]
+}

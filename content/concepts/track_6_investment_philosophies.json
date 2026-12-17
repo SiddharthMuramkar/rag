@@ -1,0 +1,176 @@
+{
+  "concepts": [
+    {
+      "concept_id": "concept.investment_philosophies",
+      "name": "Investment Philosophies & Market Beliefs",
+      "plain_definition": "An investment philosophy is a coherent way of thinking about how markets make mistakes, paired with strategies that match your time horizon, risk tolerance, and skills.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_01_intro_investment_philosophies",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.trading_costs_and_taxes",
+      "name": "Trading Costs, Price Impact & Taxes",
+      "plain_definition": "Bid-ask spreads, brokerage fees, market price impact, and capital gains taxes are real frictions that frequently erase paper alpha on high-turnover strategies.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_06_trading_costs_and_taxes",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.market_efficiency",
+      "name": "Market Efficiency & Empirical Testing",
+      "plain_definition": "An efficient market incorporates information rapidly so market prices are unbiased estimates of true value; testing a strategy always jointly tests a risk model.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_07_market_efficiency_groundwork",
+      "difficulty": 3,
+      "abbreviations": ["EMH"]
+    },
+    {
+      "concept_id": "concept.momentum_and_technicals",
+      "name": "Momentum, Temporal Patterns & Technical Analysis",
+      "plain_definition": "Charting, momentum, and calendar anomalies rely on investor behavioral patterns in prices and volume, where net returns depend critically on execution costs.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_09_random_walks_and_momentum",
+      "difficulty": 3,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.value_investing",
+      "name": "Value Investing (Screeners, Contrarians & Activists)",
+      "plain_definition": "Buying assets trading below the value of assets in place — via passive screens, contrarian bets on losers, or activist campaigns that unlock operating and financing changes.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_12_intro_value_investing",
+      "difficulty": 3,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.growth_investing",
+      "name": "Growth Investing (IPOs, GARP & Venture)",
+      "plain_definition": "Buying companies whose growth assets are underpriced by the market — spanning IPOs, GARP screens, and venture capital — while avoiding overpaying for narratives.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_17_intro_growth_investing",
+      "difficulty": 3,
+      "abbreviations": ["GARP", "IPO", "VC"]
+    },
+    {
+      "concept_id": "concept.information_trading",
+      "name": "Information Trading (Insiders, Analysts & Earnings)",
+      "plain_definition": "Trading on private or newly released public information — insider filings, analyst revisions, earnings surprises, and corporate events — before prices fully adjust.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_22_trade_on_news",
+      "difficulty": 3,
+      "abbreviations": ["PEAD"]
+    },
+    {
+      "concept_id": "concept.arbitrage_strategies",
+      "name": "Pure, Near & Speculative Arbitrage",
+      "plain_definition": "Exploiting price discrepancies between equivalent or linked securities — from true riskless parity trades to leveraged convergence bets that carry crisis blow-up risk.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_27_pure_arbitrage",
+      "difficulty": 4,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.market_timing",
+      "name": "Market Timing & Macro Indicators",
+      "plain_definition": "Shifting capital across asset classes based on technical gauges, mean reversion, or implied ERP — high theoretical payoff but brutally unforgiving when you miss rebound days.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_30_market_timing_table",
+      "difficulty": 3,
+      "abbreviations": ["CAPE"]
+    },
+    {
+      "concept_id": "concept.passive_and_alternative_investing",
+      "name": "Passive Indexing & Alternative Assets",
+      "plain_definition": "Capturing market returns cheaply via broad index funds after seeing active managers' track record, and separating cash-flow assets from pricing-only collectibles and crypto.",
+      "track_id": "track.6_investment_philosophies",
+      "introduced_in_session_id": "session.6_35_case_for_passive",
+      "difficulty": 3,
+      "abbreviations": ["ETF"]
+    }
+  ],
+  "edges": [
+    {
+      "prerequisite_id": "concept.value_vs_price",
+      "dependent_id": "concept.investment_philosophies",
+      "reason": "Every investment philosophy rests on a view of how market price diverges from intrinsic value."
+    },
+    {
+      "prerequisite_id": "concept.risk_and_diversification",
+      "dependent_id": "concept.investment_philosophies",
+      "reason": "Judging whether a strategy actually earns excess returns requires a clear benchmark for risk."
+    },
+    {
+      "prerequisite_id": "concept.investment_philosophies",
+      "dependent_id": "concept.trading_costs_and_taxes",
+      "reason": "Real-world strategy payoffs must be measured net of spreads, price impact, and taxes."
+    },
+    {
+      "prerequisite_id": "concept.investment_philosophies",
+      "dependent_id": "concept.market_efficiency",
+      "reason": "Market efficiency frames which mistakes are plausible and how to test them empirically."
+    },
+    {
+      "prerequisite_id": "concept.sampling_and_bias",
+      "dependent_id": "concept.market_efficiency",
+      "reason": "Survivorship bias and data mining can create illusory market-beating backtests."
+    },
+    {
+      "prerequisite_id": "concept.market_efficiency",
+      "dependent_id": "concept.momentum_and_technicals",
+      "reason": "Momentum and chart patterns test weak-form efficiency against historical price series."
+    },
+    {
+      "prerequisite_id": "concept.trading_costs_and_taxes",
+      "dependent_id": "concept.momentum_and_technicals",
+      "reason": "High-turnover technical rules often fail once real execution costs are deducted."
+    },
+    {
+      "prerequisite_id": "concept.pe_ratio_fundamentals",
+      "dependent_id": "concept.value_investing",
+      "reason": "Passive value screeners rely on multiples whose companion variables separate bargains from traps."
+    },
+    {
+      "prerequisite_id": "concept.intrinsic_value_foundation",
+      "dependent_id": "concept.value_investing",
+      "reason": "Value investing anchors on buying existing cash-generating assets below intrinsic value."
+    },
+    {
+      "prerequisite_id": "concept.growth_from_reinvestment",
+      "dependent_id": "concept.growth_investing",
+      "reason": "Growth investing requires judging whether expected growth creates value above its reinvestment cost."
+    },
+    {
+      "prerequisite_id": "concept.pe_ratio_fundamentals",
+      "dependent_id": "concept.growth_investing",
+      "reason": "GARP investing uses PEG ratios to balance expected growth against pricing multiples."
+    },
+    {
+      "prerequisite_id": "concept.market_efficiency",
+      "dependent_id": "concept.information_trading",
+      "reason": "Information trading tests semi-strong and strong-form speed of price adjustment."
+    },
+    {
+      "prerequisite_id": "concept.trading_costs_and_taxes",
+      "dependent_id": "concept.arbitrage_strategies",
+      "reason": "Narrow arbitrage spreads disappear quickly once transaction costs and borrowing constraints bite."
+    },
+    {
+      "prerequisite_id": "concept.equity_risk_premium",
+      "dependent_id": "concept.market_timing",
+      "reason": "Implied ERP provides a fundamental yardstick for whether overall equities are priced richly or cheaply."
+    },
+    {
+      "prerequisite_id": "concept.market_efficiency",
+      "dependent_id": "concept.passive_and_alternative_investing",
+      "reason": "The case for low-cost indexing follows directly from active managers' after-fee performance."
+    },
+    {
+      "prerequisite_id": "concept.trading_costs_and_taxes",
+      "dependent_id": "concept.passive_and_alternative_investing",
+      "reason": "Minimizing fees and tax drag is a primary advantage of passive index vehicles."
+    }
+  ]
+}

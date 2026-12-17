@@ -1,0 +1,331 @@
+{
+  "concepts": [
+    {
+      "concept_id": "concept.accounting_identity",
+      "name": "The Accounting Identity",
+      "plain_definition": "Everything a business owns (assets) was funded either by borrowing (liabilities) or by owners (equity), so Assets always equal Liabilities plus Equity.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_00_preview",
+      "difficulty": 1,
+      "abbreviations": [
+        "A = L + E"
+      ]
+    },
+    {
+      "concept_id": "concept.balance_sheet",
+      "name": "Balance Sheet",
+      "plain_definition": "A photograph on one specific date showing what a business owns, what it owes, and what is left over for owners on paper.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_03_balance_sheets",
+      "difficulty": 1,
+      "abbreviations": [
+        "BS"
+      ]
+    },
+    {
+      "concept_id": "concept.income_statement",
+      "name": "Income Statement",
+      "plain_definition": "A scoreboard over a period (a quarter or a year) tracking sales earned minus expenses incurred to show accounting profit.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_02_income_statements",
+      "difficulty": 1,
+      "abbreviations": [
+        "IS",
+        "P&L"
+      ]
+    },
+    {
+      "concept_id": "concept.cash_flow_statement",
+      "name": "Cash Flow Statement",
+      "plain_definition": "A checkbook summary tracking actual dollars entering and leaving the bank across operations, investing in equipment, and financing.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_04_cashflow_statements",
+      "difficulty": 1,
+      "abbreviations": [
+        "CFS",
+        "CF"
+      ]
+    },
+    {
+      "concept_id": "concept.accrual_vs_cash",
+      "name": "Accrual vs. Cash Accounting",
+      "plain_definition": "Accrual accounting records sales when you deliver the work and costs when you use them, even if cash moves months earlier or later.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_02_income_statements",
+      "difficulty": 1,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.revenue_recognition",
+      "name": "Revenue Recognition & Deferred Revenue",
+      "plain_definition": "Cash collected before you deliver a product or service sits as a liability (deferred revenue) until you actually earn it.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_02_income_statements",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.cogs_and_gross_margin",
+      "name": "Cost of Goods Sold & Gross Margin",
+      "plain_definition": "The direct cost of making or delivering each unit sold subtracted from sales leaves gross profit \u2014 what remains before office overhead.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_02a_income_statements_illustrations",
+      "difficulty": 1,
+      "abbreviations": [
+        "COGS",
+        "GM"
+      ]
+    },
+    {
+      "concept_id": "concept.depreciation_amortization",
+      "name": "Depreciation & Amortization",
+      "plain_definition": "Spreading the upfront cash cost of long-lasting equipment or intangible rights across the years they help earn sales, without cash leaving the bank again.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_03_balance_sheets",
+      "difficulty": 2,
+      "abbreviations": [
+        "D&A"
+      ]
+    },
+    {
+      "concept_id": "concept.operating_income_ebit",
+      "name": "Operating Income (EBIT)",
+      "plain_definition": "Profit earned purely from running the core business \u2014 before paying interest to lenders or income tax to governments.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_02_income_statements",
+      "difficulty": 2,
+      "abbreviations": [
+        "EBIT"
+      ]
+    },
+    {
+      "concept_id": "concept.ebitda",
+      "name": "EBITDA",
+      "plain_definition": "Operating income with non-cash depreciation and amortization added back \u2014 a rough proxy for pre-tax operating cash flow before equipment spending.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_02_income_statements",
+      "difficulty": 2,
+      "abbreviations": [
+        "EBITDA"
+      ]
+    },
+    {
+      "concept_id": "concept.working_capital",
+      "name": "Non-Cash Working Capital",
+      "plain_definition": "Cash tied up in day-to-day operations: unpaid customer bills plus inventory minus unpaid supplier bills.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_03_balance_sheets",
+      "difficulty": 2,
+      "abbreviations": [
+        "NCWC",
+        "WC"
+      ]
+    },
+    {
+      "concept_id": "concept.capex_and_reinvestment",
+      "name": "Capital Expenditures & Reinvestment",
+      "plain_definition": "Cash spent on long-lasting assets (machines, stores, servers) plus working capital increases needed to sustain and grow the business.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_04a_cashflow_statements_illustrations",
+      "difficulty": 2,
+      "abbreviations": [
+        "CapEx"
+      ]
+    },
+    {
+      "concept_id": "concept.debt_vs_equity",
+      "name": "Debt vs. Equity Claims",
+      "plain_definition": "Debt is a fixed contractual promise to lenders paid first with tax-deductible interest; equity is the residual ownership claim paid last with unlimited upside.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_03a_balance_sheets_illustrations",
+      "difficulty": 1,
+      "abbreviations": [
+        "D/E"
+      ]
+    },
+    {
+      "concept_id": "concept.effective_vs_marginal_tax",
+      "name": "Effective vs. Marginal Tax Rate",
+      "plain_definition": "The effective tax rate is what a company actually paid on reported profit this year; the marginal tax rate is the statutory rate charged on the next dollar of income.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+      "difficulty": 2,
+      "abbreviations": [
+        "NOL",
+        "DTA",
+        "DTL"
+      ]
+    },
+    {
+      "concept_id": "concept.three_statement_links",
+      "name": "How the Three Statements Connect",
+      "plain_definition": "Net income flows from the income statement into both retained equity on the balance sheet and the top line of the cash flow statement, whose bottom line updates balance sheet cash.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_01_financial_statements_overview",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.accounting_ratios",
+      "name": "Liquidity, Coverage & Margin Ratios",
+      "plain_definition": "Comparing statement lines against each other \u2014 such as operating profit divided by interest expense \u2014 reveals whether a business can pay its bills.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_06_financial_ratios",
+      "difficulty": 2,
+      "abbreviations": [
+        "ICR"
+      ]
+    },
+    {
+      "concept_id": "concept.roe_and_roic",
+      "name": "Return on Equity & Return on Invested Capital",
+      "plain_definition": "Measuring how much profit a business generates for each dollar of owner equity (ROE) or total operating capital invested by lenders and owners combined (ROIC).",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_06a_financial_ratios_illustrations",
+      "difficulty": 3,
+      "abbreviations": [
+        "ROE",
+        "ROIC",
+        "NOPAT"
+      ]
+    },
+    {
+      "concept_id": "concept.rd_and_lease_capitalization",
+      "name": "Capitalizing R&D & Operating Leases",
+      "plain_definition": "Treating multi-year research spending as an asset and contractual lease commitments as debt so accounting statements reflect economic reality.",
+      "track_id": "track.1_accounting",
+      "introduced_in_session_id": "session.1_05_accounting_inconsistencies",
+      "difficulty": 3,
+      "abbreviations": [
+        "R&D"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "prerequisite_id": "concept.accounting_identity",
+      "dependent_id": "concept.balance_sheet",
+      "reason": "The balance sheet is the structured expression of Assets = Liabilities + Equity."
+    },
+    {
+      "prerequisite_id": "concept.balance_sheet",
+      "dependent_id": "concept.debt_vs_equity",
+      "reason": "Understanding the right side of the balance sheet explains lender vs. owner claims."
+    },
+    {
+      "prerequisite_id": "concept.income_statement",
+      "dependent_id": "concept.accrual_vs_cash",
+      "reason": "Seeing how profit is reported motivates why accounting profit differs from cash."
+    },
+    {
+      "prerequisite_id": "concept.cash_flow_statement",
+      "dependent_id": "concept.accrual_vs_cash",
+      "reason": "Comparing the checkbook view against the income statement makes accrual timing visible."
+    },
+    {
+      "prerequisite_id": "concept.accrual_vs_cash",
+      "dependent_id": "concept.revenue_recognition",
+      "reason": "Deferred revenue is a direct consequence of earning sales separately from collecting cash."
+    },
+    {
+      "prerequisite_id": "concept.income_statement",
+      "dependent_id": "concept.cogs_and_gross_margin",
+      "reason": "Gross margin separates direct delivery costs from overhead on the income statement."
+    },
+    {
+      "prerequisite_id": "concept.accrual_vs_cash",
+      "dependent_id": "concept.depreciation_amortization",
+      "reason": "Depreciation matches long-lived equipment cost to the years it generates sales."
+    },
+    {
+      "prerequisite_id": "concept.cogs_and_gross_margin",
+      "dependent_id": "concept.operating_income_ebit",
+      "reason": "Operating income subtracts operating overhead and depreciation from gross profit."
+    },
+    {
+      "prerequisite_id": "concept.depreciation_amortization",
+      "dependent_id": "concept.operating_income_ebit",
+      "reason": "Depreciation is an operating expense deducted to reach EBIT."
+    },
+    {
+      "prerequisite_id": "concept.operating_income_ebit",
+      "dependent_id": "concept.ebitda",
+      "reason": "EBITDA starts from EBIT and adds back non-cash depreciation and amortization."
+    },
+    {
+      "prerequisite_id": "concept.balance_sheet",
+      "dependent_id": "concept.working_capital",
+      "reason": "Non-cash working capital is built from operating current assets and current liabilities."
+    },
+    {
+      "prerequisite_id": "concept.accrual_vs_cash",
+      "dependent_id": "concept.working_capital",
+      "reason": "Receivables, inventory, and payables capture timing gaps between accrual earnings and cash."
+    },
+    {
+      "prerequisite_id": "concept.cash_flow_statement",
+      "dependent_id": "concept.capex_and_reinvestment",
+      "reason": "CapEx appears in investing cash flows and combines with working capital into reinvestment."
+    },
+    {
+      "prerequisite_id": "concept.working_capital",
+      "dependent_id": "concept.capex_and_reinvestment",
+      "reason": "Total reinvestment includes both net CapEx and changes in non-cash working capital."
+    },
+    {
+      "prerequisite_id": "concept.income_statement",
+      "dependent_id": "concept.effective_vs_marginal_tax",
+      "reason": "Income tax expense on the income statement determines the effective tax rate."
+    },
+    {
+      "prerequisite_id": "concept.income_statement",
+      "dependent_id": "concept.three_statement_links",
+      "reason": "Net income starts the bridge from the income statement to equity and operating cash flow."
+    },
+    {
+      "prerequisite_id": "concept.balance_sheet",
+      "dependent_id": "concept.three_statement_links",
+      "reason": "Ending cash, PP&E, and retained equity on the balance sheet close the three-statement loop."
+    },
+    {
+      "prerequisite_id": "concept.cash_flow_statement",
+      "dependent_id": "concept.three_statement_links",
+      "reason": "Net change in cash reconciles beginning and ending balance sheet cash."
+    },
+    {
+      "prerequisite_id": "concept.operating_income_ebit",
+      "dependent_id": "concept.accounting_ratios",
+      "reason": "Interest coverage and operating margin rely on EBIT."
+    },
+    {
+      "prerequisite_id": "concept.balance_sheet",
+      "dependent_id": "concept.accounting_ratios",
+      "reason": "Liquidity and leverage ratios compare balance sheet claims and assets."
+    },
+    {
+      "prerequisite_id": "concept.operating_income_ebit",
+      "dependent_id": "concept.roe_and_roic",
+      "reason": "After-tax operating profit (NOPAT) is the numerator of ROIC."
+    },
+    {
+      "prerequisite_id": "concept.effective_vs_marginal_tax",
+      "dependent_id": "concept.roe_and_roic",
+      "reason": "Computing after-tax ROIC requires subtracting taxes on operating income."
+    },
+    {
+      "prerequisite_id": "concept.debt_vs_equity",
+      "dependent_id": "concept.roe_and_roic",
+      "reason": "Invested capital combines debt and equity minus cash to match operating profits."
+    },
+    {
+      "prerequisite_id": "concept.depreciation_amortization",
+      "dependent_id": "concept.rd_and_lease_capitalization",
+      "reason": "Capitalizing R&D or leases replaces immediate expense with an asset and amortization schedule."
+    },
+    {
+      "prerequisite_id": "concept.roe_and_roic",
+      "dependent_id": "concept.rd_and_lease_capitalization",
+      "reason": "Capitalizing R&D and leases corrects distorted operating profit, debt, and ROIC."
+    }
+  ]
+}

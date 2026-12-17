@@ -1,0 +1,1861 @@
+{
+  "modules": [
+    {
+      "module": {
+        "module_id": "module.3_1_foundations_of_finance",
+        "track_id": "track.3_foundations",
+        "order": 1,
+        "title": "Risk, Time Value, Claims & Macro Rates",
+        "summary": "Build first-principles intuition for cash flows, risk, discounting, bonds, equity, options, inflation, rates, and FX.",
+        "session_ids": [
+          "session.3_01_introduction",
+          "session.3_02_structure_of_business",
+          "session.3_03_cash_flows",
+          "session.3_04_what_is_risk",
+          "session.3_05_measuring_risk",
+          "session.3_06_time_value_of_money",
+          "session.3_07_valuing_bonds",
+          "session.3_08_valuing_equity",
+          "session.3_09_valuing_options",
+          "session.3_10_inflation",
+          "session.3_11_interest_rates",
+          "session.3_12_exchange_rates"
+        ]
+      },
+      "sessions": [
+        {
+          "session": {
+            "session_id": "session.3_01_introduction",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 1,
+            "title": "1. Introduction",
+            "summary": "The financial balance sheet, core finance questions, and roadmap for Foundations of Finance.",
+            "lesson_id": "lesson.3_01_introduction",
+            "objective_ids": [
+              "obj.3_01_introduction"
+            ],
+            "callbacks": [],
+            "has_test": false,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_01_introduction",
+              "session_id": "session.3_01_introduction",
+              "description": "Apply Introduction: The financial balance sheet, core finance questions, and roadmap for Foundations of Finance.",
+              "concept_ids": [
+                "concept.time_value_of_money"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_01_introduction",
+            "session_id": "session.3_01_introduction",
+            "beats": [
+              {
+                "beat_id": "beat.3_01_introduction_01_framing",
+                "session_id": "session.3_01_introduction",
+                "order": 1,
+                "concept_id": "concept.time_value_of_money",
+                "title": "It\u2019s always about money\u2026",
+                "paragraphs": [
+                  {
+                    "text": "The financial balance sheet, core finance questions, and roadmap for Foundations of Finance. A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I start by describing the basic foundations of modern finance, from its trust in cash flows to how we measure and incorporate risk in value.",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: It\u2019s always about money\u2026; The Building Blocks; 1. The Concept of a Business; 2. The Importance of Cash Flows; 3. The Definition and Measurement of Risk.",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Introduction'?",
+                  "concept_id": "concept.time_value_of_money",
+                  "expected_idea": "Time Value of Money: The financial balance sheet, core finance questions, and roadmap for Foundations of Finance.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_01_introduction_02_mechanics",
+                "session_id": "session.3_01_introduction",
+                "order": 2,
+                "concept_id": "concept.time_value_of_money",
+                "title": "1. The Concept of a Business",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 The old saying that it is always about the money sounds crass but in business, it is always true. \u00a8 No matter what aspect of business or investing you are talking about or in, no matter how fuzzy or qualitative, the ultimate effect is in earnings and cash flows.",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: 1. The Concept of a Business; 2. The Importance of Cash Flows; 3. The Definition and Measurement of Risk; 4. The Time Value of Money.",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Time Value of Money work in practice during 'Introduction'?",
+                  "concept_id": "concept.time_value_of_money",
+                  "expected_idea": "A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_01_introduction_03_synthesis",
+                "session_id": "session.3_01_introduction",
+                "order": 3,
+                "concept_id": "concept.time_value_of_money",
+                "title": "Applied Exercise & Synthesis",
+                "paragraphs": [
+                  {
+                    "text": "\u00a4 A judgment on whose perspective on risk matters when it comes to value",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Introduction' applies to its Time Value of Money decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Exercise check: pick a real company and explain how 'Introduction' changes how you judge its Time Value of Money.",
+                  "concept_id": "concept.time_value_of_money",
+                  "expected_idea": "Time Value of Money: A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_02_structure_of_business",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 2,
+            "title": "2. The Structure of a Business",
+            "summary": "Assets in place, growth assets, debt, equity, and the financial view of any business.",
+            "lesson_id": "lesson.3_02_structure_of_business",
+            "objective_ids": [
+              "obj.3_02_structure_of_business"
+            ],
+            "callbacks": [
+              "concept.time_value_of_money",
+              "concept.accounting_identity"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_02_structure_of_business",
+              "session_id": "session.3_02_structure_of_business",
+              "description": "Apply The Structure of a Business: Assets in place, growth assets, debt, equity, and the financial view of any business.",
+              "concept_ids": [
+                "concept.capital_structure_weights",
+                "concept.debt_vs_equity"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_02_structure_of_business",
+            "session_id": "session.3_02_structure_of_business",
+            "beats": [
+              {
+                "beat_id": "beat.3_02_structure_of_business_01_framing",
+                "session_id": "session.3_02_structure_of_business",
+                "order": 1,
+                "concept_id": "concept.capital_structure_weights",
+                "title": "A Financial Balance Sheet",
+                "paragraphs": [
+                  {
+                    "text": "Assets in place, growth assets, debt, equity, and the financial view of any business. The proportions of equity and debt funding a business measured at current market values \u2014 not historical accounting book values.",
+                    "terms": [
+                      "concept.capital_structure_weights",
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I introduce the notion of a financial balance sheet and the choices when it comes to funding. I then link this balance sheet to the idea of a corporate life cycle.",
+                    "terms": [
+                      "concept.capital_structure_weights"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: A Financial Balance Sheet; Assets in Place; Growth Assets; Equity; The Corporate Life Cycle.",
+                    "terms": [
+                      "concept.capital_structure_weights"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'The Structure of a Business'?",
+                  "concept_id": "concept.capital_structure_weights",
+                  "expected_idea": "Market-Value Capital Structure Weights: Assets in place, growth assets, debt, equity, and the financial view of any business.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_02_structure_of_business_02_mechanics",
+                "session_id": "session.3_02_structure_of_business",
+                "order": 2,
+                "concept_id": "concept.debt_vs_equity",
+                "title": "Growth Assets",
+                "paragraphs": [
+                  {
+                    "text": "\u2022 The assets in place reflect investments that a business has already made. The investments were made in the past, but the value that is attached to them is your estimate of what they will generate for you in the future.",
+                    "terms": [
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Growth Assets; Equity; The Corporate Life Cycle; The Asset Side across the Life cycle.",
+                    "terms": [
+                      "concept.capital_structure_weights",
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Debt vs. Equity Claims work in practice during 'The Structure of a Business'?",
+                  "concept_id": "concept.debt_vs_equity",
+                  "expected_idea": "Debt is a fixed contractual promise to lenders paid first with tax-deductible interest; equity is the residual ownership claim paid last with unlimited upside.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_02_structure_of_business_03_synthesis",
+                "session_id": "session.3_02_structure_of_business",
+                "order": 3,
+                "concept_id": "concept.debt_vs_equity",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "Significantly lower than what you originally invested, if their earnings power has deteriorated.",
+                    "terms": [
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Market-Value Capital Structure Weights without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.capital_structure_weights",
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'The Structure of a Business', what is the biggest mistake investors make with Debt vs. Equity Claims?",
+                  "concept_id": "concept.debt_vs_equity",
+                  "expected_idea": "Debt vs. Equity Claims: Debt is a fixed contractual promise to lenders paid first with tax-deductible interest; equity is the residual ownership claim paid last with unlimited upside.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_03_cash_flows",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 3,
+            "title": "3. Cash Flows",
+            "summary": "Why cash flows \u2014 not accounting earnings \u2014 drive value, and how reinvestment separates the two.",
+            "lesson_id": "lesson.3_03_cash_flows",
+            "objective_ids": [
+              "obj.3_03_cash_flows"
+            ],
+            "callbacks": [
+              "concept.time_value_of_money",
+              "concept.capital_structure_weights"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_03_cash_flows",
+              "session_id": "session.3_03_cash_flows",
+              "description": "Apply Cash Flows: Why cash flows \u2014 not accounting earnings \u2014 drive value, and how reinvestment separates the two.",
+              "concept_ids": [
+                "concept.cash_flows_vs_earnings",
+                "concept.accrual_vs_cash"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_03_cash_flows",
+            "session_id": "session.3_03_cash_flows",
+            "beats": [
+              {
+                "beat_id": "beat.3_03_cash_flows_01_framing",
+                "session_id": "session.3_03_cash_flows",
+                "order": 1,
+                "concept_id": "concept.cash_flows_vs_earnings",
+                "title": "Cash Flows versus Earnings",
+                "paragraphs": [
+                  {
+                    "text": "Why cash flows \u2014 not accounting earnings \u2014 drive value, and how reinvestment separates the two. Finance values cash you can actually put in your pocket, not paper accounting profit \u2014 so depreciation is added back while reinvestment and working capital are subtracted.",
+                    "terms": [
+                      "concept.cash_flows_vs_earnings",
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Cash Flows versus Earnings; To get from earnings to cash flows; Types of Cash Flows; Contractual Cash Flow Claims; Residual Cash Flow Claims.",
+                    "terms": [
+                      "concept.cash_flows_vs_earnings"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Cash Flows'?",
+                  "concept_id": "concept.cash_flows_vs_earnings",
+                  "expected_idea": "Cash Flows vs. Accounting Earnings: Why cash flows \u2014 not accounting earnings \u2014 drive value, and how reinvestment separates the two.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_03_cash_flows_02_mechanics",
+                "session_id": "session.3_03_cash_flows",
+                "order": 2,
+                "concept_id": "concept.accrual_vs_cash",
+                "title": "Types of Cash Flows",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 When asked to assess the financial health of a company, we almost invariably look at the accounting bottom line, i.e., earnings.",
+                    "terms": [
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Types of Cash Flows; Contractual Cash Flow Claims; Residual Cash Flow Claims; Contingent Cash Flow Claims.",
+                    "terms": [
+                      "concept.cash_flows_vs_earnings",
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "CashFlowWaterfall",
+                    "props": {
+                      "title": "From Revenue to Free Cash Flow to the Firm (FCFF)",
+                      "explanation": "Walk step by step from Coca-Cola's FY2019 revenue down to spendable pre-debt cash flow. Adjust operating margin, tax rate, CapEx, or working capital to see what consumes or frees cash.",
+                      "company_label": "The Coca-Cola Company (KO) \u2014 FY2019 Form 10-K",
+                      "unit_label": "$ in millions",
+                      "revenue": 37266.0,
+                      "operating_margin_pct": 27.06,
+                      "tax_rate_pct": 25.0,
+                      "da_pct_of_revenue": 3.66,
+                      "capex_pct_of_revenue": 5.51,
+                      "wc_change_pct_of_revenue": 0.94
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Accrual vs. Cash Accounting work in practice during 'Cash Flows'?",
+                  "concept_id": "concept.accrual_vs_cash",
+                  "expected_idea": "Accrual accounting records sales when you deliver the work and costs when you use them, even if cash moves months earlier or later.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_03_cash_flows_03_synthesis",
+                "session_id": "session.3_03_cash_flows",
+                "order": 3,
+                "concept_id": "concept.accrual_vs_cash",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a4 Accrual accounting requires you to report transactions as they happen, not as you get paid or pay your suppliers.",
+                    "terms": [
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Cash Flows vs. Accounting Earnings without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.cash_flows_vs_earnings",
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Cash Flows', what is the biggest mistake investors make with Accrual vs. Cash Accounting?",
+                  "concept_id": "concept.accrual_vs_cash",
+                  "expected_idea": "Accrual vs. Cash Accounting: Accrual accounting records sales when you deliver the work and costs when you use them, even if cash moves months earlier or later.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_04_what_is_risk",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 4,
+            "title": "4. What is risk?",
+            "summary": "Danger versus opportunity, upside and downside uncertainty, and firm-specific versus market risk.",
+            "lesson_id": "lesson.3_04_what_is_risk",
+            "objective_ids": [
+              "obj.3_04_what_is_risk"
+            ],
+            "callbacks": [
+              "concept.time_value_of_money",
+              "concept.capital_structure_weights"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_04_what_is_risk",
+              "session_id": "session.3_04_what_is_risk",
+              "description": "Apply What is risk?: Danger versus opportunity, upside and downside uncertainty, and firm-specific versus market risk.",
+              "concept_ids": [
+                "concept.risk_and_diversification"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_04_what_is_risk",
+            "session_id": "session.3_04_what_is_risk",
+            "beats": [
+              {
+                "beat_id": "beat.3_04_what_is_risk_01_framing",
+                "session_id": "session.3_04_what_is_risk",
+                "order": 1,
+                "concept_id": "concept.risk_and_diversification",
+                "title": "Risk is ubiquitous\u2026 and has always been around",
+                "paragraphs": [
+                  {
+                    "text": "Danger versus opportunity, upside and downside uncertainty, and firm-specific versus market risk. Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> This session provides an introduction to risk and how risk aversion plays out in its measurement.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Risk is ubiquitous\u2026 and has always been around; The slippery response\u2026 play with words..; Here is a good definition of risk\u2026; Are you risk averse? A simple experiment; The Bernoulli Experiment and the St. Petersburg Paradox.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'What is risk?'?",
+                  "concept_id": "concept.risk_and_diversification",
+                  "expected_idea": "Diversifiable vs. Market Risk: Danger versus opportunity, upside and downside uncertainty, and firm-specific versus market risk.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_04_what_is_risk_02_mechanics",
+                "session_id": "session.3_04_what_is_risk",
+                "order": 2,
+                "concept_id": "concept.risk_and_diversification",
+                "title": "Here is a good definition of risk\u2026",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 Risk has always been part of human existence. In our earliest days, the primary risks were physical and were correlated with material reward.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Here is a good definition of risk\u2026; Are you risk averse? A simple experiment; The Bernoulli Experiment and the St. Petersburg Paradox; Measuring Risk Aversion.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Diversifiable vs. Market Risk work in practice during 'What is risk?'?",
+                  "concept_id": "concept.risk_and_diversification",
+                  "expected_idea": "Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_04_what_is_risk_03_synthesis",
+                "session_id": "session.3_04_what_is_risk",
+                "order": 3,
+                "concept_id": "concept.risk_and_diversification",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 In 1921, Frank Knight distinguished between risk and uncertainty by arguing if uncertainty could be quantified, it should be treated as risk. If not, it should be considered uncertainty.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'What is risk?', what is the biggest mistake investors make with Diversifiable vs. Market Risk?",
+                  "concept_id": "concept.risk_and_diversification",
+                  "expected_idea": "Diversifiable vs. Market Risk: Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_05_measuring_risk",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 5,
+            "title": "5. Measuring Risk",
+            "summary": "Diversification, systematic risk, beta, equity risk premiums, and turning risk into hurdle rates.",
+            "lesson_id": "lesson.3_05_measuring_risk",
+            "objective_ids": [
+              "obj.3_05_measuring_risk"
+            ],
+            "callbacks": [
+              "concept.capital_structure_weights",
+              "concept.cash_flows_vs_earnings"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_05_measuring_risk",
+              "session_id": "session.3_05_measuring_risk",
+              "description": "Apply Measuring Risk: Diversification, systematic risk, beta, equity risk premiums, and turning risk into hurdle rates.",
+              "concept_ids": [
+                "concept.beta_systematic_risk",
+                "concept.risk_and_diversification",
+                "concept.equity_risk_premium",
+                "concept.cost_of_equity"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_05_measuring_risk",
+            "session_id": "session.3_05_measuring_risk",
+            "beats": [
+              {
+                "beat_id": "beat.3_05_measuring_risk_01_framing",
+                "session_id": "session.3_05_measuring_risk",
+                "order": 1,
+                "concept_id": "concept.beta_systematic_risk",
+                "title": "We are risk averse\u2026 So what?",
+                "paragraphs": [
+                  {
+                    "text": "Diversification, systematic risk, beta, equity risk premiums, and turning risk into hurdle rates. A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
+                    "terms": [
+                      "concept.beta_systematic_risk",
+                      "concept.risk_and_diversification",
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I examine the risk/reward tradeoff and how diversification enters and alters that trade off.",
+                    "terms": [
+                      "concept.beta_systematic_risk"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: We are risk averse\u2026 So what?; The Mean-Variance Framework; The Importance of Diversification: Risk Types; The Effects of Diversification; A Statistical Proof that Diversification works\u2026 An example with two stocks...",
+                    "terms": [
+                      "concept.beta_systematic_risk"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Measuring Risk'?",
+                  "concept_id": "concept.beta_systematic_risk",
+                  "expected_idea": "Beta (Systematic Risk Multiplier): Diversification, systematic risk, beta, equity risk premiums, and turning risk into hurdle rates.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_05_measuring_risk_02_mechanics",
+                "session_id": "session.3_05_measuring_risk",
+                "order": 2,
+                "concept_id": "concept.risk_and_diversification",
+                "title": "The Importance of Diversification: Risk Types",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 If we (human beings) were risk neutral, we would accept the risk free rate as our expected return on every investment, settling for expected cash flows as equivalent to guaranteed cash flows.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: The Importance of Diversification: Risk Types; The Effects of Diversification; A Statistical Proof that Diversification works\u2026 An example with two stocks..; The Magic of Correlation.",
+                    "terms": [
+                      "concept.beta_systematic_risk",
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "CostOfEquityBuilder",
+                    "props": {
+                      "title": "Build Cost of Equity (CAPM)",
+                      "explanation": "Assemble shareholders' required return by combining the risk-free baseline with systematic market risk (Beta \u00d7 ERP). Click 'Where does this come from?' on any input to trace its source.",
+                      "company_label": "Netflix, Inc. (NFLX) \u2014 Bottom-Up Entertainment Beta & Damodaran Jan 2026 ERP",
+                      "risk_free_rate_pct": 4.25,
+                      "beta": 1.18,
+                      "equity_risk_premium_pct": 4.23,
+                      "guides": [
+                        {
+                          "control": "risk_free_rate_pct",
+                          "label": "Risk-Free Rate (Rf)",
+                          "where_it_comes_from": "10-year sovereign bond yield in the valuation currency minus that government's default spread (4.48% U.S. 10-yr Treasury - 0.23% Aa1 spread = 4.25% in Jan 2026).",
+                          "common_mistake": "Mixing a local emerging-market bond yield with USD cash flows."
+                        },
+                        {
+                          "control": "beta",
+                          "label": "Levered Bottom-Up Beta",
+                          "where_it_comes_from": "Start from the median unlevered beta of comparable pure-play businesses in Damodaran's Entertainment sector, then re-lever for the firm's own Debt-to-Equity ratio.",
+                          "common_mistake": "Trusting a noisy single-company historical regression beta with a wide standard error."
+                        },
+                        {
+                          "control": "equity_risk_premium_pct",
+                          "label": "Equity Risk Premium (ERP)",
+                          "where_it_comes_from": "Forward-looking implied ERP backed out from current S&P 500 prices and expected cash flows (4.23% mature-market base in Jan 2026), plus revenue-weighted country risk premium.",
+                          "common_mistake": "Using a stale textbook 8% historical arithmetic average or ignoring geographic revenue mix."
+                        }
+                      ]
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Diversifiable vs. Market Risk work in practice during 'Measuring Risk'?",
+                  "concept_id": "concept.risk_and_diversification",
+                  "expected_idea": "Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_05_measuring_risk_03_synthesis",
+                "session_id": "session.3_05_measuring_risk",
+                "order": 3,
+                "concept_id": "concept.equity_risk_premium",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 The essence of risk measurement then becomes coming up with a measure of risk that reflects what we are averse to and converting it into a risk premium.",
+                    "terms": [
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.beta_systematic_risk",
+                      "concept.risk_and_diversification",
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Measuring Risk', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
+                  "concept_id": "concept.equity_risk_premium",
+                  "expected_idea": "Equity Risk Premium (ERP): The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_06_time_value_of_money",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 6,
+            "title": "6. The Time Value of Money",
+            "summary": "Compounding, discounting, annuities, perpetuities, and comparing cash flows across time.",
+            "lesson_id": "lesson.3_06_time_value_of_money",
+            "objective_ids": [
+              "obj.3_06_time_value_of_money"
+            ],
+            "callbacks": [
+              "concept.cash_flows_vs_earnings",
+              "concept.risk_and_diversification"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_06_time_value_of_money",
+              "session_id": "session.3_06_time_value_of_money",
+              "description": "Apply The Time Value of Money: Compounding, discounting, annuities, perpetuities, and comparing cash flows across time.",
+              "concept_ids": [
+                "concept.discounting_compounding",
+                "concept.time_value_of_money"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_06_time_value_of_money",
+            "session_id": "session.3_06_time_value_of_money",
+            "beats": [
+              {
+                "beat_id": "beat.3_06_time_value_of_money_01_framing",
+                "session_id": "session.3_06_time_value_of_money",
+                "order": 1,
+                "concept_id": "concept.discounting_compounding",
+                "title": "Intuition Behind Present Value",
+                "paragraphs": [
+                  {
+                    "text": "Compounding, discounting, annuities, perpetuities, and comparing cash flows across time. Compounding moves money forward in time by multiplying by (1 + r)^t; discounting brings future cash flows back to today's value by dividing by (1 + r)^t.",
+                    "terms": [
+                      "concept.discounting_compounding",
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at the intuition behind why money has time value and the mechanics of present value.",
+                    "terms": [
+                      "concept.discounting_compounding"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Intuition Behind Present Value; Discounting and Compounding; Present Value Principles; Time lines for cash flows; Cash Flow Types and Discounting Mechanics.",
+                    "terms": [
+                      "concept.discounting_compounding"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'The Time Value of Money'?",
+                  "concept_id": "concept.discounting_compounding",
+                  "expected_idea": "Discounting & Compounding: Compounding, discounting, annuities, perpetuities, and comparing cash flows across time.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_06_time_value_of_money_02_mechanics",
+                "session_id": "session.3_06_time_value_of_money",
+                "order": 2,
+                "concept_id": "concept.time_value_of_money",
+                "title": "Present Value Principles",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 There are three reasons why a dollar tomorrow is worth less than a dollar today",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Present Value Principles; Time lines for cash flows; Cash Flow Types and Discounting Mechanics; I.Simple Cash Flows.",
+                    "terms": [
+                      "concept.discounting_compounding",
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "TimeValueLine",
+                    "props": {
+                      "title": "Why Future Cash Is Worth Less Today",
+                      "explanation": "Drag the discount rate and time horizon to watch each year's expected cash flow shrink back to today's dollars \u2014 and see the cost of ignoring discounting.",
+                      "scenario_label": "Outpatient Practice Diagnostic Equipment (Expected Annual Cash Flows)",
+                      "currency_symbol": "$",
+                      "unit_label": "USD",
+                      "annual_cash_flow": 120000.0,
+                      "discount_rate_pct": 8.5,
+                      "horizon_years": 10,
+                      "min_rate_pct": 0.0,
+                      "max_rate_pct": 20.0,
+                      "min_horizon_years": 1,
+                      "max_horizon_years": 15
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Time Value of Money work in practice during 'The Time Value of Money'?",
+                  "concept_id": "concept.time_value_of_money",
+                  "expected_idea": "A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_06_time_value_of_money_03_synthesis",
+                "session_id": "session.3_06_time_value_of_money",
+                "order": 3,
+                "concept_id": "concept.time_value_of_money",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a4 When there is monetary inflation, the value of currency decreases over time. The greater the inflation, the greater the difference in value between a dollar today and a dollar tomorrow.",
+                    "terms": [
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Discounting & Compounding without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.discounting_compounding",
+                      "concept.time_value_of_money"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'The Time Value of Money', what is the biggest mistake investors make with Time Value of Money?",
+                  "concept_id": "concept.time_value_of_money",
+                  "expected_idea": "Time Value of Money: A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_07_valuing_bonds",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 7,
+            "title": "7. Valuing Contractual Claims (Bonds)",
+            "summary": "Coupon cash flows, yield to maturity, the inverse price-yield relationship, and default spreads.",
+            "lesson_id": "lesson.3_07_valuing_bonds",
+            "objective_ids": [
+              "obj.3_07_valuing_bonds"
+            ],
+            "callbacks": [
+              "concept.risk_and_diversification",
+              "concept.beta_systematic_risk"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_07_valuing_bonds",
+              "session_id": "session.3_07_valuing_bonds",
+              "description": "Apply Valuing Contractual Claims (Bonds): Coupon cash flows, yield to maturity, the inverse price-yield relationship, and default spreads.",
+              "concept_ids": [
+                "concept.bond_basics",
+                "concept.bond_price_yield_inverse",
+                "concept.default_spread"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_07_valuing_bonds",
+            "session_id": "session.3_07_valuing_bonds",
+            "beats": [
+              {
+                "beat_id": "beat.3_07_valuing_bonds_01_framing",
+                "session_id": "session.3_07_valuing_bonds",
+                "order": 1,
+                "concept_id": "concept.bond_basics",
+                "title": "The nature of contractual claims",
+                "paragraphs": [
+                  {
+                    "text": "Coupon cash flows, yield to maturity, the inverse price-yield relationship, and default spreads. A tradable loan where a borrower promises periodic interest payments (coupons) and repayment of the original principal (face value) on a fixed maturity date.",
+                    "terms": [
+                      "concept.bond_basics",
+                      "concept.bond_price_yield_inverse",
+                      "concept.default_spread"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I present the structure for valuing assets with contractually set claims (like bonds) and how default risk affects that value.",
+                    "terms": [
+                      "concept.bond_basics"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: The nature of contractual claims; The Effect of Default; A fixed rate, risk free bond; The Yield to Maturity and Yield on a Bond; Bond Convexity.",
+                    "terms": [
+                      "concept.bond_basics"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Valuing Contractual Claims (Bonds)'?",
+                  "concept_id": "concept.bond_basics",
+                  "expected_idea": "What a Bond Is: Coupon cash flows, yield to maturity, the inverse price-yield relationship, and default spreads.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_07_valuing_bonds_02_mechanics",
+                "session_id": "session.3_07_valuing_bonds",
+                "order": 2,
+                "concept_id": "concept.bond_price_yield_inverse",
+                "title": "A fixed rate, risk free bond",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 7: VALUING A CONTRACTUAL CLAIM (BONDS)",
+                    "terms": [
+                      "concept.bond_price_yield_inverse"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: A fixed rate, risk free bond; The Yield to Maturity and Yield on a Bond; Bond Convexity; Bond Pricing Proposition 1.",
+                    "terms": [
+                      "concept.bond_basics",
+                      "concept.bond_price_yield_inverse"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "BondBuilder",
+                    "props": {
+                      "title": "How a Bond Prices Its Cash Flows",
+                      "explanation": "Set the coupon rate, maturity, and market yield to inspect every promised payment and see why rising market interest rates push existing bond prices down.",
+                      "issuer_label": "U.S. Treasury 10-Year Note Benchmark ($1,000 Face Value)",
+                      "currency_symbol": "$",
+                      "face_value": 1000.0,
+                      "coupon_rate_pct": 4.5,
+                      "maturity_years": 10,
+                      "yield_pct": 4.25
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Inverse Bond Price-Yield Relationship work in practice during 'Valuing Contractual Claims (Bonds)'?",
+                  "concept_id": "concept.bond_price_yield_inverse",
+                  "expected_idea": "Because a bond's promised cash flows are fixed, rising market interest rates make existing bonds worth less today, and falling rates make them worth more.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_07_valuing_bonds_03_synthesis",
+                "session_id": "session.3_07_valuing_bonds",
+                "order": 3,
+                "concept_id": "concept.default_spread",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 The cash flow that is contracted can be a constant cash flow or it can be tied to an observable and . specific index or value",
+                    "terms": [
+                      "concept.default_spread"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying What a Bond Is without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.bond_basics",
+                      "concept.bond_price_yield_inverse",
+                      "concept.default_spread"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Valuing Contractual Claims (Bonds)', what is the biggest mistake investors make with Default Risk & Default Spread?",
+                  "concept_id": "concept.default_spread",
+                  "expected_idea": "Default Risk & Default Spread: The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_08_valuing_equity",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 8,
+            "title": "8. Valuing Residual Claims (Equity)",
+            "summary": "Residual cash flows, expected growth, cost of equity, and dividend / equity valuation.",
+            "lesson_id": "lesson.3_08_valuing_equity",
+            "objective_ids": [
+              "obj.3_08_valuing_equity"
+            ],
+            "callbacks": [
+              "concept.beta_systematic_risk",
+              "concept.discounting_compounding"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_08_valuing_equity",
+              "session_id": "session.3_08_valuing_equity",
+              "description": "Apply Valuing Residual Claims (Equity): Residual cash flows, expected growth, cost of equity, and dividend / equity valuation.",
+              "concept_ids": [
+                "concept.cost_of_equity",
+                "concept.equity_risk_premium"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_08_valuing_equity",
+            "session_id": "session.3_08_valuing_equity",
+            "beats": [
+              {
+                "beat_id": "beat.3_08_valuing_equity_01_framing",
+                "session_id": "session.3_08_valuing_equity",
+                "order": 1,
+                "concept_id": "concept.cost_of_equity",
+                "title": "Valuing Equity",
+                "paragraphs": [
+                  {
+                    "text": "Residual cash flows, expected growth, cost of equity, and dividend / equity valuation. The annual return shareholders require to invest in a specific business: the risk-free rate plus Beta times the equity risk premium.",
+                    "terms": [
+                      "concept.cost_of_equity",
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> Lays the foundations for valuing claims on residual cash flows (like equity) and how risk plays out in that value.",
+                    "terms": [
+                      "concept.cost_of_equity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Valuing Equity; Equity Valuation; Equity Cash Flows; The Cost of Equity; A Simple Example: A stable growth dividend paying stock.",
+                    "terms": [
+                      "concept.cost_of_equity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Valuing Residual Claims (Equity)'?",
+                  "concept_id": "concept.cost_of_equity",
+                  "expected_idea": "Cost of Equity: Residual cash flows, expected growth, cost of equity, and dividend / equity valuation.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_08_valuing_equity_02_mechanics",
+                "session_id": "session.3_08_valuing_equity",
+                "order": 2,
+                "concept_id": "concept.equity_risk_premium",
+                "title": "Equity Cash Flows",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 Equity represents a residual cashflow rather than a promised cashflow.",
+                    "terms": [
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Equity Cash Flows; The Cost of Equity; A Simple Example: A stable growth dividend paying stock; A FCFE Aside.",
+                    "terms": [
+                      "concept.cost_of_equity",
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Equity Risk Premium (ERP) work in practice during 'Valuing Residual Claims (Equity)'?",
+                  "concept_id": "concept.equity_risk_premium",
+                  "expected_idea": "The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_08_valuing_equity_03_synthesis",
+                "session_id": "session.3_08_valuing_equity",
+                "order": 3,
+                "concept_id": "concept.equity_risk_premium",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a4 By discounting cashflows to the firm at the cost of capital to arrive at the value of the business. Subtracting out the firm\u2019s outstanding debt should yield the value of equity.",
+                    "terms": [
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Cost of Equity without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.cost_of_equity",
+                      "concept.equity_risk_premium"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Valuing Residual Claims (Equity)', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
+                  "concept_id": "concept.equity_risk_premium",
+                  "expected_idea": "Equity Risk Premium (ERP): The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_09_valuing_options",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 9,
+            "title": "9. Valuing Contingent Claims (Options)",
+            "summary": "Asymmetric payoffs of calls and puts and the six drivers of option value.",
+            "lesson_id": "lesson.3_09_valuing_options",
+            "objective_ids": [
+              "obj.3_09_valuing_options"
+            ],
+            "callbacks": [
+              "concept.discounting_compounding",
+              "concept.bond_basics"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_09_valuing_options",
+              "session_id": "session.3_09_valuing_options",
+              "description": "Apply Valuing Contingent Claims (Options): Asymmetric payoffs of calls and puts and the six drivers of option value.",
+              "concept_ids": [
+                "concept.risk_and_diversification",
+                "concept.discounting_compounding"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_09_valuing_options",
+            "session_id": "session.3_09_valuing_options",
+            "beats": [
+              {
+                "beat_id": "beat.3_09_valuing_options_01_framing",
+                "session_id": "session.3_09_valuing_options",
+                "order": 1,
+                "concept_id": "concept.risk_and_diversification",
+                "title": "The ingredients that make an \u201coption\u201d",
+                "paragraphs": [
+                  {
+                    "text": "Asymmetric payoffs of calls and puts and the six drivers of option value. Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
+                    "terms": [
+                      "concept.risk_and_diversification",
+                      "concept.discounting_compounding"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I set up the process for valuing assets with cash flows contingent on something happening, and use that process to lay out the basics of option pricing models. the next time period the stock can either go to 70 or drop to 35 if it goes to 17 the following time period can jump to 100 or drop to 50.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: The ingredients that make an \u201coption\u201d; A Call Option; Payoff Diagram on a Call; A Put Option; Payoff Diagram on Put Option.",
+                    "terms": [
+                      "concept.risk_and_diversification"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Valuing Contingent Claims (Options)'?",
+                  "concept_id": "concept.risk_and_diversification",
+                  "expected_idea": "Diversifiable vs. Market Risk: Asymmetric payoffs of calls and puts and the six drivers of option value.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_09_valuing_options_02_mechanics",
+                "session_id": "session.3_09_valuing_options",
+                "order": 2,
+                "concept_id": "concept.discounting_compounding",
+                "title": "Payoff Diagram on a Call",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 The payoffs on this asset (real option) have to be contingent on an specified event occurring within a finite period.",
+                    "terms": [
+                      "concept.discounting_compounding"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Payoff Diagram on a Call; A Put Option; Payoff Diagram on Put Option; Determinants of option value.",
+                    "terms": [
+                      "concept.risk_and_diversification",
+                      "concept.discounting_compounding"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Discounting & Compounding work in practice during 'Valuing Contingent Claims (Options)'?",
+                  "concept_id": "concept.discounting_compounding",
+                  "expected_idea": "Compounding moves money forward in time by multiplying by (1 + r)^t; discounting brings future cash flows back to today's value by dividing by (1 + r)^t.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_09_valuing_options_03_synthesis",
+                "session_id": "session.3_09_valuing_options",
+                "order": 3,
+                "concept_id": "concept.discounting_compounding",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "if the stock goes to 50 50 times d minus the borrowing paid back with interest has to be equal to 10. it's going to cost you 33.96 to create this replicating portfolio think of why you go out and buy a share it's going to cost you 70.",
+                    "terms": [
+                      "concept.discounting_compounding"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.risk_and_diversification",
+                      "concept.discounting_compounding"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Valuing Contingent Claims (Options)', what is the biggest mistake investors make with Discounting & Compounding?",
+                  "concept_id": "concept.discounting_compounding",
+                  "expected_idea": "Discounting & Compounding: Compounding moves money forward in time by multiplying by (1 + r)^t; discounting brings future cash flows back to today's value by dividing by (1 + r)^t.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_10_inflation",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 10,
+            "title": "10. Inflation",
+            "summary": "Expected versus unexpected inflation, real versus nominal rates, and staying consistent in cash flows.",
+            "lesson_id": "lesson.3_10_inflation",
+            "objective_ids": [
+              "obj.3_10_inflation"
+            ],
+            "callbacks": [
+              "concept.discounting_compounding",
+              "concept.bond_basics"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_10_inflation",
+              "session_id": "session.3_10_inflation",
+              "description": "Apply Inflation: Expected versus unexpected inflation, real versus nominal rates, and staying consistent in cash flows.",
+              "concept_ids": [
+                "concept.inflation_real_vs_nominal"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_10_inflation",
+            "session_id": "session.3_10_inflation",
+            "beats": [
+              {
+                "beat_id": "beat.3_10_inflation_01_framing",
+                "session_id": "session.3_10_inflation",
+                "order": 1,
+                "concept_id": "concept.inflation_real_vs_nominal",
+                "title": "What is inflation?",
+                "paragraphs": [
+                  {
+                    "text": "Expected versus unexpected inflation, real versus nominal rates, and staying consistent in cash flows. Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out \u2014 never mix the two in the same calculation.",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Our wages are in nominal terms, we pay taxes on those nominal wages and the returns we earn on our investments are in nominal terms. In this session, I look at how inflation is measured imperfectly and with some bias, and how it affects our nominal payoffs.",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: What is inflation?; How is it measured?; Inflation Measurement: Errors and Biases?; Inflation Rates: US; What causes inflation?.",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Inflation'?",
+                  "concept_id": "concept.inflation_real_vs_nominal",
+                  "expected_idea": "Inflation: Nominal vs. Real Rates: Expected versus unexpected inflation, real versus nominal rates, and staying consistent in cash flows.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_10_inflation_02_mechanics",
+                "session_id": "session.3_10_inflation",
+                "order": 2,
+                "concept_id": "concept.inflation_real_vs_nominal",
+                "title": "Inflation Measurement: Errors and Biases?",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 10: INFLATION, THE HIDDEN TAX! Aswath Damodaran",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Inflation Measurement: Errors and Biases?; Inflation Rates: US; What causes inflation?; Real versus Nominal.",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Inflation: Nominal vs. Real Rates work in practice during 'Inflation'?",
+                  "concept_id": "concept.inflation_real_vs_nominal",
+                  "expected_idea": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out \u2014 never mix the two in the same calculation.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_10_inflation_03_synthesis",
+                "session_id": "session.3_10_inflation",
+                "order": 3,
+                "concept_id": "concept.inflation_real_vs_nominal",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "Specifically, I look at how much value we lose out of our investments, simply because of the inflation effect, and why it behooves us all to think about not only inflation's effects on the past but in the future.",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Inflation: Nominal vs. Real Rates without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Inflation', what is the biggest mistake investors make with Inflation: Nominal vs. Real Rates?",
+                  "concept_id": "concept.inflation_real_vs_nominal",
+                  "expected_idea": "Inflation: Nominal vs. Real Rates: Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out \u2014 never mix the two in the same calculation.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_11_interest_rates",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 11,
+            "title": "11. Interest Rates",
+            "summary": "Risk-free rates, sovereign default spreads, term structure, and real interest rate drivers.",
+            "lesson_id": "lesson.3_11_interest_rates",
+            "objective_ids": [
+              "obj.3_11_interest_rates"
+            ],
+            "callbacks": [
+              "concept.bond_basics",
+              "concept.cost_of_equity"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_11_interest_rates",
+              "session_id": "session.3_11_interest_rates",
+              "description": "Apply Interest Rates: Risk-free rates, sovereign default spreads, term structure, and real interest rate drivers.",
+              "concept_ids": [
+                "concept.risk_free_rate",
+                "concept.default_spread",
+                "concept.after_tax_cost_of_debt",
+                "concept.wacc"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_11_interest_rates",
+            "session_id": "session.3_11_interest_rates",
+            "beats": [
+              {
+                "beat_id": "beat.3_11_interest_rates_01_framing",
+                "session_id": "session.3_11_interest_rates",
+                "order": 1,
+                "concept_id": "concept.risk_free_rate",
+                "title": "Interest Rates: The Basics",
+                "paragraphs": [
+                  {
+                    "text": "Risk-free rates, sovereign default spreads, term structure, and real interest rate drivers. The guaranteed return on a long-term investment with zero default risk in your chosen currency \u2014 estimated as the government bond yield minus any sovereign default spread.",
+                    "terms": [
+                      "concept.risk_free_rate",
+                      "concept.default_spread",
+                      "concept.after_tax_cost_of_debt"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at interest rates and why they vary across time, starting with fundamentals (inflation and real growth) and then bringing in the central banking influence. I also look at the slope of the yield curve and why it might or might not be a signal of economic growth.",
+                    "terms": [
+                      "concept.risk_free_rate"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Interest Rates: The Basics; US Treasury Rates: 1928 - 2019; A Measure of Real Interest Rates: TIPs; The Fisher Equation; An Intrinsic Riskfree Rate.",
+                    "terms": [
+                      "concept.risk_free_rate"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Interest Rates'?",
+                  "concept_id": "concept.risk_free_rate",
+                  "expected_idea": "Risk-Free Rate: Risk-free rates, sovereign default spreads, term structure, and real interest rate drivers.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_11_interest_rates_02_mechanics",
+                "session_id": "session.3_11_interest_rates",
+                "order": 2,
+                "concept_id": "concept.default_spread",
+                "title": "A Measure of Real Interest Rates: TIPs",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 An interest rate is what you pay as a borrower, when you borrow money, and what you earn, when you are the lender of this money.",
+                    "terms": [
+                      "concept.default_spread"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: A Measure of Real Interest Rates: TIPs; The Fisher Equation; An Intrinsic Riskfree Rate; The Role of Central Banks.",
+                    "terms": [
+                      "concept.risk_free_rate",
+                      "concept.default_spread"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "RiskFreePicker",
+                    "props": {
+                      "title": "Clean Risk-Free Rate by Currency",
+                      "explanation": "Pick a currency and country to see why the risk-free rate differs across currencies and why sovereign default spread must be stripped from the local 10-year government bond yield.",
+                      "as_of": "January 2026",
+                      "countries": [
+                        {
+                          "country": "United States",
+                          "currency": "USD",
+                          "moodys_rating": "Aa1",
+                          "govt_bond_yield_pct": 4.48,
+                          "default_spread_pct": 0.23,
+                          "reasoning": "Even U.S. Treasuries carry a small Aa1 sovereign spread (0.23%) in Jan 2026, putting clean USD Rf near 4.25%."
+                        },
+                        {
+                          "country": "Germany",
+                          "currency": "EUR",
+                          "moodys_rating": "Aaa",
+                          "govt_bond_yield_pct": 2.55,
+                          "default_spread_pct": 0.0,
+                          "reasoning": "Aaa-rated Bunds carry 0.00% default spread, making the 10-year German Bund the clean Euro risk-free benchmark."
+                        },
+                        {
+                          "country": "United Kingdom",
+                          "currency": "GBP",
+                          "moodys_rating": "Aa3",
+                          "govt_bond_yield_pct": 4.55,
+                          "default_spread_pct": 0.51,
+                          "reasoning": "UK 10-year Gilts include a modest Aa3 default spread (0.51%); stripping it yields the clean GBP risk-free rate."
+                        },
+                        {
+                          "country": "Japan",
+                          "currency": "JPY",
+                          "moodys_rating": "A1",
+                          "govt_bond_yield_pct": 1.18,
+                          "default_spread_pct": 0.6,
+                          "reasoning": "Low expected Yen inflation keeps JGB yields low; subtracting Japan's A1 default spread leaves a low nominal JPY Rf."
+                        },
+                        {
+                          "country": "India",
+                          "currency": "INR",
+                          "moodys_rating": "Baa3",
+                          "govt_bond_yield_pct": 6.85,
+                          "default_spread_pct": 1.87,
+                          "reasoning": "India's 10-year rupee bond yield embeds a Baa3 sovereign default spread (1.87%); subtracting it prevents double-counting default risk."
+                        },
+                        {
+                          "country": "Mexico",
+                          "currency": "MXN",
+                          "moodys_rating": "Baa2",
+                          "govt_bond_yield_pct": 9.4,
+                          "default_spread_pct": 1.62,
+                          "reasoning": "High local peso yields reflect both higher expected inflation and Mexico's Baa2 sovereign default spread (1.62%)."
+                        },
+                        {
+                          "country": "Brazil",
+                          "currency": "BRL",
+                          "moodys_rating": "Ba1",
+                          "govt_bond_yield_pct": 13.2,
+                          "default_spread_pct": 2.13,
+                          "reasoning": "Brazilian 10-year real bonds price elevated inflation plus a Ba1 default spread (2.13%); never plug raw 13.2% into a USD DCF."
+                        },
+                        {
+                          "country": "Turkey",
+                          "currency": "TRY",
+                          "moodys_rating": "Ba3",
+                          "govt_bond_yield_pct": 27.5,
+                          "default_spread_pct": 3.06,
+                          "reasoning": "Very high lira yields reflect high expected Turkish inflation plus Ba3 default risk (3.06%); cash flows must be in TRY to match."
+                        }
+                      ],
+                      "initial_country": "India",
+                      "deduct_default_spread": true
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Default Risk & Default Spread work in practice during 'Interest Rates'?",
+                  "concept_id": "concept.default_spread",
+                  "expected_idea": "The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_11_interest_rates_03_synthesis",
+                "session_id": "session.3_11_interest_rates",
+                "order": 3,
+                "concept_id": "concept.after_tax_cost_of_debt",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a4 Market-influenced rates, where the rate is based upon a market-determined value",
+                    "terms": [
+                      "concept.after_tax_cost_of_debt"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Risk-Free Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.risk_free_rate",
+                      "concept.default_spread",
+                      "concept.after_tax_cost_of_debt"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Interest Rates', what is the biggest mistake investors make with After-Tax Cost of Debt?",
+                  "concept_id": "concept.after_tax_cost_of_debt",
+                  "expected_idea": "After-Tax Cost of Debt: Because interest payments reduce taxable income, the true net cost of borrowing is the pre-tax cost of debt multiplied by (1 minus the marginal tax rate).",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.3_12_exchange_rates",
+            "module_id": "module.3_1_foundations_of_finance",
+            "track_id": "track.3_foundations",
+            "order": 12,
+            "title": "12. Exchange Rates",
+            "summary": "Purchasing power parity, interest rate parity, and keeping cash flows and discount rates in one currency.",
+            "lesson_id": "lesson.3_12_exchange_rates",
+            "objective_ids": [
+              "obj.3_12_exchange_rates"
+            ],
+            "callbacks": [
+              "concept.cost_of_equity",
+              "concept.inflation_real_vs_nominal"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.3_12_exchange_rates",
+              "session_id": "session.3_12_exchange_rates",
+              "description": "Apply Exchange Rates: Purchasing power parity, interest rate parity, and keeping cash flows and discount rates in one currency.",
+              "concept_ids": [
+                "concept.currency_consistency",
+                "concept.inflation_real_vs_nominal",
+                "concept.risk_free_rate"
+              ],
+              "critical": false,
+              "outcome_ref": 3
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.3_12_exchange_rates",
+            "session_id": "session.3_12_exchange_rates",
+            "beats": [
+              {
+                "beat_id": "beat.3_12_exchange_rates_01_framing",
+                "session_id": "session.3_12_exchange_rates",
+                "order": 1,
+                "concept_id": "concept.currency_consistency",
+                "title": "Inflation across currencies",
+                "paragraphs": [
+                  {
+                    "text": "Purchasing power parity, interest rate parity, and keeping cash flows and discount rates in one currency. A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies \u2014 match cash flow currency to discount rate currency.",
+                    "terms": [
+                      "concept.currency_consistency",
+                      "concept.inflation_real_vs_nominal",
+                      "concept.risk_free_rate"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> (Note: Replacing an earlier version, with a correction on interest rate parity and some added detail) In a world where investors and businesses are global, it is imperative that we be able to move across currencies easily. In this session, I argue that inflation is the key reason why currencies matter, and that differences in expected inflation across curr",
+                    "terms": [
+                      "concept.currency_consistency"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Inflation across currencies; And Interest Rates; Interest Rates and Inflation; Currency Consistency; Exchange Rates.",
+                    "terms": [
+                      "concept.currency_consistency"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Exchange Rates'?",
+                  "concept_id": "concept.currency_consistency",
+                  "expected_idea": "Currency Consistency: Purchasing power parity, interest rate parity, and keeping cash flows and discount rates in one currency.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_12_exchange_rates_02_mechanics",
+                "session_id": "session.3_12_exchange_rates",
+                "order": 2,
+                "concept_id": "concept.inflation_real_vs_nominal",
+                "title": "Interest Rates and Inflation",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 12: CURRENCIES & EXCHANGE RATES Aswath Damodaran",
+                    "terms": [
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Interest Rates and Inflation; Currency Consistency; Exchange Rates; Forecasting Approaches.",
+                    "terms": [
+                      "concept.currency_consistency",
+                      "concept.inflation_real_vs_nominal"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Inflation: Nominal vs. Real Rates work in practice during 'Exchange Rates'?",
+                  "concept_id": "concept.inflation_real_vs_nominal",
+                  "expected_idea": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out \u2014 never mix the two in the same calculation.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.3_12_exchange_rates_03_synthesis",
+                "session_id": "session.3_12_exchange_rates",
+                "order": 3,
+                "concept_id": "concept.risk_free_rate",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "In this session, I argue that inflation is the key reason why currencies matter, and that differences in expected inflation across currencies explain differences in interest rates and why exchange rates change over time.",
+                    "terms": [
+                      "concept.risk_free_rate"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Currency Consistency without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.currency_consistency",
+                      "concept.inflation_real_vs_nominal",
+                      "concept.risk_free_rate"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Exchange Rates', what is the biggest mistake investors make with Risk-Free Rate?",
+                  "concept_id": "concept.risk_free_rate",
+                  "expected_idea": "Risk-Free Rate: The guaranteed return on a long-term investment with zero default risk in your chosen currency \u2014 estimated as the government bond yield minus any sovereign default spread.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+"""Deterministic Pydantic AI FunctionModel executing real tools for zero-key dev and tests (§5.4)."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from pydantic import BaseModel
+from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from agent.adapters.offline_composer import compose_offline_turn
+from agent.tutor import TutorDeps
+
+_KO_FCFF_PARAMS: dict[str, Any] = {
+    "base_revenue": 37266.0,
+    "revenue_growth_yr1_5_pct": 5.5,
+    "target_operating_margin_pct": 28.0,
+    "tax_rate_pct": 25.0,
+    "sales_to_capital_ratio": 1.6,
+    "wacc_pct": 6.49,
+    "terminal_growth_pct": 2.75,
+    "terminal_roic_pct": 12.0,
+    "excess_cash": 11175.0,
+    "debt": 42763.0,
+    "shares_outstanding": 4314.0,
+    "current_market_price": 55.35,
+}
+
+_FINANCE_DEMO_BY_CONCEPT: dict[str, tuple[str, dict[str, Any]]] = {
+    "concept.discounting_compounding": (
+        "present_value",
+        {"future_cash_flow": 120000.0, "discount_rate_pct": 8.5, "years": 10.0},
+    ),
+    "concept.bond_basics": (
+        "price_bond",
+        {"face_value": 1000.0, "coupon_rate_pct": 4.5, "maturity_years": 10, "yield_pct": 6.0},
+    ),
+    "concept.risk_free_rate": (
+        "clean_risk_free_rate",
+        {"government_bond_yield_pct": 11.5, "sovereign_default_spread_pct": 2.65},
+    ),
+    "concept.cost_of_equity": (
+        "cost_of_equity",
+        {"risk_free_rate_pct": 4.25, "beta": 0.62, "equity_risk_premium_pct": 4.33},
+    ),
+    "concept.wacc": (
+        "wacc",
+        {
+            "risk_free_rate_pct": 4.25,
+            "beta": 0.62,
+            "equity_risk_premium_pct": 4.33,
+            "pre_tax_cost_of_debt_pct": 5.2,
+            "tax_rate_pct": 21.0,
+            "debt_weight_pct": 15.0,
+        },
+    ),
+    "concept.fcff_reinvestment": (
+        "cash_flow_waterfall",
+        {
+            "revenue": 37266.0,
+            "operating_margin_pct": 27.06,
+            "tax_rate_pct": 25.0,
+            "da_pct_of_revenue": 3.66,
+            "capex_pct_of_revenue": 5.51,
+            "wc_change_pct_of_revenue": 0.98,
+        },
+    ),
+    "concept.terminal_value_gordon": ("fcff_valuation", _KO_FCFF_PARAMS),
+    "concept.operating_to_equity_bridge": ("fcff_valuation", _KO_FCFF_PARAMS),
+    "concept.sensitivity_and_value_drivers": ("fcff_tornado", _KO_FCFF_PARAMS),
+}
+
+_FCFF_KEYS = set(_KO_FCFF_PARAMS.keys())
+
+
+def _resolve_finance_tool_call(deps: TutorDeps) -> tuple[str, dict[str, Any]] | None:
+    if deps.active_concept_id == "concept.capstone_business_valuation" or deps.session.is_capstone:
+        merged = dict(_KO_FCFF_PARAMS)
+        for mount in deps.beat.widgets:
+            if mount.widget == "ValuationModel":
+                for key, val in mount.props.items():
+                    if key in _FCFF_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool):
+                        merged[key] = float(val)
+                break
+        saved = deps.widget_states.get("ValuationModel", {})
+        if isinstance(saved, dict):
+            for key, val in saved.items():
+                if key in _FCFF_KEYS and isinstance(val, (int, float)) and not isinstance(val, bool):
+                    merged[key] = float(val)
+        if "sensitivity" in deps.beat.beat_id:
+            return ("fcff_tornado", merged)
+        return ("fcff_valuation", merged)
+    return _FINANCE_DEMO_BY_CONCEPT.get(deps.active_concept_id)
+
+
+def _extract_tool_returns(messages: list[ModelMessage]) -> dict[str, Any]:
+    results: dict[str, Any] = {}
+    for msg in messages:
+        for part in msg.parts:
+            if isinstance(part, ToolReturnPart):
+                content = part.content
+                if isinstance(content, BaseModel):
+                    content = content.model_dump(mode="json")
+                elif isinstance(content, str):
+                    try:
+                        content = json.loads(content)
+                    except json.JSONDecodeError:
+                        pass
+                results[part.tool_name] = content
+    return results
+
+
+def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
+    """Create a deterministic FunctionModel exercising the real Pydantic AI agent & tool loop."""
+
+    def _model_fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        returns = _extract_tool_returns(messages)
+        if not returns:
+            concept = deps.concept_graph.get(deps.active_concept_id)
+            query_text = (
+                deps.user_message.strip()
+                if deps.user_action == "message" and deps.user_message.strip()
+                else f"{deps.session.title} {deps.beat.title} {concept.name}"
+            )
+            retrieve_args: dict[str, Any] = {
+                "text": query_text,
+                "max_difficulty": deps.max_difficulty,
+                "k": 3,
+            }
+            if deps.active_remediation is not None:
+                retrieve_args["concepts"] = [deps.active_concept_id]
+            else:
+                retrieve_args["session_ids"] = [deps.session.session_id]
+            calls: list[ToolCallPart] = [
+                ToolCallPart(tool_name="retrieve_source", args=retrieve_args),
+                ToolCallPart(tool_name="read_widget_state", args={}),
+            ]
+            if deps.recommended_widget:
+                calls.append(ToolCallPart(tool_name="mount_widget", args={"widget": deps.recommended_widget}))
+            finance_call = _resolve_finance_tool_call(deps)
+            if finance_call is not None:
+                op, params = finance_call
+                calls.append(ToolCallPart(tool_name="compute_finance", args={"operation": op, "params": params}))
+            if deps.user_action in ("start", "continue", "jump_beat"):
+                calls.append(
+                    ToolCallPart(
+                        tool_name="record_evidence",
+                        args={
+                            "concept_id": deps.active_concept_id,
+                            "kind": "lesson_ack",
+                            "target_level": "introduced",
+                            "source_id": deps.beat.beat_id,
+                            "summary": f"Introduced {concept.name} in {deps.beat.beat_id}.",
+                        },
+                    )
+                )
+            elif deps.check_passed is True and deps.demonstrated_concept_id:
+                demo_ids: list[str] = [deps.demonstrated_concept_id]
+                if (
+                    deps.active_remediation is None
+                    and deps.beat.check is not None
+                    and deps.beat.check.concept_id not in demo_ids
+                ):
+                    demo_ids.append(deps.beat.check.concept_id)
+                if deps.active_remediation is None and deps.beat.concept_id not in demo_ids:
+                    demo_ids.append(deps.beat.concept_id)
+                for cid in demo_ids:
+                    demo = deps.concept_graph.get(cid)
+                    calls.append(
+                        ToolCallPart(
+                            tool_name="record_evidence",
+                            args={
+                                "concept_id": demo.concept_id,
+                                "kind": "beat_check",
+                                "target_level": "working",
+                                "source_id": deps.beat.beat_id,
+                                "summary": f"Demonstrated {demo.name} via check in {deps.beat.beat_id}.",
+                            },
+                        )
+                    )
+            return ModelResponse(parts=calls)
+
+        turn = compose_offline_turn(deps, returns)
+        output_tool = info.output_tools[0].name
+        return ModelResponse(parts=[ToolCallPart(tool_name=output_tool, args=turn.model_dump(mode="json"))])
+
+    return FunctionModel(_model_fn)

@@ -1,0 +1,2108 @@
+{
+  "modules": [
+    {
+      "module": {
+        "module_id": "module.2_1_statistics_and_probabilities",
+        "track_id": "track.2_statistics",
+        "order": 1,
+        "title": "Sampling, Distributions, Relationships & Probabilities",
+        "summary": "Move from raw financial samples to descriptives, skewness, regressions, probabilities, and simulations.",
+        "session_ids": [
+          "session.2_00_preview",
+          "session.2_01_statistics_101",
+          "session.2_02_sampling_lead_in",
+          "session.2_02a_sampling_applications",
+          "session.2_03_data_descriptives_lead_in",
+          "session.2_03a_data_descriptives_applications",
+          "session.2_04_data_distributions_lead_in",
+          "session.2_04a_data_distributions_applications",
+          "session.2_05_data_relationships_lead_in",
+          "session.2_05a_data_relationships_applications",
+          "session.2_05b_data_relationships_more_applications",
+          "session.2_06_probabilities_lead_in",
+          "session.2_06a_probability_tools_applications",
+          "session.2_06b_simulations_applications"
+        ]
+      },
+      "sessions": [
+        {
+          "session": {
+            "session_id": "session.2_00_preview",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 1,
+            "title": "Preview: Class Preview",
+            "summary": "Why investors need practical statistics to make sense of noisy financial data.",
+            "lesson_id": "lesson.2_00_preview",
+            "objective_ids": [
+              "obj.2_00_preview"
+            ],
+            "callbacks": [],
+            "has_test": false,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_00_preview",
+              "session_id": "session.2_00_preview",
+              "description": "Apply Class Preview: Why investors need practical statistics to make sense of noisy financial data.",
+              "concept_ids": [
+                "concept.sampling_and_bias"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_00_preview",
+            "session_id": "session.2_00_preview",
+            "beats": [
+              {
+                "beat_id": "beat.2_00_preview_01_framing",
+                "session_id": "session.2_00_preview",
+                "order": 1,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "What this course will cover",
+                "paragraphs": [
+                  {
+                    "text": "Why investors need practical statistics to make sense of noisy financial data. Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "In this class, I take what I have learned about statistics, which is not much and often the hard way, and present it in a 13-session class, with the focus primarily on applications in investing and corporate finance. With each session, you can download the slides, and test yourself with a post-class test (with solutions).",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: What this course will cover.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Class Preview'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Why investors need practical statistics to make sense of noisy financial data.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_00_preview_02_mechanics",
+                "session_id": "session.2_00_preview",
+                "order": 2,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "What this course will cover",
+                "paragraphs": [
+                  {
+                    "text": "Statistics 101 My Version The Why and the What?",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: What this course will cover.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Sampling & Selection Bias work in practice during 'Class Preview'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_00_preview_03_synthesis",
+                "session_id": "session.2_00_preview",
+                "order": 3,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Applied Exercise & Synthesis",
+                "paragraphs": [
+                  {
+                    "text": "With each session, you can download the slides, and test yourself with a post-class test (with solutions).",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Class Preview' applies to its Sampling & Selection Bias decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Exercise check: pick a real company and explain how 'Class Preview' changes how you judge its Sampling & Selection Bias.",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_01_statistics_101",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 2,
+            "title": "1. Statistics 101: What and Why?",
+            "summary": "Turning raw corporate and market data into actionable evidence instead of misleading anecdotes.",
+            "lesson_id": "lesson.2_01_statistics_101",
+            "objective_ids": [
+              "obj.2_01_statistics_101"
+            ],
+            "callbacks": [
+              "concept.sampling_and_bias",
+              "concept.accounting_identity"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_01_statistics_101",
+              "session_id": "session.2_01_statistics_101",
+              "description": "Apply Statistics 101: What and Why?: Turning raw corporate and market data into actionable evidence instead of misleading anecdotes.",
+              "concept_ids": [
+                "concept.sampling_and_bias"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_01_statistics_101",
+            "session_id": "session.2_01_statistics_101",
+            "beats": [
+              {
+                "beat_id": "beat.2_01_statistics_101_01_framing",
+                "session_id": "session.2_01_statistics_101",
+                "order": 1,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "What is data?",
+                "paragraphs": [
+                  {
+                    "text": "Turning raw corporate and market data into actionable evidence instead of misleading anecdotes. Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this class, I start by looking at why access to more data and powerful analytical tools has made understanding statistics more critical than ever before. In particular, even if you do not use statistics professionally, you will be exposed to its effects in almost every aspect of your life, and understanding how to use it and when it is being misused is ",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: What is data?; What is statistics?; Why do we need statistics?; Statistics drives practice, policy and laws\u2026; Lying with statistics?.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Statistics 101: What and Why?'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Turning raw corporate and market data into actionable evidence instead of misleading anecdotes.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_01_statistics_101_02_mechanics",
+                "session_id": "session.2_01_statistics_101",
+                "order": 2,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Why do we need statistics?",
+                "paragraphs": [
+                  {
+                    "text": "q Data is a generic word that covers almost any type of information that you obtain.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Why do we need statistics?; Statistics drives practice, policy and laws\u2026; Lying with statistics?; Big Data and Data Analytics.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Sampling & Selection Bias work in practice during 'Statistics 101: What and Why?'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_01_statistics_101_03_synthesis",
+                "session_id": "session.2_01_statistics_101",
+                "order": 3,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "I describe statistics as the data science, and look at how it plays a role in every aspect of data, from sampling and collection, to analysis.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Sampling & Selection Bias without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Statistics 101: What and Why?', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_02_sampling_lead_in",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 3,
+            "title": "2. Sampling: Lead In",
+            "summary": "Populations versus samples, survivorship bias, look-ahead bias, and sample size trade-offs.",
+            "lesson_id": "lesson.2_02_sampling_lead_in",
+            "objective_ids": [
+              "obj.2_02_sampling_lead_in"
+            ],
+            "callbacks": [
+              "concept.sampling_and_bias",
+              "concept.accounting_identity"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_02_sampling_lead_in",
+              "session_id": "session.2_02_sampling_lead_in",
+              "description": "Apply Sampling: Lead In: Populations versus samples, survivorship bias, look-ahead bias, and sample size trade-offs.",
+              "concept_ids": [
+                "concept.sampling_and_bias",
+                "concept.comparable_peer_selection"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_02_sampling_lead_in",
+            "session_id": "session.2_02_sampling_lead_in",
+            "beats": [
+              {
+                "beat_id": "beat.2_02_sampling_lead_in_01_framing",
+                "session_id": "session.2_02_sampling_lead_in",
+                "order": 1,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Populations and Sample",
+                "paragraphs": [
+                  {
+                    "text": "Populations versus samples, survivorship bias, look-ahead bias, and sample size trade-offs. Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                    "terms": [
+                      "concept.sampling_and_bias",
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> Almost all research and analysis in statistics is based upon sampling data, partly because it is expensive and time-consuming to get data on the entire population, and sometimes because it is the only feasible option. In this session, I look at the basics of sampling, starting with the contrast between random and non-random approaches, with a focus on how ",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Populations and Sample; Why do we need sampling?; Sampling Approaches; Sampling Bias; And its consequences\u2026.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Sampling: Lead In'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Populations versus samples, survivorship bias, look-ahead bias, and sample size trade-offs.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_02_sampling_lead_in_02_mechanics",
+                "session_id": "session.2_02_sampling_lead_in",
+                "order": 2,
+                "concept_id": "concept.comparable_peer_selection",
+                "title": "Sampling Approaches",
+                "paragraphs": [
+                  {
+                    "text": "q Population versus Sample: A population includes the universe of all instances of an object or phenomenon that you are trying to study. A sample is a subset of that population that you collect data on, and use, to make judgments about the behavior of the population.",
+                    "terms": [
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Sampling Approaches; Sampling Bias; And its consequences\u2026; Sampling Noise/ Error.",
+                    "terms": [
+                      "concept.sampling_and_bias",
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Comparable Peer Selection work in practice during 'Sampling: Lead In'?",
+                  "concept_id": "concept.comparable_peer_selection",
+                  "expected_idea": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_02_sampling_lead_in_03_synthesis",
+                "session_id": "session.2_02_sampling_lead_in",
+                "order": 3,
+                "concept_id": "concept.comparable_peer_selection",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "that might be entire population 1871 to 2020 but you might not trust the data before the second world war or the first world war or before 1960. it's identical distributions meets the test very easily but what about stock returns i'm looking at annual stock returns from 1928 through 2020.",
+                    "terms": [
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Sampling & Selection Bias without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.sampling_and_bias",
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Sampling: Lead In', what is the biggest mistake investors make with Comparable Peer Selection?",
+                  "concept_id": "concept.comparable_peer_selection",
+                  "expected_idea": "Comparable Peer Selection: A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_02a_sampling_applications",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 4,
+            "title": "2A. Sampling: Applications",
+            "summary": "Spotting sampling and selection bias in real market datasets and sector peer groups.",
+            "lesson_id": "lesson.2_02a_sampling_applications",
+            "objective_ids": [
+              "obj.2_02a_sampling_applications"
+            ],
+            "callbacks": [
+              "concept.sampling_and_bias",
+              "concept.accounting_identity"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_02a_sampling_applications",
+              "session_id": "session.2_02a_sampling_applications",
+              "description": "Apply Sampling: Applications: Spotting sampling and selection bias in real market datasets and sector peer groups.",
+              "concept_ids": [
+                "concept.comparable_peer_selection",
+                "concept.sampling_and_bias"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_02a_sampling_applications",
+            "session_id": "session.2_02a_sampling_applications",
+            "beats": [
+              {
+                "beat_id": "beat.2_02a_sampling_applications_01_framing",
+                "session_id": "session.2_02a_sampling_applications",
+                "order": 1,
+                "concept_id": "concept.comparable_peer_selection",
+                "title": "1. Market Indices",
+                "paragraphs": [
+                  {
+                    "text": "Spotting sampling and selection bias in real market datasets and sector peer groups. A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
+                    "terms": [
+                      "concept.comparable_peer_selection",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "In both cases, I note the bias that can be introduced by changing time periods for the analysis. In the final section, I look at how sampling is used to test investing strategies (value versus growth) and how stock prices react to specific events (acquisitions).",
+                    "terms": [
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: 1. Market Indices; Equity Indices in the US; And they sometimes diverge .. As in 2020; 2. Investable Indices: The Growth of Passive Investing; With variation across choices: Energy ETFs.",
+                    "terms": [
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Sampling: Applications'?",
+                  "concept_id": "concept.comparable_peer_selection",
+                  "expected_idea": "Comparable Peer Selection: Spotting sampling and selection bias in real market datasets and sector peer groups.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_02a_sampling_applications_02_mechanics",
+                "session_id": "session.2_02a_sampling_applications",
+                "order": 2,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "And they sometimes diverge .. As in 2020",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 2A: SAMPLES AND POPULATIONS IN FINANCE Session 2 Bias and Noise",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: And they sometimes diverge .. As in 2020; 2. Investable Indices: The Growth of Passive Investing; With variation across choices: Energy ETFs; 3. Time Sampling.",
+                    "terms": [
+                      "concept.comparable_peer_selection",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Sampling & Selection Bias work in practice during 'Sampling: Applications'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_02a_sampling_applications_03_synthesis",
+                "session_id": "session.2_02a_sampling_applications",
+                "order": 3,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "q The question of how well these indices do in measuring how well equities are doing collectively depends on q How many constituents there are in the index",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Comparable Peer Selection without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.comparable_peer_selection",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Sampling: Applications', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_03_data_descriptives_lead_in",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 5,
+            "title": "3. Data Descriptives: Lead In",
+            "summary": "Mean, median, mode, variance, standard deviation, and why outliers warp averages.",
+            "lesson_id": "lesson.2_03_data_descriptives_lead_in",
+            "objective_ids": [
+              "obj.2_03_data_descriptives_lead_in"
+            ],
+            "callbacks": [
+              "concept.sampling_and_bias",
+              "concept.comparable_peer_selection"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_03_data_descriptives_lead_in",
+              "session_id": "session.2_03_data_descriptives_lead_in",
+              "description": "Apply Data Descriptives: Lead In: Mean, median, mode, variance, standard deviation, and why outliers warp averages.",
+              "concept_ids": [
+                "concept.mean_vs_median"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_03_data_descriptives_lead_in",
+            "session_id": "session.2_03_data_descriptives_lead_in",
+            "beats": [
+              {
+                "beat_id": "beat.2_03_data_descriptives_lead_in_01_framing",
+                "session_id": "session.2_03_data_descriptives_lead_in",
+                "order": 1,
+                "concept_id": "concept.mean_vs_median",
+                "title": "SESSION 3: DATA DESCRIPTIVES",
+                "paragraphs": [
+                  {
+                    "text": "Mean, median, mode, variance, standard deviation, and why outliers warp averages. The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> When faced with large amounts of data, we descriptive statistics to capture the essence of the data. Those descriptive statistics start with measures of location, telling us where the data is centered, and then continue with measures of dispersion (range and standard deviation).",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: SESSION 3: DATA DESCRIPTIVES; Data Descriptives: An Overview; Measures of Centrality; Comparing Central Tendency Measures; Measures of Dispersion.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Data Descriptives: Lead In'?",
+                  "concept_id": "concept.mean_vs_median",
+                  "expected_idea": "Average (Mean) vs. Median: Mean, median, mode, variance, standard deviation, and why outliers warp averages.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_03_data_descriptives_lead_in_02_mechanics",
+                "session_id": "session.2_03_data_descriptives_lead_in",
+                "order": 2,
+                "concept_id": "concept.mean_vs_median",
+                "title": "Measures of Centrality",
+                "paragraphs": [
+                  {
+                    "text": "q Data descriptives are designed to capture the features of data in metrics that can be used to summarize the data and make comparisons across time and samples. q Broadly speaking, there are four groups of descriptive statistics",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Measures of Centrality; Comparing Central Tendency Measures; Measures of Dispersion; The Range.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "MultiplesComparator",
+                    "props": {
+                      "title": "When a 'Cheap' Multiple Stops Looking Cheap",
+                      "explanation": "Compare P/E and EV/EBITDA across five real consumer-beverage peers. Select Kraft Heinz (KHC) and toggle Adjust for Companion Variables to see how low growth and low ROIC explain its low multiple.",
+                      "sector_label": "Beverages & Branded Consumer Peers (Damodaran Jan 2026 Companion Benchmark)",
+                      "as_of": "January 2026",
+                      "initial_metric": "pe",
+                      "initial_target_ticker": "KHC",
+                      "adjust_for_fundamentals": false,
+                      "target_growth_override_pct": 2.2,
+                      "target_wacc_override_pct": 7.4,
+                      "peers": [
+                        {
+                          "ticker": "KHC",
+                          "name": "The Kraft Heinz Company",
+                          "pe_ratio": 12.4,
+                          "ev_ebitda": 9.1,
+                          "expected_growth_pct": 2.2,
+                          "roic_pct": 6.8,
+                          "wacc_pct": 7.4,
+                          "payout_ratio_pct": 58.0,
+                          "story_note": "Lowest headline P/E (12.4x) and EV/EBITDA (9.1x), but weak 2.2% growth and ROIC below WACC."
+                        },
+                        {
+                          "ticker": "KDP",
+                          "name": "Keurig Dr Pepper Inc.",
+                          "pe_ratio": 18.8,
+                          "ev_ebitda": 12.9,
+                          "expected_growth_pct": 6.5,
+                          "roic_pct": 11.4,
+                          "wacc_pct": 6.8,
+                          "payout_ratio_pct": 45.0,
+                          "story_note": "Mid-tier beverage multiple paired with steady mid-single-digit volume and pricing growth."
+                        },
+                        {
+                          "ticker": "PEP",
+                          "name": "PepsiCo, Inc.",
+                          "pe_ratio": 21.2,
+                          "ev_ebitda": 14.6,
+                          "expected_growth_pct": 6.2,
+                          "roic_pct": 16.8,
+                          "wacc_pct": 6.6,
+                          "payout_ratio_pct": 67.0,
+                          "story_note": "Strong snack-and-beverage ROIC supports a multiple near the peer group median."
+                        },
+                        {
+                          "ticker": "KO",
+                          "name": "The Coca-Cola Company",
+                          "pe_ratio": 23.6,
+                          "ev_ebitda": 19.8,
+                          "expected_growth_pct": 5.8,
+                          "roic_pct": 19.5,
+                          "wacc_pct": 6.5,
+                          "payout_ratio_pct": 72.0,
+                          "story_note": "Asset-light concentrate model earns high ROIC and cash payout, commanding a quality premium."
+                        },
+                        {
+                          "ticker": "MNST",
+                          "name": "Monster Beverage Corp.",
+                          "pe_ratio": 34.5,
+                          "ev_ebitda": 25.4,
+                          "expected_growth_pct": 13.5,
+                          "roic_pct": 24.2,
+                          "wacc_pct": 7.6,
+                          "payout_ratio_pct": 0.0,
+                          "story_note": "Highest headline multiple, yet faster expected growth keeps its PEG ratio below slower peers."
+                        }
+                      ]
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Average (Mean) vs. Median work in practice during 'Data Descriptives: Lead In'?",
+                  "concept_id": "concept.mean_vs_median",
+                  "expected_idea": "The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_03_data_descriptives_lead_in_03_synthesis",
+                "session_id": "session.2_03_data_descriptives_lead_in",
+                "order": 3,
+                "concept_id": "concept.mean_vs_median",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "They also include measure of whether the data has a skew, positive or negative, and the prevalence of extreme values (kurtosis).",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Average (Mean) vs. Median without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Data Descriptives: Lead In', what is the biggest mistake investors make with Average (Mean) vs. Median?",
+                  "concept_id": "concept.mean_vs_median",
+                  "expected_idea": "Average (Mean) vs. Median: The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_03a_data_descriptives_applications",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 6,
+            "title": "3A. Data Descriptives: Applications",
+            "summary": "Computing and interpreting averages, medians, and dispersion across real financial metrics.",
+            "lesson_id": "lesson.2_03a_data_descriptives_applications",
+            "objective_ids": [
+              "obj.2_03a_data_descriptives_applications"
+            ],
+            "callbacks": [
+              "concept.sampling_and_bias",
+              "concept.comparable_peer_selection"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_03a_data_descriptives_applications",
+              "session_id": "session.2_03a_data_descriptives_applications",
+              "description": "Apply Data Descriptives: Applications: Computing and interpreting averages, medians, and dispersion across real financial metrics.",
+              "concept_ids": [
+                "concept.mean_vs_median",
+                "concept.distributions_skewness"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_03a_data_descriptives_applications",
+            "session_id": "session.2_03a_data_descriptives_applications",
+            "beats": [
+              {
+                "beat_id": "beat.2_03a_data_descriptives_applications_01_framing",
+                "session_id": "session.2_03a_data_descriptives_applications",
+                "order": 1,
+                "concept_id": "concept.mean_vs_median",
+                "title": "1. Financial Asset Class Returns: Historical Data",
+                "paragraphs": [
+                  {
+                    "text": "Computing and interpreting averages, medians, and dispersion across real financial metrics. The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+                    "terms": [
+                      "concept.mean_vs_median",
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "when i computed current pe i was able to compute them for only 2 000 780 companies saying what happened with the remaining 4 800.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: 1. Financial Asset Class Returns: Historical Data; Data Descriptives: Financial Asset Class Returns from 1928 to 2020; 2. PE Ratios: Cross Sectional Data; Data Descriptives; 3. Costs of Capital: Global companies in 2021.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Data Descriptives: Applications'?",
+                  "concept_id": "concept.mean_vs_median",
+                  "expected_idea": "Average (Mean) vs. Median: Computing and interpreting averages, medians, and dispersion across real financial metrics.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_03a_data_descriptives_applications_02_mechanics",
+                "session_id": "session.2_03a_data_descriptives_applications",
+                "order": 2,
+                "concept_id": "concept.distributions_skewness",
+                "title": "2. PE Ratios: Cross Sectional Data",
+                "paragraphs": [
+                  {
+                    "text": "_US Stocks, T.Bond and T.Bill Returns: 1928-2020_",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: 2. PE Ratios: Cross Sectional Data; Data Descriptives; 3. Costs of Capital: Global companies in 2021; Statistics, by region.",
+                    "terms": [
+                      "concept.mean_vs_median",
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Distributions & Skewness work in practice during 'Data Descriptives: Applications'?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_03a_data_descriptives_applications_03_synthesis",
+                "session_id": "session.2_03a_data_descriptives_applications",
+                "order": 3,
+                "concept_id": "concept.distributions_skewness",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "_Current Trailing and Forward PE Ratios in January 2021_",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Average (Mean) vs. Median without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.mean_vs_median",
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Data Descriptives: Applications', what is the biggest mistake investors make with Distributions & Skewness?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Distributions & Skewness: Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_04_data_distributions_lead_in",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 7,
+            "title": "4. Data Distributions: Lead In",
+            "summary": "Symmetric versus skewed distributions, fat tails, and why financial multiples are right-skewed.",
+            "lesson_id": "lesson.2_04_data_distributions_lead_in",
+            "objective_ids": [
+              "obj.2_04_data_distributions_lead_in"
+            ],
+            "callbacks": [
+              "concept.sampling_and_bias",
+              "concept.comparable_peer_selection"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_04_data_distributions_lead_in",
+              "session_id": "session.2_04_data_distributions_lead_in",
+              "description": "Apply Data Distributions: Lead In: Symmetric versus skewed distributions, fat tails, and why financial multiples are right-skewed.",
+              "concept_ids": [
+                "concept.distributions_skewness",
+                "concept.mean_vs_median"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_04_data_distributions_lead_in",
+            "session_id": "session.2_04_data_distributions_lead_in",
+            "beats": [
+              {
+                "beat_id": "beat.2_04_data_distributions_lead_in_01_framing",
+                "session_id": "session.2_04_data_distributions_lead_in",
+                "order": 1,
+                "concept_id": "concept.distributions_skewness",
+                "title": "SESSION 4: DATA DISTRIBUTIONS",
+                "paragraphs": [
+                  {
+                    "text": "Symmetric versus skewed distributions, fat tails, and why financial multiples are right-skewed. Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> Descriptive statistics are useful in summarizing data, but a visual description of that data will almost always add information. I start by looking at histograms and bar charts, as ways of summarizing data, and then move on to statistical distributions to summarize data.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: SESSION 4: DATA DISTRIBUTIONS; Data Distributions: Why they matter!; Histogram: Visualizing Data; Statistical Distributions; The Normal Distribution.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Data Distributions: Lead In'?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Distributions & Skewness: Symmetric versus skewed distributions, fat tails, and why financial multiples are right-skewed.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_04_data_distributions_lead_in_02_mechanics",
+                "session_id": "session.2_04_data_distributions_lead_in",
+                "order": 2,
+                "concept_id": "concept.mean_vs_median",
+                "title": "Histogram: Visualizing Data",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 While data descriptive statistics provide you with useful information about location, dispersion and symmetry in your data, data distributions provide the same information in fuller and usually visual form.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Histogram: Visualizing Data; Statistical Distributions; The Normal Distribution; And its properties\u2026.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "MultiplesComparator",
+                    "props": {
+                      "title": "When a 'Cheap' Multiple Stops Looking Cheap",
+                      "explanation": "Compare P/E and EV/EBITDA across five real consumer-beverage peers. Select Kraft Heinz (KHC) and toggle Adjust for Companion Variables to see how low growth and low ROIC explain its low multiple.",
+                      "sector_label": "Beverages & Branded Consumer Peers (Damodaran Jan 2026 Companion Benchmark)",
+                      "as_of": "January 2026",
+                      "initial_metric": "pe",
+                      "initial_target_ticker": "KHC",
+                      "adjust_for_fundamentals": false,
+                      "target_growth_override_pct": 2.2,
+                      "target_wacc_override_pct": 7.4,
+                      "peers": [
+                        {
+                          "ticker": "KHC",
+                          "name": "The Kraft Heinz Company",
+                          "pe_ratio": 12.4,
+                          "ev_ebitda": 9.1,
+                          "expected_growth_pct": 2.2,
+                          "roic_pct": 6.8,
+                          "wacc_pct": 7.4,
+                          "payout_ratio_pct": 58.0,
+                          "story_note": "Lowest headline P/E (12.4x) and EV/EBITDA (9.1x), but weak 2.2% growth and ROIC below WACC."
+                        },
+                        {
+                          "ticker": "KDP",
+                          "name": "Keurig Dr Pepper Inc.",
+                          "pe_ratio": 18.8,
+                          "ev_ebitda": 12.9,
+                          "expected_growth_pct": 6.5,
+                          "roic_pct": 11.4,
+                          "wacc_pct": 6.8,
+                          "payout_ratio_pct": 45.0,
+                          "story_note": "Mid-tier beverage multiple paired with steady mid-single-digit volume and pricing growth."
+                        },
+                        {
+                          "ticker": "PEP",
+                          "name": "PepsiCo, Inc.",
+                          "pe_ratio": 21.2,
+                          "ev_ebitda": 14.6,
+                          "expected_growth_pct": 6.2,
+                          "roic_pct": 16.8,
+                          "wacc_pct": 6.6,
+                          "payout_ratio_pct": 67.0,
+                          "story_note": "Strong snack-and-beverage ROIC supports a multiple near the peer group median."
+                        },
+                        {
+                          "ticker": "KO",
+                          "name": "The Coca-Cola Company",
+                          "pe_ratio": 23.6,
+                          "ev_ebitda": 19.8,
+                          "expected_growth_pct": 5.8,
+                          "roic_pct": 19.5,
+                          "wacc_pct": 6.5,
+                          "payout_ratio_pct": 72.0,
+                          "story_note": "Asset-light concentrate model earns high ROIC and cash payout, commanding a quality premium."
+                        },
+                        {
+                          "ticker": "MNST",
+                          "name": "Monster Beverage Corp.",
+                          "pe_ratio": 34.5,
+                          "ev_ebitda": 25.4,
+                          "expected_growth_pct": 13.5,
+                          "roic_pct": 24.2,
+                          "wacc_pct": 7.6,
+                          "payout_ratio_pct": 0.0,
+                          "story_note": "Highest headline multiple, yet faster expected growth keeps its PEG ratio below slower peers."
+                        }
+                      ]
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Average (Mean) vs. Median work in practice during 'Data Distributions: Lead In'?",
+                  "concept_id": "concept.mean_vs_median",
+                  "expected_idea": "The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_04_data_distributions_lead_in_03_synthesis",
+                "session_id": "session.2_04_data_distributions_lead_in",
+                "order": 3,
+                "concept_id": "concept.mean_vs_median",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "Starting with the normal distribution (and it's bell curve), I continue with other symmetric distributions (t and uniform) as alternatives. I also look at distributions that are better suited for left skewed and right skewed data, and end with distributions with fat tails for data with extreme values.",
+                    "terms": [
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.mean_vs_median"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Data Distributions: Lead In', what is the biggest mistake investors make with Average (Mean) vs. Median?",
+                  "concept_id": "concept.mean_vs_median",
+                  "expected_idea": "Average (Mean) vs. Median: The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_04a_data_distributions_applications",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 8,
+            "title": "4A. Data Distributions: Applications",
+            "summary": "Reading empirical distributions of stock returns, margins, and valuation multiples.",
+            "lesson_id": "lesson.2_04a_data_distributions_applications",
+            "objective_ids": [
+              "obj.2_04a_data_distributions_applications"
+            ],
+            "callbacks": [
+              "concept.comparable_peer_selection",
+              "concept.mean_vs_median"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_04a_data_distributions_applications",
+              "session_id": "session.2_04a_data_distributions_applications",
+              "description": "Apply Data Distributions: Applications: Reading empirical distributions of stock returns, margins, and valuation multiples.",
+              "concept_ids": [
+                "concept.distributions_skewness"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_04a_data_distributions_applications",
+            "session_id": "session.2_04a_data_distributions_applications",
+            "beats": [
+              {
+                "beat_id": "beat.2_04a_data_distributions_applications_01_framing",
+                "session_id": "session.2_04a_data_distributions_applications",
+                "order": 1,
+                "concept_id": "concept.distributions_skewness",
+                "title": "The Normal Distribution in Finance",
+                "paragraphs": [
+                  {
+                    "text": "Reading empirical distributions of stock returns, margins, and valuation multiples. Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> Finance, like many other disciplines, has latched on to the normal distribution in developing its theory and models. With daily returns from 2016-2020, returns conform less to the normal distribution.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: The Normal Distribution in Finance; An Individual Stock: Annual Returns on Disney from 1962 - 2021; Testing for Normality; Normal Q-Q Plot - Disney Return; Disney Return.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Data Distributions: Applications'?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Distributions & Skewness: Reading empirical distributions of stock returns, margins, and valuation multiples.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_04a_data_distributions_applications_02_mechanics",
+                "session_id": "session.2_04a_data_distributions_applications",
+                "order": 2,
+                "concept_id": "concept.distributions_skewness",
+                "title": "Testing for Normality",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 4A: DATA DISTRIBUTIONS IN FINANCE Session 4 Accounting & Statistics",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Testing for Normality; Normal Q-Q Plot - Disney Return; Disney Return; Another Individual Stock: Annual Returns on Apple from 1981 to 2020.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Distributions & Skewness work in practice during 'Data Distributions: Applications'?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_04a_data_distributions_applications_03_synthesis",
+                "session_id": "session.2_04a_data_distributions_applications",
+                "order": 3,
+                "concept_id": "concept.distributions_skewness",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "As I said, in finance, we assume normal distributions because it makes life convenient. We can draw strong conclusions, make statements about the data.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Data Distributions: Applications', what is the biggest mistake investors make with Distributions & Skewness?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Distributions & Skewness: Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_05_data_relationships_lead_in",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 9,
+            "title": "5. Data Relationships: Lead In",
+            "summary": "Covariance, correlation, linear regression, R-squared, and correlation versus causation.",
+            "lesson_id": "lesson.2_05_data_relationships_lead_in",
+            "objective_ids": [
+              "obj.2_05_data_relationships_lead_in"
+            ],
+            "callbacks": [
+              "concept.comparable_peer_selection",
+              "concept.mean_vs_median"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_05_data_relationships_lead_in",
+              "session_id": "session.2_05_data_relationships_lead_in",
+              "description": "Apply Data Relationships: Lead In: Covariance, correlation, linear regression, R-squared, and correlation versus causation.",
+              "concept_ids": [
+                "concept.correlation_vs_causation",
+                "concept.regression_and_beta"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_05_data_relationships_lead_in",
+            "session_id": "session.2_05_data_relationships_lead_in",
+            "beats": [
+              {
+                "beat_id": "beat.2_05_data_relationships_lead_in_01_framing",
+                "session_id": "session.2_05_data_relationships_lead_in",
+                "order": 1,
+                "concept_id": "concept.correlation_vs_causation",
+                "title": "SESSION 5: DATA RELATIONSHIPS",
+                "paragraphs": [
+                  {
+                    "text": "Covariance, correlation, linear regression, R-squared, and correlation versus causation. Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
+                    "terms": [
+                      "concept.correlation_vs_causation",
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> When you have two or more data variables, one question that you face is whether there is any co-movement between the variables. I start with correlation and covariance, two measures of co-movement, and look at similarities and differences.",
+                    "terms": [
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: SESSION 5: DATA RELATIONSHIPS; Exploring data linkages/relationships; A Scatter Plot; Correlation Coefficients; And Covariances...",
+                    "terms": [
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Data Relationships: Lead In'?",
+                  "concept_id": "concept.correlation_vs_causation",
+                  "expected_idea": "Correlation vs. Causation: Covariance, correlation, linear regression, R-squared, and correlation versus causation.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_05_data_relationships_lead_in_02_mechanics",
+                "session_id": "session.2_05_data_relationships_lead_in",
+                "order": 2,
+                "concept_id": "concept.regression_and_beta",
+                "title": "A Scatter Plot",
+                "paragraphs": [
+                  {
+                    "text": "Session 5 Correlations, Covariances and Regressions",
+                    "terms": [
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: A Scatter Plot; Correlation Coefficients; And Covariances..; Parting propositions...",
+                    "terms": [
+                      "concept.correlation_vs_causation",
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Regression & Slope Estimation work in practice during 'Data Relationships: Lead In'?",
+                  "concept_id": "concept.regression_and_beta",
+                  "expected_idea": "Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_05_data_relationships_lead_in_03_synthesis",
+                "session_id": "session.2_05_data_relationships_lead_in",
+                "order": 3,
+                "concept_id": "concept.regression_and_beta",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "I conclude the session by expanding the discussion to multiple regressions, and the requirements for a \"good\" regression in terms of correlation across independent variables as well as the behavior of residuals (prediction errors). with u.s companies simply because i think 2008 was a structural shift for me changed the way i thought about markets so i might ",
+                    "terms": [
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Correlation vs. Causation without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.correlation_vs_causation",
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Data Relationships: Lead In', what is the biggest mistake investors make with Regression & Slope Estimation?",
+                  "concept_id": "concept.regression_and_beta",
+                  "expected_idea": "Regression & Slope Estimation: Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_05a_data_relationships_applications",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 10,
+            "title": "5A. Data Relationships: Applications",
+            "summary": "Running cross-sectional and time-series regressions on financial data.",
+            "lesson_id": "lesson.2_05a_data_relationships_applications",
+            "objective_ids": [
+              "obj.2_05a_data_relationships_applications"
+            ],
+            "callbacks": [
+              "concept.mean_vs_median",
+              "concept.distributions_skewness"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_05a_data_relationships_applications",
+              "session_id": "session.2_05a_data_relationships_applications",
+              "description": "Apply Data Relationships: Applications: Running cross-sectional and time-series regressions on financial data.",
+              "concept_ids": [
+                "concept.regression_and_beta",
+                "concept.correlation_vs_causation"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_05a_data_relationships_applications",
+            "session_id": "session.2_05a_data_relationships_applications",
+            "beats": [
+              {
+                "beat_id": "beat.2_05a_data_relationships_applications_01_framing",
+                "session_id": "session.2_05a_data_relationships_applications",
+                "order": 1,
+                "concept_id": "concept.regression_and_beta",
+                "title": "Macro and Micro Questions",
+                "paragraphs": [
+                  {
+                    "text": "Running cross-sectional and time-series regressions on financial data. Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
+                    "terms": [
+                      "concept.regression_and_beta",
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In finance, we are constantly on the search of relationships between data, both macro and micro, partly because we want to understand them and mostly because we want to use them in predictions. I start with the session with a classic, a regression of returns on Disney against the S&P 500 to get the slope (beta) and use it to analyze the statistical output.",
+                    "terms": [
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Macro and Micro Questions; How risky is a stock?; 1. A Scatter Plot & Best Fit Line: Disney versus S&P 500; Correlation and Covariance; \u00a8 The correlation coefficient between Disney and S&P 500 returns is captured (in a correlation matrix).",
+                    "terms": [
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Data Relationships: Applications'?",
+                  "concept_id": "concept.regression_and_beta",
+                  "expected_idea": "Regression & Slope Estimation: Running cross-sectional and time-series regressions on financial data.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_05a_data_relationships_applications_02_mechanics",
+                "session_id": "session.2_05a_data_relationships_applications",
+                "order": 2,
+                "concept_id": "concept.correlation_vs_causation",
+                "title": "1. A Scatter Plot & Best Fit Line: Disney versus S&P 500",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 5A: DATA RELATIONSHIPS IN FINANCE Session 5 Correlations, Covariances and Regressions",
+                    "terms": [
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: 1. A Scatter Plot & Best Fit Line: Disney versus S&P 500; Correlation and Covariance; \u00a8 The correlation coefficient between Disney and S&P 500 returns is captured (in a correlation matrix); \u00a8 The covariance is the non-standardized measure of this co-movement, and it is captured in the table below.",
+                    "terms": [
+                      "concept.regression_and_beta",
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Correlation vs. Causation work in practice during 'Data Relationships: Applications'?",
+                  "concept_id": "concept.correlation_vs_causation",
+                  "expected_idea": "Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_05a_data_relationships_applications_03_synthesis",
+                "session_id": "session.2_05a_data_relationships_applications",
+                "order": 3,
+                "concept_id": "concept.correlation_vs_causation",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "I end with an analysis of price to book ratios, returns on equity and standard deviations for European banks, concluding that higher returns on equity and lower standard deviations go with higher price to book ratios.",
+                    "terms": [
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.regression_and_beta",
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Data Relationships: Applications', what is the biggest mistake investors make with Correlation vs. Causation?",
+                  "concept_id": "concept.correlation_vs_causation",
+                  "expected_idea": "Correlation vs. Causation: Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_05b_data_relationships_more_applications",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 11,
+            "title": "5B. Data Relationships: More Applications",
+            "summary": "Multiple regressions, multicollinearity, and interpreting regression slopes in valuation.",
+            "lesson_id": "lesson.2_05b_data_relationships_more_applications",
+            "objective_ids": [
+              "obj.2_05b_data_relationships_more_applications"
+            ],
+            "callbacks": [
+              "concept.distributions_skewness",
+              "concept.correlation_vs_causation"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_05b_data_relationships_more_applications",
+              "session_id": "session.2_05b_data_relationships_more_applications",
+              "description": "Apply Data Relationships: More Applications: Multiple regressions, multicollinearity, and interpreting regression slopes in valuation.",
+              "concept_ids": [
+                "concept.regression_and_beta",
+                "concept.comparable_peer_selection"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_05b_data_relationships_more_applications",
+            "session_id": "session.2_05b_data_relationships_more_applications",
+            "beats": [
+              {
+                "beat_id": "beat.2_05b_data_relationships_more_applications_01_framing",
+                "session_id": "session.2_05b_data_relationships_more_applications",
+                "order": 1,
+                "concept_id": "concept.regression_and_beta",
+                "title": "1. Building a Regression",
+                "paragraphs": [
+                  {
+                    "text": "Multiple regressions, multicollinearity, and interpreting regression slopes in valuation. Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
+                    "terms": [
+                      "concept.regression_and_beta",
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I continue looking at regressions, starting with the process of building a multiple regression (picking and shedding independent variables). I look at how sample size can constrain the number of independent variables and how access to data has increased the propensity for data mining.",
+                    "terms": [
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: 1. Building a Regression; An Example: PE Ratio Determinants; Checking Linearity: PE versus Expected EPS Growth in January 2021; PE Ratio: Standard Regression for US stocks - January 2021; Don\u2019t fight the data: If a coefficient is not significant, take it out\u2026.",
+                    "terms": [
+                      "concept.regression_and_beta"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Data Relationships: More Applications'?",
+                  "concept_id": "concept.regression_and_beta",
+                  "expected_idea": "Regression & Slope Estimation: Multiple regressions, multicollinearity, and interpreting regression slopes in valuation.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_05b_data_relationships_more_applications_02_mechanics",
+                "session_id": "session.2_05b_data_relationships_more_applications",
+                "order": 2,
+                "concept_id": "concept.comparable_peer_selection",
+                "title": "Checking Linearity: PE versus Expected EPS Growth in January 2021",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 5B: MORE ON REGRESSION APPLICATIONS Session 5 Looking for links!",
+                    "terms": [
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Checking Linearity: PE versus Expected EPS Growth in January 2021; PE Ratio: Standard Regression for US stocks - January 2021; Don\u2019t fight the data: If a coefficient is not significant, take it out\u2026; If a coefficient has the wrong sign: The Multicollinearity Problem.",
+                    "terms": [
+                      "concept.regression_and_beta",
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Comparable Peer Selection work in practice during 'Data Relationships: More Applications'?",
+                  "concept_id": "concept.comparable_peer_selection",
+                  "expected_idea": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_05b_data_relationships_more_applications_03_synthesis",
+                "session_id": "session.2_05b_data_relationships_more_applications",
+                "order": 3,
+                "concept_id": "concept.comparable_peer_selection",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "In the final sections, I first look at how to deal with non-linear relationships, by transforming the data, and how dummy variables can be used to capture differences in subsets of your data.",
+                    "terms": [
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.regression_and_beta",
+                      "concept.comparable_peer_selection"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Data Relationships: More Applications', what is the biggest mistake investors make with Comparable Peer Selection?",
+                  "concept_id": "concept.comparable_peer_selection",
+                  "expected_idea": "Comparable Peer Selection: A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_06_probabilities_lead_in",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 12,
+            "title": "6. Probabilities: Lead In",
+            "summary": "Expected value, conditional probabilities, Bayes updates, and decision trees under uncertainty.",
+            "lesson_id": "lesson.2_06_probabilities_lead_in",
+            "objective_ids": [
+              "obj.2_06_probabilities_lead_in"
+            ],
+            "callbacks": [
+              "concept.distributions_skewness",
+              "concept.correlation_vs_causation"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_06_probabilities_lead_in",
+              "session_id": "session.2_06_probabilities_lead_in",
+              "description": "Apply Probabilities: Lead In: Expected value, conditional probabilities, Bayes updates, and decision trees under uncertainty.",
+              "concept_ids": [
+                "concept.distributions_skewness",
+                "concept.sampling_and_bias"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_06_probabilities_lead_in",
+            "session_id": "session.2_06_probabilities_lead_in",
+            "beats": [
+              {
+                "beat_id": "beat.2_06_probabilities_lead_in_01_framing",
+                "session_id": "session.2_06_probabilities_lead_in",
+                "order": 1,
+                "concept_id": "concept.distributions_skewness",
+                "title": "What is a probability?",
+                "paragraphs": [
+                  {
+                    "text": "Expected value, conditional probabilities, Bayes updates, and decision trees under uncertainty. Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> Life and business choices are driven by assessments of probabilities, though you and I may not explicitly compute them. In this session, I start by looking at what probability measures, and how your prior views can alter your probability judgments (in the Bayesian model).",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: What is a probability?; Two views of probability; Cumulative and Conditional Probabilities; Probability Rules; Bayesian Statistics.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Probabilities: Lead In'?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Distributions & Skewness: Expected value, conditional probabilities, Bayes updates, and decision trees under uncertainty.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_06_probabilities_lead_in_02_mechanics",
+                "session_id": "session.2_06_probabilities_lead_in",
+                "order": 2,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Cumulative and Conditional Probabilities",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 6: PROBABILITIES & PROBABILISTIC TOOLS",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Cumulative and Conditional Probabilities; Probability Rules; Bayesian Statistics; 1. Probit & Logit Models: Techniques for estimating probabilities.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Sampling & Selection Bias work in practice during 'Probabilities: Lead In'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_06_probabilities_lead_in_03_synthesis",
+                "session_id": "session.2_06_probabilities_lead_in",
+                "order": 3,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "you can't tell me the probability of an event happening is 120 or minus 20 if i give you the entire universe of outcomes the sum of the probabilities of the outcomes has to be equal to 1. in other words everything that happens is in front of you if i add up those properties it's got to equal to 1.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Probabilities: Lead In', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_06a_probability_tools_applications",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 13,
+            "title": "6A. Probability Tools: Applications",
+            "summary": "Applying scenario analysis and decision trees to uncertain business outcomes.",
+            "lesson_id": "lesson.2_06a_probability_tools_applications",
+            "objective_ids": [
+              "obj.2_06a_probability_tools_applications"
+            ],
+            "callbacks": [
+              "concept.distributions_skewness",
+              "concept.correlation_vs_causation"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_06a_probability_tools_applications",
+              "session_id": "session.2_06a_probability_tools_applications",
+              "description": "Apply Probability Tools: Applications: Applying scenario analysis and decision trees to uncertain business outcomes.",
+              "concept_ids": [
+                "concept.distributions_skewness",
+                "concept.correlation_vs_causation"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_06a_probability_tools_applications",
+            "session_id": "session.2_06a_probability_tools_applications",
+            "beats": [
+              {
+                "beat_id": "beat.2_06a_probability_tools_applications_01_framing",
+                "session_id": "session.2_06a_probability_tools_applications",
+                "order": 1,
+                "concept_id": "concept.distributions_skewness",
+                "title": "1. Stock Market as a Random Walk",
+                "paragraphs": [
+                  {
+                    "text": "Applying scenario analysis and decision trees to uncertain business outcomes. Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> Investing is a game of odds, and thus lends itself well to probabilistic analysis. I start by looking at the possibility that stocks follow a random walk, where the chance that they will go up or down in the next period is 50%, and how to use stock price data to accept or reject this hypothesis.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: 1. Stock Market as a Random Walk; Probability that the market will go up (or down)\u2026; Conditional Probabilities\u2026; Cumulative Probabilities\u2026; 2. Transition Probabilities.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Probability Tools: Applications'?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Distributions & Skewness: Applying scenario analysis and decision trees to uncertain business outcomes.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_06a_probability_tools_applications_02_mechanics",
+                "session_id": "session.2_06a_probability_tools_applications",
+                "order": 2,
+                "concept_id": "concept.correlation_vs_causation",
+                "title": "Conditional Probabilities\u2026",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 6A: PROBABILITIES & DECISION TREES IN FINANCE",
+                    "terms": [
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Conditional Probabilities\u2026; Cumulative Probabilities\u2026; 2. Transition Probabilities; Money Manager Performance.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Correlation vs. Causation work in practice during 'Probability Tools: Applications'?",
+                  "concept_id": "concept.correlation_vs_causation",
+                  "expected_idea": "Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_06a_probability_tools_applications_03_synthesis",
+                "session_id": "session.2_06a_probability_tools_applications",
+                "order": 3,
+                "concept_id": "concept.correlation_vs_causation",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "I close with an assessment of how constructing and rolling back decision trees can help in decision making, using a diabetes drug development example. so you got that here's what we're going to do we're actually going to look at what happened to the s p 500 in the 1257 trading days between january 1st 2016 and december 31st 2020.",
+                    "terms": [
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.correlation_vs_causation"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Probability Tools: Applications', what is the biggest mistake investors make with Correlation vs. Causation?",
+                  "concept_id": "concept.correlation_vs_causation",
+                  "expected_idea": "Correlation vs. Causation: Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.2_06b_simulations_applications",
+            "module_id": "module.2_1_statistics_and_probabilities",
+            "track_id": "track.2_statistics",
+            "order": 14,
+            "title": "6B. Simulations: Applications",
+            "summary": "Using Monte Carlo simulations to map input uncertainty into value distributions.",
+            "lesson_id": "lesson.2_06b_simulations_applications",
+            "objective_ids": [
+              "obj.2_06b_simulations_applications"
+            ],
+            "callbacks": [
+              "concept.distributions_skewness",
+              "concept.correlation_vs_causation"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.2_06b_simulations_applications",
+              "session_id": "session.2_06b_simulations_applications",
+              "description": "Apply Simulations: Applications: Using Monte Carlo simulations to map input uncertainty into value distributions.",
+              "concept_ids": [
+                "concept.distributions_skewness",
+                "concept.sampling_and_bias"
+              ],
+              "critical": false,
+              "outcome_ref": 2
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.2_06b_simulations_applications",
+            "session_id": "session.2_06b_simulations_applications",
+            "beats": [
+              {
+                "beat_id": "beat.2_06b_simulations_applications_01_framing",
+                "session_id": "session.2_06b_simulations_applications",
+                "order": 1,
+                "concept_id": "concept.distributions_skewness",
+                "title": "Point Estimates and Distributions\u2026",
+                "paragraphs": [
+                  {
+                    "text": "Using Monte Carlo simulations to map input uncertainty into value distributions. Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> Monte Carlo simulations allow us to face up to uncertainty, rather than hide from it. I use a valuation of Apple from 2016 to illustrate the process.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Point Estimates and Distributions\u2026; A Big Picture View of Simulations; Start with a sound model, connecting inputs to your output variable; Which variables? Less is more!; Classifying uncertainties.",
+                    "terms": [
+                      "concept.distributions_skewness"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Simulations: Applications'?",
+                  "concept_id": "concept.distributions_skewness",
+                  "expected_idea": "Distributions & Skewness: Using Monte Carlo simulations to map input uncertainty into value distributions.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_06b_simulations_applications_02_mechanics",
+                "session_id": "session.2_06b_simulations_applications",
+                "order": 2,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Start with a sound model, connecting inputs to your output variable",
+                "paragraphs": [
+                  {
+                    "text": "Session 6 Data, Distributions and Probabilities!",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Start with a sound model, connecting inputs to your output variable; Which variables? Less is more!; Classifying uncertainties; Pick distributions.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Sampling & Selection Bias work in practice during 'Simulations: Applications'?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.2_06b_simulations_applications_03_synthesis",
+                "session_id": "session.2_06b_simulations_applications",
+                "order": 3,
+                "concept_id": "concept.sampling_and_bias",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "now if you haven't taken my evaluation class this is going to look like you know it's going to look like greek to you but let me cut to the chase i valued apple at 126 dollars per share stock was trading at 93.",
+                    "terms": [
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.distributions_skewness",
+                      "concept.sampling_and_bias"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Simulations: Applications', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "concept_id": "concept.sampling_and_bias",
+                  "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

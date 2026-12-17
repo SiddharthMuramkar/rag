@@ -1,0 +1,2856 @@
+{
+  "modules": [
+    {
+      "module": {
+        "module_id": "module.1_1_statements_and_ratios",
+        "track_id": "track.1_accounting",
+        "order": 1,
+        "title": "Financial Statements & Ratios",
+        "summary": "Read income statements, balance sheets, cash flows, accounting inconsistencies, and peer ratios.",
+        "session_ids": [
+          "session.1_00_preview",
+          "session.1_01_financial_statements_overview",
+          "session.1_02_income_statements",
+          "session.1_02a_income_statements_illustrations",
+          "session.1_03_balance_sheets",
+          "session.1_03a_balance_sheets_illustrations",
+          "session.1_04_cashflow_statements",
+          "session.1_04a_cashflow_statements_illustrations",
+          "session.1_05_accounting_inconsistencies",
+          "session.1_05a_accounting_inconsistencies_illustrations",
+          "session.1_06_financial_ratios",
+          "session.1_06a_financial_ratios_illustrations"
+        ]
+      },
+      "sessions": [
+        {
+          "session": {
+            "session_id": "session.1_00_preview",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 1,
+            "title": "Preview: Introduction to sessions",
+            "summary": "Roadmap of Damodaran's Accounting 101 class and why accounting is the language of finance.",
+            "lesson_id": "lesson.1_00_preview",
+            "objective_ids": [
+              "obj.1_00_preview"
+            ],
+            "callbacks": [],
+            "has_test": false,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_00_preview",
+              "session_id": "session.1_00_preview",
+              "description": "Apply Introduction to sessions: Roadmap of Damodaran's Accounting 101 class and why accounting is the language of finance.",
+              "concept_ids": [
+                "concept.accounting_identity"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_00_preview",
+            "session_id": "session.1_00_preview",
+            "beats": [
+              {
+                "beat_id": "beat.1_00_preview_01_framing",
+                "session_id": "session.1_00_preview",
+                "order": 1,
+                "concept_id": "concept.accounting_identity",
+                "title": "Core Idea: Introduction to sessions",
+                "paragraphs": [
+                  {
+                    "text": "Roadmap of Damodaran's Accounting 101 class and why accounting is the language of finance. Everything a business owns (assets) was funded either by borrowing (liabilities) or by owners (equity), so Assets always equal Liabilities plus Equity.",
+                    "terms": [
+                      "concept.accounting_identity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I provide a very short preview of what I aim to do in this class, and why I think less is more when it comes to accounting.",
+                    "terms": [
+                      "concept.accounting_identity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Introduction to sessions'?",
+                  "concept_id": "concept.accounting_identity",
+                  "expected_idea": "The Accounting Identity: Roadmap of Damodaran's Accounting 101 class and why accounting is the language of finance.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_00_preview_02_mechanics",
+                "session_id": "session.1_00_preview",
+                "order": 2,
+                "concept_id": "concept.accounting_identity",
+                "title": "Applying The Accounting Identity",
+                "paragraphs": [
+                  {
+                    "text": "Work through the core mechanics of The Accounting Identity and test how changing inputs shifts the outcome.",
+                    "terms": [
+                      "concept.accounting_identity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Everything a business owns (assets) was funded either by borrowing (liabilities) or by owners (equity), so Assets always equal Liabilities plus Equity.",
+                    "terms": [
+                      "concept.accounting_identity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does The Accounting Identity work in practice during 'Introduction to sessions'?",
+                  "concept_id": "concept.accounting_identity",
+                  "expected_idea": "Everything a business owns (assets) was funded either by borrowing (liabilities) or by owners (equity), so Assets always equal Liabilities plus Equity.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_00_preview_03_synthesis",
+                "session_id": "session.1_00_preview",
+                "order": 3,
+                "concept_id": "concept.accounting_identity",
+                "title": "Applied Exercise & Synthesis",
+                "paragraphs": [
+                  {
+                    "text": "Apply The Accounting Identity to a real company you follow and test whether its numbers match its story.",
+                    "terms": [
+                      "concept.accounting_identity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Introduction to sessions' applies to its The Accounting Identity decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "terms": [
+                      "concept.accounting_identity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Exercise check: pick a real company and explain how 'Introduction to sessions' changes how you judge its The Accounting Identity.",
+                  "concept_id": "concept.accounting_identity",
+                  "expected_idea": "The Accounting Identity: Everything a business owns (assets) was funded either by borrowing (liabilities) or by owners (equity), so Assets always equal Liabilities plus Equity.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_01_financial_statements_overview",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 2,
+            "title": "1. Financial Statements: An Overview",
+            "summary": "How the income statement, balance sheet, and cash flow statement link together around the accounting identity.",
+            "lesson_id": "lesson.1_01_financial_statements_overview",
+            "objective_ids": [
+              "obj.1_01_financial_statements_overview"
+            ],
+            "callbacks": [
+              "concept.accounting_identity",
+              "concept.time_value_of_money"
+            ],
+            "has_test": false,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_01_financial_statements_overview",
+              "session_id": "session.1_01_financial_statements_overview",
+              "description": "Apply Financial Statements: An Overview: How the income statement, balance sheet, and cash flow statement link together around the accounting identity.",
+              "concept_ids": [
+                "concept.three_statement_links",
+                "concept.balance_sheet",
+                "concept.income_statement",
+                "concept.cash_flow_statement"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_01_financial_statements_overview",
+            "session_id": "session.1_01_financial_statements_overview",
+            "beats": [
+              {
+                "beat_id": "beat.1_01_financial_statements_overview_01_framing",
+                "session_id": "session.1_01_financial_statements_overview",
+                "order": 1,
+                "concept_id": "concept.three_statement_links",
+                "title": "SESSION 1: ACCOUNTING FIRST STEPS",
+                "paragraphs": [
+                  {
+                    "text": "How the income statement, balance sheet, and cash flow statement link together around the accounting identity. Net income flows from the income statement into both retained equity on the balance sheet and the top line of the cash flow statement, whose bottom line updates balance sheet cash.",
+                    "terms": [
+                      "concept.three_statement_links",
+                      "concept.balance_sheet",
+                      "concept.income_statement"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at the three key accounting statements, the balance sheet, the income statement and statement of cash flows, and examine the three questions that accountants should be answering about a business: 1. How much did the business make in the period in question?",
+                    "terms": [
+                      "concept.three_statement_links"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: SESSION 1: ACCOUNTING FIRST STEPS; The Accountant\u2019s Role; The Accounting Questions..; The Accounting Statements; 1. Balance Sheet.",
+                    "terms": [
+                      "concept.three_statement_links"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Financial Statements: An Overview'?",
+                  "concept_id": "concept.three_statement_links",
+                  "expected_idea": "How the Three Statements Connect: How the income statement, balance sheet, and cash flow statement link together around the accounting identity.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_01_financial_statements_overview_02_mechanics",
+                "session_id": "session.1_01_financial_statements_overview",
+                "order": 2,
+                "concept_id": "concept.balance_sheet",
+                "title": "The Accounting Questions..",
+                "paragraphs": [
+                  {
+                    "text": "o In my view (and many accountants will disagree), it is the role of accounting",
+                    "terms": [
+                      "concept.balance_sheet"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: The Accounting Questions..; The Accounting Statements; 1. Balance Sheet; 2. Income Statement.",
+                    "terms": [
+                      "concept.three_statement_links",
+                      "concept.balance_sheet"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "StatementExplorer",
+                    "props": {
+                      "title": "How the Three Financial Statements Connect",
+                      "explanation": "Explore real company statements while studying Financial Statements: An Overview.",
+                      "companies": "$real_statements",
+                      "initial_company_id": "coca_cola",
+                      "initial_statement_id": "income_statement",
+                      "initial_row_key": "net_income"
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  },
+                  {
+                    "widget": "StatementSorter",
+                    "props": {
+                      "title": "Sort Unfamiliar Filing Line Items",
+                      "explanation": "Place each real SEC filing line item onto the financial statement and section where it belongs. Every placement explains why it lives there and the mistake it prevents.",
+                      "buckets": [
+                        {
+                          "bucket_id": "is_operating",
+                          "statement": "income_statement",
+                          "label": "Income Statement \u00b7 Operating",
+                          "short_hint": "Revenues and operating expenses earned or incurred during the period"
+                        },
+                        {
+                          "bucket_id": "is_financing",
+                          "statement": "income_statement",
+                          "label": "Income Statement \u00b7 Financing & Tax",
+                          "short_hint": "Interest expense, interest income, and income taxes for the period"
+                        },
+                        {
+                          "bucket_id": "bs_asset",
+                          "statement": "balance_sheet",
+                          "label": "Balance Sheet \u00b7 Asset",
+                          "short_hint": "Economic resources owned at a point in time (cash, receivables, PP&E, goodwill)"
+                        },
+                        {
+                          "bucket_id": "bs_liability",
+                          "statement": "balance_sheet",
+                          "label": "Balance Sheet \u00b7 Liability",
+                          "short_hint": "Obligations owed to lenders, suppliers, or customers at a point in time"
+                        },
+                        {
+                          "bucket_id": "cf_investing",
+                          "statement": "cash_flow",
+                          "label": "Cash Flow \u00b7 Investing",
+                          "short_hint": "Actual cash spent on or received from long-lived assets and acquisitions"
+                        },
+                        {
+                          "bucket_id": "cf_financing",
+                          "statement": "cash_flow",
+                          "label": "Cash Flow \u00b7 Financing",
+                          "short_hint": "Actual cash exchanged with lenders and shareholders (debt, dividends, buybacks)"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "item_id": "deferred_revenue",
+                          "label": "Deferred revenue",
+                          "company_context": "Netflix FY2019 10-K",
+                          "amount_label": "$924.7M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_liability",
+                          "why_here": "Customers already paid cash for upcoming months of streaming, so Netflix owes them future service \u2014 an obligation on the balance sheet until earned.",
+                          "common_trap": "Calling it revenue immediately just because the word 'revenue' appears in the name."
+                        },
+                        {
+                          "item_id": "capex_ppe",
+                          "label": "Purchases of property, plant & equipment (CapEx)",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "-$2,054M",
+                          "correct_statement": "cash_flow",
+                          "correct_bucket_id": "cf_investing",
+                          "why_here": "Buying bottling equipment is a cash outflow for long-lived assets, shown as a negative investing cash flow rather than an immediate income-statement expense.",
+                          "common_trap": "Placing capital expenditures on the income statement instead of depreciating them over time."
+                        },
+                        {
+                          "item_id": "goodwill",
+                          "label": "Goodwill",
+                          "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                          "amount_label": "$16,764M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_asset",
+                          "why_here": "Goodwill records the acquisition premium paid above identifiable net assets; it sits on the balance sheet as a non-current intangible asset.",
+                          "common_trap": "Treating goodwill as an operating expense or confusing it with brand reputation."
+                        },
+                        {
+                          "item_id": "dividends_paid",
+                          "label": "Dividends paid to shareowners",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "-$6,845M",
+                          "correct_statement": "cash_flow",
+                          "correct_bucket_id": "cf_financing",
+                          "why_here": "Dividends return cash to equity owners, making them a financing cash outflow \u2014 never an expense that lowers net income.",
+                          "common_trap": "Subtracting dividends as an expense on the income statement."
+                        },
+                        {
+                          "item_id": "cost_of_revenues",
+                          "label": "Cost of goods sold (COGS)",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "$14,619M",
+                          "correct_statement": "income_statement",
+                          "correct_bucket_id": "is_operating",
+                          "why_here": "Direct concentrate, packaging, and manufacturing costs matched against 2019 sales sit in operating lines of the income statement to compute gross profit.",
+                          "common_trap": "Confusing Cost of Goods Sold (an expense) with Inventory (unsold stock on the balance sheet)."
+                        },
+                        {
+                          "item_id": "interest_expense",
+                          "label": "Interest expense",
+                          "company_context": "Netflix FY2019 10-K",
+                          "amount_label": "$626.0M",
+                          "correct_statement": "income_statement",
+                          "correct_bucket_id": "is_financing",
+                          "why_here": "Interest on borrowed notes is a financing cost charged below Operating Income (EBIT) on the income statement before taxes.",
+                          "common_trap": "Mixing interest expense into operating costs, which would distort EBIT and ROIC."
+                        },
+                        {
+                          "item_id": "trade_receivables",
+                          "label": "Trade accounts receivable",
+                          "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                          "amount_label": "$3,971M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_asset",
+                          "why_here": "Bottlers and retailers owe Coca-Cola for delivered goods; that unpaid claim is a current asset on the balance sheet until cash arrives.",
+                          "common_trap": "Treating receivables as cash received on the cash flow statement before payment clears."
+                        }
+                      ]
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Balance Sheet work in practice during 'Financial Statements: An Overview'?",
+                  "concept_id": "concept.balance_sheet",
+                  "expected_idea": "A photograph on one specific date showing what a business owns, what it owes, and what is left over for owners on paper.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_01_financial_statements_overview_03_synthesis",
+                "session_id": "session.1_01_financial_statements_overview",
+                "order": 3,
+                "concept_id": "concept.income_statement",
+                "title": "Applied Exercise & Synthesis",
+                "paragraphs": [
+                  {
+                    "text": "While I do not go into the details of each statement, I explain which question each one is designed to answer and how they are interconnected.",
+                    "terms": [
+                      "concept.income_statement"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Financial Statements: An Overview' applies to its How the Three Statements Connect decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "terms": [
+                      "concept.three_statement_links",
+                      "concept.balance_sheet",
+                      "concept.income_statement"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Exercise check: pick a real company and explain how 'Financial Statements: An Overview' changes how you judge its Income Statement.",
+                  "concept_id": "concept.income_statement",
+                  "expected_idea": "Income Statement: A scoreboard over a period (a quarter or a year) tracking sales earned minus expenses incurred to show accounting profit.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_02_income_statements",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 3,
+            "title": "2. Income Statements: Measuring Profits",
+            "summary": "Revenue recognition, accrual accounting, COGS, operating income (EBIT), EBITDA, and net income.",
+            "lesson_id": "lesson.1_02_income_statements",
+            "objective_ids": [
+              "obj.1_02_income_statements"
+            ],
+            "callbacks": [
+              "concept.accounting_identity",
+              "concept.three_statement_links"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_02_income_statements",
+              "session_id": "session.1_02_income_statements",
+              "description": "Apply Income Statements: Measuring Profits: Revenue recognition, accrual accounting, COGS, operating income (EBIT), EBITDA, and net income.",
+              "concept_ids": [
+                "concept.income_statement",
+                "concept.accrual_vs_cash",
+                "concept.revenue_recognition",
+                "concept.cogs_and_gross_margin",
+                "concept.operating_income_ebit",
+                "concept.ebitda"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_02_income_statements",
+            "session_id": "session.1_02_income_statements",
+            "beats": [
+              {
+                "beat_id": "beat.1_02_income_statements_01_framing",
+                "session_id": "session.1_02_income_statements",
+                "order": 1,
+                "concept_id": "concept.income_statement",
+                "title": "Measuring Income: Accrual versus Cash Accounting",
+                "paragraphs": [
+                  {
+                    "text": "Revenue recognition, accrual accounting, COGS, operating income (EBIT), EBITDA, and net income. A scoreboard over a period (a quarter or a year) tracking sales earned minus expenses incurred to show accounting profit.",
+                    "terms": [
+                      "concept.income_statement",
+                      "concept.accrual_vs_cash",
+                      "concept.revenue_recognition"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at the income statement, where accountants record transactions and report income. I start with a discussion of accrual accounting and how it permeates the income statement, and how accountants draw a contrast between cost of goods sold, other operating expenses and financing expense to derive different measures of income.",
+                    "terms": [
+                      "concept.income_statement"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Measuring Income: Accrual versus Cash Accounting; Classifying Expenses: Operating, Financing and Capital Expenses; Everything has a place\u2026.; Revisiting the Income Statement; Revenue Recognition.",
+                    "terms": [
+                      "concept.income_statement"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Income Statements: Measuring Profits'?",
+                  "concept_id": "concept.income_statement",
+                  "expected_idea": "Income Statement: Revenue recognition, accrual accounting, COGS, operating income (EBIT), EBITDA, and net income.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_02_income_statements_02_mechanics",
+                "session_id": "session.1_02_income_statements",
+                "order": 2,
+                "concept_id": "concept.accrual_vs_cash",
+                "title": "Everything has a place\u2026.",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 2: INCOME STATEMENTS & PROFITABILITY MEASURES",
+                    "terms": [
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Everything has a place\u2026.; Revisiting the Income Statement; Revenue Recognition; Revenue Breakdowns.",
+                    "terms": [
+                      "concept.income_statement",
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "AccrualVsCash",
+                    "props": {
+                      "title": "Accrual Earnings vs. Cash Flow Over Four Quarters",
+                      "explanation": "Advance quarter by quarter through the exact same clinic transactions. Compare accrual profit against bank cash flow \u2014 then toggle Full-Year Cumulative to watch the two reconcile.",
+                      "business_label": "Harborview Outpatient Clinic \u2014 Annual Wellness & Diagnostic Cycle",
+                      "unit_label": "$ in thousands",
+                      "periods": [
+                        {
+                          "period_id": "q1",
+                          "label": "Q1 \u00b7 Launch & Upfront Cash",
+                          "headline": "Annual contracts paid upfront, imaging scanner bought for cash",
+                          "transactions": [
+                            "Collect $480k upfront for 12-month corporate wellness memberships ($120k earned per quarter).",
+                            "Buy diagnostic scanner for $200k cash (depreciated evenly over 4 quarters: $50k/quarter).",
+                            "Pay $60k cash for Q1 clinical staff and supplies."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 110.0,
+                          "accrual_profit": 10.0,
+                          "cash_inflow": 480.0,
+                          "cash_outflow": 260.0,
+                          "net_cash_flow": 220.0,
+                          "ending_cash": 220.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 360.0,
+                          "gap_explanation": "Cash jumps by +$220k because annual members paid upfront, while accrual profit is only +$10k because $360k sits in Deferred Revenue and only one quarter of the scanner ($50k) was expensed.",
+                          "consequence_note": "Mistaking upfront deferred-revenue cash for Q1 profit would lead an owner to overspend cash already obligated to deliver Q2\u2013Q4 care."
+                        },
+                        {
+                          "period_id": "q2",
+                          "label": "Q2 \u00b7 Billed Credit Growth",
+                          "headline": "Services delivered on 60-day insurance billing; cash lags behind earnings",
+                          "transactions": [
+                            "Deliver $120k of prepaid annual memberships (no new cash collected).",
+                            "Bill insurers $150k for outpatient procedures; payment arrives in Q3 (Accounts Receivable +$150k).",
+                            "Pay $90k cash for Q2 staff/supplies and record $50k scanner depreciation."
+                          ],
+                          "accrual_revenue": 270.0,
+                          "accrual_expense": 140.0,
+                          "accrual_profit": 130.0,
+                          "cash_inflow": 0.0,
+                          "cash_outflow": 90.0,
+                          "net_cash_flow": -90.0,
+                          "ending_cash": 130.0,
+                          "ending_receivables": 150.0,
+                          "ending_deferred_revenue": 240.0,
+                          "gap_explanation": "Accrual profit surges to +$130k, yet bank cash drops by -$90k because $150k of billed revenue is still waiting in Accounts Receivable and $120k was collected back in Q1.",
+                          "consequence_note": "Profitable businesses can still run out of cash when receivables grow faster than collections."
+                        },
+                        {
+                          "period_id": "q3",
+                          "label": "Q3 \u00b7 Collections Catch Up",
+                          "headline": "Insurer checks clear while supplier bills wait until Q4",
+                          "transactions": [
+                            "Deliver $120k of prepaid memberships and collect the $150k Q2 insurer receivables in cash.",
+                            "Incur $85k in lab supplies billed on 45-day credit (payable in Q4); pay $55k cash wages.",
+                            "Record $50k quarterly depreciation on the scanner."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 190.0,
+                          "accrual_profit": -70.0,
+                          "cash_inflow": 150.0,
+                          "cash_outflow": 55.0,
+                          "net_cash_flow": 95.0,
+                          "ending_cash": 225.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 120.0,
+                          "gap_explanation": "Cash rises +$95k while accrual shows a -$70k loss: old receivables finally turned into cash, and $85k of lab expenses have not left the bank account yet.",
+                          "consequence_note": "Looking only at Q3 cash flow hides an unprofitable operating quarter masked by delayed vendor bills."
+                        },
+                        {
+                          "period_id": "q4",
+                          "label": "Q4 \u00b7 Full-Year Convergence",
+                          "headline": "Final quarter finishes delivery and pays remaining bills \u2014 totals converge",
+                          "transactions": [
+                            "Deliver the final $120k of annual memberships (Deferred Revenue reaches $0).",
+                            "Pay Q3's $85k lab bill plus $55k Q4 staff wages ($140k total cash out).",
+                            "Record the final $50k scanner depreciation (full $200k cost now matched over the year)."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 105.0,
+                          "accrual_profit": 15.0,
+                          "cash_inflow": 0.0,
+                          "cash_outflow": 140.0,
+                          "net_cash_flow": -140.0,
+                          "ending_cash": 85.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 0.0,
+                          "gap_explanation": "Over the full 4 quarters, cumulative accrual profit ($10 + $130 - $70 + $15 = $85k) equals cumulative net cash flow ($220 - $90 + $95 - $140 = $85k) to the exact dollar.",
+                          "consequence_note": "Accrual and cash accounting disagree on timing every quarter, but over the full life of a completed cycle total profit equals total net cash."
+                        }
+                      ],
+                      "initial_period_index": 0
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  },
+                  {
+                    "widget": "StatementExplorer",
+                    "props": {
+                      "title": "How the Three Financial Statements Connect",
+                      "explanation": "Explore real company statements while studying Income Statements: Measuring Profits.",
+                      "companies": "$real_statements",
+                      "initial_company_id": "coca_cola",
+                      "initial_statement_id": "income_statement",
+                      "initial_row_key": "net_income"
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Accrual vs. Cash Accounting work in practice during 'Income Statements: Measuring Profits'?",
+                  "concept_id": "concept.accrual_vs_cash",
+                  "expected_idea": "Accrual accounting records sales when you deliver the work and costs when you use them, even if cash moves months earlier or later.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_02_income_statements_03_synthesis",
+                "session_id": "session.1_02_income_statements",
+                "order": 3,
+                "concept_id": "concept.revenue_recognition",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "They can be implicit on items that accountants have converted into debt. In some companies, it's worth noting that interest expense is sometimes netted out against interest income that the company might earn on its cash and marketable securities and reported as a net item.",
+                    "terms": [
+                      "concept.revenue_recognition"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Income Statement without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.income_statement",
+                      "concept.accrual_vs_cash",
+                      "concept.revenue_recognition"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Income Statements: Measuring Profits', what is the biggest mistake investors make with Revenue Recognition & Deferred Revenue?",
+                  "concept_id": "concept.revenue_recognition",
+                  "expected_idea": "Revenue Recognition & Deferred Revenue: Cash collected before you deliver a product or service sits as a liability (deferred revenue) until you actually earn it.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_02a_income_statements_illustrations",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 4,
+            "title": "2A. Income Statements: Illustrations",
+            "summary": "Reading real company income statements to diagnose margins, operating expenses, and non-recurring items.",
+            "lesson_id": "lesson.1_02a_income_statements_illustrations",
+            "objective_ids": [
+              "obj.1_02a_income_statements_illustrations"
+            ],
+            "callbacks": [
+              "concept.accounting_identity",
+              "concept.three_statement_links"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_02a_income_statements_illustrations",
+              "session_id": "session.1_02a_income_statements_illustrations",
+              "description": "Apply Income Statements: Illustrations: Reading real company income statements to diagnose margins, operating expenses, and non-recurring items.",
+              "concept_ids": [
+                "concept.cogs_and_gross_margin",
+                "concept.operating_income_ebit",
+                "concept.effective_vs_marginal_tax"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_02a_income_statements_illustrations",
+            "session_id": "session.1_02a_income_statements_illustrations",
+            "beats": [
+              {
+                "beat_id": "beat.1_02a_income_statements_illustrations_01_framing",
+                "session_id": "session.1_02a_income_statements_illustrations",
+                "order": 1,
+                "concept_id": "concept.cogs_and_gross_margin",
+                "title": "Income Statement: A Life Cycle Perspective",
+                "paragraphs": [
+                  {
+                    "text": "Reading real company income statements to diagnose margins, operating expenses, and non-recurring items. The direct cost of making or delivering each unit sold subtracted from sales leaves gross profit \u2014 what remains before office overhead.",
+                    "terms": [
+                      "concept.cogs_and_gross_margin",
+                      "concept.operating_income_ebit",
+                      "concept.effective_vs_marginal_tax"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I use the income statements of a diverse group of companies to illustrate both what they share in common and differences across companies. Along the way, I also look at how income statements change as companies age, and across sectors.",
+                    "terms": [
+                      "concept.cogs_and_gross_margin"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Income Statement: A Life Cycle Perspective; A Young Company: Peloton\u2019s Income Statement (2019) in its Prospectus; A Growth Company: Netflix\u2019s Income Statement (2020); A Mature Company: Coca Cola (2019); Revenue Breakdown for Coca Cola: By Geography.",
+                    "terms": [
+                      "concept.cogs_and_gross_margin"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Income Statements: Illustrations'?",
+                  "concept_id": "concept.cogs_and_gross_margin",
+                  "expected_idea": "Cost of Goods Sold & Gross Margin: Reading real company income statements to diagnose margins, operating expenses, and non-recurring items.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_02a_income_statements_illustrations_02_mechanics",
+                "session_id": "session.1_02a_income_statements_illustrations",
+                "order": 2,
+                "concept_id": "concept.operating_income_ebit",
+                "title": "A Growth Company: Netflix\u2019s Income Statement (2020)",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 The accounting standards that govern how companies measure revenues and earnings may be the same across companies, but there are some sector-specific differences.",
+                    "terms": [
+                      "concept.operating_income_ebit"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: A Growth Company: Netflix\u2019s Income Statement (2020); A Mature Company: Coca Cola (2019); Revenue Breakdown for Coca Cola: By Geography; An Aging Company: Toyota.",
+                    "terms": [
+                      "concept.cogs_and_gross_margin",
+                      "concept.operating_income_ebit"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "StatementExplorer",
+                    "props": {
+                      "title": "How the Three Financial Statements Connect",
+                      "explanation": "Explore real company statements while studying Income Statements: Illustrations.",
+                      "companies": "$real_statements",
+                      "initial_company_id": "coca_cola",
+                      "initial_statement_id": "income_statement",
+                      "initial_row_key": "net_income"
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Operating Income (EBIT) work in practice during 'Income Statements: Illustrations'?",
+                  "concept_id": "concept.operating_income_ebit",
+                  "expected_idea": "Profit earned purely from running the core business \u2014 before paying interest to lenders or income tax to governments.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_02a_income_statements_illustrations_03_synthesis",
+                "session_id": "session.1_02a_income_statements_illustrations",
+                "order": 3,
+                "concept_id": "concept.effective_vs_marginal_tax",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "why do i call toward a company in decline well look at the revenues in 2020 they're actually lower than they were in 2019.",
+                    "terms": [
+                      "concept.effective_vs_marginal_tax"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Cost of Goods Sold & Gross Margin without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.cogs_and_gross_margin",
+                      "concept.operating_income_ebit",
+                      "concept.effective_vs_marginal_tax"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Income Statements: Illustrations', what is the biggest mistake investors make with Effective vs. Marginal Tax Rate?",
+                  "concept_id": "concept.effective_vs_marginal_tax",
+                  "expected_idea": "Effective vs. Marginal Tax Rate: The effective tax rate is what a company actually paid on reported profit this year; the marginal tax rate is the statutory rate charged on the next dollar of income.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_03_balance_sheets",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 5,
+            "title": "3. Balance Sheets: Asset Base and Debt Due",
+            "summary": "Book value of assets, working capital, depreciation, debt versus equity claims, and shareholders' equity.",
+            "lesson_id": "lesson.1_03_balance_sheets",
+            "objective_ids": [
+              "obj.1_03_balance_sheets"
+            ],
+            "callbacks": [
+              "concept.three_statement_links",
+              "concept.income_statement"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_03_balance_sheets",
+              "session_id": "session.1_03_balance_sheets",
+              "description": "Apply Balance Sheets: Asset Base and Debt Due: Book value of assets, working capital, depreciation, debt versus equity claims, and shareholders' equity.",
+              "concept_ids": [
+                "concept.balance_sheet",
+                "concept.debt_vs_equity",
+                "concept.working_capital",
+                "concept.depreciation_amortization"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_03_balance_sheets",
+            "session_id": "session.1_03_balance_sheets",
+            "beats": [
+              {
+                "beat_id": "beat.1_03_balance_sheets_01_framing",
+                "session_id": "session.1_03_balance_sheets",
+                "order": 1,
+                "concept_id": "concept.balance_sheet",
+                "title": "The Balance Sheet: Dueling Views",
+                "paragraphs": [
+                  {
+                    "text": "Book value of assets, working capital, depreciation, debt versus equity claims, and shareholders' equity. A photograph on one specific date showing what a business owns, what it owes, and what is left over for owners on paper.",
+                    "terms": [
+                      "concept.balance_sheet",
+                      "concept.debt_vs_equity",
+                      "concept.working_capital"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at the balance sheet, the accountants record of what a company owns and owes and examine the rules that govern different asset types.",
+                    "terms": [
+                      "concept.balance_sheet"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: The Balance Sheet: Dueling Views; Revisiting the Balance Sheet; Fixed and Current Assets; Financial Assets; Intangible Assets.",
+                    "terms": [
+                      "concept.balance_sheet"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Balance Sheets: Asset Base and Debt Due'?",
+                  "concept_id": "concept.balance_sheet",
+                  "expected_idea": "Balance Sheet: Book value of assets, working capital, depreciation, debt versus equity claims, and shareholders' equity.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_03_balance_sheets_02_mechanics",
+                "session_id": "session.1_03_balance_sheets",
+                "order": 2,
+                "concept_id": "concept.debt_vs_equity",
+                "title": "Fixed and Current Assets",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 3: BALANCE SHEETS - ASSETS OWNED & MONEY OWED Accounting for Finance",
+                    "terms": [
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Fixed and Current Assets; Financial Assets; Intangible Assets; Goodwill: The Most Dangerous Intangible.",
+                    "terms": [
+                      "concept.balance_sheet",
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "StatementExplorer",
+                    "props": {
+                      "title": "How the Three Financial Statements Connect",
+                      "explanation": "Explore real company statements while studying Balance Sheets: Asset Base and Debt Due.",
+                      "companies": "$real_statements",
+                      "initial_company_id": "coca_cola",
+                      "initial_statement_id": "income_statement",
+                      "initial_row_key": "net_income"
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Debt vs. Equity Claims work in practice during 'Balance Sheets: Asset Base and Debt Due'?",
+                  "concept_id": "concept.debt_vs_equity",
+                  "expected_idea": "Debt is a fixed contractual promise to lenders paid first with tax-deductible interest; equity is the residual ownership claim paid last with unlimited upside.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_03_balance_sheets_03_synthesis",
+                "session_id": "session.1_03_balance_sheets",
+                "order": 3,
+                "concept_id": "concept.working_capital",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "q Measure of current value : There is a large and perhaps dominant school of thought among accountants, or at least accounting rule writers, that a balance sheet should reflect the value of the business today.",
+                    "terms": [
+                      "concept.working_capital"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Balance Sheet without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.balance_sheet",
+                      "concept.debt_vs_equity",
+                      "concept.working_capital"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Balance Sheets: Asset Base and Debt Due', what is the biggest mistake investors make with Non-Cash Working Capital?",
+                  "concept_id": "concept.working_capital",
+                  "expected_idea": "Non-Cash Working Capital: Cash tied up in day-to-day operations: unpaid customer bills plus inventory minus unpaid supplier bills.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_03a_balance_sheets_illustrations",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 6,
+            "title": "3A. Balance Sheets: Illustrations",
+            "summary": "Tracing real company asset bases, goodwill, working capital, and debt obligations on balance sheets.",
+            "lesson_id": "lesson.1_03a_balance_sheets_illustrations",
+            "objective_ids": [
+              "obj.1_03a_balance_sheets_illustrations"
+            ],
+            "callbacks": [
+              "concept.income_statement",
+              "concept.cogs_and_gross_margin"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_03a_balance_sheets_illustrations",
+              "session_id": "session.1_03a_balance_sheets_illustrations",
+              "description": "Apply Balance Sheets: Illustrations: Tracing real company asset bases, goodwill, working capital, and debt obligations on balance sheets.",
+              "concept_ids": [
+                "concept.debt_vs_equity",
+                "concept.balance_sheet",
+                "concept.working_capital"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_03a_balance_sheets_illustrations",
+            "session_id": "session.1_03a_balance_sheets_illustrations",
+            "beats": [
+              {
+                "beat_id": "beat.1_03a_balance_sheets_illustrations_01_framing",
+                "session_id": "session.1_03a_balance_sheets_illustrations",
+                "order": 1,
+                "concept_id": "concept.debt_vs_equity",
+                "title": "Balance Sheet: A Life Cycle Perspective",
+                "paragraphs": [
+                  {
+                    "text": "Tracing real company asset bases, goodwill, working capital, and debt obligations on balance sheets. Debt is a fixed contractual promise to lenders paid first with tax-deductible interest; equity is the residual ownership claim paid last with unlimited upside.",
+                    "terms": [
+                      "concept.debt_vs_equity",
+                      "concept.balance_sheet",
+                      "concept.working_capital"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I use the balance sheets of a diverse group of companies to illustrate both what they share in common and differences. Along the way, I grapple with differences in accounting rules and naming that can be confusing when you first start looking at financial statements.",
+                    "terms": [
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Balance Sheet: A Life Cycle Perspective; A Young Company: Peloton\u2019s Balance Sheet (2019) in its Prospectus; A Growth Company: Netflix\u2019s Balance Sheet (2019); A Mature Company: Coca Cola\u2019s Balance Sheet (2019); Coca Cola\u2019s Debt in 2019.",
+                    "terms": [
+                      "concept.debt_vs_equity"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Balance Sheets: Illustrations'?",
+                  "concept_id": "concept.debt_vs_equity",
+                  "expected_idea": "Debt vs. Equity Claims: Tracing real company asset bases, goodwill, working capital, and debt obligations on balance sheets.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_03a_balance_sheets_illustrations_02_mechanics",
+                "session_id": "session.1_03a_balance_sheets_illustrations",
+                "order": 2,
+                "concept_id": "concept.balance_sheet",
+                "title": "A Growth Company: Netflix\u2019s Balance Sheet (2019)",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 As with income statements, there are differences in what shows up on balance sheets in different sectors, though the accounting standards governing all companies may be the same.",
+                    "terms": [
+                      "concept.balance_sheet"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: A Growth Company: Netflix\u2019s Balance Sheet (2019); A Mature Company: Coca Cola\u2019s Balance Sheet (2019); Coca Cola\u2019s Debt in 2019; Coca Cola\u2019s Accounting Intangibles: Smallbore?.",
+                    "terms": [
+                      "concept.debt_vs_equity",
+                      "concept.balance_sheet"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "StatementSorter",
+                    "props": {
+                      "title": "Sort Unfamiliar Filing Line Items",
+                      "explanation": "Place each real SEC filing line item onto the financial statement and section where it belongs. Every placement explains why it lives there and the mistake it prevents.",
+                      "buckets": [
+                        {
+                          "bucket_id": "is_operating",
+                          "statement": "income_statement",
+                          "label": "Income Statement \u00b7 Operating",
+                          "short_hint": "Revenues and operating expenses earned or incurred during the period"
+                        },
+                        {
+                          "bucket_id": "is_financing",
+                          "statement": "income_statement",
+                          "label": "Income Statement \u00b7 Financing & Tax",
+                          "short_hint": "Interest expense, interest income, and income taxes for the period"
+                        },
+                        {
+                          "bucket_id": "bs_asset",
+                          "statement": "balance_sheet",
+                          "label": "Balance Sheet \u00b7 Asset",
+                          "short_hint": "Economic resources owned at a point in time (cash, receivables, PP&E, goodwill)"
+                        },
+                        {
+                          "bucket_id": "bs_liability",
+                          "statement": "balance_sheet",
+                          "label": "Balance Sheet \u00b7 Liability",
+                          "short_hint": "Obligations owed to lenders, suppliers, or customers at a point in time"
+                        },
+                        {
+                          "bucket_id": "cf_investing",
+                          "statement": "cash_flow",
+                          "label": "Cash Flow \u00b7 Investing",
+                          "short_hint": "Actual cash spent on or received from long-lived assets and acquisitions"
+                        },
+                        {
+                          "bucket_id": "cf_financing",
+                          "statement": "cash_flow",
+                          "label": "Cash Flow \u00b7 Financing",
+                          "short_hint": "Actual cash exchanged with lenders and shareholders (debt, dividends, buybacks)"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "item_id": "deferred_revenue",
+                          "label": "Deferred revenue",
+                          "company_context": "Netflix FY2019 10-K",
+                          "amount_label": "$924.7M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_liability",
+                          "why_here": "Customers already paid cash for upcoming months of streaming, so Netflix owes them future service \u2014 an obligation on the balance sheet until earned.",
+                          "common_trap": "Calling it revenue immediately just because the word 'revenue' appears in the name."
+                        },
+                        {
+                          "item_id": "capex_ppe",
+                          "label": "Purchases of property, plant & equipment (CapEx)",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "-$2,054M",
+                          "correct_statement": "cash_flow",
+                          "correct_bucket_id": "cf_investing",
+                          "why_here": "Buying bottling equipment is a cash outflow for long-lived assets, shown as a negative investing cash flow rather than an immediate income-statement expense.",
+                          "common_trap": "Placing capital expenditures on the income statement instead of depreciating them over time."
+                        },
+                        {
+                          "item_id": "goodwill",
+                          "label": "Goodwill",
+                          "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                          "amount_label": "$16,764M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_asset",
+                          "why_here": "Goodwill records the acquisition premium paid above identifiable net assets; it sits on the balance sheet as a non-current intangible asset.",
+                          "common_trap": "Treating goodwill as an operating expense or confusing it with brand reputation."
+                        },
+                        {
+                          "item_id": "dividends_paid",
+                          "label": "Dividends paid to shareowners",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "-$6,845M",
+                          "correct_statement": "cash_flow",
+                          "correct_bucket_id": "cf_financing",
+                          "why_here": "Dividends return cash to equity owners, making them a financing cash outflow \u2014 never an expense that lowers net income.",
+                          "common_trap": "Subtracting dividends as an expense on the income statement."
+                        },
+                        {
+                          "item_id": "cost_of_revenues",
+                          "label": "Cost of goods sold (COGS)",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "$14,619M",
+                          "correct_statement": "income_statement",
+                          "correct_bucket_id": "is_operating",
+                          "why_here": "Direct concentrate, packaging, and manufacturing costs matched against 2019 sales sit in operating lines of the income statement to compute gross profit.",
+                          "common_trap": "Confusing Cost of Goods Sold (an expense) with Inventory (unsold stock on the balance sheet)."
+                        },
+                        {
+                          "item_id": "interest_expense",
+                          "label": "Interest expense",
+                          "company_context": "Netflix FY2019 10-K",
+                          "amount_label": "$626.0M",
+                          "correct_statement": "income_statement",
+                          "correct_bucket_id": "is_financing",
+                          "why_here": "Interest on borrowed notes is a financing cost charged below Operating Income (EBIT) on the income statement before taxes.",
+                          "common_trap": "Mixing interest expense into operating costs, which would distort EBIT and ROIC."
+                        },
+                        {
+                          "item_id": "trade_receivables",
+                          "label": "Trade accounts receivable",
+                          "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                          "amount_label": "$3,971M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_asset",
+                          "why_here": "Bottlers and retailers owe Coca-Cola for delivered goods; that unpaid claim is a current asset on the balance sheet until cash arrives.",
+                          "common_trap": "Treating receivables as cash received on the cash flow statement before payment clears."
+                        }
+                      ]
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Balance Sheet work in practice during 'Balance Sheets: Illustrations'?",
+                  "concept_id": "concept.balance_sheet",
+                  "expected_idea": "A photograph on one specific date showing what a business owns, what it owes, and what is left over for owners on paper.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_03a_balance_sheets_illustrations_03_synthesis",
+                "session_id": "session.1_03a_balance_sheets_illustrations",
+                "order": 3,
+                "concept_id": "concept.working_capital",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a4 On the asset side, it can show up in how much of the value comes from tangible as opposed to intangible assets.",
+                    "terms": [
+                      "concept.working_capital"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Debt vs. Equity Claims without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.debt_vs_equity",
+                      "concept.balance_sheet",
+                      "concept.working_capital"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Balance Sheets: Illustrations', what is the biggest mistake investors make with Non-Cash Working Capital?",
+                  "concept_id": "concept.working_capital",
+                  "expected_idea": "Non-Cash Working Capital: Cash tied up in day-to-day operations: unpaid customer bills plus inventory minus unpaid supplier bills.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_04_cashflow_statements",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 7,
+            "title": "4. Cashflow Statements: Cash In and Out",
+            "summary": "Reconciling net income to operating, investing, and financing cash flows via D&A, working capital, and CapEx.",
+            "lesson_id": "lesson.1_04_cashflow_statements",
+            "objective_ids": [
+              "obj.1_04_cashflow_statements"
+            ],
+            "callbacks": [
+              "concept.cogs_and_gross_margin",
+              "concept.balance_sheet"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_04_cashflow_statements",
+              "session_id": "session.1_04_cashflow_statements",
+              "description": "Apply Cashflow Statements: Cash In and Out: Reconciling net income to operating, investing, and financing cash flows via D&A, working capital, and CapEx.",
+              "concept_ids": [
+                "concept.cash_flow_statement",
+                "concept.accrual_vs_cash",
+                "concept.capex_and_reinvestment",
+                "concept.working_capital"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_04_cashflow_statements",
+            "session_id": "session.1_04_cashflow_statements",
+            "beats": [
+              {
+                "beat_id": "beat.1_04_cashflow_statements_01_framing",
+                "session_id": "session.1_04_cashflow_statements",
+                "order": 1,
+                "concept_id": "concept.cash_flow_statement",
+                "title": "The End Game with Cash Flows",
+                "paragraphs": [
+                  {
+                    "text": "Reconciling net income to operating, investing, and financing cash flows via D&A, working capital, and CapEx. A checkbook summary tracking actual dollars entering and leaving the bank across operations, investing in equipment, and financing.",
+                    "terms": [
+                      "concept.cash_flow_statement",
+                      "concept.accrual_vs_cash",
+                      "concept.capex_and_reinvestment"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at the statement of cash flows, where the presumed end game is explaining the change in the cash balance of a company, but along the way, you are provided information on how much cash flows a company is generating",
+                    "terms": [
+                      "concept.cash_flow_statement"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: The End Game with Cash Flows; Revisiting the Cash Flow Statement; 1. Cash flows from Operations; The Working Capital Effect?; 2. Cash Flows from Investing.",
+                    "terms": [
+                      "concept.cash_flow_statement"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Cashflow Statements: Cash In and Out'?",
+                  "concept_id": "concept.cash_flow_statement",
+                  "expected_idea": "Cash Flow Statement: Reconciling net income to operating, investing, and financing cash flows via D&A, working capital, and CapEx.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_04_cashflow_statements_02_mechanics",
+                "session_id": "session.1_04_cashflow_statements",
+                "order": 2,
+                "concept_id": "concept.accrual_vs_cash",
+                "title": "1. Cash flows from Operations",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 4: CASH FLOW STATEMENTS \u2013 CASH IN AND CASH OUT",
+                    "terms": [
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: 1. Cash flows from Operations; The Working Capital Effect?; 2. Cash Flows from Investing; Operating or Non-operating Assets.",
+                    "terms": [
+                      "concept.cash_flow_statement",
+                      "concept.accrual_vs_cash"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "AccrualVsCash",
+                    "props": {
+                      "title": "Accrual Earnings vs. Cash Flow Over Four Quarters",
+                      "explanation": "Advance quarter by quarter through the exact same clinic transactions. Compare accrual profit against bank cash flow \u2014 then toggle Full-Year Cumulative to watch the two reconcile.",
+                      "business_label": "Harborview Outpatient Clinic \u2014 Annual Wellness & Diagnostic Cycle",
+                      "unit_label": "$ in thousands",
+                      "periods": [
+                        {
+                          "period_id": "q1",
+                          "label": "Q1 \u00b7 Launch & Upfront Cash",
+                          "headline": "Annual contracts paid upfront, imaging scanner bought for cash",
+                          "transactions": [
+                            "Collect $480k upfront for 12-month corporate wellness memberships ($120k earned per quarter).",
+                            "Buy diagnostic scanner for $200k cash (depreciated evenly over 4 quarters: $50k/quarter).",
+                            "Pay $60k cash for Q1 clinical staff and supplies."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 110.0,
+                          "accrual_profit": 10.0,
+                          "cash_inflow": 480.0,
+                          "cash_outflow": 260.0,
+                          "net_cash_flow": 220.0,
+                          "ending_cash": 220.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 360.0,
+                          "gap_explanation": "Cash jumps by +$220k because annual members paid upfront, while accrual profit is only +$10k because $360k sits in Deferred Revenue and only one quarter of the scanner ($50k) was expensed.",
+                          "consequence_note": "Mistaking upfront deferred-revenue cash for Q1 profit would lead an owner to overspend cash already obligated to deliver Q2\u2013Q4 care."
+                        },
+                        {
+                          "period_id": "q2",
+                          "label": "Q2 \u00b7 Billed Credit Growth",
+                          "headline": "Services delivered on 60-day insurance billing; cash lags behind earnings",
+                          "transactions": [
+                            "Deliver $120k of prepaid annual memberships (no new cash collected).",
+                            "Bill insurers $150k for outpatient procedures; payment arrives in Q3 (Accounts Receivable +$150k).",
+                            "Pay $90k cash for Q2 staff/supplies and record $50k scanner depreciation."
+                          ],
+                          "accrual_revenue": 270.0,
+                          "accrual_expense": 140.0,
+                          "accrual_profit": 130.0,
+                          "cash_inflow": 0.0,
+                          "cash_outflow": 90.0,
+                          "net_cash_flow": -90.0,
+                          "ending_cash": 130.0,
+                          "ending_receivables": 150.0,
+                          "ending_deferred_revenue": 240.0,
+                          "gap_explanation": "Accrual profit surges to +$130k, yet bank cash drops by -$90k because $150k of billed revenue is still waiting in Accounts Receivable and $120k was collected back in Q1.",
+                          "consequence_note": "Profitable businesses can still run out of cash when receivables grow faster than collections."
+                        },
+                        {
+                          "period_id": "q3",
+                          "label": "Q3 \u00b7 Collections Catch Up",
+                          "headline": "Insurer checks clear while supplier bills wait until Q4",
+                          "transactions": [
+                            "Deliver $120k of prepaid memberships and collect the $150k Q2 insurer receivables in cash.",
+                            "Incur $85k in lab supplies billed on 45-day credit (payable in Q4); pay $55k cash wages.",
+                            "Record $50k quarterly depreciation on the scanner."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 190.0,
+                          "accrual_profit": -70.0,
+                          "cash_inflow": 150.0,
+                          "cash_outflow": 55.0,
+                          "net_cash_flow": 95.0,
+                          "ending_cash": 225.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 120.0,
+                          "gap_explanation": "Cash rises +$95k while accrual shows a -$70k loss: old receivables finally turned into cash, and $85k of lab expenses have not left the bank account yet.",
+                          "consequence_note": "Looking only at Q3 cash flow hides an unprofitable operating quarter masked by delayed vendor bills."
+                        },
+                        {
+                          "period_id": "q4",
+                          "label": "Q4 \u00b7 Full-Year Convergence",
+                          "headline": "Final quarter finishes delivery and pays remaining bills \u2014 totals converge",
+                          "transactions": [
+                            "Deliver the final $120k of annual memberships (Deferred Revenue reaches $0).",
+                            "Pay Q3's $85k lab bill plus $55k Q4 staff wages ($140k total cash out).",
+                            "Record the final $50k scanner depreciation (full $200k cost now matched over the year)."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 105.0,
+                          "accrual_profit": 15.0,
+                          "cash_inflow": 0.0,
+                          "cash_outflow": 140.0,
+                          "net_cash_flow": -140.0,
+                          "ending_cash": 85.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 0.0,
+                          "gap_explanation": "Over the full 4 quarters, cumulative accrual profit ($10 + $130 - $70 + $15 = $85k) equals cumulative net cash flow ($220 - $90 + $95 - $140 = $85k) to the exact dollar.",
+                          "consequence_note": "Accrual and cash accounting disagree on timing every quarter, but over the full life of a completed cycle total profit equals total net cash."
+                        }
+                      ],
+                      "initial_period_index": 0
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  },
+                  {
+                    "widget": "StatementExplorer",
+                    "props": {
+                      "title": "How the Three Financial Statements Connect",
+                      "explanation": "Explore real company statements while studying Cashflow Statements: Cash In and Out.",
+                      "companies": "$real_statements",
+                      "initial_company_id": "coca_cola",
+                      "initial_statement_id": "income_statement",
+                      "initial_row_key": "net_income"
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Accrual vs. Cash Accounting work in practice during 'Cashflow Statements: Cash In and Out'?",
+                  "concept_id": "concept.accrual_vs_cash",
+                  "expected_idea": "Accrual accounting records sales when you deliver the work and costs when you use them, even if cash moves months earlier or later.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_04_cashflow_statements_03_synthesis",
+                "session_id": "session.1_04_cashflow_statements",
+                "order": 3,
+                "concept_id": "concept.capex_and_reinvestment",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "q Embedded in the statement of cash flows, though, is other information including",
+                    "terms": [
+                      "concept.capex_and_reinvestment"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Cash Flow Statement without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.cash_flow_statement",
+                      "concept.accrual_vs_cash",
+                      "concept.capex_and_reinvestment"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Cashflow Statements: Cash In and Out', what is the biggest mistake investors make with Capital Expenditures & Reinvestment?",
+                  "concept_id": "concept.capex_and_reinvestment",
+                  "expected_idea": "Capital Expenditures & Reinvestment: Cash spent on long-lasting assets (machines, stores, servers) plus working capital increases needed to sustain and grow the business.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_04a_cashflow_statements_illustrations",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 8,
+            "title": "4A. Cash Flow Statements: Illustrations",
+            "summary": "Diagnosing cash generation, reinvestment, and financing flows across real company cash flow statements.",
+            "lesson_id": "lesson.1_04a_cashflow_statements_illustrations",
+            "objective_ids": [
+              "obj.1_04a_cashflow_statements_illustrations"
+            ],
+            "callbacks": [
+              "concept.balance_sheet",
+              "concept.debt_vs_equity"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_04a_cashflow_statements_illustrations",
+              "session_id": "session.1_04a_cashflow_statements_illustrations",
+              "description": "Apply Cash Flow Statements: Illustrations: Diagnosing cash generation, reinvestment, and financing flows across real company cash flow statements.",
+              "concept_ids": [
+                "concept.capex_and_reinvestment",
+                "concept.cash_flow_statement",
+                "concept.three_statement_links"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_04a_cashflow_statements_illustrations",
+            "session_id": "session.1_04a_cashflow_statements_illustrations",
+            "beats": [
+              {
+                "beat_id": "beat.1_04a_cashflow_statements_illustrations_01_framing",
+                "session_id": "session.1_04a_cashflow_statements_illustrations",
+                "order": 1,
+                "concept_id": "concept.capex_and_reinvestment",
+                "title": "Cash Flows: A Life Cycle Perspective",
+                "paragraphs": [
+                  {
+                    "text": "Diagnosing cash generation, reinvestment, and financing flows across real company cash flow statements. Cash spent on long-lasting assets (machines, stores, servers) plus working capital increases needed to sustain and grow the business.",
+                    "terms": [
+                      "concept.capex_and_reinvestment",
+                      "concept.cash_flow_statement",
+                      "concept.three_statement_links"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at the statements of cash flows of diverse companies, highlighting shifts in operating, investing and financing cash flows, as companies age and in different sectors.",
+                    "terms": [
+                      "concept.capex_and_reinvestment"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Cash Flows: A Life Cycle Perspective; A Young Company: Peloton\u2019s Cash Flow Statement (2019) in its Prospectus; A Growth Company: Netflix\u2019s Cash Flow Statement (2020); A Mature Company: Coca Cola\u2019s Cash Flow Statement; An Aging Company: Toyota.",
+                    "terms": [
+                      "concept.capex_and_reinvestment"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Cash Flow Statements: Illustrations'?",
+                  "concept_id": "concept.capex_and_reinvestment",
+                  "expected_idea": "Capital Expenditures & Reinvestment: Diagnosing cash generation, reinvestment, and financing flows across real company cash flow statements.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_04a_cashflow_statements_illustrations_02_mechanics",
+                "session_id": "session.1_04a_cashflow_statements_illustrations",
+                "order": 2,
+                "concept_id": "concept.cash_flow_statement",
+                "title": "A Growth Company: Netflix\u2019s Cash Flow Statement (2020)",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 4A: CASH FLOW STATEMENT COMPARISONS Accounting for Finance",
+                    "terms": [
+                      "concept.cash_flow_statement"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: A Growth Company: Netflix\u2019s Cash Flow Statement (2020); A Mature Company: Coca Cola\u2019s Cash Flow Statement; An Aging Company: Toyota; Sector and Industry Differences.",
+                    "terms": [
+                      "concept.capex_and_reinvestment",
+                      "concept.cash_flow_statement"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "StatementSorter",
+                    "props": {
+                      "title": "Sort Unfamiliar Filing Line Items",
+                      "explanation": "Place each real SEC filing line item onto the financial statement and section where it belongs. Every placement explains why it lives there and the mistake it prevents.",
+                      "buckets": [
+                        {
+                          "bucket_id": "is_operating",
+                          "statement": "income_statement",
+                          "label": "Income Statement \u00b7 Operating",
+                          "short_hint": "Revenues and operating expenses earned or incurred during the period"
+                        },
+                        {
+                          "bucket_id": "is_financing",
+                          "statement": "income_statement",
+                          "label": "Income Statement \u00b7 Financing & Tax",
+                          "short_hint": "Interest expense, interest income, and income taxes for the period"
+                        },
+                        {
+                          "bucket_id": "bs_asset",
+                          "statement": "balance_sheet",
+                          "label": "Balance Sheet \u00b7 Asset",
+                          "short_hint": "Economic resources owned at a point in time (cash, receivables, PP&E, goodwill)"
+                        },
+                        {
+                          "bucket_id": "bs_liability",
+                          "statement": "balance_sheet",
+                          "label": "Balance Sheet \u00b7 Liability",
+                          "short_hint": "Obligations owed to lenders, suppliers, or customers at a point in time"
+                        },
+                        {
+                          "bucket_id": "cf_investing",
+                          "statement": "cash_flow",
+                          "label": "Cash Flow \u00b7 Investing",
+                          "short_hint": "Actual cash spent on or received from long-lived assets and acquisitions"
+                        },
+                        {
+                          "bucket_id": "cf_financing",
+                          "statement": "cash_flow",
+                          "label": "Cash Flow \u00b7 Financing",
+                          "short_hint": "Actual cash exchanged with lenders and shareholders (debt, dividends, buybacks)"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "item_id": "deferred_revenue",
+                          "label": "Deferred revenue",
+                          "company_context": "Netflix FY2019 10-K",
+                          "amount_label": "$924.7M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_liability",
+                          "why_here": "Customers already paid cash for upcoming months of streaming, so Netflix owes them future service \u2014 an obligation on the balance sheet until earned.",
+                          "common_trap": "Calling it revenue immediately just because the word 'revenue' appears in the name."
+                        },
+                        {
+                          "item_id": "capex_ppe",
+                          "label": "Purchases of property, plant & equipment (CapEx)",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "-$2,054M",
+                          "correct_statement": "cash_flow",
+                          "correct_bucket_id": "cf_investing",
+                          "why_here": "Buying bottling equipment is a cash outflow for long-lived assets, shown as a negative investing cash flow rather than an immediate income-statement expense.",
+                          "common_trap": "Placing capital expenditures on the income statement instead of depreciating them over time."
+                        },
+                        {
+                          "item_id": "goodwill",
+                          "label": "Goodwill",
+                          "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                          "amount_label": "$16,764M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_asset",
+                          "why_here": "Goodwill records the acquisition premium paid above identifiable net assets; it sits on the balance sheet as a non-current intangible asset.",
+                          "common_trap": "Treating goodwill as an operating expense or confusing it with brand reputation."
+                        },
+                        {
+                          "item_id": "dividends_paid",
+                          "label": "Dividends paid to shareowners",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "-$6,845M",
+                          "correct_statement": "cash_flow",
+                          "correct_bucket_id": "cf_financing",
+                          "why_here": "Dividends return cash to equity owners, making them a financing cash outflow \u2014 never an expense that lowers net income.",
+                          "common_trap": "Subtracting dividends as an expense on the income statement."
+                        },
+                        {
+                          "item_id": "cost_of_revenues",
+                          "label": "Cost of goods sold (COGS)",
+                          "company_context": "Coca-Cola FY2019 10-K",
+                          "amount_label": "$14,619M",
+                          "correct_statement": "income_statement",
+                          "correct_bucket_id": "is_operating",
+                          "why_here": "Direct concentrate, packaging, and manufacturing costs matched against 2019 sales sit in operating lines of the income statement to compute gross profit.",
+                          "common_trap": "Confusing Cost of Goods Sold (an expense) with Inventory (unsold stock on the balance sheet)."
+                        },
+                        {
+                          "item_id": "interest_expense",
+                          "label": "Interest expense",
+                          "company_context": "Netflix FY2019 10-K",
+                          "amount_label": "$626.0M",
+                          "correct_statement": "income_statement",
+                          "correct_bucket_id": "is_financing",
+                          "why_here": "Interest on borrowed notes is a financing cost charged below Operating Income (EBIT) on the income statement before taxes.",
+                          "common_trap": "Mixing interest expense into operating costs, which would distort EBIT and ROIC."
+                        },
+                        {
+                          "item_id": "trade_receivables",
+                          "label": "Trade accounts receivable",
+                          "company_context": "Coca-Cola Dec 31, 2019 10-K",
+                          "amount_label": "$3,971M",
+                          "correct_statement": "balance_sheet",
+                          "correct_bucket_id": "bs_asset",
+                          "why_here": "Bottlers and retailers owe Coca-Cola for delivered goods; that unpaid claim is a current asset on the balance sheet until cash arrives.",
+                          "common_trap": "Treating receivables as cash received on the cash flow statement before payment clears."
+                        }
+                      ]
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Cash Flow Statement work in practice during 'Cash Flow Statements: Illustrations'?",
+                  "concept_id": "concept.cash_flow_statement",
+                  "expected_idea": "A checkbook summary tracking actual dollars entering and leaving the bank across operations, investing in equipment, and financing.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_04a_cashflow_statements_illustrations_03_synthesis",
+                "session_id": "session.1_04a_cashflow_statements_illustrations",
+                "order": 3,
+                "concept_id": "concept.three_statement_links",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 While the objective of the statement might be explaining why the cash balance changes, it is the repository for all of the items needed to estimate cash flows.",
+                    "terms": [
+                      "concept.three_statement_links"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Capital Expenditures & Reinvestment without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.capex_and_reinvestment",
+                      "concept.cash_flow_statement",
+                      "concept.three_statement_links"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Cash Flow Statements: Illustrations', what is the biggest mistake investors make with How the Three Statements Connect?",
+                  "concept_id": "concept.three_statement_links",
+                  "expected_idea": "How the Three Statements Connect: Net income flows from the income statement into both retained equity on the balance sheet and the top line of the cash flow statement, whose bottom line updates balance sheet cash.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_05_accounting_inconsistencies",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 9,
+            "title": "5. Accounting Inconsistencies & Consequences",
+            "summary": "Why expensing R&D, leases, and acquisitions distorts operating income, invested capital, and taxes.",
+            "lesson_id": "lesson.1_05_accounting_inconsistencies",
+            "objective_ids": [
+              "obj.1_05_accounting_inconsistencies"
+            ],
+            "callbacks": [
+              "concept.debt_vs_equity",
+              "concept.cash_flow_statement"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_05_accounting_inconsistencies",
+              "session_id": "session.1_05_accounting_inconsistencies",
+              "description": "Apply Accounting Inconsistencies & Consequences: Why expensing R&D, leases, and acquisitions distorts operating income, invested capital, and taxes.",
+              "concept_ids": [
+                "concept.rd_and_lease_capitalization",
+                "concept.effective_vs_marginal_tax",
+                "concept.operating_income_ebit"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_05_accounting_inconsistencies",
+            "session_id": "session.1_05_accounting_inconsistencies",
+            "beats": [
+              {
+                "beat_id": "beat.1_05_accounting_inconsistencies_01_framing",
+                "session_id": "session.1_05_accounting_inconsistencies",
+                "order": 1,
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "title": "The Accountant\u2019s Role",
+                "paragraphs": [
+                  {
+                    "text": "Why expensing R&D, leases, and acquisitions distorts operating income, invested capital, and taxes. Treating multi-year research spending as an asset and contractual lease commitments as debt so accounting statements reflect economic reality.",
+                    "terms": [
+                      "concept.rd_and_lease_capitalization",
+                      "concept.effective_vs_marginal_tax",
+                      "concept.operating_income_ebit"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at accounting inconsistencies that skew earnings and book value at companies. I start with tax rates, contrasting marginal, effective and cash tax rates, and how they play out in deferred taxes.",
+                    "terms": [
+                      "concept.rd_and_lease_capitalization"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: The Accountant\u2019s Role; 1. Taxes: Dueling Tax Rates; Deferred Tax Assets & Liabilities; Net Operating Losses & Carryforwards; 2. Stock Based Compensation is an Operating Expense\u2026.",
+                    "terms": [
+                      "concept.rd_and_lease_capitalization"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Accounting Inconsistencies & Consequences'?",
+                  "concept_id": "concept.rd_and_lease_capitalization",
+                  "expected_idea": "Capitalizing R&D & Operating Leases: Why expensing R&D, leases, and acquisitions distorts operating income, invested capital, and taxes.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_05_accounting_inconsistencies_02_mechanics",
+                "session_id": "session.1_05_accounting_inconsistencies",
+                "order": 2,
+                "concept_id": "concept.effective_vs_marginal_tax",
+                "title": "Deferred Tax Assets & Liabilities",
+                "paragraphs": [
+                  {
+                    "text": "q Accountants like order and consistency, as can be seen in their propensity to write rules.",
+                    "terms": [
+                      "concept.effective_vs_marginal_tax"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Deferred Tax Assets & Liabilities; Net Operating Losses & Carryforwards; 2. Stock Based Compensation is an Operating Expense\u2026; What type of expense is it?.",
+                    "terms": [
+                      "concept.rd_and_lease_capitalization",
+                      "concept.effective_vs_marginal_tax"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "AccrualVsCash",
+                    "props": {
+                      "title": "Accrual Earnings vs. Cash Flow Over Four Quarters",
+                      "explanation": "Advance quarter by quarter through the exact same clinic transactions. Compare accrual profit against bank cash flow \u2014 then toggle Full-Year Cumulative to watch the two reconcile.",
+                      "business_label": "Harborview Outpatient Clinic \u2014 Annual Wellness & Diagnostic Cycle",
+                      "unit_label": "$ in thousands",
+                      "periods": [
+                        {
+                          "period_id": "q1",
+                          "label": "Q1 \u00b7 Launch & Upfront Cash",
+                          "headline": "Annual contracts paid upfront, imaging scanner bought for cash",
+                          "transactions": [
+                            "Collect $480k upfront for 12-month corporate wellness memberships ($120k earned per quarter).",
+                            "Buy diagnostic scanner for $200k cash (depreciated evenly over 4 quarters: $50k/quarter).",
+                            "Pay $60k cash for Q1 clinical staff and supplies."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 110.0,
+                          "accrual_profit": 10.0,
+                          "cash_inflow": 480.0,
+                          "cash_outflow": 260.0,
+                          "net_cash_flow": 220.0,
+                          "ending_cash": 220.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 360.0,
+                          "gap_explanation": "Cash jumps by +$220k because annual members paid upfront, while accrual profit is only +$10k because $360k sits in Deferred Revenue and only one quarter of the scanner ($50k) was expensed.",
+                          "consequence_note": "Mistaking upfront deferred-revenue cash for Q1 profit would lead an owner to overspend cash already obligated to deliver Q2\u2013Q4 care."
+                        },
+                        {
+                          "period_id": "q2",
+                          "label": "Q2 \u00b7 Billed Credit Growth",
+                          "headline": "Services delivered on 60-day insurance billing; cash lags behind earnings",
+                          "transactions": [
+                            "Deliver $120k of prepaid annual memberships (no new cash collected).",
+                            "Bill insurers $150k for outpatient procedures; payment arrives in Q3 (Accounts Receivable +$150k).",
+                            "Pay $90k cash for Q2 staff/supplies and record $50k scanner depreciation."
+                          ],
+                          "accrual_revenue": 270.0,
+                          "accrual_expense": 140.0,
+                          "accrual_profit": 130.0,
+                          "cash_inflow": 0.0,
+                          "cash_outflow": 90.0,
+                          "net_cash_flow": -90.0,
+                          "ending_cash": 130.0,
+                          "ending_receivables": 150.0,
+                          "ending_deferred_revenue": 240.0,
+                          "gap_explanation": "Accrual profit surges to +$130k, yet bank cash drops by -$90k because $150k of billed revenue is still waiting in Accounts Receivable and $120k was collected back in Q1.",
+                          "consequence_note": "Profitable businesses can still run out of cash when receivables grow faster than collections."
+                        },
+                        {
+                          "period_id": "q3",
+                          "label": "Q3 \u00b7 Collections Catch Up",
+                          "headline": "Insurer checks clear while supplier bills wait until Q4",
+                          "transactions": [
+                            "Deliver $120k of prepaid memberships and collect the $150k Q2 insurer receivables in cash.",
+                            "Incur $85k in lab supplies billed on 45-day credit (payable in Q4); pay $55k cash wages.",
+                            "Record $50k quarterly depreciation on the scanner."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 190.0,
+                          "accrual_profit": -70.0,
+                          "cash_inflow": 150.0,
+                          "cash_outflow": 55.0,
+                          "net_cash_flow": 95.0,
+                          "ending_cash": 225.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 120.0,
+                          "gap_explanation": "Cash rises +$95k while accrual shows a -$70k loss: old receivables finally turned into cash, and $85k of lab expenses have not left the bank account yet.",
+                          "consequence_note": "Looking only at Q3 cash flow hides an unprofitable operating quarter masked by delayed vendor bills."
+                        },
+                        {
+                          "period_id": "q4",
+                          "label": "Q4 \u00b7 Full-Year Convergence",
+                          "headline": "Final quarter finishes delivery and pays remaining bills \u2014 totals converge",
+                          "transactions": [
+                            "Deliver the final $120k of annual memberships (Deferred Revenue reaches $0).",
+                            "Pay Q3's $85k lab bill plus $55k Q4 staff wages ($140k total cash out).",
+                            "Record the final $50k scanner depreciation (full $200k cost now matched over the year)."
+                          ],
+                          "accrual_revenue": 120.0,
+                          "accrual_expense": 105.0,
+                          "accrual_profit": 15.0,
+                          "cash_inflow": 0.0,
+                          "cash_outflow": 140.0,
+                          "net_cash_flow": -140.0,
+                          "ending_cash": 85.0,
+                          "ending_receivables": 0.0,
+                          "ending_deferred_revenue": 0.0,
+                          "gap_explanation": "Over the full 4 quarters, cumulative accrual profit ($10 + $130 - $70 + $15 = $85k) equals cumulative net cash flow ($220 - $90 + $95 - $140 = $85k) to the exact dollar.",
+                          "consequence_note": "Accrual and cash accounting disagree on timing every quarter, but over the full life of a completed cycle total profit equals total net cash."
+                        }
+                      ],
+                      "initial_period_index": 0
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Effective vs. Marginal Tax Rate work in practice during 'Accounting Inconsistencies & Consequences'?",
+                  "concept_id": "concept.effective_vs_marginal_tax",
+                  "expected_idea": "The effective tax rate is what a company actually paid on reported profit this year; the marginal tax rate is the statutory rate charged on the next dollar of income.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_05_accounting_inconsistencies_03_synthesis",
+                "session_id": "session.1_05_accounting_inconsistencies",
+                "order": 3,
+                "concept_id": "concept.operating_income_ebit",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "I move on capital expenditures in intangibles (like R&D, brand name advertising, customer acquisition costs) and how their mis-categorization can be remedied. I end with stock-based compensation and how they are clearly expenses, and why they should not treated as non-cash expenses to be added back.",
+                    "terms": [
+                      "concept.operating_income_ebit"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Capitalizing R&D & Operating Leases without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.rd_and_lease_capitalization",
+                      "concept.effective_vs_marginal_tax",
+                      "concept.operating_income_ebit"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Accounting Inconsistencies & Consequences', what is the biggest mistake investors make with Operating Income (EBIT)?",
+                  "concept_id": "concept.operating_income_ebit",
+                  "expected_idea": "Operating Income (EBIT): Profit earned purely from running the core business \u2014 before paying interest to lenders or income tax to governments.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 10,
+            "title": "5A. Accounting Inconsistencies: Illustrations",
+            "summary": "Applying R&D capitalization and lease adjustments to real financial statements.",
+            "lesson_id": "lesson.1_05a_accounting_inconsistencies_illustrations",
+            "objective_ids": [
+              "obj.1_05a_accounting_inconsistencies_illustrations"
+            ],
+            "callbacks": [
+              "concept.cash_flow_statement",
+              "concept.capex_and_reinvestment"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_05a_accounting_inconsistencies_illustrations",
+              "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+              "description": "Apply Accounting Inconsistencies: Illustrations: Applying R&D capitalization and lease adjustments to real financial statements.",
+              "concept_ids": [
+                "concept.effective_vs_marginal_tax",
+                "concept.rd_and_lease_capitalization"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_05a_accounting_inconsistencies_illustrations",
+            "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+            "beats": [
+              {
+                "beat_id": "beat.1_05a_accounting_inconsistencies_illustrations_01_framing",
+                "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+                "order": 1,
+                "concept_id": "concept.effective_vs_marginal_tax",
+                "title": "1. Tax Rates",
+                "paragraphs": [
+                  {
+                    "text": "Applying R&D capitalization and lease adjustments to real financial statements. The effective tax rate is what a company actually paid on reported profit this year; the marginal tax rate is the statutory rate charged on the next dollar of income.",
+                    "terms": [
+                      "concept.effective_vs_marginal_tax",
+                      "concept.rd_and_lease_capitalization"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "In the final section, I look at how stock-based compensation is treated in income statements today, and the information that you need to get out of the footnotes.",
+                    "terms": [
+                      "concept.effective_vs_marginal_tax"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: 1. Tax Rates; 2. Non-debt Commitments; A Retail Example: Nordstrom\u2019s; Consequences for the company; Another example: Netflix.",
+                    "terms": [
+                      "concept.effective_vs_marginal_tax"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Accounting Inconsistencies: Illustrations'?",
+                  "concept_id": "concept.effective_vs_marginal_tax",
+                  "expected_idea": "Effective vs. Marginal Tax Rate: Applying R&D capitalization and lease adjustments to real financial statements.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_05a_accounting_inconsistencies_illustrations_02_mechanics",
+                "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+                "order": 2,
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "title": "A Retail Example: Nordstrom\u2019s",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 5A: ACCOUNTING INCONSISTENCY EXAMPLES Accounting for Finance",
+                    "terms": [
+                      "concept.rd_and_lease_capitalization"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: A Retail Example: Nordstrom\u2019s; Consequences for the company; Another example: Netflix; 3. Non-Physical Capital Expenses.",
+                    "terms": [
+                      "concept.effective_vs_marginal_tax",
+                      "concept.rd_and_lease_capitalization"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "How does Capitalizing R&D & Operating Leases work in practice during 'Accounting Inconsistencies: Illustrations'?",
+                  "concept_id": "concept.rd_and_lease_capitalization",
+                  "expected_idea": "Treating multi-year research spending as an asset and contractual lease commitments as debt so accounting statements reflect economic reality.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_05a_accounting_inconsistencies_illustrations_03_synthesis",
+                "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+                "order": 3,
+                "concept_id": "concept.rd_and_lease_capitalization",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "q There are other contractual commitments that have historically not shown up on balance sheets, but should be treated like debt.",
+                    "terms": [
+                      "concept.rd_and_lease_capitalization"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Effective vs. Marginal Tax Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.effective_vs_marginal_tax",
+                      "concept.rd_and_lease_capitalization"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Accounting Inconsistencies: Illustrations', what is the biggest mistake investors make with Capitalizing R&D & Operating Leases?",
+                  "concept_id": "concept.rd_and_lease_capitalization",
+                  "expected_idea": "Capitalizing R&D & Operating Leases: Treating multi-year research spending as an asset and contractual lease commitments as debt so accounting statements reflect economic reality.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_06_financial_ratios",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 11,
+            "title": "6. Financial Ratios: Of comps and peer groups",
+            "summary": "Profitability, leverage, liquidity, and return ratios (ROE and ROIC) for cross-company comparison.",
+            "lesson_id": "lesson.1_06_financial_ratios",
+            "objective_ids": [
+              "obj.1_06_financial_ratios"
+            ],
+            "callbacks": [
+              "concept.capex_and_reinvestment",
+              "concept.rd_and_lease_capitalization"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_06_financial_ratios",
+              "session_id": "session.1_06_financial_ratios",
+              "description": "Apply Financial Ratios: Of comps and peer groups: Profitability, leverage, liquidity, and return ratios (ROE and ROIC) for cross-company comparison.",
+              "concept_ids": [
+                "concept.accounting_ratios",
+                "concept.roe_and_roic"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_06_financial_ratios",
+            "session_id": "session.1_06_financial_ratios",
+            "beats": [
+              {
+                "beat_id": "beat.1_06_financial_ratios_01_framing",
+                "session_id": "session.1_06_financial_ratios",
+                "order": 1,
+                "concept_id": "concept.accounting_ratios",
+                "title": "From Absolutes to Ratios",
+                "paragraphs": [
+                  {
+                    "text": "Profitability, leverage, liquidity, and return ratios (ROE and ROIC) for cross-company comparison. Comparing statement lines against each other \u2014 such as operating profit divided by interest expense \u2014 reveals whether a business can pay its bills.",
+                    "terms": [
+                      "concept.accounting_ratios",
+                      "concept.roe_and_roic"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I look at the financial ratios, where we scale numbers to a common denominator to make them comparable across companies, across time and to benchmarks. I start with profit margins, drawing distinctions between different margin measures and the information in each one.",
+                    "terms": [
+                      "concept.accounting_ratios"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: From Absolutes to Ratios; 1. Profit Margins; Contribution & Gross Margins: The Costs of Production; Operating Margins: Measures and Implications; EBITDA Margin: Measures and Implications.",
+                    "terms": [
+                      "concept.accounting_ratios"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Financial Ratios: Of comps and peer groups'?",
+                  "concept_id": "concept.accounting_ratios",
+                  "expected_idea": "Liquidity, Coverage & Margin Ratios: Profitability, leverage, liquidity, and return ratios (ROE and ROIC) for cross-company comparison.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_06_financial_ratios_02_mechanics",
+                "session_id": "session.1_06_financial_ratios",
+                "order": 2,
+                "concept_id": "concept.roe_and_roic",
+                "title": "Contribution & Gross Margins: The Costs of Production",
+                "paragraphs": [
+                  {
+                    "text": "SESSION 6: ACCOUNTING FINANCIAL RATIOS \u2013 PROFITABILITY MEASURES Accounting for Finance",
+                    "terms": [
+                      "concept.roe_and_roic"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: Contribution & Gross Margins: The Costs of Production; Operating Margins: Measures and Implications; EBITDA Margin: Measures and Implications; Net Margins: Measures and Implications.",
+                    "terms": [
+                      "concept.accounting_ratios",
+                      "concept.roe_and_roic"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "RatioDrilldown",
+                    "props": {
+                      "title": "Trace Any Ratio Back to the Filing",
+                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
+                      "companies": [
+                        {
+                          "company_id": "coca_cola",
+                          "name": "The Coca-Cola Company",
+                          "ticker": "KO",
+                          "filing_label": "FY2019 Form 10-K",
+                          "unit_label": "$ in millions",
+                          "ratios": [
+                            {
+                              "ratio_key": "interest_coverage",
+                              "label": "Interest Coverage Ratio (ICR)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Interest Expense",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 10086.0,
+                              "denominator_label": "Interest Expense",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 946.0,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "How many times operating profit covers annual interest payments \u2014 directly drives synthetic credit rating.",
+                              "danger_threshold": 3.0,
+                              "danger_when_below": true,
+                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
+                            },
+                            {
+                              "ratio_key": "operating_margin_pct",
+                              "label": "Operating Margin (EBIT Margin)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Net Revenues",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 10086.0,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 37266.0,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
+                              "danger_threshold": 8.0,
+                              "danger_when_below": true,
+                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
+                            },
+                            {
+                              "ratio_key": "gross_margin_pct",
+                              "label": "Gross Margin",
+                              "formula_text": "Gross Profit \u00f7 Net Revenues",
+                              "numerator_label": "Gross Profit",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 22647.0,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 37266.0,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
+                              "danger_threshold": 25.0,
+                              "danger_when_below": true,
+                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
+                            },
+                            {
+                              "ratio_key": "debt_to_capital_pct",
+                              "label": "Book Debt-to-Capital",
+                              "formula_text": "Total Debt \u00f7 (Total Debt + Book Equity)",
+                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 42763.0,
+                              "denominator_label": "Book Debt + Book Equity",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 63861.0,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Book financing mix \u2014 remember WACC must replace book equity with market cap!",
+                              "danger_threshold": 65.0,
+                              "danger_when_below": false,
+                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
+                            },
+                            {
+                              "ratio_key": "current_ratio",
+                              "label": "Current Ratio",
+                              "formula_text": "Total Current Assets \u00f7 Total Current Liabilities",
+                              "numerator_label": "Total Current Assets",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 20411.0,
+                              "denominator_label": "Total Current Liabilities",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 26973.0,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
+                              "danger_threshold": 1.0,
+                              "danger_when_below": true,
+                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
+                            }
+                          ]
+                        },
+                        {
+                          "company_id": "netflix",
+                          "name": "Netflix, Inc.",
+                          "ticker": "NFLX",
+                          "filing_label": "FY2019 Form 10-K ($M normalized)",
+                          "unit_label": "$ in millions",
+                          "ratios": [
+                            {
+                              "ratio_key": "interest_coverage",
+                              "label": "Interest Coverage Ratio (ICR)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Interest Expense",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 2604.3,
+                              "denominator_label": "Interest Expense",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 626.0,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "How many times operating profit covers annual interest payments \u2014 directly drives synthetic credit rating.",
+                              "danger_threshold": 3.0,
+                              "danger_when_below": true,
+                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
+                            },
+                            {
+                              "ratio_key": "operating_margin_pct",
+                              "label": "Operating Margin (EBIT Margin)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Net Revenues",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 2604.3,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 20156.4,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
+                              "danger_threshold": 8.0,
+                              "danger_when_below": true,
+                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
+                            },
+                            {
+                              "ratio_key": "gross_margin_pct",
+                              "label": "Gross Margin",
+                              "formula_text": "Gross Profit \u00f7 Net Revenues",
+                              "numerator_label": "Gross Profit",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 7716.2,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 20156.4,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
+                              "danger_threshold": 25.0,
+                              "danger_when_below": true,
+                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
+                            },
+                            {
+                              "ratio_key": "debt_to_capital_pct",
+                              "label": "Book Debt-to-Capital",
+                              "formula_text": "Total Debt \u00f7 (Total Debt + Book Equity)",
+                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 19537.9,
+                              "denominator_label": "Book Debt + Book Equity",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 27120.1,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Book financing mix \u2014 remember WACC must replace book equity with market cap!",
+                              "danger_threshold": 65.0,
+                              "danger_when_below": false,
+                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
+                            },
+                            {
+                              "ratio_key": "current_ratio",
+                              "label": "Current Ratio",
+                              "formula_text": "Total Current Assets \u00f7 Total Current Liabilities",
+                              "numerator_label": "Total Current Assets",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 6178.5,
+                              "denominator_label": "Total Current Liabilities",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 6855.7,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
+                              "danger_threshold": 1.0,
+                              "danger_when_below": true,
+                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
+                            }
+                          ]
+                        }
+                      ],
+                      "initial_company_id": "netflix",
+                      "initial_ratio_key": "interest_coverage",
+                      "initial_stress_pct": 0.0
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Return on Equity & Return on Invested Capital work in practice during 'Financial Ratios: Of comps and peer groups'?",
+                  "concept_id": "concept.roe_and_roic",
+                  "expected_idea": "Measuring how much profit a business generates for each dollar of owner equity (ROE) or total operating capital invested by lenders and owners combined (ROIC).",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_06_financial_ratios_03_synthesis",
+                "session_id": "session.1_06_financial_ratios",
+                "order": 3,
+                "concept_id": "concept.roe_and_roic",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "In the third section, I examine how efficiency ratios can be used to measure how painlessly companies can scale up. In the final sections, I look at debt scaled to capital and to cash flows (EBITDA) and I end with an assessment of coverage and liquidity ratios.",
+                    "terms": [
+                      "concept.roe_and_roic"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Liquidity, Coverage & Margin Ratios without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.accounting_ratios",
+                      "concept.roe_and_roic"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Financial Ratios: Of comps and peer groups', what is the biggest mistake investors make with Return on Equity & Return on Invested Capital?",
+                  "concept_id": "concept.roe_and_roic",
+                  "expected_idea": "Return on Equity & Return on Invested Capital: Measuring how much profit a business generates for each dollar of owner equity (ROE) or total operating capital invested by lenders and owners combined (ROIC).",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "session": {
+            "session_id": "session.1_06a_financial_ratios_illustrations",
+            "module_id": "module.1_1_statements_and_ratios",
+            "track_id": "track.1_accounting",
+            "order": 12,
+            "title": "6A. Financial Ratios: Illustrations",
+            "summary": "Comparing margins, ROE, ROIC, and coverage ratios across real peer companies.",
+            "lesson_id": "lesson.1_06a_financial_ratios_illustrations",
+            "objective_ids": [
+              "obj.1_06a_financial_ratios_illustrations"
+            ],
+            "callbacks": [
+              "concept.rd_and_lease_capitalization",
+              "concept.effective_vs_marginal_tax"
+            ],
+            "has_test": true,
+            "is_capstone": false
+          },
+          "objectives": [
+            {
+              "objective_id": "obj.1_06a_financial_ratios_illustrations",
+              "session_id": "session.1_06a_financial_ratios_illustrations",
+              "description": "Apply Financial Ratios: Illustrations: Comparing margins, ROE, ROIC, and coverage ratios across real peer companies.",
+              "concept_ids": [
+                "concept.roe_and_roic",
+                "concept.accounting_ratios"
+              ],
+              "critical": false,
+              "outcome_ref": 1
+            }
+          ],
+          "lesson": {
+            "lesson_id": "lesson.1_06a_financial_ratios_illustrations",
+            "session_id": "session.1_06a_financial_ratios_illustrations",
+            "beats": [
+              {
+                "beat_id": "beat.1_06a_financial_ratios_illustrations_01_framing",
+                "session_id": "session.1_06a_financial_ratios_illustrations",
+                "order": 1,
+                "concept_id": "concept.roe_and_roic",
+                "title": "Financial Ratios: A Life Cycle Perspective",
+                "paragraphs": [
+                  {
+                    "text": "Comparing margins, ROE, ROIC, and coverage ratios across real peer companies. Measuring how much profit a business generates for each dollar of owner equity (ROE) or total operating capital invested by lenders and owners combined (ROIC).",
+                    "terms": [
+                      "concept.roe_and_roic",
+                      "concept.accounting_ratios"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "> In this session, I use financial ratios, grouped into profit margins, returns on equity/invested capital, efficiency ratios, debt ratios and coverage ratios to analyze a diverse set of companies. As I do this, I also note how these ratios evolve as companies age.",
+                    "terms": [
+                      "concept.roe_and_roic"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Key topics covered in Prof. Damodaran's deck: Financial Ratios: A Life Cycle Perspective; 1. Profitability Ratios; And analysis\u2026; 2. Accounting Returns; Reflections of\u2026.",
+                    "terms": [
+                      "concept.roe_and_roic"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "In your own words, what is the central question Prof. Damodaran tackles in 'Financial Ratios: Illustrations'?",
+                  "concept_id": "concept.roe_and_roic",
+                  "expected_idea": "Return on Equity & Return on Invested Capital: Comparing margins, ROE, ROIC, and coverage ratios across real peer companies.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_06a_financial_ratios_illustrations_02_mechanics",
+                "session_id": "session.1_06a_financial_ratios_illustrations",
+                "order": 2,
+                "concept_id": "concept.accounting_ratios",
+                "title": "And analysis\u2026",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 Young to old: _Young companies often have negative or very low margins_ , for two reasons",
+                    "terms": [
+                      "concept.accounting_ratios"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "Walkthrough focus: And analysis\u2026; 2. Accounting Returns; Reflections of\u2026; 3. Efficiency Ratios.",
+                    "terms": [
+                      "concept.roe_and_roic",
+                      "concept.accounting_ratios"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [
+                  {
+                    "widget": "RatioDrilldown",
+                    "props": {
+                      "title": "Trace Any Ratio Back to the Filing",
+                      "explanation": "Pick Coca-Cola or Netflix and select a ratio to trace its numerator and denominator straight back to the 10-K statement lines. Stress the numerator down to see where credit or liquidity risk appears.",
+                      "companies": [
+                        {
+                          "company_id": "coca_cola",
+                          "name": "The Coca-Cola Company",
+                          "ticker": "KO",
+                          "filing_label": "FY2019 Form 10-K",
+                          "unit_label": "$ in millions",
+                          "ratios": [
+                            {
+                              "ratio_key": "interest_coverage",
+                              "label": "Interest Coverage Ratio (ICR)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Interest Expense",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 10086.0,
+                              "denominator_label": "Interest Expense",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 946.0,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "How many times operating profit covers annual interest payments \u2014 directly drives synthetic credit rating.",
+                              "danger_threshold": 3.0,
+                              "danger_when_below": true,
+                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
+                            },
+                            {
+                              "ratio_key": "operating_margin_pct",
+                              "label": "Operating Margin (EBIT Margin)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Net Revenues",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 10086.0,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 37266.0,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
+                              "danger_threshold": 8.0,
+                              "danger_when_below": true,
+                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
+                            },
+                            {
+                              "ratio_key": "gross_margin_pct",
+                              "label": "Gross Margin",
+                              "formula_text": "Gross Profit \u00f7 Net Revenues",
+                              "numerator_label": "Gross Profit",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 22647.0,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 37266.0,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
+                              "danger_threshold": 25.0,
+                              "danger_when_below": true,
+                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
+                            },
+                            {
+                              "ratio_key": "debt_to_capital_pct",
+                              "label": "Book Debt-to-Capital",
+                              "formula_text": "Total Debt \u00f7 (Total Debt + Book Equity)",
+                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 42763.0,
+                              "denominator_label": "Book Debt + Book Equity",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 63861.0,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Book financing mix \u2014 remember WACC must replace book equity with market cap!",
+                              "danger_threshold": 65.0,
+                              "danger_when_below": false,
+                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
+                            },
+                            {
+                              "ratio_key": "current_ratio",
+                              "label": "Current Ratio",
+                              "formula_text": "Total Current Assets \u00f7 Total Current Liabilities",
+                              "numerator_label": "Total Current Assets",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 20411.0,
+                              "denominator_label": "Total Current Liabilities",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 26973.0,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
+                              "danger_threshold": 1.0,
+                              "danger_when_below": true,
+                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
+                            }
+                          ]
+                        },
+                        {
+                          "company_id": "netflix",
+                          "name": "Netflix, Inc.",
+                          "ticker": "NFLX",
+                          "filing_label": "FY2019 Form 10-K ($M normalized)",
+                          "unit_label": "$ in millions",
+                          "ratios": [
+                            {
+                              "ratio_key": "interest_coverage",
+                              "label": "Interest Coverage Ratio (ICR)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Interest Expense",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 2604.3,
+                              "denominator_label": "Interest Expense",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 626.0,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "How many times operating profit covers annual interest payments \u2014 directly drives synthetic credit rating.",
+                              "danger_threshold": 3.0,
+                              "danger_when_below": true,
+                              "danger_message": "Coverage below 3.0x pushes a large company toward speculative-grade default spreads."
+                            },
+                            {
+                              "ratio_key": "operating_margin_pct",
+                              "label": "Operating Margin (EBIT Margin)",
+                              "formula_text": "Operating Income (EBIT) \u00f7 Net Revenues",
+                              "numerator_label": "Operating Income (EBIT)",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 2604.3,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 20156.4,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "How many cents of core pre-financing profit survive from every dollar of sales.",
+                              "danger_threshold": 8.0,
+                              "danger_when_below": true,
+                              "danger_message": "Thin operating margins leave little cushion against cost inflation or revenue dips."
+                            },
+                            {
+                              "ratio_key": "gross_margin_pct",
+                              "label": "Gross Margin",
+                              "formula_text": "Gross Profit \u00f7 Net Revenues",
+                              "numerator_label": "Gross Profit",
+                              "numerator_statement": "Income Statement",
+                              "numerator_value": 7716.2,
+                              "denominator_label": "Net Revenues",
+                              "denominator_statement": "Income Statement",
+                              "denominator_value": 20156.4,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Pricing power and unit economics after direct cost of goods or content delivery.",
+                              "danger_threshold": 25.0,
+                              "danger_when_below": true,
+                              "danger_message": "Low gross margin means little room to fund overhead, R&D, and capital costs."
+                            },
+                            {
+                              "ratio_key": "debt_to_capital_pct",
+                              "label": "Book Debt-to-Capital",
+                              "formula_text": "Total Debt \u00f7 (Total Debt + Book Equity)",
+                              "numerator_label": "Total Debt (Short-Term + Long-Term)",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 19537.9,
+                              "denominator_label": "Book Debt + Book Equity",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 27120.1,
+                              "is_percentage": true,
+                              "unit_suffix": "%",
+                              "what_it_answers": "Book financing mix \u2014 remember WACC must replace book equity with market cap!",
+                              "danger_threshold": 65.0,
+                              "danger_when_below": false,
+                              "danger_message": "High book leverage signals heavier fixed obligations; check interest coverage immediately."
+                            },
+                            {
+                              "ratio_key": "current_ratio",
+                              "label": "Current Ratio",
+                              "formula_text": "Total Current Assets \u00f7 Total Current Liabilities",
+                              "numerator_label": "Total Current Assets",
+                              "numerator_statement": "Balance Sheet",
+                              "numerator_value": 6178.5,
+                              "denominator_label": "Total Current Liabilities",
+                              "denominator_statement": "Balance Sheet",
+                              "denominator_value": 6855.7,
+                              "is_percentage": false,
+                              "unit_suffix": "x",
+                              "what_it_answers": "Short-term liquidity buffer covering obligations coming due within 12 months.",
+                              "danger_threshold": 1.0,
+                              "danger_when_below": true,
+                              "danger_message": "A current ratio below 1.0x warrants checking whether cash flows or credit lines bridge short-term payables."
+                            }
+                          ]
+                        }
+                      ],
+                      "initial_company_id": "netflix",
+                      "initial_ratio_key": "interest_coverage",
+                      "initial_stress_pct": 0.0
+                    },
+                    "anchor": "after_text",
+                    "interactive": true,
+                    "report_events": true
+                  }
+                ],
+                "check": {
+                  "prompt": "How does Liquidity, Coverage & Margin Ratios work in practice during 'Financial Ratios: Illustrations'?",
+                  "concept_id": "concept.accounting_ratios",
+                  "expected_idea": "Comparing statement lines against each other \u2014 such as operating profit divided by interest expense \u2014 reveals whether a business can pay its bills.",
+                  "choices": null
+                }
+              },
+              {
+                "beat_id": "beat.1_06a_financial_ratios_illustrations_03_synthesis",
+                "session_id": "session.1_06a_financial_ratios_illustrations",
+                "order": 3,
+                "concept_id": "concept.accounting_ratios",
+                "title": "Key Takeaways & Post-Class Readiness",
+                "paragraphs": [
+                  {
+                    "text": "\u00a8 Business Differences: _High gross margin businesses have the advantage_ : Companies like Coca Cola (brand name consumer product) and Dr. Reddy\u2019s Labs (pharmaceutical) start with sky-high gross margins, which then feed into high operating and net margins.",
+                    "terms": [
+                      "concept.accounting_ratios"
+                    ],
+                    "source_refs": []
+                  },
+                  {
+                    "text": "When you are comfortable applying Return on Equity & Return on Invested Capital without hints, launch the isolated post-class test to unlock the next session.",
+                    "terms": [
+                      "concept.roe_and_roic",
+                      "concept.accounting_ratios"
+                    ],
+                    "source_refs": []
+                  }
+                ],
+                "widgets": [],
+                "check": {
+                  "prompt": "Before starting the post-class test for 'Financial Ratios: Illustrations', what is the biggest mistake investors make with Liquidity, Coverage & Margin Ratios?",
+                  "concept_id": "concept.accounting_ratios",
+                  "expected_idea": "Liquidity, Coverage & Margin Ratios: Comparing statement lines against each other \u2014 such as operating profit divided by interest expense \u2014 reveals whether a business can pay its bills.",
+                  "choices": null
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

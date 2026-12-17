@@ -1,0 +1,239 @@
+"""Thin, typed, independently testable tutor tools — no direct DB, HTTP, or file reads (§5.1, §7.5)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from agent.finance_tool import FinanceOperation, tool_compute_finance
+from agent.ports import LessonEvidenceKind, LessonMasteryTarget, MasteryStorePort
+from core.domain import (
+    BeatAnchor,
+    ConceptId,
+    Mastery,
+    Query,
+    SessionId,
+    SlugId,
+    SourceRef,
+    TrackId,
+    UserId,
+    WidgetEvent,
+    WidgetMount,
+)
+from retrieval.ports import RetrievalPort
+from widgets.registry import build_fixture_mount
+
+__all__ = [
+    "FinanceOperation",
+    "RetrieveSourceResult",
+    "RetrievedExcerpt",
+    "WidgetEventDigest",
+    "WidgetStateSummary",
+    "tool_compute_finance",
+    "tool_get_mastery",
+    "tool_mount_widget",
+    "tool_read_widget_state",
+    "tool_record_evidence",
+    "tool_retrieve_source",
+]
+
+
+class RetrievedExcerpt(BaseModel):
+    """Compact grounded excerpt returned by retrieve_source for tutor narration and citation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_ref: SourceRef
+    concept_ids: list[ConceptId]
+    difficulty: int
+    score: float
+    text: str
+
+
+class RetrieveSourceResult(BaseModel):
+    """Structured result of concept-filtered retrieval, including relevance-floor guidance (§7.5)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    found: bool
+    hits: list[RetrievedExcerpt] = Field(default_factory=list)
+    source_refs: list[SourceRef] = Field(default_factory=list)
+    closest_covered_concept: ConceptId | None = None
+    guidance: str
+
+
+class WidgetEventDigest(BaseModel):
+    """Concise view of one learner widget interaction passed to the tutor (§6.5)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: SlugId
+    widget: str
+    control: str
+    old_value: Any
+    new_value: Any
+    output_snapshot: dict[str, Any]
+
+
+class WidgetStateSummary(BaseModel):
+    """Current persisted widget controls plus recent learner interaction deltas."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    widget_states: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    recent_events: list[WidgetEventDigest] = Field(default_factory=list)
+    latest_event: WidgetEventDigest | None = None
+
+
+def tool_retrieve_source(
+    retrieval: RetrievalPort,
+    *,
+    text: str,
+    concepts: list[ConceptId] | None = None,
+    session_ids: list[SessionId] | None = None,
+    max_difficulty: int | None = None,
+    k: int = 3,
+    tracks: list[TrackId] | None = None,
+    closest_fallback_concept: ConceptId | None = None,
+) -> RetrieveSourceResult:
+    """Search Damodaran corpus filtered by session_ids, concept_ids, or tracks (§7.4, §7.5)."""
+    concept_list = list(concepts or [])
+    if not concept_list and not session_ids and not tracks:
+        raise ValueError("retrieve_source requires at least one concept_id, session_id, or track_id filter.")
+    query = Query(
+        text=text.strip() or "explain concept",
+        concepts=concept_list,
+        session_ids=session_ids,
+        tracks=tracks,
+        max_difficulty=max_difficulty,
+        k=max(1, min(k, 8)),
+    )
+    hits = retrieval.search(query)
+    if not hits:
+        closest = closest_fallback_concept or (concept_list[0] if concept_list else None)
+        return RetrieveSourceResult(
+            found=False,
+            hits=[],
+            source_refs=[],
+            closest_covered_concept=closest,
+            guidance=(
+                "No curriculum sources matched above the relevance floor. Tell the learner honestly that "
+                f"the material does not cover this directly and offer {closest} as the nearest covered idea."
+            ),
+        )
+
+    excerpts: list[RetrievedExcerpt] = []
+    refs: list[SourceRef] = []
+    for hit in hits:
+        chunk = hit.chunk
+        ref = SourceRef(
+            chunk_id=chunk.chunk_id,
+            source_id=chunk.source_id,
+            source_kind=chunk.source_kind,
+            locator=chunk.locator,
+            title=f"{chunk.source_kind.title()} · {chunk.locator}",
+        )
+        refs.append(ref)
+        excerpts.append(
+            RetrievedExcerpt(
+                source_ref=ref,
+                concept_ids=list(chunk.concept_ids),
+                difficulty=chunk.difficulty,
+                score=round(hit.score, 4),
+                text=chunk.text,
+            )
+        )
+    return RetrieveSourceResult(
+        found=True,
+        hits=excerpts,
+        source_refs=refs,
+        closest_covered_concept=None,
+        guidance="Ground factual finance claims in these retrieved excerpts and cite their SourceRefs.",
+    )
+
+
+def tool_mount_widget(
+    widget: str,
+    overrides: dict[str, Any] | None = None,
+    *,
+    anchor: BeatAnchor = "after_text",
+    interactive: bool = True,
+    report_events: bool = True,
+) -> WidgetMount:
+    """Build and server-validate a registered WidgetMount from real-data fixtures (§6.2, §6.4)."""
+    validated = build_fixture_mount(
+        widget,
+        overrides=overrides,
+        anchor=anchor,
+        interactive=interactive,
+        report_events=report_events,
+    )
+    return validated.mount
+
+
+def tool_read_widget_state(
+    widget_states: dict[str, dict[str, Any]],
+    recent_events: list[WidgetEvent],
+    *,
+    widget: str | None = None,
+) -> WidgetStateSummary:
+    """Return current saved widget control values and recent learner interaction events (§6.5)."""
+    filtered_states = (
+        {k: dict(v) for k, v in widget_states.items() if k == widget}
+        if widget
+        else {k: dict(v) for k, v in widget_states.items()}
+    )
+    filtered_events = [
+        WidgetEventDigest(
+            event_id=ev.event_id,
+            widget=ev.widget,
+            control=ev.control,
+            old_value=ev.old_value,
+            new_value=ev.new_value,
+            output_snapshot=dict(ev.output_snapshot),
+        )
+        for ev in recent_events
+        if widget is None or ev.widget == widget
+    ]
+    return WidgetStateSummary(
+        widget_states=filtered_states,
+        recent_events=filtered_events,
+        latest_event=filtered_events[0] if filtered_events else None,
+    )
+
+
+def tool_get_mastery(
+    mastery_store: MasteryStorePort,
+    *,
+    user_id: UserId,
+    concept_ids: list[ConceptId] | None = None,
+) -> dict[ConceptId, Mastery]:
+    """Read learner mastery states via MasteryStorePort, optionally filtered to specific concepts."""
+    all_mastery = mastery_store.get_mastery(user_id)
+    if not concept_ids:
+        return all_mastery
+    return {cid: all_mastery.get(cid, Mastery(user_id=user_id, concept_id=cid)) for cid in concept_ids}
+
+
+def tool_record_evidence(
+    mastery_store: MasteryStorePort,
+    *,
+    user_id: UserId,
+    concept_id: ConceptId,
+    kind: LessonEvidenceKind,
+    target_level: LessonMasteryTarget,
+    source_id: str,
+    summary: str,
+    widget_event_id: SlugId | None = None,
+) -> Mastery:
+    """Record auditable lesson-side mastery evidence (strictly capped at working, §9.1)."""
+    return mastery_store.record_lesson_evidence(
+        user_id=user_id,
+        concept_id=concept_id,
+        kind=kind,
+        target_level=target_level,
+        source_id=source_id,
+        summary=summary,
+        widget_event_id=widget_event_id,
+    )

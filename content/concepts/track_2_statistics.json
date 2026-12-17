@@ -1,0 +1,87 @@
+{
+  "concepts": [
+    {
+      "concept_id": "concept.sampling_and_bias",
+      "name": "Sampling & Selection Bias",
+      "plain_definition": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
+      "track_id": "track.2_statistics",
+      "introduced_in_session_id": "session.2_00_preview",
+      "difficulty": 1,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.mean_vs_median",
+      "name": "Average (Mean) vs. Median",
+      "plain_definition": "The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
+      "track_id": "track.2_statistics",
+      "introduced_in_session_id": "session.2_03_data_descriptives_lead_in",
+      "difficulty": 1,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.distributions_skewness",
+      "name": "Distributions & Skewness",
+      "plain_definition": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+      "track_id": "track.2_statistics",
+      "introduced_in_session_id": "session.2_04_data_distributions_lead_in",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.correlation_vs_causation",
+      "name": "Correlation vs. Causation",
+      "plain_definition": "Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
+      "track_id": "track.2_statistics",
+      "introduced_in_session_id": "session.2_05_data_relationships_lead_in",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.comparable_peer_selection",
+      "name": "Comparable Peer Selection",
+      "plain_definition": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
+      "track_id": "track.2_statistics",
+      "introduced_in_session_id": "session.2_02a_sampling_applications",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.regression_and_beta",
+      "name": "Regression & Slope Estimation",
+      "plain_definition": "Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
+      "track_id": "track.2_statistics",
+      "introduced_in_session_id": "session.2_05a_data_relationships_applications",
+      "difficulty": 3,
+      "abbreviations": [
+        "R\u00b2"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "prerequisite_id": "concept.mean_vs_median",
+      "dependent_id": "concept.distributions_skewness",
+      "reason": "Skewness explains why the average drifts away from the median in financial multiples."
+    },
+    {
+      "prerequisite_id": "concept.sampling_and_bias",
+      "dependent_id": "concept.correlation_vs_causation",
+      "reason": "Biased samples create spurious correlations that vanish out of sample."
+    },
+    {
+      "prerequisite_id": "concept.distributions_skewness",
+      "dependent_id": "concept.comparable_peer_selection",
+      "reason": "Choosing honest peer benchmarks requires reading the full distribution, not one summary average."
+    },
+    {
+      "prerequisite_id": "concept.sampling_and_bias",
+      "dependent_id": "concept.comparable_peer_selection",
+      "reason": "Cherry-picking peers introduces selection bias into every pricing comparison."
+    },
+    {
+      "prerequisite_id": "concept.correlation_vs_causation",
+      "dependent_id": "concept.regression_and_beta",
+      "reason": "Regression quantifies co-movement and noise around a slope estimate."
+    }
+  ]
+}

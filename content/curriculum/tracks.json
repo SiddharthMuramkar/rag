@@ -1,0 +1,87 @@
+{
+  "tracks": [
+    {
+      "track_id": "track.1_accounting",
+      "number": 1,
+      "title": "Accounting",
+      "purpose": "How businesses report performance, asset bases, cash flows, accounting inconsistencies, and financial ratios.",
+      "module_ids": [
+        "module.1_1_statements_and_ratios"
+      ]
+    },
+    {
+      "track_id": "track.2_statistics",
+      "number": 2,
+      "title": "Statistics",
+      "purpose": "Sampling, data descriptives, distributions, relationships, probabilities, and simulations for financial data.",
+      "module_ids": [
+        "module.2_1_statistics_and_probabilities"
+      ]
+    },
+    {
+      "track_id": "track.3_foundations",
+      "number": 3,
+      "title": "Foundations of Finance",
+      "purpose": "Business structure, cash flows, risk, time value of money, bonds, equity, options, inflation, interest rates, and FX.",
+      "module_ids": [
+        "module.3_1_foundations_of_finance"
+      ]
+    },
+    {
+      "track_id": "track.4_corporate_finance",
+      "number": 4,
+      "title": "Corporate Finance",
+      "purpose": "The objective function, hurdle rates, investment returns, optimal financing mix, dividend policy, and corporate valuation.",
+      "module_ids": [
+        "module.4_1_overview",
+        "module.4_2_objective",
+        "module.4_3_hurdle_rates",
+        "module.4_4_investment_returns",
+        "module.4_5_financing_mix",
+        "module.4_6_dividend_policy",
+        "module.4_7_valuation_and_closing"
+      ]
+    },
+    {
+      "track_id": "track.5_valuation",
+      "number": 5,
+      "title": "Valuation",
+      "purpose": "Intrinsic DCF valuation, loose ends, relative valuation multiples, private companies, and real options.",
+      "module_ids": [
+        "module.5_1_intrinsic_foundations",
+        "module.5_2_loose_ends",
+        "module.5_3_relative_and_private",
+        "module.5_4_real_options_and_closing"
+      ]
+    },
+    {
+      "track_id": "track.6_investment_philosophies",
+      "number": 6,
+      "title": "Investment Philosophies",
+      "purpose": "Risk, market efficiency, technicals, value, growth, information trading, arbitrage, market timing, passive, and alternatives.",
+      "module_ids": [
+        "module.6_1_foundations_and_risk",
+        "module.6_2_market_efficiency_and_technicals",
+        "module.6_3_value_investing",
+        "module.6_4_growth_investing",
+        "module.6_5_information_trading",
+        "module.6_6_arbitrage",
+        "module.6_7_market_timing",
+        "module.6_8_passive_investing",
+        "module.6_9_alternatives_and_finale"
+      ]
+    },
+    {
+      "track_id": "track.7_corporate_life_cycle",
+      "number": 7,
+      "title": "The Corporate Life Cycle",
+      "purpose": "A unifying life-cycle lens across corporate finance, valuation, investing, and managing from startup to decline.",
+      "module_ids": [
+        "module.7_1_life_cycle_foundations",
+        "module.7_2_corporate_finance_life_cycle",
+        "module.7_3_valuation_life_cycle",
+        "module.7_4_investing_and_managing_life_cycle"
+      ]
+    }
+  ]
+}

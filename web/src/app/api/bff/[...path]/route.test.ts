@@ -1,0 +1,272 @@
+// @vitest-environment node
+import { createHmac } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { withAuthMock } = vi.hoisted(() => ({
+  withAuthMock: vi.fn(),
+}));
+
+vi.mock("@workos-inc/authkit-nextjs", () => ({
+  withAuth: withAuthMock,
+}));
+
+import { DELETE, GET, PATCH, POST, PUT } from "@/app/api/bff/[...path]/route";
+
+const BACKEND = "http://backend.test:9000";
+const FORGED_IDENTITY = {
+  "x-learner-id": "someone-else",
+  "x-learner-sig": "0".repeat(64),
+};
+const SIGNED_USER = "user_01HBFFTEST";
+
+function context(path: string[]) {
+  return { params: Promise.resolve({ path }) };
+}
+
+function mockFetch(
+  respond: (url: string, init: RequestInit) => Response | Promise<Response>,
+) {
+  const fetchMock = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) =>
+      respond(String(input), init ?? {}),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+beforeEach(() => {
+  vi.stubEnv("RAGBOT_API_URL", `${BACKEND}/`);
+  vi.stubEnv("RAGBOT_OFFLINE", "1");
+  withAuthMock.mockReset();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("BFF proxy route", () => {
+  it("forwards GET to backend with allowlisted headers and private no-store cache", async () => {
+    const fetchMock = mockFetch(
+      () =>
+        new Response(JSON.stringify({ tracks: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/bff/api/curriculum/tracks?limit=7", {
+        headers: {
+          cookie: "session=secret",
+          authorization: "Bearer token",
+          accept: "application/json",
+          "x-other": "dropped",
+        },
+      }),
+      context(["api", "curriculum", "tracks"]),
+    );
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${BACKEND}/api/curriculum/tracks?limit=7`);
+    expect(init.method).toBe("GET");
+    const sent = new Headers(init.headers);
+    expect(sent.get("accept")).toBe("application/json");
+    expect(sent.get("cookie")).toBeNull();
+    expect(sent.get("authorization")).toBeNull();
+    expect(sent.get("x-other")).toBeNull();
+    expect(sent.get("x-learner-id")).toBe("offline-learner");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    await expect(response.json()).resolves.toEqual({ tracks: [] });
+  });
+
+  it("relays text/event-stream bodies without buffering", async () => {
+    const encoder = new TextEncoder();
+    const upstreamBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode("event: turn\ndata: {}\n\n"));
+        controller.close();
+      },
+    });
+    mockFetch(
+      () =>
+        new Response(upstreamBody, {
+          status: 200,
+          headers: { "content-type": "text/event-stream; charset=utf-8" },
+        }),
+    );
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/bff/api/lesson/turn", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "text/event-stream" },
+        body: JSON.stringify({ message: "I don't get WACC" }),
+      }),
+      context(["api", "lesson", "turn"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/event-stream");
+    expect(response.headers.get("cache-control")).toBe("no-cache, no-transform");
+    expect(response.headers.get("x-accel-buffering")).toBe("no");
+    expect(await response.text()).toBe("event: turn\ndata: {}\n\n");
+  });
+
+  it("relays image/png bytes with a one-day cache", async () => {
+    const bytes = new Uint8Array([137, 80, 78, 71]);
+    mockFetch(
+      () =>
+        new Response(bytes, {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        }),
+    );
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/bff/api/assets/slide.png"),
+      context(["api", "assets", "slide.png"]),
+    );
+
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("supports PUT, PATCH, and DELETE methods", async () => {
+    const fetchMock = mockFetch(() => new Response('{"ok":true}', { status: 200 }));
+
+    await PUT(
+      new Request("http://localhost:3000/api/bff/api/dev/items/1", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: '{"reviewed":true}',
+      }),
+      context(["api", "dev", "items", "1"]),
+    );
+    await PATCH(
+      new Request("http://localhost:3000/api/bff/api/dev/items/1", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: '{"reviewed":false}',
+      }),
+      context(["api", "dev", "items", "1"]),
+    );
+    await DELETE(
+      new Request("http://localhost:3000/api/bff/api/dev/items/1", { method: "DELETE" }),
+      context(["api", "dev", "items", "1"]),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).body).toBe('{"reviewed":true}');
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit).body).toBe('{"reviewed":false}');
+    expect((fetchMock.mock.calls[2]?.[1] as RequestInit).body).toBeUndefined();
+  });
+
+  it("rejects dot segments and empty paths with 400", async () => {
+    const fetchMock = mockFetch(() => new Response("unused"));
+    const dotRes = await GET(
+      new Request("http://localhost:3000/api/bff/x"),
+      context(["..", "health"]),
+    );
+    const emptyRes = await GET(
+      new Request("http://localhost:3000/api/bff"),
+      context([]),
+    );
+    expect(dotRes.status).toBe(400);
+    expect(emptyRes.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 JSON with uvicorn hint when backend is unreachable", async () => {
+    mockFetch(() => {
+      throw new TypeError("fetch failed");
+    });
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/bff/health"),
+      context(["health"]),
+    );
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({
+      message:
+        "The Diversified backend is not reachable. Start it with: uv run uvicorn app:app --reload",
+    });
+  });
+
+  it("uses default 127.0.0.1:8000 backend URL when RAGBOT_API_URL is unset", async () => {
+    vi.stubEnv("RAGBOT_API_URL", "");
+    const fetchMock = mockFetch(() => new Response("ok", { status: 200 }));
+
+    await GET(new Request("http://localhost:3000/api/bff/health"), context(["health"]));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/health");
+  });
+});
+
+describe("BFF auth and HMAC signing", () => {
+  const VALID_PASSWORD = "c".repeat(32);
+
+  function configureWorkos() {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", VALID_PASSWORD);
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "http://localhost:3000/auth/callback");
+  }
+
+  it("returns 503 when auth is enforced but WorkOS env vars are missing", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "");
+    vi.stubEnv("WORKOS_CLIENT_ID", "");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "");
+    vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "");
+    const fetchMock = mockFetch(() => new Response("unused"));
+
+    const res = await GET(new Request("http://localhost:3000/api/bff/health"), context(["health"]));
+    expect(res.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 when unauthenticated", async () => {
+    configureWorkos();
+    withAuthMock.mockResolvedValue({ user: null });
+    const fetchMock = mockFetch(() => new Response("unused"));
+
+    const res = await POST(
+      new Request("http://localhost:3000/api/bff/api/lesson/turn", { method: "POST" }),
+      context(["api", "lesson", "turn"]),
+    );
+    expect(res.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("overwrites forged browser identity headers and signs user id with HMAC-SHA256", async () => {
+    configureWorkos();
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "  bff-test-secret\n");
+    withAuthMock.mockResolvedValue({ user: { id: SIGNED_USER, email: "learner@example.com" } });
+    const fetchMock = mockFetch(() => new Response("{}", { status: 200 }));
+
+    const res = await GET(
+      new Request("http://localhost:3000/api/bff/api/mastery", {
+        headers: FORGED_IDENTITY,
+      }),
+      context(["api", "mastery"]),
+    );
+    expect(res.status).toBe(200);
+    const sent = new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit).headers);
+    expect(sent.get("x-learner-id")).toBe(SIGNED_USER);
+    expect(sent.get("x-learner-sig")).toBe(
+      createHmac("sha256", "bff-test-secret").update(SIGNED_USER).digest("hex"),
+    );
+  });
+
+  it("does not forward hosted requests without a signing key", async () => {
+    configureWorkos();
+    vi.stubEnv("RAGBOT_BFF_HMAC_SECRET", "   ");
+    withAuthMock.mockResolvedValue({ user: { id: SIGNED_USER } });
+    const fetchMock = mockFetch(() => new Response("{}", { status: 200 }));
+
+    const res = await GET(new Request("http://localhost:3000/api/bff/api/mastery"), context(["api", "mastery"]));
+    expect(res.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
