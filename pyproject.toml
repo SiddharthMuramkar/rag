@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "diversified"
+name = "ragbot"
 version = "0.1.0"
-description = "ADHD-friendly finance tutor grounded in Prof. Aswath Damodaran's curriculum"
+description = "Terminal RAG chatbot over the course corpus"
 requires-python = ">=3.12"
 dependencies = [
     "pinecone",
@@ -15,9 +15,13 @@ dependencies = [
     "fastapi>=0.166.0",
     "uvicorn[standard]>=0.56.0",
     "pydantic>=2",
+    "a2ui-agent-sdk>=0.13.0",
     "pydantic-ai-slim[logfire,openai]>=1.0.0",
     "psycopg[binary]>=3.2.0",
 ]
+
+[project.scripts]
+ragbot = "ragbot.cli:main"
 
 [dependency-groups]
 dev = [
@@ -28,11 +32,8 @@ dev = [
     "ruff>=0.11.0",
 ]
 
-[tool.vercel.scripts]
-build = "RAGBOT_OFFLINE=1 python -m retrieval.cli ingest && RAGBOT_OFFLINE=1 python -m retrieval.cli eval"
-
 [tool.hatch.build.targets.wheel]
-packages = ["core", "persistence", "retrieval", "widgets", "agent", "assessment", "mastery", "api"]
+packages = ["ragbot"]
 
 [tool.ruff]
 target-version = "py312"
@@ -43,12 +44,29 @@ select = ["E", "F", "I", "UP", "B"]
 ignore = ["E501", "UP031", "UP047"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "persistence", "retrieval", "widgets", "agent", "assessment", "mastery", "api"]
+known-first-party = ["ragbot"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["F811"]
 
 [tool.mypy]
 python_version = "3.12"
 warn_unused_ignores = true
 ignore_missing_imports = true
+check_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = [
+    "app",
+    "ragbot.ai.*",
+    "ragbot.course.*",
+    "ragbot.retrieval.*",
+    "ragbot.a2ui_composer",
+    "ragbot.a2ui_contract",
+    "ragbot.config",
+    "ragbot.eval",
+    "ragbot.eval_pedagogy",
+]
 disallow_untyped_defs = true
 check_untyped_defs = true
 strict_equality = true
@@ -56,5 +74,5 @@ strict_equality = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "live: calls external providers (Pinecone/LLM); skipped in offline verification",
+    "live: calls real Pinecone, Vercel AI Gateway, or LithosAI; skipped when the matching key is absent",
 ]

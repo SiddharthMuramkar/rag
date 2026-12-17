@@ -1,0 +1,1605 @@
+{
+  "catalog": {
+    "tracks": [
+      {
+        "id": "foundations",
+        "code": "TRK-01",
+        "label": "Foundations",
+        "description": "Courses 1-3: financial statements, statistics, and the time value of money and risk that every later course builds on.",
+        "course_slugs": [
+          "accounting",
+          "statistics",
+          "foundations-of-finance"
+        ]
+      }
+    ],
+    "courses": [
+      {
+        "slug": "accounting",
+        "code": "ACC-101",
+        "title": "Accounting",
+        "short_title": "Accounting",
+        "track_id": "foundations",
+        "tagline": "Read real financial scorecards in plain English — starting from what a shop owns, owes, and makes.",
+        "outcome": "Separate paper profit from bank cash, read any company's three financial statements together, adjust distortions like R&D and leases, and judge financial health in your own words.",
+        "level": "Introductory",
+        "estimated_hours": "5 hrs",
+        "lessons": [
+          {
+            "id": "acc-01-financial-statements-overview",
+            "order": 1,
+            "title": "First Look: What Accounting Actually Records",
+            "summary": "Start from an everyday business with zero jargon. Learn why accountants look backward like historians, what the three plain business questions are (own, owe, made), and how to spot those numbers on Coca-Cola's filing.",
+            "estimated_minutes": 30,
+            "level": "Introductory",
+            "prerequisites": [],
+            "has_postclass_tests": false,
+            "steps": [
+              {
+                "id": "acc-01-financial-statements-overview--s1",
+                "order": 1,
+                "title": "Why Accountants Are Historians",
+                "learning_objective": "Understand that accounting looks backward at money moves that already happened under steady rules, while guessing tomorrow belongs to analysts.",
+                "target_widget": "PredictCheckCard",
+                "calculator_preset": null
+              },
+              {
+                "id": "acc-01-financial-statements-overview--s2",
+                "order": 2,
+                "title": "Three Plain Questions: Own, Owe, Made",
+                "learning_objective": "Map everyday shop items into the six plain building blocks answering what a business owns, what it owes outsiders, what belongs to owners, and what it sold and spent.",
+                "target_widget": "ClassifySortActivity",
+                "calculator_preset": null
+              },
+              {
+                "id": "acc-01-financial-statements-overview--s3",
+                "order": 3,
+                "title": "The Three Financial Scorecards",
+                "learning_objective": "Match the three core scorecards to the questions they answer: period revenues vs. expenses, one-day assets vs. liabilities and equity, and real bank cash in and out.",
+                "target_widget": "ClassifySortActivity",
+                "calculator_preset": null
+              },
+              {
+                "id": "acc-01-financial-statements-overview--s4",
+                "order": 4,
+                "title": "Read Coca-Cola's First Real Filing",
+                "learning_objective": "Open a real multi-billion-dollar company's three scorecards and read Total Assets, Total Liabilities, Revenues, and Profit cleanly without getting intimidated by big numbers.",
+                "target_widget": "FinancialStatementViewer",
+                "calculator_preset": null
+              }
+            ],
+            "assessment": {
+              "step_id": "acc-01-financial-statements-overview--exam",
+              "title": "First Look: What Accounting Actually Records Mastery Test",
+              "question_count": 4,
+              "pass_threshold": 0.75
+            }
+          },
+          {
+            "id": "acc-02-cash-vs-profit",
+            "order": 2,
+            "title": "Cash vs. Profit: Why Bank Cash and Profit Disagree",
+            "summary": "Understand why a profitable business can run low on cash, and why cash in the till isn't always revenue. Master unpaid customer tabs, spreading big gear costs over years, upfront gift cards, and Netflix's cash burn.",
+            "estimated_minutes": 35,
+            "level": "Introductory",
+            "prerequisites": [
+              "acc-01-financial-statements-overview"
+            ],
+            "has_postclass_tests": true,
+            "steps": [
+              {
+                "id": "acc-02-cash-vs-profit--s1",
+                "order": 1,
+                "title": "Credit Sales: Earned Today, Paid Later",
+                "learning_objective": "Distinguish tracking bank deposits from matching revenue when delivered, and recognize why an unpaid customer invoice raises profit without adding bank cash yet.",
+                "target_widget": "PredictCheckCard",
+                "calculator_preset": null
+              },
+              {
+                "id": "acc-02-cash-vs-profit--s2",
+                "order": 2,
+                "title": "Buying Gear vs. Using Gear Over Years",
+                "learning_objective": "Calculate straight-line annual wear on long-lived equipment and explain why buying an oven drains cash immediately while only one slice hits each year's expenses.",
+                "target_widget": "PredictCheckCard",
+                "calculator_preset": null
+              },
+              {
+                "id": "acc-02-cash-vs-profit--s3",
+                "order": 3,
+                "title": "Gift Cards, Stock on Shelves, and Bills You Owe",
+                "learning_objective": "Explain why upfront customer cash is an owed promise until delivery, why unsold shelf stock waits as an asset, and why unpaid supplier bills delay cash outflow.",
+                "target_widget": "ClassifySortActivity",
+                "calculator_preset": null
+              },
+              {
+                "id": "acc-02-cash-vs-profit--s4",
+                "order": 4,
+                "title": "Watch Profit and Cash Split at Netflix",
+                "learning_objective": "Inspect Netflix's real 2017–2019 figures to see how spreading show costs created rising profit while heavy upfront show production drained billions in cash.",
+                "target_widget": "FinancialStatementViewer",
+                "calculator_preset": null
+              }
+            ],
+            "assessment": {
+              "step_id": "acc-02-cash-vs-profit--exam",
+              "title": "Cash vs. Profit: Why Bank Cash and Profit Disagree Mastery Test",
+              "question_count": 4,
+              "pass_threshold": 0.75
+            }
+          }
+        ]
+      }
+    ],
+    "total_lessons": 47,
+    "total_steps": 179,
+    "corpus_counts_by_module": {
+      "accounting": 146,
+      "statistics": 234,
+      "foundations-of-finance": 147,
+      "corporate-finance-online": 2907,
+      "valuation-online": 1409,
+      "investment-philosophies": 974,
+      "corporate-life-cycle": 392,
+      "corporate-finance-mba-2025": 1042,
+      "corporate-finance-ug-2016": 813,
+      "valuation-mba-2025": 947,
+      "valuation-ug-2025": 822,
+      "corporate-finance-exec-2016": 452,
+      "standalone-videos": 218
+    },
+    "mode": "offline"
+  },
+  "lesson_detail": {
+    "lesson": {
+      "id": "fin-05-equity-and-option-basics",
+      "course_slug": "foundations-of-finance",
+      "order": 5,
+      "title": "Equity Valuation & Option Thinking Basics",
+      "summary": "Equity is a residual claim, so a stock is worth the present value of the cash flows expected to be left for its owners, discounted at the cost of equity. This lesson values a stable-growth stock with the dividend discount model, ties growth to intrinsic value, and shows how options, with their limited downside, explain why equity itself behaves like a call option.",
+      "estimated_minutes": 30,
+      "level": "Core",
+      "prerequisites": [
+        "fin-04-valuing-bonds-and-yields"
+      ],
+      "steps": [
+        {
+          "id": "fin-05-equity-and-option-basics--s1",
+          "order": 1,
+          "title": "Dividend Discount Intuition",
+          "learning_objective": "Value a stock as the present value of its expected dividends with the stable growth model, next year's dividend divided by the cost of equity minus the growth rate, for Consolidated Edison.",
+          "retrieval_query": "stable growth dividend paying stock Consolidated Edison cost of equity value per share",
+          "target_widget": "CashFlowTimelineChart",
+          "calculator_preset": null,
+          "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
+          "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
+          "preferred_source_kind": null,
+          "everyday_hook": "",
+          "remember_line": "",
+          "introduces_terms": [],
+          "prerequisite_step_ids": [],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
+        },
+        {
+          "id": "fin-05-equity-and-option-basics--s2",
+          "order": 2,
+          "title": "Earnings Growth & Intrinsic Value",
+          "learning_objective": "Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one.",
+          "retrieval_query": "earnings dividends grow growth assets excess returns value real growth rate",
+          "target_widget": "CompoundGrowthVisualizer",
+          "calculator_preset": null,
+          "guided_experiment": "Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.",
+          "key_takeaway": "Growth adds to intrinsic value only when the investments behind it earn more than they cost, and a company growing earnings 10% a year with 2% inflation is growing only about 7.8% a year in real terms, (1.10/1.02) - 1.",
+          "preferred_source_kind": null,
+          "everyday_hook": "",
+          "remember_line": "",
+          "introduces_terms": [],
+          "prerequisite_step_ids": [],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
+        },
+        {
+          "id": "fin-05-equity-and-option-basics--s3",
+          "order": 3,
+          "title": "Calls, Puts & Asymmetric Upside",
+          "learning_objective": "Distinguish a call, the right to buy an asset at a fixed strike price, from a put, the right to sell at one, and explain why their limited losses make both more valuable as the asset's variance rises.",
+          "retrieval_query": "call option put option strike price payoff limited losses unlimited profits variance",
+          "target_widget": "DistributionChart",
+          "calculator_preset": null,
+          "guided_experiment": "Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.",
+          "key_takeaway": "Options have limited downside, since the most a holder can lose is the price paid, and potentially large upside, so unlike stocks and bonds they become more valuable as the variance of the underlying asset increases.",
+          "preferred_source_kind": null,
+          "everyday_hook": "The clinic can pay a small fee today for the choice to rent the next room later.",
+          "remember_line": "",
+          "introduces_terms": [
+            {
+              "term": "option",
+              "plain_definition": "A right to make a future choice at agreed terms.",
+              "aliases": []
+            }
+          ],
+          "prerequisite_step_ids": [
+            "fin-03-time-value-of-money--s2"
+          ],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
+        },
+        {
+          "id": "fin-05-equity-and-option-basics--s4",
+          "order": 4,
+          "title": "Equity as an Option",
+          "learning_objective": "Explain why equity, a residual claim that gets whatever is left after lenders are paid and cannot lose more than was invested, has the payoff of a call option on the firm's assets with the debt as its strike price.",
+          "retrieval_query": "call option limited losses unlimited profits residual claim equity lenders liquidate",
+          "target_widget": "ConceptQuizCard",
+          "calculator_preset": null,
+          "guided_experiment": "Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff.",
+          "key_takeaway": "Because lenders are paid first and stockholders can lose no more than they invested, equity is worth the larger of the firm's value minus its debt or zero, the payoff of a call option, so even a troubled firm's equity can have value.",
+          "preferred_source_kind": null,
+          "everyday_hook": "",
+          "remember_line": "",
+          "introduces_terms": [],
+          "prerequisite_step_ids": [],
+          "misconceptions": [],
+          "check_spec": null,
+          "concept_tags": []
+        }
+      ],
+      "assessment": {
+        "step_id": "fin-05-equity-and-option-basics--exam",
+        "title": "Equity Valuation & Option Thinking Basics Mastery Test",
+        "question_count": 5,
+        "pass_threshold": 0.75,
+        "postclass_sessions": [
+          "10",
+          "11"
+        ],
+        "topics": [
+          "Dividend discount model",
+          "Growth and intrinsic value",
+          "Call and put options",
+          "Determinants of option value",
+          "Equity as an option"
+        ]
+      }
+    },
+    "course": {
+      "slug": "foundations-of-finance",
+      "code": "FIN-103",
+      "title": "Foundations of Finance",
+      "short_title": "Foundations",
+      "track_id": "foundations",
+      "tagline": "Price time, risk and inflation from first principles, then value bonds, stocks and options as cash flows.",
+      "outcome": "Discount any cash flow at a rate that reflects time, risk and inflation, and value bonds, stocks, options and foreign cash flows consistently.",
+      "level": "Introductory",
+      "estimated_hours": "3 hrs",
+      "lesson_ids": [
+        "fin-01-first-steps-business-structure",
+        "fin-02-understanding-measuring-risk",
+        "fin-03-time-value-of-money",
+        "fin-04-valuing-bonds-and-yields",
+        "fin-05-equity-and-option-basics",
+        "fin-06-inflation-rates-currencies"
+      ]
+    },
+    "track": {
+      "id": "foundations",
+      "code": "TRK-01",
+      "label": "Foundations",
+      "description": "Courses 1-3: financial statements, statistics, and the time value of money and risk that every later course builds on.",
+      "course_slugs": [
+        "accounting",
+        "statistics",
+        "foundations-of-finance"
+      ]
+    },
+    "corpus_chunk_count": 147,
+    "postclass": {
+      "available": true,
+      "item_count": 10,
+      "keyed_item_count": 9,
+      "sessions": [
+        "10",
+        "11"
+      ]
+    },
+    "previous_lesson_id": "fin-04-valuing-bonds-and-yields",
+    "next_lesson_id": "fin-06-inflation-rates-currencies"
+  },
+  "answer_delta": {
+    "delta": "Let's look at Dividend "
+  },
+  "lesson_state": {
+    "lesson_id": "fin-05-equity-and-option-basics",
+    "active_step_id": "fin-05-equity-and-option-basics--s1",
+    "lesson_status": "in_progress",
+    "step_statuses": {
+      "fin-05-equity-and-option-basics--s1": "active",
+      "fin-05-equity-and-option-basics--s2": "locked",
+      "fin-05-equity-and-option-basics--s3": "locked",
+      "fin-05-equity-and-option-basics--s4": "locked",
+      "fin-05-equity-and-option-basics--exam": "locked"
+    },
+    "can_advance": false,
+    "exam_unlocked": false,
+    "next_step_id": "fin-05-equity-and-option-basics--s2",
+    "guided_experiment": "Raise the discount rate on Con Ed's growing dividend timeline to see how sensitive stable-growth equity value is to rates.",
+    "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
+    "active_step_check_status": "pending",
+    "warmup_pending": true,
+    "active_detour": null,
+    "world_context": "",
+    "state": {
+      "schema_version": 2,
+      "learner_id": "default",
+      "lessons": {
+        "fin-05-equity-and-option-basics": {
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "status": "in_progress",
+          "active_step_id": "fin-05-equity-and-option-basics--s1",
+          "steps": {
+            "fin-05-equity-and-option-basics--s1": {
+              "status": "active",
+              "interaction_count": 0,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s2": {
+              "status": "locked",
+              "interaction_count": 0,
+              "visited": false,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s3": {
+              "status": "locked",
+              "interaction_count": 0,
+              "visited": false,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s4": {
+              "status": "locked",
+              "interaction_count": 0,
+              "visited": false,
+              "check_status": "pending",
+              "attempt_count": 0,
+              "revealed_answer": false,
+              "misconception_tags": []
+            }
+          },
+          "exam_unlocked": false,
+          "attempts": 0,
+          "best_score": 0.0,
+          "last_score": null,
+          "last_attempt_at": null,
+          "mastered": false,
+          "remediation_step_ids": [],
+          "remediation_summary": "",
+          "warmup_completed": false,
+          "seen_question_ids": []
+        }
+      },
+      "last_lesson_id": "fin-05-equity-and-option-basics",
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
+    },
+    "journey": {
+      "learner_id": "default",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 47,
+      "completed_courses": 0,
+      "total_courses": 7,
+      "recommended_lesson_id": "fin-05-equity-and-option-basics",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 8,
+          "next_lesson_id": "acc-01-financial-statements-overview",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "acc-01-financial-statements-overview",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "acc-02-cash-vs-profit",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "stat-01-data-and-sampling",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "stat-02-descriptive-statistics",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Data, Samples & Bias in Financial Markets' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "answer": {
+    "text": "Let's look at Dividend Discount Intuition. Value a stock as the present value of its expected dividends with the stable growth model, next year's dividend divided by the cost of equity minus the growth rate, for Consolidated Edison.\n\n…growth rate of 2% the growing perpetuate equation what I get as a present value is $68 you're saying what does that tell me based on the dividend discount model…\n\n…I divide by the difference we might cost of equity is 8% my growth rate of 2% the growing perpetuate equation what I get as a present value is $68…\n\nTry the hands-on prompt in the visual alongside this explanation to see the idea in action.",
+    "refusal": false,
+    "model": "ragbot-offline-tutor",
+    "prompt_version": "v2",
+    "used_indices": [
+      2,
+      4
+    ],
+    "usage": {
+      "input_tokens": 50,
+      "cached_input_tokens": 0,
+      "output_tokens": 202,
+      "reasoning_tokens": 0,
+      "cost_usd": null
+    },
+    "key_takeaway": "A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
+    "next_action_hint": "Try the prompt in this visual, or ask a question.",
+    "ready_to_advance": false,
+    "confusion_detected": false
+  },
+  "adaptive_widget": {
+    "triggered": true,
+    "reason": "Let's find out which piece of 'Dividend Discount Intuition' feels fuzzy so I can draw a visual aimed right at it.",
+    "simplification_angle": "analogy_map",
+    "previous_widget": "CashFlowTimelineChart",
+    "widget": "PredictCheckCard",
+    "focus_concept": "Dividend Discount Intuition"
+  },
+  "assessment_generate": {
+    "assessment": {
+      "lesson_id": "fin-05-equity-and-option-basics",
+      "title": "Equity Valuation & Option Thinking Basics Mastery Test",
+      "pass_threshold": 0.75,
+      "questions": [
+        {
+          "id": "q1",
+          "kind": "mcq",
+          "prompt": "Complete the key idea of “Dividend Discount Intuition”: “A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, _____ below its $70 price.”",
+          "topic_label": "Dividend Discount Intuition",
+          "difficulty": "foundational",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "slightly"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "investments"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "potentially"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "stockholders"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Revisit step 1, “Dividend Discount Intuition”: Value a stock as the present value of its expected dividends with the stable growth model, next year's dividend divided by the cost of equity minus the growth rate, for Consolidated Edison.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s1",
+          "source_chunk_id": "03-Foundations-of-Finance/slides/session8.md#0000"
+        },
+        {
+          "id": "q2",
+          "kind": "mcq",
+          "prompt": "Complete the key idea of “Earnings Growth & Intrinsic Value”: “Growth adds to intrinsic value only when the _____ behind it earn more than they cost, and a company growing earnings 10% a year with 2% inflation is growing only about 7.8% a year in real terms, (1.10/1.02) - 1.”",
+          "topic_label": "Earnings Growth & Intrinsic Value",
+          "difficulty": "foundational",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "dividend"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "investments"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "potentially"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "stockholders"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Revisit step 2, “Earnings Growth & Intrinsic Value”: Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s2",
+          "source_chunk_id": "transcripts/01_foundations_of_finance/82V2CafoYs0#0002"
+        },
+        {
+          "id": "guided-fin-05-equity-and-option-basics-1",
+          "kind": "case_mcq",
+          "prompt": "A company paid a fee for the right to buy land for $300k. At expiry the land is available for $250k from another owner. What should it do?",
+          "topic_label": "Calls, Puts & Asymmetric Upside",
+          "difficulty": "applied",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "Pay $300k because the fee is already paid."
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "Pay both sellers $300k to exercise the option."
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "Let the purchase option expire if comparable land can be bought for $250k."
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Think about which part of the situation changes the result.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s3",
+          "source_chunk_id": "transcripts/01_foundations_of_finance/GbpHHt08obE#0001"
+        },
+        {
+          "id": "q4",
+          "kind": "mcq",
+          "prompt": "Complete the key idea of “Equity as an Option”: “Because lenders are paid first and _____ can lose no more than they invested, equity is worth the larger of the firm's value minus its debt or zero, the payoff of a call option, so even a troubled firm's equity can have value.”",
+          "topic_label": "Equity as an Option",
+          "difficulty": "foundational",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "stable-growth"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "intrinsic"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "potentially"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "stockholders"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Revisit step 4, “Equity as an Option”: Explain why equity, a residual claim that gets whatever is left after lenders are paid and cannot lose more than was invested, has the payoff of a call option on the firm's assets with the debt as its strike price.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s4",
+          "source_chunk_id": "03-Foundations-of-Finance/slides/session2.md#0000"
+        },
+        {
+          "id": "q5",
+          "kind": "mcq",
+          "prompt": "Assume that you invest $100 in stocks and that your time horizon is 20 years. If your expected annual return on stocks is 8% and the expected inflation rate, annually, is 2%, how much money would you expect to have, in real terms, at the end of 20 years?",
+          "topic_label": "Earnings Growth & Intrinsic Value",
+          "difficulty": "exam",
+          "options": [
+            {
+              "id": "a",
+              "label": "A",
+              "text": "$314"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "text": "$321"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "text": "$466"
+            },
+            {
+              "id": "d",
+              "label": "D",
+              "text": "$672"
+            },
+            {
+              "id": "e",
+              "label": "E",
+              "text": "None of the above"
+            }
+          ],
+          "tolerance_pct": 1.0,
+          "expected_unit": "",
+          "hint": "Think back to step 2, “Earnings Growth & Intrinsic Value”: Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s2",
+          "source_chunk_id": "03-Foundations-of-Finance/postclass/session10test.md#0000"
+        }
+      ],
+      "assessment_id": "fin-05-equity-and-option-basics-2aa0fe796cc245a5939d34675059bc30"
+    },
+    "surface_messages": [
+      {
+        "version": "1.0",
+        "createSurface": {
+          "surfaceId": "widgets-surface",
+          "catalogId": "https://ragbot.local/a2ui/v1_0/damodaran_catalog.json"
+        }
+      },
+      {
+        "version": "1.0",
+        "updateComponents": {
+          "surfaceId": "widgets-surface",
+          "components": [
+            {
+              "id": "root",
+              "component": "LessonAssessmentCard",
+              "assessmentId": "fin-05-equity-and-option-basics-2aa0fe796cc245a5939d34675059bc30",
+              "lessonId": "fin-05-equity-and-option-basics",
+              "title": "Equity Valuation & Option Thinking Basics Mastery Test",
+              "passThreshold": 0.75,
+              "questions": [
+                {
+                  "id": "q1",
+                  "kind": "mcq",
+                  "prompt": "Complete the key idea of “Dividend Discount Intuition”: “A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, _____ below its $70 price.”",
+                  "topicLabel": "Dividend Discount Intuition",
+                  "difficulty": "foundational",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "slightly"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "investments"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "potentially"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "stockholders"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Revisit step 1, “Dividend Discount Intuition”: Value a stock as the present value of its expected dividends with the stable growth model, next year's dividend divided by the cost of equity minus the growth rate, for Consolidated Edison.",
+                  "remediationStepId": "fin-05-equity-and-option-basics--s1",
+                  "sourceChunkId": "03-Foundations-of-Finance/slides/session8.md#0000"
+                },
+                {
+                  "id": "q2",
+                  "kind": "mcq",
+                  "prompt": "Complete the key idea of “Earnings Growth & Intrinsic Value”: “Growth adds to intrinsic value only when the _____ behind it earn more than they cost, and a company growing earnings 10% a year with 2% inflation is growing only about 7.8% a year in real terms, (1.10/1.02) - 1.”",
+                  "topicLabel": "Earnings Growth & Intrinsic Value",
+                  "difficulty": "foundational",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "dividend"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "investments"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "potentially"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "stockholders"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Revisit step 2, “Earnings Growth & Intrinsic Value”: Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one.",
+                  "remediationStepId": "fin-05-equity-and-option-basics--s2",
+                  "sourceChunkId": "transcripts/01_foundations_of_finance/82V2CafoYs0#0002"
+                },
+                {
+                  "id": "guided-fin-05-equity-and-option-basics-1",
+                  "kind": "case_mcq",
+                  "prompt": "A company paid a fee for the right to buy land for $300k. At expiry the land is available for $250k from another owner. What should it do?",
+                  "topicLabel": "Calls, Puts & Asymmetric Upside",
+                  "difficulty": "applied",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "Pay $300k because the fee is already paid."
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "Pay both sellers $300k to exercise the option."
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "Let the purchase option expire if comparable land can be bought for $250k."
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Think about which part of the situation changes the result.",
+                  "remediationStepId": "fin-05-equity-and-option-basics--s3",
+                  "sourceChunkId": "transcripts/01_foundations_of_finance/GbpHHt08obE#0001"
+                },
+                {
+                  "id": "q4",
+                  "kind": "mcq",
+                  "prompt": "Complete the key idea of “Equity as an Option”: “Because lenders are paid first and _____ can lose no more than they invested, equity is worth the larger of the firm's value minus its debt or zero, the payoff of a call option, so even a troubled firm's equity can have value.”",
+                  "topicLabel": "Equity as an Option",
+                  "difficulty": "foundational",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "stable-growth"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "intrinsic"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "potentially"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "stockholders"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Revisit step 4, “Equity as an Option”: Explain why equity, a residual claim that gets whatever is left after lenders are paid and cannot lose more than was invested, has the payoff of a call option on the firm's assets with the debt as its strike price.",
+                  "remediationStepId": "fin-05-equity-and-option-basics--s4",
+                  "sourceChunkId": "03-Foundations-of-Finance/slides/session2.md#0000"
+                },
+                {
+                  "id": "q5",
+                  "kind": "mcq",
+                  "prompt": "Assume that you invest $100 in stocks and that your time horizon is 20 years. If your expected annual return on stocks is 8% and the expected inflation rate, annually, is 2%, how much money would you expect to have, in real terms, at the end of 20 years?",
+                  "topicLabel": "Earnings Growth & Intrinsic Value",
+                  "difficulty": "exam",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "A",
+                      "text": "$314"
+                    },
+                    {
+                      "id": "b",
+                      "label": "B",
+                      "text": "$321"
+                    },
+                    {
+                      "id": "c",
+                      "label": "C",
+                      "text": "$466"
+                    },
+                    {
+                      "id": "d",
+                      "label": "D",
+                      "text": "$672"
+                    },
+                    {
+                      "id": "e",
+                      "label": "E",
+                      "text": "None of the above"
+                    }
+                  ],
+                  "expectedUnit": "",
+                  "hint": "Think back to step 2, “Earnings Growth & Intrinsic Value”: Explain how expected growth in earnings and dividends drives intrinsic value, why growth creates value only when it earns excess returns, and how to turn a nominal growth rate into a real one.",
+                  "remediationStepId": "fin-05-equity-and-option-basics--s2",
+                  "sourceChunkId": "03-Foundations-of-Finance/postclass/session10test.md#0000"
+                }
+              ],
+              "sourceChunkIds": [
+                "03-Foundations-of-Finance/slides/session8.md#0000",
+                "transcripts/01_foundations_of_finance/82V2CafoYs0#0002",
+                "transcripts/01_foundations_of_finance/GbpHHt08obE#0001",
+                "03-Foundations-of-Finance/slides/session2.md#0000",
+                "03-Foundations-of-Finance/postclass/session10test.md#0000"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "source_chunks": [
+      {
+        "id": "03-Foundations-of-Finance/slides/session8.md#0000",
+        "source": "03-Foundations-of-Finance/slides/session8.md",
+        "source_kind": "slide",
+        "module": "foundations-of-finance",
+        "module_label": "Foundations of Finance",
+        "doc_type": "slides",
+        "title": "",
+        "heading": "",
+        "session": "8",
+        "file": "session8.md",
+        "source_url": "https://www.stern.nyu.edu/~adamodar/pdfiles/FoundationsOnline/slides/session8.pdf",
+        "page_start": 1,
+        "page_end": 7,
+        "page": null,
+        "video_id": "",
+        "channel": "",
+        "duration": "",
+        "chunk_no": null,
+        "chunk_count": null,
+        "courses": [],
+        "image_path": "assets/03-Foundations-of-Finance/slides/session8_assets/session8.pdf-0001-01.png",
+        "asset_url": null,
+        "text": "SESSION 8: VALUING RESIDUAL CLAIMS (EQUITY)\n\n# Valuing Equity\n\n¨ Equity represents a residual cashflow rather than a pro",
+        "used_by_answer": true,
+        "rank": 1
+      }
+    ]
+  },
+  "assessment_grade": {
+    "result": {
+      "assessment_id": "fin-05-equity-and-option-basics-2aa0fe796cc245a5939d34675059bc30",
+      "lesson_id": "fin-05-equity-and-option-basics",
+      "score": 0.4,
+      "passed": false,
+      "correct_count": 2,
+      "total_count": 5,
+      "pass_threshold": 0.75,
+      "question_results": [
+        {
+          "question_id": "q1",
+          "correct": true,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "a",
+          "expected_numeric": null,
+          "explanation": "The key takeaway of step 1, “Dividend Discount Intuition”: A stable-growth stock is worth next year's dividend divided by the cost of equity minus the growth rate, so Con Ed's $4.00 dividend growing 2% a year at an 8% cost of equity is worth $68.00, slightly below its $70 price.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s1"
+        },
+        {
+          "question_id": "q2",
+          "correct": false,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "b",
+          "expected_numeric": null,
+          "explanation": "The key takeaway of step 2, “Earnings Growth & Intrinsic Value”: Growth adds to intrinsic value only when the investments behind it earn more than they cost, and a company growing earnings 10% a year with 2% inflation is growing only about 7.8% a year in real terms, (1.10/1.02) - 1.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s2"
+        },
+        {
+          "question_id": "guided-fin-05-equity-and-option-basics-1",
+          "correct": false,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "c",
+          "expected_numeric": null,
+          "explanation": "The fee is sunk and the option is a choice. At expiry the lower price is preferable under the stated terms.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s3"
+        },
+        {
+          "question_id": "q4",
+          "correct": false,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "d",
+          "expected_numeric": null,
+          "explanation": "The key takeaway of step 4, “Equity as an Option”: Because lenders are paid first and stockholders can lose no more than they invested, equity is worth the larger of the firm's value minus its debt or zero, the payoff of a call option, so even a troubled firm's equity can have value.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s4"
+        },
+        {
+          "question_id": "q5",
+          "correct": true,
+          "selected_option_id": "a",
+          "numeric_value": null,
+          "correct_option_id": "a",
+          "expected_numeric": null,
+          "explanation": "a. $314. Real value in 10 years = 100 *(1.08/1.02)^20 = $314. Again, the short cut would have given you a close answer = 100*1.06^20 = $321.",
+          "remediation_step_id": "fin-05-equity-and-option-basics--s2"
+        }
+      ],
+      "remediation_step_ids": [
+        "fin-05-equity-and-option-basics--s2",
+        "fin-05-equity-and-option-basics--s3",
+        "fin-05-equity-and-option-basics--s4"
+      ],
+      "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff."
+    },
+    "updated_state": {
+      "schema_version": 2,
+      "learner_id": "default",
+      "lessons": {
+        "fin-05-equity-and-option-basics": {
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "status": "needs_remediation",
+          "active_step_id": "fin-05-equity-and-option-basics--exam",
+          "steps": {
+            "fin-05-equity-and-option-basics--s1": {
+              "status": "completed",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "passed",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s2": {
+              "status": "needs_review",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s3": {
+              "status": "needs_review",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s4": {
+              "status": "needs_review",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            }
+          },
+          "exam_unlocked": true,
+          "attempts": 1,
+          "best_score": 0.4,
+          "last_score": 0.4,
+          "last_attempt_at": null,
+          "mastered": false,
+          "remediation_step_ids": [
+            "fin-05-equity-and-option-basics--s2",
+            "fin-05-equity-and-option-basics--s3",
+            "fin-05-equity-and-option-basics--s4"
+          ],
+          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff.",
+          "warmup_completed": false,
+          "seen_question_ids": [
+            "q1",
+            "q2",
+            "guided-fin-05-equity-and-option-basics-1",
+            "q4",
+            "q5"
+          ]
+        }
+      },
+      "last_lesson_id": "fin-05-equity-and-option-basics",
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {
+        "fin-05-equity-and-option-basics--s2": {
+          "concept_id": "fin-05-equity-and-option-basics--s2",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s2",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s3": {
+          "concept_id": "fin-05-equity-and-option-basics--s3",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s3",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s4": {
+          "concept_id": "fin-05-equity-and-option-basics--s4",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s4",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        }
+      },
+      "active_detour": null
+    },
+    "next_lesson_id": null,
+    "journey": {
+      "learner_id": "default",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 47,
+      "completed_courses": 0,
+      "total_courses": 7,
+      "recommended_lesson_id": "fin-05-equity-and-option-basics",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 8,
+          "next_lesson_id": "acc-01-financial-statements-overview",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "acc-01-financial-statements-overview",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "acc-02-cash-vs-profit",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "stat-01-data-and-sampling",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "stat-02-descriptive-statistics",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Data, Samples & Bias in Financial Markets' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    },
+    "persisted": false
+  },
+  "progress_get": {
+    "persisted": false,
+    "state": {
+      "schema_version": 2,
+      "learner_id": "fixture",
+      "lessons": {},
+      "last_lesson_id": null,
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
+    },
+    "journey": {
+      "learner_id": "fixture",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 47,
+      "completed_courses": 0,
+      "total_courses": 7,
+      "recommended_lesson_id": "acc-01-financial-statements-overview",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 8,
+          "next_lesson_id": "acc-01-financial-statements-overview",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "acc-01-financial-statements-overview",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "acc-02-cash-vs-profit",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "stat-01-data-and-sampling",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "stat-02-descriptive-statistics",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Data, Samples & Bias in Financial Markets' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    },
+    "storage_backend": "none"
+  },
+  "progress_post": {
+    "persisted": false,
+    "state": {
+      "schema_version": 2,
+      "learner_id": "fixture",
+      "lessons": {
+        "fin-05-equity-and-option-basics": {
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "status": "needs_remediation",
+          "active_step_id": "fin-05-equity-and-option-basics--exam",
+          "steps": {
+            "fin-05-equity-and-option-basics--s1": {
+              "status": "completed",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "passed",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s2": {
+              "status": "needs_review",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s3": {
+              "status": "needs_review",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            },
+            "fin-05-equity-and-option-basics--s4": {
+              "status": "needs_review",
+              "interaction_count": 1,
+              "visited": true,
+              "check_status": "pending",
+              "attempt_count": 1,
+              "revealed_answer": false,
+              "misconception_tags": []
+            }
+          },
+          "exam_unlocked": true,
+          "attempts": 1,
+          "best_score": 0.4,
+          "last_score": 0.4,
+          "last_attempt_at": null,
+          "mastered": false,
+          "remediation_step_ids": [
+            "fin-05-equity-and-option-basics--s2",
+            "fin-05-equity-and-option-basics--s3",
+            "fin-05-equity-and-option-basics--s4"
+          ],
+          "remediation_summary": "You answered 2 of 5 questions correctly (40%); 75% is needed to pass. Review these concepts, then retake the Mastery Test:\nStep 2: Earnings Growth & Intrinsic Value (missed: Earnings Growth & Intrinsic Value) — Try it again: Compare nominal earnings growth against inflation-adjusted real growth over ten years to see how inflation shrinks true wealth creation.\nStep 3: Calls, Puts & Asymmetric Upside (missed: Calls, Puts & Asymmetric Upside) — Try it again: Widen spread around a stock near its strike price to see why volatility increases call and put payoff potential.\nStep 4: Equity as an Option (missed: Equity as an Option) — Try it again: Decide what equity holders collect in a liquidation before checking why limited liability gives equity a call-option payoff.",
+          "warmup_completed": false,
+          "seen_question_ids": [
+            "q1",
+            "q2",
+            "guided-fin-05-equity-and-option-basics-1",
+            "q4",
+            "q5"
+          ]
+        }
+      },
+      "last_lesson_id": "fin-05-equity-and-option-basics",
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {
+        "fin-05-equity-and-option-basics--s2": {
+          "concept_id": "fin-05-equity-and-option-basics--s2",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s2",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s3": {
+          "concept_id": "fin-05-equity-and-option-basics--s3",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s3",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        },
+        "fin-05-equity-and-option-basics--s4": {
+          "concept_id": "fin-05-equity-and-option-basics--s4",
+          "lesson_id": "fin-05-equity-and-option-basics",
+          "step_id": "fin-05-equity-and-option-basics--s4",
+          "reason": "failed_exam",
+          "times_missed": 1,
+          "next_review_lesson_order": 6
+        }
+      },
+      "active_detour": null
+    },
+    "journey": {
+      "learner_id": "fixture",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 47,
+      "completed_courses": 0,
+      "total_courses": 7,
+      "recommended_lesson_id": "fin-05-equity-and-option-basics",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 8,
+          "next_lesson_id": "acc-01-financial-statements-overview",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "acc-01-financial-statements-overview",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "acc-02-cash-vs-profit",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "stat-01-data-and-sampling",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "stat-02-descriptive-statistics",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Data, Samples & Bias in Financial Markets' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "journey_get": {
+    "journey": {
+      "learner_id": "fixture",
+      "unlock_all_mode": false,
+      "mastered_lessons": 0,
+      "total_lessons": 47,
+      "completed_courses": 0,
+      "total_courses": 7,
+      "recommended_lesson_id": "acc-01-financial-statements-overview",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 8,
+          "next_lesson_id": "acc-01-financial-statements-overview",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "acc-01-financial-statements-overview",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "acc-02-cash-vs-profit",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics",
+          "order": 2,
+          "unlocked": false,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": null,
+          "lock_reason": "Complete 'Accounting' or enable Unlock All to start this course.",
+          "lessons": [
+            {
+              "lesson_id": "stat-01-data-and-sampling",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'First Look: What Accounting Actually Records' (>= 75%) or enable Unlock All to start this lesson."
+            },
+            {
+              "lesson_id": "stat-02-descriptive-statistics",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": false,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": "Pass 'Data, Samples & Bias in Financial Markets' (>= 75%) or enable Unlock All to start this lesson."
+            }
+          ]
+        }
+      ]
+    },
+    "state": {
+      "schema_version": 2,
+      "learner_id": "fixture",
+      "lessons": {},
+      "last_lesson_id": null,
+      "unlock_all_mode": false,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
+    },
+    "persisted": false,
+    "storage_backend": "none"
+  },
+  "preferences_post": {
+    "state": {
+      "schema_version": 2,
+      "learner_id": "default",
+      "lessons": {},
+      "last_lesson_id": null,
+      "unlock_all_mode": true,
+      "world_context": "",
+      "weak_concepts": {},
+      "active_detour": null
+    },
+    "journey": {
+      "learner_id": "default",
+      "unlock_all_mode": true,
+      "mastered_lessons": 0,
+      "total_lessons": 47,
+      "completed_courses": 0,
+      "total_courses": 7,
+      "recommended_lesson_id": "acc-01-financial-statements-overview",
+      "all_courses_completed": false,
+      "courses": [
+        {
+          "slug": "accounting",
+          "code": "ACC-101",
+          "title": "Accounting",
+          "order": 1,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 8,
+          "next_lesson_id": "acc-01-financial-statements-overview",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "acc-01-financial-statements-overview",
+              "course_slug": "accounting",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "acc-02-cash-vs-profit",
+              "course_slug": "accounting",
+              "order": 2,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            }
+          ]
+        },
+        {
+          "slug": "statistics",
+          "code": "STAT-102",
+          "title": "Statistics",
+          "order": 2,
+          "unlocked": true,
+          "completed": false,
+          "mastered_lessons": 0,
+          "total_lessons": 6,
+          "next_lesson_id": "stat-01-data-and-sampling",
+          "lock_reason": null,
+          "lessons": [
+            {
+              "lesson_id": "stat-01-data-and-sampling",
+              "course_slug": "statistics",
+              "order": 1,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            },
+            {
+              "lesson_id": "stat-02-descriptive-statistics",
+              "course_slug": "statistics",
+              "order": 2,
+              "unlocked": true,
+              "mastered": false,
+              "status": "not_started",
+              "lock_reason": null
+            }
+          ]
+        }
+      ]
+    },
+    "persisted": false
+  }
+}

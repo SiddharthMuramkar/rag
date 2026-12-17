@@ -17,8 +17,7 @@
       "entrypoint": "app:app",
       "functions": {
         "app.py": {
-          "includeFiles": "data/pipeline/05_index.jsonl",
-          "excludeFiles": "{web/**,assets/**,tests/**,docs/**,eval/**,transcripts/**,prepared/text/**,data/pipeline/01*,data/pipeline/02*,data/pipeline/03*,data/pipeline/04*,.ragbot-cache/**,.venv/**,node_modules/**,.git/**,.env,.env.*}"
+          "excludeFiles": "{web/**,assets/**,tests/**,docs/**,eval/**,transcripts/**,prepared/text/**,.ragbot-cache/**,.venv/**,node_modules/**,.git/**,.env,.env.*}"
         }
       }
     }

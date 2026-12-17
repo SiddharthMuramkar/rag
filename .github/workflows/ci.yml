@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request: {}
   push:
-    branches: [main]
+    branches: [main, course-v2]
   workflow_dispatch:
 
 permissions:
@@ -15,12 +15,20 @@ concurrency:
 
 env:
   RAGBOT_OFFLINE: "1"
+  LITHOSAI_API_KEY: ""
   PINECONE_API_KEY: ""
-  OPENAI_API_KEY: ""
-  ANTHROPIC_API_KEY: ""
   AI_GATEWAY_API_KEY: ""
   VERCEL_AI_GATEWAY_API_KEY: ""
   VERCEL_OIDC_TOKEN: ""
+  AI_GATEWAY_BASE_URL: ""
+  RAGBOT_PROVIDER: ""
+  RAGBOT_ANSWER_MODEL: ""
+  RAGBOT_TUTOR_MODEL: ""
+  RAGBOT_WIDGET_MODEL: ""
+  RAGBOT_ASSESSMENT_MODEL: ""
+  RAGBOT_JUDGE_MODEL: ""
+  RAGBOT_FALLBACK_MODELS: ""
+  RAGBOT_PARALLEL_WIDGETS: ""
   LOGFIRE_TOKEN: ""
   LOGFIRE_API_KEY: ""
   WORKOS_CLIENT_ID: ""
@@ -32,65 +40,255 @@ env:
   NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Stage 1 — Parallel Fast Gates (guardrails, python-quality, web-quality)
+  # ═══════════════════════════════════════════════════════════════════════════
+
   guardrails:
-    name: Guardrails (Secrets, Allowlist, Next 16, CSS A11y, TS Codegen Sync)
+    name: Stage 1 · Guardrails (Secrets, Allowlist, Next 16, CSS A11y, A2UI, Framework)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           python-version: "3.12"
-      - run: uv sync --frozen
-      - env:
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Run deduplicated repo, catalog & Pydantic AI 2.80 framework guardrails
+        env:
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
-        run: uv run python scripts/check_guardrails.py
+        run: uv run python scripts/check_guardrails.py --with-framework
 
   python-quality:
-    name: Python (Ruff, Mypy, Pytest >=85% + Boundary Enforcement)
+    name: Stage 1 · Python (Ruff, Mypy, Framework/Pedagogy Gate, Offline Eval, Pytest >=85%)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           python-version: "3.12"
-      - run: uv sync --frozen
-      - run: uv run ruff check app.py core persistence retrieval widgets agent assessment mastery api scripts tests
-      - run: uv run ruff format --check app.py core persistence retrieval widgets agent assessment mastery api scripts tests
-      - run: uv run mypy app.py core persistence retrieval widgets agent assessment mastery api
-      - run: uv run python -m retrieval.cli ingest
-      - run: uv run python -m retrieval.cli eval
-      - run: uv run pytest -q -m "not live" --cov=core --cov=persistence --cov=retrieval --cov=widgets --cov=agent --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Lint (ruff check)
+        run: uv run ruff check app.py ragbot tests scripts
+
+      - name: Format check (ruff format)
+        run: uv run ruff format --check app.py ragbot tests scripts
+
+      - name: Typecheck (mypy)
+        run: uv run mypy app.py ragbot
+
+      - name: Run 19 dedicated Framework, Pedagogy, Provider & A2UI gate tests
+        run: |
+          FRAMEWORK_TESTS=(
+            tests/test_ai_agents.py
+            tests/test_observability.py
+            tests/test_offline_guard.py
+            tests/test_live_mode_dry.py
+            tests/test_a2ui_composer.py
+            tests/test_contract_sync.py
+            tests/test_ai_capabilities.py
+            tests/test_slide_linker.py
+            tests/test_progress_store.py
+            tests/test_adaptive_course_api.py
+            tests/test_seven_course_curriculum.py
+            tests/test_streaming_and_confusion.py
+            tests/test_provider_routing.py
+            tests/test_widget_fallbacks.py
+            tests/test_widget_schema_and_dedup.py
+            tests/test_retrieval_scoping_and_scrubbing.py
+            tests/test_pedagogy_invariants.py
+            tests/test_async_sse_streaming.py
+            tests/test_offline_golden_eval.py
+          )
+          echo "Running ${#FRAMEWORK_TESTS[@]} framework/pedagogy gate tests: ${FRAMEWORK_TESTS[*]}"
+          uv run pytest -q -m "not live" "${FRAMEWORK_TESTS[@]}"
+
+      - name: Offline golden-set eval gate (recall >= 0.80, grounded == 1.0, errors == 0)
+        run: |
+          uv run ragbot eval \
+            --min-recall 0.80 \
+            --min-grounded 1.0 \
+            --max-errors 0 \
+            --out eval/offline-summary.json
+
+      - name: Full offline pytest suite (hard-pinned >= 85% coverage)
+        run: |
+          uv run pytest -q -m "not live" \
+            --cov=ragbot \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-fail-under=85 \
+            --junitxml=pytest-junit.xml
+
+      - name: Upload Python JUnit, coverage & offline eval artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-test-reports
+          path: |
+            pytest-junit.xml
+            coverage.xml
+            eval/offline-summary.json
+          if-no-files-found: warn
+          retention-days: 7
 
   web-quality:
-    name: Web (Typecheck, ESLint, Vitest Coverage, Next.js Build)
+    name: Stage 1 · Web (Typecheck, ESLint, Vitest Coverage, Single Next.js Build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: pnpm/action-setup@v4
         with:
           version: "12.21.0"
+
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: "pnpm"
           cache-dependency-path: web/pnpm-lock.yaml
-      - run: pnpm --dir web install --frozen-lockfile
-      - run: pnpm --dir web typecheck
-      - run: pnpm --dir web lint
-      - run: pnpm --dir web test:coverage --maxWorkers=2
-      - run: pnpm --dir web build
+
+      - name: Install web dependencies
+        run: pnpm --dir web install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --dir web typecheck
+
+      - name: ESLint
+        run: pnpm --dir web lint
+
+      - name: Vitest + V8 coverage gate
+        run: pnpm --dir web test:coverage --maxWorkers=2
+
+      - name: Production build (shared artifact for Stage 2 E2E)
+        run: pnpm --dir web build
+
+      - name: Upload web/.next build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-next-build
+          path: web/.next
+          include-hidden-files: true
+          retention-days: 1
+
+      - name: Upload Vitest coverage summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-vitest-coverage
+          path: |
+            web/coverage/coverage-summary.json
+            web/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # Stage 2 — Parallel Integration Smoke & Sharded Playwright E2E
+  # ═══════════════════════════════════════════════════════════════════════════
 
   backend-http-smoke:
-    name: Backend HTTP Smoke
+    name: Stage 2 · Backend HTTP Smoke (Offline + Restart & Live HMAC BFF)
     runs-on: ubuntu-latest
     needs: [guardrails, python-quality]
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           python-version: "3.12"
-      - run: uv sync --frozen
-      - run: uv run python scripts/smoke_backend.py --log-file /tmp/diversified-smoke.log
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - name: Run deduplicated backend smoke runner (Phase A offline+restart, Phase B live HMAC)
+        run: uv run python scripts/smoke_backend.py --log-file /tmp/ragbot-smoke.log
+
+      - name: Upload backend smoke log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-http-smoke-log
+          path: /tmp/ragbot-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  playwright-e2e:
+    name: Stage 2 · Playwright Offline E2E (Shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    needs: [guardrails, python-quality, web-quality]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: "1/2"
+            slug: "1-of-2"
+          - shard: "2/2"
+            slug: "2-of-2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: uv sync --frozen
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "12.21.0"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install web dependencies
+        run: pnpm --dir web install --frozen-lockfile
+
+      - name: Download prebuilt web/.next artifact from web-quality
+        uses: actions/download-artifact@v4
+        with:
+          name: web-next-build
+          path: web/.next
+
+      - name: Cache Playwright Chromium browser
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('web/pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium & system dependencies
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            pnpm --dir web exec playwright install --with-deps chromium
+          else
+            pnpm --dir web exec playwright install-deps chromium
+          fi
+
+      - name: Run Playwright offline E2E suite (shard ${{ matrix.shard }})
+        run: pnpm --dir web exec playwright test --shard=${{ matrix.shard }}
+
+      - name: Upload Playwright report, traces, screenshots, videos & JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-shard-${{ matrix.slug }}
+          path: |
+            web/playwright-report/
+            web/test-results/
+          if-no-files-found: warn
+          retention-days: 7

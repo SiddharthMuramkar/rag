@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "@/components/workspace/cn";
 
 /**
  * Diversified vertical three-column geometric mark in the Rex vision palette:

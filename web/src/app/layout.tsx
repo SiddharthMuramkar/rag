@@ -5,6 +5,7 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./rex-fusion.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { CourseProgressSession } from "@/components/studio/CourseProgressSession";
 import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
 import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
 
@@ -31,7 +32,7 @@ const data = JetBrains_Mono({
 
 const SITE_TITLE = "Diversified — Learn Finance, Step by Step";
 const SITE_DESCRIPTION =
-  "Zero-to-competent finance tutor grounded in Prof. Aswath Damodaran's curriculum — 7 structured tracks, adaptive interactive models, and isolated mastery assessments.";
+  "Understand accounting, cash flow, investing, and business valuation through 7 interactive courses and 47 guided lessons based on Prof. Aswath Damodaran's NYU Stern curriculum — with a patient personal tutor, hands-on visual models, and real exam checks.";
 
 export const metadata: Metadata = {
   title: SITE_TITLE,
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <AuthProvider enabled={authEnabled}>
+          <CourseProgressSession />
           {children}
         </AuthProvider>
       </body>

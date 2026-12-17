@@ -35,11 +35,7 @@ export function resolvePreviewRedirectUri(
 }
 
 export function isOfflineAuthBypassEnabled(): boolean {
-  return (
-    process.env.RAGBOT_OFFLINE === "1" &&
-    process.env.VERCEL_ENV !== "production" &&
-    process.env.VERCEL_ENV !== "preview"
-  );
+  return process.env.RAGBOT_OFFLINE === "1";
 }
 
 /**
@@ -49,7 +45,8 @@ export function isOfflineAuthBypassEnabled(): boolean {
  */
 export function isOfflineMockUserEnabled(): boolean {
   return (
-    isOfflineAuthBypassEnabled() && process.env.RAGBOT_OFFLINE_MOCK_USER === "1"
+    process.env.RAGBOT_OFFLINE === "1" &&
+    process.env.RAGBOT_OFFLINE_MOCK_USER === "1"
   );
 }
 

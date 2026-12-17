@@ -37,9 +37,5 @@ assets
 # eval harness output (local run results, not committed)
 eval/*.json
 !eval/golden_set.json
-!eval/retrieval_eval.json
 eval/*.md
 eval/live-pytest-junit.xml
-
-# local pipeline intermediates (regenerated deterministically via `retrieval.cli ingest`)
-data/pipeline/

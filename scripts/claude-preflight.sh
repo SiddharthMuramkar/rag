@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+echo "==> Diversified v2 Preflight Check"
+
+# 1. Branch check
+BRANCH="$(git branch --show-current 2>/dev/null || true)"
+if [ "$BRANCH" = "main" ]; then
+  echo "FAIL: Currently on 'main'. Checkout a feature branch before running automated edits!"
+  exit 1
+fi
+echo "OK: Branch is '${BRANCH:-detached}'"
+
+# 2. Required CLI tools
+for tool in git python3 uv node pnpm gh; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "FAIL: Missing required tool '$tool'"
+    exit 1
+  fi
+done
+echo "OK: Required tools present (git, python3, uv, node, pnpm, gh)"
+
+# 3. GitHub CLI auth status (non-fatal warning if local offline dry-run)
+if gh auth status >/dev/null 2>&1; then
+  echo "OK: GitHub CLI authenticated"
+else
+  echo "WARN: 'gh auth status' not authenticated — run 'gh auth login' before unattended PR loop"
+fi
+
+# 4. Launchpad files, Vercel services & CSS accessibility guardrails
+for req in SPEC.md CLAUDE.md PROGRESS.md vercel.json .github/workflows/ci.yml .github/workflows/live-eval.yml scripts/verify.sh web/src/app/globals.css; do
+  if [ ! -f "$req" ]; then
+    echo "FAIL: Missing launchpad file '$req'"
+    exit 1
+  fi
+done
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+cfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
+services = cfg.get("services")
+assert isinstance(services, dict) and "web" in services and "backend" in services, (
+    "vercel.json must define web and backend services"
+)
+
+globals_css = Path("web/src/app/globals.css").read_text(encoding="utf-8")
+assert "@media (prefers-reduced-motion: reduce)" in globals_css, (
+    "web/src/app/globals.css must define @media (prefers-reduced-motion: reduce)"
+)
+assert "@media (prefers-reduced-transparency: reduce)" in globals_css, (
+    "web/src/app/globals.css must define @media (prefers-reduced-transparency: reduce)"
+)
+print("OK: Launchpad files, vercel.json services & CSS accessibility guardrails verified")
+PY
+
+# 5. Committed RAG corpus & optional local slide PNGs
+for corpus_file in prepared/chunks.jsonl prepared/transcripts/chunks.jsonl prepared/manifest.jsonl; do
+  if [ ! -f "$corpus_file" ]; then
+    echo "FAIL: Missing corpus file '$corpus_file'"
+    exit 1
+  fi
+done
+if [ -d assets ]; then
+  PNG_COUNT="$(find assets -name '*.png' 2>/dev/null | wc -l | tr -d ' ')"
+  echo "OK: Corpus verified (chunks + transcripts + manifest + $PNG_COUNT local slide PNGs)"
+else
+  echo "OK: Corpus verified (chunks + transcripts + manifest; optional git-ignored assets/ not mounted locally)"
+fi
+
+# 6. Python & Web environments
+uv run python -c "import pydantic_ai, logfire, fastapi, a2ui; print(f'OK: Python env ready (pydantic_ai={pydantic_ai.__version__}, logfire={logfire.__version__})')"
+if [ ! -d web/node_modules ]; then
+  echo "WARN: web/node_modules not installed yet — run 'pnpm --dir web install --frozen-lockfile'"
+else
+  echo "OK: web/node_modules present"
+fi
+
+# 7. Next milestone reminder
+NEXT_MILESTONE="$(awk -F'|' '/^\| V2-M[1-9] \|/ && $6 ~ /pending/ {gsub(/^ +| +$/, "", $2); print $2; exit}' PROGRESS.md || true)"
+echo ""
+echo "==> Preflight PASSED"
+echo "    Next pending milestone: ${NEXT_MILESTONE:-ALL DONE}"
