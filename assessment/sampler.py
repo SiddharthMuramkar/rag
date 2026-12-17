@@ -43,17 +43,13 @@ def _thin_mastery_score(concept_ids: Sequence[ConceptId], mastery: Mapping[Conce
 
 
 def _target_count(objective: Objective, candidate_count: int, mastery: Mapping[ConceptId, Mastery]) -> int:
-    """Weight toward critical Objectives and thin mastery while keeping pool headroom for fresh retakes."""
-    if candidate_count <= 1:
+    """Serve complete post-class tests (up to 6 items), reserving headroom for fresh retakes when pool > 6."""
+    if candidate_count <= 6:
         return candidate_count
-    if objective.critical:
-        return 2 if candidate_count >= 3 else 1
     has_thin_concept = any(
         mastery.get(cid) is None or mastery[cid].level in ("unseen", "introduced") for cid in objective.concept_ids
     )
-    if has_thin_concept and candidate_count >= 4:
-        return 2
-    return 1
+    return 6 if (objective.critical or has_thin_concept) else 5
 
 
 def _ensure_fresh_combination(
@@ -138,6 +134,10 @@ def sample_assessment(
     due_concept_ids: Sequence[ConceptId] = (),
 ) -> Assessment:
     """Assemble and freeze a fresh Assessment covering every Session Objective before the test starts."""
+    if not session.has_test:
+        raise EmptyItemPoolError(
+            f"Session {session.session_id!r} is an exercise-only lesson and has no post-class test."
+        )
     if not objectives:
         raise EmptyItemPoolError(f"Session {session.session_id!r} has no Objectives defined.")
 

@@ -218,7 +218,7 @@ def test_pipeline_idempotency_and_manual_concept_tag_overrides(tmp_path: Path) -
         store=store2,
     )
     assert res1.total_chunks == res2.total_chunks > 500
-    assert res1.unique_concepts_covered == res2.unique_concepts_covered == 64
+    assert res1.unique_concepts_covered == res2.unique_concepts_covered == 76
     assert tags_path.read_text(encoding="utf-8") == first_tags
 
     # Add a human review override to concept_tags.json and prove re-running preserves & applies it.
@@ -545,7 +545,7 @@ def test_cli_eval_harness_and_dev_retrieval_api(tmp_path: Path) -> None:
         assert meta_resp.status_code == 200
         meta = meta_resp.json()
         assert meta["indexed_chunks"] == store.count() > 500
-        assert len(meta["concepts"]) == 64
+        assert len(meta["concepts"]) == 76
         assert len(meta["tracks"]) == 7
 
         search_resp = client.post(

@@ -1,6 +1,7 @@
 """Thin SQLite + PostgreSQL database adapter with normalized placeholder binding."""
 
 import sqlite3
+import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -65,6 +66,8 @@ class Database:
         self.dsn = dsn
         self.dialect = _detect_dialect(dsn)
         self._memory_conn: sqlite3.Connection | None = None
+        self._memory_lock = threading.RLock()
+        self._memory_tx_depth = 0
         if self.dialect == "sqlite":
             path = _sqlite_path(dsn)
             if path == ":memory:":
@@ -91,6 +94,21 @@ class Database:
 
     @contextmanager
     def transaction(self) -> Iterator[Connection]:
+        if self._memory_conn is not None:
+            with self._memory_lock:
+                self._memory_tx_depth += 1
+                conn = Connection(self._memory_conn, self.dialect)
+                try:
+                    yield conn
+                    if self._memory_tx_depth == 1 and self._memory_conn.in_transaction:
+                        self._memory_conn.commit()
+                except Exception:
+                    if self._memory_tx_depth == 1 and self._memory_conn.in_transaction:
+                        self._memory_conn.rollback()
+                    raise
+                finally:
+                    self._memory_tx_depth -= 1
+            return
         raw, should_close = self._connect()
         conn = Connection(raw, self.dialect)
         try:

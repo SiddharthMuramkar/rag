@@ -92,6 +92,8 @@ class AssessmentResultView(BaseModel):
     item_grades: list[ItemGrade]
     unlocked_session_ids: list[SessionId] = Field(default_factory=list)
     blocked_session_ids: list[SessionId] = Field(default_factory=list)
+    next_session_id: SessionId | None = None
+    next_session_title: str | None = None
 
 
 class SessionAttemptSummary(BaseModel):

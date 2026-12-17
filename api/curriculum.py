@@ -1,4 +1,4 @@
-"""Typed FastAPI router for curriculum tracks, DAG session unlock state, and Concept Drawer cards (§3, §4.1, §11)."""
+"""Typed FastAPI router for 7-class Damodaran curriculum, linear progression, preferences, and Concept Drawer (§3, §4.1, §11)."""
 
 from __future__ import annotations
 
@@ -15,25 +15,30 @@ from core.domain import (
     Mastery,
     Module,
     Session,
+    SessionId,
     Track,
 )
 from core.loader import CurriculumCatalog
+from core.progression import compute_curriculum_progression
 from mastery.service import MasteryService
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Database
 from persistence.lessons import list_lesson_progress_for_user
+from persistence.progression import get_unlock_all, list_completed_session_ids, set_unlock_all
 
 router = APIRouter(prefix="/api/curriculum", tags=["curriculum"])
 
 
 class SessionOverview(BaseModel):
-    """One Session card with live DAG unlock state and saved resume progress."""
+    """One Session card with linear progression unlock state and saved resume progress."""
 
     model_config = ConfigDict(extra="forbid")
 
     session: Session
     beat_count: int = Field(ge=1)
     unlocked: bool
+    completed: bool = False
+    locked_reason: str | None = None
     missing_prerequisites: list[ConceptId] = Field(default_factory=list)
     started: bool = False
     completed_beat_count: int = Field(default=0, ge=0)
@@ -52,22 +57,43 @@ class ModuleOverview(BaseModel):
 
 
 class TrackOverview(BaseModel):
-    """One of the seven top-level Tracks paired with its authored Modules and Sessions."""
+    """One of the seven top-level Classes paired with its authored Modules, Sessions, and completion progress."""
 
     model_config = ConfigDict(extra="forbid")
 
     track: Track
     modules: list[ModuleOverview] = Field(default_factory=list)
+    completed_count: int = Field(default=0, ge=0)
+    total_count: int = Field(default=0, ge=0)
+    unlocked: bool = True
 
 
 class CurriculumOverviewResponse(BaseModel):
-    """Complete curriculum map, per-session DAG unlock status, and learner mastery snapshot."""
+    """Complete 7-class curriculum map, linear unlock state, preferences, and learner mastery snapshot."""
 
     model_config = ConfigDict(extra="forbid")
 
     tracks: list[TrackOverview]
     concepts: list[Concept]
     mastery: dict[ConceptId, Mastery] = Field(default_factory=dict)
+    unlock_all: bool = False
+    resume_session_id: SessionId | None = None
+
+
+class CurriculumPreferencesRequest(BaseModel):
+    """Request body for updating persisted learner curriculum preferences."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unlock_all: bool
+
+
+class CurriculumPreferencesResponse(BaseModel):
+    """Persisted learner curriculum preferences."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unlock_all: bool
 
 
 class ConceptCardResponse(BaseModel):
@@ -84,7 +110,7 @@ class ConceptCardResponse(BaseModel):
 
 @router.get("", response_model=CurriculumOverviewResponse)
 def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
-    """Return all seven Tracks, authored Sessions with DAG unlock state, and learner progress."""
+    """Return all seven Classes, linear unlock state, completion counts, and learner progress."""
     catalog: CurriculumCatalog = request.app.state.catalog
     mastery_service: MasteryService = request.app.state.mastery_service
     db: Database = request.app.state.db
@@ -92,6 +118,15 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
 
     mastery = mastery_service.get_effective_mastery(user_id)
     progress_by_session = list_lesson_progress_for_user(db, user_id=user_id)
+    completed_ids = list_completed_session_ids(db, user_id=user_id)
+    unlock_all = get_unlock_all(db, user_id=user_id)
+    progression = compute_curriculum_progression(
+        catalog,
+        completed_session_ids=completed_ids,
+        started_session_ids=progress_by_session.keys(),
+        unlock_all=unlock_all,
+    )
+
     assessment_repo: AssessmentRepository = request.app.state.assessment_repo
     attempts_by_session: dict[str, list[tuple[AssessmentId, str, bool | None]]] = {}
     for asmt, att in assessment_repo.list_assessments_and_attempts(user_id=user_id):
@@ -114,9 +149,11 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
                 lesson = catalog.lessons_by_session.get(sid)
                 if session is None or lesson is None:
                     continue
-                objectives = catalog.get_objectives(sid)
-                unlocked, missing = graph.is_session_unlockable(session, objectives, mastery)
+                sess_prog = progression.get_session(sid)
                 prog = progress_by_session.get(sid)
+                unlocked = (sess_prog.unlocked if sess_prog is not None else False) or prog is not None
+                completed = sess_prog.completed if sess_prog is not None else False
+                locked_reason = None if unlocked else (sess_prog.locked_reason if sess_prog is not None else None)
                 sess_attempts = attempts_by_session.get(sid, [])
                 in_prog_id = next((aid for aid, st, _ in sess_attempts if st == "in_progress"), None)
                 submitted_results = [p for _, st, p in sess_attempts if st == "submitted" and p is not None]
@@ -125,8 +162,10 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
                     SessionOverview(
                         session=session,
                         beat_count=len(lesson.beats),
-                        unlocked=unlocked or prog is not None,
-                        missing_prerequisites=[] if prog is not None else missing,
+                        unlocked=unlocked,
+                        completed=completed,
+                        locked_reason=locked_reason,
+                        missing_prerequisites=[],
                         started=prog is not None,
                         completed_beat_count=len(prog.completed_beat_ids) if prog else 0,
                         current_beat_id=prog.current_beat_id if prog else None,
@@ -135,13 +174,33 @@ def get_curriculum_overview(request: Request) -> CurriculumOverviewResponse:
                     )
                 )
             module_overviews.append(ModuleOverview(module=mod, sessions=session_overviews))
-        track_overviews.append(TrackOverview(track=track, modules=module_overviews))
+        track_prog = progression.tracks.get(track.track_id)
+        track_overviews.append(
+            TrackOverview(
+                track=track,
+                modules=module_overviews,
+                completed_count=track_prog.completed_count if track_prog is not None else 0,
+                total_count=track_prog.total_count if track_prog is not None else 0,
+                unlocked=track_prog.unlocked if track_prog is not None else True,
+            )
+        )
 
     return CurriculumOverviewResponse(
         tracks=track_overviews,
         concepts=graph.all_concepts(),
         mastery=mastery,
+        unlock_all=unlock_all,
+        resume_session_id=progression.resume_session_id,
     )
+
+
+@router.put("/preferences", response_model=CurriculumPreferencesResponse)
+def put_curriculum_preferences(body: CurriculumPreferencesRequest, request: Request) -> CurriculumPreferencesResponse:
+    """Persist learner curriculum preferences such as 'Unlock all / Jump ahead' mode."""
+    db: Database = request.app.state.db
+    user_id = resolve_user_id(request)
+    stored = set_unlock_all(db, user_id=user_id, unlock_all=body.unlock_all)
+    return CurriculumPreferencesResponse(unlock_all=stored)
 
 
 @router.get("/concepts/{concept_id}", response_model=ConceptCardResponse)

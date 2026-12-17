@@ -12,13 +12,13 @@ from core.domain import (
     ConceptId,
     ItemGrade,
     Lesson,
-    Mastery,
     Objective,
     ObjectiveId,
     RemediationTarget,
     SessionId,
 )
 from core.loader import CurriculumCatalog
+from core.progression import compute_curriculum_progression
 
 
 class ObjectiveOutcome(BaseModel):
@@ -111,7 +111,7 @@ def evaluate_attempt_outcome(
         if obj.critical:
             obj_passed = total > 0 and correct_count == total
         else:
-            obj_passed = total > 0 and (correct_count * 2 >= total)
+            obj_passed = total > 0 and (correct_count * 3 >= total * 2)
         objective_outcomes.append(
             ObjectiveOutcome(
                 objective_id=obj.objective_id,
@@ -190,28 +190,27 @@ def compute_dependent_session_gates(
     *,
     catalog: CurriculumCatalog,
     session_id: SessionId,
-    mastery: Mapping[ConceptId, Mastery],
+    completed_session_ids: set[SessionId],
+    unlock_all: bool,
     attempt_passed: bool,
-) -> tuple[list[SessionId], list[SessionId]]:
-    """Compute which downstream Sessions unlock or stay blocked based on updated Mastery and pass state (§4.3)."""
-    graph = catalog.concept_graph
-    taught = {cid for obj in catalog.get_objectives(session_id) for cid in obj.concept_ids}
-    unlocked: list[SessionId] = []
-    blocked: list[SessionId] = []
-    for other in catalog.sessions:
-        if other.session_id == session_id:
-            continue
-        other_objs = catalog.get_objectives(other.session_id)
-        other_obj_ids = set(other.objective_ids)
-        other_concepts = {cid for obj in other_objs if obj.objective_id in other_obj_ids for cid in obj.concept_ids}
-        prereqs = {
-            p for cid in other_concepts for p in graph.prerequisites_of(cid, recursive=True) if p not in other_concepts
-        }
-        if not (prereqs & taught):
-            continue
-        can_unlock, _ = graph.is_session_unlockable(other, other_objs, mastery)
-        if attempt_passed and can_unlock:
-            unlocked.append(other.session_id)
-        else:
-            blocked.append(other.session_id)
-    return unlocked, blocked
+) -> tuple[list[SessionId], list[SessionId], SessionId | None, str | None]:
+    """Compute linear next-session unlock state after a submitted Assessment Attempt."""
+    effective_completed = set(completed_session_ids)
+    if attempt_passed:
+        effective_completed.add(session_id)
+    progression = compute_curriculum_progression(
+        catalog,
+        completed_session_ids=effective_completed,
+        unlock_all=unlock_all,
+    )
+    current = progression.get_session(session_id)
+    if current is None or current.next_session_id is None:
+        return [], [], None, None
+    next_id = current.next_session_id
+    next_title = current.next_session_title
+    next_prog = progression.get_session(next_id)
+    if attempt_passed and next_prog is not None and next_prog.unlocked:
+        return [next_id], [], next_id, next_title
+    if next_prog is not None and not next_prog.unlocked:
+        return [], [next_id], None, None
+    return [], [], None, None

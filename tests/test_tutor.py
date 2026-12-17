@@ -12,8 +12,6 @@ from agent.checks import find_expected_choice
 from agent.ports import ModelExecutionError
 from api.app import create_app
 from core.domain import Chunk, ModelCallRecord
-from core.loader import load_curriculum
-from persistence.mastery_repo import MasteryRepository
 from retrieval.adapters.local_embeddings import LocalHashEmbeddings
 from retrieval.adapters.memory_store import InMemoryVectorStore, LexicalHybridReranker
 from retrieval.ports import VectorRecord
@@ -31,19 +29,24 @@ def _seed_test_retrieval(app: Any) -> None:
             source_id="src.accounting_101",
             source_kind="slide",
             track_id="track.1_accounting",
-            module_id="module.1_1_three_statements",
-            concept_ids=["concept.income_statement", "concept.three_statement_links"],
+            module_id="module.1_1_statements_and_ratios",
+            concept_ids=[
+                "concept.income_statement",
+                "concept.accrual_vs_cash",
+                "concept.revenue_recognition",
+                "concept.three_statement_links",
+            ],
             locator="Accounting 101 · Slide 6",
             difficulty=1,
-            text="The income statement measures revenues earned and expenses incurred over a period, ending in net income.",
-            text_for_embedding="income statement revenue expenses net income period",
+            text="The income statement measures revenues earned and expenses incurred over a period under accrual accounting, distinct from when cash moves.",
+            text_for_embedding="income statement revenue recognition accrual vs cash expenses net income period",
         ),
         Chunk(
             chunk_id="chunk.t1_bs",
             source_id="src.accounting_101",
             source_kind="slide",
             track_id="track.1_accounting",
-            module_id="module.1_1_three_statements",
+            module_id="module.1_1_statements_and_ratios",
             concept_ids=["concept.accounting_identity", "concept.balance_sheet", "concept.three_statement_links"],
             locator="Accounting 101 · Slide 12",
             difficulty=1,
@@ -55,8 +58,8 @@ def _seed_test_retrieval(app: Any) -> None:
             source_id="src.accounting_101",
             source_kind="lecture",
             track_id="track.1_accounting",
-            module_id="module.1_1_three_statements",
-            concept_ids=["concept.cash_flow_statement", "concept.three_statement_links"],
+            module_id="module.1_1_statements_and_ratios",
+            concept_ids=["concept.cash_flow_statement", "concept.three_statement_links", "concept.accrual_vs_cash"],
             locator="Accounting Lecture 2 · 14:20",
             difficulty=1,
             text="The cash flow statement reconciles accounting net income to real cash inflows and outflows across operating, investing, and financing activities.",
@@ -90,8 +93,9 @@ def _seed_test_retrieval(app: Any) -> None:
             chunk_id="chunk.t3_wacc",
             source_id="src.valuation_wacc",
             source_kind="slide",
-            track_id="track.3_foundations",
-            module_id="module.3_2_hurdle_rates",
+            track_id="track.4_corporate_finance",
+            module_id="module.4_2_hurdle_rates",
+            session_id="session.4_13_hurdle_rates_weights_and_wacc",
             concept_ids=[
                 "concept.wacc",
                 "concept.cost_of_equity",
@@ -99,7 +103,7 @@ def _seed_test_retrieval(app: Any) -> None:
                 "concept.capital_structure_weights",
             ],
             locator="Cost of Capital Deck · Slide 22",
-            difficulty=3,
+            difficulty=2,
             text="WACC weights cost of equity and after-tax cost of debt by market-value capital structure weights because interest is tax deductible.",
             text_for_embedding="wacc cost of equity after-tax cost of debt market value weights",
         ),
@@ -132,15 +136,16 @@ def test_curriculum_overview_unlock_gate_and_concept_drawer() -> None:
     sessions_by_id = {
         s["session"]["session_id"]: s for t in body["tracks"] for m in t["modules"] for s in m["sessions"]
     }
-    assert sessions_by_id["session.1_1_three_statements"]["unlocked"] is True
-    assert sessions_by_id["session.3_1_time_value"]["unlocked"] is True
-    assert sessions_by_id["session.3_3_wacc"]["unlocked"] is False
-    assert "concept.risk_free_rate" in sessions_by_id["session.3_3_wacc"]["missing_prerequisites"]
+    assert len(sessions_by_id) == 163
+    assert sessions_by_id["session.1_00_preview"]["unlocked"] is True
+    assert sessions_by_id["session.1_01_financial_statements_overview"]["unlocked"] is False
+    assert sessions_by_id["session.1_01_financial_statements_overview"]["locked_reason"] is not None
+    assert sessions_by_id["session.4_13_hurdle_rates_weights_and_wacc"]["unlocked"] is False
 
-    # Locked session returns 403 with missing prerequisite IDs.
-    locked = client.post("/api/lesson/session.3_3_wacc/start")
+    # Locked session returns 403 with human-readable linear locked_reason.
+    locked = client.post("/api/lesson/session.4_13_hurdle_rates_weights_and_wacc/start")
     assert locked.status_code == 403
-    assert "concept.risk_free_rate" in locked.json()["detail"]["missing_prerequisites"]
+    assert locked.json()["detail"]["locked_reason"]
 
     # Unknown session returns 404.
     assert client.post("/api/lesson/session.does_not_exist/start").status_code == 404
@@ -166,27 +171,33 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     client = TestClient(app)
     headers = {"x-learner-id": "learner.dr_patel"}
 
-    # 1. Start Session 1.1 (Beat 1: Balance Sheet Snapshot).
-    s1 = client.post("/api/lesson/session.1_1_three_statements/start", headers=headers)
+    # Complete the two exercise-only intro sessions linearly to unlock session.1_02_income_statements.
+    assert client.post("/api/lesson/session.1_00_preview/complete", headers=headers).status_code == 200
+    assert (
+        client.post("/api/lesson/session.1_01_financial_statements_overview/complete", headers=headers).status_code
+        == 200
+    )
+
+    session_id = "session.1_02_income_statements"
+    # 1. Start Session 1.02 (Beat 1: Framing / Income Statement).
+    s1 = client.post(f"/api/lesson/{session_id}/start", headers=headers)
     assert s1.status_code == 200
     state = s1.json()
-    assert state["progress"]["current_beat_id"] == "beat.1_1_01_balance_sheet"
+    assert state["progress"]["current_beat_id"] == "beat.1_02_income_statements_01_framing"
     assert len(state["turns"]) == 1
     first_turn = state["turns"][0]["tutor_turn"]
     assert first_turn["say"]
-    assert first_turn["mount"]
     assert first_turn["check"] is not None
     assert first_turn["cited"]  # Grounded citations populated from retrieval
 
-    # 2. Pass Beat 1 check -> advances cleanly to Beat 2, then Beat 3, then Beat 4.
+    # 2. Pass Beat 1 check -> advances cleanly to Beat 2 (mounts widgets), then Beat 3.
     for expected_next in (
-        "beat.1_1_02_income_statement",
-        "beat.1_1_03_cash_flow",
-        "beat.1_1_04_three_links",
+        "beat.1_02_income_statements_02_mechanics",
+        "beat.1_02_income_statements_03_synthesis",
     ):
         ans = _answer_for_check(state["turns"][-1]["tutor_turn"]["check"])
         r_check = client.post(
-            "/api/lesson/session.1_1_three_statements/turn",
+            f"/api/lesson/{session_id}/turn",
             json={"action": "answer_check", "selected_choice": ans, "message": ans},
             headers=headers,
         )
@@ -194,7 +205,7 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
         state = r_check.json()
         assert state["turns"][-1]["tutor_turn"]["advance"] is True
         r_next = client.post(
-            "/api/lesson/session.1_1_three_statements/turn",
+            f"/api/lesson/{session_id}/turn",
             json={"action": "continue"},
             headers=headers,
         )
@@ -202,12 +213,12 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
         state = r_next.json()
         assert state["progress"]["current_beat_id"] == expected_next
 
-    # 3. Simulate learner dragging a widget control + saving progress mid-way on Beat 4.
+    # 3. Simulate learner dragging a widget control + saving progress mid-way on Beat 3.
     ev_resp = client.post(
         "/api/widgets/events",
         json={
-            "session_id": "session.1_1_three_statements",
-            "beat_id": "beat.1_1_04_three_links",
+            "session_id": session_id,
+            "beat_id": "beat.1_02_income_statements_03_synthesis",
             "widget": "StatementExplorer",
             "control": "statement_tab",
             "old_value": "income_statement",
@@ -223,20 +234,19 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     )
     assert ev_resp.status_code == 201
 
-    # 4. Learner clicks "I don't get this" on Beat 4 (concept.three_statement_links).
+    # 4. Learner clicks "I don't get this" on Beat 3 (concept.revenue_recognition -> frontier walks from unmastered cash_flow_statement -> revenue_recognition).
     confused = client.post(
-        "/api/lesson/session.1_1_three_statements/turn",
-        json={"action": "confused", "message": "I don't get how the three statements connect"},
+        f"/api/lesson/{session_id}/turn",
+        json={"action": "confused", "message": "I don't get how accrual revenue differs from cash"},
         headers=headers,
     )
     assert confused.status_code == 200
     state = confused.json()
     rem = state["active_remediation"]
     assert rem is not None
-    assert rem["target_concept_id"] == "concept.three_statement_links"
+    assert rem["target_concept_id"] == "concept.revenue_recognition"
     assert rem["reassembled"] is False
     assert len(rem["steps"]) >= 2
-    assert state["turns"][-1]["tutor_turn"]["mount"]  # Widget mounted for prerequisite step
     turns_before_close = len(state["turns"])
 
     # 5. Simulate closing the tab & reopening a brand-new server instance against the same DB!
@@ -245,14 +255,13 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     _seed_test_retrieval(app2)
     client2 = TestClient(app2)
 
-    resumed = client2.post("/api/lesson/session.1_1_three_statements/start", headers=headers)
+    resumed = client2.post(f"/api/lesson/{session_id}/start", headers=headers)
     assert resumed.status_code == 200
     r_state = resumed.json()
-    assert r_state["progress"]["current_beat_id"] == "beat.1_1_04_three_links"
+    assert r_state["progress"]["current_beat_id"] == "beat.1_02_income_statements_03_synthesis"
     assert r_state["progress"]["completed_beat_ids"] == [
-        "beat.1_1_01_balance_sheet",
-        "beat.1_1_02_income_statement",
-        "beat.1_1_03_cash_flow",
+        "beat.1_02_income_statements_01_framing",
+        "beat.1_02_income_statements_02_mechanics",
     ]
     assert len(r_state["turns"]) == turns_before_close  # Exact resume without duplicating turns
     assert r_state["active_remediation"]["path_id"] == rem["path_id"]
@@ -265,7 +274,7 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
         assert step_check is not None
         step_ans = _answer_for_check(step_check)
         resp = client2.post(
-            "/api/lesson/session.1_1_three_statements/turn",
+            f"/api/lesson/{session_id}/turn",
             json={"action": "answer_check", "selected_choice": step_ans, "message": step_ans},
             headers=headers,
         )
@@ -278,23 +287,23 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     assert cur_state["remediation_history"][0]["reassembled"] is True
     assert cur_state["ready_for_assessment"] is True
 
-    # 7. Verify mastery reached 'working' (never 'solid' in lessons) and Session 1.2 unlocked!
-    assert cur_state["mastery"]["concept.three_statement_links"]["level"] == "working"
+    # 7. Verify mastery reached 'working' (never 'solid' in lessons); next session stays locked until post-class test is passed!
+    assert cur_state["mastery"]["concept.revenue_recognition"]["level"] == "working"
     assert all(m["level"] != "solid" for m in cur_state["mastery"].values())
 
     ov2 = client2.get("/api/curriculum", headers=headers).json()
-    s12 = [
+    s_next = [
         s
         for t in ov2["tracks"]
         for m in t["modules"]
         for s in m["sessions"]
-        if s["session"]["session_id"] == "session.1_2_claims_and_taxes"
+        if s["session"]["session_id"] == "session.1_02a_income_statements_illustrations"
     ][0]
-    assert s12["unlocked"] is True
+    assert s_next["unlocked"] is False
 
     # 8. Verify /api/dev/calls and /api/dev/sessions/{id}/trace show complete end-to-end chronology (§12).
     calls = client2.get(
-        "/api/dev/calls?session_id=session.1_1_three_statements&limit=30",
+        f"/api/dev/calls?session_id={session_id}&limit=30",
         headers=headers,
     ).json()
     assert len(calls["model_calls"]) == len(cur_state["turns"])
@@ -302,7 +311,7 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     assert len(calls["retrieval_calls"]) >= len(cur_state["turns"])
 
     trace = client2.get(
-        "/api/dev/sessions/session.1_1_three_statements/trace",
+        f"/api/dev/sessions/{session_id}/trace",
         headers=headers,
     ).json()
     kinds = {entry["kind"] for entry in trace["timeline"]}
@@ -323,28 +332,19 @@ def test_widget_events_flow_to_tutor_and_relevance_miss_is_honest() -> None:
     client = TestClient(app)
     headers = {"x-learner-id": "learner.wacc"}
 
-    # Seed Track 3 prerequisites so Session 3.3 (WACC) unlocks.
-    catalog = load_curriculum()
-    repo: MasteryRepository = app.state.mastery_repo
-    for cid in catalog.concept_graph.prerequisites_of("concept.wacc", recursive=True):
-        repo.record_lesson_evidence(
-            user_id="learner.wacc",
-            concept_id=cid,
-            kind="beat_check",
-            target_level="working",
-            source_id="seed.prereq",
-            summary="Prerequisite working",
-        )
+    # Enable persisted unlock_all mode so learner can jump directly to Track 4 WACC session.
+    assert client.put("/api/curriculum/preferences", json={"unlock_all": True}, headers=headers).status_code == 200
 
-    started = client.post("/api/lesson/session.3_3_wacc/start", headers=headers)
+    wacc_sid = "session.4_13_hurdle_rates_weights_and_wacc"
+    started = client.post(f"/api/lesson/{wacc_sid}/start", headers=headers)
     assert started.status_code == 200
 
     # Drag debt_weight_pct inside WaccAssembler and send a follow-up question.
     ev = client.post(
         "/api/widgets/events",
         json={
-            "session_id": "session.3_3_wacc",
-            "beat_id": "beat.3_3_03_wacc",
+            "session_id": wacc_sid,
+            "beat_id": "beat.4_13_hurdle_rates_weights_and_wacc_02_mechanics",
             "widget": "WaccAssembler",
             "control": "debt_weight_pct",
             "old_value": 18.0,
@@ -364,7 +364,7 @@ def test_widget_events_flow_to_tutor_and_relevance_miss_is_honest() -> None:
     assert ev.status_code == 201
 
     msg = client.post(
-        "/api/lesson/session.3_3_wacc/turn",
+        f"/api/lesson/{wacc_sid}/turn",
         json={"action": "message", "message": "Why did WACC drop when I moved debt weight?"},
         headers=headers,
     )
@@ -376,23 +376,23 @@ def test_widget_events_flow_to_tutor_and_relevance_miss_is_honest() -> None:
 
     # Test jump_beat + explicit progress save endpoint.
     saved = client.post(
-        "/api/lesson/session.3_3_wacc/progress",
+        f"/api/lesson/{wacc_sid}/progress",
         json={
-            "current_beat_id": "beat.3_3_02_cost_of_debt",
+            "current_beat_id": "beat.4_13_hurdle_rates_weights_and_wacc_02_mechanics",
             "widget_states": {"WaccAssembler": {"debt_weight_pct": 35.0}},
         },
         headers=headers,
     )
     assert saved.status_code == 200
-    assert saved.json()["progress"]["current_beat_id"] == "beat.3_3_02_cost_of_debt"
+    assert saved.json()["progress"]["current_beat_id"] == "beat.4_13_hurdle_rates_weights_and_wacc_02_mechanics"
 
     jumped = client.post(
-        "/api/lesson/session.3_3_wacc/turn",
-        json={"action": "jump_beat", "beat_id": "beat.3_3_01_cost_of_equity"},
+        f"/api/lesson/{wacc_sid}/turn",
+        json={"action": "jump_beat", "beat_id": "beat.4_13_hurdle_rates_weights_and_wacc_01_framing"},
         headers=headers,
     )
     assert jumped.status_code == 200
-    assert jumped.json()["progress"]["current_beat_id"] == "beat.3_3_01_cost_of_equity"
+    assert jumped.json()["progress"]["current_beat_id"] == "beat.4_13_hurdle_rates_weights_and_wacc_01_framing"
 
     # Swap retrieval to an empty index -> tutor honestly states curriculum doesn't cover it (§7.5).
     empty_svc = RetrievalService(
@@ -404,7 +404,7 @@ def test_widget_events_flow_to_tutor_and_relevance_miss_is_honest() -> None:
     app.state.retrieval = empty_svc
     app.state.lesson_service._retrieval = empty_svc
     miss_resp = client.post(
-        "/api/lesson/session.3_3_wacc/turn",
+        f"/api/lesson/{wacc_sid}/turn",
         json={"action": "message", "message": "How do you price exotic weather derivatives?"},
         headers=headers,
     )
@@ -440,7 +440,7 @@ def test_model_failure_surfaces_http_502_with_call_id() -> None:
     app.state.lesson_service._model_port = _FailingModelPort()
     client = TestClient(app)
 
-    resp = client.post("/api/lesson/session.1_1_three_statements/start")
+    resp = client.post("/api/lesson/session.1_00_preview/start")
     assert resp.status_code == 502
     assert resp.json()["detail"]["call_id"] == "mcall.fail_visible_1"
     app.state.db.close()

@@ -99,7 +99,8 @@ def _cmd_search(args: argparse.Namespace) -> int:
     trace = service.search_with_trace(
         Query(
             text=args.query,
-            concepts=args.concept,
+            concepts=args.concept or [],
+            session_ids=args.session or None,
             max_difficulty=args.max_difficulty,
             k=args.k,
             source_kinds=kinds,
@@ -137,9 +138,10 @@ def main(argv: list[str] | None = None) -> int:
     p_eval.add_argument("--min-recall", type=float, default=0.85)
     p_eval.set_defaults(func=_cmd_eval)
 
-    p_search = sub.add_parser("search", help="Run a concept-filtered search query.")
+    p_search = sub.add_parser("search", help="Run a concept- or session-filtered search query.")
     p_search.add_argument("query")
-    p_search.add_argument("--concept", action="append", required=True)
+    p_search.add_argument("--concept", action="append", default=[])
+    p_search.add_argument("--session", action="append", default=[])
     p_search.add_argument("--max-difficulty", type=int, default=None)
     p_search.add_argument("--source-kind", action="append", choices=["lecture", "slide", "sheet", "post"])
     p_search.add_argument("--k", type=int, default=5)

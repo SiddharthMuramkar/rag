@@ -15,8 +15,8 @@ _TRACK_DIFFICULTY_FLOOR: dict[str, int] = {
     "track.3_foundations": 1,
     "track.4_corporate_finance": 2,
     "track.5_valuation": 3,
-    "track.6_relative_valuation": 3,
-    "track.7_synthesis": 4,
+    "track.6_investment_philosophies": 3,
+    "track.7_corporate_life_cycle": 4,
 }
 
 
@@ -47,8 +47,16 @@ def enrich_segments(
     skipped: list[SkippedItem] = []
     concept_to_chunks: dict[ConceptId, list[ChunkId]] = defaultdict(list)
 
+    valid_concepts = {c.concept_id for c in graph.all_concepts()}
     for segment in segments:
         concept_ids = tag_segment(segment, graph, manual_add, manual_remove)
+        if not concept_ids and segment.default_concept_ids:
+            fallback = [
+                cid
+                for cid in segment.default_concept_ids
+                if cid in valid_concepts and segment.chunk_id not in manual_remove.get(cid, set())
+            ]
+            concept_ids = sorted(dict.fromkeys(fallback[:2]))
         if not concept_ids:
             skipped.append(SkippedItem(item_ref=segment.chunk_id, reason="no_matching_dag_concept"))
             continue
@@ -66,7 +74,7 @@ def enrich_segments(
             source_kind=segment.source_kind,
             track_id=segment.track_id,
             module_id=segment.module_id,
-            session_id=None,
+            session_id=segment.session_id,
             concept_ids=concept_ids,
             locator=segment.locator,
             prerequisites=prereqs,

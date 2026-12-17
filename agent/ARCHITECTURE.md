@@ -11,10 +11,10 @@
 - Persisted `ModelCallRecord` rows capturing call-site, model ID, prompt version, token counts, latency, first-attempt validity, and errors.
 
 ## Module map
-- `agent/service.py` — `TutorLessonService` orchestrator connecting SQL persistence, `turn_planner`, `weave`, and `run_tutor_turn` (also re-exports `LessonState`, `SessionLockedError`, `UnknownSessionError`).
-- `agent/lesson_state.py` — `LessonState` payload model, session unlock errors (`UnknownSessionError`, `SessionLockedError`), honest assessment readiness messaging, and widget state merging.
+- `agent/service.py` — `TutorLessonService` orchestrator connecting SQL persistence, linear progression (`ProgressionRepository` + `core/progression.py`), `turn_planner`, `weave`, `complete_exercise_session`, and `run_tutor_turn` (also re-exports `LessonState`, `SessionLockedError`, `UnknownSessionError`).
+- `agent/lesson_state.py` — `LessonState` payload model (including `has_test`, `is_completed`, `next_session_id`), session unlock errors (`UnknownSessionError`, `SessionLockedError`), honest assessment/exercise readiness messaging, and widget state merging.
 - `agent/turn_planner.py` — Pure deterministic state machine (`PlannedTurn`, `plan_start_turn`, `plan_lesson_turn`) computing beat progression, check grading, and remediation transitions before calling the model.
-- `agent/tutor.py` — Single Pydantic AI `tutor_agent` definition, `TutorDeps`, `TutorTurnExecution`, prompt loading (`PROMPT_VERSION`, `load_tutor_prompt`), dynamic instructions, thin `@tutor_agent.tool` bindings, and `run_tutor_turn`.
+- `agent/tutor.py` — Single Pydantic AI `tutor_agent` definition, `TutorDeps`, `TutorTurnExecution`, prompt loading (`PROMPT_VERSION`, `load_tutor_prompt`), dynamic instructions, thin `@tutor_agent.tool` bindings (with session-scoped `retrieve_source` falling back to track/concept scope on empty session hits), and `run_tutor_turn`.
 - `agent/tutor_validation.py` — Server-side `TutorTurn` output validator enforcing widget mount validation/fixture hydration, mandatory reassembly chains, and opening-beat callback weaving.
 - `agent/tools.py` — Pure, independently testable tool implementations (`retrieve_source`, `mount_widget`, `read_widget_state`, `get_mastery`, `record_evidence`) with zero DB or HTTP coupling.
 - `agent/finance_tool.py` — Deterministic `compute_finance` dispatcher delegating all financial math to `core/finance/` so the model never computes arithmetic in prose.

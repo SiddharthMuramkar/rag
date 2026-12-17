@@ -1,19 +1,19 @@
 # `retrieval/` — Concept-Filtered RAG Subsystem (§7)
 
 ## What Goes In
-- **Ingestion:** Raw Damodaran slide decks (`prepared/text/*/slides/`), post-class notes (`prepared/text/*/postclass/`), lecture transcripts (`transcripts/*/`), and verified structured datasets (`content/datasets/real_statements.json`, `content/datasets/damodaran_2026.json`) across all 7 tracks; plus the Concept DAG (`content/concepts/track_*.json`) and human-reviewable tagging files (`content/concept_lexicon.json`, `content/concept_tags.json`).
-- **Queries:** Typed `Query` models (`core/domain/retrieval.py`) carrying mandatory `concepts` (hard filter), optional `tracks`, `max_difficulty` ceiling (`1..5`), `source_kinds`, and `k`.
+- **Ingestion:** Raw Damodaran slide decks (`prepared/text/*/slides/`), lecture transcripts (`transcripts/*/`), and verified structured datasets (`content/datasets/real_statements.json`, `content/datasets/damodaran_2026.json`) mapped for all 163 sessions across all 7 classes via `content/curriculum/corpus_sources.json` (strictly excluding `postclass/` test and solution files); plus the Concept DAG (`content/concepts/track_*.json`) and human-reviewable tagging files (`content/concept_lexicon.json`, `content/concept_tags.json`).
+- **Queries:** Typed `Query` models (`core/domain/retrieval.py`) carrying optional `session_ids` (primary session scope), `concepts`, `tracks`, `max_difficulty` ceiling (`1..5`), `source_kinds`, and `k` (at least one of `session_ids` or `concepts` required).
 
 ## What Comes Out
-- **Ingestion:** Inspectable per-stage artifacts in `data/pipeline/` (`data/pipeline/01_acquired.jsonl` → `data/pipeline/02_segmented.jsonl` → `data/pipeline/03_enriched.jsonl` → `data/pipeline/04_embedded.jsonl` → `data/pipeline/05_index.jsonl`, each paired with `data/pipeline/*.stats.json`, plus `data/pipeline/pipeline_report.json`), updated `content/concept_tags.json`, and 1,212 indexed chunks covering all 64 concepts written through `VectorStorePort`.
-- **Queries:** Ranked `list[Hit]` above the relevance floor (`DEFAULT_RELEVANCE_FLOOR = 0.12`) after two-stage retrieval (concept-filtered vector recall → rerank) and a persisted `RetrievalCallRecord` row in `retrieval_calls`.
-- **Evaluation:** Benchmark `EvalReport` over the 24 fixed cases in `eval/retrieval_eval.json` reporting `recall@k`, `mrr`, `concept_filter_precision`, and `difficulty_compliance`.
+- **Ingestion:** Inspectable per-stage artifacts in `data/pipeline/` (`data/pipeline/01_acquired.jsonl` → `data/pipeline/02_segmented.jsonl` → `data/pipeline/03_enriched.jsonl` → `data/pipeline/04_embedded.jsonl` → `data/pipeline/05_index.jsonl`, each paired with `data/pipeline/*.stats.json`, plus `data/pipeline/pipeline_report.json`), updated `content/concept_tags.json`, and 3,848 indexed chunks covering all 163 sessions and 76 concepts (with zero `postclass/` leaks) written through `VectorStorePort`.
+- **Queries:** Ranked `list[Hit]` above the relevance floor (`DEFAULT_RELEVANCE_FLOOR = 0.12`) after two-stage retrieval (session-/concept-filtered vector recall → rerank) and a persisted `RetrievalCallRecord` row in `retrieval_calls`.
+- **Evaluation:** Benchmark `EvalReport` over the 28 fixed cases in `eval/retrieval_eval.json` covering all 7 classes and session-scoped queries, reporting `recall@k`, `mrr`, `concept_filter_precision`, and `difficulty_compliance`.
 
 ## Module Inventory
 - `retrieval/__init__.py` — Re-exports `RetrievalService`, `SearchTrace`, protocol ports, and `run_retrieval_eval`.
 - `retrieval/ports.py` — Protocol contracts (`EmbeddingPort`, `VectorStorePort`, `RerankerPort`, `RetrievalPort`) and `VectorRecord` / `ScoredRecord` models.
 - `retrieval/service.py` — `RetrievalService` (defense-in-depth concept/track/difficulty/kind filtering, two-stage recall → rerank, relevance floor, `SearchTrace`, SQL `retrieval_calls` logging) and `SessionScopedRetrieval` wrapper.
-- `retrieval/eval.py` — Fixed 24-case retrieval benchmark harness (`load_eval_cases`, `run_retrieval_eval`, `EvalReport`) reading `eval/retrieval_eval.json`.
+- `retrieval/eval.py` — Fixed 28-case retrieval benchmark harness (`load_eval_cases`, `run_retrieval_eval`, `EvalReport`) reading `eval/retrieval_eval.json`.
 - `retrieval/cli.py` — CLI entrypoints (`uv run python -m retrieval.cli ingest|eval|search`).
 - `retrieval/adapters/`:
   - `__init__.py` — Adapter re-exports.
@@ -25,7 +25,7 @@
 - `retrieval/pipeline/`:
   - `__init__.py` — Pipeline re-exports.
   - `models.py` — Stage contracts (`AcquiredDocument`, `RawSegment`, `SkippedItem`, `StageReport`, `PipelineResult`) and `PipelineDropError`.
-  - `sources.py` — Declarative `CORE_SOURCES` manifest (`SourceSpec`) mapping all 7 tracks' slides, post-class notes, transcripts, and datasets, plus `discover_source_files()`.
+  - `sources.py` — Declarative `CORE_SOURCES` manifest (`SourceSpec`) loaded from `content/curriculum/corpus_sources.json` mapping all 7 classes' slides, transcripts, and datasets while raising on any `postclass/` path, plus `discover_source_files()`.
   - `acquire.py` — Stage 1 (`acquire_corpus`): normalizes raw files, accounts for skips, writes `01_acquired.jsonl`.
   - `segment.py` — Stage 2 (`segment_documents`): slide/page-bounded, transcript topic/timestamp-bounded, and sheet-bounded chunking into `02_segmented.jsonl`.
   - `tagger.py` — Deterministic concept tagger reading `content/concept_lexicon.json` and human `manual_add` / `manual_remove` overrides in `content/concept_tags.json`.
@@ -49,6 +49,6 @@
 - **Single Pinecone importer:** `retrieval/adapters/pinecone_store.py` is the **only** file in the repository allowed to import `pinecone` (AST-enforced by `tests/test_boundaries.py`).
 - **Provider SDK isolation:** `retrieval/adapters/openai_embeddings.py` is the sole retrieval importer of `openai`; provider SDKs are forbidden outside `retrieval/adapters/` and `agent/adapters/` (`tests/test_boundaries.py`).
 - **Protocol-first consumers:** Application code talks only to `RetrievalPort` / `VectorStorePort` / `EmbeddingPort` / `RerankerPort`.
-- **Hard filter & ceiling invariants:** Both store adapters and `RetrievalService` enforce mandatory `concepts` filtering and `max_difficulty` ceilings (defense-in-depth).
+- **Hard filter & ceiling invariants:** Both store adapters and `RetrievalService` enforce `session_ids`/`concepts` filtering, `max_difficulty` ceilings (defense-in-depth), and zero `postclass/` test or solution files in the tutor RAG corpus.
 - **Zero silent drops:** Every pipeline stage verifies input/output/skip counts and raises `PipelineDropError` on any mismatch.
 - **Deterministic offline mode:** `RAGBOT_OFFLINE=1` forces `memory` + `local` + `lexical` in `retrieval/adapters/factory.py` with zero network calls.

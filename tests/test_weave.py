@@ -86,6 +86,35 @@ def _seed_weave_retrieval(app: Any) -> RetrievalService:
             text="Cost of equity rewards systematic market risk; WACC blends equity and after-tax debt using the marginal tax shield.",
             text_for_embedding="wacc cost of equity risk and diversification marginal tax",
         ),
+        Chunk(
+            chunk_id="chunk.t5_closing_weave",
+            source_id="src.valuation_closing",
+            source_kind="slide",
+            track_id="track.5_valuation",
+            module_id="module.5_4_options_and_synthesis",
+            concept_ids=[
+                "concept.narrative_and_numbers",
+                "concept.valuation_biases_and_anchors",
+                "concept.balance_sheet",
+                "concept.cost_of_equity",
+            ],
+            locator="Valuation Session 25 · Slide 8",
+            difficulty=3,
+            text="Closing valuation ties story and numbers together: every story must anchor in balance sheet reinvestment and cost of equity.",
+            text_for_embedding="narrative and numbers valuation biases balance sheet cost of equity closing thoughts",
+        ),
+        Chunk(
+            chunk_id="chunk.t1_inc_weave",
+            source_id="src.accounting_101",
+            source_kind="slide",
+            track_id="track.1_accounting",
+            module_id="module.1_1_statements_and_ratios",
+            concept_ids=["concept.income_statement", "concept.accrual_vs_cash"],
+            locator="Accounting 101 · Slide 6",
+            difficulty=1,
+            text="The income statement measures revenues earned and expenses incurred over a fiscal period.",
+            text_for_embedding="income statement accrual revenue expenses",
+        ),
     ]
     vectors = embeddings.embed_texts([c.text_for_embedding for c in chunks])
     store.upsert([VectorRecord(chunk=c, vector=v) for c, v in zip(chunks, vectors, strict=True)])
@@ -124,32 +153,38 @@ def _unlock_session_prereqs(
 
 
 def test_cross_track_session_weaves_declared_callbacks_out_loud(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Starting Track 3 session.3_2_bonds_and_rf visibly connects back to Track 1 concept.debt_vs_equity (§3, §14)."""
+    """Starting Track 5 session.5_25_closing_thoughts visibly connects back to Track 1 balance_sheet and Track 3 cost_of_equity (§3, §14)."""
     monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
     app = create_app()
     with TestClient(app) as client:
         _seed_weave_retrieval(app)
         user_id = "learner_cross_track"
-        _unlock_session_prereqs(MasteryRepository(app.state.db), user_id, "session.3_2_bonds_and_rf")
+        assert (
+            client.put(
+                "/api/curriculum/preferences", json={"unlock_all": True}, headers={"x-learner-id": user_id}
+            ).status_code
+            == 200
+        )
 
         res = client.post(
-            "/api/lesson/session.3_2_bonds_and_rf/start",
+            "/api/lesson/session.5_25_closing_thoughts/start",
             json={},
             headers={"x-learner-id": user_id},
         )
         assert res.status_code == 200, res.text
         body = res.json()
 
-        # Declared Track 1 callback is present on state.callbacks
+        # Declared Track 1 & Track 3 callbacks are present on state.callbacks
         callback_ids = [cb["concept_id"] for cb in body["callbacks"]]
-        assert "concept.debt_vs_equity" in callback_ids
+        assert "concept.balance_sheet" in callback_ids
+        assert "concept.cost_of_equity" in callback_ids
 
-        # Opening tutor turn visibly connects back to Debt vs. Equity Claims in prose AND clickable terms
+        # Opening tutor turn visibly connects back to Balance Sheet & Cost of Equity in prose AND clickable terms
         opening_turn = body["turns"][0]["tutor_turn"]
         combined_text = " ".join(p["text"].lower() for p in opening_turn["say"])
         all_terms = {cid for p in opening_turn["say"] for cid in p["terms"]}
-        assert "debt vs. equity claims" in combined_text
-        assert "concept.debt_vs_equity" in all_terms
+        assert "balance sheet" in combined_text
+        assert "concept.balance_sheet" in all_terms
         assert "across tracks" in combined_text
 
 
@@ -163,22 +198,28 @@ def test_decayed_earlier_concept_resurfaces_inside_later_track_lesson(monkeypatc
         t_old = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
         t_now = t_old + timedelta(days=30)
 
+        assert (
+            client.put(
+                "/api/curriculum/preferences", json={"unlock_all": True}, headers={"x-learner-id": user_id}
+            ).status_code
+            == 200
+        )
+
         repo = MasteryRepository(app.state.db)
-        # Mark all prerequisites fresh at t_now, EXCEPT concept.balance_sheet which is 30 days overdue!
-        _unlock_session_prereqs(repo, user_id, "session.3_2_bonds_and_rf", recorded_at=t_now)
+        # Mark concept.income_statement 30 days overdue so it resurfaces into Track 5 closing session!
         repo.record_lesson_evidence(
             user_id=user_id,
-            concept_id="concept.balance_sheet",
+            concept_id="concept.income_statement",
             target_level="working",
             kind="beat_check",
-            source_id="session.1_1_three_statements",
-            summary="Learned balance sheet 30 days ago.",
+            source_id="session.1_02_income_statements",
+            summary="Learned income statement 30 days ago.",
             recorded_at=t_old,
         )
         app.state.lesson_service._clock = lambda: t_now
 
         res = client.post(
-            "/api/lesson/session.3_2_bonds_and_rf/start",
+            "/api/lesson/session.5_25_closing_thoughts/start",
             json={},
             headers={"x-learner-id": user_id},
         )
@@ -186,13 +227,13 @@ def test_decayed_earlier_concept_resurfaces_inside_later_track_lesson(monkeypatc
         body = res.json()
 
         resurfaced_ids = [c["concept_id"] for c in body["resurfaced_callbacks"]]
-        assert "concept.balance_sheet" in resurfaced_ids
+        assert "concept.income_statement" in resurfaced_ids
 
         opening_turn = body["turns"][0]["tutor_turn"]
         combined_text = " ".join(p["text"].lower() for p in opening_turn["say"])
         all_terms = {cid for p in opening_turn["say"] for cid in p["terms"]}
-        assert "balance sheet" in combined_text
-        assert "concept.balance_sheet" in all_terms
+        assert "income statement" in combined_text
+        assert "concept.income_statement" in all_terms
 
 
 def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
@@ -200,7 +241,7 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
 ) -> None:
     """_validate_tutor_turn triggers ModelRetry if an opening turn skips required cross-track callbacks (§3, §5.4)."""
     catalog = load_curriculum()
-    session = catalog.get_session("session.3_3_wacc")
+    session = catalog.get_session("session.5_25_closing_thoughts")
     lesson = catalog.get_lesson(session.session_id)
     opening_beat = lesson.beats[0]
 
@@ -213,21 +254,22 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
     all_callbacks = [*declared_callbacks, *resurfaced_callbacks]
     declared_ids = [c.concept_id for c in declared_callbacks]
     resurfaced_ids = [c.concept_id for c in resurfaced_callbacks]
-    assert "concept.effective_vs_marginal_tax" in declared_ids
+    assert "concept.balance_sheet" in declared_ids
+    assert "concept.cost_of_equity" in declared_ids
 
     # Direct unit verification of validate_callback_weave
     missing_turn = TutorTurn(
-        say=[Paragraph(text="Let us talk about WACC directly.", terms=["concept.wacc"])],
+        say=[Paragraph(text="Let us wrap up valuation directly.", terms=["concept.narrative_and_numbers"])],
         mount=[],
         check=None,
         advance=False,
         cited=[
             SourceRef(
-                chunk_id="chunk.t3_wacc_weave",
-                source_id="src.valuation_wacc",
+                chunk_id="chunk.t5_closing_weave",
+                source_id="src.valuation_closing",
                 source_kind="slide",
-                locator="Cost of Capital Deck · Slide 18",
-                title="Slide · Cost of Capital Deck · Slide 18",
+                locator="Valuation Session 25 · Slide 8",
+                title="Slide · Valuation Session 25 · Slide 8",
             )
         ],
     )
@@ -252,18 +294,18 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
         if calls["count"] == 1:
             payload = missing_turn.model_dump(mode="json")
             return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=payload)])
-        # Attempt 2 satisfies the retry feedback by weaving Track 1 callbacks explicitly in prose & terms
+        # Attempt 2 satisfies the retry feedback by weaving Track 1 & Track 3 callbacks explicitly in prose & terms
         woven_turn = TutorTurn(
             say=[
                 Paragraph(
                     text=(
-                        "Before computing WACC, tie back to Track 1: Effective vs. Marginal Tax Rate "
-                        "sets the debt tax shield, and Liquidity, Coverage & Margin Ratios diagnose balance-sheet leverage."
+                        "Before closing valuation, tie back across tracks: the Balance Sheet anchors capital invested, "
+                        "and Cost of Equity sets the equity hurdle rate for narrative and numbers."
                     ),
                     terms=[
-                        "concept.effective_vs_marginal_tax",
-                        "concept.accounting_ratios",
-                        "concept.wacc",
+                        "concept.balance_sheet",
+                        "concept.cost_of_equity",
+                        "concept.narrative_and_numbers",
                     ],
                 )
             ],
@@ -314,5 +356,5 @@ def test_tutor_output_validator_retries_when_model_omits_cross_track_callbacks(
     assert calls["count"] == 2
     assert execution.retry_count >= 1
     assert execution.call_record.first_attempt_valid is False
-    assert "concept.effective_vs_marginal_tax" in execution.turn.say[0].terms
-    assert "concept.accounting_ratios" in execution.turn.say[0].terms
+    assert "concept.balance_sheet" in execution.turn.say[0].terms
+    assert "concept.cost_of_equity" in execution.turn.say[0].terms

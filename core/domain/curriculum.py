@@ -91,6 +91,7 @@ class Session(BaseModel):
     lesson_id: LessonId
     objective_ids: list[ObjectiveId] = Field(min_length=1)
     callbacks: list[ConceptId] = Field(default_factory=list)
+    has_test: bool = True
     is_capstone: bool = False
 
 

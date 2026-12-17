@@ -21,6 +21,7 @@ const BASE_STATE: LessonState = {
     callbacks: [],
     lesson_id: "lesson.1_1_three_statements",
     is_capstone: false,
+    has_test: true,
   },
   lesson: {
     lesson_id: "lesson.1_1_three_statements",
@@ -123,6 +124,10 @@ const BASE_STATE: LessonState = {
   mastery: {},
   callbacks: [],
   resurfaced_callbacks: [],
+  has_test: true,
+  session_completed: false,
+  next_session_id: "session.1_2_next",
+  next_session_title: "Next Accounting Session",
   ready_for_assessment: false,
   readiness_message: "2 beats remaining in this session (re-enter any beat anytime).",
 };
@@ -282,13 +287,14 @@ describe("LessonWorkspace (/learn/:sessionId)", () => {
     });
   });
 
-  it("renders a clear prerequisite notice when a locked session returns HTTP 403", async () => {
+  it("renders a clear locked notice when a locked session returns HTTP 403", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           detail: {
             error: "session_locked",
             session_id: "session.3_3_wacc",
+            locked_reason: "Complete 'Previous Session' to unlock.",
             missing_prerequisites: ["concept.cost_of_equity"],
           },
         }),
@@ -298,8 +304,52 @@ describe("LessonWorkspace (/learn/:sessionId)", () => {
 
     renderWorkspace("session.3_3_wacc");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Prerequisites needed first/i);
-    expect(screen.getByText("concept.cost_of_equity")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Session locked/i);
+    expect(screen.getByText(/Complete 'Previous Session' to unlock\./i)).toBeInTheDocument();
+  });
+
+  it("renders complete-lesson CTA instead of test button on exercise-only sessions (has_test=false)", async () => {
+    const nonTestState: LessonState = {
+      ...BASE_STATE,
+      session: { ...BASE_STATE.session, has_test: false },
+      has_test: false,
+      session_completed: false,
+      next_session_id: "session.1_01_overview",
+      next_session_title: "1. Financial Statements: An Overview",
+      readiness_message: "Complete the in-lesson exercises when ready to unlock the next class.",
+    };
+    const completedState: LessonState = {
+      ...nonTestState,
+      session_completed: true,
+    };
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/start")) {
+        return new Response(JSON.stringify(nonTestState), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.endsWith("/complete")) {
+        return new Response(JSON.stringify(completedState), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    renderWorkspace();
+
+    expect(await screen.findByText(/Exercise-only session/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Take session assessment|Try assessment now/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Complete lesson & unlock next/i }));
+    expect(await screen.findByText("Lesson completed")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Next lesson: 1\. Financial Statements: An Overview/i }),
+    ).toHaveAttribute("href", "/learn/session.1_01_overview");
   });
 
   it("jumps directly to initialBeatId from remediation links and launches frozen assessment on click", async () => {

@@ -5,7 +5,7 @@ import math
 from collections.abc import Sequence
 from pathlib import Path
 
-from core.domain import Chunk, ChunkId, ConceptId, Hit, SourceKind, TrackId
+from core.domain import Chunk, ChunkId, ConceptId, Hit, SessionId, SourceKind, TrackId
 from retrieval.adapters.local_embeddings import normalize_finance_text, tokenize_finance_text
 from retrieval.ports import ScoredRecord, VectorRecord
 
@@ -51,15 +51,17 @@ class InMemoryVectorStore:
         self,
         vector: Sequence[float],
         *,
-        concepts: Sequence[ConceptId],
+        concepts: Sequence[ConceptId] = (),
+        session_ids: Sequence[SessionId] | None = None,
         tracks: Sequence[TrackId] | None = None,
         max_difficulty: int | None = None,
         source_kinds: Sequence[SourceKind] | None = None,
         top_k: int = 20,
     ) -> list[ScoredRecord]:
-        if not concepts:
-            raise ValueError("Retrieval requires at least one concept filter (§7.3, §15).")
-        concept_set = set(concepts)
+        if not concepts and not session_ids and not tracks:
+            raise ValueError("Retrieval requires at least one concept, session, or track filter (§7.3, §15).")
+        concept_set = set(concepts) if concepts else None
+        session_set = set(session_ids) if session_ids else None
         track_set = set(tracks) if tracks else None
         kind_set = set(source_kinds) if source_kinds else None
 
@@ -67,7 +69,9 @@ class InMemoryVectorStore:
         for chunk_id in sorted(self._records):
             record = self._records[chunk_id]
             chunk = record.chunk
-            if not concept_set.intersection(chunk.concept_ids):
+            if concept_set is not None and not concept_set.intersection(chunk.concept_ids):
+                continue
+            if session_set is not None and chunk.session_id not in session_set:
                 continue
             if track_set is not None and chunk.track_id not in track_set:
                 continue

@@ -154,9 +154,9 @@ def test_due_concept_selection_prioritizes_cross_track_and_prerequisites() -> No
             last_seen=old_seen,
             decay_due_at=old_seen + timedelta(days=21),
         ),
-        "concept.risk_free_rate": Mastery(
+        "concept.cost_of_equity": Mastery(
             user_id="u1",
-            concept_id="concept.risk_free_rate",
+            concept_id="concept.cost_of_equity",
             level="working",
             confidence=0.70,
             evidence_count=2,
@@ -175,7 +175,7 @@ def test_due_concept_selection_prioritizes_cross_track_and_prerequisites() -> No
         ),
     }
 
-    wacc_session = catalog.get_session("session.3_3_wacc")
+    wacc_session = catalog.get_session("session.4_13_hurdle_rates_weights_and_wacc")
     wacc_objectives = catalog.get_objectives(wacc_session.session_id)
 
     due_lesson = select_due_concepts_for_lesson(
@@ -187,7 +187,7 @@ def test_due_concept_selection_prioritizes_cross_track_and_prerequisites() -> No
         max_extra=2,
     )
     assert "concept.wacc" not in due_lesson
-    assert "concept.risk_free_rate" not in due_lesson  # already in declared callbacks of session.3_3_wacc
+    assert "concept.cost_of_equity" not in due_lesson  # already in declared callbacks of session.4_13
     assert "concept.balance_sheet" in due_lesson
 
     due_assess = select_due_concepts_for_assessment(
@@ -200,7 +200,7 @@ def test_due_concept_selection_prioritizes_cross_track_and_prerequisites() -> No
     )
     assert "concept.wacc" not in due_assess
     assert "concept.balance_sheet" in due_assess
-    assert "concept.risk_free_rate" in due_assess
+    assert "concept.cost_of_equity" in due_assess
 
 
 def test_mastery_service_enforces_test_only_solid_and_builds_concept_map_mount() -> None:
@@ -221,7 +221,7 @@ def test_mastery_service_enforces_test_only_solid_and_builds_concept_map_mount()
                 concept_id="concept.income_statement",
                 target_level="solid",  # type: ignore[arg-type]
                 kind="beat_check",
-                source_id="session.1_1_three_statements",
+                source_id="session.1_02_income_statements",
                 summary="Should be rejected on lesson surface.",
                 recorded_at=t0,
             )
@@ -251,7 +251,7 @@ def test_mastery_service_enforces_test_only_solid_and_builds_concept_map_mount()
         )
         t1_attempt = runtime_t0.create_assessment(
             user_id="learner_solid_rule",
-            session_id="session.1_1_three_statements",
+            session_id="session.1_02_income_statements",
             resume_existing=False,
         )
         frozen_t1 = asmt_repo.get_assessment(t1_attempt.assessment_id)
@@ -264,7 +264,7 @@ def test_mastery_service_enforces_test_only_solid_and_builds_concept_map_mount()
                 concept_id=target_cid,
                 target_level="working",
                 kind="beat_check",
-                source_id="session.1_1_three_statements",
+                source_id="session.1_02_income_statements",
                 summary=f"Demonstrated {target_cid} in lesson check.",
                 recorded_at=t0,
             )
@@ -335,7 +335,7 @@ def test_assessment_interleaves_decayed_concept_and_refreshes_mastery_on_submit(
         )
         old_attempt = runtime_old.create_assessment(
             user_id=user_id,
-            session_id="session.1_1_three_statements",
+            session_id="session.1_02_income_statements",
             resume_existing=False,
         )
         old_frozen = repo.get_assessment(old_attempt.assessment_id)
@@ -362,7 +362,7 @@ def test_assessment_interleaves_decayed_concept_and_refreshes_mastery_on_submit(
         )
         attempt = runtime.create_assessment(
             user_id=user_id,
-            session_id="session.3_1_time_value",
+            session_id="session.3_06_time_value_of_money",
             resume_existing=False,
         )
         interleaved = [it for it in attempt.items if it.is_interleaved_review]
@@ -390,7 +390,7 @@ def test_assessment_interleaves_decayed_concept_and_refreshes_mastery_on_submit(
         assert result.passed is True
         # Interleaved item does NOT pollute current-session objective_outcomes
         outcome_ids = {o.objective_id for o in result.objective_outcomes}
-        assert outcome_ids == set(catalog.get_session("session.3_1_time_value").objective_ids)
+        assert outcome_ids == set(catalog.get_session("session.3_06_time_value_of_money").objective_ids)
 
         # Answering the interleaved item refreshed last_seen & decay_due_at and appended evidence!
         refreshed = mastery_repo.get_mastery(user_id)[reviewed_concept_id]

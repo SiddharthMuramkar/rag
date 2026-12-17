@@ -20,6 +20,7 @@ export interface LessonWorkspaceProps {
 interface LockedDetail {
   error?: string;
   missing_prerequisites?: string[];
+  locked_reason?: string | null;
   message?: string;
 }
 
@@ -30,8 +31,10 @@ export function LessonWorkspace({ sessionId, initialBeatId = null }: LessonWorks
   const [reloadTick, setReloadTick] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [startingAssessment, setStartingAssessment] = useState(false);
+  const [completingLesson, setCompletingLesson] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lockedMissing, setLockedMissing] = useState<string[] | null>(null);
+  const [lockedReason, setLockedReason] = useState<string | null>(null);
   const [messageInput, setMessageInput] = useState("");
   const [drawerConceptId, setDrawerConceptId] = useState<string | null>(null);
   const jumpedInitialRef = useRef<string | null>(null);
@@ -52,11 +55,22 @@ export function LessonWorkspace({ sessionId, initialBeatId = null }: LessonWorks
           const body = (await res.json().catch(() => ({}))) as {
             detail?: (LockedDetail & { message?: string; call_id?: string }) | string;
           };
-          if (res.status === 403 && typeof body.detail === "object" && body.detail?.missing_prerequisites) {
+          if (
+            res.status === 403 &&
+            typeof body.detail === "object" &&
+            (body.detail?.error === "session_locked" ||
+              body.detail?.locked_reason ||
+              body.detail?.missing_prerequisites)
+          ) {
             if (!cancelled) {
               setState(null);
               setError(null);
-              setLockedMissing(body.detail.missing_prerequisites);
+              setLockedMissing(body.detail.missing_prerequisites ?? []);
+              setLockedReason(
+                body.detail.locked_reason ??
+                  body.detail.message ??
+                  "Complete the previous session to unlock this lesson.",
+              );
               setLoadedKey(requestKey);
             }
             return;
@@ -95,6 +109,7 @@ export function LessonWorkspace({ sessionId, initialBeatId = null }: LessonWorks
         if (!cancelled) {
           setState(next);
           setLockedMissing(null);
+          setLockedReason(null);
           setError(null);
           setLoadedKey(requestKey);
         }
@@ -135,6 +150,32 @@ export function LessonWorkspace({ sessionId, initialBeatId = null }: LessonWorks
       setStartingAssessment(false);
     }
   }, [router, sessionId]);
+
+  const handleCompleteNonTestLesson = useCallback(async () => {
+    setCompletingLesson(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/bff/api/lesson/${encodeURIComponent(sessionId)}/complete`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { detail?: string };
+        throw new Error(
+          typeof body.detail === "string"
+            ? body.detail
+            : `Could not complete lesson (HTTP ${res.status}).`,
+        );
+      }
+      const next = (await res.json()) as LessonState;
+      setState(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not complete lesson.");
+    } finally {
+      setCompletingLesson(false);
+    }
+  }, [sessionId]);
 
   const sendTurn = useCallback(
     async (payload: LessonTurnRequest) => {
@@ -231,30 +272,33 @@ export function LessonWorkspace({ sessionId, initialBeatId = null }: LessonWorks
           <div className="rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-6 text-[14px] text-[var(--ink-2)]">
             Restoring your lesson beat and widget state…
           </div>
-        ) : lockedMissing ? (
+        ) : lockedMissing !== null || lockedReason !== null ? (
           <div
             role="alert"
             className="max-w-[640px] space-y-4 rounded-[18px] border border-[var(--rule)] bg-[var(--pane)] p-6"
           >
             <p className="font-mono text-[11.5px] uppercase tracking-[0.09em] text-[var(--muted)]">
-              Prerequisites needed first
+              Session locked
             </p>
             <h1 className="font-display text-[24px] font-semibold">
-              This session builds on earlier concepts you haven&apos;t practiced yet.
+              {lockedReason ?? "Complete the previous session to unlock this lesson."}
             </h1>
             <p className="text-[14px] leading-[1.6] text-[var(--ink-2)]">
-              Reach working mastery in these concepts first, then this session unlocks automatically:
+              Work through the class in order, or enable &ldquo;Unlock all / Jump ahead&rdquo; on
+              the curriculum page to open any lesson immediately.
             </p>
-            <ul className="flex flex-wrap gap-2">
-              {lockedMissing.map((cid) => (
-                <li
-                  key={cid}
-                  className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-3 py-1 font-mono text-[12px]"
-                >
-                  {cid}
-                </li>
-              ))}
-            </ul>
+            {lockedMissing && lockedMissing.length > 0 ? (
+              <ul className="flex flex-wrap gap-2">
+                {lockedMissing.map((cid) => (
+                  <li
+                    key={cid}
+                    className="rounded-full border border-[var(--rule)] bg-[var(--paper)] px-3 py-1 font-mono text-[12px]"
+                  >
+                    {cid}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <Link
               href="/"
               className="inline-block rounded-full bg-[var(--ink)] px-4 py-2 text-[13px] font-medium text-[var(--paper)]"
@@ -292,36 +336,73 @@ export function LessonWorkspace({ sessionId, initialBeatId = null }: LessonWorks
 
               <div className="rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4 space-y-3">
                 <p className="font-mono text-[11px] uppercase tracking-[0.09em] text-[var(--muted)]">
-                  Assessment readiness
+                  {state.has_test ? "Post-class test" : "Exercise-only session"}
                 </p>
                 <p className="text-[13px] leading-[1.5] text-[var(--ink-2)]">
                   {state.readiness_message}
                 </p>
-                {state.ready_for_assessment ? (
-                  <p className="rounded-[10px] border border-[var(--fin-gain-border)] bg-[var(--fin-gain-bg)] px-3 py-2 font-mono text-[11.5px] text-[var(--fin-gain-ink)]">
-                    You&apos;ve got this — ready for the isolated test surface.
-                  </p>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={startingAssessment || submitting}
-                  onClick={() => void handleStartAssessment()}
-                  className={`w-full rounded-full px-3.5 py-2 text-[12.5px] font-medium transition disabled:opacity-50 ${
-                    state.ready_for_assessment
-                      ? "bg-[var(--ink)] text-[var(--paper)] hover:opacity-90"
-                      : "border border-[var(--rule)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--blue)]"
-                  }`}
-                >
-                  {startingAssessment
-                    ? "Freezing assessment…"
-                    : state.ready_for_assessment
-                      ? "Take session assessment →"
-                      : "Try assessment now"}
-                </button>
+                {state.has_test ? (
+                  <>
+                    {state.ready_for_assessment ? (
+                      <p className="rounded-[10px] border border-[var(--fin-gain-border)] bg-[var(--fin-gain-bg)] px-3 py-2 font-mono text-[11.5px] text-[var(--fin-gain-ink)]">
+                        You&apos;ve got this — ready for the isolated test surface.
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      disabled={startingAssessment || submitting}
+                      onClick={() => void handleStartAssessment()}
+                      className={`w-full rounded-full px-3.5 py-2 text-[12.5px] font-medium transition disabled:opacity-50 ${
+                        state.ready_for_assessment
+                          ? "bg-[var(--ink)] text-[var(--paper)] hover:opacity-90"
+                          : "border border-[var(--rule)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--blue)]"
+                      }`}
+                    >
+                      {startingAssessment
+                        ? "Freezing assessment…"
+                        : state.ready_for_assessment
+                          ? "Take session assessment →"
+                          : "Try assessment now"}
+                    </button>
+                    {state.session_completed && state.next_session_id ? (
+                      <Link
+                        href={`/learn/${encodeURIComponent(state.next_session_id)}`}
+                        className="block w-full rounded-full border border-[var(--blue)] px-3.5 py-2 text-center text-[12.5px] font-medium text-[var(--blue)] transition hover:bg-[var(--blue)]/10"
+                      >
+                        Next lesson: {state.next_session_title ?? state.next_session_id} →
+                      </Link>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {state.session_completed ? (
+                      <p className="rounded-[10px] border border-[var(--fin-gain-border)] bg-[var(--fin-gain-bg)] px-3 py-2 font-mono text-[11.5px] text-[var(--fin-gain-ink)]">
+                        Lesson completed
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={completingLesson || submitting}
+                        onClick={() => void handleCompleteNonTestLesson()}
+                        className="w-full rounded-full bg-[var(--ink)] px-3.5 py-2 text-[12.5px] font-medium text-[var(--paper)] transition hover:opacity-90 disabled:opacity-50"
+                      >
+                        {completingLesson ? "Completing lesson…" : "Complete lesson & unlock next"}
+                      </button>
+                    )}
+                    {state.session_completed && state.next_session_id ? (
+                      <Link
+                        href={`/learn/${encodeURIComponent(state.next_session_id)}`}
+                        className="block w-full rounded-full bg-[var(--ink)] px-3.5 py-2 text-center text-[12.5px] font-medium text-[var(--paper)] transition hover:opacity-90"
+                      >
+                        Next lesson: {state.next_session_title ?? state.next_session_id} →
+                      </Link>
+                    ) : null}
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-5 pb-24">
               <header className="space-y-2 border-b border-[var(--rule)] pb-4">
                 <p className="font-mono text-[11.5px] uppercase tracking-[0.1em] text-[var(--muted)]">
                   {state.session.track_id} · {state.session.session_id}

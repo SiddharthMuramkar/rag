@@ -38,6 +38,7 @@ from core.domain import (
     ModelCallRecord,
     RemediationPath,
     Session,
+    SessionId,
     SlugId,
     TrackId,
     TutorTurn,
@@ -136,22 +137,43 @@ def _build_tutor_instructions(ctx: RunContext[TutorDeps]) -> str:
 def retrieve_source(
     ctx: RunContext[TutorDeps],
     text: str,
-    concepts: list[ConceptId],
+    concepts: list[ConceptId] | None = None,
+    session_ids: list[SessionId] | None = None,
     max_difficulty: int | None = None,
     k: int = 3,
     tracks: list[TrackId] | None = None,
 ) -> RetrieveSourceResult:
-    """Retrieve concept-filtered Damodaran source chunks bounded by learner difficulty (§7.4)."""
+    """Retrieve Damodaran slides and lectures scoped to the active session by default, with fallback."""
     ceiling = min(max_difficulty, ctx.deps.max_difficulty) if max_difficulty else ctx.deps.max_difficulty
-    return tool_retrieve_source(
+    explicit_concepts = list(concepts or [])
+    default_sessions = (
+        session_ids
+        if session_ids is not None
+        else ([] if ctx.deps.active_remediation is not None else [ctx.deps.session.session_id])
+    )
+    res = tool_retrieve_source(
         ctx.deps.retrieval,
         text=text,
-        concepts=concepts,
+        concepts=explicit_concepts,
+        session_ids=default_sessions or None,
         max_difficulty=ceiling,
         k=k,
         tracks=tracks,
         closest_fallback_concept=ctx.deps.active_concept_id,
     )
+    if not res.found and default_sessions:
+        fallback_concepts = explicit_concepts or [ctx.deps.active_concept_id]
+        fallback_tracks = tracks if explicit_concepts else (tracks or [ctx.deps.session.track_id])
+        res = tool_retrieve_source(
+            ctx.deps.retrieval,
+            text=text,
+            concepts=fallback_concepts,
+            max_difficulty=ceiling,
+            k=k,
+            tracks=fallback_tracks,
+            closest_fallback_concept=ctx.deps.active_concept_id,
+        )
+    return res
 
 
 @tutor_agent.tool

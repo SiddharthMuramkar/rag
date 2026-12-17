@@ -39,15 +39,17 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
     first = apply_migrations(db)
     second = apply_migrations(db)
 
-    assert first == ["001_initial_schema.sql", "002_lesson_turns.sql"]
+    assert first == ["001_initial_schema.sql", "002_lesson_turns.sql", "003_linear_progression.sql"]
     assert second == []
-    assert applied_versions(db) == ["001_initial_schema.sql", "002_lesson_turns.sql"]
+    assert applied_versions(db) == ["001_initial_schema.sql", "002_lesson_turns.sql", "003_linear_progression.sql"]
 
     with db.transaction() as conn:
         rows = conn.fetch_all("SELECT name FROM sqlite_master WHERE type = 'table'")
     table_names = {row["name"] for row in rows}
     assert NORMATIVE_TABLES.issubset(table_names)
     assert "lesson_turns" in table_names
+    assert "user_preferences" in table_names
+    assert "session_completions" in table_names
     assert "schema_migrations" in table_names
 
 
@@ -115,9 +117,9 @@ def test_fastapi_app_boots_and_serves_health() -> None:
         "status": "ok",
         "dialect": "sqlite",
         "tracks": 7,
-        "concepts": 64,
-        "edges": 115,
-        "sessions": 12,
-        "items": 76,
+        "concepts": 76,
+        "edges": 135,
+        "sessions": 163,
+        "items": 681,
     }
     app.state.db.close()

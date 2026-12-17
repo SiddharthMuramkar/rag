@@ -108,10 +108,10 @@ def main() -> int:
                 body = _wait_health(base_url)
                 assert body.get("status") == "ok", f"Unexpected health body: {body}"
                 assert body.get("tracks") == 7, f"Expected 7 tracks, got {body}"
-                assert body.get("concepts") == 64, f"Expected 64 concepts, got {body}"
-                assert body.get("edges") == 115, f"Expected 115 edges, got {body}"
-                assert body.get("sessions") == 12, f"Expected 12 sessions, got {body}"
-                assert int(body.get("items", 0)) >= 76, f"Expected >= 76 seeded pool items, got {body}"  # type: ignore[call-overload]
+                assert body.get("concepts") == 76, f"Expected 76 concepts, got {body}"
+                assert body.get("edges") == 135, f"Expected 135 edges, got {body}"
+                assert body.get("sessions") == 163, f"Expected 163 sessions, got {body}"
+                assert int(body.get("items", 0)) >= 681, f"Expected >= 681 seeded pool items, got {body}"  # type: ignore[call-overload]
 
                 curriculum = _get_json(f"{base_url}/api/curriculum")
                 tracks = curriculum.get("tracks")
@@ -123,33 +123,37 @@ def main() -> int:
                     f"Expected concept drawer card, got {concept_card}"
                 )
 
-                started = _post_json(f"{base_url}/api/lesson/session.1_1_three_statements/start", {})
+                # Complete the two intro exercise-only sessions linearly, then start session.1_02_income_statements.
+                _post_json(f"{base_url}/api/lesson/session.1_00_preview/complete", {})
+                _post_json(f"{base_url}/api/lesson/session.1_01_financial_statements_overview/complete", {})
+
+                started = _post_json(f"{base_url}/api/lesson/session.1_02_income_statements/start", {})
                 start_turns = started.get("turns")
                 assert isinstance(start_turns, list) and len(start_turns) == 1, (
                     f"Expected initial tutor turn on start, got {started}"
                 )
 
                 confused = _post_json(
-                    f"{base_url}/api/lesson/session.1_1_three_statements/turn",
+                    f"{base_url}/api/lesson/session.1_02_income_statements/turn",
                     {"action": "confused", "message": "I don't get this yet"},
                 )
                 assert isinstance(confused.get("active_remediation"), dict), (
                     f"Expected active_remediation on confusion, got {confused}"
                 )
 
-                resumed = _post_json(f"{base_url}/api/lesson/session.1_1_three_statements/start", {})
+                resumed = _post_json(f"{base_url}/api/lesson/session.1_02_income_statements/start", {})
                 resumed_turns = resumed.get("turns")
                 assert isinstance(resumed_turns, list) and len(resumed_turns) == 2, (
                     f"Expected exact resume without duplicate turn, got {resumed}"
                 )
 
-                dev_calls = _get_json(f"{base_url}/api/dev/calls?session_id=session.1_1_three_statements&limit=10")
+                dev_calls = _get_json(f"{base_url}/api/dev/calls?session_id=session.1_02_income_statements&limit=10")
                 model_calls = dev_calls.get("model_calls")
                 assert isinstance(model_calls, list) and len(model_calls) >= 2, (
                     f"Expected logged model_calls, got {dev_calls}"
                 )
 
-                trace = _get_json(f"{base_url}/api/dev/sessions/session.1_1_three_statements/trace")
+                trace = _get_json(f"{base_url}/api/dev/sessions/session.1_02_income_statements/trace")
                 timeline = trace.get("timeline")
                 assert isinstance(timeline, list) and len(timeline) >= 4, (
                     f"Expected populated per-session trace timeline, got {trace}"
@@ -245,13 +249,13 @@ def main() -> int:
                 )
 
                 dev_items = _get_json(f"{base_url}/api/dev/items")
-                assert int(dev_items.get("total_count", 0)) >= 76, (
-                    f"Expected seeded /api/dev/items pool (>=76), got {dev_items}"
+                assert int(dev_items.get("total_count", 0)) >= 681, (
+                    f"Expected seeded /api/dev/items pool (>=681), got {dev_items}"
                 )  # type: ignore[call-overload]
 
                 created_assessment = _post_json(
                     f"{base_url}/api/assessment/create",
-                    {"session_id": "session.1_1_three_statements", "resume_existing": False},
+                    {"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
                 )
                 assessment_id = str(created_assessment["assessment_id"])
                 frozen_items = created_assessment.get("items")
@@ -286,7 +290,7 @@ def main() -> int:
 
                 retake_assessment = _post_json(
                     f"{base_url}/api/assessment/create",
-                    {"session_id": "session.1_1_three_statements", "resume_existing": False},
+                    {"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
                 )
                 retake_items = retake_assessment.get("items")
                 assert isinstance(retake_items, list)

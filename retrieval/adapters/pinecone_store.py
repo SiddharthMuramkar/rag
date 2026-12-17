@@ -7,21 +7,26 @@ from typing import Any
 
 from pinecone import Pinecone
 
-from core.domain import Chunk, ConceptId, Hit, SourceKind, TrackId
+from core.domain import Chunk, ConceptId, Hit, SessionId, SourceKind, TrackId
 from retrieval.ports import ScoredRecord, VectorRecord
 
 
 def build_pinecone_filter(
     *,
-    concepts: Sequence[ConceptId],
+    concepts: Sequence[ConceptId] = (),
+    session_ids: Sequence[SessionId] | None = None,
     tracks: Sequence[TrackId] | None = None,
     max_difficulty: int | None = None,
     source_kinds: Sequence[SourceKind] | None = None,
 ) -> dict[str, Any]:
     """Translate structured Query constraints into a Pinecone metadata filter dictionary."""
-    if not concepts:
-        raise ValueError("Retrieval requires at least one concept filter (§7.3, §15).")
-    clauses: list[dict[str, Any]] = [{"concept_ids": {"$in": list(concepts)}}]
+    if not concepts and not session_ids and not tracks:
+        raise ValueError("Retrieval requires at least one concept, session, or track filter (§7.3, §15).")
+    clauses: list[dict[str, Any]] = []
+    if concepts:
+        clauses.append({"concept_ids": {"$in": list(concepts)}})
+    if session_ids:
+        clauses.append({"session_id": {"$in": list(session_ids)}})
     if tracks:
         clauses.append({"track_id": {"$in": list(tracks)}})
     if max_difficulty is not None:
@@ -72,7 +77,7 @@ class PineconeVectorStore:
         if index is not None:
             self._index = index
         else:
-            key = api_key or os.getenv("PINECONE_API_KEY", "").strip()
+            key = (os.getenv("PINECONE_API_KEY", "") if api_key is None else api_key).strip()
             if not key:
                 raise RuntimeError("PINECONE_API_KEY is required for PineconeVectorStore")
             client = Pinecone(api_key=key)
@@ -104,7 +109,8 @@ class PineconeVectorStore:
         self,
         vector: Sequence[float],
         *,
-        concepts: Sequence[ConceptId],
+        concepts: Sequence[ConceptId] = (),
+        session_ids: Sequence[SessionId] | None = None,
         tracks: Sequence[TrackId] | None = None,
         max_difficulty: int | None = None,
         source_kinds: Sequence[SourceKind] | None = None,
@@ -112,6 +118,7 @@ class PineconeVectorStore:
     ) -> list[ScoredRecord]:
         pc_filter = build_pinecone_filter(
             concepts=concepts,
+            session_ids=session_ids,
             tracks=tracks,
             max_difficulty=max_difficulty,
             source_kinds=source_kinds,
@@ -159,7 +166,7 @@ class PineconeReranker:
         if client is not None:
             self._client = client
         else:
-            key = api_key or os.getenv("PINECONE_API_KEY", "").strip()
+            key = (os.getenv("PINECONE_API_KEY", "") if api_key is None else api_key).strip()
             if not key:
                 raise RuntimeError("PINECONE_API_KEY is required for PineconeReranker")
             self._client = Pinecone(api_key=key)

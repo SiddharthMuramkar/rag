@@ -17,7 +17,7 @@ def test_tracks_seed_loads_all_seven_ordered_tracks() -> None:
     assert [t.number for t in tracks] == [1, 2, 3, 4, 5, 6, 7]
     assert tracks[0].track_id == "track.1_accounting"
     assert tracks[2].track_id == "track.3_foundations"
-    assert tracks[6].track_id == "track.7_synthesis"
+    assert tracks[6].track_id == "track.7_corporate_life_cycle"
 
 
 def test_real_track_1_and_3_dag_loads_and_topologically_sorts() -> None:
@@ -26,9 +26,9 @@ def test_real_track_1_and_3_dag_loads_and_topologically_sorts() -> None:
     edges = graph.all_edges()
     order = graph.topological_order()
 
-    assert len(concepts) == 64
-    assert len(edges) == 115
-    assert len(order) == 64
+    assert len(concepts) == 76
+    assert len(edges) == 135
+    assert len(order) == 76
 
     rank = {cid: idx for idx, cid in enumerate(order)}
     for edge in edges:

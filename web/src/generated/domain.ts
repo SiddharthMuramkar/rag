@@ -36,10 +36,11 @@ export interface Chunk {
   text_for_embedding: string;
 }
 
-/** A concept-filtered retrieval request bounded by learner difficulty, written by the tutor or generator. */
+/** A concept- or session-filtered retrieval request bounded by learner difficulty, written by the tutor or generator. */
 export interface Query {
   text: string;
   concepts: string[];
+  session_ids: string[] | null;
   tracks: string[] | null;
   max_difficulty: number | null;
   k: number;
@@ -189,6 +190,7 @@ export interface Session {
   lesson_id: string;
   objective_ids: string[];
   callbacks: string[];
+  has_test: boolean;
   is_capstone: boolean;
 }
 
@@ -248,6 +250,7 @@ export interface MultipleChoiceItem {
   objective_id: string;
   concept_ids: string[];
   prompt: string;
+  explanation: string | null;
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
@@ -263,6 +266,7 @@ export interface NumericItem {
   objective_id: string;
   concept_ids: string[];
   prompt: string;
+  explanation: string | null;
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
@@ -281,6 +285,7 @@ export interface ClassificationItem {
   objective_id: string;
   concept_ids: string[];
   prompt: string;
+  explanation: string | null;
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
@@ -298,6 +303,7 @@ export interface InterpretationItem {
   objective_id: string;
   concept_ids: string[];
   prompt: string;
+  explanation: string | null;
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;
@@ -313,6 +319,7 @@ export interface ModelTaskItem {
   objective_id: string;
   concept_ids: string[];
   prompt: string;
+  explanation: string | null;
   source_refs: SourceRef[];
   reviewed: boolean;
   active: boolean;

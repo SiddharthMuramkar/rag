@@ -170,9 +170,9 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     catalog = load_curriculum()
     items_by_id = {it.item_id: it for it in load_seed_items(catalog)}
 
-    # 1. Multiple choice: correct & named misconception distractor
+    # 1. Multiple choice: correct, named misconception distractor, and Official solution appendix
     stub_pass = _StubRubricGrader(score_ratio=1.0)
-    mc_item = items_by_id["item.1_1_id_mc_01"]
+    mc_item = items_by_id["item.1_02_income_statements_q01"]
     assert isinstance(mc_item, MultipleChoiceItem)
     g_mc_ok = grade_item(
         mc_item,
@@ -181,6 +181,7 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     )
     assert g_mc_ok.correct is True
     assert g_mc_ok.remediation is None
+    assert "Official solution:" in g_mc_ok.justification
 
     g_mc_bad = grade_item(
         mc_item,
@@ -189,9 +190,9 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     )
     assert g_mc_bad.correct is False
     assert g_mc_bad.remediation is not None
-    assert "equity" in g_mc_bad.remediation.reason.lower()
-    assert g_mc_bad.remediation.concept_id == "concept.accounting_identity"
-    assert g_mc_bad.remediation.beat_id == "beat.1_1_01_balance_sheet"
+    assert g_mc_bad.remediation.concept_id == "concept.income_statement"
+    assert g_mc_bad.remediation.beat_id == "beat.1_02_income_statements_01_framing"
+    assert "Official solution:" in g_mc_bad.justification
 
     # Unanswered MC
     g_mc_empty = grade_item(mc_item, None, rubric_grader=stub_pass)
@@ -199,7 +200,7 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     assert "No answer" in g_mc_empty.justification
 
     # 2. Numeric: unit normalization, tolerance pass, out-of-tolerance fail, wrong unit fail, work_shown echoed
-    num_item = items_by_id["item.3_3_ke_num_01"]
+    num_item = items_by_id["item.1_03_balance_sheets_num01"]
     assert isinstance(num_item, NumericItem)
     assert normalize_unit("pct") == "%"
     assert normalize_unit("percent") == "%"
@@ -207,15 +208,16 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
 
     g_num_ok = grade_item(
         num_item,
-        _response_for(num_item.item_id, {"value": 7.01, "unit": "pct"}, work_shown="4.25 + 0.65 * 4.23 = 6.9995"),
+        _response_for(num_item.item_id, {"value": 21098.5, "unit": "USD millions"}, work_shown="86381 - 65283 = 21098"),
         rubric_grader=stub_pass,
     )
     assert g_num_ok.correct is True
     assert "Work shown was recorded" in g_num_ok.justification
+    assert "Official solution:" in g_num_ok.justification
 
     g_num_wrong_unit = grade_item(
         num_item,
-        _response_for(num_item.item_id, {"value": 7.0, "unit": "$M"}),
+        _response_for(num_item.item_id, {"value": 21098.0, "unit": "%"}),
         rubric_grader=stub_pass,
     )
     assert g_num_wrong_unit.correct is False
@@ -223,13 +225,13 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
 
     g_num_far = grade_item(
         num_item,
-        _response_for(num_item.item_id, {"value": 9.5, "unit": "%"}),
+        _response_for(num_item.item_id, {"value": 25000.0, "unit": "$M"}),
         rubric_grader=stub_pass,
     )
     assert g_num_far.correct is False
 
     # 3. Classification: full match & partial miss
-    cls_item = items_by_id["item.1_1_id_cls_02"]
+    cls_item = items_by_id["item.1_02_income_statements_cls01"]
     assert isinstance(cls_item, ClassificationItem)
     g_cls_ok = grade_item(
         cls_item,
@@ -249,8 +251,20 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     assert "Long-Term Debt" in g_cls_bad.justification
 
     # 4. Model task (WaccAssembler & BondBuilder): real deterministic recomputation + spoof rejection
-    wacc_item = items_by_id["item.3_3_wacc_mdl_02"]
-    assert isinstance(wacc_item, ModelTaskItem)
+    from widgets.registry import get_widget_spec
+
+    wacc_fixture = get_widget_spec("WaccAssembler").build_fixture().model_dump(mode="json")
+    wacc_item = ModelTaskItem(
+        item_id="item.unit_wacc_mdl",
+        objective_id="obj.4_13_hurdle_rates_weights_and_wacc",
+        concept_ids=["concept.wacc"],
+        prompt="Raise debt weight to 25% and compute WACC.",
+        explanation="WACC falls to 6.2059% when debt weight increases to 25%.",
+        initial_props={"widget": "WaccAssembler", **wacc_fixture},
+        expected_assertions={"debt_weight_pct": 25.0, "after_tax_cost_of_debt_pct": 3.825, "wacc_pct": 6.2059},
+        tolerance=0.05,
+        remediation_concept_id="concept.wacc",
+    )
     wacc_inputs = dict(wacc_item.initial_props)
     wacc_inputs["debt_weight_pct"] = 25.0
     g_wacc_ok = grade_item(
@@ -275,7 +289,7 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     assert g_wacc_spoof.correct is False
     assert "wacc_pct" in g_wacc_spoof.justification or "debt_weight_pct" in g_wacc_spoof.justification
 
-    bond_item = items_by_id["item.3_2_bnd_mdl_03"]
+    bond_item = items_by_id["item.3_07_valuing_bonds_mdl01"]
     assert isinstance(bond_item, ModelTaskItem)
     bond_inputs = dict(bond_item.initial_props)
     bond_inputs["yield_pct"] = 6.0
@@ -286,21 +300,25 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     )
     assert g_bond_ok.correct is True
 
-    # 5. Interpretation: rubric-graded with criterion scores + justification
-    int_item = items_by_id["item.1_1_id_int_04"]
+    # 5. Interpretation: rubric-graded with criterion scores + justification + official solution
+    int_item = items_by_id["item.1_02_income_statements_q02"]
     assert isinstance(int_item, InterpretationItem)
     g_int_ok = grade_item(
         int_item,
-        _response_for(int_item.item_id, {"text": "Net income is accrual while cash flow shows upfront content spend."}),
+        _response_for(
+            int_item.item_id,
+            {"text": "Material, labor, and factory maintenance are COGS; selling and G&A are operating expenses."},
+        ),
         rubric_grader=stub_pass,
     )
     assert g_int_ok.correct is True
     assert len(g_int_ok.criterion_scores) == len(int_item.rubric)
+    assert "Official solution:" in g_int_ok.justification
 
     stub_fail = _StubRubricGrader(score_ratio=0.0)
     g_int_fail = grade_item(
         int_item,
-        _response_for(int_item.item_id, {"text": "Profit equals cash."}),
+        _response_for(int_item.item_id, {"text": "All expenses are COGS."}),
         rubric_grader=stub_fail,
     )
     assert g_int_fail.correct is False
@@ -308,10 +326,28 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
 
 
 def test_sampler_covers_all_objectives_weights_critical_and_avoids_identical_retakes() -> None:
-    """Sampler covers every Session Objective, prioritizes critical/thin concepts, and rotates retakes (§4.3, §8.2)."""
+    """Sampler serves Damodaran post-class tests, rotates retakes when pool > 6, and rejects has_test=False (§4.3, §8.2)."""
+    import pytest
+
+    from assessment.ports import EmptyItemPoolError
+
     catalog = load_curriculum()
     pool = load_seed_items(catalog)
-    session = catalog.get_session("session.1_1_three_statements")
+
+    # Exercise-only session (has_test=False) must be rejected cleanly.
+    preview = catalog.get_session("session.1_00_preview")
+    with pytest.raises(EmptyItemPoolError):
+        sample_assessment(
+            user_id="offline-learner",
+            session=preview,
+            objectives=catalog.get_objectives(preview.session_id),
+            pool_items=pool,
+            mastery={},
+            previous_item_sets=(),
+        )
+
+    # Session with 8 real Damodaran items samples 6 items under thin mastery and rotates retakes.
+    session = catalog.get_session("session.5_07_estimating_cash_flows")
     objectives = catalog.get_objectives(session.session_id)
 
     first = sample_assessment(
@@ -325,8 +361,7 @@ def test_sampler_covers_all_objectives_weights_critical_and_avoids_identical_ret
     first_ids = frozenset(it.item_id for it in first.items)
     covered_objs = {it.objective_id for it in first.items}
     assert covered_objs == set(session.objective_ids)
-    # Both objectives in session 1.1 are critical with 4 seed items -> 2 items each = 4 frozen items.
-    assert len(first.items) == 4
+    assert len(first.items) == 6
 
     second = sample_assessment(
         user_id="offline-learner",
@@ -342,29 +377,33 @@ def test_sampler_covers_all_objectives_weights_critical_and_avoids_identical_ret
 
     # Remediation beat finder maps each concept to concrete session beats.
     beats = find_remediation_beats(
-        "concept.three_statement_links",
-        catalog.get_lesson("session.1_1_three_statements"),
+        "concept.fcff_reinvestment",
+        catalog.get_lesson("session.5_07_estimating_cash_flows"),
     )
-    assert "beat.1_1_04_three_links" in beats
+    assert "beat.5_07_estimating_cash_flows_01_framing" in beats
 
 
 def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_solid_promotion(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
-    """Full lifecycle over FastAPI: freeze -> strip answer keys -> draft save/resume -> discard -> critical gate fail -> 409 immutable -> fresh retake -> solid promotion & unlock."""
+    """Full lifecycle over FastAPI: has_test=False 422 -> freeze -> strip keys -> save/resume -> discard -> fail -> 409 immutable -> pass -> linear unlock & solid promotion -> retake rotation."""
     app, client = _build_test_client(tmp_path, monkeypatch)
-    catalog = load_curriculum()
-    session_id = "session.1_1_three_statements"
-    dependent_session_id = "session.1_2_claims_and_taxes"
+    session_id = "session.1_02_income_statements"
+    dependent_session_id = "session.1_02a_income_statements_illustrations"
 
-    # 1. Create frozen assessment and confirm answer keys are stripped (§4.2)
+    # 0. Complete the 2 exercise-only intro sessions linearly so session.1_02_income_statements unlocks.
+    assert client.post("/api/assessment/create", json={"session_id": "session.1_00_preview"}).status_code == 422
+    assert client.post("/api/lesson/session.1_00_preview/complete").status_code == 200
+    assert client.post("/api/lesson/session.1_01_financial_statements_overview/complete").status_code == 200
+
+    # 1. Create frozen assessment and confirm answer keys & explanations are stripped (§4.2)
     create_res = client.post("/api/assessment/create", json={"session_id": session_id, "resume_existing": False})
     assert create_res.status_code == 200, create_res.text
     attempt_view = create_res.json()
     aid_discard = attempt_view["assessment_id"]
     assert attempt_view["frozen"] is True
     assert attempt_view["status"] == "in_progress"
-    assert len(attempt_view["items"]) >= 2
+    assert len(attempt_view["items"]) == 5
 
     forbidden_answer_keys = {
         "correct_option_id",
@@ -372,6 +411,7 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
         "expected_value",
         "expected_mapping",
         "explanations",
+        "explanation",
         "rubric",
         "expected_assertions",
     }
@@ -400,8 +440,14 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
 
     # Curriculum overview exposes in_progress_assessment_id while open
     curr_mid = client.get("/api/curriculum").json()
-    sess_1_1_mid = curr_mid["tracks"][0]["modules"][0]["sessions"][0]
-    assert sess_1_1_mid["in_progress_assessment_id"] == aid_discard
+    sess_1_02_mid = next(
+        s
+        for t in curr_mid["tracks"]
+        for m in t["modules"]
+        for s in m["sessions"]
+        if s["session"]["session_id"] == session_id
+    )
+    assert sess_1_02_mid["in_progress_assessment_id"] == aid_discard
 
     # Discard without failing or writing assessment mastery evidence
     disc_res = client.post(f"/api/assessment/{aid_discard}/discard")
@@ -410,18 +456,17 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     assert disc_res.json()["passed"] is None
     assert client.post(f"/api/assessment/{aid_discard}/submit").status_code == 409
 
-    # 3. Start a real attempt: pass one critical objective completely, FAIL the other critical objective (§4.3)
+    # 3. Start a real attempt: answer only 2/5 correctly (< 67% pass threshold -> FAIL, blocks next session)
     att_fail_view = client.post(
         "/api/assessment/create",
         json={"session_id": session_id, "resume_existing": False},
     ).json()
     aid_fail = att_fail_view["assessment_id"]
-    first_frozen_ids = {it["item_id"] for it in att_fail_view["items"]}
 
-    for item_view in att_fail_view["items"]:
+    for idx, item_view in enumerate(att_fail_view["items"]):
         full_item = app.state.assessment_repo.get_pool_item(item_view["item_id"])
         assert full_item is not None
-        if full_item.objective_id == "obj.1_1_identify_statements":
+        if idx < 2:
             ans, work = _correct_answer_for_item(full_item)
         else:
             ans, work = _wrong_answer_for_item(full_item)
@@ -436,19 +481,20 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     fail_result = submit_fail.json()
 
     assert fail_result["passed"] is False
-    assert "obj.1_1_trace_links" in fail_result["failed_critical_objective_ids"]
     assert dependent_session_id in fail_result["blocked_session_ids"]
     assert dependent_session_id not in fail_result["unlocked_session_ids"]
+    assert all("Official solution:" in g["justification"] for g in fail_result["item_grades"])
 
-    breakdown_by_concept = {row["concept_id"]: row for row in fail_result["concept_breakdown"]}
-    assert breakdown_by_concept["concept.three_statement_links"]["status"] == "gap"
-    assert "beat.1_1_04_three_links" in breakdown_by_concept["concept.three_statement_links"]["remediation_beat_ids"]
-
-    # Dependent session remains locked in /api/curriculum because failed critical concept is below working
+    # Dependent session remains locked in /api/curriculum because test was not passed
     curr_after_fail = client.get("/api/curriculum").json()
-    sess_1_2_after_fail = curr_after_fail["tracks"][0]["modules"][0]["sessions"][1]
-    assert sess_1_2_after_fail["session"]["session_id"] == dependent_session_id
-    assert sess_1_2_after_fail["unlocked"] is False
+    sess_dep_after_fail = next(
+        s
+        for t in curr_after_fail["tracks"]
+        for m in t["modules"]
+        for s in m["sessions"]
+        if s["session"]["session_id"] == dependent_session_id
+    )
+    assert sess_dep_after_fail["unlocked"] is False
 
     # Immutability after submit: save, discard, and re-submit all return 409; GET /result returns identical payload (§4.2)
     assert (
@@ -462,16 +508,13 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     assert client.post(f"/api/assessment/{aid_fail}/submit").status_code == 409
     assert client.get(f"/api/assessment/{aid_fail}/result").json() == fail_result
 
-    # 4. Retake MUST serve a different frozen item set (§4.3)
+    # 4. Ace the retake -> promotes concepts to SOLID, records completion, unlocks next linear session!
     att_pass_view = client.post(
         "/api/assessment/create",
         json={"session_id": session_id, "resume_existing": False},
     ).json()
     aid_pass = att_pass_view["assessment_id"]
-    second_frozen_ids = {it["item_id"] for it in att_pass_view["items"]}
-    assert second_frozen_ids != first_frozen_ids
 
-    # Seed any remaining non-probed prerequisite concepts of session 1.2 if needed, then ace the retake
     for item_view in att_pass_view["items"]:
         full_item = app.state.assessment_repo.get_pool_item(item_view["item_id"])
         assert full_item is not None
@@ -489,6 +532,8 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     pass_result = submit_pass.json()
     assert pass_result["passed"] is True
     assert pass_result["failed_critical_objective_ids"] == []
+    assert pass_result["next_session_id"] == dependent_session_id
+    assert dependent_session_id in pass_result["unlocked_session_ids"]
     assert all(row["status"] == "solid" for row in pass_result["concept_breakdown"])
 
     # Verify solid mastery promotion + immutable mastery_evidence with attempt_id & item_id (§9.1, §9.2)
@@ -499,48 +544,53 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
         ev_rows = app.state.mastery_repo.list_evidence(user_id="offline-learner", concept_id=cid, limit=10)
         assert any(ev.kind == "assessment_item" and ev.attempt_id == pass_result["attempt_id"] for ev in ev_rows)
 
-    # Confirm session 1.2 unlocks once all its prerequisites are >= working (if all were probed in retake)
-    dep_session = catalog.get_session(dependent_session_id)
-    dep_unlocked, _ = catalog.concept_graph.is_session_unlockable(
-        dep_session,
-        catalog.get_objectives(dependent_session_id),
-        mastery_map,
-    )
-    if dep_unlocked:
-        assert dependent_session_id in pass_result["unlocked_session_ids"]
-        curr_after_pass = client.get("/api/curriculum").json()
-        assert curr_after_pass["tracks"][0]["modules"][0]["sessions"][0]["assessment_passed"] is True
-        assert curr_after_pass["tracks"][0]["modules"][0]["sessions"][1]["unlocked"] is True
+    curr_after_pass = client.get("/api/curriculum").json()
+    by_sid = {
+        s["session"]["session_id"]: s for t in curr_after_pass["tracks"] for m in t["modules"] for s in m["sessions"]
+    }
+    assert by_sid[session_id]["completed"] is True
+    assert by_sid[session_id]["assessment_passed"] is True
+    assert by_sid[dependent_session_id]["unlocked"] is True
 
     # List session attempts returns all 3 attempts (discarded, failed, passed)
     hist = client.get(f"/api/assessment/session/{session_id}").json()
     assert len(hist["attempts"]) == 3
 
+    # 5. Retake on a large-pool session (>6 items) serves a distinct frozen item set (§4.3)
+    big_1 = client.post(
+        "/api/assessment/create",
+        json={"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
+    ).json()
+    big_2 = client.post(
+        "/api/assessment/create",
+        json={"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
+    ).json()
+    assert {it["item_id"] for it in big_1["items"]} != {it["item_id"] for it in big_2["items"]}
+
 
 def test_offline_rubric_grading_logs_model_calls_and_isolates_context(tmp_path: Path, monkeypatch: Any) -> None:
     """Submitting an InterpretationItem invokes offline ModelPort(call_site='grading') and logs model_calls row (§5.4, §8.3)."""
     app, client = _build_test_client(tmp_path, monkeypatch)
-    # Create an assessment for session.3_2_bonds_and_risk_free or force-inspect an interpretation item via runtime
-    pool_item = app.state.assessment_repo.get_pool_item("item.1_1_id_int_04")
+    pool_item = app.state.assessment_repo.get_pool_item("item.1_02_income_statements_q02")
     assert isinstance(pool_item, InterpretationItem)
 
     good_out = app.state.assessment_runtime._rubric_grader.grade_interpretation(
         item=pool_item,
         response_text=(
-            "Net Income reflects accrual accounting while Operating Cash Flow tracks actual cash entering and leaving the bank. "
-            "Netflix paid -$13,917M upfront cash for streaming content exceeding the accounting expense recognized in 2019."
+            "Material, labor, and factory maintenance costs are directly related to products sold so they belong in "
+            "cost of goods sold, whereas selling and marketing and G&A are other operating expenses."
         ),
-        session_id="session.1_1_three_statements",
+        session_id="session.1_02_income_statements",
     )
-    assert sum(c.points_awarded for c in good_out.criterion_scores) >= 3
+    assert sum(c.points_awarded for c in good_out.criterion_scores) >= 2
     assert good_out.justification
 
     weak_out = app.state.assessment_runtime._rubric_grader.grade_interpretation(
         item=pool_item,
         response_text="Because sales grew.",
-        session_id="session.1_1_three_statements",
+        session_id="session.1_02_income_statements",
     )
-    assert sum(c.points_awarded for c in weak_out.criterion_scores) < 3
+    assert sum(c.points_awarded for c in weak_out.criterion_scores) < 2
 
     # Verify both grading calls logged to SQL model_calls with call_site='grading' and prompt_version='grader_v1'
     dev_calls = client.get("/api/dev/calls?limit=10").json()["model_calls"]
@@ -555,16 +605,16 @@ def test_dev_items_review_generation_edit_and_deactivation(tmp_path: Path, monke
 
     # 1. List initial seeded pool
     listed = client.get("/api/dev/items").json()
-    assert listed["total_count"] >= 76
+    assert listed["total_count"] >= 681
     assert listed["unreviewed_count"] == 0
-    assert len(listed["objectives"]) == 19
+    assert len(listed["objectives"]) == 163
 
     # 2. Trigger grounded generation -> lands reviewed=False with source_refs and logs call_site='item_generation'
     gen_res = client.post(
         "/api/dev/items/generate",
         json={
-            "session_id": "session.1_1_three_statements",
-            "objective_id": "obj.1_1_identify_statements",
+            "session_id": "session.1_02_income_statements",
+            "objective_id": "obj.1_02_income_statements",
             "count": 2,
         },
     )
@@ -574,7 +624,7 @@ def test_dev_items_review_generation_edit_and_deactivation(tmp_path: Path, monke
     for new_item in gen_body["generated"]:
         assert new_item["reviewed"] is False
         assert new_item["active"] is True
-        assert new_item["objective_id"] == "obj.1_1_identify_statements"
+        assert new_item["objective_id"] == "obj.1_02_income_statements"
         assert len(new_item["source_refs"]) >= 1
 
     dev_calls = client.get("/api/dev/calls?limit=10").json()["model_calls"]

@@ -5,7 +5,7 @@
       "name": "Sampling & Selection Bias",
       "plain_definition": "Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
       "track_id": "track.2_statistics",
-      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+      "introduced_in_session_id": "session.2_00_preview",
       "difficulty": 1,
       "abbreviations": []
     },
@@ -14,16 +14,16 @@
       "name": "Average (Mean) vs. Median",
       "plain_definition": "The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
       "track_id": "track.2_statistics",
-      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+      "introduced_in_session_id": "session.2_03_data_descriptives_lead_in",
       "difficulty": 1,
       "abbreviations": []
     },
     {
       "concept_id": "concept.distributions_skewness",
       "name": "Distributions & Skewness",
-      "plain_definition": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve — they are bounded below near zero and have long right tails of extreme winners.",
+      "plain_definition": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
       "track_id": "track.2_statistics",
-      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+      "introduced_in_session_id": "session.2_04_data_distributions_lead_in",
       "difficulty": 2,
       "abbreviations": []
     },
@@ -32,16 +32,16 @@
       "name": "Correlation vs. Causation",
       "plain_definition": "Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
       "track_id": "track.2_statistics",
-      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+      "introduced_in_session_id": "session.2_05_data_relationships_lead_in",
       "difficulty": 2,
       "abbreviations": []
     },
     {
       "concept_id": "concept.comparable_peer_selection",
       "name": "Comparable Peer Selection",
-      "plain_definition": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity — not just the same industry label.",
+      "plain_definition": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
       "track_id": "track.2_statistics",
-      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+      "introduced_in_session_id": "session.2_02a_sampling_applications",
       "difficulty": 2,
       "abbreviations": []
     },
@@ -50,9 +50,11 @@
       "name": "Regression & Slope Estimation",
       "plain_definition": "Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
       "track_id": "track.2_statistics",
-      "introduced_in_session_id": "session.2_1_distributions_and_peers",
+      "introduced_in_session_id": "session.2_05a_data_relationships_applications",
       "difficulty": 3,
-      "abbreviations": ["R²"]
+      "abbreviations": [
+        "R\u00b2"
+      ]
     }
   ],
   "edges": [

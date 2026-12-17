@@ -17,6 +17,13 @@ from persistence.lessons import (
 from persistence.mastery_repo import LessonEvidenceKind, LessonMasteryTarget, MasteryRepository
 from persistence.migrator import applied_versions, apply_migrations
 from persistence.model_calls import list_model_calls, record_model_call
+from persistence.progression import (
+    CompletionKind,
+    get_unlock_all,
+    list_completed_session_ids,
+    record_session_completion,
+    set_unlock_all,
+)
 from persistence.remediation import (
     get_active_remediation_path,
     list_remediation_paths,
@@ -38,6 +45,7 @@ from persistence.widget_events import (
 
 __all__ = [
     "AssessmentRepository",
+    "CompletionKind",
     "Connection",
     "DEV_WIDGETS_BEAT_ID",
     "DEV_WIDGETS_LESSON_ID",
@@ -57,6 +65,8 @@ __all__ = [
     "ensure_user",
     "get_active_remediation_path",
     "get_lesson_progress",
+    "get_unlock_all",
+    "list_completed_session_ids",
     "list_lesson_progress_for_user",
     "list_lesson_turns",
     "list_model_calls",
@@ -64,9 +74,11 @@ __all__ = [
     "list_widget_events",
     "merge_widget_state",
     "record_model_call",
+    "record_session_completion",
     "record_widget_event",
     "save_remediation_path",
     "seed_baseline_rows",
+    "set_unlock_all",
     "upsert_enrollment",
     "upsert_lesson_progress",
 ]

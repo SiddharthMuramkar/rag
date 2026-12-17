@@ -79,6 +79,7 @@ class RetrievalService:
         recalled = self._store.query(
             query_vec,
             concepts=q.concepts,
+            session_ids=q.session_ids,
             tracks=q.tracks,
             max_difficulty=q.max_difficulty,
             source_kinds=q.source_kinds,
@@ -86,13 +87,16 @@ class RetrievalService:
         )
 
         # Defense-in-depth enforcement so no adapter can ever violate §7.3 or §7.4 constraints.
-        concept_set = set(q.concepts)
+        concept_set = set(q.concepts) if q.concepts else None
+        session_set = set(q.session_ids) if q.session_ids else None
         track_set = set(q.tracks) if q.tracks else None
         kind_set = set(q.source_kinds) if q.source_kinds else None
         safe_candidates: list[Hit] = []
         for rec in recalled:
             chunk = rec.chunk
-            if not concept_set.intersection(chunk.concept_ids):
+            if concept_set is not None and not concept_set.intersection(chunk.concept_ids):
+                continue
+            if session_set is not None and chunk.session_id not in session_set:
                 continue
             if track_set is not None and chunk.track_id not in track_set:
                 continue

@@ -5,7 +5,7 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.domain import Chunk, ConceptId, Hit, Query, SourceKind, TrackId
+from core.domain import Chunk, ConceptId, Hit, Query, SessionId, SourceKind, TrackId
 
 
 class VectorRecord(BaseModel):
@@ -54,7 +54,8 @@ class VectorStorePort(Protocol):
         self,
         vector: Sequence[float],
         *,
-        concepts: Sequence[ConceptId],
+        concepts: Sequence[ConceptId] = (),
+        session_ids: Sequence[SessionId] | None = None,
         tracks: Sequence[TrackId] | None = None,
         max_difficulty: int | None = None,
         source_kinds: Sequence[SourceKind] | None = None,

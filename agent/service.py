@@ -1,4 +1,4 @@
-"""Lesson orchestration service connecting TutorAgent, turn planner, and SQL state (§4.1, §5)."""
+"""Lesson orchestration service connecting TutorAgent, turn planner, progression, and SQL state (§4.1, §5)."""
 
 from __future__ import annotations
 
@@ -17,15 +17,9 @@ from agent.ports import ModelPort
 from agent.turn_planner import PlannedTurn, find_beat, plan_lesson_turn, plan_start_turn
 from agent.tutor import TutorDeps, run_tutor_turn
 from agent.weave import resolve_lesson_weave
-from core.domain import (
-    BeatId,
-    Lesson,
-    LessonProgress,
-    Session,
-    SessionId,
-    UserId,
-)
+from core.domain import BeatId, Lesson, LessonProgress, Session, SessionId, UserId
 from core.loader import CurriculumCatalog
+from core.progression import CurriculumProgression, compute_curriculum_progression
 from persistence.db import Database
 from persistence.lessons import (
     UserTurnAction,
@@ -36,24 +30,16 @@ from persistence.lessons import (
     upsert_lesson_progress,
 )
 from persistence.mastery_repo import MasteryRepository
-from persistence.remediation import (
-    get_active_remediation_path,
-    list_remediation_paths,
-    save_remediation_path,
-)
+from persistence.progression import get_unlock_all, list_completed_session_ids, record_session_completion
+from persistence.remediation import get_active_remediation_path, list_remediation_paths, save_remediation_path
 from persistence.widget_events import list_widget_events
 from retrieval.service import RetrievalService, SessionScopedRetrieval
 
-__all__ = [
-    "LessonState",
-    "SessionLockedError",
-    "TutorLessonService",
-    "UnknownSessionError",
-]
+__all__ = ["LessonState", "SessionLockedError", "TutorLessonService", "UnknownSessionError"]
 
 
 class TutorLessonService:
-    """Stateless-per-turn orchestrator for interactive lessons, decomposition, and exact resume."""
+    """Stateless-per-turn orchestrator for interactive lessons, decomposition, progression, and exact resume."""
 
     def __init__(
         self,
@@ -78,14 +64,19 @@ class TutorLessonService:
         except KeyError as exc:
             raise UnknownSessionError(f"Unknown session_id: {session_id!r}") from exc
 
+    def _progression(self, user_id: UserId) -> CurriculumProgression:
+        return compute_curriculum_progression(
+            self._catalog,
+            completed_session_ids=list_completed_session_ids(self._db, user_id=user_id),
+            unlock_all=get_unlock_all(self._db, user_id=user_id),
+        )
+
     def _ensure_unlocked(self, user_id: UserId, session: Session, existing: LessonProgress | None) -> None:
         if existing is not None:
             return
-        mastery = self._mastery_repo.get_mastery(user_id)
-        objectives = self._catalog.get_objectives(session.session_id)
-        unlocked, missing = self._catalog.concept_graph.is_session_unlockable(session, objectives, mastery)
-        if not unlocked:
-            raise SessionLockedError(session.session_id, missing)
+        sp = self._progression(user_id).get_session(session.session_id)
+        if not sp.unlocked:
+            raise SessionLockedError(session.session_id, [], locked_reason=sp.locked_reason)
 
     def _build_state(self, user_id: UserId, session: Session, lesson: Lesson, progress: LessonProgress) -> LessonState:
         turns = list_lesson_turns(self._db, user_id=user_id, session_id=session.session_id)
@@ -93,6 +84,7 @@ class TutorLessonService:
         rem_history = list_remediation_paths(self._db, user_id=user_id, session_id=session.session_id)
         raw_mastery = self._mastery_repo.get_mastery(user_id)
         mastery, callbacks, resurfaced = resolve_lesson_weave(self._catalog, session, raw_mastery, now=self._clock())
+        sp = self._progression(user_id).get_session(session.session_id)
         return build_lesson_state(
             session=session,
             lesson=lesson,
@@ -103,6 +95,9 @@ class TutorLessonService:
             mastery=mastery,
             callbacks=callbacks,
             resurfaced_callbacks=resurfaced,
+            session_completed=sp.completed,
+            next_session_id=sp.next_session_id,
+            next_session_title=sp.next_session_title,
         )
 
     def _run_planned_turn(
@@ -180,14 +175,13 @@ class TutorLessonService:
         if existing is not None and list_lesson_turns(self._db, user_id=user_id, session_id=session_id):
             return self._build_state(user_id, session, lesson, existing)
 
-        first_beat = lesson.beats[0]
         progress = existing or LessonProgress(
             user_id=user_id,
             session_id=session_id,
-            current_beat_id=first_beat.beat_id,
+            current_beat_id=lesson.beats[0].beat_id,
             completed_beat_ids=[],
             widget_states={},
-            updated_at=datetime.now(UTC),
+            updated_at=self._clock(),
         )
         plan = plan_start_turn(lesson, progress)
         self._run_planned_turn(user_id=user_id, session=session, action="start", plan=plan)
@@ -207,25 +201,50 @@ class TutorLessonService:
         self._ensure_unlocked(user_id, session, existing)
 
         beat = find_beat(lesson, current_beat_id or (existing.current_beat_id if existing else lesson.beats[0].beat_id))
-        merged = merge_widget_states(existing, widget_states)
-
         progress = LessonProgress(
             user_id=user_id,
             session_id=session_id,
             current_beat_id=beat.beat_id,
             completed_beat_ids=list(existing.completed_beat_ids) if existing else [],
-            widget_states=merged,
-            updated_at=datetime.now(UTC),
+            widget_states=merge_widget_states(existing, widget_states),
+            updated_at=self._clock(),
         )
         upsert_lesson_progress(self._db, progress)
         upsert_enrollment(
-            self._db,
-            user_id=user_id,
-            track_id=session.track_id,
-            session_id=session_id,
-            beat_id=beat.beat_id,
+            self._db, user_id=user_id, track_id=session.track_id, session_id=session_id, beat_id=beat.beat_id
         )
         return progress
+
+    def complete_non_test_session(self, *, user_id: UserId, session_id: SessionId) -> LessonState:
+        """Mark an exercise-only (has_test=False) session completed to unlock the next linear session."""
+        session, lesson = self._get_session_and_lesson(session_id)
+        if session.has_test:
+            raise ValueError(f"Session {session_id} has a post-class test; pass /test/{session_id} to complete it.")
+        existing = get_lesson_progress(self._db, user_id=user_id, session_id=session_id)
+        self._ensure_unlocked(user_id, session, existing)
+
+        all_beats = [b.beat_id for b in lesson.beats]
+        progress = (
+            existing.model_copy(update={"completed_beat_ids": all_beats, "updated_at": self._clock()})
+            if existing is not None
+            else LessonProgress(
+                user_id=user_id,
+                session_id=session_id,
+                current_beat_id=lesson.beats[-1].beat_id,
+                completed_beat_ids=all_beats,
+                widget_states={},
+                updated_at=self._clock(),
+            )
+        )
+        upsert_lesson_progress(self._db, progress)
+        record_session_completion(
+            self._db,
+            user_id=user_id,
+            session_id=session_id,
+            completion_kind="lesson_completed",
+            completed_at=self._clock(),
+        )
+        return self._build_state(user_id, session, lesson, progress)
 
     def submit_turn(
         self,
@@ -244,23 +263,28 @@ class TutorLessonService:
         if progress is None:
             return self.start_or_resume(user_id=user_id, session_id=session_id)
 
-        active_rem = get_active_remediation_path(self._db, user_id=user_id, session_id=session_id)
-        mastery = self._mastery_repo.get_mastery(user_id)
-        recent_events = list_widget_events(self._db, user_id=user_id, session_id=session_id, limit=5)
-
         plan = plan_lesson_turn(
             graph=self._catalog.concept_graph,
             user_id=user_id,
             session=session,
             lesson=lesson,
             progress=progress,
-            active_remediation=active_rem,
-            mastery=mastery,
-            recent_events=recent_events,
+            active_remediation=get_active_remediation_path(self._db, user_id=user_id, session_id=session_id),
+            mastery=self._mastery_repo.get_mastery(user_id),
+            recent_events=list_widget_events(self._db, user_id=user_id, session_id=session_id, limit=5),
             action=action,
             message=message,
             beat_id=beat_id,
             selected_choice=selected_choice,
         )
         self._run_planned_turn(user_id=user_id, session=session, action=action, plan=plan)
+        if not session.has_test and plan.active_remediation is None:
+            if all(b.beat_id in set(plan.progress.completed_beat_ids) for b in lesson.beats):
+                record_session_completion(
+                    self._db,
+                    user_id=user_id,
+                    session_id=session_id,
+                    completion_kind="lesson_completed",
+                    completed_at=self._clock(),
+                )
         return self._build_state(user_id, session, lesson, plan.progress)

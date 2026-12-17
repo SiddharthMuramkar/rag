@@ -184,13 +184,14 @@ def test_assessment_prompts_live_in_versioned_files() -> None:
 
 
 def test_seed_item_pool_validates_and_covers_all_objectives() -> None:
-    """Seed item pool validates against CurriculumCatalog, covers every Objective with >= 4 items, and spans all 5 types."""
+    """Seed item pool validates against CurriculumCatalog, covers every testable Session, and spans all 5 types."""
     from assessment.item_bank import load_seed_items
     from core.loader import load_curriculum
+    from retrieval.pipeline.sources import CORE_SOURCES
 
     catalog = load_curriculum()
     items = load_seed_items(catalog)
-    assert len(items) >= 76
+    assert len(items) >= 681
 
     by_obj: dict[str, int] = {}
     types_seen: set[str] = set()
@@ -198,10 +199,28 @@ def test_seed_item_pool_validates_and_covers_all_objectives() -> None:
         by_obj[item.objective_id] = by_obj.get(item.objective_id, 0) + 1
         types_seen.add(item.item_type)
 
-    all_objective_ids = [obj.objective_id for objs in catalog.objectives_by_session.values() for obj in objs]
-    for obj_id in all_objective_ids:
-        assert by_obj.get(obj_id, 0) >= 4, f"Objective {obj_id} needs >= 4 seed items for fresh retakes"
+    testable_sessions = [s for s in catalog.sessions if s.has_test]
+    non_test_sessions = [s for s in catalog.sessions if not s.has_test]
+    assert len(testable_sessions) == 136
+    assert len(non_test_sessions) == 27
+
+    for session in testable_sessions:
+        for obj in catalog.objectives_by_session[session.session_id]:
+            assert by_obj.get(obj.objective_id, 0) >= 3, (
+                f"Testable objective {obj.objective_id} needs >= 3 real Damodaran post-class items"
+            )
+    for session in non_test_sessions:
+        for obj in catalog.objectives_by_session[session.session_id]:
+            assert by_obj.get(obj.objective_id, 0) == 0, (
+                f"Exercise-only objective {obj.objective_id} should have 0 items"
+            )
     assert types_seen == {"multiple_choice", "numeric", "classification", "interpretation", "model_task"}
+
+    # Strict §4.2 post-class test leak guard: tutor RAG corpus sources must never include postclass/ files.
+    postclass_leaks = [
+        f"{s.rel_dir}/{s.pattern}" for s in CORE_SOURCES if "postclass" in f"{s.rel_dir}/{s.pattern}".lower()
+    ]
+    assert not postclass_leaks, f"Tutor corpus sources must exclude postclass/ tests: {postclass_leaks}"
 
 
 def test_core_path_files_within_line_budget() -> None:

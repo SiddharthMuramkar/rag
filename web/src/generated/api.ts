@@ -3,11 +3,13 @@
 
 import type { ChoiceOption, ClassificationItem, Concept, ConceptBreakdown, Distractor, Hit, InterpretationItem, ItemGrade, Lesson, LessonProgress, Mastery, MasteryEvidence, ModelCallRecord, ModelTaskItem, Module, MultipleChoiceItem, NumericItem, Query, RemediationPath, RetrievalCallRecord, RubricCriterion, Session, Track, TutorTurn, Widget, WidgetEvent, WidgetMount } from "./domain";
 
-/** One Session card with live DAG unlock state and saved resume progress. */
+/** One Session card with linear progression unlock state and saved resume progress. */
 export interface SessionOverview {
   session: Session;
   beat_count: number;
   unlocked: boolean;
+  completed: boolean;
+  locked_reason: string | null;
   missing_prerequisites: string[];
   started: boolean;
   completed_beat_count: number;
@@ -22,17 +24,32 @@ export interface ModuleOverview {
   sessions: SessionOverview[];
 }
 
-/** One of the seven top-level Tracks paired with its authored Modules and Sessions. */
+/** One of the seven top-level Classes paired with its authored Modules, Sessions, and completion progress. */
 export interface TrackOverview {
   track: Track;
   modules: ModuleOverview[];
+  completed_count: number;
+  total_count: number;
+  unlocked: boolean;
 }
 
-/** Complete curriculum map, per-session DAG unlock status, and learner mastery snapshot. */
+/** Complete 7-class curriculum map, linear unlock state, preferences, and learner mastery snapshot. */
 export interface CurriculumOverviewResponse {
   tracks: TrackOverview[];
   concepts: Concept[];
   mastery: Record<string, Mastery>;
+  unlock_all: boolean;
+  resume_session_id: string | null;
+}
+
+/** Request body for updating persisted learner curriculum preferences. */
+export interface CurriculumPreferencesRequest {
+  unlock_all: boolean;
+}
+
+/** Persisted learner curriculum preferences. */
+export interface CurriculumPreferencesResponse {
+  unlock_all: boolean;
 }
 
 /** Self-contained Concept Drawer payload showing plain definition, mastery, and prerequisite links (§4.1). */
@@ -69,6 +86,10 @@ export interface LessonState {
   mastery: Record<string, Mastery>;
   callbacks: Concept[];
   resurfaced_callbacks: Concept[];
+  has_test: boolean;
+  session_completed: boolean;
+  next_session_id: string | null;
+  next_session_title: string | null;
   ready_for_assessment: boolean;
   readiness_message: string;
 }
@@ -156,6 +177,8 @@ export interface AssessmentResultView {
   item_grades: ItemGrade[];
   unlocked_session_ids: string[];
   blocked_session_ids: string[];
+  next_session_id: string | null;
+  next_session_title: string | null;
 }
 
 /** Compact summary of one past or in-progress Assessment Attempt for a Session. */

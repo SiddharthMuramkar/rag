@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 from assessment.grader import grade_assessment, latest_responses_by_item
-from assessment.ports import AssessmentNotFoundError, AttemptImmutableError, RubricGraderPort
+from assessment.ports import AssessmentNotFoundError, AttemptImmutableError, EmptyItemPoolError, RubricGraderPort
 from assessment.sampler import sample_assessment
 from assessment.submission import finalize_submission, load_submitted_result
 from assessment.views import (
@@ -78,6 +78,9 @@ class AssessmentRuntime:
             session = self._catalog.get_session(session_id)
         except KeyError as exc:
             raise AssessmentNotFoundError(f"Unknown session_id: {session_id!r}") from exc
+
+        if not session.has_test:
+            raise EmptyItemPoolError(f"Session {session_id!r} is an exercise-only lesson and has no post-class test.")
 
         prior = self._repo.list_assessments_and_attempts(user_id=user_id, session_id=session_id)
         if resume_existing:
@@ -208,7 +211,7 @@ class AssessmentRuntime:
         assessment, attempt = self._load_owned(user_id, assessment_id)
         return load_submitted_result(
             catalog=self._catalog,
-            mastery_repo=self._mastery_repo,
+            repo=self._repo,
             user_id=user_id,
             assessment=assessment,
             attempt=attempt,

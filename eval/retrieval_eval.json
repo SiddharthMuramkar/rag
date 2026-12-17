@@ -205,14 +205,14 @@
     "case_id": "r18",
     "query": "Fisher equation breaks down nominal interest rate into expected inflation and real rate",
     "concepts": ["concept.inflation_real_vs_nominal"],
+    "session_ids": ["session.3_11_interest_rates"],
     "max_difficulty": 2,
-    "source_kinds": ["post"],
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t3_post_session11soln.p01",
-      "chunk.t3_post_session11test.p01"
+      "chunk.t3_slide_session11.p05",
+      "chunk.t3_lec_11_interest_rates.s01"
     ],
-    "notes": "Post-class test/solution lookup verifying source_kind='post' filtering."
+    "notes": "Session-scoped retrieval on Interest Rates slide deck & lecture (postclass files excluded from tutor RAG)."
   },
   {
     "case_id": "r19",
@@ -242,6 +242,7 @@
     "case_id": "r21",
     "query": "how do you compute free cash flow to the firm from operating income tax and reinvestment",
     "concepts": ["concept.fcff_reinvestment"],
+    "tracks": ["track.5_valuation"],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -269,10 +270,10 @@
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t6_lec_15_pe_ratios.s09",
-      "chunk.t6_lec_15_pe_ratios.s10"
+      "chunk.t5_lec_15_pe_ratios.s09",
+      "chunk.t5_lec_15_pe_ratios.s10"
     ],
-    "notes": "Track 6 relative valuation: P/E fundamentals (growth, ROE, risk) expose cheap traps."
+    "notes": "Track 5 Valuation Session 15 (PE Ratios): P/E fundamentals expose cheap traps."
   },
   {
     "case_id": "r24",
@@ -281,9 +282,59 @@
     "max_difficulty": 4,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t7_lec_09_valuation_and_pricing_101.s08",
-      "chunk.t5_lec_01_introduction_to_valuation.s01"
+      "chunk.t4_lec_30_valuation_first_steps.s12",
+      "chunk.t7_lec_00_class_overview.s12",
+      "chunk.t7_lec_09_valuation_and_pricing_101.s08"
     ],
-    "notes": "Track 7 synthesis: every number in a valuation must tie to a defensible story."
+    "notes": "Narrative & numbers discipline connecting business stories to valuation inputs."
+  },
+  {
+    "case_id": "r25",
+    "query": "what is an efficient market and how do you test market beating strategies",
+    "concepts": ["concept.market_efficiency"],
+    "tracks": ["track.6_investment_philosophies"],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s01",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s19"
+    ],
+    "notes": "Track 6 Investment Philosophies: market efficiency and empirical strategy testing."
+  },
+  {
+    "case_id": "r26",
+    "query": "passive screeners contrarians activists value investing margin of safety",
+    "concepts": [],
+    "session_ids": ["session.6_12_intro_value_investing"],
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_slide_session12.p03_04",
+      "chunk.t6_lec_12_introduction_to_value_investing.s03"
+    ],
+    "notes": "Track 6 session-only filter on Session 12 (Introduction to Value Investing)."
+  },
+  {
+    "case_id": "r27",
+    "query": "pure arbitrage riskless near arbitrage speculative arbitrage convergence",
+    "concepts": [],
+    "session_ids": ["session.6_27_pure_arbitrage"],
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_slide_session27.p01_03",
+      "chunk.t6_lec_27_too_good_to_be_true_pure_arbitrage.s02"
+    ],
+    "notes": "Track 6 session-only filter on Session 27 (Pure Arbitrage)."
+  },
+  {
+    "case_id": "r28",
+    "query": "corporate life cycle start ups young growth mature declining firms aging gracefully",
+    "concepts": [],
+    "session_ids": ["session.7_02_basics_corporate_life_cycle"],
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_slide_ch2.p20",
+      "chunk.t7_slide_ch2.p07"
+    ],
+    "notes": "Track 7 session-only filter on Session 2 (The Basics of the Corporate Life Cycle)."
   }
 ]

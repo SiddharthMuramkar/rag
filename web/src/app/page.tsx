@@ -90,10 +90,10 @@ export default function HomePage() {
               id="tracks-heading"
               className="font-display text-[22px] font-semibold tracking-[-0.02em]"
             >
-              Seven-track curriculum
+              Seven Damodaran classes
             </h2>
             <span className="font-mono text-[12px] text-[var(--muted)]">
-              Concept-DAG prerequisites
+              Linear progression · 163 sessions · 136 tests
             </span>
           </div>
 

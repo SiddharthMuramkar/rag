@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from core.domain.ids import ChunkId, ConceptId, ModuleId, SessionId, SlugId, TrackId
 
@@ -42,16 +42,23 @@ class Chunk(BaseModel):
 
 
 class Query(BaseModel):
-    """A concept-filtered retrieval request bounded by learner difficulty, written by the tutor or generator."""
+    """A concept- or session-filtered retrieval request bounded by learner difficulty, written by the tutor or generator."""
 
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1)
-    concepts: list[ConceptId] = Field(min_length=1)
+    concepts: list[ConceptId] = Field(default_factory=list)
+    session_ids: list[SessionId] | None = None
     tracks: list[TrackId] | None = None
     max_difficulty: Annotated[int, Field(ge=1, le=5)] | None = None
     k: Annotated[int, Field(ge=1, le=50)] = 5
     source_kinds: list[SourceKind] | None = None
+
+    @model_validator(mode="after")
+    def validate_filter_present(self) -> "Query":
+        if not self.concepts and not self.session_ids and not self.tracks:
+            raise ValueError("Query must specify at least one of concepts, session_ids, or tracks")
+        return self
 
 
 class Hit(BaseModel):
@@ -89,7 +96,7 @@ class RetrievalCallRecord(BaseModel):
 
     call_id: SlugId
     query_text: str = Field(min_length=1)
-    concept_filters: list[ConceptId] = Field(min_length=1)
+    concept_filters: list[ConceptId] = Field(default_factory=list)
     track_filters: list[TrackId] = Field(default_factory=list)
     max_difficulty: Annotated[int, Field(ge=1, le=5)] | None = None
     candidate_count: int = Field(ge=0)

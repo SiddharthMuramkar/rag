@@ -5,61 +5,131 @@
       "name": "Intrinsic Value Foundation (DCF)",
       "plain_definition": "The intrinsic value of any operating business is the present value of all expected future cash flows it can generate, discounted for their risk.",
       "track_id": "track.5_valuation",
-      "introduced_in_session_id": "session.5_1_fcff_and_cash_flows",
+      "introduced_in_session_id": "session.5_01_intro_to_valuation",
       "difficulty": 2,
-      "abbreviations": ["DCF"]
+      "abbreviations": [
+        "DCF"
+      ]
     },
     {
       "concept_id": "concept.fcff_reinvestment",
       "name": "Free Cash Flow to the Firm (FCFF)",
-      "plain_definition": "Operating profit after taxes minus net reinvestment in capital expenditures and working capital — the cash available to pay both lenders and shareholders.",
+      "plain_definition": "Operating profit after taxes minus net reinvestment in capital expenditures and working capital \u2014 the cash available to pay both lenders and shareholders.",
       "track_id": "track.5_valuation",
-      "introduced_in_session_id": "session.5_1_fcff_and_cash_flows",
+      "introduced_in_session_id": "session.5_07_estimating_cash_flows",
       "difficulty": 2,
-      "abbreviations": ["FCFF", "EBIT", "CapEx"]
+      "abbreviations": [
+        "FCFF",
+        "EBIT",
+        "CapEx"
+      ]
     },
     {
       "concept_id": "concept.fcfe_equity_cash_flow",
       "name": "Free Cash Flow to Equity (FCFE)",
       "plain_definition": "The residual cash flow left strictly for shareholders after paying taxes, reinvestment, interest, and net debt repayments.",
       "track_id": "track.5_valuation",
-      "introduced_in_session_id": "session.5_1_fcff_and_cash_flows",
+      "introduced_in_session_id": "session.5_07_estimating_cash_flows",
       "difficulty": 3,
-      "abbreviations": ["FCFE"]
+      "abbreviations": [
+        "FCFE"
+      ]
     },
     {
       "concept_id": "concept.growth_from_reinvestment",
       "name": "Growth Linked to Reinvestment",
       "plain_definition": "Revenue growth is never free: a business must reinvest capital (measured via sales-to-capital or reinvestment rate times ROIC) to sustain higher future sales.",
       "track_id": "track.5_valuation",
-      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+      "introduced_in_session_id": "session.5_08_estimating_growth",
       "difficulty": 3,
-      "abbreviations": ["ROIC"]
+      "abbreviations": [
+        "ROIC"
+      ]
     },
     {
       "concept_id": "concept.terminal_value_gordon",
       "name": "Terminal Value & Stable Growth Cap",
       "plain_definition": "The lump-sum value of all cash flows after the explicit forecast period, where perpetual growth can never exceed the economy's risk-free rate and must still fund reinvestment.",
       "track_id": "track.5_valuation",
-      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+      "introduced_in_session_id": "session.5_09_terminal_value",
       "difficulty": 3,
-      "abbreviations": ["TV"]
+      "abbreviations": [
+        "TV"
+      ]
     },
     {
       "concept_id": "concept.operating_to_equity_bridge",
       "name": "Operating Assets to Equity Value Bridge",
       "plain_definition": "Discounting FCFF values operating assets; to reach equity value per share you add excess cash, subtract market value of debt, and divide by diluted shares.",
       "track_id": "track.5_valuation",
-      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+      "introduced_in_session_id": "session.5_11_loose_ends_valuation",
       "difficulty": 3,
-      "abbreviations": ["EV"]
+      "abbreviations": [
+        "EV"
+      ]
     },
     {
       "concept_id": "concept.sensitivity_and_value_drivers",
       "name": "Sensitivity Analysis & Value Drivers",
       "plain_definition": "Every valuation depends heavily on two or three load-bearing assumptions (typically WACC, target margin, and revenue growth); ranking their dollar swing focuses your judgment where it matters.",
       "track_id": "track.5_valuation",
-      "introduced_in_session_id": "session.5_2_dcf_and_sensitivity",
+      "introduced_in_session_id": "session.5_08_estimating_growth",
+      "difficulty": 3,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.value_vs_price",
+      "name": "Value vs. Price",
+      "plain_definition": "Intrinsic value is driven by cash flows, growth, and risk; market price is driven by supply, demand, mood, and what peers trade for today.",
+      "track_id": "track.5_valuation",
+      "introduced_in_session_id": "session.5_14_relative_valuation",
+      "difficulty": 2,
+      "abbreviations": []
+    },
+    {
+      "concept_id": "concept.pe_ratio_fundamentals",
+      "name": "P/E Ratio & Its Implicit Assumptions",
+      "plain_definition": "Price-to-Earnings is not an arbitrary shortcut: mathematically it rises with expected growth and payout efficiency, and falls with equity risk (cost of equity).",
+      "track_id": "track.5_valuation",
+      "introduced_in_session_id": "session.5_15_pe_ratios",
+      "difficulty": 2,
+      "abbreviations": [
+        "P/E",
+        "PEG"
+      ]
+    },
+    {
+      "concept_id": "concept.ev_ebitda_multiple",
+      "name": "EV/EBITDA Multiple",
+      "plain_definition": "Enterprise Value divided by EBITDA compares whole-firm pricing across different debt loads, but implicitly assumes tax rates, reinvestment needs, and WACC.",
+      "track_id": "track.5_valuation",
+      "introduced_in_session_id": "session.5_16_other_earnings_multiples",
+      "difficulty": 3,
+      "abbreviations": [
+        "EV/EBITDA",
+        "EV",
+        "EBITDA"
+      ]
+    },
+    {
+      "concept_id": "concept.companion_variables_mismatch",
+      "name": "Companion Variables & Cheap Traps",
+      "plain_definition": "A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable \u2014 lower growth, lower ROE, or higher risk \u2014 explains the discount.",
+      "track_id": "track.5_valuation",
+      "introduced_in_session_id": "session.5_17_book_value_multiples",
+      "difficulty": 3,
+      "abbreviations": [
+        "P/E",
+        "EV/EBITDA",
+        "ROE"
+      ]
+    },
+    {
+      "concept_id": "concept.peer_group_comparables",
+      "name": "Consistent Peer Multiples",
+      "plain_definition": "Every valid multiple must pair a numerator and denominator belonging to the same claimholders (equity-to-equity or firm-to-firm) and adjust for differences across peers.",
+      "track_id": "track.5_valuation",
+      "introduced_in_session_id": "session.5_18_revenue_multiples",
       "difficulty": 3,
       "abbreviations": []
     }
@@ -154,6 +224,61 @@
       "prerequisite_id": "concept.intrinsic_value_foundation",
       "dependent_id": "concept.sensitivity_and_value_drivers",
       "reason": "Every sensitivity range traces back to cash flow, growth, or discount-rate drivers."
+    },
+    {
+      "prerequisite_id": "concept.intrinsic_value_foundation",
+      "dependent_id": "concept.value_vs_price",
+      "reason": "Knowing what drives intrinsic value lets you see when market pricing diverges from fundamentals."
+    },
+    {
+      "prerequisite_id": "concept.value_vs_price",
+      "dependent_id": "concept.pe_ratio_fundamentals",
+      "reason": "P/E is a pricing multiple whose fundamental formula comes directly from discounting equity cash flows."
+    },
+    {
+      "prerequisite_id": "concept.cost_of_equity",
+      "dependent_id": "concept.pe_ratio_fundamentals",
+      "reason": "Higher cost of equity shrinks the P/E ratio an investor should pay."
+    },
+    {
+      "prerequisite_id": "concept.income_statement",
+      "dependent_id": "concept.pe_ratio_fundamentals",
+      "reason": "Earnings per share (the denominator of P/E) comes from the bottom line of the income statement."
+    },
+    {
+      "prerequisite_id": "concept.value_vs_price",
+      "dependent_id": "concept.ev_ebitda_multiple",
+      "reason": "EV/EBITDA prices the entire operating business relative to operating cash proxy EBITDA."
+    },
+    {
+      "prerequisite_id": "concept.ebitda",
+      "dependent_id": "concept.ev_ebitda_multiple",
+      "reason": "EBITDA is the operating denominator of EV/EBITDA."
+    },
+    {
+      "prerequisite_id": "concept.wacc",
+      "dependent_id": "concept.ev_ebitda_multiple",
+      "reason": "Higher WACC lowers the fundamental EV/EBITDA multiple a business deserves."
+    },
+    {
+      "prerequisite_id": "concept.pe_ratio_fundamentals",
+      "dependent_id": "concept.companion_variables_mismatch",
+      "reason": "Expected earnings growth is the primary companion variable for P/E."
+    },
+    {
+      "prerequisite_id": "concept.ev_ebitda_multiple",
+      "dependent_id": "concept.companion_variables_mismatch",
+      "reason": "Reinvestment rate, tax rate, and WACC explain why two firms trade at different EV/EBITDA multiples."
+    },
+    {
+      "prerequisite_id": "concept.comparable_peer_selection",
+      "dependent_id": "concept.peer_group_comparables",
+      "reason": "Honest peer selection and median comparisons prevent cherry-picked relative valuations."
+    },
+    {
+      "prerequisite_id": "concept.companion_variables_mismatch",
+      "dependent_id": "concept.peer_group_comparables",
+      "reason": "Comparing multiples across peers without adjusting for companion variables creates cheap traps."
     }
   ]
 }

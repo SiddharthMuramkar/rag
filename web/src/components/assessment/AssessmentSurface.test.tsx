@@ -181,6 +181,8 @@ const FAILED_RESULT: AssessmentResultView = {
   ],
   unlocked_session_ids: [],
   blocked_session_ids: ["session.5_1_fcff"],
+  next_session_id: null,
+  next_session_title: null,
 };
 
 function renderSurface(assessmentId = "asmt.phase4_01") {
@@ -366,6 +368,8 @@ describe("AssessmentSurface (/test/:assessmentId)", () => {
       failed_critical_objective_ids: [],
       unlocked_session_ids: ["session.5_1_fcff"],
       blocked_session_ids: [],
+      next_session_id: "session.5_1_fcff",
+      next_session_title: "Estimating Cash Flows",
       concept_breakdown: [
         {
           concept_id: "concept.wacc",
@@ -395,7 +399,9 @@ describe("AssessmentSurface (/test/:assessmentId)", () => {
 
     const { unmount } = renderSurface("asmt.passed_01");
     expect(await screen.findByText(/Session Certified · Solid Mastery/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start session\.5_1_fcff/i })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: /Next lesson: Estimating Cash Flows/i })[0],
+    ).toHaveAttribute("href", "/learn/session.5_1_fcff");
     unmount();
 
     renderSurface("asmt.missing_999");

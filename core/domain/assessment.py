@@ -60,6 +60,7 @@ class _BaseItem(BaseModel):
     objective_id: ObjectiveId
     concept_ids: list[ConceptId] = Field(min_length=1)
     prompt: str = Field(min_length=1)
+    explanation: str | None = None
     source_refs: list[SourceRef] = Field(default_factory=list)
     reviewed: bool = False
     active: bool = True

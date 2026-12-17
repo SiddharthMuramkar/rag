@@ -150,36 +150,76 @@ def test_compute_cash_flow_waterfall_and_finance_tool_operations() -> None:
 
 
 def test_model_task_grading_recomputes_deterministically_for_new_widgets() -> None:
-    """CostOfEquityBuilder, CashFlowWaterfall, and ValuationModel model_tasks pass on real math and reject spoofing."""
-    catalog = load_curriculum()
-    items = {it.item_id: it for it in load_seed_items(catalog) if isinstance(it, ModelTaskItem)}
+    """CostOfEquityBuilder, CashFlowWaterfall, BondBuilder, and ValuationModel model_tasks pass on real math and reject spoofing."""
+    from widgets.registry import get_widget_spec
 
-    cases = [
-        ("item.4_1_inv_mdl_02", {"beta": 1.15}, {"beta": 0.65}),
-        ("item.5_1_fcff_mdl_03", {"capex_pct_of_revenue": 8.0}, {"capex_pct_of_revenue": 5.51}),
+    catalog = load_curriculum()
+    seed_models = {it.item_id: it for it in load_seed_items(catalog) if isinstance(it, ModelTaskItem)}
+
+    ke_props = get_widget_spec("CostOfEquityBuilder").build_fixture().model_dump(mode="json")
+    wf_props = get_widget_spec("CashFlowWaterfall").build_fixture().model_dump(mode="json")
+    val_props = get_widget_spec("ValuationModel").build_fixture().model_dump(mode="json")
+
+    synthetic_items: list[tuple[ModelTaskItem, dict[str, float], dict[str, float]]] = [
         (
-            "item.5_2_dcf_mdl_01",
-            {"wacc_pct": 7.0, "terminal_growth_pct": 3.0},
-            {"wacc_pct": 6.49, "terminal_growth_pct": 2.75},
+            seed_models["item.3_07_valuing_bonds_mdl01"],
+            {"yield_pct": 6.0},
+            {"yield_pct": 4.25},
         ),
         (
-            "item.7_2_cap_mdl_01",
-            {"target_operating_margin_pct": 22.0, "wacc_pct": 10.0, "terminal_growth_pct": 3.0},
-            {"target_operating_margin_pct": 18.0, "wacc_pct": 10.0, "terminal_growth_pct": 3.0},
+            ModelTaskItem(
+                item_id="item.unit_ke_mdl",
+                objective_id="obj.4_08_hurdle_rates_regression_betas",
+                concept_ids=["concept.cost_of_equity"],
+                prompt="Recompute cost of equity at beta 1.15.",
+                initial_props={"widget": "CostOfEquityBuilder", **ke_props},
+                expected_assertions={"beta": 1.15, "cost_of_equity_pct": 9.1145},
+                tolerance=0.05,
+                remediation_concept_id="concept.cost_of_equity",
+            ),
+            {"beta": 1.15},
+            {"beta": 0.65},
+        ),
+        (
+            ModelTaskItem(
+                item_id="item.unit_wf_mdl",
+                objective_id="obj.5_07_estimating_cash_flows",
+                concept_ids=["concept.fcff_reinvestment"],
+                prompt="Recompute FCFF with CapEx at 8.0% of revenue.",
+                initial_props={"widget": "CashFlowWaterfall", **wf_props},
+                expected_assertions={"fcff": 5595.49},
+                tolerance=1.0,
+                remediation_concept_id="concept.fcff_reinvestment",
+            ),
+            {"capex_pct_of_revenue": 8.0},
+            {"capex_pct_of_revenue": 5.51},
+        ),
+        (
+            ModelTaskItem(
+                item_id="item.unit_val_mdl",
+                objective_id="obj.5_09_terminal_value",
+                concept_ids=["concept.terminal_value_gordon"],
+                prompt="Revalue with WACC 7.0% and terminal growth 3.0%.",
+                initial_props={"widget": "ValuationModel", **val_props},
+                expected_assertions={"wacc_pct": 7.0, "terminal_growth_pct": 3.0, "value_per_share": 32.63},
+                tolerance=0.25,
+                remediation_concept_id="concept.terminal_value_gordon",
+            ),
+            {"wacc_pct": 7.0, "terminal_growth_pct": 3.0},
+            {"wacc_pct": 6.5, "terminal_growth_pct": 2.5},
         ),
     ]
 
-    for item_id, good_inputs, bad_inputs in cases:
-        item = items[item_id]
+    for item, good_inputs, bad_inputs in synthetic_items:
         good_resp = Response(
-            response_id=f"resp.good.{item_id}",
+            response_id=f"resp.good.{item.item_id}",
             attempt_id="att.phase6",
-            item_id=item_id,
+            item_id=item.item_id,
             answer={"inputs": good_inputs},
             answered_at=datetime.now(UTC),
         )
         good_grade = grade_model_task(item, good_resp)
-        assert good_grade.correct is True, f"{item_id} should pass: {good_grade.justification}"
+        assert good_grade.correct is True, f"{item.item_id} should pass: {good_grade.justification}"
 
         # Spoofing outputs directly without changing inputs must STILL fail because server recomputes via core/finance/.
         spoofed_only_outputs = {
@@ -187,17 +227,17 @@ def test_model_task_grading_recomputes_deterministically_for_new_widgets() -> No
             **{k: v for k, v in item.expected_assertions.items() if k not in bad_inputs},
         }
         spoofed_resp = Response(
-            response_id=f"resp.spoof.{item_id}",
+            response_id=f"resp.spoof.{item.item_id}",
             attempt_id="att.phase6",
-            item_id=item_id,
+            item_id=item.item_id,
             answer={"inputs": spoofed_only_outputs},
             answered_at=datetime.now(UTC),
         )
         spoof_grade = grade_model_task(item, spoofed_resp)
-        assert spoof_grade.correct is False, f"{item_id} must reject spoofed outputs"
+        assert spoof_grade.correct is False, f"{item.item_id} must reject spoofed outputs"
 
     # Also verify direct recompute_model_metrics handles invalid ValuationModel g >= WACC without raising.
-    ko_props = dict(items["item.5_2_dcf_mdl_01"].initial_props)
+    ko_props = dict(val_props)
     ko_props["wacc_pct"] = 6.0
     ko_props["terminal_growth_pct"] = 6.5
     broken_metrics = recompute_model_metrics("ValuationModel", ko_props)

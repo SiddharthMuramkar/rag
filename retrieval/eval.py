@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.domain import ChunkId, ConceptId, Query, SourceKind, TrackId
+from core.domain import ChunkId, ConceptId, Query, SessionId, SourceKind, TrackId
 from retrieval.service import RetrievalService
 
 DEFAULT_EVAL_PATH = Path("eval/retrieval_eval.json")
@@ -18,7 +18,8 @@ class EvalCase(BaseModel):
 
     case_id: str = Field(min_length=1)
     query: str = Field(min_length=1)
-    concepts: list[ConceptId] = Field(min_length=1)
+    concepts: list[ConceptId] = Field(default_factory=list)
+    session_ids: list[SessionId] | None = None
     tracks: list[TrackId] | None = None
     max_difficulty: int | None = Field(default=None, ge=1, le=5)
     source_kinds: list[SourceKind] | None = None
@@ -77,6 +78,7 @@ def run_retrieval_eval(
         q = Query(
             text=case.query,
             concepts=case.concepts,
+            session_ids=case.session_ids,
             tracks=case.tracks,
             max_difficulty=case.max_difficulty,
             k=case.k,
@@ -90,8 +92,14 @@ def run_retrieval_eval(
         rr = (1.0 / rank) if rank is not None else 0.0
 
         req_concepts = set(case.concepts)
+        req_sessions = set(case.session_ids) if case.session_ids else None
         if hits:
-            valid_c = sum(1 for h in hits if req_concepts.intersection(h.chunk.concept_ids))
+            valid_c = sum(
+                1
+                for h in hits
+                if (not req_concepts or req_concepts.intersection(h.chunk.concept_ids))
+                and (req_sessions is None or h.chunk.session_id in req_sessions)
+            )
             c_precision = valid_c / len(hits)
             total_hits_checked += len(hits)
             total_concept_valid += valid_c

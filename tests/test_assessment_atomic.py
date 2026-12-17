@@ -16,7 +16,7 @@ def assessment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     app = create_app(f"sqlite:///{tmp_path / 'assessment.db'}")
     try:
         with TestClient(app, raise_server_exceptions=False) as client:
-            opened = client.post("/api/assessment/create", json={"session_id": "session.1_1_three_statements"})
+            opened = client.post("/api/assessment/create", json={"session_id": "session.1_02_income_statements"})
             assert opened.status_code == 200
             yield app, client, opened.json()
     finally:

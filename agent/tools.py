@@ -13,6 +13,7 @@ from core.domain import (
     ConceptId,
     Mastery,
     Query,
+    SessionId,
     SlugId,
     SourceRef,
     TrackId,
@@ -89,25 +90,28 @@ def tool_retrieve_source(
     retrieval: RetrievalPort,
     *,
     text: str,
-    concepts: list[ConceptId],
+    concepts: list[ConceptId] | None = None,
+    session_ids: list[SessionId] | None = None,
     max_difficulty: int | None = None,
     k: int = 3,
     tracks: list[TrackId] | None = None,
     closest_fallback_concept: ConceptId | None = None,
 ) -> RetrieveSourceResult:
-    """Search Damodaran corpus strictly filtered by concept_ids and difficulty ceiling (§7.4, §7.5)."""
-    if not concepts:
-        raise ValueError("retrieve_source requires at least one concept_id filter (§7.3, §7.4).")
+    """Search Damodaran corpus filtered by session_ids, concept_ids, or tracks (§7.4, §7.5)."""
+    concept_list = list(concepts or [])
+    if not concept_list and not session_ids and not tracks:
+        raise ValueError("retrieve_source requires at least one concept_id, session_id, or track_id filter.")
     query = Query(
         text=text.strip() or "explain concept",
-        concepts=concepts,
+        concepts=concept_list,
+        session_ids=session_ids,
         tracks=tracks,
         max_difficulty=max_difficulty,
         k=max(1, min(k, 8)),
     )
     hits = retrieval.search(query)
     if not hits:
-        closest = closest_fallback_concept or concepts[0]
+        closest = closest_fallback_concept or (concept_list[0] if concept_list else None)
         return RetrieveSourceResult(
             found=False,
             hits=[],

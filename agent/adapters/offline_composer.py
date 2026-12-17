@@ -228,6 +228,16 @@ def compose_offline_turn(deps: TutorDeps, returns: dict[str, Any]) -> TutorTurn:
         p.model_copy(update={"source_refs": cited[:1]}) if idx == 0 and cited and not p.source_refs else p
         for idx, p in enumerate(deps.beat.paragraphs)
     ]
+    if top_excerpt and cited:
+        snippet = " ".join(top_excerpt.split())[:260].rstrip()
+        if snippet:
+            paragraphs.append(
+                Paragraph(
+                    text=f"From Damodaran's session notes: {snippet}{'...' if len(top_excerpt) > 260 else ''}",
+                    terms=[concept.concept_id],
+                    source_refs=cited[:1],
+                )
+            )
     if deps.beat.order == 1:
         cb_paras = _callback_paragraphs(deps)
         if cb_paras:

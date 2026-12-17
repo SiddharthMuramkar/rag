@@ -28,6 +28,8 @@ from api.assessment import (  # noqa: E402
 from api.curriculum import (  # noqa: E402
     ConceptCardResponse,
     CurriculumOverviewResponse,
+    CurriculumPreferencesRequest,
+    CurriculumPreferencesResponse,
     ModuleOverview,
     SessionOverview,
     TrackOverview,
@@ -192,6 +194,8 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     ModuleOverview,
     TrackOverview,
     CurriculumOverviewResponse,
+    CurriculumPreferencesRequest,
+    CurriculumPreferencesResponse,
     ConceptCardResponse,
     LessonTurnEntry,
     LessonState,

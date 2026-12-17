@@ -20,6 +20,13 @@ from core.finance.tvm_bonds import price_bond
 from core.finance.wacc import compute_cost_of_equity, compute_wacc
 
 
+def append_explanation(justification: str, explanation: str | None) -> str:
+    """Append Damodaran's official worked solution explanation to a post-submit ItemGrade justification."""
+    if explanation and explanation.strip():
+        return f"{justification}\n\nOfficial solution: {explanation.strip()}"
+    return justification
+
+
 def recompute_model_metrics(widget_name: str, merged: dict[str, Any]) -> dict[str, float]:
     """Deterministically compute finance model outputs via core/finance/ so spoofed values fail (§7.5, §8.1)."""
     if widget_name == "WaccAssembler":
@@ -156,7 +163,7 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
             objective_id=item.objective_id,
             concept_ids=list(item.concept_ids),
             correct=False,
-            justification=reason,
+            justification=append_explanation(reason, item.explanation),
             remediation=RemediationTarget(concept_id=item.remediation_concept_id, reason=reason),
         )
 
@@ -173,7 +180,7 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
             objective_id=item.objective_id,
             concept_ids=list(item.concept_ids),
             correct=False,
-            justification=reason,
+            justification=append_explanation(reason, item.explanation),
             remediation=RemediationTarget(concept_id=item.remediation_concept_id, reason=reason),
         )
 
@@ -190,7 +197,7 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
             objective_id=item.objective_id,
             concept_ids=list(item.concept_ids),
             correct=True,
-            justification=f"Model verified deterministically: {summary}.",
+            justification=append_explanation(f"Model verified deterministically: {summary}.", item.explanation),
         )
 
     reason = "; ".join(failures)
@@ -199,7 +206,7 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
         objective_id=item.objective_id,
         concept_ids=list(item.concept_ids),
         correct=False,
-        justification=f"Model assertion mismatch: {reason}",
+        justification=append_explanation(f"Model assertion mismatch: {reason}", item.explanation),
         remediation=RemediationTarget(concept_id=item.remediation_concept_id, reason=reason),
     )
 
@@ -229,7 +236,7 @@ def grade_interpretation(
             objective_id=item.objective_id,
             concept_ids=list(item.concept_ids),
             correct=False,
-            justification=reason,
+            justification=append_explanation(reason, item.explanation),
             criterion_scores=zero_scores,
             remediation=RemediationTarget(concept_id=item.remediation_concept_id, reason=reason),
         )
@@ -261,7 +268,7 @@ def grade_interpretation(
         objective_id=item.objective_id,
         concept_ids=list(item.concept_ids),
         correct=passed,
-        justification=graded.justification,
+        justification=append_explanation(graded.justification, item.explanation),
         criterion_scores=normalized_scores,
         remediation=(
             None if passed else RemediationTarget(concept_id=item.remediation_concept_id, reason=graded.justification)

@@ -39,7 +39,17 @@ export function AssessmentResultView({ result, retaking, onRetake }: AssessmentR
               : "Review the targeted beats below, then retake with a fresh set of questions."}
         </p>
 
-        {result.unlocked_session_ids.length > 0 ? (
+        {result.passed && result.next_session_id ? (
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <span className="font-mono text-[11.5px]">Unlocked next:</span>
+            <Link
+              href={`/learn/${encodeURIComponent(result.next_session_id)}`}
+              className="rounded-full bg-[var(--ink)] px-4 py-1.5 text-[12.5px] font-medium text-[var(--paper)] hover:opacity-90"
+            >
+              Next lesson: {result.next_session_title ?? result.next_session_id} →
+            </Link>
+          </div>
+        ) : result.unlocked_session_ids.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <span className="font-mono text-[11.5px]">Unlocked next:</span>
             {result.unlocked_session_ids.map((sid) => (
@@ -174,7 +184,9 @@ export function AssessmentResultView({ result, retaking, onRetake }: AssessmentR
                   {grade.correct ? "Correct" : "Missed"}
                 </span>
               </div>
-              <p className="text-[13.5px] leading-[1.55] text-[var(--ink)]">{grade.justification}</p>
+              <p className="whitespace-pre-line text-[13.5px] leading-[1.55] text-[var(--ink)]">
+                {grade.justification}
+              </p>
               {grade.criterion_scores.length > 0 ? (
                 <ul className="space-y-1.5 border-t border-[var(--rule)] pt-2">
                   {grade.criterion_scores.map((cs) => (
@@ -193,11 +205,23 @@ export function AssessmentResultView({ result, retaking, onRetake }: AssessmentR
       </section>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-[var(--rule)] pt-4">
+        {result.passed && result.next_session_id ? (
+          <Link
+            href={`/learn/${encodeURIComponent(result.next_session_id)}`}
+            className="rounded-full bg-[var(--ink)] px-5 py-2 text-[13px] font-medium text-[var(--paper)] hover:opacity-90"
+          >
+            Next lesson: {result.next_session_title ?? result.next_session_id} →
+          </Link>
+        ) : null}
         <button
           type="button"
           disabled={retaking}
           onClick={onRetake}
-          className="rounded-full bg-[var(--ink)] px-5 py-2 text-[13px] font-medium text-[var(--paper)] hover:opacity-90 disabled:opacity-50"
+          className={
+            result.passed && result.next_session_id
+              ? "rounded-full border border-[var(--rule)] px-4 py-2 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--blue)] disabled:opacity-50"
+              : "rounded-full bg-[var(--ink)] px-5 py-2 text-[13px] font-medium text-[var(--paper)] hover:opacity-90 disabled:opacity-50"
+          }
         >
           {retaking ? "Preparing fresh test…" : "Retake with fresh questions"}
         </button>

@@ -426,11 +426,11 @@ def test_model_routing_config_and_adapter_error_visibility(monkeypatch: pytest.M
             deps=dummy_deps,
             call_site="tutor",
             prompt_version="tutor_v1",
-            session_id="session.1_1_three_statements",
+            session_id="session.1_02_income_statements",
         )
     assert exc_info.value.call_record.first_attempt_valid is False
     assert exc_info.value.call_record.error is not None
-    logged = list_model_calls(db, session_id="session.1_1_three_statements")
+    logged = list_model_calls(db, session_id="session.1_02_income_statements")
     assert len(logged) == 1
     assert logged[0].call_id == exc_info.value.call_record.call_id
     assert logged[0].error is not None

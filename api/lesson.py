@@ -44,6 +44,19 @@ class LessonProgressSaveResponse(BaseModel):
     progress: LessonProgress
 
 
+def _locked_http_error(exc: SessionLockedError) -> HTTPException:
+    return HTTPException(
+        status_code=403,
+        detail={
+            "error": "session_locked",
+            "session_id": exc.session_id,
+            "missing_prerequisites": exc.missing_prerequisites,
+            "locked_reason": exc.locked_reason,
+            "message": exc.locked_reason or str(exc),
+        },
+    )
+
+
 @router.post("/{session_id}/start", response_model=LessonState)
 def post_start_or_resume_lesson(session_id: SessionId, request: Request) -> LessonState:
     """Start a Session at Beat 1 or restore exact beat position, turns, remediation, and widget state."""
@@ -54,14 +67,7 @@ def post_start_or_resume_lesson(session_id: SessionId, request: Request) -> Less
     except UnknownSessionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SessionLockedError as exc:
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "error": "session_locked",
-                "session_id": exc.session_id,
-                "missing_prerequisites": exc.missing_prerequisites,
-            },
-        ) from exc
+        raise _locked_http_error(exc) from exc
     except ModelExecutionError as exc:
         raise HTTPException(
             status_code=502,
@@ -86,19 +92,27 @@ def post_lesson_turn(session_id: SessionId, body: LessonTurnRequest, request: Re
     except UnknownSessionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SessionLockedError as exc:
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "error": "session_locked",
-                "session_id": exc.session_id,
-                "missing_prerequisites": exc.missing_prerequisites,
-            },
-        ) from exc
+        raise _locked_http_error(exc) from exc
     except ModelExecutionError as exc:
         raise HTTPException(
             status_code=502,
             detail={"error": "model_execution_failed", "call_id": exc.call_record.call_id, "message": str(exc)},
         ) from exc
+
+
+@router.post("/{session_id}/complete", response_model=LessonState)
+def post_complete_non_test_lesson(session_id: SessionId, request: Request) -> LessonState:
+    """Mark an exercise-only (has_test=False) lesson completed and unlock the next lesson."""
+    service: TutorLessonService = request.app.state.lesson_service
+    user_id = resolve_user_id(request)
+    try:
+        return service.complete_non_test_session(user_id=user_id, session_id=session_id)
+    except UnknownSessionError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SessionLockedError as exc:
+        raise _locked_http_error(exc) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/{session_id}/progress", response_model=LessonProgressSaveResponse)
@@ -120,12 +134,5 @@ def post_save_lesson_progress(
     except UnknownSessionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except SessionLockedError as exc:
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "error": "session_locked",
-                "session_id": exc.session_id,
-                "missing_prerequisites": exc.missing_prerequisites,
-            },
-        ) from exc
+        raise _locked_http_error(exc) from exc
     return LessonProgressSaveResponse(progress=saved)

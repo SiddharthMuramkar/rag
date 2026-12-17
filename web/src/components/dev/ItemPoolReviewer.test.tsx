@@ -39,6 +39,7 @@ const INITIAL_POOL: DevItemPoolListResponse = {
         },
       ],
       source_refs: [],
+      explanation: null,
       reviewed: false,
       active: true,
     },

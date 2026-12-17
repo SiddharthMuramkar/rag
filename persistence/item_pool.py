@@ -63,14 +63,16 @@ class ItemPoolRepository:
         now_iso = datetime.now(UTC).isoformat()
         inserted = 0
         with self._db.transaction() as conn:
+            existing_ids = {str(row["item_id"]) for row in conn.fetch_all("SELECT item_id FROM item_pool")}
             for item in items:
-                if conn.fetch_one("SELECT item_id FROM item_pool WHERE item_id = ?", (item.item_id,)) is not None:
+                if item.item_id in existing_ids:
                     continue
                 conn.execute(
                     "INSERT INTO item_pool (item_id, item_type, objective_id, concept_ids_json, "
                     "payload_json, reviewed, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     _item_params(item, now_iso),
                 )
+                existing_ids.add(item.item_id)
                 inserted += 1
         return inserted
 

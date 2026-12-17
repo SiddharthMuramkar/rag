@@ -131,9 +131,15 @@ def format_tutor_context_block(
             "WACC, and terminal-growth assumptions (flagging any terminal growth above the risk-free rate), "
             "and require them to defend the three assumptions that drive value most."
         )
+    assessment_mode = (
+        "Isolated post-class test (/test) after finishing all beats."
+        if session.has_test
+        else "In-lesson exercises only (no separate post-class test; mark lesson complete to unlock next session)."
+    )
     return (
         f"## Current Lesson Context\n"
         f"Session: {session.session_id} — {session.title}\n"
+        f"Completion Mode: {assessment_mode}\n"
         f"Beat {beat.order}: {beat.beat_id} — {beat.title}\n"
         f"Active Concept: {concept.concept_id} ({concept.name}) — {concept.plain_definition}\n"
         f"Max Retrieval Difficulty: {max_difficulty}\n"

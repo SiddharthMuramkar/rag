@@ -121,18 +121,19 @@ def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
             query_text = (
                 deps.user_message.strip()
                 if deps.user_action == "message" and deps.user_message.strip()
-                else f"{concept.name} {deps.beat.title}"
+                else f"{deps.session.title} {deps.beat.title} {concept.name}"
             )
+            retrieve_args: dict[str, Any] = {
+                "text": query_text,
+                "max_difficulty": deps.max_difficulty,
+                "k": 3,
+            }
+            if deps.active_remediation is not None:
+                retrieve_args["concepts"] = [deps.active_concept_id]
+            else:
+                retrieve_args["session_ids"] = [deps.session.session_id]
             calls: list[ToolCallPart] = [
-                ToolCallPart(
-                    tool_name="retrieve_source",
-                    args={
-                        "text": query_text,
-                        "concepts": [deps.active_concept_id],
-                        "max_difficulty": deps.max_difficulty,
-                        "k": 3,
-                    },
-                ),
+                ToolCallPart(tool_name="retrieve_source", args=retrieve_args),
                 ToolCallPart(tool_name="read_widget_state", args={}),
             ]
             if deps.recommended_widget:

@@ -87,6 +87,10 @@ class AssessmentRepository:
         self._db = db
         self._item_pool = ItemPoolRepository(db)
 
+    @property
+    def db(self) -> Database:
+        return self._db
+
     def seed_item_pool(self, items: Sequence[Item]) -> int:
         """Idempotently seed baseline items without clobbering maintainer edits from /dev/items."""
         return self._item_pool.seed_item_pool(items)

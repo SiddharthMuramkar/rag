@@ -3,9 +3,9 @@
     {
       "concept_id": "concept.investment_hurdle_rate",
       "name": "Investment Hurdle Rate",
-      "plain_definition": "The minimum return a project must earn to justify the risk of the capital put into it — set by the risk of the project, not the cash sitting in the bank.",
+      "plain_definition": "The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
       "track_id": "track.4_corporate_finance",
-      "introduced_in_session_id": "session.4_1_invest_finance_return",
+      "introduced_in_session_id": "session.4_00_class_overview",
       "difficulty": 2,
       "abbreviations": []
     },
@@ -14,45 +14,57 @@
       "name": "Net Present Value & Internal Rate of Return",
       "plain_definition": "Net Present Value sums discounted project cash flows minus initial outlay; positive NPV means the project beats its hurdle rate and creates real value.",
       "track_id": "track.4_corporate_finance",
-      "introduced_in_session_id": "session.4_1_invest_finance_return",
+      "introduced_in_session_id": "session.4_15_investment_returns_cash_flows",
       "difficulty": 2,
-      "abbreviations": ["NPV", "IRR"]
+      "abbreviations": [
+        "NPV",
+        "IRR"
+      ]
     },
     {
       "concept_id": "concept.excess_return_spread",
       "name": "Excess Return Spread (ROIC vs. WACC)",
       "plain_definition": "Growth creates value only when Return on Invested Capital exceeds the Weighted Average Cost of Capital; growth below WACC destroys value.",
       "track_id": "track.4_corporate_finance",
-      "introduced_in_session_id": "session.4_1_invest_finance_return",
+      "introduced_in_session_id": "session.4_14_investment_returns_setting_table",
       "difficulty": 3,
-      "abbreviations": ["ROIC", "WACC"]
+      "abbreviations": [
+        "ROIC",
+        "WACC"
+      ]
     },
     {
       "concept_id": "concept.financing_mix_tradeoff",
       "name": "Debt vs. Equity Financing Trade-Off",
       "plain_definition": "Borrowing brings a tax deduction on interest and management discipline, but adds expected distress costs and loss of operating flexibility.",
       "track_id": "track.4_corporate_finance",
-      "introduced_in_session_id": "session.4_1_invest_finance_return",
+      "introduced_in_session_id": "session.4_17_financing_mix_tradeoff",
       "difficulty": 3,
-      "abbreviations": ["D/E"]
+      "abbreviations": [
+        "D/E"
+      ]
     },
     {
       "concept_id": "concept.optimal_capital_structure",
       "name": "Optimal Capital Structure",
       "plain_definition": "The debt-to-equity mix that minimizes a company's WACC and maximizes firm value without pushing expected bankruptcy costs too high.",
       "track_id": "track.4_corporate_finance",
-      "introduced_in_session_id": "session.4_1_invest_finance_return",
+      "introduced_in_session_id": "session.4_18_financing_mix_cost_of_capital",
       "difficulty": 3,
-      "abbreviations": ["WACC"]
+      "abbreviations": [
+        "WACC"
+      ]
     },
     {
       "concept_id": "concept.dividend_buyback_policy",
       "name": "Returning Cash: Dividends & Buybacks",
       "plain_definition": "When a mature business generates more cash than it can reinvest above its hurdle rate, returning cash via dividends or share buybacks protects owners from value-destroying projects.",
       "track_id": "track.4_corporate_finance",
-      "introduced_in_session_id": "session.4_1_invest_finance_return",
+      "introduced_in_session_id": "session.4_24_dividend_trends_measures",
       "difficulty": 3,
-      "abbreviations": ["FCFE"]
+      "abbreviations": [
+        "FCFE"
+      ]
     }
   ],
   "edges": [

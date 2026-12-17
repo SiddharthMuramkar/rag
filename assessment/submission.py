@@ -13,6 +13,7 @@ from core.loader import CurriculumCatalog
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Connection
 from persistence.mastery_repo import MasteryRepository
+from persistence.progression import get_unlock_all, list_completed_session_ids, record_session_completion
 
 
 def evaluate_session_grades(
@@ -36,7 +37,7 @@ def evaluate_session_grades(
 def build_result_view(
     *,
     catalog: CurriculumCatalog,
-    mastery_repo: MasteryRepository,
+    repo: AssessmentRepository,
     user_id: UserId,
     assessment: Assessment,
     attempt: Attempt,
@@ -46,12 +47,13 @@ def build_result_view(
     breakdown: list[ConceptBreakdown],
     grades: list[ItemGrade],
 ) -> AssessmentResultView:
-    """Assemble the immutable per-Concept diagnostic work order and downstream Session unlock gates (§4.3)."""
+    """Assemble the immutable per-Concept diagnostic work order and linear next-session unlock gates (§4.3)."""
     session = catalog.get_session(assessment.session_id)
-    unlocked, blocked = compute_dependent_session_gates(
+    unlocked, blocked, next_session_id, next_session_title = compute_dependent_session_gates(
         catalog=catalog,
         session_id=assessment.session_id,
-        mastery=mastery_repo.get_mastery(user_id),
+        completed_session_ids=list_completed_session_ids(repo.db, user_id=user_id),
+        unlock_all=get_unlock_all(repo.db, user_id=user_id),
         attempt_passed=passed,
     )
     return AssessmentResultView(
@@ -67,6 +69,8 @@ def build_result_view(
         item_grades=grades,
         unlocked_session_ids=unlocked,
         blocked_session_ids=blocked,
+        next_session_id=next_session_id,
+        next_session_title=next_session_title,
     )
 
 
@@ -133,6 +137,15 @@ def finalize_submission(
             evaluation=evaluation,
             submitted_at=submitted_at,
         )
+        if evaluation.passed:
+            record_session_completion(
+                repo.db,
+                user_id=user_id,
+                session_id=assessment.session_id,
+                completion_kind="test_passed",
+                completed_at=submitted_at,
+                conn=conn,
+            )
 
     saved = repo.finalize_submitted_attempt(
         attempt_id=attempt.attempt_id,
@@ -148,7 +161,7 @@ def finalize_submission(
 
     return build_result_view(
         catalog=catalog,
-        mastery_repo=mastery_repo,
+        repo=repo,
         user_id=user_id,
         assessment=assessment,
         attempt=attempt,
@@ -163,7 +176,7 @@ def finalize_submission(
 def load_submitted_result(
     *,
     catalog: CurriculumCatalog,
-    mastery_repo: MasteryRepository,
+    repo: AssessmentRepository,
     user_id: UserId,
     assessment: Assessment,
     attempt: Attempt,
@@ -179,7 +192,7 @@ def load_submitted_result(
     )
     return build_result_view(
         catalog=catalog,
-        mastery_repo=mastery_repo,
+        repo=repo,
         user_id=user_id,
         assessment=assessment,
         attempt=attempt,

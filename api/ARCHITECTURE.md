@@ -6,19 +6,21 @@
 
 ## What Comes Out
 - Strictly typed Pydantic v2 response models mirrored into `web/src/generated/api.ts`, `web/src/generated/domain.ts`, and `web/src/generated/widgets.ts` by `scripts/generate_ts_types.py`.
-- Unauthenticated health telemetry at `GET /health` reporting database dialect and live catalog counts (7 tracks, 12 sessions, 64 concepts, 115 edges, 76 active seed pool items).
+- Unauthenticated health telemetry at `GET /health` reporting database dialect and live catalog counts (7 classes, 163 sessions, 76 concepts, 135 edges, 681 active Damodaran post-class pool items).
 
 ## Module Inventory
 - `api/__init__.py` — Re-exports `create_app`.
-- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 tracks, 7 modules, 12 sessions, 64 concepts, 115 edges), seeds baseline rows and 76 assessment pool items, verifies non-empty retrieval corpus on Vercel `production`/`preview`, wires services onto `app.state`, mounts learner and maintainer routers, and serves `GET /health`.
+- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 classes, 163 sessions, 76 concepts, 135 edges), seeds baseline rows and 681 assessment pool items, verifies non-empty retrieval corpus on Vercel `production`/`preview`, wires services onto `app.state`, mounts learner and maintainer routers, and serves `GET /health`.
 - `api/identity.py` — Signed WorkOS BFF identity gate (`resolve_user_id`, `require_maintainer`, `is_local_offline`).
 - `api/curriculum.py` (`/api/curriculum`):
-  - `GET /api/curriculum` — 7 Tracks, 7 Modules, and 12 Sessions with live DAG unlock state, missing prerequisites, saved resume pointers, and assessment pass/in-progress status.
+  - `GET /api/curriculum` — 7 Damodaran Online classes, modules, and 163 sessions with linear unlock/completion state, `unlock_all` flag, `resume_session_id`, and assessment pass/in-progress status.
+  - `PUT /api/curriculum/preferences` — persists the learner's `"Unlock all / Jump ahead"` preference (`unlock_all: bool`).
   - `GET /api/curriculum/concepts/{concept_id}` — clickable Concept Drawer card with plain definition, mastery, prerequisites, dependents, and origin session title.
 - `api/lesson.py` (`/api/lesson`):
   - `POST /api/lesson/{session_id}/start` — start at Beat 1 or restore exact beat, turns, active remediation, and widget state.
   - `POST /api/lesson/{session_id}/turn` — submit a learner message, check answer, confusion signal, beat continuation, or beat jump.
   - `POST /api/lesson/{session_id}/progress` — save beat position and widget states without invoking the tutor model.
+  - `POST /api/lesson/{session_id}/complete` — marks an exercise-only (`has_test=False`) session complete and returns updated state + `next_session_id`.
 - `api/assessment.py` (`/api/assessment` — isolated, zero `agent`/`retrieval` imports):
   - `POST /api/assessment/create` — sample and freeze a fresh Assessment from `item_pool` (or resume `in_progress`).
   - `GET /api/assessment/session/{session_id}` — list past and active attempts for one Session.

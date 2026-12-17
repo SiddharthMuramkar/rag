@@ -15,6 +15,9 @@ const MOCK_CURRICULUM: CurriculumOverviewResponse = {
         module_ids: [],
       },
       modules: [],
+      completed_count: 0,
+      total_count: 11,
+      unlocked: true,
     },
     {
       track: {
@@ -25,6 +28,9 @@ const MOCK_CURRICULUM: CurriculumOverviewResponse = {
         module_ids: [],
       },
       modules: [],
+      completed_count: 0,
+      total_count: 12,
+      unlocked: false,
     },
     {
       track: {
@@ -35,20 +41,28 @@ const MOCK_CURRICULUM: CurriculumOverviewResponse = {
         module_ids: [],
       },
       modules: [],
+      completed_count: 0,
+      total_count: 25,
+      unlocked: false,
     },
     {
       track: {
-        track_id: "track.7_synthesis",
+        track_id: "track.7_corporate_life_cycle",
         number: 7,
-        title: "Synthesis / philosophy",
+        title: "The Corporate Life Cycle",
         purpose: "Narrative and numbers.",
         module_ids: [],
       },
       modules: [],
+      completed_count: 0,
+      total_count: 21,
+      unlocked: false,
     },
   ],
   concepts: [],
   mastery: {},
+  unlock_all: false,
+  resume_session_id: null,
 };
 
 afterEach(() => {
@@ -79,7 +93,7 @@ describe("HomePage", () => {
     expect(await screen.findByText("Accounting")).toBeInTheDocument();
     expect(screen.getByText("Foundations of finance")).toBeInTheDocument();
     expect(screen.getByText("Valuation")).toBeInTheDocument();
-    expect(screen.getByText("Synthesis / philosophy")).toBeInTheDocument();
+    expect(screen.getByText("The Corporate Life Cycle")).toBeInTheDocument();
     expect(screen.getByText("solid")).toBeInTheDocument();
   });
 

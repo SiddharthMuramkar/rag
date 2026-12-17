@@ -50,6 +50,12 @@ class _ModuleSeedFile(BaseModel):
     sessions: list[_SessionBundleSeed]
 
 
+class _TrackModulesSeedFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    modules: list[_ModuleSeedFile]
+
+
 @dataclass(frozen=True)
 class CurriculumCatalog:
     """Validated in-memory snapshot of all Tracks, Concepts, Modules, Sessions, Lessons, and Objectives."""
@@ -132,6 +138,7 @@ def load_curriculum(content_dir: Path = DEFAULT_CONTENT_DIR) -> CurriculumCatalo
     if statements_path.is_file():
         companies = json.loads(statements_path.read_text(encoding="utf-8")).get("companies", [])
 
+    track_number_by_id = {track.track_id: track.number for track in tracks}
     sessions_dir = content_dir / "sessions"
     modules: list[Module] = []
     sessions: list[Session] = []
@@ -142,37 +149,45 @@ def load_curriculum(content_dir: Path = DEFAULT_CONTENT_DIR) -> CurriculumCatalo
         for seed_path in sorted(sessions_dir.glob("*.json")):
             raw = json.loads(seed_path.read_text(encoding="utf-8"))
             hydrated = _hydrate_widget_tokens(raw, companies=companies)
-            parsed = _ModuleSeedFile.model_validate(hydrated)
-            modules.append(parsed.module)
-            for bundle in parsed.sessions:
-                session = bundle.session
-                lesson = bundle.lesson
-                if lesson.session_id != session.session_id or lesson.lesson_id != session.lesson_id:
-                    raise ValueError(f"Lesson/Session mismatch for {session.session_id}")
-                for obj in bundle.objectives:
-                    if obj.session_id != session.session_id:
-                        raise ValueError(f"Objective {obj.objective_id} session_id mismatch")
-                    for cid in obj.concept_ids:
-                        graph.get(cid)
-                for beat in lesson.beats:
-                    if beat.session_id != session.session_id:
-                        raise ValueError(f"Beat {beat.beat_id} session_id mismatch")
-                    graph.get(beat.concept_id)
-                    for para in beat.paragraphs:
-                        for term in para.terms:
-                            graph.get(term)
-                    if beat.check is not None:
-                        graph.get(beat.check.concept_id)
-                sessions.append(session)
-                lessons_by_session[session.session_id] = lesson
-                objectives_by_session[session.session_id] = list(bundle.objectives)
+            if isinstance(hydrated, dict) and "modules" in hydrated:
+                module_seeds = _TrackModulesSeedFile.model_validate(hydrated).modules
+            else:
+                module_seeds = [_ModuleSeedFile.model_validate(hydrated)]
+            for parsed in module_seeds:
+                if parsed.module.track_id not in track_number_by_id:
+                    raise ValueError(f"Unknown track_id {parsed.module.track_id!r} on module {parsed.module.module_id}")
+                modules.append(parsed.module)
+                for bundle in parsed.sessions:
+                    session = bundle.session
+                    lesson = bundle.lesson
+                    if session.track_id not in track_number_by_id:
+                        raise ValueError(f"Unknown track_id {session.track_id!r} on session {session.session_id}")
+                    if lesson.session_id != session.session_id or lesson.lesson_id != session.lesson_id:
+                        raise ValueError(f"Lesson/Session mismatch for {session.session_id}")
+                    for obj in bundle.objectives:
+                        if obj.session_id != session.session_id:
+                            raise ValueError(f"Objective {obj.objective_id} session_id mismatch")
+                        for cid in obj.concept_ids:
+                            graph.get(cid)
+                    for beat in lesson.beats:
+                        if beat.session_id != session.session_id:
+                            raise ValueError(f"Beat {beat.beat_id} session_id mismatch")
+                        graph.get(beat.concept_id)
+                        for para in beat.paragraphs:
+                            for term in para.terms:
+                                graph.get(term)
+                        if beat.check is not None:
+                            graph.get(beat.check.concept_id)
+                    sessions.append(session)
+                    lessons_by_session[session.session_id] = lesson
+                    objectives_by_session[session.session_id] = list(bundle.objectives)
 
     callback_errors = graph.validate_session_callbacks(sessions)
     if callback_errors:
         raise ValueError(f"Invalid session callbacks: {'; '.join(callback_errors)}")
 
-    sessions.sort(key=lambda s: (s.track_id, s.order))
-    modules.sort(key=lambda m: (m.track_id, m.order))
+    sessions.sort(key=lambda s: (track_number_by_id[s.track_id], s.order))
+    modules.sort(key=lambda m: (track_number_by_id[m.track_id], m.order))
     return CurriculumCatalog(
         tracks=tracks,
         concept_graph=graph,

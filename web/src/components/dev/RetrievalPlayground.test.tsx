@@ -56,6 +56,7 @@ const MOCK_SEARCH_RESPONSE: DevRetrievalSearchResponse = {
   query: {
     text: "what is a risk-free rate",
     concepts: ["concept.risk_free_rate"],
+    session_ids: null,
     tracks: null,
     max_difficulty: 2,
     k: 5,

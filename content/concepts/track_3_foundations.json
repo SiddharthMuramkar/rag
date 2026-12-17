@@ -5,34 +5,41 @@
       "name": "Time Value of Money",
       "plain_definition": "A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_1_time_value",
+      "introduced_in_session_id": "session.3_01_introduction",
       "difficulty": 1,
-      "abbreviations": ["TVM"]
+      "abbreviations": [
+        "TVM"
+      ]
     },
     {
       "concept_id": "concept.discounting_compounding",
       "name": "Discounting & Compounding",
       "plain_definition": "Compounding moves money forward in time by multiplying by (1 + r)^t; discounting brings future cash flows back to today's value by dividing by (1 + r)^t.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_1_time_value",
+      "introduced_in_session_id": "session.3_06_time_value_of_money",
       "difficulty": 1,
-      "abbreviations": ["PV", "FV"]
+      "abbreviations": [
+        "PV",
+        "FV"
+      ]
     },
     {
       "concept_id": "concept.cash_flows_vs_earnings",
       "name": "Cash Flows vs. Accounting Earnings",
-      "plain_definition": "Finance values cash you can actually put in your pocket, not paper accounting profit — so depreciation is added back while reinvestment and working capital are subtracted.",
+      "plain_definition": "Finance values cash you can actually put in your pocket, not paper accounting profit \u2014 so depreciation is added back while reinvestment and working capital are subtracted.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": null,
+      "introduced_in_session_id": "session.3_03_cash_flows",
       "difficulty": 2,
-      "abbreviations": ["CF"]
+      "abbreviations": [
+        "CF"
+      ]
     },
     {
       "concept_id": "concept.inflation_real_vs_nominal",
       "name": "Inflation: Nominal vs. Real Rates",
-      "plain_definition": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out — never mix the two in the same calculation.",
+      "plain_definition": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out \u2014 never mix the two in the same calculation.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_1_time_value",
+      "introduced_in_session_id": "session.3_10_inflation",
       "difficulty": 2,
       "abbreviations": []
     },
@@ -41,16 +48,18 @@
       "name": "What a Bond Is",
       "plain_definition": "A tradable loan where a borrower promises periodic interest payments (coupons) and repayment of the original principal (face value) on a fixed maturity date.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "introduced_in_session_id": "session.3_07_valuing_bonds",
       "difficulty": 1,
-      "abbreviations": ["YTM"]
+      "abbreviations": [
+        "YTM"
+      ]
     },
     {
       "concept_id": "concept.bond_price_yield_inverse",
       "name": "Inverse Bond Price-Yield Relationship",
       "plain_definition": "Because a bond's promised cash flows are fixed, rising market interest rates make existing bonds worth less today, and falling rates make them worth more.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "introduced_in_session_id": "session.3_07_valuing_bonds",
       "difficulty": 2,
       "abbreviations": []
     },
@@ -59,34 +68,38 @@
       "name": "Default Risk & Default Spread",
       "plain_definition": "The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "introduced_in_session_id": "session.3_07_valuing_bonds",
       "difficulty": 2,
       "abbreviations": []
     },
     {
       "concept_id": "concept.currency_consistency",
       "name": "Currency Consistency",
-      "plain_definition": "A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies — match cash flow currency to discount rate currency.",
+      "plain_definition": "A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies \u2014 match cash flow currency to discount rate currency.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "introduced_in_session_id": "session.3_12_exchange_rates",
       "difficulty": 2,
-      "abbreviations": ["FX"]
+      "abbreviations": [
+        "FX"
+      ]
     },
     {
       "concept_id": "concept.risk_free_rate",
       "name": "Risk-Free Rate",
-      "plain_definition": "The guaranteed return on a long-term investment with zero default risk in your chosen currency — estimated as the government bond yield minus any sovereign default spread.",
+      "plain_definition": "The guaranteed return on a long-term investment with zero default risk in your chosen currency \u2014 estimated as the government bond yield minus any sovereign default spread.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_2_bonds_and_rf",
+      "introduced_in_session_id": "session.3_11_interest_rates",
       "difficulty": 2,
-      "abbreviations": ["Rf"]
+      "abbreviations": [
+        "Rf"
+      ]
     },
     {
       "concept_id": "concept.risk_and_diversification",
       "name": "Diversifiable vs. Market Risk",
       "plain_definition": "Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.3_04_what_is_risk",
       "difficulty": 2,
       "abbreviations": []
     },
@@ -95,72 +108,90 @@
       "name": "Equity Risk Premium (ERP)",
       "plain_definition": "The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.3_05_measuring_risk",
       "difficulty": 2,
-      "abbreviations": ["ERP"]
+      "abbreviations": [
+        "ERP"
+      ]
     },
     {
       "concept_id": "concept.country_risk_premium",
       "name": "Country Risk Premium (CRP)",
       "plain_definition": "Additional equity return demanded for operating exposure to countries with higher economic or political risk than a mature market.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": null,
+      "introduced_in_session_id": "session.4_07_hurdle_rates_implied_country_erp",
       "difficulty": 3,
-      "abbreviations": ["CRP"]
+      "abbreviations": [
+        "CRP"
+      ]
     },
     {
       "concept_id": "concept.beta_systematic_risk",
       "name": "Beta (Systematic Risk Multiplier)",
       "plain_definition": "A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.3_05_measuring_risk",
       "difficulty": 2,
-      "abbreviations": ["Beta"]
+      "abbreviations": [
+        "Beta"
+      ]
     },
     {
       "concept_id": "concept.cost_of_equity",
       "name": "Cost of Equity",
       "plain_definition": "The annual return shareholders require to invest in a specific business: the risk-free rate plus Beta times the equity risk premium.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.3_08_valuing_equity",
       "difficulty": 3,
-      "abbreviations": ["Ke", "CAPM"]
+      "abbreviations": [
+        "Ke",
+        "CAPM"
+      ]
     },
     {
       "concept_id": "concept.synthetic_rating_cost_of_debt",
       "name": "Pre-Tax Cost of Debt & Synthetic Ratings",
-      "plain_definition": "The current interest rate a business would pay to borrow today — estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
+      "plain_definition": "The current interest rate a business would pay to borrow today \u2014 estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.4_12_hurdle_rates_debt_and_cost",
       "difficulty": 3,
-      "abbreviations": ["Kd"]
+      "abbreviations": [
+        "Kd"
+      ]
     },
     {
       "concept_id": "concept.after_tax_cost_of_debt",
       "name": "After-Tax Cost of Debt",
       "plain_definition": "Because interest payments reduce taxable income, the true net cost of borrowing is the pre-tax cost of debt multiplied by (1 minus the marginal tax rate).",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.3_11_interest_rates",
       "difficulty": 3,
-      "abbreviations": ["Kd(1-t)"]
+      "abbreviations": [
+        "Kd(1-t)"
+      ]
     },
     {
       "concept_id": "concept.capital_structure_weights",
       "name": "Market-Value Capital Structure Weights",
-      "plain_definition": "The proportions of equity and debt funding a business measured at current market values — not historical accounting book values.",
+      "plain_definition": "The proportions of equity and debt funding a business measured at current market values \u2014 not historical accounting book values.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.3_02_structure_of_business",
       "difficulty": 3,
-      "abbreviations": ["E/(D+E)", "D/(D+E)"]
+      "abbreviations": [
+        "E/(D+E)",
+        "D/(D+E)"
+      ]
     },
     {
       "concept_id": "concept.wacc",
       "name": "Weighted Average Cost of Capital (WACC)",
       "plain_definition": "The blended hurdle rate a business must earn across all its funding sources: equity weight times cost of equity plus debt weight times after-tax cost of debt.",
       "track_id": "track.3_foundations",
-      "introduced_in_session_id": "session.3_3_wacc",
+      "introduced_in_session_id": "session.3_11_interest_rates",
       "difficulty": 3,
-      "abbreviations": ["WACC"]
+      "abbreviations": [
+        "WACC"
+      ]
     }
   ],
   "edges": [

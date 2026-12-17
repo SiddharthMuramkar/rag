@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.domain import ChunkId, ModuleId, SlugId, SourceKind, TrackId
+from core.domain import ChunkId, ConceptId, ModuleId, SessionId, SlugId, SourceKind, TrackId
 
 
 class PipelineDropError(RuntimeError):
@@ -30,6 +30,8 @@ class AcquiredDocument(BaseModel):
     source_kind: SourceKind
     track_id: TrackId
     module_id: ModuleId
+    session_id: SessionId | None = None
+    default_concept_ids: list[ConceptId] = Field(default_factory=list)
     title: str = Field(min_length=1)
     raw_text: str = Field(min_length=1)
     duration_seconds: int | None = None
@@ -47,6 +49,8 @@ class RawSegment(BaseModel):
     source_kind: SourceKind
     track_id: TrackId
     module_id: ModuleId
+    session_id: SessionId | None = None
+    default_concept_ids: list[ConceptId] = Field(default_factory=list)
     title: str = Field(min_length=1)
     locator: str = Field(min_length=1)
     text: str = Field(min_length=1)

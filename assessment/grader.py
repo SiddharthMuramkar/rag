@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
-from assessment.open_graders import grade_interpretation, grade_model_task
+from assessment.open_graders import append_explanation, grade_interpretation, grade_model_task
 from assessment.ports import RubricGraderPort
 from core.domain import (
     Assessment,
@@ -194,11 +194,14 @@ def grade_item(
 ) -> ItemGrade:
     """Grade one Item deterministically (closed/numeric/classification/model_task) or via isolated rubric port."""
     if item.item_type == "multiple_choice":
-        return _grade_multiple_choice(item, response)
+        grade = _grade_multiple_choice(item, response)
+        return grade.model_copy(update={"justification": append_explanation(grade.justification, item.explanation)})
     if item.item_type == "numeric":
-        return _grade_numeric(item, response)
+        grade = _grade_numeric(item, response)
+        return grade.model_copy(update={"justification": append_explanation(grade.justification, item.explanation)})
     if item.item_type == "classification":
-        return _grade_classification(item, response)
+        grade = _grade_classification(item, response)
+        return grade.model_copy(update={"justification": append_explanation(grade.justification, item.explanation)})
     if item.item_type == "model_task":
         return grade_model_task(item, response)
     return grade_interpretation(item, response, rubric_grader=rubric_grader, session_id=session_id)
