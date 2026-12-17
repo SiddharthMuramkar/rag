@@ -12,6 +12,7 @@ Pinecone metadata rules enforced (see validate()):
   flat object, values str | int | float | bool | list[str], no nulls,
   no keys starting with '$', <= 40 KB per record.
 """
+
 import csv
 import hashlib
 import json
@@ -25,15 +26,13 @@ ROOT = Path("/Users/siddharth/Desktop/rag")
 SRC = ROOT / "transcripts"
 OUT = ROOT / "prepared" / "transcripts"
 
-MAX_CHARS = 2400     # ~600 tokens at ~4 chars/token
+MAX_CHARS = 2400  # ~600 tokens at ~4 chars/token
 OVERLAP_CHARS = 240  # ~60 tokens
 META_LIMIT = 40 * 1024  # Pinecone: 40 KB metadata per record
 
 FM_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 DESC_RE = re.compile(r"^> (.*)$", re.M)
-PLAIN_RE = re.compile(
-    r"## Transcript \(plain\)\n(.*?)(?=\n## Transcript \(timestamped\)|\Z)", re.S
-)
+PLAIN_RE = re.compile(r"## Transcript \(plain\)\n(.*?)(?=\n## Transcript \(timestamped\)|\Z)", re.S)
 TITLE_RE = re.compile(r"^# (.+)$", re.M)
 
 
@@ -140,32 +139,36 @@ def main():
         title_m = TITLE_RE.search(raw)
         title = meta.get("title") or (title_m.group(1) if title_m else rel.stem)
         body = plain_body(raw)
-        docs.append({
-            "module": rel.parts[0],
-            "file": rel.name,
-            "rel": rel.as_posix(),
-            "video_id": meta["video_id"],
-            "title": title,
-            "index": meta.get("index", ""),
-            "source_url": meta.get("url", ""),
-            "channel": meta.get("channel", ""),
-            "duration": meta.get("duration", ""),
-            "description": description(raw),
-            "body": body,
-            "hash": hashlib.sha256(" ".join(body.split()).encode()).hexdigest(),
-            "raw_path": p,
-        })
+        docs.append(
+            {
+                "module": rel.parts[0],
+                "file": rel.name,
+                "rel": rel.as_posix(),
+                "video_id": meta["video_id"],
+                "title": title,
+                "index": meta.get("index", ""),
+                "source_url": meta.get("url", ""),
+                "channel": meta.get("channel", ""),
+                "duration": meta.get("duration", ""),
+                "description": description(raw),
+                "body": body,
+                "hash": hashlib.sha256(" ".join(body.split()).encode()).hexdigest(),
+                "raw_path": p,
+            }
+        )
 
     # 2. failed / no-transcript videos
     for r in index_rows:
         if r["status"] != "ok":
-            skipped.append({
-                "course_folder": r["folder"],
-                "file": r["file"],
-                "video_id": r["video_id"],
-                "title": r["title"],
-                "status": r["status"],
-            })
+            skipped.append(
+                {
+                    "course_folder": r["folder"],
+                    "file": r["file"],
+                    "video_id": r["video_id"],
+                    "title": r["title"],
+                    "status": r["status"],
+                }
+            )
 
     # 3. dedupe same video (same caption text) across course folders
     kept, by_key, dup_count, conflicts = [], {}, 0, []
@@ -220,21 +223,23 @@ def main():
             chunks.append(rec)
             chunks_per_module[d["module"]] += 1
 
-        manifest.append({
-            "doc_id": d["rel"],
-            "module": d["module"],
-            "doc_type": dtype,
-            "index": d["index"],
-            "title": d["title"],
-            "video_id": d["video_id"],
-            "source_url": d["source_url"],
-            "channel": d["channel"],
-            "duration": d["duration"],
-            "text_path": str(text_path.relative_to(ROOT)),
-            "chars": len(d["body"]),
-            "chunks": len(pieces),
-            "courses": d["courses"],
-        })
+        manifest.append(
+            {
+                "doc_id": d["rel"],
+                "module": d["module"],
+                "doc_type": dtype,
+                "index": d["index"],
+                "title": d["title"],
+                "video_id": d["video_id"],
+                "source_url": d["source_url"],
+                "channel": d["channel"],
+                "duration": d["duration"],
+                "text_path": str(text_path.relative_to(ROOT)),
+                "chars": len(d["body"]),
+                "chunks": len(pieces),
+                "courses": d["courses"],
+            }
+        )
         per_module[d["module"]] += 1
         per_type[dtype] += 1
 
@@ -285,8 +290,10 @@ def main():
     ]
     (OUT / "REPORT.md").write_text("\n".join(lines), encoding="utf-8")
 
-    print(f"videos={len(kept)} chunks={len(chunks)} skipped={len(skipped)} "
-          f"dups_merged={dup_count} conflicts={len(conflicts)}")
+    print(
+        f"videos={len(kept)} chunks={len(chunks)} skipped={len(skipped)} "
+        f"dups_merged={dup_count} conflicts={len(conflicts)}"
+    )
     print(f"pinecone_violations={len(violations)} dup_ids={len(dup_ids)} bad_fm={len(bad_fm)}")
 
 

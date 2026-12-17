@@ -39,8 +39,8 @@ afterEach(() => {
 });
 
 describe("Next.js 16 AuthKit proxy", () => {
-  it("always matches /api/rag/:path* including proxied PNG slide assets", () => {
-    expect(config.matcher).toContain("/api/rag/:path*");
+  it("always matches /api/bff/:path* including proxied PNG assets", () => {
+    expect(config.matcher).toContain("/api/bff/:path*");
   });
 
   it("bypasses auth completely when RAGBOT_OFFLINE=1", async () => {
@@ -52,13 +52,34 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(authkitMock).not.toHaveBeenCalled();
   });
 
+  it("keeps hosted auth required and restricts dev pages to maintainers", async () => {
+    configureWorkosEnv();
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("RAGBOT_OFFLINE", "1");
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+    authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
+
+    const history = await proxy(new NextRequest("https://ragbot-preview.vercel.app/history"));
+    expect(history.status).toBe(307);
+    expect(history.headers.get("location")).toContain("/login?returnTo=%2Fhistory");
+    vi.stubEnv("RAGBOT_MAINTAINER_IDS", "user_maintainer");
+    const dev = await proxy(new NextRequest("https://ragbot-preview.vercel.app/dev/traces"));
+    expect(dev.status).toBe(404);
+    authkitMock.mockResolvedValue({ session: { user: { id: "user_learner" } }, headers: new Headers() });
+    const learner = await proxy(new NextRequest("https://ragbot-preview.vercel.app/dev/traces"));
+    expect(learner.status).toBe(404);
+    authkitMock.mockResolvedValue({ session: { user: { id: "user_maintainer" } }, headers: new Headers() });
+    const maintainer = await proxy(new NextRequest("https://ragbot-preview.vercel.app/dev/traces"));
+    expect(maintainer.status).toBe(200);
+  });
+
   it("fails closed when non-offline WorkOS env vars are missing", async () => {
     vi.stubEnv("RAGBOT_OFFLINE", "");
     vi.stubEnv("WORKOS_CLIENT_ID", "");
     vi.stubEnv("WORKOS_COOKIE_PASSWORD", "");
     vi.stubEnv("NEXT_PUBLIC_WORKOS_REDIRECT_URI", "");
 
-    const apiRes = await proxy(new NextRequest("http://localhost:3000/api/rag/health"));
+    const apiRes = await proxy(new NextRequest("http://localhost:3000/api/bff/health"));
     expect(apiRes.status).toBe(503);
     await expect(apiRes.json()).resolves.toEqual({
       message: "Authentication is not configured.",
@@ -75,12 +96,12 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(authkitMock).not.toHaveBeenCalled();
   });
 
-  it("returns 401 JSON for unauthenticated /api/rag/* requests", async () => {
+  it("returns 401 JSON for unauthenticated /api/bff/* requests", async () => {
     configureWorkosEnv();
     authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
 
     const response = await proxy(
-      new NextRequest("http://localhost:3000/api/rag/api/chat/stream", { method: "POST" }),
+      new NextRequest("http://localhost:3000/api/bff/api/lesson/turn", { method: "POST" }),
     );
 
     expect(response.status).toBe(401);
@@ -112,10 +133,10 @@ describe("Next.js 16 AuthKit proxy", () => {
       },
     );
 
-    const betaRes = await proxy(new NextRequest("http://localhost:3000/learn/beta"));
-    expect(betaRes.status).toBe(307);
-    expect(betaRes.headers.get("location")).toBe(
-      "http://localhost:3000/login?returnTo=%2Flearn%2Fbeta",
+    const testRes = await proxy(new NextRequest("http://localhost:3000/test/assess-01"));
+    expect(testRes.status).toBe(307);
+    expect(testRes.headers.get("location")).toBe(
+      "http://localhost:3000/login?returnTo=%2Ftest%2Fassess-01",
     );
   });
 
@@ -138,7 +159,7 @@ describe("Next.js 16 AuthKit proxy", () => {
       session: { user: { id: "user_123", email: "sid@example.com" } },
       headers,
     });
-    const apiRes = await proxy(new NextRequest("http://localhost:3000/api/rag/api/assets/01/a.png"));
+    const apiRes = await proxy(new NextRequest("http://localhost:3000/api/bff/api/assets/01/a.png"));
     expect(apiRes.status).toBe(200);
     expect(handleAuthkitProxyMock).toHaveBeenCalledTimes(3);
   });
