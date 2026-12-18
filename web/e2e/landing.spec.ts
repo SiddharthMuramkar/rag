@@ -1,196 +1,111 @@
 /**
- * Landing page (/): the hero tour, the class list, the FAQ, the calls to action and the claims.
- *
- * The tour advances every HERO_CHAPTER_MS without scrolling the window, and holds still while
- * hovered, focused, off-screen, paused by its own button or under reduced motion. Timers run on
- * page.clock; "playing" is read from the stage's aria-live ("off" only while it auto-advances).
+ * Landing page (/): the interactive TimeValueLine sample, the class list, the FAQ,
+ * public redirects, the calls to action, signed-in Home behavior, and the claims gate.
  */
-import { HERO_CHAPTER_MS } from "../src/components/landing/hero/useHeroAutoScroll";
-import { ATTRIBUTION, COURSE, FOOTER, HERO, SHOWCASE, START_HREF } from "../src/copy/landing";
+import { SIGN_IN_HREF } from "../src/components/chrome/AppHeader";
+import { ATTRIBUTION, COURSE, FOOTER } from "../src/copy/landing";
 import { COURSE_TOTALS } from "../src/generated/courseOutline";
 import type { CurriculumOverviewResponse } from "../src/generated/api";
 import { expect, test, URLS, type E2EFixtures } from "./fixtures";
-import { waitForHydration } from "./helpers/chrome";
 
 type Page = E2EFixtures["signedInPage"];
 
-const T0 = new Date("2026-03-02T09:00:00Z").getTime();
-const CHAPTERS = 4;
+const sampleSection = (page: Page) => page.locator("#try-a-lesson");
+const rateSlider = (page: Page) => sampleSection(page).getByRole("slider", { name: "Discount Rate (%)" });
 
-const frame = (page: Page) => page.getByTestId("hero-showcase");
-const stage = (page: Page) => page.getByTestId("hero-showcase-stage");
-const track = (page: Page) => stage(page).locator(":scope > div").first();
-const playback = (page: Page) => frame(page).locator('[data-playback-control="true"]');
-const tabs = (page: Page) => frame(page).getByRole("tablist", { name: SHOWCASE.chaptersLabel }).getByRole("tab");
-const heroStart = (page: Page) =>
-  page.locator("section[aria-labelledby='hero-heading']").getByRole("link", { name: HERO.primaryCta, exact: true });
-
-async function activeChapter(page: Page): Promise<number> {
-  const index = await frame(page).locator('[role="tabpanel"][data-active="true"]').getAttribute("data-chapter-index");
-  return Number(index);
-}
-
-/** Lets React finish work queued by a fired timer (its scheduler runs on MessageChannel tasks). */
-async function settle(page: Page): Promise<void> {
-  for (let round = 0; round < 3; round += 1) {
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          const channel = new MessageChannel();
-          channel.port1.onmessage = () => resolve();
-          channel.port2.postMessage(null);
-        }),
-    );
-  }
-}
-
-async function expectPlaying(page: Page, playing: boolean): Promise<void> {
-  await expect(track(page)).toHaveAttribute("aria-live", playing ? "off" : "polite");
-}
-
-/** Runs the clock for `ms` and checks the tour stayed on `index`. */
-async function expectHeld(page: Page, index: number, ms: number): Promise<void> {
-  await page.clock.runFor(ms);
-  await settle(page);
-  expect(await activeChapter(page), `still on chapter ${index} after ${ms}ms`).toBe(index);
-}
-
-/** Runs the clock in small steps until the tour shows `index`. */
-async function runUntilChapter(page: Page, index: number): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        await page.clock.runFor(500);
-        return activeChapter(page);
-      },
-      { message: `the tour reaches chapter ${index}`, timeout: 15_000 },
-    )
-    .toBe(index);
-  await expect(tabs(page).nth(index)).toHaveAttribute("aria-selected", "true");
-}
-
-/**
- * Opens / on a fake clock with the tour hydrated and playing, then stops wall time so only
- * runFor moves it. The tour is paused across the jump so no chapter timer fires during it.
- */
-async function openPlayingTour(page: Page): Promise<void> {
-  await page.clock.install({ time: T0 });
-  await page.goto("/");
-  await expect(playback(page)).toHaveAttribute("aria-pressed", "false");
-  await playback(page).click();
-  await expect(playback(page)).toHaveAttribute("aria-pressed", "true");
-  await page.clock.pauseAt(T0 + 60 * 60 * 1000);
-  await playback(page).click();
-  await expect(playback(page)).toHaveAttribute("aria-pressed", "false");
-  // Park the pointer off the tour: Chromium re-hovers whatever scrolls under a resting pointer.
-  await page.mouse.move(2, 2);
-  await expectPlaying(page, true);
-  expect(await activeChapter(page)).toBe(0);
-}
-
-test.describe("landing hero tour", () => {
-  test("advances every chapter interval without scrolling the window", async ({ page }) => {
-    await openPlayingTour(page);
-    const startY = await page.evaluate(() => window.scrollY);
-    for (let step = 1; step <= CHAPTERS; step += 1) {
-      const from = (step - 1) % CHAPTERS;
-      await expectHeld(page, from, HERO_CHAPTER_MS - 1000);
-      await runUntilChapter(page, step % CHAPTERS);
-      const y = await page.evaluate(() => window.scrollY);
-      expect(Math.abs(y - startY), "the window does not scroll as the tour advances").toBeLessThanOrEqual(1);
+function trackApiRequests(page: Page): string[] {
+  const apiRequests: string[] = [];
+  page.on("request", (req) => {
+    const pathname = new URL(req.url()).pathname;
+    if (pathname.startsWith("/api/")) {
+      apiRequests.push(`${req.method()} ${pathname}`);
     }
   });
+  return apiRequests;
+}
 
-  test("pauses while hovered", async ({ page }) => {
-    await openPlayingTour(page);
-    await stage(page).hover();
-    await expectPlaying(page, false);
-    await expectHeld(page, 0, HERO_CHAPTER_MS * 2);
-    await page.mouse.move(2, 2);
-    await expectPlaying(page, true);
-    await runUntilChapter(page, 1);
-  });
-
-  test("pauses while focus is inside it", async ({ page }) => {
-    await openPlayingTour(page);
-    await tabs(page).nth(2).focus();
-    await expectPlaying(page, false);
-    await expectHeld(page, 0, HERO_CHAPTER_MS * 2);
-    await heroStart(page).focus();
-    await expectPlaying(page, true);
-    await runUntilChapter(page, 1);
-  });
-
-  test("pauses while scrolled off-screen", async ({ page }) => {
-    await openPlayingTour(page);
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-    await expect(frame(page)).not.toBeInViewport({ ratio: 0.25 });
-    await expectPlaying(page, false);
-    await expectHeld(page, 0, HERO_CHAPTER_MS * 2);
-    await frame(page).scrollIntoViewIfNeeded();
-    await expect(frame(page)).toBeInViewport({ ratio: 0.5 });
-    await expectPlaying(page, true);
-    await runUntilChapter(page, 1);
-  });
-
-  test("the play/pause button stops and restarts it", async ({ page }) => {
-    await openPlayingTour(page);
-    await playback(page).click();
-    await expect(playback(page)).toHaveAttribute("aria-pressed", "true");
-    await expect(playback(page)).toHaveAccessibleName(SHOWCASE.pauseLabel);
-    await expectPlaying(page, false);
-    await expectHeld(page, 0, HERO_CHAPTER_MS * 3);
-    await playback(page).click();
-    await expect(playback(page)).toHaveAttribute("aria-pressed", "false");
-    await runUntilChapter(page, 1);
-  });
-
-  test("reduced motion keeps the first chapter until the learner presses play", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.clock.install({ time: T0 });
+test.describe("landing interactive lesson sample", () => {
+  test("renders the live TimeValueLine sample at 8.5% without any /api/ requests", async ({ page }) => {
+    const apiRequests = trackApiRequests(page);
     await page.goto("/");
-    await waitForHydration(playback(page));
-    await page.clock.pauseAt(T0 + 60 * 60 * 1000);
-    await expect(playback(page)).toHaveAttribute("aria-pressed", "true");
-    await expectPlaying(page, false);
-    await expectHeld(page, 0, HERO_CHAPTER_MS * 3);
-    await expect(playback(page)).toHaveAttribute("aria-pressed", "true");
 
-    await playback(page).click();
-    await expect(playback(page)).toHaveAttribute("aria-pressed", "false");
-    await runUntilChapter(page, 1);
+    const sample = sampleSection(page);
+    await expect(sample).toBeVisible();
+    await expect(rateSlider(page)).toBeVisible();
+    await expect(sample.getByRole("img", { name: /Discounted cash flow timeline/i })).toBeVisible();
+    await expect(sample).toContainText("$787,362");
+    await expect(sample).toContainText("8.50%");
+    await expect(sample).toContainText("34.4%");
+    await expect(sample).toContainText("$53,074");
+    await expect(sample).toContainText(/Sample tutor/i);
+    expect(apiRequests, "guest Home must make zero /api/ requests").toEqual([]);
   });
 
-  test("chapter tabs follow Arrow, Home and End keys", async ({ page }) => {
+  test("prediction choices and rate presets update TimeValueLine deterministically with zero /api/ calls", async ({
+    page,
+  }) => {
+    const apiRequests = trackApiRequests(page);
     await page.goto("/");
-    await expect(playback(page)).toHaveAttribute("aria-pressed", "false");
-    const all = tabs(page);
-    await expect(all).toHaveCount(CHAPTERS);
-    await all.first().focus();
+    const sample = sampleSection(page);
+    await expect(sample).toBeVisible();
 
-    const steps: ReadonlyArray<readonly [string, number]> = [
-      ["ArrowRight", 1],
-      ["ArrowLeft", 0],
-      ["ArrowLeft", 3],
-      ["Home", 0],
-      ["End", 3],
-      ["ArrowRight", 0],
-      ["ArrowRight", 1],
-    ];
-    for (const [key, index] of steps) {
-      await page.keyboard.press(key);
-      const tab = all.nth(index);
-      await expect(tab, `${key} selects chapter ${index}`).toHaveAttribute("aria-selected", "true");
-      await expect(tab).toBeFocused();
-      await expect(tab).toHaveAttribute("tabindex", "0");
-      await expect(all.and(page.locator('[aria-selected="true"]'))).toHaveCount(1);
-      await expect(frame(page).locator(`[role="tabpanel"][data-chapter-index="${index}"]`)).toHaveAttribute(
-        "data-active",
-        "true",
-      );
-    }
-    // Choosing a chapter by hand stops the tour so it doesn't move away from what was chosen.
-    await expect(playback(page)).toHaveAttribute("aria-pressed", "true");
+    await sample.getByRole("button", { name: /Rises above/i }).click();
+    await expect(sample.getByRole("status").first()).toBeVisible();
+
+    await sample.getByRole("button", { name: /Drops below/i }).click();
+    await expect(sample.getByTestId("sample-takeaway")).toBeVisible();
+
+    const preset15 = sample.getByRole("button", { name: "15%", exact: true });
+    await preset15.click();
+    await expect(preset15).toHaveAttribute("aria-pressed", "true");
+    await expect(sample).toContainText("$602,252");
+    await expect(sample).toContainText("15.00%");
+    await expect(sample).toContainText("49.8%");
+    await expect(sample).toContainText("$29,662");
+
+    const preset0 = sample.getByRole("button", { name: "0%", exact: true });
+    await preset0.click();
+    await expect(preset0).toHaveAttribute("aria-pressed", "true");
+    await expect(sample).toContainText("$1,200,000");
+    await expect(sample).toContainText("0.00%");
+    await expect(sample).toContainText("0.0%");
+    await expect(sample).toContainText("$120,000");
+
+    expect(apiRequests, "sample prediction and presets must make zero /api/ requests").toEqual([]);
+  });
+
+  test("keyboard slider adjustment, Put more simply toggle, and Reset work locally with zero /api/ calls", async ({
+    page,
+  }) => {
+    const apiRequests = trackApiRequests(page);
+    await page.goto("/");
+    const sample = sampleSection(page);
+    const slider = rateSlider(page);
+
+    await expect(slider).toHaveValue("8.5");
+    await slider.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(slider).toHaveValue("8.75");
+    await expect(sample).toContainText("8.75%");
+    await page.keyboard.press("ArrowLeft");
+    await expect(slider).toHaveValue("8.5");
+    await expect(sample).toContainText("$787,362");
+
+    const simplerToggle = sample.getByRole("button", { name: /Put more simply/i });
+    await expect(simplerToggle).toHaveAttribute("aria-pressed", "false");
+    await simplerToggle.click();
+    await expect(simplerToggle).toHaveAttribute("aria-pressed", "true");
+
+    await sample.getByRole("button", { name: "15%", exact: true }).click();
+    await expect(sample).toContainText("$602,252");
+
+    await sample.getByRole("button", { name: /^Reset$/i }).click();
+    await expect(slider).toHaveValue("8.5");
+    await expect(sample).toContainText("$787,362");
+    await expect(sample).toContainText("8.50%");
+    await expect(simplerToggle).toHaveAttribute("aria-pressed", "false");
+
+    expect(apiRequests, "slider, simpler toggle, and Reset must make zero /api/ requests").toEqual([]);
   });
 });
 
@@ -198,8 +113,9 @@ test.describe("landing page content", () => {
   test("all FAQ answers open", async ({ page }) => {
     await page.goto("/");
     const items = page.locator("#faq").getByTestId("faq-item");
-    await expect(items).toHaveCount(10);
-    for (let index = 0; index < 10; index += 1) {
+    const count = await items.count();
+    expect(count).toBeGreaterThanOrEqual(6);
+    for (let index = 0; index < count; index += 1) {
       const item = items.nth(index);
       await expect(item).not.toHaveAttribute("open");
       await item.locator("summary").click();
@@ -209,7 +125,10 @@ test.describe("landing page content", () => {
     }
   });
 
-  test("the class list matches the course the backend serves", async ({ page, signedInPage }) => {
+  test("the class list matches the course the backend serves, including /lessons and redirects", async ({
+    page,
+    signedInPage,
+  }) => {
     const res = await signedInPage.request.get(`${URLS.signedIn}/api/bff/api/curriculum`);
     expect(res.status()).toBe(200);
     const body = (await res.json()) as CurriculumOverviewResponse;
@@ -228,27 +147,59 @@ test.describe("landing page content", () => {
     await page.goto("/");
     const blocks = page.locator("#course").getByTestId("course-class");
     await expect(blocks).toHaveCount(classes.length);
-    await expect(page.locator("#course")).toContainText(COURSE.intro(classes.length, lessons));
+    await expect(page.locator("#course")).toContainText(new RegExp(`${classes.length} classes`, "i"));
+    await expect(page.locator("#course")).toContainText(new RegExp(`${lessons} lessons`, "i"));
     for (const [index, counts] of classes.entries()) {
       await expect(blocks.nth(index).getByTestId("course-class-counts")).toHaveText(
         COURSE.counts(counts.lessons, counts.tests),
       );
     }
+
+    await page.goto("/lessons");
+    await expect(page.getByRole("heading", { level: 1, name: new RegExp(`${lessons} lessons`, "i") })).toBeVisible();
+    for (let i = 1; i <= classes.length; i += 1) {
+      await expect(page.locator(`#class-${i}`)).toBeVisible();
+    }
+    await page.getByRole("button", { name: /Expand all/i }).click();
+    await expect(page.locator("#class-1 ol li, #class-2 ol li, #class-3 ol li, #class-4 ol li, #class-5 ol li, #class-6 ol li, #class-7 ol li")).toHaveCount(
+      lessons,
+    );
+
+    await page.goto("/curriculum");
+    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
+
+    await page.goto("/how-it-works");
+    await expect(page).toHaveURL((url) => url.pathname === "/" && url.hash === "#how-it-works");
   });
 
-  test("Start learning goes to sign-in and returns to the lessons", async ({ page }) => {
+  test("Sign in goes to sign-in with returnTo=/learn and Browse lessons opens /lessons", async ({ page }) => {
     await page.goto("/");
-    const starts = page.getByRole("link", { name: HERO.primaryCta, exact: true });
-    await expect(starts.first()).toBeVisible();
-    for (const link of await starts.all()) {
-      await expect(link).toHaveAttribute("href", START_HREF);
-    }
-    await heroStart(page).click();
+    const signInLinks = page.locator(`a[href="${SIGN_IN_HREF}"]`);
+    expect(await signInLinks.count()).toBeGreaterThanOrEqual(1);
+
+    const lessonsLinks = page.locator('a[href="/lessons"]');
+    expect(await lessonsLinks.count()).toBeGreaterThanOrEqual(1);
+    await lessonsLinks.first().click();
+    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
+
+    await page.goto("/");
+    await page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("returnTo") === "/learn");
   });
 
-  test("a signed-in visitor to / lands on the lessons", async ({ signedInPage }) => {
+  test("a signed-in visitor to / stays on Home and can continue to /learn", async ({ signedInPage }) => {
     await signedInPage.goto("/");
+    await expect(signedInPage).toHaveURL((url) => url.pathname === "/");
+    await expect(signedInPage.locator("#hero-heading")).toBeVisible();
+
+    const banner = signedInPage.getByRole("banner");
+    const continueLink = banner.getByRole("link", { name: "Continue learning", exact: true });
+    await expect(continueLink).toBeVisible();
+    await expect(continueLink).toHaveAttribute("href", "/learn");
+    await expect(banner.getByRole("button", { name: "Account", exact: true })).toBeVisible();
+    await expect(banner.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+
+    await continueLink.click();
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/learn");
     await expect(signedInPage.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
   });

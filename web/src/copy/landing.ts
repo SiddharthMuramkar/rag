@@ -4,6 +4,8 @@
 // here; it comes from the generated outline or the cited lesson content.
 
 export const START_HREF = "/login?returnTo=%2Flearn";
+export const SAMPLE_ANCHOR = "#try-a-lesson";
+export const LESSONS_HREF = "/lessons";
 export const COURSE_ANCHOR = "#course";
 
 export const DISCLAIMER = "Financial education only — not investment advice.";
@@ -11,65 +13,62 @@ export const ATTRIBUTION =
   "Based on Prof. Aswath Damodaran's publicly available NYU Stern classes. Not affiliated with or endorsed by Prof. Damodaran or NYU.";
 
 export const SITE_DESCRIPTION =
-  "Learn finance from zero, step by step: short plain-English lessons, pictures you can play with, a tutor that answers your questions, and short tests that confirm you've got it.";
+  "Learn finance from zero, step by step: short plain-English lessons, interactive numbers you can move, a tutor you can ask, and short tests that confirm you've got it.";
 
 export const HERO = {
-  title: "Understand money, business and value — one step at a time.",
-  lead: "Short lessons in plain English, pictures you can play with, a tutor you can ask, and a quick check before you move on. No background needed.",
+  title: "Learn finance, one clear step at a time.",
+  lead: "A guided finance course for people starting from zero — no math background needed. Start by reading real financial statements, change the numbers to see how they work, and build up to valuing a business.",
   primaryCta: "Start learning",
-  secondaryCta: "See what you'll learn",
+  continueCta: "Continue learning",
+  secondaryCta: "Try a lesson",
+  browseCta: (lessons: number) => `Browse all ${lessons} lessons`,
+  scope: (totals: { tracks: number; lessons: number; tests: number }) =>
+    `${totals.tracks} classes · ${totals.lessons} lessons · ${totals.tests} short tests`,
 } as const;
 
-export const SHOWCASE = {
-  label: "A quick look inside a lesson",
-  chaptersLabel: "Parts of the tour",
-  pauseLabel: "Pause the tour",
-  lessonSays: "The lesson says",
-  simpler: "Put more simply",
-  quickCheck: "Quick check",
-  answerHint: "You answer in your own words, and the tutor tells you how you did.",
-  fromClassBefore: "From the",
-  fromClassAfter: "class",
-  dontGetIt: "I don't get this",
-  testShare: (tests: number, lessons: number) =>
-    `${tests} of the ${lessons} lessons end with a short test.`,
+export const TRY_LESSON = {
+  eyebrow: "Interactive sample",
+  heading: "Try a real lesson step",
+  intro: "Make a prediction, move the numbers yourself, and see how a lesson feels — no sign-in needed.",
 } as const;
 
-export const CHAPTER_COPY = [
-  {
-    label: "Plain English",
-    caption: "Every idea is explained in everyday words, one small step at a time.",
-  },
-  {
-    label: "See it move",
-    caption: "Drag the sliders and watch the numbers change. A calculator does the arithmetic.",
-  },
-  {
-    label: "Simpler when you need it",
-    caption: "Stuck? Tap “I don't get this” and the tutor explains it again, more simply.",
-  },
-  {
-    label: "Short checks",
-    caption: "A quick question makes sure it clicked before you move on.",
-  },
-] as const;
-
-export const WHO_FOR = {
-  heading: "Who it's for",
-  intro: "You don't need a finance or math background. If you can read a news article, you can do this.",
-  items: [
-    { title: "Total beginners", body: "Start from zero. Every idea is explained before it's used." },
-    { title: "Career switchers", body: "Learn how companies, investors and finance teams think." },
-    { title: "Small-business owners", body: "Read your own numbers and plan where the money goes." },
-    { title: "Investors", body: "Understand what you own and what a fair price looks like." },
+export const HOW_IT_WORKS = {
+  heading: "How every lesson works",
+  intro: "One calm rhythm from first idea to short test, so you always know what comes next.",
+  steps: [
+    {
+      title: "Read & predict",
+      body: "Start with a short plain-English explanation and predict what should happen before seeing the answer.",
+    },
+    {
+      title: "Move the numbers",
+      body: "Change the inputs on a live visual and watch cash flows, risk, and value update immediately.",
+    },
+    {
+      title: "Ask in plain English",
+      body: "Ask anything about the step, tap “I don't get this” for a simpler take, and answer a quick check.",
+    },
+    {
+      title: "Take the short test",
+      body: "Most lessons end with a short test on your own, with your progress saved right where you stopped.",
+    },
+  ],
+  trustHeading: "What you can count on",
+  trust: [
+    "Sticks to the course material, and says so when a question goes beyond it.",
+    "Numbers are worked out by a calculator, not guessed.",
+    "During a short test, the tutor steps away with no hints.",
   ],
 } as const;
 
 export const COURSE = {
-  heading: "What you'll learn",
+  heading: "Seven classes, in order",
   intro: (classes: number, lessons: number) =>
-    `${classes} classes, taken in order. ${lessons} lessons in all, each one short.`,
+    `${classes} classes, taken in order. ${lessons} lessons in all, building from financial statements to valuing a business.`,
   showLessons: "Show the lessons",
+  startHere: "Start here",
+  exploreAll: (lessons: number) => `Explore all ${lessons} lessons`,
+  viewClass: (lessons: number) => `See ${lessons} ${lessons === 1 ? "lesson" : "lessons"}`,
   counts: (lessons: number, tests: number) => {
     const lessonText = `${lessons} ${lessons === 1 ? "lesson" : "lessons"}`;
     if (tests === 0) return lessonText;
@@ -110,131 +109,69 @@ export const OUTCOMES: Readonly<Record<string, string>> = {
     "Tell where a company is in its life, and what that means for its plans and its value.",
 };
 
-export const OUTCOMES_COPY = {
-  heading: "What you'll be able to do",
-  intro: "One new skill from each class, building on the one before.",
-} as const;
-
-export type ComparisonMark = "yes" | "no" | "partly" | "na";
-
-export const COMPARISON = {
-  heading: "Why not just ChatGPT, or YouTube and notes?",
-  intro: "Both are useful for a quick answer or a single topic. Here is what changes when you want to really learn it.",
-  columns: ["General chatbot", "Videos + notes", "Diversified"],
-  featureHeader: "What you get",
-  marks: { yes: "Yes", no: "No", partly: "Partly", na: "Doesn't apply" },
-  rows: [
-    { feature: "A complete course, in order", marks: ["no", "partly", "yes"] },
-    { feature: "Answers your questions", marks: ["yes", "no", "yes"] },
-    { feature: "Sticks to the course, and says when something is outside it", marks: ["no", "na", "yes"] },
-    { feature: "Numbers worked out by a calculator", marks: ["partly", "no", "yes"] },
-    { feature: "Checks you've got it before moving on", marks: ["no", "no", "yes"] },
-    { feature: "Short tests with no help", marks: ["partly", "no", "yes"] },
-    { feature: "Picks up exactly where you left off", marks: ["partly", "partly", "yes"] },
-  ],
-  trustHeading: "What you can count on",
-  trust: [
-    "Sticks to the course material and says so when a question goes beyond it.",
-    "Numbers are worked out by a calculator, not guessed.",
-    "During a test the tutor steps away, with no hints.",
-  ],
-} as const;
-
-export const HOW_IT_WORKS = {
-  heading: "How every lesson works",
-  intro: "The same calm rhythm in every lesson, so you always know what comes next.",
-  steps: [
-    { title: "Read", body: "A short part of the lesson, in plain English." },
-    { title: "Play with the picture", body: "Move the sliders and see the idea in action." },
-    {
-      title: "Ask, or tap “I don't get this”",
-      body: "Ask the tutor anything about the lesson, or have it explained again more simply.",
-    },
-    { title: "Quick check", body: "One question to make sure it clicked before you move on." },
-    { title: "Short test", body: "Most lessons end with a short test on your own. The tutor steps away, with no hints." },
-  ],
-} as const;
-
-export const WHY_FINANCE = {
-  heading: "Why learn finance at all?",
-  intro: "Money decisions are everywhere. Knowing the basics helps you make them with confidence.",
-  items: [
-    { title: "Your pay", body: "See what a raise or a pension is really worth." },
-    { title: "Loans", body: "Know what a loan or a mortgage truly costs you." },
-    { title: "Savings", body: "Understand how savings grow over time, and what eats into them." },
-    { title: "Investing", body: "Know what you own, and what a fair price looks like." },
-    { title: "Running a business", body: "Read your numbers and decide where the money should go." },
-    { title: "Reading the news", body: "Follow stories about interest rates, markets and companies." },
-  ],
-} as const;
-
-export const FAQ_HEADING = "Questions people ask";
+export const FAQ_HEADING = "Common questions";
+export const FAQ_INTRO =
+  "Plain answers about how the lessons work, how access works right now, and where the material comes from.";
 
 export function faqItems(totals: { tracks: number; lessons: number; tests: number }) {
   return [
     {
-      question: "What is Diversified, and who is it for?",
-      answer: "A step-by-step finance course with a tutor built in. It's for anyone who wants to understand money, business and value, starting from zero.",
-    },
-    {
-      question: "Why not just use ChatGPT or YouTube?",
-      answer: "They're great for a quick answer or a single topic. Diversified gives you a complete course in order, a tutor that sticks to the course and says when a question goes beyond it, numbers worked out by a calculator, and checks that you've got it before you move on.",
-    },
-    {
-      question: "What am I paying for?",
-      answer: `A complete course: ${totals.lessons} lessons across ${totals.tracks} classes, pictures you can play with, a tutor you can ask at every step, quick checks, ${totals.tests} short tests, and your progress saved so you can pick up exactly where you left off.`,
-    },
-    {
-      question: "How does a lesson work?",
-      answer: "You read a short step, play with a picture, ask questions or tap “I don't get this”, and answer a quick check. Most lessons end with a short test on your own.",
-    },
-    {
-      question: "Can I trust the answers?",
-      answer: "The tutor sticks to the course material and says so when a question goes beyond it. Numbers are worked out by a calculator, not guessed. During a test the tutor steps away, with no hints. Like any teacher it can still get things wrong, so if something looks off, ask it to explain again.",
-    },
-    {
-      question: "What will I be able to do at the end?",
-      answer: "Read a company's financial statements, compare money today with money later, judge whether a project is worth doing, estimate what a business is worth, and choose an investing approach that suits you.",
-    },
-    {
-      question: "How long does it take? Can I go at my own pace?",
-      answer: "Go at your own pace. There are no deadlines and no timers. Each step is short, so you can do a little at a time, and the course remembers where you stopped.",
-    },
-    {
       question: "Do I need a finance or math background?",
-      answer: "No. Every idea is explained in plain English before it's used, and a calculator does the arithmetic. If something is unclear, tap “I don't get this”.",
+      answer:
+        "No. The course starts from zero with reading a company's financial statements. Every idea is explained in everyday English before it is used, and a built-in calculator handles the arithmetic.",
     },
     {
-      question: "Where does the material come from?",
+      question: "What does a real lesson feel like?",
+      answer:
+        "Each lesson pairs short plain-English steps with an interactive visual. You make a prediction, change the numbers to see why they move, ask questions or tap “I don't get this” for a simpler explanation, and answer a quick check before moving on.",
+    },
+    {
+      question: "How do I get access right now?",
+      answer:
+        "Online checkout is not open yet. Signing in with Google lets you open the guided course preview and save your progress in your account, with no payment asked today.",
+    },
+    {
+      question: "How do the short tests work?",
+      answer: `Across the ${totals.tracks} classes and ${totals.lessons} lessons, ${totals.tests} lessons end with a short test on your own. During a short test the tutor steps away with no hints, your answers are checked automatically, and you can review and retake any test.`,
+    },
+    {
+      question: "How long does it take, and can I go at my own pace?",
+      answer:
+        "Go at your own pace. There are no deadlines, no countdown timers, and no streaks. Each step is short, so you can study a little at a time and pick up right where you stopped.",
+    },
+    {
+      question: "Are the lessons based on real company examples?",
+      answer:
+        "Yes. Throughout the classes, concepts are worked through using real company financial statements, filings, and market figures so you practice reading the same numbers businesses report.",
+    },
+    {
+      question: "Where does the course material come from?",
       answer: ATTRIBUTION,
     },
     {
-      question: "Why learn finance at all?",
-      answer: "Because money touches almost every decision: your pay, loans, savings, investing, running a business and reading the news. Knowing the basics helps you decide with confidence.",
+      question: "Can I trust the tutor, and is this financial advice?",
+      answer:
+        "The tutor sticks to the course material, says when a question goes beyond it, and uses a calculator for arithmetic — though like any teacher it can still make mistakes, so double-check important numbers. Everything in Diversified is for educational study only, never personal financial, investment, tax, or legal advice.",
     },
   ] as const;
 }
 
 export const CLOSING = {
   eyebrow: "Start from zero",
-  title: "Ready when you are.",
-  titleGradient: "One step at a time.",
-  description: "Begin with the first lesson. Stop whenever you like, and pick up exactly where you left off.",
-  highlights: [
-    "Plain-English lessons",
-    "Pictures you can play with",
-    "A tutor you can ask",
-    "Short tests with no help",
-  ],
+  title: "Ready to open the first lesson?",
+  titleGradient: "One clear step at a time.",
+  description:
+    "Begin with reading real financial statements, stop whenever you like, and pick up right where you left off.",
 } as const;
 
 export const FOOTER = {
   label: "Site footer",
   privacy: "Privacy",
   terms: "Terms",
-  linksLabel: "On this page",
+  linksLabel: "Site links",
   links: [
-    { label: "What you'll learn", href: "/#course" },
+    { label: "Home", href: "/" },
+    { label: "Lessons", href: "/lessons" },
     { label: "How it works", href: "/#how-it-works" },
     { label: "Questions", href: "/#faq" },
   ],
@@ -259,39 +196,56 @@ export const LOGIN = {
 
 export const PRIVACY = {
   title: "Privacy",
-  metaDescription: "What Diversified keeps when you sign in, and why.",
+  metaDescription:
+    "What Diversified stores when you browse or sign in, which service providers handle your data, and what we never collect.",
   sections: [
     {
-      title: "What we keep",
-      body: "When you sign in with Google, we receive your name and email address so we know it's you. We also keep your progress: the lessons you've finished, your answers to checks and tests, your conversations with the tutor and how you set the pictures.",
+      title: "Browsing without signing in",
+      body: "You can read the public home page, explore the lesson catalog, and try the interactive sample lesson without an account. Guest visits to the sample run locally in your browser and send no personal details, progress records, or tutoring requests to our servers.",
     },
     {
-      title: "How we use it",
-      body: "Only to sign you in, save your progress across devices and keep the service safe. We never sell your personal information.",
+      title: "Account and study records",
+      body: "When you sign in with Google through our dedicated authentication provider, we receive your name, email address, and account identifier so we can recognize you across visits. We store your signed-in study records in Neon Postgres: completed lessons, check-in responses, tutor conversations, interactive settings, and short-test history.",
     },
     {
-      title: "Cookies",
-      body: "We use a few essential cookies to keep you signed in and to protect the sign-in step. They are removed when you sign out.",
+      title: "Tutoring, course search, and service diagnostics",
+      body: "When you ask a question or tap “I don't get this” inside a signed-in lesson, your question and the current lesson context are sent to AI language-model providers to write a plain-English reply, and to retrieval and search services to match your question against relevant course notes. Short tests do not send your answers to the tutor or search services. We also record technical service diagnostics so we can spot and fix outages or errors.",
+    },
+    {
+      title: "Cookies and browser storage",
+      body: "We use essential authentication cookies solely to keep you signed in and protect the sign-in flow; signing out clears them. We also use your browser's localStorage to remember two display choices on your device: your light or dark theme appearance preference and your lesson pane split preference (diversified-split-ratio).",
+    },
+    {
+      title: "No advertising trackers or third-party analytics",
+      body: "Diversified loads no third-party advertising trackers and no third-party analytics scripts. We never sell your personal information.",
     },
   ],
 } as const;
 
 export const TERMS = {
   title: "Terms of use",
-  metaDescription: "The terms for using Diversified's finance lessons.",
+  metaDescription:
+    "Plain-English educational-use terms for Diversified's guided finance course.",
   sections: [
     {
-      title: "Education only",
-      body: "Diversified teaches finance. Nothing here is investment, financial, tax or legal advice, and we never tell you to buy or sell anything.",
+      title: "Educational study only",
+      body: "Diversified is a guided finance course for educational study only. Nothing in the lessons, interactive visuals, tutor replies, or short tests is personal financial, investment, tax, or legal advice, and Diversified never recommends buying, holding, or selling any security.",
     },
     {
-      title: "Your account",
-      body: "You sign in so we can save your progress. Please keep your account safe, and don't try to disrupt or misuse the service.",
+      title: "Illustrative company examples",
+      body: "Examples that reference real companies, public financial filings, or historical market figures are included strictly to teach financial concepts. They are illustrative snapshots rather than current market data or company recommendations.",
     },
     {
-      title: "The lessons and the tutor",
-      body: "We work to keep the lessons accurate and the service running. The tutor can make mistakes, so double-check anything important. Lessons and features may change over time.",
+      title: "Access and accounts today",
+      body: "Online checkout is not open yet, and no payment is requested today. Signing in creates an account so Diversified can open the guided course preview and save your study progress. Please keep your account secure and do not disrupt or misuse the service.",
     },
-    { title: "Where the material comes from", body: ATTRIBUTION },
+    {
+      title: "Lessons, tutor replies, and availability",
+      body: "We work to keep the lessons, calculations, and service accurate and available, though features and lessons may change over time. Tutor replies can occasionally contain mistakes, so always verify important calculations independently.",
+    },
+    {
+      title: "Curriculum attribution",
+      body: ATTRIBUTION,
+    },
   ],
 } as const;

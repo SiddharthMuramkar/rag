@@ -1,8 +1,7 @@
 /**
  * Motion (port of aed6411 a11y-glass-and-motion motion gate). With prefers-reduced-motion: reduce,
- * CSS animations and transitions collapse, smooth scrolling is off and the landing tour holds
- * still until the visitor presses play. Without it, the tour advances on its own timer, never
- * scrolls the page, and stops for good once the visitor picks a part. Timers run on page.clock.
+ * CSS animations and transitions collapse, smooth scrolling is off on /, /lessons, and lesson pages,
+ * and interactive sample updates stay calm without unexpected scrolling.
  */
 import { expect, resetLearner, test, type E2EFixtures } from "./fixtures";
 import { firstTwoLessons, openLesson, openStepPopover, stepPill } from "./helpers/lesson";
@@ -11,7 +10,6 @@ type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
 
 const [FIRST] = firstTwoLessons();
-const CHAPTER_MS = 6000;
 /** The reduced-motion stylesheet sets 0.001ms; allow float noise, nothing a person could see. */
 const STILL_MS = 0.01;
 
@@ -62,47 +60,26 @@ async function visibleAnimations(page: Page): Promise<string[]> {
   );
 }
 
-async function selectedTab(page: Page): Promise<string> {
-  const tab = page.getByTestId("hero-showcase").locator('[role="tab"][aria-selected="true"]');
-  await expect(tab).toHaveCount(1);
-  return (await tab.textContent()) ?? "";
-}
-
-/** Installs a paused fake clock right after the landing page loads. */
-async function openLandingOnPausedClock(page: Page): Promise<void> {
-  await page.clock.install();
-  await page.goto("/");
-  await expect(page.getByTestId("hero-showcase")).toBeVisible();
-  const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(now + 50);
-}
-
 test.describe("prefers-reduced-motion: reduce", () => {
-  test("landing motion collapses and the tour holds still until play", async ({ page }) => {
+  test("landing and catalog motion collapses", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openLandingOnPausedClock(page);
+    await page.goto("/");
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
 
-    const showcase = page.getByTestId("hero-showcase");
-    const track = page.getByTestId("hero-showcase-stage").locator(":scope > div").first();
-    const playback = showcase.locator("[data-playback-control]");
-    await expectStill(track, "hero track");
-    await expectStill(playback, "hero playback button");
-    await expectStill(showcase.getByRole("tab").first(), "hero tab");
+    const sample = page.locator("#try-a-lesson");
     await expectStill(page.locator("header.lg-glass-bar"), "landing header");
+    await expectStill(page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }), "Sign in link");
+    await expectStill(sample.getByRole("button", { name: "15%", exact: true }), "sample 15% preset");
+    await expectStill(sample.getByRole("slider", { name: "Discount Rate (%)" }), "sample discount rate slider");
+    await expectStill(page.locator("#faq summary").first(), "FAQ summary");
     expect(await visibleAnimations(page)).toEqual([]);
 
-    await expect(playback).toHaveAttribute("aria-pressed", "true");
-    const first = await selectedTab(page);
-    await page.clock.runFor(CHAPTER_MS * 2 + 500);
-    expect(await selectedTab(page)).toBe(first);
-
-    // Pressing play is an explicit choice: the tour then runs even with reduced motion.
-    await playback.click();
-    await expect(playback).toHaveAttribute("aria-pressed", "false");
-    await page.clock.runFor(CHAPTER_MS + 500);
-    await expect.poll(() => selectedTab(page)).not.toBe(first);
+    await page.goto("/lessons");
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
+    await expectStill(page.locator("header.lg-glass-bar"), "catalog header");
+    await expectStill(page.locator("#class-1 button[aria-expanded]").first(), "catalog Class 1 toggle");
+    expect(await visibleAnimations(page)).toEqual([]);
   });
 
   test("lesson motion collapses, including the step popover", async ({ signedInPage: page }) => {
@@ -131,35 +108,15 @@ test.describe("no motion preference", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
   });
 
-  test("the tour advances on its timer without scrolling the page", async ({ page }) => {
-    await openLandingOnPausedClock(page);
-    await page.mouse.move(2, 2);
-    const playback = page.getByTestId("hero-showcase").locator("[data-playback-control]");
-    await expect(playback).toHaveAttribute("aria-pressed", "false");
-    const track = page.getByTestId("hero-showcase-stage").locator(":scope > div").first();
-    expect(await longestMotionMs(track), "hero track animates by default").toBeGreaterThan(STILL_MS);
-
-    const first = await selectedTab(page);
+  test("sample presets update TimeValueLine immediately without scrolling the page", async ({ page }) => {
+    await page.goto("/");
+    const sample = page.locator("#try-a-lesson");
+    await sample.scrollIntoViewIfNeeded();
     const scrollY = await page.evaluate(() => window.scrollY);
-    await page.clock.runFor(CHAPTER_MS + 500);
-    await expect.poll(() => selectedTab(page)).not.toBe(first);
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-  });
-
-  test("picking a part stops the tour", async ({ page }) => {
-    await openLandingOnPausedClock(page);
-    const showcase = page.getByTestId("hero-showcase");
-    const playback = showcase.locator("[data-playback-control]");
-    await expect(playback).toHaveAttribute("aria-pressed", "false");
-
-    const third = showcase.getByRole("tab").nth(2);
-    await third.click();
-    await expect(third).toHaveAttribute("aria-selected", "true");
-    await expect(playback).toHaveAttribute("aria-pressed", "true");
-    const picked = await selectedTab(page);
-    await page.mouse.move(2, 2);
-    await page.locator("body").evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.clock.runFor(CHAPTER_MS * 2 + 500);
-    expect(await selectedTab(page)).toBe(picked);
+    await sample.getByRole("button", { name: "15%", exact: true }).click();
+    await expect(sample).toContainText("$602,252");
+    await sample.getByRole("button", { name: "0%", exact: true }).click();
+    await expect(sample).toContainText("$1,200,000");
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThanOrEqual(1);
   });
 });

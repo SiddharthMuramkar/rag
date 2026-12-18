@@ -1,8 +1,8 @@
 /**
  * Responsive layout matrix: desktop, tablet and mobile, each in light and dark.
  *
- * - No page scrolls sideways: /, /login, /privacy, /terms (signed out) and /learn, a lesson,
- *   /progress, /test/{id}, /history (signed in).
+ * - No page scrolls sideways: /, /lessons, /login, /privacy, /terms (signed out) and /, /lessons,
+ *   /learn, a lesson, /progress, /test/{id}, /history (signed in).
  * - The header is one row, 48-56px tall, flush with the top; #main-content starts right under it;
  *   nothing is drawn over it, before or after scrolling.
  * - The lesson stacks below lg (conversation, picture, actions) without clipping the composer,
@@ -51,7 +51,16 @@ const SIGNED_OUT_ROUTES: readonly Route[] = [
     path: "/",
     ready: async (page) => {
       await expect(page.locator("#hero-heading")).toBeVisible();
-      await expect(page.getByTestId("hero-showcase")).toBeVisible();
+      await expect(page.locator("#try-a-lesson")).toBeVisible();
+      await expect(page.locator("#try-a-lesson").getByRole("slider", { name: "Discount Rate (%)" })).toBeVisible();
+    },
+  },
+  {
+    path: "/lessons",
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { level: 1, name: /163 lessons/i })).toBeVisible();
+      await expect(page.locator("#class-1")).toBeVisible();
+      await expect(page.locator("#class-7")).toBeVisible();
     },
   },
   {
@@ -88,6 +97,22 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
       ready: async (page) => {
         await expect(page.getByTestId("resume-card")).toBeVisible();
         await expect(page.getByTestId("class-section").first()).toBeVisible();
+      },
+    },
+    {
+      path: "/",
+      ready: async (page) => {
+        await expect(page.locator("#hero-heading")).toBeVisible();
+        await expect(page.locator("#try-a-lesson")).toBeVisible();
+        await expect(page.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true })).toBeVisible();
+      },
+    },
+    {
+      path: "/lessons",
+      ready: async (page) => {
+        await expect(page.getByRole("heading", { level: 1, name: /163 lessons/i })).toBeVisible();
+        await expect(page.locator("#class-1")).toBeVisible();
+        await expect(page.locator("#class-7")).toBeVisible();
       },
     },
     {
@@ -203,5 +228,27 @@ test.describe("responsive layout matrix", () => {
         }
       });
     }
+  }
+
+  for (const theme of THEMES) {
+    test(`public storefront and catalog reflow cleanly at 320x568 in ${theme}`, async ({ page, signedInPage }) => {
+      const compactPhone = { width: 320, height: 568 };
+      const publicRoutes = SIGNED_OUT_ROUTES.filter((route) => route.path === "/" || route.path === "/lessons");
+
+      await page.setViewportSize(compactPhone);
+      await page.emulateMedia({ colorScheme: theme });
+      for (const route of publicRoutes) {
+        await checkRoute(page, route, theme, `signed-out ${route.path} (320x568 ${theme})`);
+      }
+
+      await signedInPage.setViewportSize(compactPhone);
+      await signedInPage.emulateMedia({ colorScheme: opposite(theme) });
+      await signedInPage.goto("/");
+      await publicRoutes[0].ready(signedInPage);
+      await chooseThemeFromAccountMenu(signedInPage, theme);
+      for (const route of publicRoutes) {
+        await checkRoute(signedInPage, route, theme, `signed-in ${route.path} (320x568 ${theme})`);
+      }
+    });
   }
 });

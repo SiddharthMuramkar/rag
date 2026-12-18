@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Abbrev, renderTextWithAbbrevs } from "@/components/widgets/Abbrev";
 import { WidgetFrame } from "@/components/widgets/WidgetFrame";
 import { WidgetSlider } from "@/components/widgets/WidgetSlider";
@@ -17,7 +17,11 @@ export interface TimeValueLineLocalState {
 export interface TimeValueLineExtendedProps extends WidgetComponentProps<"TimeValueLine"> {
   /** Optional external rate sync (e.g. public sample presets) without unmounting sliders. */
   externalDiscountRatePct?: number;
-  /** Incrementing token paired with externalDiscountRatePct so re-selecting the same preset after dragging always re-syncs. */
+  /** Optional external horizon sync (e.g. restoring named example inputs alongside a preset). */
+  externalHorizonYears?: number;
+  /** Optional external annual cash-flow sync alongside a named example comparison. */
+  externalAnnualCashFlow?: number;
+  /** Incrementing token paired with external sync props so re-selecting after dragging always re-syncs. */
   externalSyncToken?: number;
   /** Incrementing token to reset all three sliders smoothly back to initial props. */
   resetToken?: number;
@@ -31,26 +35,53 @@ export default function TimeValueLine({
   reportEvents,
   onWidgetEvent,
   externalDiscountRatePct,
+  externalHorizonYears,
+  externalAnnualCashFlow,
   externalSyncToken,
   resetToken,
   onLocalChange,
 }: TimeValueLineExtendedProps) {
-  const [discountRatePct, setDiscountRatePct] = useState<number>(props.discount_rate_pct);
-  const [horizonYears, setHorizonYears] = useState<number>(props.horizon_years);
-  const [annualCashFlow, setAnnualCashFlow] = useState<number>(props.annual_cash_flow);
+  const [discountRatePct, setDiscountRatePct] = useState<number>(
+    typeof externalDiscountRatePct === "number" && Number.isFinite(externalDiscountRatePct)
+      ? externalDiscountRatePct
+      : props.discount_rate_pct,
+  );
+  const [horizonYears, setHorizonYears] = useState<number>(
+    typeof externalHorizonYears === "number" && Number.isFinite(externalHorizonYears)
+      ? externalHorizonYears
+      : props.horizon_years,
+  );
+  const [annualCashFlow, setAnnualCashFlow] = useState<number>(
+    typeof externalAnnualCashFlow === "number" && Number.isFinite(externalAnnualCashFlow)
+      ? externalAnnualCashFlow
+      : props.annual_cash_flow,
+  );
 
-  useEffect(() => {
+  const syncKey = `${externalSyncToken ?? ""}:${externalDiscountRatePct ?? ""}:${externalHorizonYears ?? ""}:${externalAnnualCashFlow ?? ""}`;
+  const [prevSyncKey, setPrevSyncKey] = useState<string>(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (typeof externalDiscountRatePct === "number" && Number.isFinite(externalDiscountRatePct)) {
       setDiscountRatePct(externalDiscountRatePct);
     }
-  }, [externalDiscountRatePct, externalSyncToken]);
+    if (typeof externalHorizonYears === "number" && Number.isFinite(externalHorizonYears)) {
+      setHorizonYears(externalHorizonYears);
+    }
+    if (typeof externalAnnualCashFlow === "number" && Number.isFinite(externalAnnualCashFlow)) {
+      setAnnualCashFlow(externalAnnualCashFlow);
+    }
+  }
 
-  useEffect(() => {
-    if (resetToken === undefined || resetToken === 0) return;
-    setDiscountRatePct(props.discount_rate_pct);
-    setHorizonYears(props.horizon_years);
-    setAnnualCashFlow(props.annual_cash_flow);
-  }, [resetToken, props.discount_rate_pct, props.horizon_years, props.annual_cash_flow]);
+  const currentResetToken = resetToken ?? 0;
+  const [prevResetToken, setPrevResetToken] = useState<number>(currentResetToken);
+  if (currentResetToken !== prevResetToken) {
+    setPrevResetToken(currentResetToken);
+    if (currentResetToken > 0) {
+      setDiscountRatePct(props.discount_rate_pct);
+      setHorizonYears(props.horizon_years);
+      setAnnualCashFlow(props.annual_cash_flow);
+    }
+  }
 
   const cfStep = Math.max(1000, Math.round((props.annual_cash_flow * 0.05) / 1000) * 1000);
   const cfMin = Math.max(cfStep, Math.round((props.annual_cash_flow * 0.25) / cfStep) * cfStep);

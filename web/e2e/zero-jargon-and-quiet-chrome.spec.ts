@@ -3,8 +3,9 @@
  *
  * Every learner page, signed out and signed in, and the open Account menu, step list and concept
  * sheet: no banned words from src/copy/bannedJargon.json ("system" tier everywhere, "chrome" tier
- * outside [data-course-content]); exactly one header with at most 3 controls besides the logo when
- * signed in (4 when signed out); no email or name in the header; no links into /dev.
+ * outside [data-course-content]); exactly one header with at most 3 controls besides the logo on
+ * app/lesson pages when signed in (5 on public pages when signed in, 4 when signed out); no email or
+ * name in the header; no links into /dev.
  */
 import { HISTORY_COPY, PROGRESS_COPY } from "../src/copy/progress";
 import { CONCEPT_SHEET, LESSON_PAGE } from "../src/copy/lesson";
@@ -22,7 +23,7 @@ type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
 
 /** Public pages a signed-out visitor can open (other routes send them to sign in). */
-const SIGNED_OUT_PAGES = ["/", "/login", "/privacy", "/terms"] as const;
+const SIGNED_OUT_PAGES = ["/", "/lessons", "/login", "/privacy", "/terms"] as const;
 
 interface AppPage {
   path: string;
@@ -36,6 +37,18 @@ interface AppPage {
 const firstHeading = (page: Page) => page.locator("h1").first();
 
 const SIGNED_IN_PAGES: readonly AppPage[] = [
+  {
+    path: "/",
+    heading: "",
+    settled: (page) => page.locator("#try-a-lesson"),
+    content: (page) => page.locator("#try-a-lesson"),
+  },
+  {
+    path: "/lessons",
+    heading: "",
+    settled: (page) => page.locator("#class-1"),
+    content: (page) => page.locator("#class-7"),
+  },
   {
     path: "/learn",
     heading: "Lessons",

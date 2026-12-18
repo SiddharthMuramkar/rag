@@ -154,3 +154,29 @@ test.describe("focus restore and traps in the lesson", () => {
     await expect(chip).toBeFocused();
   });
 });
+
+test.describe("keyboard accessibility on public storefront and catalog", () => {
+  test("mobile public nav drawer opens via keyboard and Escape restores focus to trigger", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const menuBtn = page.getByRole("banner").getByRole("button", { name: "Open navigation menu" });
+    await menuBtn.focus();
+    await page.keyboard.press("Enter");
+    const nav = page.getByRole("navigation", { name: "Navigation menu" });
+    await expect(nav).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(nav).toHaveCount(0);
+    await expect(menuBtn).toBeFocused();
+  });
+
+  test("skip link works on /lessons and Class 1 collapse keeps focus valid", async ({ page }) => {
+    await page.goto("/lessons");
+    await expectSkipLinkReachesMain(page);
+    const toggle = page.locator("#class-1 button[aria-expanded]").first();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
+  });
+});

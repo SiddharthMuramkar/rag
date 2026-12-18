@@ -1,24 +1,34 @@
 import { HERO } from "@/copy/landing";
+import { COURSE_TOTALS } from "@/generated/courseOutline";
 import { LandingCtas } from "./CtaLinks";
-import { HeroShowcase } from "./hero/HeroShowcase";
 
+/** Compact editorial hero: fits cleanly above the fold on desktop and mobile so the live sample starts right below. */
 export function Hero() {
   return (
-    <section aria-labelledby="hero-heading" className="px-5 pb-14 pt-12 sm:pt-16">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center text-center">
-        <h1
-          id="hero-heading"
-          className="max-w-[18ch] font-display text-[clamp(34px,5.4vw,60px)] font-semibold leading-[1.05] tracking-[-0.035em] text-[var(--ink)]"
-        >
-          {HERO.title}
-        </h1>
-        <p className="mt-5 max-w-[40rem] text-[clamp(17px,1.6vw,20px)] leading-[1.6] text-[var(--ink-2)]">
-          {HERO.lead}
-        </p>
-        <LandingCtas className="mt-8 justify-center" />
-      </div>
-      <div className="mx-auto mt-12 w-full max-w-[1120px]">
-        <HeroShowcase />
+    <section
+      aria-labelledby="hero-heading"
+      className="px-4 pb-8 pt-10 sm:px-6 sm:pb-10 sm:pt-14 lg:pb-12 lg:pt-16"
+    >
+      <div className="mx-auto w-full max-w-[1160px]">
+        <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-end lg:gap-12">
+          <div className="min-w-0">
+            <p className="public-num font-mono text-[13px] font-medium tracking-[0.01em] text-[var(--muted)]">
+              {HERO.scope(COURSE_TOTALS)}
+            </p>
+            <h1
+              id="hero-heading"
+              className="mt-3 max-w-[16ch] font-display text-[clamp(34px,5.2vw,60px)] font-semibold leading-[1.04] tracking-[-0.036em] text-[var(--ink)]"
+            >
+              {HERO.title}
+            </h1>
+          </div>
+          <div className="min-w-0 lg:pb-0.5">
+            <p className="max-w-[48ch] text-[clamp(16px,1.45vw,18.5px)] leading-[1.6] text-[var(--ink-2)]">
+              {HERO.lead}
+            </p>
+            <LandingCtas showAlternateLink className="mt-6" />
+          </div>
+        </div>
       </div>
     </section>
   );

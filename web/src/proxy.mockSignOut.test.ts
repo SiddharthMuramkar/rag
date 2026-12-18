@@ -48,9 +48,17 @@ describe("offline mock sign-out", () => {
     expect(res.cookies.get("diversified_offline_mock")?.value).toBe("1");
   });
 
-  it("leaves a signed-in mock learner unchanged", async () => {
-    const res = await proxy(new NextRequest(`${ORIGIN}/`, { headers: { cookie: "diversified_offline_mock=1" } }));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe(`${ORIGIN}/learn`);
+  it("lets a signed-in mock learner view / while redirecting /login to /learn", async () => {
+    const homeRes = await proxy(
+      new NextRequest(`${ORIGIN}/`, { headers: { cookie: "diversified_offline_mock=1" } }),
+    );
+    expect(homeRes.status).toBe(200);
+    expect(homeRes.headers.get("location")).toBeNull();
+
+    const loginRes = await proxy(
+      new NextRequest(`${ORIGIN}/login`, { headers: { cookie: "diversified_offline_mock=1" } }),
+    );
+    expect(loginRes.status).toBe(307);
+    expect(loginRes.headers.get("location")).toBe(`${ORIGIN}/learn`);
   });
 });

@@ -95,10 +95,13 @@ export function AccountMenu({
     void loadUnlock();
   };
 
-  useEffect(() => {
-    if (closeSignal === 0) return;
-    setOpen(false);
-  }, [closeSignal]);
+  const [prevCloseSignal, setPrevCloseSignal] = useState(closeSignal);
+  if (closeSignal !== prevCloseSignal) {
+    setPrevCloseSignal(closeSignal);
+    if (closeSignal !== 0 && open) {
+      setOpen(false);
+    }
+  }
 
   // Focus the first/last item on open; close on outside pointer or Escape anywhere.
   useEffect(() => {
