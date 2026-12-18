@@ -51,12 +51,8 @@ _SQLITE_USER_LOCKS: WeakValueDictionary[tuple[str, str], _LearnerLock] = WeakVal
 
 @contextmanager
 def _sqlite_learner_lock(dsn: str, user_id: str) -> Iterator[None]:
-    key = (dsn, user_id)
     with _SQLITE_LOCKS_GUARD:
-        holder = _SQLITE_USER_LOCKS.get(key)
-        if holder is None:
-            holder = _LearnerLock()
-            _SQLITE_USER_LOCKS[key] = holder
+        holder = _SQLITE_USER_LOCKS.setdefault((dsn, user_id), _LearnerLock())
     with holder.lock:
         yield
 
@@ -84,41 +80,24 @@ def _to_utc(stamp: datetime | None) -> datetime:
     return stamp.replace(tzinfo=UTC) if stamp.tzinfo is None else stamp.astimezone(UTC)
 
 
-def _opt_str(value: Any) -> str | None:
-    return str(value) if value is not None else None
-
-
 def _parse_dt(raw: Any) -> datetime:
     return _to_utc(raw if isinstance(raw, datetime) else datetime.fromisoformat(str(raw)))
 
 
 def _row_to_entitlement(row: dict[str, Any]) -> LearnerEntitlement:
-    return LearnerEntitlement(
-        user_id=str(row["user_id"]),
-        status=row["status"],
-        offer_id=_opt_str(row["offer_id"]),
-        provider=_opt_str(row["provider"]),
-        provider_customer_id=_opt_str(row["provider_customer_id"]),
-        provider_reference=_opt_str(row["provider_reference"]),
-        grandfathered=bool(int(row["grandfathered"])),
-        granted_at=_parse_dt(row["granted_at"]) if row["granted_at"] is not None else None,
-        updated_at=_parse_dt(row["updated_at"]) if row["updated_at"] is not None else None,
-        last_event_id=_opt_str(row["last_event_id"]),
+    return LearnerEntitlement.model_validate(
+        {
+            **row,
+            "grandfathered": bool(int(row["grandfathered"])),
+            "granted_at": _parse_dt(row["granted_at"]) if row["granted_at"] is not None else None,
+            "updated_at": _parse_dt(row["updated_at"]) if row["updated_at"] is not None else None,
+        }
     )
 
 
 def _row_to_checkout(row: dict[str, Any]) -> CheckoutSessionRecord:
-    return CheckoutSessionRecord(
-        checkout_id=str(row["checkout_id"]),
-        user_id=str(row["user_id"]),
-        offer_id=str(row["offer_id"]),
-        provider=str(row["provider"]),
-        provider_session_id=_opt_str(row["provider_session_id"]),
-        status=row["status"],
-        amount_cents=int(row["amount_cents"]),
-        currency=str(row["currency"]),
-        created_at=_parse_dt(row["created_at"]),
-        updated_at=_parse_dt(row["updated_at"]),
+    return CheckoutSessionRecord.model_validate(
+        {**row, "created_at": _parse_dt(row["created_at"]), "updated_at": _parse_dt(row["updated_at"])}
     )
 
 
@@ -140,18 +119,14 @@ class EntitlementRepository:
     def _write_entitlement(self, conn: Connection, entitlement: LearnerEntitlement) -> LearnerEntitlement:
         updated_at = _to_utc(entitlement.updated_at)
         saved = entitlement.model_copy(update={"updated_at": updated_at})
+        granted = _to_utc(saved.granted_at).isoformat() if saved.granted_at is not None else None
         conn.execute(
-            """
-            INSERT INTO learner_entitlements (
-                user_id, status, offer_id, provider, provider_customer_id,
-                provider_reference, grandfathered, granted_at, updated_at, last_event_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (user_id) DO UPDATE SET
-                status = excluded.status, offer_id = excluded.offer_id, provider = excluded.provider,
-                provider_customer_id = excluded.provider_customer_id, provider_reference = excluded.provider_reference,
-                grandfathered = excluded.grandfathered, granted_at = excluded.granted_at,
-                updated_at = excluded.updated_at, last_event_id = excluded.last_event_id
-            """,
+            f"INSERT INTO learner_entitlements ({_ENTITLEMENT_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (user_id) DO UPDATE SET "
+            "status = excluded.status, offer_id = excluded.offer_id, provider = excluded.provider, "
+            "provider_customer_id = excluded.provider_customer_id, provider_reference = excluded.provider_reference, "
+            "grandfathered = excluded.grandfathered, granted_at = excluded.granted_at, "
+            "updated_at = excluded.updated_at, last_event_id = excluded.last_event_id",
             (
                 saved.user_id,
                 saved.status,
@@ -159,8 +134,8 @@ class EntitlementRepository:
                 saved.provider,
                 saved.provider_customer_id,
                 saved.provider_reference,
-                1 if saved.grandfathered else 0,
-                _to_utc(saved.granted_at).isoformat() if saved.granted_at is not None else None,
+                int(saved.grandfathered),
+                granted,
                 updated_at.isoformat(),
                 saved.last_event_id,
             ),
@@ -246,16 +221,12 @@ class EntitlementRepository:
 
     def earliest_legacy_progress_at(self, user_id: UserId) -> datetime | None:
         """Return the earliest UTC timestamp across mutable and append-only learner progress tables."""
-        earliest: datetime | None = None
+        stamps: list[datetime] = []
         with self._db.transaction() as conn:
             for table, column in _LEGACY_PROGRESS_SOURCES:
-                for row in conn.fetch_all(f"SELECT {column} AS ts FROM {table} WHERE user_id = ?", (user_id,)):
-                    if row["ts"] is None:
-                        continue
-                    stamp = _parse_dt(row["ts"])
-                    if earliest is None or stamp < earliest:
-                        earliest = stamp
-        return earliest
+                rows = conn.fetch_all(f"SELECT {column} AS ts FROM {table} WHERE user_id = ?", (user_id,))
+                stamps.extend(_parse_dt(r["ts"]) for r in rows if r["ts"] is not None)
+        return min(stamps, default=None)
 
     def has_legacy_progress(self, user_id: UserId, *, before: datetime | None = None) -> bool:
         """Return True only when the learner has recorded progress strictly before the cutover timestamp."""
@@ -293,12 +264,7 @@ class EntitlementRepository:
         )
         with self._db.transaction() as conn:
             conn.execute(
-                """
-                INSERT INTO checkout_sessions (
-                    checkout_id, user_id, offer_id, provider, provider_session_id,
-                    status, amount_cents, currency, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                f"INSERT INTO checkout_sessions ({_CHECKOUT_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     rec.checkout_id,
                     rec.user_id,
