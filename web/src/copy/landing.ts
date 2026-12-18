@@ -39,7 +39,7 @@ export const TRY_LESSON = {
 } as const;
 
 export const HOW_IT_WORKS = {
-  heading: "How every lesson works",
+  heading: "How lessons work",
   intro: "One calm rhythm from first idea to short test, so you always know what comes next.",
   steps: [
     {
@@ -48,7 +48,7 @@ export const HOW_IT_WORKS = {
     },
     {
       title: "Move the numbers",
-      body: "Change the inputs on a live visual and watch cash flows, risk, and value update immediately.",
+      body: "When a lesson includes a live visual, change the inputs to see how cash flows, risk, or value respond.",
     },
     {
       title: "Ask in plain English",
@@ -131,7 +131,7 @@ export function faqItems(totals: { tracks: number; lessons: number; tests: numbe
     {
       question: "What does a real lesson feel like?",
       answer:
-        "Each lesson pairs short plain-English steps with an interactive visual. You make a prediction, change the numbers to see why they move, ask questions or tap “I don't get this” for a simpler explanation, and answer a quick check before moving on.",
+        "Work through short, plain-English steps. Some lessons include an interactive visual so you can make a prediction and see what changes when you move the numbers. You can ask the tutor questions or tap “I don't get this” for a simpler explanation.",
     },
     {
       question: "How do I get access right now?",
