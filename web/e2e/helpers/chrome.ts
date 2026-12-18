@@ -6,7 +6,7 @@
  * - Account menu open/close and a React hydration wait.
  * Every check measures the live DOM and fails with a labelled list of what it found.
  */
-import { ACCOUNT_MENU, BRAND } from "../../src/copy/strings";
+import { BRAND } from "../../src/copy/strings";
 import {
   CHROME_TIERS,
   COURSE_CONTENT_TIERS,
@@ -20,6 +20,15 @@ import { expect, type E2EFixtures } from "../fixtures";
 type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
 
+/** Accessible name of AuthNavControl's trigger button and popover menu. */
+export const ACCOUNT_MENU_LABEL = "Account menu";
+
+/** Selector matching both public (SiteHeader) and app/lesson/test (lg-glass-bar) headers. */
+export const APP_HEADER_SELECTOR = "header.rex-glass-nav, header.lg-glass-bar";
+
+/** Logo aria-labels excluded from the interactive header control cap. */
+const LOGO_LABELS = new Set<string>([BRAND.homeLabel, "Back to Diversified home"]);
+
 /** Same constants as src/test/assertNoJargon.ts (that module is Vitest-side; this runs in a page). */
 const COURSE_CONTENT_SELECTOR = "[data-course-content]";
 const CHECKED_ATTRIBUTES = [
@@ -32,11 +41,13 @@ const CHECKED_ATTRIBUTES = [
 ] as const;
 const SKIPPED_TAGS = ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"] as const;
 
-/** Header control caps (interactive controls, logo excluded). */
+/** Header control caps (visible interactive controls outside open menus/dialogs, logo excluded). */
 export const HEADER_CONTROL_CAP = {
-  signedIn: 3,
   signedOut: 4,
   signedInPublic: 5,
+  lesson: 4,
+  test: 2,
+  app: 6,
 } as const;
 
 const HEADER_CONTROL_SELECTOR = [
@@ -142,45 +153,55 @@ export async function expectNoJargon(page: Page, label: string, allow: readonly 
 }
 
 export function accountButton(page: Page): Locator {
-  return page.getByRole("banner").getByRole("button", { name: ACCOUNT_MENU.label, exact: true });
+  return page.getByRole("banner").getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true });
 }
 
 export async function openAccountMenu(page: Page): Promise<Locator> {
   await accountButton(page).click();
-  const menu = page.getByRole("menu", { name: ACCOUNT_MENU.label });
+  const menu = page.getByRole("menu", { name: ACCOUNT_MENU_LABEL });
   await expect(menu).toBeVisible();
   return menu;
 }
 
-/** Escape closes the menu and hands focus back to the Account button. */
+/** Escape closes the menu and hands focus back to the Account menu button. */
 export async function closeAccountMenu(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu", { name: ACCOUNT_MENU.label })).toHaveCount(0);
+  await expect(page.getByRole("menu", { name: ACCOUNT_MENU_LABEL })).toHaveCount(0);
   await expect(accountButton(page)).toBeFocused();
 }
 
-/** Waits for the header's auth slot to settle: Account when signed in, Sign in when not (except /login). */
+/**
+ * Waits for the header's auth slot to settle:
+ * - Signed in: Account menu trigger is visible (on mobile public SiteHeader, Account lives inside
+ *   the mobile navigation sheet so the "Open navigation menu" trigger is visible instead).
+ * - Signed out: no Account menu trigger or loading placeholder is shown.
+ */
 export async function waitForHeaderAuth(page: Page, signedIn: boolean): Promise<void> {
   const banner = page.getByRole("banner");
   await expect(banner.getByTestId("account-placeholder")).toHaveCount(0);
   if (signedIn) {
-    await expect(accountButton(page)).toBeVisible();
+    const mobilePublicHeader = await banner.evaluate(
+      (el) => el.classList.contains("rex-glass-nav") && window.innerWidth < 768,
+    );
+    if (mobilePublicHeader) {
+      await expect(banner.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
+    } else {
+      await expect(accountButton(page)).toBeVisible();
+    }
     return;
   }
-  const onLogin = new URL(page.url()).pathname === "/login";
-  const signInLink = banner.getByRole("link", { name: "Sign in", exact: true });
-  if (onLogin) await expect(signInLink).toHaveCount(0);
-  else await expect(signInLink).toBeVisible();
+  await expect(accountButton(page)).toHaveCount(0);
 }
 
 /** Visible interactive controls in the header, outside open menus/dialogs, minus the logo. */
 async function headerControlNames(page: Page): Promise<string[]> {
   return page.getByRole("banner").evaluate(
-    (header, { selector, logoLabel }) => {
+    (header, { selector, logoLabels }) => {
+      const excluded = new Set(logoLabels);
       const controls = new Set(Array.from(header.querySelectorAll<HTMLElement>(selector)));
       return Array.from(controls)
         .filter((el) => !el.closest("[role=menu], [role=dialog]"))
-        .filter((el) => el.getAttribute("aria-label") !== logoLabel)
+        .filter((el) => !excluded.has(el.getAttribute("aria-label") ?? ""))
         .filter((el) => {
           const rect = el.getBoundingClientRect();
           const style = getComputedStyle(el);
@@ -188,17 +209,28 @@ async function headerControlNames(page: Page): Promise<string[]> {
         })
         .map((el) => el.getAttribute("aria-label") || el.textContent?.trim() || `<${el.tagName.toLowerCase()}>`);
     },
-    { selector: HEADER_CONTROL_SELECTOR, logoLabel: BRAND.homeLabel },
+    { selector: HEADER_CONTROL_SELECTOR, logoLabels: Array.from(LOGO_LABELS) },
   );
 }
 
-/** Header text plus its labelling attributes, for the identity check. */
+/** Persistent header bar text and labelling attributes (excluding open menu/dialog popovers). */
 async function headerTextAndLabels(page: Page): Promise<string> {
   return page.getByRole("banner").evaluate((header) => {
-    const labels = Array.from(header.querySelectorAll("*")).flatMap((el) =>
-      ["aria-label", "title", "alt"].map((name) => el.getAttribute(name) ?? ""),
-    );
-    return [header.textContent ?? "", ...labels].join("\n");
+    const parts: string[] = [];
+    const walker = document.createTreeWalker(header, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = (node as Text).parentElement;
+      if (!parent || parent.closest("[role=menu], [role=dialog]")) continue;
+      if (node.textContent?.trim()) parts.push(node.textContent);
+    }
+    for (const el of Array.from(header.querySelectorAll("*"))) {
+      if (el.closest("[role=menu], [role=dialog]")) continue;
+      for (const name of ["aria-label", "title", "alt"]) {
+        const value = el.getAttribute(name);
+        if (value) parts.push(value);
+      }
+    }
+    return parts.join("\n");
   });
 }
 
@@ -224,25 +256,30 @@ export async function expectNoDevLinks(page: Page, label: string): Promise<void>
 }
 
 /**
- * One header per page, at most 3 controls on app/lesson pages when signed in (5 on public pages
- * when signed in, 4 when signed out) besides the logo, no identity text and no /dev links.
- * Call after the page's own content is ready.
+ * One header per page, control count within route cap besides the logo, no identity text in the
+ * persistent bar, and no /dev links. Call after the page's own content is ready.
  */
 export async function expectQuietHeader(
   page: Page,
   { signedIn, label }: { signedIn: boolean; label: string },
 ): Promise<void> {
   await expect(page.getByRole("banner"), `${label}: one banner`).toHaveCount(1);
-  const header = page.locator("header[data-variant]").filter({ visible: true });
+  const header = page.locator(APP_HEADER_SELECTOR).filter({ visible: true });
   await expect(header, `${label}: one app header`).toHaveCount(1);
+  const isPublic = await header.evaluate((el) => el.classList.contains("rex-glass-nav"));
   const variant = await header.getAttribute("data-variant");
+  const pathname = new URL(page.url()).pathname;
   await waitForHeaderAuth(page, signedIn);
   const names = await headerControlNames(page);
   const cap = !signedIn
     ? HEADER_CONTROL_CAP.signedOut
-    : variant === "public"
+    : isPublic
       ? HEADER_CONTROL_CAP.signedInPublic
-      : HEADER_CONTROL_CAP.signedIn;
+      : variant === "lesson"
+        ? HEADER_CONTROL_CAP.lesson
+        : pathname.startsWith("/test/")
+          ? HEADER_CONTROL_CAP.test
+          : HEADER_CONTROL_CAP.app;
   expect(names.length, `${label}: header controls [${names.join(", ")}] exceed ${cap}`).toBeLessThanOrEqual(cap);
   await expectNoIdentityInHeader(page, label);
   await expectNoDevLinks(page, label);

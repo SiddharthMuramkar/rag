@@ -1,11 +1,13 @@
 "use client";
 
-// The question-by-question part of a short test: where you are, the calm
-// line, the current question, and Previous / Next / Finish. No clocks.
+// Question-by-question short test card: progress pills, active question tile,
+// quiet save status, Previous / Next / Finish bar, and discard confirmation.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ChevronLeft, ChevronRight, Loader2, Trash2 } from "lucide-react";
 import type { AssessmentAttemptView } from "@/generated/api";
-import { TEST_COPY, questionOf } from "@/copy/assessment";
+import { ErrorBanner } from "@/components/workspace/ErrorBanner";
+import { ANSWER_COPY, TEST_COPY, questionOf } from "@/copy/assessment";
 import { QuestionCard } from "./QuestionCard";
 import { QuestionNav } from "./QuestionNav";
 import type { AnswerUpdate } from "./answers/shared";
@@ -20,12 +22,7 @@ export interface TestInProgressProps {
   onDiscard: () => Promise<boolean>;
 }
 
-const PRIMARY =
-  "inline-flex h-12 items-center justify-center rounded-full bg-[var(--ink)] px-6 text-[16px] font-medium text-[var(--paper)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
-const SECONDARY =
-  "inline-flex h-12 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--paper)] px-6 text-[16px] font-medium text-[var(--ink)] hover:border-[var(--blue)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
-const QUIET =
-  "inline-flex min-h-11 items-center rounded-md text-[15px] text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
+const CARD_ACCENT = { "--fin-card-accent": "var(--fin-growth)" } as CSSProperties;
 
 export function TestInProgress({
   attempt,
@@ -41,9 +38,12 @@ export function TestInProgress({
   const discardTriggerRef = useRef<HTMLButtonElement>(null);
   const discardConfirmRef = useRef<HTMLButtonElement>(null);
   const didToggleDiscardRef = useRef(false);
+
   const total = attempt.items.length;
   const item = attempt.items[index] ?? null;
   const answered = attempt.items.map((entry) => Boolean(attempt.draft_answers[entry.item_id]));
+  const answeredCount = answered.filter(Boolean).length;
+  const progressPct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
 
   useEffect(() => {
     if (!didToggleDiscardRef.current) return;
@@ -64,69 +64,143 @@ export function TestInProgress({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-[17px] font-medium text-[var(--ink)]">{questionOf(index + 1, total)}</p>
-        <p className="text-[16px] text-[var(--ink-2)]">{TEST_COPY.calmLine}</p>
-      </div>
+    <div className="space-y-4">
+      <div
+        className="fin-widget-card flex min-w-0 flex-col gap-5 p-4 sm:p-6"
+        style={CARD_ACCENT}
+      >
+        <div className="space-y-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="font-display text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+                {questionOf(index + 1, total)}
+              </p>
+              <p className="text-[14px] leading-relaxed text-[var(--ink-2)]">
+                {TEST_COPY.calmLine}
+              </p>
+            </div>
+            <span className="fin-pill-glass shrink-0 border-[var(--glass-border)] px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-[var(--muted)]">
+              {answeredCount} of {total} {TEST_COPY.answered}
+            </span>
+          </div>
 
-      <QuestionNav total={total} current={index} answered={answered} onSelect={setIndex} />
+          <div aria-hidden="true" className="lg-glass-progress-track h-1.5 w-full">
+            <div
+              className="lg-glass-progress-fill h-full"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
 
-      {item ? (
-        <QuestionCard
-          key={item.item_id}
-          item={item}
-          draft={attempt.draft_answers[item.item_id]}
-          saving={saving}
-          onSaveDraft={onSaveDraft}
-        />
-      ) : null}
+          <QuestionNav
+            total={total}
+            current={index}
+            answered={answered}
+            onSelect={setIndex}
+          />
+        </div>
 
-      {actionError ? (
-        <p role="alert" className="rounded-[14px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] p-4 text-[15px] text-[var(--fin-risk-ink)]">
-          {actionError}
-        </p>
-      ) : null}
+        <hr className="lg-glass-divider" />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)} className={SECONDARY}>
-          {TEST_COPY.previous}
-        </button>
-        {index < total - 1 ? (
-          <button type="button" onClick={() => setIndex(index + 1)} className={SECONDARY}>
-            {TEST_COPY.next}
-          </button>
+        {item ? (
+          <QuestionCard
+            key={item.item_id}
+            item={item}
+            questionNumber={index + 1}
+            draft={attempt.draft_answers[item.item_id]}
+            saving={saving}
+            onSaveDraft={onSaveDraft}
+          />
         ) : null}
-        <button type="button" disabled={saving || submitting} onClick={() => void onFinish()} className={PRIMARY}>
-          {submitting ? TEST_COPY.finishing : TEST_COPY.finish}
-        </button>
+
+        {actionError ? <ErrorBanner message={actionError} /> : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => setIndex(index - 1)}
+              className="lg-btn-glass inline-flex h-10 items-center justify-center gap-1.5 px-4 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
+              {TEST_COPY.previous}
+            </button>
+            {index < total - 1 ? (
+              <button
+                type="button"
+                onClick={() => setIndex(index + 1)}
+                className="lg-btn-glass inline-flex h-10 items-center justify-center gap-1.5 px-4 text-[14px] font-medium"
+              >
+                {TEST_COPY.next}
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {saving ? (
+              <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)]">
+                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                {ANSWER_COPY.saving}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              disabled={saving || submitting}
+              onClick={() => void onFinish()}
+              className="lg-btn-primary inline-flex h-10 items-center justify-center gap-2 px-5 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? (
+                <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" />
+              ) : null}
+              {submitting ? TEST_COPY.finishing : TEST_COPY.finish}
+            </button>
+          </div>
+        </div>
       </div>
 
-      <p className="text-[15px] text-[var(--muted)]">{TEST_COPY.savesAsYouGo}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
+          {TEST_COPY.savesAsYouGo}
+        </p>
+        {confirmDiscard ? null : (
+          <button
+            ref={discardTriggerRef}
+            type="button"
+            onClick={() => toggleConfirmDiscard(true)}
+            className="lg-btn-ghost inline-flex h-9 items-center gap-1.5 px-2.5 text-[13px] text-[var(--muted)] hover:text-[var(--ink)]"
+          >
+            <Trash2 aria-hidden="true" className="size-3.5 shrink-0" />
+            {TEST_COPY.discard}
+          </button>
+        )}
+      </div>
 
       {confirmDiscard ? (
-        <div className="space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-4">
-          <p className="text-[15px] text-[var(--ink)]">{TEST_COPY.discardWarning}</p>
-          <div className="flex flex-wrap gap-3">
+        <div className="lg-glass-card flex flex-col gap-3 rounded-[16px] border-fin-risk-border bg-fin-risk-bg p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[14px] leading-relaxed text-[var(--ink)]">
+            {TEST_COPY.discardWarning}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               ref={discardConfirmRef}
               type="button"
               disabled={submitting}
               onClick={() => void discard()}
-              className={SECONDARY}
+              className="lg-btn-glass inline-flex h-9 items-center justify-center border-fin-risk-border px-4 text-[13.5px] font-medium text-fin-risk-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
               {TEST_COPY.discardConfirm}
             </button>
-            <button type="button" onClick={() => toggleConfirmDiscard(false)} className={SECONDARY}>
+            <button
+              type="button"
+              onClick={() => toggleConfirmDiscard(false)}
+              className="lg-btn-glass inline-flex h-9 items-center justify-center px-4 text-[13.5px] font-medium"
+            >
               {TEST_COPY.discardCancel}
             </button>
           </div>
         </div>
-      ) : (
-        <button ref={discardTriggerRef} type="button" onClick={() => toggleConfirmDiscard(true)} className={QUIET}>
-          {TEST_COPY.discard}
-        </button>
-      )}
+      ) : null}
     </div>
   );
 }

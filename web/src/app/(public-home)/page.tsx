@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/chrome/AppHeader";
 import { LandingPage } from "@/components/landing/LandingPage";
-import { CLASS_BLURBS, SITE_DESCRIPTION } from "@/copy/landing";
+import { SITE_DESCRIPTION } from "@/copy/landing";
 import { BRAND } from "@/copy/strings";
-import { COURSE_OUTLINE, COURSE_TOTALS } from "@/generated/courseOutline";
+import { COURSE_CATALOG, COURSE_STATS } from "@/lib/curriculum/courseCatalog";
 
 const SITE_URL = "https://shipped-it.dev";
 const PAGE_TITLE = `${BRAND.name} — Learn Finance, Step by Step`;
@@ -31,7 +30,7 @@ const COURSE_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "Course",
   name: BRAND.name,
-  description: `${SITE_DESCRIPTION} ${COURSE_TOTALS.tracks} classes, ${COURSE_TOTALS.lessons} lessons, and ${COURSE_TOTALS.tests} short tests.`,
+  description: SITE_DESCRIPTION,
   url: `${SITE_URL}/`,
   inLanguage: "en",
   educationalLevel: "Beginner",
@@ -41,11 +40,16 @@ const COURSE_JSON_LD = {
     name: BRAND.name,
     url: `${SITE_URL}/`,
   },
-  syllabusSections: COURSE_OUTLINE.map((track, index) => ({
+  hasCourseInstance: {
+    "@type": "CourseInstance",
+    courseMode: "online",
+    courseWorkload: `${COURSE_STATS.courses} courses, ${COURSE_STATS.lessons} lessons, ${COURSE_STATS.tests} short tests`,
+  },
+  syllabusSections: COURSE_CATALOG.map((course) => ({
     "@type": "Syllabus",
-    name: track.title,
-    description: CLASS_BLURBS[track.id] ?? track.title,
-    url: `${SITE_URL}/lessons#class-${index + 1}`,
+    name: course.title,
+    description: course.tagline,
+    url: `${SITE_URL}/curriculum#${course.slug}`,
   })),
 };
 
@@ -54,13 +58,12 @@ const COURSE_JSON_LD_TEXT = JSON.stringify(COURSE_JSON_LD).replace(/</g, "\\u003
 /** Public editorial storefront for Diversified (accessible both signed-out and signed-in). */
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: COURSE_JSON_LD_TEXT }}
       />
-      <AppHeader variant="public" active="home" />
       <LandingPage />
-    </div>
+    </>
   );
 }

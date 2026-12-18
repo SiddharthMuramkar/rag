@@ -1,9 +1,10 @@
 "use client";
 
-// A hands-on picture inside a short test. The picture is mounted with no
-// lesson or step id, so it never talks to the tutor (test isolation).
+// A hands-on visual inside a short test. Mounted without lesson or step ids
+// so it stays self-contained during tests.
 
 import { useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import { ANSWER_COPY } from "@/copy/assessment";
 import type { WidgetMount } from "@/generated/domain";
@@ -18,7 +19,7 @@ function has(record: AnswerRecord, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(record, key);
 }
 
-/** The picture's starting props, without the `widget` key. */
+/** Starting props for the interactive visual, without the `widget` key. */
 export function basePropsOf(initial: Record<string, unknown> | null): AnswerRecord {
   const base: AnswerRecord = {};
   for (const [key, value] of Object.entries(initial ?? {})) {
@@ -27,7 +28,7 @@ export function basePropsOf(initial: Record<string, unknown> | null): AnswerReco
   return base;
 }
 
-/** Applies one picture event to the saved inputs. Returns null when nothing changed. */
+/** Applies one control event to the saved inputs. Returns null when nothing changed. */
 export function applyPictureEvent(
   base: AnswerRecord,
   inputs: AnswerRecord,
@@ -66,12 +67,13 @@ export function ModelTaskInput({ item, answer, saving, savedAt, onSaveDraft }: A
 
   if (!isRegisteredWidgetName(widgetKey)) {
     return (
-      <p
+      <div
         role="alert"
-        className="rounded-[14px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] p-4 text-[15px] text-[var(--fin-risk-ink)]"
+        className="flex items-start gap-2.5 rounded-[12px] border border-fin-risk-border bg-fin-risk-bg p-4 text-[14.5px] text-fin-risk-ink"
       >
-        {ANSWER_COPY.pictureUnavailable}
-      </p>
+        <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        <p>{ANSWER_COPY.pictureUnavailable}</p>
+      </div>
     );
   }
 
@@ -96,8 +98,10 @@ export function ModelTaskInput({ item, answer, saving, savedAt, onSaveDraft }: A
   };
 
   return (
-    <div className="space-y-3">
-      <WidgetRenderer mount={mount} onLocalEvent={onLocalEvent} />
+    <div className="space-y-3.5">
+      <div className="lg-glass-tile overflow-hidden rounded-[14px] p-3 sm:p-4">
+        <WidgetRenderer mount={mount} onLocalEvent={onLocalEvent} />
+      </div>
       <SaveRow saving={saving} savedAt={savedAt} onSave={() => void onSaveDraft({ inputs })} />
     </div>
   );

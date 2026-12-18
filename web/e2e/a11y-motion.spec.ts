@@ -1,7 +1,8 @@
 /**
  * Motion (port of aed6411 a11y-glass-and-motion motion gate). With prefers-reduced-motion: reduce,
- * CSS animations and transitions collapse, smooth scrolling is off on /, /lessons, and lesson pages,
- * and interactive sample updates stay calm without unexpected scrolling.
+ * CSS animations and transitions collapse, smooth scrolling is off on /, /curriculum,
+ * /how-it-works, and lesson pages, and interactive preview updates stay calm without unexpected
+ * scrolling.
  */
 import { expect, resetLearner, test, type E2EFixtures } from "./fixtures";
 import { firstTwoLessons, openLesson, openStepPopover, stepPill } from "./helpers/lesson";
@@ -61,24 +62,36 @@ async function visibleAnimations(page: Page): Promise<string[]> {
 }
 
 test.describe("prefers-reduced-motion: reduce", () => {
-  test("landing and catalog motion collapses", async ({ page }) => {
+  test("landing, curriculum and how-it-works motion collapses", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
 
-    const sample = page.locator("#try-a-lesson");
-    await expectStill(page.locator("header.lg-glass-bar"), "landing header");
-    await expectStill(page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }), "Sign in link");
-    await expectStill(sample.getByRole("button", { name: "15%", exact: true }), "sample 15% preset");
-    await expectStill(sample.getByRole("slider", { name: "Discount Rate (%)" }), "sample discount rate slider");
-    await expectStill(page.locator("#faq summary").first(), "FAQ summary");
+    const showcase = page.locator('[aria-label="Interactive learning story preview"]');
+    await expectStill(page.locator("header.rex-glass-nav"), "landing header");
+    await expectStill(
+      page.getByRole("banner").getByRole("link", { name: "Start Learning", exact: true }),
+      "Start Learning link",
+    );
+    await expectStill(showcase.getByRole("tab", { name: "Plain English", exact: true }), "hero Plain English tab");
+    await expectStill(showcase.getByRole("tab", { name: "Live Models", exact: true }), "hero Live Models tab");
+    await expectStill(showcase.locator('[data-playback-control="true"]'), "hero playback toggle");
     expect(await visibleAnimations(page)).toEqual([]);
 
-    await page.goto("/lessons");
+    await page.goto("/curriculum");
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
-    await expectStill(page.locator("header.lg-glass-bar"), "catalog header");
-    await expectStill(page.locator("#class-1 button[aria-expanded]").first(), "catalog Class 1 toggle");
+    await expectStill(page.locator("header.rex-glass-nav"), "curriculum header");
+    await expectStill(
+      page.locator("article[data-course-slug]").first().locator("button[aria-expanded]").first(),
+      "curriculum Course 1 toggle",
+    );
+    expect(await visibleAnimations(page)).toEqual([]);
+
+    await page.goto("/how-it-works");
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
+    await expectStill(page.locator("header.rex-glass-nav"), "how-it-works header");
+    await expectStill(page.getByText("This month", { exact: true }), "clinic payment radio label");
     expect(await visibleAnimations(page)).toEqual([]);
   });
 
@@ -91,7 +104,7 @@ test.describe("prefers-reduced-motion: reduce", () => {
     await expectStill(page.locator("header.lg-glass-bar"), "lesson header");
     await expectStill(stepPill(page), "step pill");
     await expectStill(page.getByRole("form", { name: "Ask a question" }), "composer");
-    await expectStill(page.getByRole("button", { name: "I don't get this" }), "I don't get this");
+    await expectStill(page.getByTestId("still-confused-btn"), "still confused button");
     await expectStill(page.getByTestId("check-card"), "check card");
     await expectStill(page.getByTestId("tutor-message").first(), "tutor message");
 
@@ -108,16 +121,27 @@ test.describe("no motion preference", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
   });
 
-  test("sample presets update TimeValueLine immediately without scrolling the page", async ({ page }) => {
-    await page.goto("/");
-    const sample = page.locator("#try-a-lesson");
-    const preset15 = sample.getByRole("button", { name: "15%", exact: true });
-    await preset15.scrollIntoViewIfNeeded();
+  test("interactive previews update immediately without scrolling the page", async ({ page }) => {
+    await page.goto("/how-it-works");
+    const thisMonth = page.getByRole("radio", { name: "This month" });
+    const nextMonth = page.getByRole("radio", { name: "Next month" });
+    await thisMonth.scrollIntoViewIfNeeded();
     const scrollY = await page.evaluate(() => window.scrollY);
-    await preset15.click();
-    await expect(sample).toContainText("$602,252");
-    await sample.getByRole("button", { name: "0%", exact: true }).click();
-    await expect(sample).toContainText("$1,200,000");
+    await thisMonth.check();
+    await expect(page.getByText("$103,000")).toBeVisible();
+    await expect(page.getByText("$18,000")).toBeVisible();
+    await nextMonth.check();
+    await expect(page.getByText("$83,000")).toBeVisible();
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThanOrEqual(1);
+
+    await page.goto("/");
+    const showcase = page.locator('[aria-label="Interactive learning story preview"]');
+    const liveModelsTab = showcase.getByRole("tab", { name: "Live Models", exact: true });
+    await liveModelsTab.scrollIntoViewIfNeeded();
+    const homeScrollY = await page.evaluate(() => window.scrollY);
+    await liveModelsTab.click();
+    await expect(liveModelsTab).toHaveAttribute("aria-selected", "true");
+    await expect(showcase.getByRole("tabpanel")).toContainText(/compound/i);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - homeScrollY)).toBeLessThanOrEqual(1);
   });
 });

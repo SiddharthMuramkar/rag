@@ -1,9 +1,10 @@
 /**
  * Liquid Glass really renders (port of aed6411 a11y-glass-and-motion glass gate): the computed
  * backdrop-filter carries blur() and saturate() and the ::before rim is drawn, in light and dark,
- * on the header, composer, step popover, Account menu, concept sheet, and landing public chrome.
+ * on the lesson header, composer, step popover, syllabus drawer, Account menu, concept sheet,
+ * public storefront/curriculum chrome, mobile drawer, and valuation workbench.
  */
-import { expect, resetLearner, test, type E2EFixtures } from "./fixtures";
+import { expect, resetLearner, test, VIEWPORTS, type E2EFixtures } from "./fixtures";
 import {
   expectGlass,
   firstTwoLessons,
@@ -41,6 +42,12 @@ for (const scheme of SCHEMES) {
     await page.keyboard.press("Escape");
     await expect(popover).toBeHidden();
 
+    await page.locator("#lesson-breadcrumb-trigger").click();
+    const syllabus = page.getByRole("dialog", { name: "Course syllabus" });
+    await expectGlass(syllabus, `syllabus drawer (${scheme})`);
+    await page.keyboard.press("Escape");
+    await expect(syllabus).toHaveCount(0);
+
     const menu = await openAccountMenu(page);
     await expectGlass(menu, `Account menu (${scheme})`);
     await page.keyboard.press("Escape");
@@ -52,21 +59,53 @@ for (const scheme of SCHEMES) {
     await expect(sheet).toBeHidden();
   });
 
-  test(`landing header and public glass surfaces render glass (${scheme})`, async ({ page }) => {
+  test(`landing, curriculum and mobile nav glass surfaces render glass (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
     await expectTheme(page, scheme);
-    await expectGlass(page.locator("header.lg-glass-bar"), `landing header (${scheme})`);
+    await expectGlass(page.locator("header.rex-glass-nav"), `landing header (${scheme})`);
     await expectGlass(
-      page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }),
-      `landing Sign in glass button (${scheme})`,
+      page.locator('[aria-label="Interactive learning story preview"]'),
+      `hero story showcase (${scheme})`,
     );
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(VIEWPORTS.mobile);
     await page.getByRole("banner").getByRole("button", { name: "Open navigation menu" }).click();
     await expectGlass(
-      page.getByRole("navigation", { name: "Navigation menu" }),
-      `mobile nav popover (${scheme})`,
+      page.getByRole("dialog", { name: "Mobile navigation" }),
+      `mobile nav sheet (${scheme})`,
+    );
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.goto("/curriculum");
+    await expectTheme(page, scheme);
+    await expectGlass(page.locator("header.rex-glass-nav"), `curriculum header (${scheme})`);
+    await expectGlass(
+      page
+        .locator(".lg-glass")
+        .filter({ has: page.getByRole("searchbox", { name: "Search courses and lesson topics" }) }),
+      `curriculum command bar (${scheme})`,
+    );
+    await expectGlass(
+      page.locator("article.lg-glass-card").first(),
+      `curriculum course card (${scheme})`,
+    );
+  });
+
+  test(`valuation workbench glass surfaces render glass (${scheme})`, async ({ signedInPage: page }) => {
+    resetLearner();
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/learn/beta");
+    await expectTheme(page, scheme);
+    await expectGlass(page.locator("header.lg-glass-bar"), `valuator header (${scheme})`);
+    await expectGlass(
+      page.getByRole("button", { name: "Full workbook model" }),
+      `valuator mode button (${scheme})`,
+    );
+    await expectGlass(
+      page.locator("main section.lg-glass-card").first(),
+      `valuator step card (${scheme})`,
     );
   });
 }

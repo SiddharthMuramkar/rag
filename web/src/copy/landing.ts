@@ -5,7 +5,6 @@
 
 export const START_HREF = "/login?returnTo=%2Flearn";
 export const SAMPLE_ANCHOR = "#try-a-lesson";
-export const LESSONS_HREF = "/lessons";
 export const COURSE_ANCHOR = "#course";
 
 export const DISCLAIMER = "Financial education only — not investment advice.";
@@ -13,7 +12,7 @@ export const ATTRIBUTION =
   "Based on Prof. Aswath Damodaran's publicly available NYU Stern classes. Not affiliated with or endorsed by Prof. Damodaran or NYU.";
 
 export const SITE_DESCRIPTION =
-  "Learn finance from zero, step by step: short plain-English lessons, interactive numbers you can move, a tutor you can ask, and short tests that confirm you've got it.";
+  "Learn finance from zero, step by step: 7 interactive courses, 163 guided lessons, and 136 short tests based on Prof. Aswath Damodaran's NYU Stern curriculum.";
 
 export const HERO = {
   title: "Learn finance, one clear step at a time.",
@@ -52,7 +51,7 @@ export const HOW_IT_WORKS = {
     },
     {
       title: "Ask in plain English",
-      body: "In a real lesson, ask the tutor anything, tap “I don't get this” for a simpler take, and answer a quick check.",
+      body: "In a real lesson, ask the tutor anything, tap “I don't understand” for a simpler take, and answer a quick check.",
     },
     {
       title: "Take the short test",
@@ -131,7 +130,7 @@ export function faqItems(totals: { tracks: number; lessons: number; tests: numbe
     {
       question: "What does a real lesson feel like?",
       answer:
-        "Work through short, plain-English steps. Some lessons include an interactive visual so you can make a prediction and see what changes when you move the numbers. You can ask the tutor questions or tap “I don't get this” for a simpler explanation.",
+        "Work through short, plain-English steps. Some lessons include an interactive visual so you can make a prediction and see what changes when you move the numbers. You can ask the tutor questions or tap “I don't understand” for a simpler explanation.",
     },
     {
       question: "How do I get access right now?",
@@ -178,9 +177,9 @@ export const FOOTER = {
   linksLabel: "Site links",
   links: [
     { label: "Home", href: "/" },
-    { label: "Lessons", href: "/lessons" },
-    { label: "How it works", href: "/#how-it-works" },
-    { label: "Questions", href: "/#faq" },
+    { label: "Curriculum", href: "/curriculum" },
+    { label: "How it works", href: "/how-it-works" },
+    { label: "Start learning", href: "/learn" },
   ],
 } as const;
 
@@ -208,7 +207,7 @@ export const PRIVACY = {
   sections: [
     {
       title: "Browsing without signing in",
-      body: "You can read the public home page, explore the lesson catalog, and try the interactive sample lesson without an account. Guest visits to the sample run locally in your browser and send no personal details, progress records, or tutoring requests to our servers.",
+      body: "You can read the public home page, browse the curriculum explorer, see how lessons work, and try the interactive previews without an account. Guest exploration runs locally in your browser and sends no personal details, progress records, or tutoring requests to our servers.",
     },
     {
       title: "Account and study records",
@@ -216,7 +215,7 @@ export const PRIVACY = {
     },
     {
       title: "Tutoring, grading, course search, and service diagnostics",
-      body: "When you ask a question, submit an in-lesson check-in answer, or tap “I don't get this” inside a signed-in lesson, your input and the current lesson context are sent to AI language-model providers to write a plain-English reply or review your check-in; tutor questions are also sent to retrieval and search services to match relevant course notes. On short tests, open-ended written answers are also sent to AI language-model providers solely to grade each answer on its own, without your tutor conversation — while short tests still do not send your answers to the tutor or course search services. We also record technical service diagnostics so we can spot and fix outages or errors.",
+      body: "When you ask a question, submit an in-lesson check-in answer, or tap “I don't understand” inside a signed-in lesson, your input and the current lesson context are sent to AI language-model providers to write a plain-English reply or review your check-in; tutor questions are also sent to retrieval and search services to match relevant course notes. On short tests, open-ended written answers are also sent to AI language-model providers solely to grade each answer on its own, without your tutor conversation — while short tests still do not send your answers to the tutor or course search services. We also record technical service diagnostics so we can spot and fix outages or errors.",
     },
     {
       title: "Cookies and browser storage",

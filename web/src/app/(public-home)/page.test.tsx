@@ -1,29 +1,38 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage, { metadata } from "./page";
 import robots from "../robots";
 import sitemap from "../sitemap";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
+import { ATTRIBUTION, DISCLAIMER, SITE_DESCRIPTION } from "@/copy/landing";
 import {
-  ATTRIBUTION,
-  CLASS_BLURBS,
-  COURSE,
-  DISCLAIMER,
-  HERO,
-  HOW_IT_WORKS,
-  OUTCOMES,
-  TRY_LESSON,
-} from "@/copy/landing";
-import { COURSE_OUTLINE, COURSE_TOTALS } from "@/generated/courseOutline";
+  BETA_VALUATOR_HREF,
+  COURSE_CATALOG,
+  COURSE_STATS,
+  CURRICULUM_HREF,
+  FIRST_LESSON_HREF,
+  HISTORY_HREF,
+  HOW_IT_WORKS_HREF,
+  JOURNEY_HREF,
+  courseJourneyHref,
+} from "@/lib/curriculum/courseCatalog";
 import { assertNoJargon } from "@/test/assertNoJargon";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 const GUEST: DiversifiedAuthState = { enabled: true, loading: false, user: null };
 const SIGNED_IN: DiversifiedAuthState = {
   enabled: true,
   loading: false,
-  user: { id: "user_test", email: "learner@example.com", firstName: "Alex", lastName: "Learner" },
+  user: {
+    id: "user_test",
+    email: "learner@example.com",
+    firstName: "Alex",
+    lastName: "Learner",
+  },
 };
 
 const fetchSpy = vi.fn(async () => new Response("{}", { status: 200 }));
@@ -32,7 +41,10 @@ beforeEach(() => {
   fetchSpy.mockClear();
   vi.stubGlobal("fetch", fetchSpy);
 });
-afterEach(() => vi.unstubAllGlobals());
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function renderHome(auth: DiversifiedAuthState = GUEST) {
   return render(
@@ -42,202 +54,339 @@ function renderHome(auth: DiversifiedAuthState = GUEST) {
   );
 }
 
-function section(id: string): HTMLElement {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`Missing section #${id}`);
-  return node;
-}
+describe("HomePage (restored PR #57 public storefront)", () => {
+  it("renders without jargon, without developer links, and makes zero API fetches when signed out or signed in", () => {
+    const guestRender = renderHome(GUEST);
+    assertNoJargon(guestRender.container);
 
-function ownTextWithoutCourseContent(root: HTMLElement): string {
-  const clone = root.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll("[data-course-content], script, style").forEach((node) => node.remove());
-  return clone.textContent ?? "";
-}
-
-describe("HomePage (public storefront)", () => {
-  it("has zero jargon, zero pricing or 'free' leaks, and zero developer links", () => {
-    const { container } = renderHome();
-    assertNoJargon(container);
-
-    const ownText = ownTextWithoutCourseContent(container);
-    expect(ownText.toLowerCase()).not.toContain("never hallucinates");
-    expect(ownText).not.toMatch(/\bfree\b/i);
-    expect(ownText).not.toMatch(/[$€£]\s?\d/);
-    expect(ownText).not.toMatch(/concept map|mastery/i);
-
-    const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href") ?? "");
-    expect(hrefs.some((href) => href.startsWith("/dev") || href.startsWith("/map"))).toBe(false);
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("leads with the editorial headline, grounded scope stats, and signed-out CTAs", () => {
-    renderHome(GUEST);
-
-    expect(screen.getByRole("heading", { level: 1, name: HERO.title })).toBeInTheDocument();
-    const heroScope = screen.getByTestId("hero-scope");
-    expect(heroScope).toHaveTextContent(HERO.scope(COURSE_TOTALS));
-    for (const part of HERO.scopeParts(COURSE_TOTALS)) {
-      expect(within(heroScope).getByText(part)).toHaveClass("whitespace-nowrap");
-    }
-
-    const startLinks = screen.getAllByRole("link", { name: HERO.primaryCta });
-    expect(startLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of startLinks) {
-      expect(link).toHaveAttribute("href", "/login?returnTo=%2Flearn");
-    }
-
-    const tryLink = screen.getByRole("link", { name: HERO.secondaryCta });
-    expect(tryLink).toHaveAttribute("href", "#try-a-lesson");
-
-    const browseLinks = screen.getAllByRole("link", {
-      name: HERO.browseCta(COURSE_TOTALS.lessons),
-    });
-    expect(browseLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of browseLinks) {
-      expect(link).toHaveAttribute("href", "/lessons");
-    }
-  });
-
-  it("adapts CTAs for signed-in visitors without fetching learner data", () => {
-    const { container } = renderHome(SIGNED_IN);
-    assertNoJargon(container);
-
-    const continueLinks = screen.getAllByRole("link", { name: HERO.continueCta });
-    expect(continueLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of continueLinks) {
-      expect(link).toHaveAttribute("href", "/learn");
-    }
-    expect(screen.queryByRole("link", { name: HERO.primaryCta })).toBeNull();
-    expect(screen.getByRole("link", { name: HERO.secondaryCta })).toHaveAttribute(
-      "href",
-      "#try-a-lesson",
+    const hrefs = Array.from(guestRender.container.querySelectorAll("a")).map(
+      (anchor) => anchor.getAttribute("href") ?? "",
     );
+    expect(
+      hrefs.some(
+        (href) =>
+          href.startsWith("/dev") || href.startsWith("/map") || href.startsWith("/widgets"),
+      ),
+    ).toBe(false);
     expect(fetchSpy).not.toHaveBeenCalled();
+
+    guestRender.unmount();
+
+    const signedInRender = renderHome(SIGNED_IN);
+    assertNoJargon(signedInRender.container);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const primaryNav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(primaryNav).getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      HISTORY_HREF,
+    );
+    expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
   });
 
-  it("renders the crisp 5-section editorial flow in order inside data-public-surface", () => {
+  it("composes the 6 .rex-pane landing bands inside <main>, plus header and footer panes", () => {
     const { container } = renderHome();
     const main = screen.getByRole("main");
     expect(main).toHaveAttribute("id", "main-content");
-    expect(main).toHaveAttribute("data-public-surface", "");
 
-    const ids = Array.from(container.querySelectorAll("main section[id]")).map((node) => node.id);
-    expect(ids).toEqual(["try-a-lesson", "how-it-works", "course", "faq"]);
+    const topLevelBands = container.querySelectorAll("main .rex-pane-stack > section");
+    expect(topLevelBands).toHaveLength(6);
 
-    const sampleSection = section("try-a-lesson");
+    const mainPanes = container.querySelectorAll("main .rex-pane");
+    expect(mainPanes).toHaveLength(8);
+    expect(container.querySelector("main .rex-pane.rex-wallpaper-hero")).not.toBeNull();
+    expect(container.querySelector("main .rex-pane.scoped-obsidian")).not.toBeNull();
+    expect(container.querySelector("footer .rex-pane")).not.toBeNull();
+  });
+
+  it("renders the hero pitch and interactive 4-chapter HeroStoryShowcase", () => {
+    const { container } = renderHome();
+
     expect(
-      within(sampleSection).getByRole("heading", { level: 2, name: TRY_LESSON.heading }),
+      screen.getByRole("link", { name: "NYU Stern Finance · Made Interactive" }),
+    ).toHaveAttribute("href", HOW_IT_WORKS_HREF);
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Understand money,\s*business, and value\./ }),
     ).toBeInTheDocument();
-    expect(within(sampleSection).getAllByText("Interactive sample")).toHaveLength(1);
-    expect(within(sampleSection).getByTestId("interactive-sample")).toBeInTheDocument();
-    expect(container.querySelector(".scoped-obsidian")).toBeNull();
-    expect(container.querySelector(".rex-pane")).toBeNull();
+
+    const startCourseLinks = screen.getAllByRole("link", { name: /Start Course 1:\s*Accounting/ });
+    expect(startCourseLinks).toHaveLength(2);
+    for (const link of startCourseLinks) {
+      expect(link).toHaveAttribute("href", FIRST_LESSON_HREF);
+    }
+    expect(screen.getByRole("link", { name: "Browse the 7 courses" })).toHaveAttribute(
+      "href",
+      CURRICULUM_HREF,
+    );
+    expect(
+      screen.getByText("7 courses · 163 guided lessons · 136 short tests"),
+    ).toBeInTheDocument();
+
+    const tablist = screen.getByRole("tablist", { name: "Preview chapters" });
+    const tabs = within(tablist).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      "Plain English",
+      "Live Models",
+      "Simpler View",
+      "Exam Check",
+    ]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("From Reported Profit to Cash in the Bank")).toBeInTheDocument();
+
+    fireEvent.click(tabs[1]!);
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    const rateSlider = screen.getByRole("slider", { name: "Annual return" });
+    expect(rateSlider).toHaveValue("8");
+    expect(screen.getByRole("slider", { name: "Years invested" })).toHaveValue("20");
+    fireEvent.change(rateSlider, { target: { value: "10" } });
+    expect(screen.getAllByText("$67,275").length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(tabs[2]!);
+    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "The Neighborhood Coffee Shop Test" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(tabs[3]!);
+    expect(tabs[3]).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /The Income Statement records the \$50,000 sale, while Cash waits until January\./,
+      }),
+    );
+    expect(screen.getByText("Lesson complete — Next lesson unlocked")).toBeInTheDocument();
+
+    const tryLessonLinks = screen.getAllByRole("link", { name: "Try Lesson 1" });
+    expect(tryLessonLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of tryLessonLinks) {
+      expect(link).toHaveAttribute("href", FIRST_LESSON_HREF);
+    }
+
+    assertNoJargon(container);
   });
 
-  it("explains how a lesson works in 4 concrete steps plus 3 trust guarantees", () => {
-    renderHome();
-    const how = section("how-it-works");
-    const steps = within(how).getAllByTestId("how-it-works-step");
-    expect(steps).toHaveLength(4);
-    for (const step of HOW_IT_WORKS.steps) {
-      expect(within(how).getByRole("heading", { level: 3, name: step.title })).toBeInTheDocument();
-    }
-    for (const point of HOW_IT_WORKS.trust) {
-      expect(within(how).getByText(point)).toBeInTheDocument();
-    }
-  });
+  it("renders Why Learn Finance, ProductManifesto with interactive HonestyDemo, and GoldenLoopStrip", () => {
+    const { container } = renderHome();
 
-  it("renders the 7-class roadmap with plain blurbs, outcomes, exact counts, and /lessons links", () => {
-    renderHome();
-    const course = section("course");
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Finance isn't just for Wall Street. It's how the world around you works.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Is this for me?")).toBeInTheDocument();
 
-    const exploreLink = within(course).getByRole("link", {
-      name: COURSE.exploreAll(COURSE_TOTALS.lessons),
-    });
-    expect(exploreLink).toHaveAttribute("href", "/lessons");
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Not a generic chatbot. Not 200 hours of passive videos.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Generic AI Chat")).toBeInTheDocument();
+    expect(screen.getByText("YouTube + Notes")).toBeInTheDocument();
+    expect(screen.getByText(/7 structured courses in clear sequence/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/136 short tests with real NYU Stern exam questions/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/163 focused guided lessons with saved progress/)).toBeInTheDocument();
 
-    const cards = within(course).getAllByTestId("course-class");
-    expect(cards).toHaveLength(COURSE_TOTALS.tracks);
+    expect(
+      screen.getByRole("heading", { level: 3, name: "The Honesty Promise" }),
+    ).toBeInTheDocument();
+    const promptGroup = screen.getByRole("group", { name: "Compare tutor answers" });
+    const courseBtn = within(promptGroup).getByRole("button", { name: /Course question/ });
+    const stockTipBtn = within(promptGroup).getByRole("button", { name: /Stock tip request/ });
 
-    const counts = within(course)
-      .getAllByTestId("course-class-counts")
-      .map((node) => node.textContent);
-    expect(counts).toEqual(
-      COURSE_OUTLINE.map((track) => COURSE.counts(track.lessonCount, track.testCount)),
+    expect(courseBtn).toHaveAttribute("aria-pressed", "true");
+    expect(stockTipBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Grounded in NYU Stern lectures")).toBeInTheDocument();
+
+    fireEvent.click(stockTipBtn);
+    expect(stockTipBtn).toHaveAttribute("aria-pressed", "true");
+    expect(courseBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Principled boundary · No stock tips")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See how lessons work" })).toHaveAttribute(
+      "href",
+      HOW_IT_WORKS_HREF,
     );
 
-    const lessonsSum = COURSE_OUTLINE.reduce((sum, track) => sum + track.lessonCount, 0);
-    const testsSum = COURSE_OUTLINE.reduce((sum, track) => sum + track.testCount, 0);
-    expect(lessonsSum).toBe(COURSE_TOTALS.lessons);
-    expect(testsSum).toBe(COURSE_TOTALS.tests);
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Active learning from minute one. Tested at every step.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See inside a guided lesson" })).toHaveAttribute(
+      "href",
+      HOW_IT_WORKS_HREF,
+    );
+    for (const stepTitle of [
+      "Start with a real story",
+      "Explore hands-on",
+      "Slow down anytime",
+      "Pass real NYU Stern checks",
+    ]) {
+      expect(screen.getByRole("heading", { level: 3, name: stepTitle })).toBeInTheDocument();
+    }
 
-    const courseText = course.textContent ?? "";
-    COURSE_OUTLINE.forEach((track, index) => {
-      expect(courseText).toContain(CLASS_BLURBS[track.id]);
-      expect(courseText).toContain(OUTCOMES[track.id]);
-      if (track.purpose && track.purpose !== CLASS_BLURBS[track.id]) {
-        expect(courseText).not.toContain(track.purpose);
-      }
-      const classHeading = cards[index]?.querySelector("h3[data-course-content]");
-      expect(classHeading).not.toBeNull();
-      const classLink = within(cards[index]!).getByRole("link", {
-        name: COURSE.viewClass(track.lessonCount),
-      });
-      expect(classLink).toHaveAttribute("href", `/lessons#class-${index + 1}`);
+    assertNoJargon(container);
+  });
+
+  it("renders the 7-course roadmap with 163 lessons, 136 short tests, capstone badge, and ClosingCtaBand", () => {
+    renderHome();
+
+    const roadmapHeading = screen.getByRole("heading", {
+      level: 2,
+      name: "Seven courses, in order. From day one to real fluency.",
     });
+    const roadmapSection = roadmapHeading.closest("section");
+    expect(roadmapSection).not.toBeNull();
+
+    expect(
+      within(roadmapSection!).getByRole("link", {
+        name: `Explore all ${COURSE_STATS.lessons} lessons`,
+      }),
+    ).toHaveAttribute("href", CURRICULUM_HREF);
+
+    const courseList = roadmapSection!.querySelector("ol");
+    expect(courseList).not.toBeNull();
+    const courseItems = within(courseList!).getAllByRole("listitem");
+    expect(courseItems).toHaveLength(COURSE_CATALOG.length);
+
+    let lessonsTotal = 0;
+    let testsTotal = 0;
+    COURSE_CATALOG.forEach((course, index) => {
+      lessonsTotal += course.lessonCount;
+      testsTotal += course.testCount;
+      const card = courseItems[index]!;
+      const cardLink = within(card).getByRole("link");
+      expect(cardLink).toHaveAttribute("href", courseJourneyHref(course.slug));
+      expect(within(card).getByRole("heading", { level: 3, name: course.title })).toBeInTheDocument();
+      const expectedCount =
+        course.testCount > 0
+          ? `${course.lessonCount} lessons · ${course.testCount} tests`
+          : `${course.lessonCount} lessons`;
+      expect(within(card).getByText(expectedCount)).toBeInTheDocument();
+    });
+    expect(lessonsTotal).toBe(163);
+    expect(testsTotal).toBe(136);
+    expect(within(roadmapSection!).getByText("Course 7 · Capstone")).toBeInTheDocument();
+
+    const competenciesAside = within(roadmapSection!).getByRole("complementary", {
+      name: "What you will be able to do after completing all 7 courses",
+    });
+    expect(within(competenciesAside).getAllByRole("listitem")).toHaveLength(5);
+
+    const closingSection = screen.getByRole("region", { name: "Getting started" });
+    expect(closingSection).toHaveClass("scoped-obsidian");
+    expect(
+      within(closingSection).getByRole("link", { name: "Start from zero · Sign in with Google" }),
+    ).toHaveAttribute("href", JOURNEY_HREF);
+    expect(
+      within(closingSection).getByRole("heading", {
+        level: 2,
+        name: /Start Lesson 1 today\.\s*No finance background required\./,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(closingSection).getByText("All 7 NYU Stern courses in clear order"),
+    ).toBeInTheDocument();
+    expect(within(closingSection).getByText("163 guided interactive lessons")).toBeInTheDocument();
+    expect(
+      within(closingSection).getByText("681 real exam questions across 136 short tests"),
+    ).toBeInTheDocument();
+    expect(
+      within(closingSection).getByRole("link", { name: "Browse the full curriculum" }),
+    ).toHaveAttribute("href", CURRICULUM_HREF);
   });
 
-  it("answers 8 truthful common questions without stale pricing claims", () => {
+  it("renders SiteHeader and SiteFooter navigation, curriculum stats, disclaimer, and legal links", () => {
     renderHome();
-    const faq = section("faq");
-    expect(within(faq).getAllByTestId("faq-item")).toHaveLength(8);
-    expect(faq.querySelectorAll("details > summary")).toHaveLength(8);
-    expect(faq.textContent).not.toMatch(/what am i paying for/i);
-    expect(faq.textContent).toMatch(/how do i get access right now/i);
-    expect(faq.textContent).toMatch(/online checkout is not open yet/i);
-  });
 
-  it("ends with editorial footer links, disclaimer, and curriculum attribution", () => {
-    renderHome();
+    const header = screen.getByRole("banner");
+    const primaryNav = within(header).getByRole("navigation", { name: "Primary" });
+    expect(within(primaryNav).getByRole("link", { name: "Curriculum" })).toHaveAttribute(
+      "href",
+      CURRICULUM_HREF,
+    );
+    expect(within(primaryNav).getByRole("link", { name: "How It Works" })).toHaveAttribute(
+      "href",
+      HOW_IT_WORKS_HREF,
+    );
+    expect(within(header).getByRole("link", { name: "Start Learning" })).toHaveAttribute(
+      "href",
+      JOURNEY_HREF,
+    );
+
     const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText(DISCLAIMER)).toBeInTheDocument();
+    const footerNav = within(footer).getByRole("navigation", { name: "Footer" });
+    expect(within(footerNav).getByRole("link", { name: "Full Curriculum" })).toHaveAttribute(
+      "href",
+      CURRICULUM_HREF,
+    );
+    expect(within(footerNav).getByRole("link", { name: "How It Works" })).toHaveAttribute(
+      "href",
+      HOW_IT_WORKS_HREF,
+    );
+    expect(within(footerNav).getByRole("link", { name: "Valuation Workbench" })).toHaveAttribute(
+      "href",
+      BETA_VALUATOR_HREF,
+    );
+    expect(within(footerNav).getByRole("link", { name: "All Lessons" })).toHaveAttribute(
+      "href",
+      JOURNEY_HREF,
+    );
+    expect(within(footer).getByText("7 Courses · 163 Lessons · 136 Tests")).toBeInTheDocument();
+    expect(within(footer).getByText(`Diversified · ${DISCLAIMER}`)).toBeInTheDocument();
     expect(within(footer).getByText(ATTRIBUTION)).toBeInTheDocument();
-    expect(within(footer).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
-    expect(within(footer).getByRole("link", { name: "Lessons" })).toHaveAttribute(
+
+    const legalNav = within(footer).getByRole("navigation", { name: "Account and legal" });
+    expect(within(legalNav).getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
-      "/lessons",
+      "/login",
     );
-    expect(within(footer).getByRole("link", { name: "How it works" })).toHaveAttribute(
-      "href",
-      "/#how-it-works",
-    );
-    expect(within(footer).getByRole("link", { name: "Privacy" })).toHaveAttribute(
+    expect(within(legalNav).getByRole("link", { name: "Privacy" })).toHaveAttribute(
       "href",
       "/privacy",
     );
-    expect(within(footer).getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
+    expect(within(legalNav).getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
   });
 
-  it("exports canonical metadata, Course JSON-LD without offers, robots, and sitemap", () => {
+  it("exports canonical metadata, Course JSON-LD without offers, robots(), and sitemap()", () => {
+    expect(metadata.title).toBe("Diversified — Learn Finance, Step by Step");
+    expect(metadata.description).toBe(SITE_DESCRIPTION);
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.robots).toEqual({ index: true, follow: true });
 
     const { container } = renderHome();
     const ldScript = container.querySelector('script[type="application/ld+json"]');
     expect(ldScript).not.toBeNull();
-    const parsed = JSON.parse(ldScript!.textContent ?? "{}");
+    const parsed = JSON.parse(ldScript!.textContent ?? "{}") as {
+      "@type"?: string;
+      name?: string;
+      description?: string;
+      offers?: unknown;
+      price?: unknown;
+      hasCourseInstance?: { courseWorkload?: string };
+      syllabusSections?: Array<{ name: string; url: string }>;
+    };
     expect(parsed["@type"]).toBe("Course");
+    expect(parsed.name).toBe("Diversified");
+    expect(parsed.description).toBe(SITE_DESCRIPTION);
     expect(parsed.offers).toBeUndefined();
     expect(parsed.price).toBeUndefined();
-    expect(parsed.description).toContain(`${COURSE_TOTALS.tracks} classes`);
-    expect(parsed.description).toContain(`${COURSE_TOTALS.lessons} lessons`);
-    expect(parsed.description).toContain(`${COURSE_TOTALS.tests} short tests`);
-    expect(parsed.syllabusSections).toHaveLength(COURSE_OUTLINE.length);
+    expect(parsed.hasCourseInstance?.courseWorkload).toBe(
+      "7 courses, 163 lessons, 136 short tests",
+    );
+    expect(parsed.syllabusSections).toHaveLength(COURSE_CATALOG.length);
+    expect(parsed.syllabusSections?.map((section) => section.url)).toEqual(
+      COURSE_CATALOG.map((course) => `https://shipped-it.dev/curriculum#${course.slug}`),
+    );
 
     const robotsConfig = robots();
     expect(robotsConfig.sitemap).toBe("https://shipped-it.dev/sitemap.xml");
     const rule = Array.isArray(robotsConfig.rules) ? robotsConfig.rules[0] : robotsConfig.rules;
-    expect(rule?.allow).toEqual(["/", "/lessons", "/privacy", "/terms"]);
+    expect(rule?.allow).toEqual(["/", "/curriculum", "/how-it-works", "/privacy", "/terms"]);
     expect(rule?.disallow).toEqual(
       expect.arrayContaining([
         "/learn",
@@ -257,7 +406,8 @@ describe("HomePage (public storefront)", () => {
     const entries = sitemap();
     expect(entries.map((entry) => entry.url)).toEqual([
       "https://shipped-it.dev/",
-      "https://shipped-it.dev/lessons",
+      "https://shipped-it.dev/curriculum",
+      "https://shipped-it.dev/how-it-works",
       "https://shipped-it.dev/privacy",
       "https://shipped-it.dev/terms",
     ]);

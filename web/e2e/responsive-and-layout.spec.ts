@@ -1,15 +1,16 @@
 /**
  * Responsive layout matrix: desktop, tablet and mobile, each in light and dark.
  *
- * - No page scrolls sideways: /, /lessons, /login, /privacy, /terms (signed out) and /, /lessons,
- *   /learn, a lesson, /progress, /test/{id}, /history (signed in).
+ * - No page scrolls sideways: /, /curriculum, /how-it-works, /login, /privacy, /terms (signed out)
+ *   and /learn, /, /curriculum, /how-it-works, a lesson, /learn/beta, /progress, /test/{id},
+ *   /history (signed in).
  * - The header is one row, 48-56px tall, flush with the top; #main-content starts right under it;
  *   nothing is drawn over it, before or after scrolling.
- * - The lesson stacks below lg (conversation, picture, actions) without clipping the composer,
- *   and sits side by side at desktop width.
+ * - The lesson sits side by side at desktop width (>= 1024px) and switches cleanly via the
+ *   Lesson/Visual segmented tab switcher below 1024px without clipping the composer.
  *
  * Signed out, the theme follows the device (emulateMedia). Signed in, it is picked in the
- * Account menu while the device asks for the opposite, so the saved choice must win on every page.
+ * Account menu on /learn while the device asks for the opposite, so the saved choice wins everywhere.
  */
 import {
   assertNoHorizontalOverflow,
@@ -50,17 +51,24 @@ const SIGNED_OUT_ROUTES: readonly Route[] = [
   {
     path: "/",
     ready: async (page) => {
-      await expect(page.locator("#hero-heading")).toBeVisible();
-      await expect(page.locator("#try-a-lesson")).toBeVisible();
-      await expect(page.locator("#try-a-lesson").getByRole("slider", { name: "Discount Rate (%)" })).toBeVisible();
+      await expect(page.locator("h1").first()).toBeVisible();
+      await expect(page.getByRole("tablist", { name: "Preview chapters" })).toBeVisible();
     },
   },
   {
-    path: "/lessons",
+    path: "/curriculum",
     ready: async (page) => {
-      await expect(page.getByRole("heading", { level: 1, name: /163 lessons/i })).toBeVisible();
-      await expect(page.locator("#class-1")).toBeVisible();
-      await expect(page.locator("#class-7")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /Seven courses, in order/i })).toBeVisible();
+      await expect(page.getByRole("searchbox", { name: "Search courses and lesson topics" })).toBeVisible();
+    },
+  },
+  {
+    path: "/how-it-works",
+    ready: async (page) => {
+      await expect(
+        page.getByRole("heading", { level: 1, name: /Your clinic made a profit\. Where did the cash go\?/i }),
+      ).toBeVisible();
+      await expect(page.getByRole("radio", { name: "This month" })).toBeVisible();
     },
   },
   {
@@ -95,24 +103,32 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
     {
       path: "/learn",
       ready: async (page) => {
-        await expect(page.getByTestId("resume-card")).toBeVisible();
-        await expect(page.getByTestId("class-section").first()).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: "Your course journey" })).toBeVisible();
+        await expect(page.getByTestId("journey-summary")).toBeVisible();
+        await expect(page.getByTestId("journey-primary-cta")).toBeVisible();
       },
     },
     {
       path: "/",
       ready: async (page) => {
-        await expect(page.locator("#hero-heading")).toBeVisible();
-        await expect(page.locator("#try-a-lesson")).toBeVisible();
-        await expect(page.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true })).toBeVisible();
+        await expect(page.locator("h1").first()).toBeVisible();
+        await expect(page.getByRole("tablist", { name: "Preview chapters" })).toBeVisible();
       },
     },
     {
-      path: "/lessons",
+      path: "/curriculum",
       ready: async (page) => {
-        await expect(page.getByRole("heading", { level: 1, name: /163 lessons/i })).toBeVisible();
-        await expect(page.locator("#class-1")).toBeVisible();
-        await expect(page.locator("#class-7")).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: /Seven courses, in order/i })).toBeVisible();
+        await expect(page.getByRole("searchbox", { name: "Search courses and lesson topics" })).toBeVisible();
+      },
+    },
+    {
+      path: "/how-it-works",
+      ready: async (page) => {
+        await expect(
+          page.getByRole("heading", { level: 1, name: /Your clinic made a profit\. Where did the cash go\?/i }),
+        ).toBeVisible();
+        await expect(page.getByRole("radio", { name: "This month" })).toBeVisible();
       },
     },
     {
@@ -123,6 +139,13 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
         await expect(page.getByTestId("tutor-message").first()).toBeVisible();
         await expect(page.getByRole("form", { name: "Ask a question" })).toBeVisible();
         await expect(page.getByTestId("step-pill")).toBeVisible();
+      },
+    },
+    {
+      path: "/learn/beta",
+      ready: async (page) => {
+        await expect(page.getByRole("heading", { level: 1, name: "Value a business" })).toBeVisible();
+        await expect(page.getByRole("list", { name: "Valuation steps" })).toBeVisible();
       },
     },
     {
@@ -140,8 +163,6 @@ function signedInRoutes(lessonId: string, assessmentId: string): Route[] {
     },
     {
       path: "/history",
-      // Layout is measured once the history request settles (any outcome); the learner must
-      // then see their history, not a sign-in prompt.
       ready: async (page) => {
         const main = page.locator("#main-content");
         await expect(main.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
@@ -217,13 +238,13 @@ test.describe("responsive layout matrix", () => {
         await signedInPage.setViewportSize(viewport);
         await signedInPage.emulateMedia({ colorScheme: opposite(theme) });
 
-        const [lessons, ...rest] = signedInRoutes(lessonId, assessmentId);
-        await signedInPage.goto(lessons.path);
-        await lessons.ready(signedInPage);
+        const [journey, ...rest] = signedInRoutes(lessonId, assessmentId);
+        await signedInPage.goto(journey.path);
+        await journey.ready(signedInPage);
         await expectTheme(signedInPage, opposite(theme));
         await chooseThemeFromAccountMenu(signedInPage, theme);
 
-        for (const route of [lessons, ...rest]) {
+        for (const route of [journey, ...rest]) {
           await checkRoute(signedInPage, route, theme, `${route.path} (${viewportName} ${theme})`);
         }
       });
@@ -231,9 +252,14 @@ test.describe("responsive layout matrix", () => {
   }
 
   for (const theme of THEMES) {
-    test(`public storefront and catalog reflow cleanly at 320x568 in ${theme}`, async ({ page, signedInPage }) => {
+    test(`public storefront, curriculum, how-it-works, and valuator reflow cleanly at 320x568 in ${theme}`, async ({
+      page,
+      signedInPage,
+    }) => {
       const compactPhone = { width: 320, height: 568 };
-      const publicRoutes = SIGNED_OUT_ROUTES.filter((route) => route.path === "/" || route.path === "/lessons");
+      const publicRoutes = SIGNED_OUT_ROUTES.filter(
+        (route) => route.path === "/" || route.path === "/curriculum" || route.path === "/how-it-works",
+      );
 
       await page.setViewportSize(compactPhone);
       await page.emulateMedia({ colorScheme: theme });
@@ -241,12 +267,20 @@ test.describe("responsive layout matrix", () => {
         await checkRoute(page, route, theme, `signed-out ${route.path} (320x568 ${theme})`);
       }
 
+      // Switch theme on /learn (where Account menu is visible at 320px), then verify public + beta routes.
       await signedInPage.setViewportSize(compactPhone);
       await signedInPage.emulateMedia({ colorScheme: opposite(theme) });
-      await signedInPage.goto("/");
-      await publicRoutes[0].ready(signedInPage);
+      await signedInPage.goto("/learn");
+      await expect(signedInPage.getByTestId("journey-summary")).toBeVisible();
       await chooseThemeFromAccountMenu(signedInPage, theme);
-      for (const route of publicRoutes) {
+
+      const betaRoute: Route = {
+        path: "/learn/beta",
+        ready: async (p) => {
+          await expect(p.getByRole("heading", { level: 1, name: "Value a business" })).toBeVisible();
+        },
+      };
+      for (const route of [...publicRoutes, betaRoute]) {
         await checkRoute(signedInPage, route, theme, `signed-in ${route.path} (320x568 ${theme})`);
       }
     });

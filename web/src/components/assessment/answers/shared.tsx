@@ -1,8 +1,9 @@
 "use client";
 
-// Shared pieces for the answer inputs: field styles, the save row and the
-// "Saved" note. Plain copy lives in src/copy/assessment.ts.
+// Shared primitives for the short-test answer inputs: glass field styles,
+// option letters, save row, and live-region saved note.
 
+import { Check } from "lucide-react";
 import type { AssessmentItemView } from "@/generated/api";
 import { ANSWER_COPY } from "@/copy/assessment";
 
@@ -18,20 +19,34 @@ export interface AnswerInputProps {
   onSaveDraft: (nextAnswer: AnswerUpdate, nextWorkShown?: string) => Promise<void>;
 }
 
-export const FIELD_LABEL_CLASS = "block text-[14px] font-medium text-[var(--ink-2)]";
+export const FIELD_LABEL_CLASS = "block text-[13.5px] font-medium text-[var(--ink-2)]";
 export const FIELD_CLASS =
-  "w-full rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2.5 text-[16px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
+  "lg-glass-input w-full px-3.5 py-2.5 text-[15px] text-[var(--ink)] placeholder:text-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
 export const SECONDARY_BUTTON_CLASS =
-  "inline-flex h-11 items-center rounded-full border border-[var(--rule)] bg-[var(--paper)] px-5 text-[15px] font-medium text-[var(--ink)] hover:border-[var(--blue)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
+  "lg-btn-glass h-10 gap-1.5 px-4 text-[13.5px] font-medium text-[var(--ink)]";
+
+/** Mono chip letter (A-Z, then 1-based digits) for option and classification rows. */
+export function optionLetter(index: number): string {
+  return index >= 0 && index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+}
 
 export function SavedNote({ savedAt }: { savedAt: string | null }) {
   return (
     <p
       role="status"
       aria-live="polite"
-      className={savedAt ? "text-[14px] text-[var(--muted)]" : "sr-only"}
+      className={
+        savedAt
+          ? "inline-flex items-center gap-1.5 text-[13px] font-medium text-fin-cash-ink"
+          : "sr-only"
+      }
     >
-      {savedAt ? ANSWER_COPY.saved : ""}
+      {savedAt ? (
+        <>
+          <Check aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={2.5} />
+          <span>{ANSWER_COPY.saved}</span>
+        </>
+      ) : null}
     </p>
   );
 }
@@ -46,7 +61,7 @@ export function SaveRow({
   onSave: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
       <button type="button" disabled={saving} onClick={onSave} className={SECONDARY_BUTTON_CLASS}>
         {saving ? ANSWER_COPY.saving : ANSWER_COPY.save}
       </button>

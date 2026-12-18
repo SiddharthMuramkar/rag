@@ -27,7 +27,7 @@ function Totals({ counts }: { counts: readonly LevelCount[] }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {counts.map(({ level, count }) => (
-        <li key={level} className="rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] px-4 py-3">
+        <li key={level} className="lg-glass-tile rounded-[14px] px-4 py-3">
           <p className="text-[15px] text-[var(--ink-2)]">{masteryLabel(level)}</p>
           <p className="font-display text-[28px] font-semibold text-[var(--ink)]">{count}</p>
         </li>
@@ -38,7 +38,7 @@ function Totals({ counts }: { counts: readonly LevelCount[] }) {
 
 function ClassGroup({ group }: { group: ClassIdeas }) {
   return (
-    <details open={group.started} className="group rounded-[16px] border border-[var(--rule)] bg-[var(--paper)]">
+    <details open={group.started} className="lg-glass-tile group overflow-hidden rounded-[16px]">
       <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-[17px] font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span>{classLabel(group.number)}</span>
@@ -50,7 +50,7 @@ function ClassGroup({ group }: { group: ClassIdeas }) {
           className="h-5 w-5 shrink-0 text-[var(--muted)] transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
         />
       </summary>
-      <ul className="divide-y divide-[var(--rule)] border-t border-[var(--rule)] px-5">
+      <ul className="lg-glass-divider divide-y divide-[var(--glass-divider-color)] border-t px-5">
         {group.ideas.map((idea) => (
           <li key={idea.key} className="flex items-center justify-between gap-3 py-3">
             <span data-course-content="" className="text-[16px] text-[var(--ink)]">
@@ -91,7 +91,7 @@ export function WhatYouKnow({
           </div>
         </>
       ) : (
-        <div className="space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-5">
+        <div className="lg-glass-divider space-y-3 border-t pt-4">
           <p className="text-[16px] text-[var(--ink-2)]">{PROGRESS_COPY.nothingYet}</p>
           <Link href="/learn" className="lg-btn-primary inline-flex h-11 items-center px-5 text-[16px] font-medium">
             {PROGRESS_COPY.goToLessons}

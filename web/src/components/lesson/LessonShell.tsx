@@ -1,20 +1,37 @@
 "use client";
 
-// One lesson, two panes: the conversation on the left and the picture on the
-// right (stacked below lg). One quiet header carries the lesson title and the
-// "Step n of m" pill. Locked lessons, loading and load errors are handled here.
+// Two-pane Liquid Glass learning workspace:
+// - StudioHeader (52px .lg-glass-bar + 2px hairline progress + clickable breadcrumb + StepPopover + AuthNavControl)
+// - SyllabusDrawer (left floating .lg-glass-sheet across all 7 courses + inline active steps)
+// - ResizableSplitPane (desktop viewport-locked split with maximize mode + responsive Lesson / Visual mobile toggle)
+// - ChatPane (left) + VisualPane (right) + LessonActions (floating glass footer)
+// - SourcesSheet (right floating .lg-glass-sheet of deduplicated cited course sources)
+// - ConceptSheet (plain-English term explainer)
 
 import { useMemo, useState, type ReactNode } from "react";
-import { AppHeader } from "@/components/chrome/AppHeader";
+import { StudioLoadingSkeleton } from "@/app/learn/StudioLoadingSkeleton";
+import { collectCitedSources, SourcesSheet } from "@/components/studio/SourcesSheet";
+import { StudioHeader } from "@/components/studio/StudioHeader";
+import { SyllabusDrawer } from "@/components/studio/SyllabusDrawer";
+import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import type { LessonState } from "@/generated/api";
 import { LESSON_PAGE } from "@/copy/lesson";
+import {
+  COURSE_CATALOG,
+  courseByTrackId,
+  lessonHref,
+} from "@/lib/curriculum/courseCatalog";
 import { ChatPane } from "./ChatPane";
 import { ConceptSheet } from "./ConceptSheet";
 import { LessonActions } from "./LessonActions";
 import { LockedLesson } from "./LockedLesson";
-import { ResizableSplitPane } from "./ResizableSplitPane";
-import { StepPopover } from "./StepPopover";
-import { VisualPane } from "./VisualPane";
+import {
+  ResizableSplitPane,
+  type MobilePane,
+  type PaneMaximize,
+} from "./ResizableSplitPane";
+import type { StepPopoverProps } from "./StepPopover";
+import { pickVisualMounts, VisualPane } from "./VisualPane";
 import { outlineLessonTitle } from "./lessonOutline";
 import { useLessonSession } from "./useLessonSession";
 
@@ -32,63 +49,84 @@ export function visitedStepIds(state: LessonState): string[] {
   return [...visited];
 }
 
-function Centered({ children }: { children: ReactNode }) {
-  return <div className="flex flex-1 items-center justify-center px-4 py-16">{children}</div>;
-}
-
 export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
   const lesson = useLessonSession(sessionId, initialBeatId);
   const [openConceptId, setOpenConceptId] = useState<string | null>(null);
+  const [syllabusOpen, setSyllabusOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [maximize, setMaximize] = useState<PaneMaximize>("split");
+  const [mobilePane, setMobilePane] = useState<MobilePane>("left");
   const { state } = lesson;
+  const sessionTrackId = state?.session.track_id;
+
+  const course = useMemo(() => {
+    if (sessionTrackId) {
+      const byTrack = courseByTrackId(sessionTrackId);
+      if (byTrack) return byTrack;
+    }
+    return COURSE_CATALOG.find((entry) =>
+      entry.lessons.some((item) => item.id === sessionId),
+    );
+  }, [sessionId, sessionTrackId]);
 
   const title = state?.session.title ?? outlineLessonTitle(sessionId) ?? "";
   const visited = useMemo(() => (state ? visitedStepIds(state) : []), [state]);
+  const citedSources = useMemo(
+    () => (state ? collectCitedSources(state.turns) : []),
+    [state],
+  );
+  const hasVisual = useMemo(
+    () => (state ? pickVisualMounts(state).mounts.length > 0 : false),
+    [state],
+  );
   const busy = lesson.submitting || lesson.completing || lesson.startingTest;
 
-  const stepSlot =
-    state && state.lesson.beats.length > 0 ? (
-      <StepPopover
-        beats={state.lesson.beats}
-        currentBeatId={state.progress.current_beat_id}
-        completedBeatIds={state.progress.completed_beat_ids}
-        visitedBeatIds={visited}
-        busy={busy}
-        onJump={(beatId) => void lesson.jumpTo(beatId)}
-      />
-    ) : null;
+  if (lesson.phase === "loading") {
+    return <StudioLoadingSkeleton />;
+  }
+
+  const stepPopoverProps: StepPopoverProps | null =
+    state && state.lesson.beats.length > 0
+      ? {
+          beats: state.lesson.beats,
+          currentBeatId: state.progress.current_beat_id,
+          completedBeatIds: state.progress.completed_beat_ids,
+          visitedBeatIds: visited,
+          busy,
+          lessonTitle: title,
+          hasTest: state.has_test,
+          readyForAssessment: state.ready_for_assessment,
+          completed: state.session_completed,
+          onJump: (beatId) => void lesson.jumpTo(beatId),
+          onStartTest: () => void lesson.startTest(),
+        }
+      : null;
 
   let body: ReactNode;
   if (lesson.phase === "locked") {
-    body = <LockedLesson sessionId={sessionId} />;
-  } else if (lesson.phase === "error") {
+    body = <LockedLesson sessionId={sessionId} onRetry={lesson.retry} />;
+  } else if (lesson.phase === "error" || !state) {
     body = (
-      <Centered>
-        <div
-          role="alert"
-          className="max-w-[440px] space-y-4 rounded-[20px] border border-[var(--line)] bg-[var(--pane)] p-6 text-center shadow-[var(--shadow-sm)]"
-        >
-          <p className="text-[16px] leading-[1.6] text-[var(--ink)]">{lesson.loadError ?? LESSON_PAGE.loadError}</p>
-          <button
-            type="button"
-            onClick={lesson.retry}
-            className="lg-btn-primary min-h-[44px] rounded-full px-5 text-[15px] font-semibold"
-          >
-            {LESSON_PAGE.tryAgain}
-          </button>
+      <div className="flex flex-1 items-center justify-center px-4 py-16">
+        <div className="lg-glass-card w-full max-w-[480px] rounded-[20px] p-5">
+          <ErrorBanner
+            title="Could not open this lesson"
+            message={lesson.loadError ?? LESSON_PAGE.loadError}
+            onRetry={lesson.retry}
+            retryLabel={LESSON_PAGE.tryAgain}
+          />
         </div>
-      </Centered>
-    );
-  } else if (lesson.phase === "loading" || !state) {
-    body = (
-      <Centered>
-        <p role="status" className="text-[15px] text-[var(--muted)]">
-          {LESSON_PAGE.opening}
-        </p>
-      </Centered>
+      </div>
     );
   } else {
     body = (
       <ResizableSplitPane
+        maximize={maximize}
+        mobileActivePane={mobilePane}
+        onMobilePaneChange={setMobilePane}
+        leftTabLabel="Lesson"
+        rightTabLabel="Visual"
+        rightHasContent={hasVisual}
         left={
           <ChatPane
             state={state}
@@ -102,12 +140,20 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
             onAnswerCheck={(answer, choice) => void lesson.answerCheck(answer, choice)}
             onStartTest={() => void lesson.startTest()}
             onComplete={() => void lesson.complete()}
+            hasVisual={hasVisual}
           />
         }
         right={
           <VisualPane
             state={state}
             onEventRecorded={lesson.recordWidgetEvent}
+            maximized={maximize === "right"}
+            onToggleMaximize={() =>
+              setMaximize((prev) => (prev === "right" ? "split" : "right"))
+            }
+            citedCount={citedSources.length}
+            sourcesOpen={sourcesOpen}
+            onOpenSources={() => setSourcesOpen(true)}
           />
         }
         footer={
@@ -118,6 +164,10 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
             onConfused={() => void lesson.confused()}
             onContinue={() => void lesson.continueLesson()}
             onSend={lesson.sendMessage}
+            onStartTest={() => void lesson.startTest()}
+            onComplete={() => void lesson.complete()}
+            startingTest={lesson.startingTest}
+            completing={lesson.completing}
           />
         }
       />
@@ -125,16 +175,50 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
   }
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-[var(--paper)]">
-      <AppHeader variant="lesson" lessonTitle={title} stepSlot={stepSlot} backHref="/learn" />
-      <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col focus:outline-none">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[var(--paper)]">
+      <StudioHeader
+        courseTitle={course?.title ?? null}
+        lessonTitle={title}
+        syllabusOpen={syllabusOpen}
+        onToggleSyllabus={() => setSyllabusOpen((open) => !open)}
+        completedSteps={state?.progress.completed_beat_ids.length ?? 0}
+        totalSteps={state?.lesson.beats.length ?? 0}
+        completed={state?.session_completed ?? false}
+        stepPopover={stepPopoverProps}
+        returnTo={lessonHref(sessionId)}
+      />
+
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none"
+      >
         {lesson.phase !== "locked" && title ? (
-          <h1 data-course-content className="sr-only">
+          <h1 data-course-content="" className="sr-only">
             {title}
           </h1>
         ) : null}
         {body}
       </main>
+
+      <SyllabusDrawer
+        open={syllabusOpen}
+        activeSessionId={sessionId}
+        activeTrackId={state?.session.track_id ?? course?.trackId ?? null}
+        activeLessonState={state}
+        visitedBeatIds={visited}
+        busy={busy}
+        onSelectStep={(beatId) => void lesson.jumpTo(beatId)}
+        onStartTest={() => void lesson.startTest()}
+        onClose={() => setSyllabusOpen(false)}
+      />
+
+      <SourcesSheet
+        open={sourcesOpen}
+        sources={citedSources}
+        onClose={() => setSourcesOpen(false)}
+      />
+
       <ConceptSheet
         conceptId={openConceptId}
         onClose={() => setOpenConceptId(null)}

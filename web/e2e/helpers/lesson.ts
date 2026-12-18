@@ -14,6 +14,7 @@ import {
   type E2EFixtures,
 } from "../fixtures";
 import { CONTENT_DIR } from "../support/content";
+import { ACCOUNT_MENU_LABEL } from "./chrome";
 
 type Page = E2EFixtures["signedInPage"];
 type Locator = ReturnType<Page["locator"]>;
@@ -148,15 +149,15 @@ export async function openStepPopover(page: Page): Promise<Locator> {
 
 /** Opens the Account menu from its trigger and returns it. */
 export async function openAccountMenu(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Account", exact: true }).click();
-  const menu = page.getByRole("menu", { name: "Account" });
+  await page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true }).click();
+  const menu = page.getByRole("menu", { name: ACCOUNT_MENU_LABEL });
   await expect(menu).toBeVisible();
   return menu;
 }
 
 /** Opens the first term chip's concept sheet and returns [chip, sheet]. */
 export async function openConceptSheet(page: Page): Promise<[Locator, Locator]> {
-  const chip = page.getByTestId("term-chip").first();
+  const chip = page.getByTestId("term-chip").filter({ visible: true }).first();
   await chip.click();
   const sheet = page.getByTestId("concept-sheet");
   await expect(sheet).toBeVisible();

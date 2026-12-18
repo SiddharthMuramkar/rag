@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { ANSWER_COPY } from "@/copy/assessment";
+import { cn } from "@/lib/cn";
 import {
   FIELD_CLASS,
   FIELD_LABEL_CLASS,
@@ -22,8 +23,8 @@ export function InterpretationInput({ item, answer, saving, savedAt, onSaveDraft
     <div className="space-y-4">
       {item.artifact_excerpt ? (
         <blockquote
-          data-course-content
-          className="whitespace-pre-wrap rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4 text-[15px] leading-[1.6] text-[var(--ink)]"
+          data-course-content=""
+          className="lg-glass-tile whitespace-pre-wrap rounded-[12px] border-l-2 border-l-fin-growth p-4 text-[14.5px] leading-[1.6] text-[var(--ink)]"
         >
           {item.artifact_excerpt}
         </blockquote>
@@ -39,7 +40,7 @@ export function InterpretationInput({ item, answer, saving, savedAt, onSaveDraft
           onChange={(event) => setText(event.target.value)}
           onBlur={commit}
           placeholder={item.artifact_excerpt ? ANSWER_COPY.explainPlaceholder : undefined}
-          className={FIELD_CLASS}
+          className={cn(FIELD_CLASS, "min-h-[132px] resize-y leading-relaxed")}
         />
       </div>
       <SaveRow saving={saving} savedAt={savedAt} onSave={commit} />

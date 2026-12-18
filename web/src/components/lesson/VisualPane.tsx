@@ -1,14 +1,22 @@
 "use client";
 
-// Right pane: the picture for where the learner is now. It shows what the
-// latest tutor reply put up; if that reply put nothing up, it shows the
-// current step's own pictures. Saved slider/input positions are restored.
+// Right pane: interactive visual stage mirroring PR #57 WidgetStagePane framing.
+// - Desktop top-right Maximize / Restore circular orb (.lg-btn-icon)
+// - Prerequisite refresher .lg-glass-tint banner when active_remediation is set
+// - Mounts all 15 HEAD interactive visuals via WidgetRenderer + saved state hydration
+// - Calm empty state when a step has no interactive visual
+// - Sticky bottom-right "Sources (N)" .lg-glass-pill opening SourcesSheet
 
+import { BookOpen, Check, Layers, Maximize2, Minimize2, Sparkles } from "lucide-react";
+import type { CSSProperties } from "react";
+import { EVIDENCE_DRAWER_ID } from "@/components/studio/SourcesSheet";
+import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
 import type { LessonState } from "@/generated/api";
 import type { WidgetEvent, WidgetMount } from "@/generated/domain";
-import { WidgetRenderer } from "@/components/widgets/WidgetRenderer";
+import { cn } from "@/lib/cn";
 import { PICTURE } from "@/copy/lesson";
 import { hydrateMountWithSavedState } from "./hydrateMount";
+import { conceptChipLabel } from "./TutorMessage";
 
 export interface VisualMounts {
   mounts: WidgetMount[];
@@ -21,7 +29,11 @@ export interface VisualMounts {
 export function pickVisualMounts(state: LessonState): VisualMounts {
   const latest = state.turns.length > 0 ? state.turns[state.turns.length - 1] : undefined;
   if (latest && latest.tutor_turn.mount.length > 0) {
-    return { mounts: latest.tutor_turn.mount, beatId: latest.beat_id, keyPrefix: `turn-${latest.turn_id}` };
+    return {
+      mounts: latest.tutor_turn.mount,
+      beatId: latest.beat_id,
+      keyPrefix: `turn-${latest.turn_id}`,
+    };
   }
   const currentId = state.progress.current_beat_id;
   const beat = state.lesson.beats.find((item) => item.beat_id === currentId);
@@ -31,39 +43,203 @@ export function pickVisualMounts(state: LessonState): VisualMounts {
   return { mounts: [], beatId: currentId ?? null, keyPrefix: "empty" };
 }
 
+function conceptLabelFromState(state: LessonState, conceptId: string): string {
+  const fromCallbacks =
+    state.callbacks.find((c) => c.concept_id === conceptId)?.name ??
+    state.resurfaced_callbacks.find((c) => c.concept_id === conceptId)?.name;
+  return fromCallbacks?.trim() || conceptChipLabel(conceptId);
+}
+
 export interface VisualPaneProps {
   state: LessonState;
   onEventRecorded: (event: WidgetEvent) => void;
+  /** True when the visual pane is expanded to full workspace width on desktop. */
+  maximized?: boolean;
+  /** Toggles between split view and expanded visual stage on desktop. */
+  onToggleMaximize?: () => void;
+  /** Number of deduplicated cited course sources across this lesson's turns. */
+  citedCount?: number;
+  /** True while the SourcesSheet drawer is open. */
+  sourcesOpen?: boolean;
+  /** Opens the SourcesSheet drawer. */
+  onOpenSources?: () => void;
 }
 
-export function VisualPane({ state, onEventRecorded }: VisualPaneProps) {
+const REFRESHER_TINT_STYLE = {
+  "--glass-tint": "var(--fin-debt)",
+} as CSSProperties;
+
+export function VisualPane({
+  state,
+  onEventRecorded,
+  maximized = false,
+  onToggleMaximize,
+  citedCount = 0,
+  sourcesOpen = false,
+  onOpenSources,
+}: VisualPaneProps) {
   const { mounts, beatId, keyPrefix } = pickVisualMounts(state);
   const widgetStates = state.progress.widget_states;
+  const refresher = state.active_remediation;
+  const showMaximize = Boolean(onToggleMaximize) && (mounts.length > 0 || maximized);
+  const showSources = citedCount > 0 && Boolean(onOpenSources);
 
   return (
     <div
       data-testid="visual-pane"
-      className="flex min-h-[240px] flex-col gap-4 p-4 sm:p-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:p-8"
+      className="relative flex min-h-[240px] flex-1 flex-col overflow-hidden lg:min-h-0"
     >
-      {mounts.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-12">
-          <p data-testid="visual-empty" className="max-w-[280px] text-center text-[15px] leading-[1.6] text-[var(--muted)]">
-            {PICTURE.empty}
-          </p>
+      {/* Desktop top-right Maximize / Restore circular orb */}
+      {showMaximize ? (
+        <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 hidden lg:flex">
+          <button
+            type="button"
+            data-testid="stage-maximize-toggle"
+            aria-label={maximized ? "Restore split view" : "Expand visual stage"}
+            aria-pressed={maximized}
+            onClick={onToggleMaximize}
+            className="lg-btn-icon pointer-events-auto h-9 w-9"
+          >
+            {maximized ? (
+              <Minimize2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
         </div>
-      ) : (
-        <div className="mx-auto w-full max-w-[760px] space-y-5">
-          {mounts.map((mount, index) => (
-            <WidgetRenderer
-              key={`${keyPrefix}-${mount.widget}-${index}`}
-              mount={hydrateMountWithSavedState(mount, widgetStates)}
-              sessionId={state.session.session_id}
-              beatId={beatId ?? undefined}
-              onEventRecorded={onEventRecorded}
-            />
-          ))}
+      ) : null}
+
+      <div
+        className={cn(
+          "studio-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-7",
+          showSources && "pb-16 lg:pb-16",
+        )}
+      >
+        {/* Prerequisite refresher tinted glass banner */}
+        {refresher ? (
+          <aside
+            aria-label="Quick refresher"
+            style={REFRESHER_TINT_STYLE}
+            className={cn(
+              "lg-glass-tint mx-auto w-full rounded-[16px] px-4 py-3.5 text-[var(--ink)]",
+              maximized ? "max-w-[920px]" : "max-w-[760px]",
+              showMaximize && "lg:pr-12",
+            )}
+          >
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fin-debt-bg)] text-[var(--fin-debt-ink)]"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-[12px] font-semibold text-[var(--fin-debt-ink)]">
+                  Quick refresher
+                </p>
+                <p className="text-[13.5px] leading-relaxed text-[var(--ink-2)]">
+                  {refresher.frontier_concept_id !== refresher.target_concept_id ? (
+                    <>
+                      Revisiting{" "}
+                      <strong data-course-content="" className="font-semibold text-[var(--ink)]">
+                        {conceptLabelFromState(state, refresher.frontier_concept_id)}
+                      </strong>{" "}
+                      so{" "}
+                      <strong data-course-content="" className="font-semibold text-[var(--ink)]">
+                        {conceptLabelFromState(state, refresher.target_concept_id)}
+                      </strong>{" "}
+                      clicks cleanly.
+                    </>
+                  ) : (
+                    <>
+                      Stepping back for a clearer look at{" "}
+                      <strong data-course-content="" className="font-semibold text-[var(--ink)]">
+                        {conceptLabelFromState(state, refresher.target_concept_id)}
+                      </strong>
+                      .
+                    </>
+                  )}
+                </p>
+                {refresher.steps.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {refresher.steps.map((step, idx) => (
+                      <span
+                        key={`${step.concept_id}-${idx}`}
+                        data-course-content=""
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium",
+                          step.demonstrated
+                            ? "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] text-[var(--fin-cash-ink)]"
+                            : "border-[var(--rule)] bg-[var(--pane)]/75 text-[var(--ink-2)]",
+                        )}
+                      >
+                        {step.demonstrated ? (
+                          <Check className="h-3 w-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                        ) : null}
+                        <span>{conceptLabelFromState(state, step.concept_id)}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </aside>
+        ) : null}
+
+        {mounts.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center py-10">
+            <div className="flex max-w-[340px] flex-col items-center rounded-[18px] border border-[var(--rule)] bg-[var(--raised)]/60 px-6 py-8 text-center">
+              <span
+                aria-hidden="true"
+                className="lg-glass-tile mb-3.5 inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--muted)]"
+              >
+                <Layers className="h-4 w-4" />
+              </span>
+              <p
+                data-testid="visual-empty"
+                className="text-[14.5px] leading-[1.6] text-[var(--muted)]"
+              >
+                {PICTURE.empty}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "mx-auto w-full space-y-5",
+              maximized ? "max-w-[960px]" : "max-w-[760px]",
+              showMaximize && "lg:pt-1",
+            )}
+          >
+            {mounts.map((mount, index) => (
+              <WidgetRenderer
+                key={`${keyPrefix}-${mount.widget}-${index}`}
+                mount={hydrateMountWithSavedState(mount, widgetStates)}
+                sessionId={state.session.session_id}
+                beatId={beatId ?? undefined}
+                onEventRecorded={onEventRecorded}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Sticky bottom-right Sources pill */}
+      {showSources ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-3.5 z-20 flex justify-end px-4">
+          <button
+            type="button"
+            data-testid="sources-trigger"
+            aria-controls={EVIDENCE_DRAWER_ID}
+            aria-expanded={sourcesOpen}
+            onClick={onOpenSources}
+            className="lg-glass-pill pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:text-[var(--ink)] motion-reduce:transition-none"
+          >
+            <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" aria-hidden="true" />
+            <span className="tabular-nums">Sources ({citedCount})</span>
+          </button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

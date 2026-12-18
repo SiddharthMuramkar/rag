@@ -7,32 +7,55 @@ import type { AnswerUpdate } from "./answers/shared";
 
 export interface QuestionCardProps {
   item: AssessmentItemView;
+  questionNumber?: number;
   draft: DraftAnswerView | undefined;
   saving: boolean;
   onSaveDraft: (itemId: string, answer: AnswerUpdate, workShown?: string) => Promise<void>;
 }
 
-/** One test question: the prompt (course text) and its answer input. */
-export function QuestionCard({ item, draft, saving, onSaveDraft }: QuestionCardProps) {
+/** One test question inside a PR #57 glass tile: index badge, course prompt, and answer input. */
+export function QuestionCard({
+  item,
+  questionNumber,
+  draft,
+  saving,
+  onSaveDraft,
+}: QuestionCardProps) {
+  const showMetaRow = questionNumber !== undefined || item.is_interleaved_review;
+
   return (
     <section
       data-testid="test-question"
       aria-labelledby={`question-${item.item_id}`}
-      className="rounded-[20px] border border-[var(--rule)] bg-[var(--pane)] p-5 sm:p-7"
+      className="fin-metric-tile flex min-w-0 flex-col gap-5 p-4 sm:p-6"
     >
-      {item.is_interleaved_review ? (
-        <p className="mb-3 inline-flex rounded-full bg-[var(--paper)] px-3 py-1 text-[13px] text-[var(--muted)]">
-          {TEST_COPY.fromEarlierLesson}
-        </p>
+      {showMetaRow ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {questionNumber !== undefined ? (
+            <span
+              aria-hidden="true"
+              className="fin-pill-glass border-fin-growth-border bg-fin-growth-bg px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.04em] text-fin-growth-ink tabular-nums"
+            >
+              Q{questionNumber}
+            </span>
+          ) : null}
+          {item.is_interleaved_review ? (
+            <span className="fin-pill-glass border-fin-debt-border bg-fin-debt-bg px-2.5 py-0.5 text-[11.5px] font-medium text-fin-debt-ink">
+              {TEST_COPY.fromEarlierLesson}
+            </span>
+          ) : null}
+        </div>
       ) : null}
+
       <h2
         id={`question-${item.item_id}`}
-        data-course-content
-        className="whitespace-pre-wrap text-[19px] font-medium leading-[1.5] text-[var(--ink)]"
+        data-course-content=""
+        className="whitespace-pre-wrap font-display text-[18px] font-semibold leading-[1.48] tracking-[-0.015em] text-[var(--ink)] sm:text-[19.5px]"
       >
         {item.prompt}
       </h2>
-      <div className="mt-6">
+
+      <div className="min-w-0">
         <AssessmentItemInput
           key={item.item_id}
           item={item}

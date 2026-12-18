@@ -71,7 +71,7 @@ export function ReadinessCard({ state, busy, completing, startingTest, onStartTe
     <section
       data-testid="readiness-card"
       aria-label={title}
-      className="space-y-3 rounded-[20px] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5"
+      className="lg-glass-card space-y-3 rounded-[20px] p-4 sm:p-5"
     >
       <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]">{title}</h2>
       <div className="flex flex-wrap items-center gap-2">

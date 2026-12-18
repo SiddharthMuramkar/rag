@@ -1,8 +1,8 @@
 /**
  * Target size (port of aed6411 a11y-glass-and-motion target gate, WCAG 2.5.8): every enabled,
- * visible control in the lesson chrome, its popovers, the landing page, and /lessons is at least
- * 24x24 CSS px, or spaced so a 24px circle on it touches no other control, on a phone and on a
- * desktop. Inline links inside running text are exempt.
+ * visible control in the lesson chrome, its popovers, the landing page, /curriculum, /how-it-works,
+ * and /learn/beta is at least 24x24 CSS px, or spaced so a 24px circle on it touches no other
+ * control, on a phone and on a desktop. Inline links inside running text are exempt.
  */
 import { expect, resetLearner, test, VIEWPORTS, type E2EFixtures } from "./fixtures";
 import {
@@ -96,6 +96,12 @@ for (const [name, viewport] of [
     await page.keyboard.press("Escape");
     await expect(popover).toBeHidden();
 
+    await page.locator("#lesson-breadcrumb-trigger").click();
+    const syllabus = page.getByRole("dialog", { name: "Course syllabus" });
+    await expectTargets(syllabus, `syllabus drawer (${name})`);
+    await page.keyboard.press("Escape");
+    await expect(syllabus).toHaveCount(0);
+
     const menu = await openAccountMenu(page);
     expect(await menu.locator('[role^="menuitem"]').count()).toBeGreaterThan(1);
     await expectTargets(menu, `Account menu (${name})`);
@@ -106,20 +112,36 @@ for (const [name, viewport] of [
   test(`landing controls are at least 24px on a ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    await expectTargets(page.locator("header.lg-glass-bar"), `landing header (${name})`);
-    const sample = page.locator("#try-a-lesson");
-    await expect(sample).toBeVisible();
-    await expectTargets(sample, `try-a-lesson (${name})`);
+    await expectTargets(page.locator("header.rex-glass-nav"), `landing header (${name})`);
+    const showcase = page.locator('[aria-label="Interactive learning story preview"]');
+    await expect(showcase).toBeVisible();
+    await expectTargets(showcase, `hero story showcase (${name})`);
     await expectTargets(page.locator("main#main-content"), `landing main (${name})`);
     await expectTargets(page.getByRole("contentinfo"), `landing footer (${name})`);
   });
 
-  test(`catalog controls are at least 24px on a ${name}`, async ({ page }) => {
+  test(`curriculum controls are at least 24px on a ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto("/lessons");
-    await expectTargets(page.locator("header.lg-glass-bar"), `catalog header (${name})`);
-    await expectTargets(page.locator("main#main-content"), `catalog main (${name})`);
-    await expectTargets(page.getByRole("contentinfo"), `catalog footer (${name})`);
+    await page.goto("/curriculum");
+    await expectTargets(page.locator("header.rex-glass-nav"), `curriculum header (${name})`);
+    await expectTargets(page.locator("main#main-content"), `curriculum main (${name})`);
+    await expectTargets(page.getByRole("contentinfo"), `curriculum footer (${name})`);
+  });
+
+  test(`how-it-works controls are at least 24px on a ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/how-it-works");
+    await expectTargets(page.locator("header.rex-glass-nav"), `how-it-works header (${name})`);
+    await expectTargets(page.locator("main#main-content"), `how-it-works main (${name})`);
+    await expectTargets(page.getByRole("contentinfo"), `how-it-works footer (${name})`);
+  });
+
+  test(`valuation workbench controls are at least 24px on a ${name}`, async ({ signedInPage: page }) => {
+    resetLearner();
+    await page.setViewportSize(viewport);
+    await page.goto("/learn/beta");
+    await expectTargets(page.locator("header.lg-glass-bar"), `valuator header (${name})`);
+    await expectTargets(page.locator("main#main-content"), `valuator main (${name})`);
   });
 }
 

@@ -1,31 +1,80 @@
 "use client";
 
-// The short-test page body. It never mounts lesson, chat or tutor pieces:
-// the tutor steps away during tests. Data and saving live in
-// useAssessmentAttempt; this file only lays out the states.
+// Short-test page surface with a lightweight Liquid Glass top bar and
+// centered single-column layout. State and draft persistence live in
+// useAssessmentAttempt; this file only renders the lifecycle states.
 
 import Link from "next/link";
-import { AppHeader } from "@/components/chrome/AppHeader";
+import { AlertCircle, ArrowLeft, Loader2, RotateCcw } from "lucide-react";
+import { AuthOrThemeSlot } from "@/components/auth/AuthOrThemeSlot";
+import { DiversifiedLogo } from "@/components/brand/BrandMark";
+import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import { TEST_COPY } from "@/copy/assessment";
+import { BRAND, NAV } from "@/copy/strings";
 import { AssessmentResultView } from "./AssessmentResultView";
 import { TestInProgress } from "./TestInProgress";
 import { useAssessmentAttempt, type AssessmentAttemptState } from "./useAssessmentAttempt";
 
-const PRIMARY =
-  "inline-flex h-12 items-center justify-center rounded-full bg-[var(--ink)] px-6 text-[16px] font-medium text-[var(--paper)] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)]/40";
-const SECONDARY =
-  "inline-flex h-12 items-center justify-center rounded-full border border-[var(--rule)] bg-[var(--paper)] px-6 text-[16px] font-medium text-[var(--ink)] hover:border-[var(--blue)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)]/40";
+function AssessmentHeader({ assessmentId }: { assessmentId: string }) {
+  return (
+    <header className="lg-glass-bar sticky top-0 z-30 h-[52px] shrink-0">
+      <div className="mx-auto flex h-full w-full max-w-[1160px] items-center justify-between gap-3 px-4 sm:px-6">
+        <nav aria-label={NAV.mainLabel} className="flex min-w-0 items-center gap-3">
+          <Link
+            href="/learn"
+            className="lg-btn-glass inline-flex h-8 shrink-0 items-center gap-1.5 px-3 text-[13px] font-medium text-[var(--ink)]"
+          >
+            <ArrowLeft aria-hidden="true" className="size-3.5 shrink-0" />
+            <span>{NAV.backToLessons}</span>
+          </Link>
+          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[var(--glass-border)]" />
+          <Link
+            href="/"
+            aria-label={BRAND.homeLabel}
+            className="inline-flex min-w-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+          >
+            <DiversifiedLogo compact />
+          </Link>
+        </nav>
+
+        <div className="flex shrink-0 items-center">
+          <AuthOrThemeSlot
+            variant="studio"
+            returnTo={`/test/${encodeURIComponent(assessmentId)}`}
+          />
+        </div>
+      </div>
+    </header>
+  );
+}
 
 function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="space-y-4 rounded-[18px] border border-[var(--rule)] bg-[var(--pane)] p-6">
-      <p className="text-[19px] font-semibold text-[var(--ink)]">{TEST_COPY.loadErrorTitle}</p>
-      <p className="text-[16px] text-[var(--ink-2)]">{message}</p>
+    <div
+      role="alert"
+      className="lg-glass-card flex flex-col gap-4 rounded-[20px] border border-fin-risk-border/60 bg-fin-risk-bg/35 p-6"
+    >
+      <div className="flex items-start gap-3">
+        <AlertCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-fin-risk-ink" />
+        <div className="space-y-1">
+          <h1 className="font-display text-[19px] font-semibold text-[var(--ink)]">
+            {TEST_COPY.loadErrorTitle}
+          </h1>
+          <p className="text-[15px] leading-relaxed text-[var(--ink-2)]">{message}</p>
+        </div>
+      </div>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={onRetry} className={PRIMARY}>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="lg-btn-primary inline-flex h-10 items-center justify-center px-5 text-[14px] font-medium"
+        >
           {TEST_COPY.tryAgain}
         </button>
-        <Link href="/learn" className={SECONDARY}>
+        <Link
+          href="/learn"
+          className="lg-btn-glass inline-flex h-10 items-center justify-center px-5 text-[14px] font-medium"
+        >
           {TEST_COPY.backToLessons}
         </Link>
       </div>
@@ -35,14 +84,27 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
 
 function Discarded({ retaking, onStartNew }: { retaking: boolean; onStartNew: () => void }) {
   return (
-    <div className="space-y-4 rounded-[18px] border border-[var(--rule)] bg-[var(--pane)] p-6">
-      <h2 className="text-[21px] font-semibold text-[var(--ink)]">{TEST_COPY.discardedTitle}</h2>
-      <p className="text-[16px] leading-[1.6] text-[var(--ink-2)]">{TEST_COPY.discardedBody}</p>
+    <div className="lg-glass-card flex flex-col gap-4 rounded-[20px] p-6">
+      <div className="space-y-1.5">
+        <h2 className="font-display text-[21px] font-semibold tracking-[-0.015em] text-[var(--ink)]">
+          {TEST_COPY.discardedTitle}
+        </h2>
+        <p className="text-[15px] leading-[1.6] text-[var(--ink-2)]">{TEST_COPY.discardedBody}</p>
+      </div>
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={retaking} onClick={onStartNew} className={PRIMARY}>
+        <button
+          type="button"
+          disabled={retaking}
+          onClick={onStartNew}
+          className="lg-btn-primary inline-flex h-10 items-center justify-center gap-2 px-5 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <RotateCcw aria-hidden="true" className="size-4 shrink-0" />
           {retaking ? TEST_COPY.preparing : TEST_COPY.startNew}
         </button>
-        <Link href="/learn" className={SECONDARY}>
+        <Link
+          href="/learn"
+          className="lg-btn-glass inline-flex h-10 items-center justify-center px-5 text-[14px] font-medium"
+        >
           {TEST_COPY.backToLessons}
         </Link>
       </div>
@@ -52,41 +114,52 @@ function Discarded({ retaking, onStartNew }: { retaking: boolean; onStartNew: ()
 
 function SurfaceBody({ state }: { state: AssessmentAttemptState }) {
   const { attempt, result } = state;
-  if (!attempt) {
-    if (state.loadError && !state.loading) {
-      return <LoadError message={state.loadError} onRetry={state.reload} />;
-    }
-    return (
-      <p role="status" className="text-[17px] text-[var(--ink-2)]">
-        {TEST_COPY.loading}
-      </p>
-    );
+  if (!attempt && state.loadError && !state.loading) {
+    return <LoadError message={state.loadError} onRetry={state.reload} />;
   }
 
-  const startFresh = () => void state.startFresh(attempt.session_id);
+  const startFresh = () => {
+    if (attempt) void state.startFresh(attempt.session_id);
+  };
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight text-[var(--ink)] sm:text-[34px]">
-        {TEST_COPY.headingPrefix}
-        <span data-course-content>{attempt.session_title}</span>
+    <div className={attempt ? "space-y-6" : undefined}>
+      <h1
+        className={
+          attempt
+            ? "font-display text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]"
+            : "sr-only"
+        }
+      >
+        {attempt ? (
+          <>
+            {TEST_COPY.headingPrefix}
+            <span data-course-content="">{attempt.session_title}</span>
+          </>
+        ) : (
+          "Short test"
+        )}
       </h1>
-      {result ? (
+      {!attempt ? (
+        <div className="lg-glass-card flex items-center gap-3 rounded-[20px] p-6">
+          <Loader2 aria-hidden="true" className="size-5 shrink-0 animate-spin text-[var(--blue)]" />
+          <p role="status" className="text-[15.5px] font-medium text-[var(--ink-2)]">
+            {TEST_COPY.loading}
+          </p>
+        </div>
+      ) : result ? (
         <>
-          <AssessmentResultView result={result} retaking={state.retaking} onRetake={startFresh} />
-          {state.actionError ? (
-            <p role="alert" className="text-[15px] text-[var(--fin-risk-ink)]">
-              {state.actionError}
-            </p>
-          ) : null}
+          <AssessmentResultView
+            result={result}
+            items={attempt.items}
+            retaking={state.retaking}
+            onRetake={startFresh}
+          />
+          {state.actionError ? <ErrorBanner message={state.actionError} /> : null}
         </>
       ) : attempt.status === "discarded" ? (
         <>
           <Discarded retaking={state.retaking} onStartNew={startFresh} />
-          {state.actionError ? (
-            <p role="alert" className="text-[15px] text-[var(--fin-risk-ink)]">
-              {state.actionError}
-            </p>
-          ) : null}
+          {state.actionError ? <ErrorBanner message={state.actionError} /> : null}
         </>
       ) : (
         <TestInProgress
@@ -107,11 +180,11 @@ export function AssessmentSurface({ assessmentId }: { assessmentId: string }) {
   const state = useAssessmentAttempt(assessmentId);
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <AppHeader variant="app" />
+      <AssessmentHeader assessmentId={assessmentId} />
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[760px] flex-1 px-5 py-10 outline-none"
+        className="mx-auto w-full max-w-[780px] flex-1 px-4 py-8 outline-none sm:px-6 sm:py-10"
       >
         <SurfaceBody state={state} />
       </main>

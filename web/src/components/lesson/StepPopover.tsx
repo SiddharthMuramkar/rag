@@ -1,15 +1,15 @@
 "use client";
 
-// Header pill "Step 3 of 8" that opens a quiet glass list of the lesson's steps.
-// Done steps show a check, steps already visited can be revisited, and steps
-// the learner has not reached yet are disabled. Focus returns to the pill.
+// Compact Liquid Glass step pill (`1 / 3` or `✓ Done`) that opens a floating
+// glass list of the lesson's steps. Done steps show an emerald check, the active
+// step shows a blue dot + halo ring, visited steps can be revisited, and future
+// steps stay disabled. Focus returns to the pill on close.
 
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, GraduationCap } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Beat } from "@/generated/domain";
 import { cn } from "@/lib/cn";
-import { stepOf } from "@/copy/strings";
 import { STEPS } from "@/copy/lesson";
 
 export type StepStatus = "done" | "current" | "visited" | "future";
@@ -22,6 +22,16 @@ export interface StepPopoverProps {
   visitedBeatIds: readonly string[];
   busy?: boolean;
   onJump: (beatId: string) => void;
+  /** Optional lesson title shown as calm subtitle inside the popover. */
+  lessonTitle?: string | null;
+  /** True when this lesson closes with a short test. */
+  hasTest?: boolean;
+  /** True when the learner can open the short test right now. */
+  readyForAssessment?: boolean;
+  /** True when the learner has completed this lesson. */
+  completed?: boolean;
+  /** Opens the short test from the popover's bottom action row. */
+  onStartTest?: () => void;
 }
 
 export function stepStatus(
@@ -41,7 +51,19 @@ function enabledButtons(container: HTMLElement | null): HTMLButtonElement[] {
   return Array.from(container.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
 }
 
-export function StepPopover({ beats, currentBeatId, completedBeatIds, visitedBeatIds, busy = false, onJump }: StepPopoverProps) {
+export function StepPopover({
+  beats,
+  currentBeatId,
+  completedBeatIds,
+  visitedBeatIds,
+  busy = false,
+  onJump,
+  lessonTitle = null,
+  hasTest = false,
+  readyForAssessment = false,
+  completed = false,
+  onStartTest,
+}: StepPopoverProps) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<{ top: number; left: number }>({ top: 58, left: 12 });
   const popoverId = useId();
@@ -51,17 +73,18 @@ export function StepPopover({ beats, currentBeatId, completedBeatIds, visitedBea
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const ordered = [...beats].sort((a, b) => a.order - b.order);
-  const completed = new Set(completedBeatIds);
-  const visited = new Set(visitedBeatIds);
+  const completedSet = new Set(completedBeatIds);
+  const visitedSet = new Set(visitedBeatIds);
   const currentIndex = Math.max(0, ordered.findIndex((beat) => beat.beat_id === currentBeatId));
+  const completedCount = ordered.filter((beat) => completedSet.has(beat.beat_id)).length;
 
   const updateAnchor = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.min(320, Math.max(240, window.innerWidth - 24));
+    const width = Math.min(340, Math.max(240, window.innerWidth - 24));
     setAnchor({
       top: Math.max(58, rect.bottom + 8),
-      left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
+      left: Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)),
     });
   }, []);
 
@@ -119,6 +142,8 @@ export function StepPopover({ beats, currentBeatId, completedBeatIds, visitedBea
 
   if (ordered.length === 0) return null;
 
+  const canOpenTest = hasTest && readyForAssessment && !busy && Boolean(onStartTest);
+
   return (
     <div ref={rootRef} className="relative inline-flex shrink-0 items-center">
       <button
@@ -136,14 +161,35 @@ export function StepPopover({ beats, currentBeatId, completedBeatIds, visitedBea
           }
         }}
         className={cn(
-          "lg-glass-pill inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-[12.5px] font-medium tabular-nums text-[var(--ink-2)] transition-[color,transform] duration-150 hover:text-[var(--ink)] active:scale-[0.97] motion-reduce:transition-none",
-          open && "text-[var(--ink)]",
+          "lg-btn-glass h-8 shrink-0 gap-1.5 px-3 text-[12.5px] font-medium tabular-nums text-[var(--ink-2)] hover:text-[var(--ink)] motion-reduce:transition-none",
+          open && "text-[var(--ink)] ring-1 ring-[var(--line-strong)]",
         )}
       >
-        <span>{stepOf(currentIndex + 1, ordered.length)}</span>
+        {completed ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-[var(--fin-cash-ink)]">
+            <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+            <span>{STEPS.done}</span>
+          </span>
+        ) : (
+          <span className="tabular-nums">
+            <span className="sr-only">
+              Step {currentIndex + 1} of {ordered.length}
+            </span>
+            <span aria-hidden="true">
+              <span className="font-semibold text-[var(--ink)]">{currentIndex + 1}</span>
+              <span aria-hidden="true" className="mx-1 text-[var(--faint)]">
+                /
+              </span>
+              <span className="text-[var(--muted)]">{ordered.length}</span>
+            </span>
+          </span>
+        )}
         <ChevronDown
           aria-hidden="true"
-          className={cn("h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150", open && "rotate-180")}
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 text-[var(--muted)] transition-transform duration-150 motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
         />
       </button>
 
@@ -157,16 +203,33 @@ export function StepPopover({ beats, currentBeatId, completedBeatIds, visitedBea
                 aria-labelledby={headingId}
                 data-testid="step-popover"
                 onKeyDown={handleListKeyDown}
-                className="lg-glass-popover w-[320px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[18px] p-2.5 text-[var(--ink)]"
+                className="lg-glass-popover w-[340px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[18px] p-2.5 text-[var(--ink)]"
               >
-                <h2 id={headingId} className="px-2 pb-2 pt-1 text-[13.5px] font-semibold text-[var(--ink)]">
-                  {STEPS.listLabel}
-                </h2>
+                <div className="px-2 pb-2 pt-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 id={headingId} className="text-[13.5px] font-semibold text-[var(--ink)]">
+                      {STEPS.listLabel}
+                    </h2>
+                    <span className="text-[11.5px] tabular-nums text-[var(--muted)]">
+                      {completedCount} of {ordered.length}
+                    </span>
+                  </div>
+                  {lessonTitle ? (
+                    <p
+                      data-course-content=""
+                      className="mt-0.5 truncate text-[12px] text-[var(--muted)]"
+                    >
+                      {lessonTitle}
+                    </p>
+                  ) : null}
+                </div>
+
                 <hr className="lg-glass-divider mb-2" />
+
                 <nav aria-label={STEPS.listLabel}>
-                  <ol className="flex flex-col gap-0.5">
+                  <ol className="studio-scroll flex max-h-[340px] flex-col gap-0.5 overflow-y-auto">
                     {ordered.map((beat, index) => {
-                      const status = stepStatus(beat.beat_id, currentBeatId, completed, visited);
+                      const status = stepStatus(beat.beat_id, currentBeatId, completedSet, visitedSet);
                       const isCurrent = status === "current";
                       const disabled = status === "future" || busy;
                       return (
@@ -181,17 +244,24 @@ export function StepPopover({ beats, currentBeatId, completedBeatIds, visitedBea
                               if (!isCurrent) onJump(beat.beat_id);
                             }}
                             className={cn(
-                              "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] motion-reduce:transition-none",
-                              isCurrent ? "lg-glass-tile-active" : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--fill-soft)]",
+                              "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                              isCurrent
+                                ? "lg-glass-tile-active"
+                                : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
                               disabled && "cursor-not-allowed opacity-55",
                             )}
                           >
                             <StepMarker index={index} status={status} />
-                            <span data-course-content className="min-w-0 flex-1 pt-0.5 text-[13px] font-medium leading-snug">
+                            <span
+                              data-course-content=""
+                              className="min-w-0 flex-1 pt-0.5 text-[13px] font-medium leading-snug text-[var(--ink)]"
+                            >
                               {beat.title}
                             </span>
                             {isCurrent ? (
-                              <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">{STEPS.now}</span>
+                              <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">
+                                {STEPS.now}
+                              </span>
                             ) : status === "done" ? (
                               <span className="sr-only">{STEPS.done}</span>
                             ) : status === "future" ? (
@@ -203,6 +273,49 @@ export function StepPopover({ beats, currentBeatId, completedBeatIds, visitedBea
                     })}
                   </ol>
                 </nav>
+
+                {hasTest ? (
+                  <div className="lg-glass-divider mt-2 border-t pt-2">
+                    <button
+                      type="button"
+                      data-testid="step-popover-test-action"
+                      disabled={!canOpenTest}
+                      onClick={() => {
+                        close(false);
+                        onStartTest?.();
+                      }}
+                      className={cn(
+                        "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                        canOpenTest
+                          ? "cursor-pointer hover:bg-[var(--glass-tile-hover)]"
+                          : "cursor-not-allowed opacity-55",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
+                          readyForAssessment
+                            ? "border border-[var(--fin-growth-border)] bg-[var(--fin-growth-bg)] text-[var(--fin-growth-ink)]"
+                            : "bg-[var(--fill-soft)] text-[var(--muted)]",
+                        )}
+                      >
+                        <GraduationCap className="size-3.5" />
+                      </span>
+                      <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-[var(--ink)]">
+                        Short test
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 text-[11px] font-medium",
+                          readyForAssessment ? "text-[var(--blue)]" : "text-[var(--muted)]",
+                        )}
+                      >
+                        {readyForAssessment ? "Start" : STEPS.notYet}
+                      </span>
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </div>,
             document.body,
@@ -224,13 +337,20 @@ function StepMarker({ index, status }: { index: number; status: StepStatus }) {
       </span>
     );
   }
+  if (status === "current") {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--blue-wash)] ring-1 ring-[var(--blue)]/35"
+      >
+        <span className="size-2 rounded-full bg-[var(--blue)]" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
-        status === "current" ? "bg-[var(--blue)] text-[var(--on-blue)]" : "bg-[var(--fill-soft)] text-[var(--muted)]",
-      )}
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] font-mono text-[11px] font-medium tabular-nums text-[var(--muted)]"
     >
       {index + 1}
     </span>

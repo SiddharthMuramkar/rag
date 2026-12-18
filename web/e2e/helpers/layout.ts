@@ -3,12 +3,13 @@
  * stacked/two-pane lesson. Every probe measures the live DOM and fails with a labelled report.
  */
 import { expect, type E2EFixtures } from "../fixtures";
+import { ACCOUNT_MENU_LABEL, APP_HEADER_SELECTOR } from "./chrome";
 
 type Page = E2EFixtures["signedInPage"];
 
 export type Theme = "light" | "dark";
 
-/** Breakpoint where the lesson switches from stacked panes to side-by-side panes (Tailwind lg). */
+/** Breakpoint where the lesson switches from mobile tabs to side-by-side panes (Tailwind lg). */
 export const LESSON_TWO_PANE_MIN_WIDTH = 1024;
 
 const HEADER_MIN_HEIGHT = 48;
@@ -32,8 +33,8 @@ export async function expectTheme(page: Page, theme: Theme): Promise<void> {
 
 /** Signed-in only: picks Light or Dark from the Account menu's Appearance radios, then closes it. */
 export async function chooseThemeFromAccountMenu(page: Page, theme: Theme): Promise<void> {
-  await page.getByRole("button", { name: "Account", exact: true }).click();
-  const menu = page.getByRole("menu", { name: "Account" });
+  await page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true }).click();
+  const menu = page.getByRole("menu", { name: ACCOUNT_MENU_LABEL });
   await expect(menu).toBeVisible();
   const radio = menu.getByRole("menuitemradio", { name: theme === "dark" ? "Dark" : "Light" });
   await radio.click();
@@ -63,8 +64,8 @@ interface HeaderReport {
   covered: string[];
 }
 
-/** Measures the AppHeader at the current scroll position. Runs in the page. */
-function measureHeader(): HeaderReport {
+/** Measures the page header at the current scroll position. Runs in the page. */
+function measureHeader(headerSelector: string): HeaderReport {
   const describe = (el: Element): string => {
     const id = el.id ? `#${el.id}` : "";
     const testId = el.getAttribute("data-testid");
@@ -83,7 +84,7 @@ function measureHeader(): HeaderReport {
     return r.width > 1 && r.height > 1 && style.visibility !== "hidden" && style.display !== "none";
   };
 
-  const headers = Array.from(document.querySelectorAll("header[data-variant]"));
+  const headers = Array.from(document.querySelectorAll(headerSelector)).filter(visible);
   const header = headers[0] ?? null;
   const main = document.getElementById("main-content");
   const innerWidth = window.innerWidth;
@@ -99,13 +100,18 @@ function measureHeader(): HeaderReport {
   if (!header) return report;
 
   const hb = box(header);
-  const row = header.firstElementChild;
+  let row = header.firstElementChild;
+  // SiteHeader and LoginPage wrap the flex row inside an outer full-width padding div.
+  if (row && row.children.length === 1 && row.firstElementChild) {
+    row = row.firstElementChild;
+  }
   if (row) {
     for (const child of Array.from(row.children)) {
       if (visible(child)) report.rowItems.push({ ...box(child), name: describe(child) });
     }
   }
   for (const el of Array.from(header.querySelectorAll("*"))) {
+    if (el.closest("[role=menu], [role=dialog]")) continue;
     if (!visible(el)) continue;
     const b = box(el);
     if (b.top < hb.top - 1 || b.bottom > hb.bottom + 1 || b.left < -1 || b.right > innerWidth + 1) {
@@ -165,9 +171,9 @@ async function scrollWindowTo(page: Page, top: number): Promise<void> {
  */
 export async function assertHeaderLayout(page: Page, label: string): Promise<void> {
   await scrollWindowTo(page, 0);
-  checkHeader(await page.evaluate(measureHeader), `${label} (top of page)`, true);
+  checkHeader(await page.evaluate(measureHeader, APP_HEADER_SELECTOR), `${label} (top of page)`, true);
   await scrollWindowTo(page, STICKY_SCROLL_PX);
-  checkHeader(await page.evaluate(measureHeader), `${label} (scrolled)`, false);
+  checkHeader(await page.evaluate(measureHeader, APP_HEADER_SELECTOR), `${label} (scrolled)`, false);
   await scrollWindowTo(page, 0);
 }
 
@@ -244,24 +250,37 @@ function checkComposer(report: LessonReport, label: string): void {
   expect(overlaps(report.confused, composer), `${label}: "I don't get this" overlaps the composer`).toBe(false);
 }
 
-/** Below lg the panes stack (conversation, picture, actions) and the composer stays whole and on screen. */
-async function assertStackedLesson(page: Page, label: string): Promise<void> {
-  await expect(page.getByTestId("split-handle"), `${label}: no splitter when stacked`).toBeHidden();
-  const top = await lessonReport(page, "top");
-  const { chat, picture, viewport } = top;
-  expect(picture.top, `${label}: picture should sit below the conversation`).toBeGreaterThanOrEqual(chat.bottom - 1);
-  expect(Math.abs(picture.left - chat.left), `${label}: stacked panes share a left edge`).toBeLessThanOrEqual(1);
-  expect(Math.abs(picture.right - chat.right), `${label}: stacked panes share a right edge`).toBeLessThanOrEqual(1);
-  expect(chat.right - chat.left, `${label}: stacked panes use the screen width`).toBeGreaterThanOrEqual(viewport.width - 32);
-  checkComposer(top, `${label} (panes at top)`);
+/** Below lg the workspace uses Lesson / Visual tabs and keeps the composer whole and on screen. */
+async function assertMobileTabbedLesson(page: Page, label: string): Promise<void> {
+  await expect(page.getByTestId("split-handle"), `${label}: no splitter below lg`).toBeHidden();
+  const tablist = page.getByRole("tablist", { name: "Workspace view" });
+  await expect(tablist, `${label}: mobile workspace switcher`).toBeVisible();
+  const lessonTab = tablist.getByRole("tab", { name: "Lesson" });
+  const visualTab = tablist.getByRole("tab", { name: "Visual" });
+  await expect(lessonTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('section[data-pane="left"]')).toBeVisible();
+  await expect(page.locator('section[data-pane="right"]')).toBeHidden();
 
-  const bottom = await lessonReport(page, "bottom");
-  checkComposer(bottom, `${label} (panes scrolled to the end)`);
-  expect(
-    bottom.picture.bottom,
-    `${label}: the actions footer hides the end of the picture pane`,
-  ).toBeLessThanOrEqual(bottom.footer.top + 1);
-  await lessonReport(page, "top");
+  const report = await lessonReport(page, "top");
+  expect(report.chat.right - report.chat.left, `${label}: lesson pane uses screen width`).toBeGreaterThanOrEqual(
+    report.viewport.width - 32,
+  );
+  checkComposer(report, `${label} (Lesson tab)`);
+
+  await visualTab.click();
+  await expect(visualTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('section[data-pane="right"]')).toBeVisible();
+  await expect(page.locator('section[data-pane="left"]')).toBeHidden();
+  const visualBox = await page.locator('section[data-pane="right"]').boundingBox();
+  if (!visualBox) throw new Error(`${label}: visual pane has no layout box`);
+  expect(visualBox.width, `${label}: visual pane uses screen width`).toBeGreaterThanOrEqual(
+    report.viewport.width - 32,
+  );
+
+  // Restore Lesson tab so subsequent assertions see the conversation and composer.
+  await lessonTab.click();
+  await expect(lessonTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('section[data-pane="left"]')).toBeVisible();
 }
 
 /** At lg and up the panes sit side by side and the composer floats inside the conversation pane. */
@@ -282,5 +301,5 @@ export async function assertLessonLayout(page: Page, label: string): Promise<voi
   const width = page.viewportSize()?.width;
   if (width === undefined) throw new Error(`${label}: page has no fixed viewport`);
   if (width >= LESSON_TWO_PANE_MIN_WIDTH) await assertTwoPaneLesson(page, label);
-  else await assertStackedLesson(page, label);
+  else await assertMobileTabbedLesson(page, label);
 }
