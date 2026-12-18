@@ -1,6 +1,5 @@
-// Route config for the Lessons home lives in web/next.config.ts. Config
-// redirects run before the proxy, which sends signed-in visitors from "/" to
-// "/learn", so a "/learn" redirect here would loop.
+// Route config for public redirects and Lessons home lives in web/next.config.ts.
+// Signed-in learners can visit "/" directly without a proxy redirect loop.
 
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../../next.config";
@@ -22,7 +21,7 @@ describe("next.config redirects", () => {
   it("sends old pages somewhere useful", async () => {
     const list = await redirects();
     const byPath = new Map(list.map((r) => [r.source, r]));
-    expect(byPath.get("/curriculum")).toMatchObject({ destination: "/learn", permanent: false });
+    expect(byPath.get("/curriculum")).toMatchObject({ destination: "/lessons", permanent: false });
     expect(byPath.get("/how-it-works")).toMatchObject({
       destination: "/#how-it-works",
       permanent: false,

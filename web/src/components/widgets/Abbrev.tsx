@@ -70,8 +70,8 @@ export function Abbrev({ term, expansion, className = "" }: AbbrevProps) {
       onMouseLeave={() => setOpen(false)}
     >
       <abbr
-        title={resolved}
         tabIndex={0}
+        aria-label={`${term}: ${resolved}`}
         aria-describedby={open ? tooltipId : undefined}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
@@ -95,7 +95,7 @@ export function Abbrev({ term, expansion, className = "" }: AbbrevProps) {
         <span
           id={tooltipId}
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 w-max max-w-[240px] -translate-x-1/2 rounded-[10px] border border-[var(--line-strong)] bg-[var(--fill)] px-2.5 py-1.5 text-left text-[11.5px] font-normal leading-[1.4] text-[var(--on-fill)] shadow-md"
+          className="pointer-events-none absolute bottom-full left-0 z-30 mb-1.5 w-max max-w-[min(240px,calc(100vw-32px))] rounded-[10px] border border-[var(--line-strong)] bg-[var(--fill)] px-2.5 py-1.5 text-left text-[11.5px] font-normal leading-[1.4] text-[var(--on-fill)] shadow-md sm:left-1/2 sm:-translate-x-1/2"
         >
           <span className="font-mono font-semibold">{term}:</span> {resolved}
         </span>

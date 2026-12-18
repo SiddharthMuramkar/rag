@@ -36,12 +36,6 @@ function isRetiredMapPath(pathname: string): boolean {
   return pathname === "/map" || pathname.startsWith("/map/");
 }
 
-/** Signed-in learners skip the landing page. Only page loads; server actions (POST) pass. */
-function isSignedInLandingVisit(request: NextRequest): boolean {
-  const method = request.method.toUpperCase();
-  return request.nextUrl.pathname === "/" && (method === "GET" || method === "HEAD");
-}
-
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
   return (
     request.nextUrl.pathname === "/login" &&
@@ -104,9 +98,6 @@ export async function proxy(request: NextRequest) {
         loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
         return NextResponse.redirect(loginUrl, 307);
       }
-      if (isSignedInLandingVisit(request)) {
-        return withOfflineMockCookie(NextResponse.redirect(new URL("/learn", request.url), 307));
-      }
 
       const response = NextResponse.next();
       return pathname.startsWith("/api/") ? response : withOfflineMockCookie(response);
@@ -167,12 +158,6 @@ export async function proxy(request: NextRequest) {
     return handleAuthkitProxy(request, headers, { redirect: destination.toString() });
   }
 
-  if (session.user && isSignedInLandingVisit(request)) {
-    return handleAuthkitProxy(request, headers, {
-      redirect: new URL("/learn", request.url).toString(),
-    });
-  }
-
   return clearStaleOfflineMockCookie(request, handleAuthkitProxy(request, headers));
 }
 
@@ -180,7 +165,7 @@ export const config = {
   matcher: [
     // Always protect every BFF route, including proxied slide PNG assets under /api/bff/api/assets/*.png.
     "/api/bff/:path*",
-    // Run on all app routes while excluding Next.js static assets and public image/font files.
-    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon\\.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    // Run on all app routes while excluding Next.js static assets, crawler metadata, OG images, and public image/font files.
+    "/((?!_next/static|_next/image|robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|apple-icon\\.png|opengraph-image|lessons/opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
   ],
 };

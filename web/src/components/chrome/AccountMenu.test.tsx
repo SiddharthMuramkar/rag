@@ -94,14 +94,18 @@ describe("AccountMenu", () => {
     const radios = within(menu).getAllByRole("menuitemradio");
     expect(radios.map((r) => r.textContent)).toEqual(["Light", "Dark", "Auto"]);
     expect(within(menu).getByRole("group", { name: "Appearance" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Home" })).toHaveAttribute("href", "/");
     expect(within(menu).getByRole("menuitem", { name: "History" })).toHaveAttribute("href", "/history");
     expect(within(menu).getByRole("menuitemcheckbox", { name: "Unlock all lessons" })).toBeInTheDocument();
     const signOut = within(menu).getByRole("menuitem", { name: "Sign out" });
     expect(signOut).toHaveAttribute("type", "submit");
     expect(menu.querySelector("form")).toContainElement(signOut);
     expect(document.activeElement).toBe(radios[0]);
+    expect(container.contains(menu)).toBe(false);
     expect(container.textContent).not.toMatch(/alex@example\.com|Alex|signed in as/i);
+    expect(menu.textContent).not.toMatch(/alex@example\.com|Alex|signed in as/i);
     expect(() => assertNoJargon(container)).not.toThrow();
+    expect(() => assertNoJargon(menu)).not.toThrow();
   });
 
   it("supports roving focus, Escape focus restore, Tab close and outside click", async () => {
@@ -110,18 +114,23 @@ describe("AccountMenu", () => {
     const menu = await openMenu();
     const items = [
       ...within(menu).getAllByRole("menuitemradio"),
+      within(menu).getByRole("menuitem", { name: "Home" }),
       within(menu).getByRole("menuitem", { name: "History" }),
       within(menu).getByRole("menuitemcheckbox"),
       within(menu).getByRole("menuitem", { name: "Sign out" }),
     ];
+    fireEvent.keyDown(menu, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(menu, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(items[0]);
     fireEvent.keyDown(menu, { key: "ArrowDown" });
     expect(document.activeElement).toBe(items[1]);
     fireEvent.keyDown(menu, { key: "End" });
-    expect(document.activeElement).toBe(items[5]);
+    expect(document.activeElement).toBe(items[6]);
     fireEvent.keyDown(menu, { key: "ArrowDown" });
     expect(document.activeElement).toBe(items[0]);
     fireEvent.keyDown(menu, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(items[5]);
+    expect(document.activeElement).toBe(items[6]);
     fireEvent.keyDown(menu, { key: "Home" });
     expect(document.activeElement).toBe(items[0]);
     fireEvent.keyDown(menu, { key: "x" });
@@ -222,6 +231,7 @@ describe("AccountMenu", () => {
     expect(box).toHaveAccessibleDescription("Something went wrong. Please try again.");
     expect(routerRefresh).not.toHaveBeenCalled();
     expect(() => assertNoJargon(container)).not.toThrow();
+    expect(() => assertNoJargon(menu)).not.toThrow();
   });
 
   it("disables Unlock all when it cannot load and retries on the next open", async () => {
@@ -255,10 +265,16 @@ describe("AccountMenu", () => {
     expect(within(plain).queryByRole("menuitem", { name: "Sign out" })).not.toBeInTheDocument();
   });
 
-  it("closes when History is chosen", async () => {
+  it("closes when Home or History is chosen", async () => {
     renderMenu();
     const menu = await openMenu();
-    const history = within(menu).getByRole("menuitem", { name: "History" });
+    const home = within(menu).getByRole("menuitem", { name: "Home" });
+    home.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(home);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    const reopened = await openMenu();
+    const history = within(reopened).getByRole("menuitem", { name: "History" });
     history.addEventListener("click", (e) => e.preventDefault());
     fireEvent.click(history);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();

@@ -5,7 +5,7 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 ## What goes in
 
 - **Database connection string (DSN):** `sqlite:///data/diversified.db` or `:memory:` for local development and tests, or `postgresql://...` / `postgres://...` for Neon in production.
-- **Ordered SQL migrations:** Numbered `.sql` files in `migrations/` (`001_initial_schema.sql` defining all 20 normative §10 tables, `002_lesson_turns.sql`, and `003_linear_progression.sql` adding `user_preferences` and `session_completions`).
+- **Ordered SQL migrations:** Numbered `.sql` files in `migrations/` (`001_initial_schema.sql` defining all 20 normative §10 tables, `002_lesson_turns.sql`, `003_linear_progression.sql` adding `user_preferences` and `session_completions`, and `004_entitlements.sql` adding `learner_entitlements`, `payment_events`, and `checkout_sessions`).
 - **Curriculum seed inputs:** Validated `Track` records, `ConceptGraph`, `CurriculumCatalog` (7 classes, 163 sessions, 76 concepts, 135 prerequisite edges, modules, objectives, beats), and baseline Damodaran post-class assessment items from `content/items/*.json` (681 items across 136 testable sessions).
 - **Validated domain models:** `LessonProgress`, `TutorTurn`, `WidgetEvent`, `RemediationPath`, `Item`, `Assessment`, `Attempt`, `Response`, `ItemGrade`, `ConceptBreakdown`, `Mastery`, `MasteryEvidence`, and `ModelCallRecord`, plus a signed-in learner's `user_id` for read-only legacy history lookups.
 
@@ -21,6 +21,7 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 - **Auditable mastery state:** `MasteryRepository` updates `mastery` and appends immutable `mastery_evidence` rows, enforcing §9.1 (lesson evidence caps at `working`; only isolated assessment passes grant `solid`; failed assessment items step back to `introduced`) and accepting an optional shared `Connection` for atomic assessment commits.
 - **First-class observability tables:** Structured `model_calls` rows (`persistence/model_calls.py`) and `retrieval_calls` rows (schema in `migrations/001_initial_schema.sql`, written and queried via `Database.transaction()` by `retrieval/service.py`) stored as relational tables rather than log files.
 - **Read-only legacy course history:** `read_legacy_history()` (`persistence/legacy_history.py`) reads previous-course `learner_state` and `test_attempts` tables if they already exist (supporting both Postgres `JSONB`/`TIMESTAMPTZ` and SQLite `TEXT`), strictly scoped to the signed-in learner, with pagination and zero table creation or writes.
+- **Purchase entitlements & checkout ledger:** `EntitlementRepository` (`persistence/entitlement_repo.py`) persists per-learner `learner_entitlements`, deduplicated `payment_events` (`UNIQUE(provider, provider_event_id)`), and strictly learner-owned `checkout_sessions`, plus `has_legacy_progress()` grandfathering lookups across existing progress, enrollment, attempt, and completion tables.
 
 ## Module map
 
@@ -29,6 +30,8 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 | `migrations/001_initial_schema.sql` | Initial SQLite + PostgreSQL DDL for the 20 normative §10 tables and core indexes (including `model_calls` and `retrieval_calls`). |
 | `migrations/002_lesson_turns.sql` | Adds `lesson_turns` for structured mid-lesson resume and per-session traces. |
 | `migrations/003_linear_progression.sql` | Adds `user_preferences` (`unlock_all` toggle) and `session_completions` (`passed_test` / `exercise_completed`) for linear 7-class progression. |
+| `migrations/004_entitlements.sql` | Additive SQLite + PostgreSQL DDL for `learner_entitlements`, `payment_events` (`UNIQUE(provider, provider_event_id)`), and `checkout_sessions`. |
+| `persistence/entitlement_repo.py` | `EntitlementRepository` and `CheckoutSessionRecord`: atomic entitlement upserts, idempotent payment event recording/application, grandfathering checks, and learner-isolated checkout sessions. |
 | `persistence/progression.py` | `ProgressionRepository`: persisted `unlock_all` preferences and `session_completions` reads/writes (supports shared `Connection` for atomic assessment commits). |
 | `persistence/db.py` | `Database` and `Connection` adapter: dialect detection (`sqlite` / `postgres`), `?` → `%s` translation, SQLite pragmas, and transactional context manager. |
 | `persistence/migrator.py` | Concurrency-locked, idempotent numbered `.sql` migration runner and `schema_migrations` version tracker. |
@@ -61,6 +64,7 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 | Change how `model_calls` rows are stored or filtered | `persistence/model_calls.py` |
 | Change how `retrieval_calls` rows are written or queried | `retrieval/service.py` (schema in `migrations/001_initial_schema.sql`) |
 | Change read-only previous-course history mapping, title lookup, or pagination | `persistence/legacy_history.py` |
+| Change purchase entitlements, idempotent payment event storage, legacy grandfathering lookup, or checkout session ownership | `persistence/entitlement_repo.py` (and `migrations/004_entitlements.sql`) |
 
 ## Hard rules
 

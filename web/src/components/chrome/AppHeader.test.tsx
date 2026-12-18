@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DiversifiedAuthContext,
@@ -56,22 +56,102 @@ function expectQuietChrome(header: HTMLElement) {
 }
 
 describe("AppHeader public", () => {
-  it("shows the logo and a native Sign in link when signed out", () => {
-    const { header } = renderHeader({ variant: "public" }, SIGNED_OUT);
+  it("shows logo, public nav links, mobile menu button, and native Sign in when signed out", () => {
+    const { header } = renderHeader({ variant: "public", active: "home" }, SIGNED_OUT);
     expect(screen.getByRole("link", { name: "Diversified home" })).toHaveAttribute("href", "/");
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Lessons" })).toHaveAttribute("href", "/lessons");
+    expect(within(nav).getByRole("link", { name: "How it works" })).toHaveAttribute(
+      "href",
+      "#how-it-works",
+    );
     const signIn = screen.getByRole("link", { name: "Sign in" });
     expect(signIn).toHaveAttribute("href", SIGN_IN_HREF);
     expect(SIGN_IN_HREF).toBe("/login?returnTo=%2Flearn");
-    expect(controls(header)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Open navigation menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     expectQuietChrome(header);
   });
 
-  it("shows the avatar menu instead of Sign in when someone is signed in", () => {
-    const { header } = renderHeader({ variant: "public" });
+  it("shows Continue learning and the avatar menu instead of Sign in when someone is signed in", () => {
+    const { header } = renderHeader({ variant: "public", active: "lessons" });
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Lessons" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "How it works" })).toHaveAttribute(
+      "href",
+      "/#how-it-works",
+    );
+    expect(screen.getByRole("link", { name: "Continue learning" })).toHaveAttribute("href", "/learn");
     expect(screen.getByRole("button", { name: "Account" })).toHaveTextContent("A");
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
-    expect(controls(header)).toHaveLength(1);
     expectQuietChrome(header);
+  });
+
+  it("opens and closes the mobile navigation drawer, portals outside the header backdrop root, and closes on Escape or outside focus", () => {
+    const { header } = renderHeader({ variant: "public", active: "home" }, SIGNED_OUT);
+    const toggle = screen.getByRole("button", { name: "Open navigation menu" });
+    expect(toggle.className).toContain("lg-btn-icon");
+    expect(toggle.className).toContain("text-[var(--ink)]");
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle.className).toContain("lg-btn-ink");
+    expect(toggle.className).not.toContain("text-[var(--ink)]");
+
+    const mobileNav = screen.getByRole("navigation", { name: "Navigation menu" });
+    expect(header.contains(mobileNav)).toBe(false);
+    expect(within(mobileNav).getByRole("link", { name: "Lessons" })).toHaveAttribute("href", "/lessons");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+
+    // Tabbing / focusing an element outside header + drawer closes the drawer
+    const outsideBtn = document.createElement("button");
+    outsideBtn.textContent = "Outside";
+    document.body.appendChild(outsideBtn);
+    try {
+      fireEvent.click(toggle);
+      expect(screen.getByRole("navigation", { name: "Navigation menu" })).toBeInTheDocument();
+      fireEvent.focusIn(outsideBtn);
+      expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
+    } finally {
+      outsideBtn.remove();
+    }
+  });
+
+  it("keeps signed-in mobile navigation drawer and Account menu mutually exclusive with clean keyboard focus", () => {
+    renderHeader({ variant: "public", active: "home" }, SIGNED_IN);
+    const navToggle = screen.getByRole("button", { name: "Open navigation menu" });
+    const accountTrigger = screen.getByRole("button", { name: "Account" });
+
+    // Open Navigation then open Account -> Navigation closes, Account opens & takes roving focus
+    fireEvent.click(navToggle);
+    expect(screen.getByRole("navigation", { name: "Navigation menu" })).toBeInTheDocument();
+    expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
+
+    fireEvent.click(accountTrigger);
+    expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
+    expect(navToggle).toHaveAttribute("aria-expanded", "false");
+    const accountMenu = screen.getByRole("menu", { name: "Account" });
+    expect(accountMenu).toBeInTheDocument();
+    expect(within(accountMenu).getByRole("menuitemradio", { name: "Light" })).toHaveFocus();
+
+    // Reverse: open Navigation while Account is open -> Account closes, only Navigation remains open & focused
+    fireEvent.click(navToggle);
+    expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
+    expect(accountTrigger).toHaveAttribute("aria-expanded", "false");
+    const mobileNav = screen.getByRole("navigation", { name: "Navigation menu" });
+    expect(mobileNav).toBeInTheDocument();
+    expect(within(mobileNav).getByRole("link", { name: "Home" })).toHaveFocus();
+
+    // Escape closes Navigation and restores focus to the Navigation button
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
+    expect(document.activeElement).toBe(navToggle);
   });
 
   it("keeps Sign in when sign-in is switched off, and a quiet placeholder while checking", () => {
@@ -79,10 +159,10 @@ describe("AppHeader public", () => {
     expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
     const { header } = renderHeader({ variant: "public" }, LOADING);
     expect(within(header).getByTestId("account-placeholder")).toHaveAttribute("aria-hidden", "true");
-    expect(controls(header)).toHaveLength(0);
+    expect(within(header).queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
-  it("hides the redundant Sign in link when hideSignIn is set (e.g. on /login)", () => {
+  it("hides nav and redundant Sign in link when hideSignIn is set (e.g. on /login)", () => {
     const { header } = renderHeader({ variant: "public", hideSignIn: true }, SIGNED_OUT);
     expect(within(header).queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(controls(header)).toHaveLength(0);
@@ -91,9 +171,9 @@ describe("AppHeader public", () => {
 });
 
 describe("AppHeader app", () => {
-  it("links the logo to lessons and marks the active section", () => {
+  it("links the logo quietly to home and marks the active section", () => {
     const { header } = renderHeader({ variant: "app", active: "progress" });
-    expect(screen.getByRole("link", { name: "Diversified home" })).toHaveAttribute("href", "/learn");
+    expect(screen.getByRole("link", { name: "Diversified home" })).toHaveAttribute("href", "/");
     const nav = screen.getByRole("navigation", { name: "Main" });
     const lessons = within(nav).getByRole("link", { name: "Lessons" });
     const progress = within(nav).getByRole("link", { name: "Progress" });

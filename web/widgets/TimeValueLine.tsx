@@ -7,15 +7,81 @@ import { WidgetSlider } from "@/components/widgets/WidgetSlider";
 import type { TimeValueLineEvent, WidgetComponentProps } from "@/generated/widgets";
 import { computeTvmSnapshot, formatCurrency, formatPercent } from "@/lib/financeMath";
 
+export interface TimeValueLineLocalState {
+  discountRatePct: number;
+  horizonYears: number;
+  annualCashFlow: number;
+  control: TimeValueLineEvent["control"];
+}
+
+export interface TimeValueLineExtendedProps extends WidgetComponentProps<"TimeValueLine"> {
+  /** Optional external rate sync (e.g. public sample presets) without unmounting sliders. */
+  externalDiscountRatePct?: number;
+  /** Optional external horizon sync (e.g. restoring named example inputs alongside a preset). */
+  externalHorizonYears?: number;
+  /** Optional external annual cash-flow sync alongside a named example comparison. */
+  externalAnnualCashFlow?: number;
+  /** Incrementing token paired with external sync props so re-selecting after dragging always re-syncs. */
+  externalSyncToken?: number;
+  /** Incrementing token to reset all three sliders smoothly back to initial props. */
+  resetToken?: number;
+  /** Local-only state callback invoked even when reportEvents is false (zero network). */
+  onLocalChange?: (state: TimeValueLineLocalState) => void;
+}
+
 export default function TimeValueLine({
   props,
   interactive,
   reportEvents,
   onWidgetEvent,
-}: WidgetComponentProps<"TimeValueLine">) {
-  const [discountRatePct, setDiscountRatePct] = useState<number>(props.discount_rate_pct);
-  const [horizonYears, setHorizonYears] = useState<number>(props.horizon_years);
-  const [annualCashFlow, setAnnualCashFlow] = useState<number>(props.annual_cash_flow);
+  externalDiscountRatePct,
+  externalHorizonYears,
+  externalAnnualCashFlow,
+  externalSyncToken,
+  resetToken,
+  onLocalChange,
+}: TimeValueLineExtendedProps) {
+  const [discountRatePct, setDiscountRatePct] = useState<number>(
+    typeof externalDiscountRatePct === "number" && Number.isFinite(externalDiscountRatePct)
+      ? externalDiscountRatePct
+      : props.discount_rate_pct,
+  );
+  const [horizonYears, setHorizonYears] = useState<number>(
+    typeof externalHorizonYears === "number" && Number.isFinite(externalHorizonYears)
+      ? externalHorizonYears
+      : props.horizon_years,
+  );
+  const [annualCashFlow, setAnnualCashFlow] = useState<number>(
+    typeof externalAnnualCashFlow === "number" && Number.isFinite(externalAnnualCashFlow)
+      ? externalAnnualCashFlow
+      : props.annual_cash_flow,
+  );
+
+  const syncKey = `${externalSyncToken ?? ""}:${externalDiscountRatePct ?? ""}:${externalHorizonYears ?? ""}:${externalAnnualCashFlow ?? ""}`;
+  const [prevSyncKey, setPrevSyncKey] = useState<string>(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
+    if (typeof externalDiscountRatePct === "number" && Number.isFinite(externalDiscountRatePct)) {
+      setDiscountRatePct(externalDiscountRatePct);
+    }
+    if (typeof externalHorizonYears === "number" && Number.isFinite(externalHorizonYears)) {
+      setHorizonYears(externalHorizonYears);
+    }
+    if (typeof externalAnnualCashFlow === "number" && Number.isFinite(externalAnnualCashFlow)) {
+      setAnnualCashFlow(externalAnnualCashFlow);
+    }
+  }
+
+  const currentResetToken = resetToken ?? 0;
+  const [prevResetToken, setPrevResetToken] = useState<number>(currentResetToken);
+  if (currentResetToken !== prevResetToken) {
+    setPrevResetToken(currentResetToken);
+    if (currentResetToken > 0) {
+      setDiscountRatePct(props.discount_rate_pct);
+      setHorizonYears(props.horizon_years);
+      setAnnualCashFlow(props.annual_cash_flow);
+    }
+  }
 
   const cfStep = Math.max(1000, Math.round((props.annual_cash_flow * 0.05) / 1000) * 1000);
   const cfMin = Math.max(cfStep, Math.round((props.annual_cash_flow * 0.25) / cfStep) * cfStep);
@@ -50,6 +116,12 @@ export default function TimeValueLine({
   const handleRateChange = (nextRate: number) => {
     const prev = discountRatePct;
     setDiscountRatePct(nextRate);
+    onLocalChange?.({
+      discountRatePct: nextRate,
+      horizonYears,
+      annualCashFlow,
+      control: "discount_rate_pct",
+    });
     emitChange("discount_rate_pct", prev, nextRate, {
       annual_cash_flow: annualCashFlow,
       discount_rate_pct: nextRate,
@@ -60,6 +132,12 @@ export default function TimeValueLine({
   const handleHorizonChange = (nextHorizon: number) => {
     const prev = horizonYears;
     setHorizonYears(nextHorizon);
+    onLocalChange?.({
+      discountRatePct,
+      horizonYears: nextHorizon,
+      annualCashFlow,
+      control: "horizon_years",
+    });
     emitChange("horizon_years", prev, nextHorizon, {
       annual_cash_flow: annualCashFlow,
       discount_rate_pct: discountRatePct,
@@ -70,6 +148,12 @@ export default function TimeValueLine({
   const handleCashFlowChange = (nextCashFlow: number) => {
     const prev = annualCashFlow;
     setAnnualCashFlow(nextCashFlow);
+    onLocalChange?.({
+      discountRatePct,
+      horizonYears,
+      annualCashFlow: nextCashFlow,
+      control: "annual_cash_flow",
+    });
     emitChange("annual_cash_flow", prev, nextCashFlow, {
       annual_cash_flow: nextCashFlow,
       discount_rate_pct: discountRatePct,
@@ -78,17 +162,18 @@ export default function TimeValueLine({
   };
 
   const overpayIfUndiscounted = Math.max(0, snapshot.nominal_total - snapshot.present_value_total);
-  const chartWidth = 640;
-  const chartHeight = 220;
-  const padLeft = 58;
-  const padRight = 16;
+  const chartWidth = 460;
+  const chartHeight = 212;
+  const padLeft = 64;
+  const padRight = 10;
   const padTop = 16;
-  const padBottom = 34;
+  const padBottom = 32;
   const plotW = chartWidth - padLeft - padRight;
   const plotH = chartHeight - padTop - padBottom;
   const maxBarVal = Math.max(annualCashFlow, 1);
   const slotWidth = plotW / Math.max(rows.length, 1);
-  const barWidth = Math.min(34, Math.max(10, slotWidth * 0.62));
+  const barWidth = Math.min(28, Math.max(8, slotWidth * 0.62));
+  const xLabelFontSize = rows.length > 12 ? "11.5" : "12.5";
 
   return (
     <WidgetFrame
@@ -100,7 +185,7 @@ export default function TimeValueLine({
       interactive={interactive}
     >
       {/* KPI summary tiles */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tvm-kpi-grid="" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="fin-metric-tile p-3.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
             Undiscounted Sum
@@ -152,9 +237,12 @@ export default function TimeValueLine({
       </div>
 
       {/* Interactive sliders */}
-      <div className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4 md:grid-cols-3">
+      <div
+        data-tvm-slider-grid=""
+        className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4 md:grid-cols-3"
+      >
         <WidgetSlider
-          label="Discount Rate (Annual Hurdle)"
+          label="Discount Rate"
           ariaLabel="Discount Rate (%)"
           value={discountRatePct}
           displayValue={formatPercent(discountRatePct, 2)}
@@ -163,7 +251,7 @@ export default function TimeValueLine({
           step={0.25}
           accentColor="var(--fin-risk)"
           disabled={!interactive}
-          helperText="Higher risk or higher rates shrink distant dollars faster."
+          helperText="Annual hurdle rate. Higher risk or higher rates shrink distant dollars faster."
           onChange={handleRateChange}
         />
 
@@ -202,23 +290,29 @@ export default function TimeValueLine({
           <span className="font-mono uppercase tracking-[0.06em] text-[var(--muted)]">
             Cash Flow Timeline ({renderTextWithAbbrevs(props.unit_label)} per year)
           </span>
-          <div className="flex items-center gap-4 text-[var(--ink-2)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--ink-2)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--dim)]" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-[var(--dim)]" />
               Nominal future cash
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fin-cash)]" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-[var(--fin-cash)]" />
               Present Value (<Abbrev term="PV" />) today
             </span>
           </div>
         </div>
 
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          At {formatPercent(discountRatePct, 2)} over {horizonYears} years, total present value is{" "}
+          {formatCurrency(snapshot.present_value_total, props.currency_symbol, 0)} compared with{" "}
+          {formatCurrency(snapshot.nominal_total, props.currency_symbol, 0)} undiscounted.
+        </p>
+
         <svg
           role="img"
-          aria-label={`Discounted cash flow timeline over ${horizonYears} years at ${discountRatePct}%`}
+          aria-label={`Discounted cash flow timeline over ${horizonYears} years at ${formatPercent(discountRatePct, 2)}`}
           viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-          className="fin-geometry h-auto w-full"
+          className="h-auto w-full"
         >
           {/* Y-axis gridlines and unit ticks */}
           {[0, 0.5, 1].map((frac) => {
@@ -239,7 +333,7 @@ export default function TimeValueLine({
                   y={y + 4}
                   textAnchor="end"
                   fill="var(--muted)"
-                  fontSize="10"
+                  fontSize="12.5"
                   fontFamily="var(--font-mono)"
                 >
                   {formatCurrency(labelVal, props.currency_symbol, 0)}
@@ -266,6 +360,7 @@ export default function TimeValueLine({
                   rx={3}
                   fill="var(--dim)"
                   opacity={0.7}
+                  className="fin-geometry"
                 />
                 <rect
                   x={x}
@@ -274,13 +369,14 @@ export default function TimeValueLine({
                   height={Math.max(1, pvH)}
                   rx={3}
                   fill="var(--fin-cash)"
+                  className="fin-geometry"
                 />
                 <text
                   x={centerX}
-                  y={chartHeight - 12}
+                  y={chartHeight - 10}
                   textAnchor="middle"
                   fill="var(--ink-2)"
-                  fontSize="10.5"
+                  fontSize={xLabelFontSize}
                   fontFamily="var(--font-mono)"
                 >
                   Y{row.year}

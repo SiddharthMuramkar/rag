@@ -43,8 +43,13 @@ afterEach(() => {
 });
 
 describe("Next.js 16 AuthKit proxy", () => {
-  it("always matches /api/bff/:path* including proxied PNG assets", () => {
+  it("always matches /api/bff/:path* including proxied PNG assets and excludes robots.txt, sitemap.xml, and OG images", () => {
     expect(config.matcher).toContain("/api/bff/:path*");
+    const appMatcher = config.matcher[1];
+    expect(appMatcher).toContain("robots\\.txt");
+    expect(appMatcher).toContain("sitemap\\.xml");
+    expect(appMatcher).toContain("opengraph-image");
+    expect(appMatcher).toContain("lessons/opengraph-image");
   });
 
   it("bypasses auth completely when RAGBOT_OFFLINE=1", async () => {
@@ -267,29 +272,30 @@ describe("learner routing", () => {
     expect(unconfigured.headers.get("location")).toBe("http://localhost:3000/login?error=auth_unconfigured");
   });
 
-  it("sends a signed-in WorkOS learner from / to /learn (page loads only)", async () => {
+  it("allows signed-in WorkOS learners to view public / and /lessons without forcing a redirect", async () => {
     configureWorkosEnv();
     const headers = new Headers({ "x-workos-middleware": "true" });
     authkitMock.mockResolvedValue(signedIn(headers));
-    const res = await proxy(new NextRequest("http://localhost:3000/"));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost:3000/learn");
-    expect(handleAuthkitProxyMock).toHaveBeenCalledWith(expect.any(NextRequest), headers, {
-      redirect: "http://localhost:3000/learn",
-    });
+    const homeRes = await proxy(new NextRequest("http://localhost:3000/"));
+    expect(homeRes.status).toBe(200);
+    expect(handleAuthkitProxyMock).toHaveBeenCalledWith(expect.any(NextRequest), headers);
+
+    const lessonsRes = await proxy(new NextRequest("http://localhost:3000/lessons"));
+    expect(lessonsRes.status).toBe(200);
+
     const action = await proxy(new NextRequest("http://localhost:3000/", { method: "POST" }));
     expect(action.status).toBe(200);
   });
 
-  it("sends the offline mock user from / to /learn; plain offline keeps the landing page", async () => {
+  it("keeps / and /lessons public in offline mode while still setting the mock-user cookie when enabled", async () => {
     vi.stubEnv("RAGBOT_OFFLINE", "1");
     vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
     const res = await proxy(new NextRequest("http://localhost:3000/"));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost:3000/learn");
+    expect(res.status).toBe(200);
     expect(res.cookies.get("diversified_offline_mock")?.value).toBe("1");
-    const head = await proxy(new NextRequest("http://localhost:3000/", { method: "HEAD" }));
-    expect(head.status).toBe(307);
+    const lessonsRes = await proxy(new NextRequest("http://localhost:3000/lessons"));
+    expect(lessonsRes.status).toBe(200);
+    expect(lessonsRes.cookies.get("diversified_offline_mock")?.value).toBe("1");
     vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "");
     expect((await proxy(new NextRequest("http://localhost:3000/"))).status).toBe(200);
     expect(authkitMock).not.toHaveBeenCalled();

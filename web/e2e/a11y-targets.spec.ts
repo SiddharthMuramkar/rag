@@ -1,6 +1,6 @@
 /**
  * Target size (port of aed6411 a11y-glass-and-motion target gate, WCAG 2.5.8): every enabled,
- * visible control in the lesson chrome, its popovers and the landing showcase is at least
+ * visible control in the lesson chrome, its popovers, the landing page, and /lessons is at least
  * 24x24 CSS px, or spaced so a 24px circle on it touches no other control, on a phone and on a
  * desktop. Inline links inside running text are exempt.
  */
@@ -107,10 +107,19 @@ for (const [name, viewport] of [
     await page.setViewportSize(viewport);
     await page.goto("/");
     await expectTargets(page.locator("header.lg-glass-bar"), `landing header (${name})`);
-    const showcase = page.getByTestId("hero-showcase");
-    expect(await showcase.getByRole("tab").count()).toBeGreaterThan(1);
-    await expectTargets(showcase, `hero showcase (${name})`);
+    const sample = page.locator("#try-a-lesson");
+    await expect(sample).toBeVisible();
+    await expectTargets(sample, `try-a-lesson (${name})`);
     await expectTargets(page.locator("main#main-content"), `landing main (${name})`);
+    await expectTargets(page.getByRole("contentinfo"), `landing footer (${name})`);
+  });
+
+  test(`catalog controls are at least 24px on a ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/lessons");
+    await expectTargets(page.locator("header.lg-glass-bar"), `catalog header (${name})`);
+    await expectTargets(page.locator("main#main-content"), `catalog main (${name})`);
+    await expectTargets(page.getByRole("contentinfo"), `catalog footer (${name})`);
   });
 }
 

@@ -15,6 +15,7 @@ from api.curriculum import router as curriculum_router
 from api.dev import router as dev_router
 from api.dev_items import router as dev_items_router
 from api.dev_traces import router as dev_traces_router
+from api.entitlements import router as entitlements_router
 from api.history import router as history_router
 from api.identity import require_maintainer, resolve_user_id
 from api.lesson import router as lesson_router
@@ -28,6 +29,7 @@ from core.loader import load_curriculum
 from mastery.service import MasteryService
 from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Database
+from persistence.entitlement_repo import EntitlementRepository
 from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import apply_migrations
 from persistence.seed import seed_baseline_rows
@@ -70,6 +72,7 @@ def create_app(
 
     mastery_repo = MasteryRepository(db)
     mastery_service = MasteryService(catalog=catalog, repo=mastery_repo)
+    entitlement_repo = EntitlementRepository(db)
     assessment_repo = AssessmentRepository(db)
     assessment_repo.seed_item_pool(load_seed_items(catalog))
 
@@ -107,6 +110,8 @@ def create_app(
     app.state.retrieval = retrieval_service
     app.state.mastery_repo = mastery_repo
     app.state.mastery_service = mastery_service
+    app.state.entitlement_repo = entitlement_repo
+    app.state.entitlement_offers = {}
     app.state.assessment_repo = assessment_repo
     app.state.assessment_runtime = assessment_runtime
     app.state.item_generator = item_generator
@@ -120,6 +125,7 @@ def create_app(
         mastery_router,
         widgets_router,
         history_router,
+        entitlements_router,
     )
     for router in learner_routers:
         app.include_router(router, dependencies=[Depends(resolve_user_id)])

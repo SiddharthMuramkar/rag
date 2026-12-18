@@ -1,6 +1,6 @@
 /**
  * Golden learner journey (port of the old golden-learner-journey intent onto the rebuilt UI):
- * landing redirect -> Lessons home -> lesson 1 and 2 finished step by step -> the first lesson
+ * Home Continue learning -> Lessons home -> lesson 1 and 2 finished step by step -> the first lesson
  * that ends with a short test -> a failed test with review links -> a retake that passes ->
  * Lessons home shows Done / Up next -> plain progress labels -> History and Sign out from the
  * Account menu. One signed-in browser context runs the whole journey in order.
@@ -94,6 +94,8 @@ test.describe("golden learner journey", () => {
 
   test("home sends a signed-in learner to Lessons, which starts lesson 1", async () => {
     await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
     await expect(page).toHaveURL(/\/learn$/);
     const resume = page.getByTestId("resume-card").filter({ visible: true });
     await expect(resume).toHaveAttribute("data-kind", "first");
@@ -231,6 +233,29 @@ test.describe("golden learner journey", () => {
     await expect(main.getByText("These results are from the earlier version of the course.")).toBeVisible();
     await expect(main.getByRole("link", { name: "Your progress", exact: true })).toHaveAttribute("href", "/progress");
     await expect(main.getByText("Sign in to see your history.")).toHaveCount(0);
+  });
+
+  test("Account menu Home and app header logo reach /, while lesson header stays ‹ Lessons -> /learn", async () => {
+    const menu = await openAccountMenu(page);
+    await menu.getByRole("menuitem", { name: "Home", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
+    await expect(page).toHaveURL(/\/learn$/);
+    const appHeader = page.locator('header[data-variant="app"]').filter({ visible: true });
+    await expect(appHeader).toBeVisible();
+    await appHeader.getByRole("link", { name: "Diversified home", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goto(lessonPath(LESSON_1.sessionId));
+    const lessonHeader = page.locator('header[data-variant="lesson"]').filter({ visible: true });
+    await expect(lessonHeader).toBeVisible();
+    const backLink = lessonHeader.getByRole("link", { name: "Lessons", exact: true });
+    await expect(backLink).toHaveAttribute("href", "/learn");
+    await expect(lessonHeader.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
+    await expect(lessonHeader.getByRole("link", { name: "How it works", exact: true })).toHaveCount(0);
+    await backLink.click();
+    await expect(page).toHaveURL(/\/learn$/);
   });
 
   test("Sign out from the Account menu returns to the landing page", async () => {

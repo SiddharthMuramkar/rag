@@ -39,9 +39,15 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
     first = apply_migrations(db)
     second = apply_migrations(db)
 
-    assert first == ["001_initial_schema.sql", "002_lesson_turns.sql", "003_linear_progression.sql"]
+    expected_migrations = [
+        "001_initial_schema.sql",
+        "002_lesson_turns.sql",
+        "003_linear_progression.sql",
+        "004_entitlements.sql",
+    ]
+    assert first == expected_migrations
     assert second == []
-    assert applied_versions(db) == ["001_initial_schema.sql", "002_lesson_turns.sql", "003_linear_progression.sql"]
+    assert applied_versions(db) == expected_migrations
 
     with db.transaction() as conn:
         rows = conn.fetch_all("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -50,6 +56,9 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
     assert "lesson_turns" in table_names
     assert "user_preferences" in table_names
     assert "session_completions" in table_names
+    assert "learner_entitlements" in table_names
+    assert "payment_events" in table_names
+    assert "checkout_sessions" in table_names
     assert "schema_migrations" in table_names
 
 

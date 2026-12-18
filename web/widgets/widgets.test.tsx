@@ -280,6 +280,62 @@ describe("Phase 2 interactive teaching widgets", () => {
     );
   });
 
+  it("TimeValueLine re-syncs repeated external preset after slider drag and resets cleanly with zero events when reportEvents=false", () => {
+    const onEvent = vi.fn();
+    const onLocal = vi.fn();
+    const { rerender } = render(
+      <TimeValueLine
+        props={TVM_PROPS}
+        interactive
+        reportEvents={false}
+        onWidgetEvent={onEvent}
+        onLocalChange={onLocal}
+        externalDiscountRatePct={15}
+        externalSyncToken={1}
+        resetToken={0}
+      />,
+    );
+    expect(screen.getByText("$602,252")).toBeInTheDocument();
+
+    // Drag slider away from 15% to 5%
+    fireEvent.change(screen.getByLabelText("Discount Rate (%)"), { target: { value: "5" } });
+    expect(screen.getByText("$926,608")).toBeInTheDocument();
+    expect(onLocal).toHaveBeenLastCalledWith(
+      expect.objectContaining({ discountRatePct: 5, control: "discount_rate_pct" }),
+    );
+
+    // Re-select same 15% preset using incremented sync token -> must update back to $602,252
+    rerender(
+      <TimeValueLine
+        props={TVM_PROPS}
+        interactive
+        reportEvents={false}
+        onWidgetEvent={onEvent}
+        onLocalChange={onLocal}
+        externalDiscountRatePct={15}
+        externalSyncToken={2}
+        resetToken={0}
+      />,
+    );
+    expect(screen.getByText("$602,252")).toBeInTheDocument();
+
+    // Reset back to initial 8.5% -> $787,362
+    rerender(
+      <TimeValueLine
+        props={TVM_PROPS}
+        interactive
+        reportEvents={false}
+        onWidgetEvent={onEvent}
+        onLocalChange={onLocal}
+        externalDiscountRatePct={undefined}
+        externalSyncToken={2}
+        resetToken={1}
+      />,
+    );
+    expect(screen.getByText("$787,362")).toBeInTheDocument();
+    expect(onEvent).not.toHaveBeenCalled();
+  });
+
   it("BondBuilder reacts to all four controls across premium, par, and discount states", () => {
     const onEvent = vi.fn();
     render(<BondBuilder props={BOND_PROPS} interactive reportEvents onWidgetEvent={onEvent} />);

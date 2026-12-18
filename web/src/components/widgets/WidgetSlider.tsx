@@ -31,6 +31,7 @@ export function WidgetSlider({
   onChange,
 }: WidgetSliderProps) {
   const inputId = useId();
+  const helperId = useId();
   const span = max - min;
   const pct = span > 0 ? Math.min(100, Math.max(0, ((value - min) / span) * 100)) : 0;
   const sliderStyle = {
@@ -41,10 +42,10 @@ export function WidgetSlider({
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={inputId} className="text-[13px] font-medium text-[var(--ink)]">
+        <label htmlFor={inputId} className="min-w-0 text-[13px] font-medium text-[var(--ink)]">
           {label}
         </label>
-        <span className="font-mono text-[13px] font-semibold tabular-nums text-[var(--ink)]">
+        <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-[var(--ink)]">
           {displayValue}
         </span>
       </div>
@@ -53,6 +54,7 @@ export function WidgetSlider({
         type="range"
         aria-label={ariaLabel}
         aria-valuetext={displayValue}
+        aria-describedby={helperText ? helperId : undefined}
         min={min}
         max={max}
         step={step}
@@ -63,7 +65,9 @@ export function WidgetSlider({
         onChange={(event) => onChange(Number(event.target.value))}
       />
       {helperText ? (
-        <p className="text-[11.5px] leading-[1.4] text-[var(--muted)]">{helperText}</p>
+        <p id={helperId} className="text-[11.5px] leading-[1.4] text-[var(--muted)]">
+          {helperText}
+        </p>
       ) : null}
     </div>
   );

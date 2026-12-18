@@ -33,7 +33,11 @@ const CHECKED_ATTRIBUTES = [
 const SKIPPED_TAGS = ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"] as const;
 
 /** Header control caps (interactive controls, logo excluded). */
-export const HEADER_CONTROL_CAP = { signedIn: 3, signedOut: 4 } as const;
+export const HEADER_CONTROL_CAP = {
+  signedIn: 3,
+  signedOut: 4,
+  signedInPublic: 5,
+} as const;
 
 const HEADER_CONTROL_SELECTOR = [
   "a[href]",
@@ -220,18 +224,25 @@ export async function expectNoDevLinks(page: Page, label: string): Promise<void>
 }
 
 /**
- * One header per page, at most 3 (signed in) or 4 (signed out) controls besides the logo,
- * no identity text and no /dev links. Call after the page's own content is ready.
+ * One header per page, at most 3 controls on app/lesson pages when signed in (5 on public pages
+ * when signed in, 4 when signed out) besides the logo, no identity text and no /dev links.
+ * Call after the page's own content is ready.
  */
 export async function expectQuietHeader(
   page: Page,
   { signedIn, label }: { signedIn: boolean; label: string },
 ): Promise<void> {
   await expect(page.getByRole("banner"), `${label}: one banner`).toHaveCount(1);
-  await expect(page.locator("header[data-variant]"), `${label}: one app header`).toHaveCount(1);
+  const header = page.locator("header[data-variant]").filter({ visible: true });
+  await expect(header, `${label}: one app header`).toHaveCount(1);
+  const variant = await header.getAttribute("data-variant");
   await waitForHeaderAuth(page, signedIn);
   const names = await headerControlNames(page);
-  const cap = signedIn ? HEADER_CONTROL_CAP.signedIn : HEADER_CONTROL_CAP.signedOut;
+  const cap = !signedIn
+    ? HEADER_CONTROL_CAP.signedOut
+    : variant === "public"
+      ? HEADER_CONTROL_CAP.signedInPublic
+      : HEADER_CONTROL_CAP.signedIn;
   expect(names.length, `${label}: header controls [${names.join(", ")}] exceed ${cap}`).toBeLessThanOrEqual(cap);
   await expectNoIdentityInHeader(page, label);
   await expectNoDevLinks(page, label);

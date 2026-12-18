@@ -9,9 +9,16 @@ export const BRAND = {
 
 export const NAV = {
   mainLabel: "Main",
+  home: "Home",
   lessons: "Lessons",
+  howItWorks: "How it works",
   progress: "Progress",
   signIn: "Sign in",
+  continueLearning: "Continue learning",
+  continueShort: "Continue",
+  menuOpen: "Open navigation menu",
+  menuClose: "Close navigation menu",
+  menuLabel: "Navigation menu",
   skipToContent: "Skip to content",
   backToLessons: "Lessons",
 } as const;
@@ -22,6 +29,7 @@ export const ACCOUNT_MENU = {
   light: "Light",
   dark: "Dark",
   auto: "Auto",
+  home: "Home",
   history: "History",
   unlockAll: "Unlock all lessons",
   signOut: "Sign out",

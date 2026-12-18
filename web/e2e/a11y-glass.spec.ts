@@ -1,7 +1,7 @@
 /**
  * Liquid Glass really renders (port of aed6411 a11y-glass-and-motion glass gate): the computed
  * backdrop-filter carries blur() and saturate() and the ::before rim is drawn, in light and dark,
- * on the header, composer, step popover, Account menu, concept sheet and the landing showcase.
+ * on the header, composer, step popover, Account menu, concept sheet, and landing public chrome.
  */
 import { expect, resetLearner, test, type E2EFixtures } from "./fixtures";
 import {
@@ -52,15 +52,21 @@ for (const scheme of SCHEMES) {
     await expect(sheet).toBeHidden();
   });
 
-  test(`landing header and hero showcase render glass (${scheme})`, async ({ page }) => {
+  test(`landing header and public glass surfaces render glass (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/");
     await expectTheme(page, scheme);
     await expectGlass(page.locator("header.lg-glass-bar"), `landing header (${scheme})`);
-    await expectGlass(page.getByTestId("hero-showcase"), `hero showcase (${scheme})`);
     await expectGlass(
-      page.getByTestId("hero-showcase").locator("[data-playback-control]"),
-      `hero playback button (${scheme})`,
+      page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }),
+      `landing Sign in glass button (${scheme})`,
+    );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("banner").getByRole("button", { name: "Open navigation menu" }).click();
+    await expectGlass(
+      page.getByRole("navigation", { name: "Navigation menu" }),
+      `mobile nav popover (${scheme})`,
     );
   });
 }

@@ -3,7 +3,10 @@ import { AppHeader } from "@/components/chrome/AppHeader";
 import { HISTORY_COPY } from "@/copy/progress";
 import { HistoryView } from "./HistoryView";
 
-export const metadata: Metadata = { title: `${HISTORY_COPY.title} · Diversified` };
+export const metadata: Metadata = {
+  title: `${HISTORY_COPY.title} · Diversified`,
+  robots: { index: false, follow: false },
+};
 
 export default function HistoryPage() {
   return (

@@ -31,6 +31,17 @@ from core.domain.curriculum import (
     TutorTurn,
     WidgetMount,
 )
+from core.domain.entitlements import (
+    AccessDecisionReason,
+    EntitlementAccessDecision,
+    EntitlementStatus,
+    LearnerEntitlement,
+    OfferPlan,
+    PaymentEventType,
+    PaymentWebhookEvent,
+    apply_payment_event,
+    evaluate_course_access,
+)
 from core.domain.ids import (
     AssessmentId,
     AttemptId,
@@ -70,6 +81,7 @@ from core.domain.retrieval import (
 from core.domain.widgets import Widget, WidgetEvent
 
 __all__ = [
+    "AccessDecisionReason",
     "Assessment",
     "AssessmentId",
     "Attempt",
@@ -89,12 +101,15 @@ __all__ = [
     "CriterionScore",
     "Distractor",
     "Enrollment",
+    "EntitlementAccessDecision",
+    "EntitlementStatus",
     "EvidenceKind",
     "Hit",
     "InterpretationItem",
     "Item",
     "ItemGrade",
     "ItemId",
+    "LearnerEntitlement",
     "Lesson",
     "LessonId",
     "LessonProgress",
@@ -109,7 +124,10 @@ __all__ = [
     "NumericItem",
     "Objective",
     "ObjectiveId",
+    "OfferPlan",
     "Paragraph",
+    "PaymentEventType",
+    "PaymentWebhookEvent",
     "Query",
     "RemediationPath",
     "RemediationStep",
@@ -131,4 +149,6 @@ __all__ = [
     "WidgetEvent",
     "WidgetMount",
     "WidgetName",
+    "apply_payment_event",
+    "evaluate_course_access",
 ]

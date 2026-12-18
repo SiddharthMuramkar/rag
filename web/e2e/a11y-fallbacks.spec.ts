@@ -96,12 +96,12 @@ for (const mode of MODES) {
       const opts = { border: mode.border };
       const tag = `${mode.label}, ${scheme}`;
       await expectSolidFallback(page.locator("header.lg-glass-bar"), `landing header (${tag})`, opts);
-      await expectSolidFallback(page.getByTestId("hero-showcase"), `hero showcase (${tag})`, opts);
       await expectSolidFallback(
-        page.getByTestId("hero-showcase").locator("[data-playback-control]"),
-        `hero playback button (${tag})`,
+        page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }),
+        `landing Sign in glass button (${tag})`,
         opts,
       );
+      await expect(page.locator("#try-a-lesson")).toBeVisible();
     });
   }
 }
@@ -112,8 +112,12 @@ test("without the preferences, the same surfaces stay glass (control)", async ({
     { name: "prefers-reduced-transparency", value: "no-preference" },
     { name: "prefers-contrast", value: "no-preference" },
   ]);
-  const showcase = page.getByTestId("hero-showcase");
-  await expect(showcase).toBeVisible();
-  const filter = await showcase.evaluate((el) => window.getComputedStyle(el).backdropFilter);
+  const header = page.locator("header.lg-glass-bar");
+  await expect(header).toBeVisible();
+  const filter = await header.evaluate((el) => window.getComputedStyle(el).backdropFilter);
   expect(filter).not.toBe("none");
+  const signIn = page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true });
+  await expect(signIn).toBeVisible();
+  const btnFilter = await signIn.evaluate((el) => window.getComputedStyle(el).backdropFilter);
+  expect(btnFilter).not.toBe("none");
 });
