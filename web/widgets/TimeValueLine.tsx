@@ -17,6 +17,8 @@ export interface TimeValueLineLocalState {
 export interface TimeValueLineExtendedProps extends WidgetComponentProps<"TimeValueLine"> {
   /** Optional external rate sync (e.g. public sample presets) without unmounting sliders. */
   externalDiscountRatePct?: number;
+  /** Incrementing token paired with externalDiscountRatePct so re-selecting the same preset after dragging always re-syncs. */
+  externalSyncToken?: number;
   /** Incrementing token to reset all three sliders smoothly back to initial props. */
   resetToken?: number;
   /** Local-only state callback invoked even when reportEvents is false (zero network). */
@@ -29,6 +31,7 @@ export default function TimeValueLine({
   reportEvents,
   onWidgetEvent,
   externalDiscountRatePct,
+  externalSyncToken,
   resetToken,
   onLocalChange,
 }: TimeValueLineExtendedProps) {
@@ -40,7 +43,7 @@ export default function TimeValueLine({
     if (typeof externalDiscountRatePct === "number" && Number.isFinite(externalDiscountRatePct)) {
       setDiscountRatePct(externalDiscountRatePct);
     }
-  }, [externalDiscountRatePct]);
+  }, [externalDiscountRatePct, externalSyncToken]);
 
   useEffect(() => {
     if (resetToken === undefined || resetToken === 0) return;

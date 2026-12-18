@@ -28,6 +28,10 @@ export interface AccountMenuProps {
   user: AccountUser | null;
   /** Sign-out server action from the auth context. "Sign out" shows only when present. */
   signOutAction?: () => Promise<void>;
+  /** Incremented by a sibling header popover (e.g. mobile nav drawer) to close this menu without stealing focus. */
+  closeSignal?: number;
+  /** Notifies parent header chrome when this popover opens or closes so popovers never overlap. */
+  onOpenChange?: (open: boolean) => void;
   className?: string;
 }
 
@@ -53,7 +57,13 @@ function Separator() {
   return <div role="separator" className="my-1.5 border-t lg-glass-divider" />;
 }
 
-export function AccountMenu({ user, signOutAction, className }: AccountMenuProps) {
+export function AccountMenu({
+  user,
+  signOutAction,
+  closeSignal = 0,
+  onOpenChange,
+  className,
+}: AccountMenuProps) {
   useTheme();
   const [open, setOpen] = useState(false);
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("auto");
@@ -68,17 +78,27 @@ export function AccountMenu({ user, signOutAction, className }: AccountMenuProps
   const menuRef = useRef<HTMLDivElement | null>(null);
   const focusIntentRef = useRef<"first" | "last">("first");
 
-  const closeMenu = useCallback((restoreFocus: boolean) => {
-    setOpen(false);
-    if (restoreFocus) triggerRef.current?.focus();
-  }, []);
+  const closeMenu = useCallback(
+    (restoreFocus: boolean) => {
+      setOpen(false);
+      onOpenChange?.(false);
+      if (restoreFocus) triggerRef.current?.focus();
+    },
+    [onOpenChange],
+  );
 
   const openMenu = (intent: "first" | "last") => {
     focusIntentRef.current = intent;
     setThemeChoice(readThemeChoice());
     setOpen(true);
+    onOpenChange?.(true);
     void loadUnlock();
   };
+
+  useEffect(() => {
+    if (closeSignal === 0) return;
+    setOpen(false);
+  }, [closeSignal]);
 
   // Focus the first/last item on open; close on outside pointer or Escape anywhere.
   useEffect(() => {

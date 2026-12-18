@@ -45,7 +45,7 @@ function SignInLink({ className }: { className?: string }) {
     <a
       href={SIGN_IN_HREF}
       className={cn(
-        "lg-btn-glass inline-flex h-9 items-center px-3.5 text-[14px] font-medium whitespace-nowrap text-[var(--ink)] sm:px-4",
+        "lg-btn-glass relative inline-flex h-11 items-center px-3.5 text-[14px] font-medium whitespace-nowrap text-[var(--ink)] sm:h-9 sm:px-4 sm:after:absolute sm:after:-inset-y-1 sm:after:inset-x-0 sm:after:content-['']",
         className,
       )}
     >
@@ -59,7 +59,7 @@ function ContinueLearningLink() {
     <Link
       href="/learn"
       aria-label={NAV.continueLearning}
-      className="lg-btn-primary inline-flex h-9 items-center rounded-full px-3 text-[13.5px] font-medium whitespace-nowrap sm:px-3.5"
+      className="lg-btn-primary relative inline-flex h-11 items-center rounded-full px-3 text-[13.5px] font-medium whitespace-nowrap sm:h-9 sm:px-3.5 sm:after:absolute sm:after:-inset-y-1 sm:after:inset-x-0 sm:after:content-['']"
     >
       <span className="hidden min-[375px]:inline">{NAV.continueLearning}</span>
       <span className="min-[375px]:hidden">{NAV.continueShort}</span>
@@ -127,13 +127,31 @@ function PublicHeader({
 }) {
   const { enabled, loading, user, signOutAction } = useDiversifiedAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountCloseSignal, setAccountCloseSignal] = useState(0);
   const mobileNavId = useId();
   const headerRef = useRef<HTMLElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mobileNavRef = useRef<HTMLElement | null>(null);
 
   const closeMenu = useCallback((restoreFocus: boolean) => {
     setMenuOpen(false);
     if (restoreFocus) menuBtnRef.current?.focus();
+  }, []);
+
+  const toggleMobileMenu = () => {
+    setMenuOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setAccountCloseSignal((s) => s + 1);
+      }
+      return next;
+    });
+  };
+
+  const handleAccountOpenChange = useCallback((accountOpen: boolean) => {
+    if (accountOpen) {
+      setMenuOpen(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -196,7 +214,12 @@ function PublicHeader({
           {user ? (
             <>
               <ContinueLearningLink />
-              <AccountMenu user={user} signOutAction={signOutAction} />
+              <AccountMenu
+                user={user}
+                signOutAction={signOutAction}
+                closeSignal={accountCloseSignal}
+                onOpenChange={handleAccountOpenChange}
+              />
             </>
           ) : showPlaceholder ? (
             <span
@@ -214,9 +237,9 @@ function PublicHeader({
             aria-label={menuOpen ? NAV.menuClose : NAV.menuOpen}
             aria-expanded={menuOpen}
             aria-controls={mobileNavId}
-            onClick={() => setMenuOpen((prev) => !prev)}
+            onClick={toggleMobileMenu}
             className={cn(
-              "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ink)] after:absolute after:-inset-1 after:content-[''] md:hidden",
+              "relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ink)] md:hidden",
               menuOpen ? "lg-btn-ink" : "lg-btn-icon",
             )}
           >
@@ -235,6 +258,7 @@ function PublicHeader({
           className="absolute inset-x-3 top-[calc(100%+6px)] z-50 md:hidden"
         >
           <nav
+            ref={mobileNavRef}
             aria-label={NAV.menuLabel}
             className="lg-glass-popover flex flex-col gap-1 rounded-[16px] p-2 text-[var(--ink)]"
           >

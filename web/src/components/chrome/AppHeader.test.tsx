@@ -102,6 +102,35 @@ describe("AppHeader public", () => {
     expect(document.activeElement).toBe(toggle);
   });
 
+  it("keeps signed-in mobile navigation drawer and Account menu mutually exclusive with clean keyboard focus", () => {
+    renderHeader({ variant: "public", active: "home" }, SIGNED_IN);
+    const navToggle = screen.getByRole("button", { name: "Open navigation menu" });
+    const accountTrigger = screen.getByRole("button", { name: "Account" });
+
+    // Open Navigation then open Account -> Navigation closes, Account opens & takes roving focus
+    fireEvent.click(navToggle);
+    expect(screen.getByRole("navigation", { name: "Navigation menu" })).toBeInTheDocument();
+    expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
+
+    fireEvent.click(accountTrigger);
+    expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
+    expect(navToggle).toHaveAttribute("aria-expanded", "false");
+    const accountMenu = screen.getByRole("menu", { name: "Account" });
+    expect(accountMenu).toBeInTheDocument();
+    expect(within(accountMenu).getByRole("menuitemradio", { name: "Light" })).toHaveFocus();
+
+    // Reverse: open Navigation while Account is open -> Account closes, only Navigation remains open
+    fireEvent.click(navToggle);
+    expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
+    expect(accountTrigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("navigation", { name: "Navigation menu" })).toBeInTheDocument();
+
+    // Escape closes Navigation and restores focus to the Navigation button
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
+    expect(document.activeElement).toBe(navToggle);
+  });
+
   it("keeps Sign in when sign-in is switched off, and a quiet placeholder while checking", () => {
     renderHeader({ variant: "public" }, AUTH_OFF);
     expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
