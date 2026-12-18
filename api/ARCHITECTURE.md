@@ -39,6 +39,10 @@
   - `GET /api/widgets/events` — lists recent persisted `WidgetEvent` rows.
 - `api/history.py` (`/api/course/history`):
   - `GET /api/course/history` — read-only compatibility endpoint returning the signed-in learner's previous-course lessons and paginated `test_attempts` via `persistence/legacy_history.py` (`Cache-Control: private, no-store`; rejects `offline-learner` with 401).
+- `api/entitlements.py` (`/api/entitlements`, feature-flagged by `DIVERSIFIED_BILLING_ENABLED`, default `0`):
+  - `GET /api/entitlements/me` — returns sanitized `LearnerEntitlement` (no provider customer/reference/event secrets) and `EntitlementAccessDecision` (`Cache-Control: private, no-store`; `allowed=True` with `reason="billing_disabled"` while flag is off).
+  - `POST /api/entitlements/checkout` — returns HTTP 503 with plain-English message while billing is disabled or unverified.
+  - `POST /api/entitlements/reconcile` — HMAC-SHA256-verified payment event reconciliation (`x-billing-signature` + `DIVERSIFIED_BILLING_WEBHOOK_SECRET`), returning HTTP 503 when billing is disabled and enforcing learner ownership plus server-side offer validation.
 - `api/dev.py` (`/api/dev`, maintainer-only):
   - `GET /api/dev/retrieval/meta`, `POST /api/dev/retrieval/search`, `GET /api/dev/retrieval/logs` — retrieval playground and logs.
   - `GET /api/dev/widgets/fixtures` — canonical validated fixture mounts for all 15 widgets rendered on `/dev/widgets`.
@@ -59,6 +63,7 @@
 | Mastery overview, decay queue, or Concept ledger payloads | `api/mastery.py` or `mastery/views.py` (then run `scripts/generate_ts_types.py`) |
 | Widget catalog, mount validation, or event endpoints | `api/widgets.py` (then run `scripts/generate_ts_types.py`) |
 | Prior-course history compatibility endpoint | `api/history.py` or `persistence/legacy_history.py` |
+| Feature-flagged purchase entitlements, checkout gate, or signed reconciliation endpoints | `api/entitlements.py`, `persistence/entitlement_repo.py`, or `core/domain/entitlements.py` |
 | Maintainer retrieval playground or widget gallery fixtures | `api/dev.py` (then run `scripts/generate_ts_types.py`) |
 | Maintainer item-pool inspection, generation, or review | `api/dev_items.py` (then run `scripts/generate_ts_types.py`) |
 | Maintainer `model_calls` / `retrieval_calls` or session traces | `api/dev_traces.py` (then run `scripts/generate_ts_types.py`) |

@@ -15,6 +15,7 @@
 - `core/domain/mastery.py` — `MasteryLevel` (`unseen`, `introduced`, `working`, `solid`), `EvidenceKind`, `Mastery`, `MasteryEvidence`, `Enrollment`, `LessonProgress`, `RemediationStep`, and `RemediationPath`.
 - `core/domain/retrieval.py` — `SourceKind` (`lecture`, `slide`, `sheet`, `post`), `SourceRef`, `Chunk`, `Query` (requires `concepts` with `min_length=1`), `Hit`, `ModelCallRecord`, and `RetrievalCallRecord`.
 - `core/domain/widgets.py` — `Widget` catalog entry (`props_schema`, `event_schema`) and persisted `WidgetEvent`.
+- `core/domain/entitlements.py` — Pure purchase/entitlement contracts (`EntitlementStatus`, `PaymentEventType`, `AccessDecisionReason`, `OfferPlan`, `LearnerEntitlement`, `PaymentWebhookEvent`, `EntitlementAccessDecision`) and deterministic reducers (`apply_payment_event`, `evaluate_course_access`) with idempotency, out-of-order protection, grandfathering, and strict isolation from navigation `unlock_all`.
 
 ## Which File To Edit
 | To change... | Edit |
@@ -26,6 +27,7 @@
 | `Mastery`, `MasteryEvidence`, `Enrollment`, `LessonProgress`, or `RemediationPath` | `core/domain/mastery.py` |
 | `Chunk`, `Query`, `Hit`, `SourceRef`, `ModelCallRecord`, or `RetrievalCallRecord` | `core/domain/retrieval.py` |
 | `Widget` metadata or `WidgetEvent` | `core/domain/widgets.py` |
+| Purchase offers, learner entitlements, payment event reduction, or course access evaluation | `core/domain/entitlements.py` |
 | Public package exports after adding a model | `core/domain/__init__.py` |
 
 After any edit here, regenerate TypeScript contracts (`uv run python scripts/generate_ts_types.py`) and run `uv run pytest tests/test_domain.py`.
