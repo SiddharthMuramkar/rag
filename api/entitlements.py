@@ -94,6 +94,8 @@ def _evaluate_learner_access(
     entitlement: LearnerEntitlement | None,
     billing_enabled: bool,
 ) -> EntitlementAccessDecision:
+    if not billing_enabled:
+        return evaluate_course_access(entitlement, billing_enabled=False)
     cutover_at = get_billing_cutover_at()
     earliest = repo.earliest_legacy_progress_at(user_id)
     has_legacy = earliest is not None and cutover_at is not None and earliest < cutover_at
@@ -181,7 +183,9 @@ async def post_reconcile_entitlement(request: Request, response: Response) -> En
     try:
         event = PaymentWebhookEvent.model_validate_json(raw_body)
     except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors(), headers=_PRIVATE_HEADERS) from exc
+        raise HTTPException(
+            status_code=422, detail=exc.errors(include_context=False), headers=_PRIVATE_HEADERS
+        ) from exc
 
     if event.user_id != user_id:
         raise HTTPException(

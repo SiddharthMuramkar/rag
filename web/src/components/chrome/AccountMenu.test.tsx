@@ -101,8 +101,11 @@ describe("AccountMenu", () => {
     expect(signOut).toHaveAttribute("type", "submit");
     expect(menu.querySelector("form")).toContainElement(signOut);
     expect(document.activeElement).toBe(radios[0]);
+    expect(container.contains(menu)).toBe(false);
     expect(container.textContent).not.toMatch(/alex@example\.com|Alex|signed in as/i);
+    expect(menu.textContent).not.toMatch(/alex@example\.com|Alex|signed in as/i);
     expect(() => assertNoJargon(container)).not.toThrow();
+    expect(() => assertNoJargon(menu)).not.toThrow();
   });
 
   it("supports roving focus, Escape focus restore, Tab close and outside click", async () => {
@@ -228,6 +231,7 @@ describe("AccountMenu", () => {
     expect(box).toHaveAccessibleDescription("Something went wrong. Please try again.");
     expect(routerRefresh).not.toHaveBeenCalled();
     expect(() => assertNoJargon(container)).not.toThrow();
+    expect(() => assertNoJargon(menu)).not.toThrow();
   });
 
   it("disables Unlock all when it cannot load and retries on the next open", async () => {

@@ -42,10 +42,10 @@ export function WidgetSlider({
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={inputId} className="text-[13px] font-medium text-[var(--ink)]">
+        <label htmlFor={inputId} className="min-w-0 text-[13px] font-medium text-[var(--ink)]">
           {label}
         </label>
-        <span className="font-mono text-[13px] font-semibold tabular-nums text-[var(--ink)]">
+        <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-[var(--ink)]">
           {displayValue}
         </span>
       </div>

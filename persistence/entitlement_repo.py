@@ -26,11 +26,15 @@ _CHECKOUT_COLS = (
     "checkout_id, user_id, offer_id, provider, provider_session_id, status, "
     "amount_cents, currency, created_at, updated_at"
 )
+_EVENT_OWNER_SQL = "SELECT user_id FROM payment_events WHERE provider = ? AND provider_event_id = ?"
 _LEGACY_PROGRESS_SOURCES: tuple[tuple[str, str], ...] = (
     ("lesson_progress", "updated_at"),
     ("enrollments", "updated_at"),
     ("attempts", "started_at"),
     ("session_completions", "completed_at"),
+    ("lesson_turns", "created_at"),
+    ("mastery_evidence", "recorded_at"),
+    ("widget_events", "recorded_at"),
 )
 
 
@@ -149,16 +153,10 @@ class EntitlementRepository:
                 updated_at = excluded.updated_at, last_event_id = excluded.last_event_id
             """,
             (
-                saved.user_id,
-                saved.status,
-                saved.offer_id,
-                saved.provider,
-                saved.provider_customer_id,
-                saved.provider_reference,
-                1 if saved.grandfathered else 0,
+                saved.user_id, saved.status, saved.offer_id, saved.provider,
+                saved.provider_customer_id, saved.provider_reference, 1 if saved.grandfathered else 0,
                 _to_utc(saved.granted_at).isoformat() if saved.granted_at is not None else None,
-                updated_at.isoformat(),
-                saved.last_event_id,
+                updated_at.isoformat(), saved.last_event_id,
             ),
         )
         return saved
@@ -181,9 +179,7 @@ class EntitlementRepository:
     ) -> tuple[LearnerEntitlement, bool]:
         """Atomically record a unique payment event and apply its entitlement transition."""
         lock_ctx: AbstractContextManager[None] = (
-            _sqlite_learner_lock(self._db.dsn, event.user_id)
-            if self._db.dialect == "sqlite"
-            else nullcontext()
+            _sqlite_learner_lock(self._db.dsn, event.user_id) if self._db.dialect == "sqlite" else nullcontext()
         )
         with lock_ctx:
             ensure_user(self._db, event.user_id)
@@ -193,10 +189,7 @@ class EntitlementRepository:
                     conn.fetch_one("SELECT user_id FROM users WHERE user_id = ? FOR UPDATE", (event.user_id,))
                 else:
                     conn.execute("UPDATE users SET updated_at = updated_at WHERE user_id = ?", (event.user_id,))
-                existing = conn.fetch_one(
-                    "SELECT user_id FROM payment_events WHERE provider = ? AND provider_event_id = ?",
-                    (event.provider, event.provider_event_id),
-                )
+                existing = conn.fetch_one(_EVENT_OWNER_SQL, (event.provider, event.provider_event_id))
                 current = self._fetch_entitlement(conn, event.user_id)
                 if existing is not None:
                     if str(existing["user_id"]) != event.user_id:
@@ -225,13 +218,17 @@ class EntitlementRepository:
                     ),
                 )
                 if cursor.rowcount == 0:
-                    return current or LearnerEntitlement(user_id=event.user_id, status="none", updated_at=now_utc), False
+                    conflict = conn.fetch_one(_EVENT_OWNER_SQL, (event.provider, event.provider_event_id))
+                    if conflict is not None and str(conflict["user_id"]) != event.user_id:
+                        raise ValueError("Payment event was already recorded for a different learner.")
+                    latest = self._fetch_entitlement(conn, event.user_id) or current
+                    return latest or LearnerEntitlement(user_id=event.user_id, status="none", updated_at=now_utc), False
                 if applied:
                     updated = self._write_entitlement(conn, updated)
                 return updated, applied
 
     def earliest_legacy_progress_at(self, user_id: UserId) -> datetime | None:
-        """Return the earliest UTC timestamp across progress, enrollments, attempts, and completions."""
+        """Return the earliest UTC timestamp across mutable and append-only learner progress tables."""
         earliest: datetime | None = None
         with self._db.transaction() as conn:
             for table, column in _LEGACY_PROGRESS_SOURCES:

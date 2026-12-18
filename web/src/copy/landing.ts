@@ -22,14 +22,20 @@ export const HERO = {
   continueCta: "Continue learning",
   secondaryCta: "Try a lesson",
   browseCta: (lessons: number) => `Browse all ${lessons} lessons`,
+  scopeParts: (totals: { tracks: number; lessons: number; tests: number }) =>
+    [
+      `${totals.tracks} classes`,
+      `${totals.lessons} lessons`,
+      `${totals.tests} short tests`,
+    ] as const,
   scope: (totals: { tracks: number; lessons: number; tests: number }) =>
     `${totals.tracks} classes · ${totals.lessons} lessons · ${totals.tests} short tests`,
 } as const;
 
 export const TRY_LESSON = {
-  eyebrow: "Interactive sample",
   heading: "Try a real lesson step",
-  intro: "Make a prediction, move the numbers yourself, and see how a lesson feels — no sign-in needed.",
+  intro:
+    "Make a prediction, move the numbers yourself, and see how a lesson feels — no sign\u2011in needed.",
 } as const;
 
 export const HOW_IT_WORKS = {
@@ -46,7 +52,7 @@ export const HOW_IT_WORKS = {
     },
     {
       title: "Ask in plain English",
-      body: "Ask anything about the step, tap “I don't get this” for a simpler take, and answer a quick check.",
+      body: "In a real lesson, ask the tutor anything, tap “I don't get this” for a simpler take, and answer a quick check.",
     },
     {
       title: "Take the short test",
@@ -62,9 +68,11 @@ export const HOW_IT_WORKS = {
 } as const;
 
 export const COURSE = {
-  heading: "Seven classes, in order",
-  intro: (classes: number, lessons: number) =>
-    `${classes} classes, taken in order. ${lessons} lessons in all, building from financial statements to valuing a business.`,
+  heading: "7 classes, in order",
+  intro: (_classes: number, lessons: number) => {
+    void _classes;
+    return `${lessons} lessons building step by step from reading financial statements to valuing a business.`;
+  },
   showLessons: "Show the lessons",
   startHere: "Start here",
   exploreAll: (lessons: number) => `Explore all ${lessons} lessons`,
@@ -79,19 +87,19 @@ export const COURSE = {
 /** One plain line per class, written from each class's content. Keyed by class id. */
 export const CLASS_BLURBS: Readonly<Record<string, string>> = {
   "track.1_accounting":
-    "How to read a company's income statement, balance sheet and cash flow statement, and what the numbers really say.",
+    "How to read a company's income statement, balance sheet, and cash flow statement, and what the numbers really say.",
   "track.2_statistics":
-    "How to describe data, spot relationships and think clearly about chance and risk.",
+    "How to describe data, spot relationships, and think clearly about chance and risk.",
   "track.3_foundations":
-    "The core ideas: why money today is worth more than money later, and how risk, bonds, shares and interest rates fit together.",
+    "The core ideas: why money today is worth more than money later, and how risk, bonds, shares, and interest rates fit together.",
   "track.4_corporate_finance":
     "How a business decides what to invest in, how to pay for it, and how much cash to hand back to its owners.",
   "track.5_valuation":
     "How to put a value on a business, from its future cash and by comparing it with similar companies.",
   "track.6_investment_philosophies":
-    "The main ways people invest, such as value, growth, index funds and market timing, and what the evidence says about each.",
+    "The main ways people invest, such as value, growth, index funds, and market timing, and what the evidence says about each.",
   "track.7_corporate_life_cycle":
-    "How companies change from start-up to growth, maturity and decline, and what that means for running and valuing them.",
+    "How companies change from start-up to growth, maturity, and decline, and what that means for running and valuing them.",
 };
 
 /** One competency per class, true to what the class teaches. Keyed by class id. */
@@ -159,7 +167,6 @@ export function faqItems(totals: { tracks: number; lessons: number; tests: numbe
 export const CLOSING = {
   eyebrow: "Start from zero",
   title: "Ready to open the first lesson?",
-  titleGradient: "One clear step at a time.",
   description:
     "Begin with reading real financial statements, stop whenever you like, and pick up right where you left off.",
 } as const;
@@ -208,8 +215,8 @@ export const PRIVACY = {
       body: "When you sign in with Google through our dedicated authentication provider, we receive your name, email address, and account identifier so we can recognize you across visits. We store your signed-in study records in Neon Postgres: completed lessons, check-in responses, tutor conversations, interactive settings, and short-test history.",
     },
     {
-      title: "Tutoring, course search, and service diagnostics",
-      body: "When you ask a question or tap “I don't get this” inside a signed-in lesson, your question and the current lesson context are sent to AI language-model providers to write a plain-English reply, and to retrieval and search services to match your question against relevant course notes. Short tests do not send your answers to the tutor or search services. We also record technical service diagnostics so we can spot and fix outages or errors.",
+      title: "Tutoring, grading, course search, and service diagnostics",
+      body: "When you ask a question, submit an in-lesson check-in answer, or tap “I don't get this” inside a signed-in lesson, your input and the current lesson context are sent to AI language-model providers to write a plain-English reply or review your check-in; tutor questions are also sent to retrieval and search services to match relevant course notes. On short tests, open-ended written answers are also sent to AI language-model providers solely to grade each answer on its own, without your tutor conversation — while short tests still do not send your answers to the tutor or course search services. We also record technical service diagnostics so we can spot and fix outages or errors.",
     },
     {
       title: "Cookies and browser storage",

@@ -17,6 +17,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, Menu, X } from "lucide-react";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
@@ -37,7 +38,7 @@ export const SIGN_IN_HREF = "/login?returnTo=%2Flearn";
 const BAR_CLASS = "lg-glass-bar sticky top-0 z-40 h-[52px] w-full";
 const ROW_CLASS = "mx-auto flex h-full max-w-[1200px] items-center gap-2 px-3 sm:gap-3 sm:px-6";
 const PILL_LINK_CLASS =
-  "inline-flex h-9 items-center rounded-full px-3 text-[14px] font-medium whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
+  "relative inline-flex h-9 items-center rounded-full px-3 text-[14px] font-medium whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
 
 function SignInLink({ className }: { className?: string }) {
   return (
@@ -45,7 +46,7 @@ function SignInLink({ className }: { className?: string }) {
     <a
       href={SIGN_IN_HREF}
       className={cn(
-        "lg-btn-glass relative inline-flex h-11 items-center px-3.5 text-[14px] font-medium whitespace-nowrap text-[var(--ink)] sm:h-9 sm:px-4 sm:after:absolute sm:after:-inset-y-1 sm:after:inset-x-0 sm:after:content-['']",
+        "lg-btn-glass relative inline-flex h-9 items-center px-3.5 text-[14px] font-medium whitespace-nowrap text-[var(--ink)] sm:px-4 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-['']",
         className,
       )}
     >
@@ -59,7 +60,7 @@ function ContinueLearningLink() {
     <Link
       href="/learn"
       aria-label={NAV.continueLearning}
-      className="lg-btn-primary relative inline-flex h-11 items-center rounded-full px-3 text-[13.5px] font-medium whitespace-nowrap sm:h-9 sm:px-3.5 sm:after:absolute sm:after:-inset-y-1 sm:after:inset-x-0 sm:after:content-['']"
+      className="lg-btn-primary relative inline-flex h-9 items-center rounded-full px-3 text-[13.5px] font-medium whitespace-nowrap sm:px-3.5 after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-['']"
     >
       <span className="hidden min-[375px]:inline">{NAV.continueLearning}</span>
       <span className="min-[375px]:hidden">{NAV.continueShort}</span>
@@ -94,7 +95,7 @@ function LogoLink({ href }: { href: string }) {
     <Link
       href={href}
       aria-label={BRAND.homeLabel}
-      className="inline-flex h-9 shrink-0 items-center rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
+      className="inline-flex h-11 shrink-0 items-center rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
     >
       <DiversifiedLogo compact />
     </Link>
@@ -156,8 +157,14 @@ function PublicHeader({
 
   useEffect(() => {
     if (!menuOpen) return;
+    mobileNavRef.current?.querySelector<HTMLElement>("a[href]")?.focus();
+    const isInsideHeaderOrNav = (node: Node | null) =>
+      Boolean(
+        node &&
+          (headerRef.current?.contains(node) || mobileNavRef.current?.contains(node)),
+      );
     const onPointerDown = (event: PointerEvent) => {
-      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+      if (!isInsideHeaderOrNav(event.target as Node | null)) {
         closeMenu(false);
       }
     };
@@ -167,11 +174,18 @@ function PublicHeader({
         closeMenu(true);
       }
     };
+    const onFocusIn = (event: FocusEvent) => {
+      if (!isInsideHeaderOrNav(event.target as Node | null)) {
+        closeMenu(false);
+      }
+    };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
     };
   }, [menuOpen, closeMenu]);
 
@@ -210,7 +224,7 @@ function PublicHeader({
           </a>
         </nav>
 
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex items-center gap-2.5">
           {user ? (
             <>
               <ContinueLearningLink />
@@ -239,8 +253,8 @@ function PublicHeader({
             aria-controls={mobileNavId}
             onClick={toggleMobileMenu}
             className={cn(
-              "relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--ink)] md:hidden",
-              menuOpen ? "lg-btn-ink" : "lg-btn-icon",
+              "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full md:hidden after:absolute after:-inset-y-[6px] after:-inset-x-[5px] after:content-['']",
+              menuOpen ? "lg-btn-ink" : "lg-btn-icon text-[var(--ink)]",
             )}
           >
             {menuOpen ? (
@@ -252,52 +266,55 @@ function PublicHeader({
         </div>
       </div>
 
-      {menuOpen ? (
-        <div
-          id={mobileNavId}
-          className="absolute inset-x-3 top-[calc(100%+6px)] z-50 md:hidden"
-        >
-          <nav
-            ref={mobileNavRef}
-            aria-label={NAV.menuLabel}
-            className="lg-glass-popover flex flex-col gap-1 rounded-[16px] p-2 text-[var(--ink)]"
-          >
-            <Link
-              href="/"
-              aria-current={active === "home" ? "page" : undefined}
-              onClick={() => closeMenu(false)}
-              className={cn(
-                "flex min-h-[44px] items-center rounded-[10px] px-3 text-[15px] font-medium transition-colors",
-                active === "home"
-                  ? "bg-[var(--fill-soft)] text-[var(--ink)]"
-                  : "text-[var(--ink-2)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]",
-              )}
+      {menuOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              id={mobileNavId}
+              className="fixed inset-x-3 top-[58px] z-50 md:hidden"
             >
-              {NAV.home}
-            </Link>
-            <Link
-              href="/lessons"
-              aria-current={active === "lessons" ? "page" : undefined}
-              onClick={() => closeMenu(false)}
-              className={cn(
-                "flex min-h-[44px] items-center rounded-[10px] px-3 text-[15px] font-medium transition-colors",
-                active === "lessons"
-                  ? "bg-[var(--fill-soft)] text-[var(--ink)]"
-                  : "text-[var(--ink-2)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]",
-              )}
-            >
-              {NAV.lessons}
-            </Link>
-            <a
-              href={howItWorksHref}
-              onClick={() => closeMenu(false)}
-              className="flex min-h-[44px] items-center rounded-[10px] px-3 text-[15px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
-            >
-              {NAV.howItWorks}
-            </a>
-          </nav>
-        </div>
-      ) : null}
+              <nav
+                ref={mobileNavRef}
+                aria-label={NAV.menuLabel}
+                className="lg-glass-popover flex flex-col gap-1 rounded-[16px] p-2 text-[var(--ink)]"
+              >
+                <Link
+                  href="/"
+                  aria-current={active === "home" ? "page" : undefined}
+                  onClick={() => closeMenu(false)}
+                  className={cn(
+                    "flex min-h-[44px] items-center rounded-[10px] px-3 text-[15px] font-medium transition-colors",
+                    active === "home"
+                      ? "bg-[var(--fill-soft)] text-[var(--ink)]"
+                      : "text-[var(--ink-2)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  {NAV.home}
+                </Link>
+                <Link
+                  href="/lessons"
+                  aria-current={active === "lessons" ? "page" : undefined}
+                  onClick={() => closeMenu(false)}
+                  className={cn(
+                    "flex min-h-[44px] items-center rounded-[10px] px-3 text-[15px] font-medium transition-colors",
+                    active === "lessons"
+                      ? "bg-[var(--fill-soft)] text-[var(--ink)]"
+                      : "text-[var(--ink-2)] hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  {NAV.lessons}
+                </Link>
+                <a
+                  href={howItWorksHref}
+                  onClick={() => closeMenu(false)}
+                  className="flex min-h-[44px] items-center rounded-[10px] px-3 text-[15px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)]"
+                >
+                  {NAV.howItWorks}
+                </a>
+              </nav>
+            </div>,
+            document.body,
+          )
+        : null}
     </header>
   );
 }

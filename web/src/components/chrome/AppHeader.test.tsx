@@ -90,16 +90,37 @@ describe("AppHeader public", () => {
     expectQuietChrome(header);
   });
 
-  it("opens and closes the mobile navigation drawer and restores focus on Escape", () => {
-    renderHeader({ variant: "public", active: "home" }, SIGNED_OUT);
+  it("opens and closes the mobile navigation drawer, portals outside the header backdrop root, and closes on Escape or outside focus", () => {
+    const { header } = renderHeader({ variant: "public", active: "home" }, SIGNED_OUT);
     const toggle = screen.getByRole("button", { name: "Open navigation menu" });
+    expect(toggle.className).toContain("lg-btn-icon");
+    expect(toggle.className).toContain("text-[var(--ink)]");
+
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle.className).toContain("lg-btn-ink");
+    expect(toggle.className).not.toContain("text-[var(--ink)]");
+
     const mobileNav = screen.getByRole("navigation", { name: "Navigation menu" });
+    expect(header.contains(mobileNav)).toBe(false);
     expect(within(mobileNav).getByRole("link", { name: "Lessons" })).toHaveAttribute("href", "/lessons");
+
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
     expect(document.activeElement).toBe(toggle);
+
+    // Tabbing / focusing an element outside header + drawer closes the drawer
+    const outsideBtn = document.createElement("button");
+    outsideBtn.textContent = "Outside";
+    document.body.appendChild(outsideBtn);
+    try {
+      fireEvent.click(toggle);
+      expect(screen.getByRole("navigation", { name: "Navigation menu" })).toBeInTheDocument();
+      fireEvent.focusIn(outsideBtn);
+      expect(screen.queryByRole("navigation", { name: "Navigation menu" })).toBeNull();
+    } finally {
+      outsideBtn.remove();
+    }
   });
 
   it("keeps signed-in mobile navigation drawer and Account menu mutually exclusive with clean keyboard focus", () => {
@@ -119,11 +140,13 @@ describe("AppHeader public", () => {
     expect(accountMenu).toBeInTheDocument();
     expect(within(accountMenu).getByRole("menuitemradio", { name: "Light" })).toHaveFocus();
 
-    // Reverse: open Navigation while Account is open -> Account closes, only Navigation remains open
+    // Reverse: open Navigation while Account is open -> Account closes, only Navigation remains open & focused
     fireEvent.click(navToggle);
     expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
     expect(accountTrigger).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("navigation", { name: "Navigation menu" })).toBeInTheDocument();
+    const mobileNav = screen.getByRole("navigation", { name: "Navigation menu" });
+    expect(mobileNav).toBeInTheDocument();
+    expect(within(mobileNav).getByRole("link", { name: "Home" })).toHaveFocus();
 
     // Escape closes Navigation and restores focus to the Navigation button
     fireEvent.keyDown(document, { key: "Escape" });

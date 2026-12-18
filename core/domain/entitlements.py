@@ -33,6 +33,8 @@ AccessDecisionReason = Literal[
 
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _TERMINAL_STATUSES: frozenset[EntitlementStatus] = frozenset({"refunded", "revoked"})
+_CONFIRMED_STATUSES: frozenset[EntitlementStatus] = frozenset({"active", "refunded", "revoked"})
+_CHECKOUT_IGNORED_STATUSES: frozenset[EntitlementStatus] = frozenset({"pending", "active", "refunded", "revoked"})
 _EVENT_TO_STATUS: dict[PaymentEventType, EntitlementStatus] = {
     "checkout_created": "pending",
     "payment_succeeded": "active",
@@ -134,10 +136,17 @@ def _validate_offer_match(event: PaymentWebhookEvent, expected_offer: OfferPlan)
         raise ValueError(f"Offer mismatch: {event.offer_id!r} != {expected_offer.offer_id!r}.")
     if event.currency != expected_offer.currency:
         raise ValueError(f"Currency mismatch: {event.currency!r} != {expected_offer.currency!r}.")
-    if event.amount_cents != expected_offer.amount_cents:
-        raise ValueError(f"Amount mismatch: {event.amount_cents} != {expected_offer.amount_cents} cents.")
-    if not expected_offer.active and event.event_type in ("checkout_created", "payment_succeeded"):
-        raise ValueError(f"Offer {expected_offer.offer_id!r} is not active for new purchases.")
+    if event.event_type in ("checkout_created", "payment_succeeded"):
+        if event.amount_cents != expected_offer.amount_cents:
+            raise ValueError(f"Amount mismatch: {event.amount_cents} != {expected_offer.amount_cents} cents.")
+        if not expected_offer.active:
+            raise ValueError(f"Offer {expected_offer.offer_id!r} is not active for new purchases.")
+    elif event.event_type == "payment_refunded" and not (0 <= event.amount_cents <= expected_offer.amount_cents):
+        raise ValueError(
+            f"Amount mismatch: refund {event.amount_cents} outside 0..{expected_offer.amount_cents} cents."
+        )
+    elif event.amount_cents < 0:
+        raise ValueError(f"Amount mismatch: negative amount {event.amount_cents} cents.")
 
 
 def _is_duplicate_event(
@@ -157,19 +166,22 @@ def _should_ignore_regression(
 ) -> bool:
     if current is None or current.status == "none":
         return False
+    if event.event_type == "checkout_created" and current.status in _CHECKOUT_IGNORED_STATUSES:
+        return True
+    if current.status in _TERMINAL_STATUSES and event.event_type == "payment_failed":
+        return True
+    next_status = _EVENT_TO_STATUS[event.event_type]
     if current.updated_at is not None:
         current_time = _to_utc(current.updated_at)
         if event_time < current_time:
-            return True
+            return not (current.status == "pending" and next_status in _CONFIRMED_STATUSES)
         if (
             event_time == current_time
             and current.status in _TERMINAL_STATUSES
-            and _EVENT_TO_STATUS[event.event_type] not in _TERMINAL_STATUSES
+            and next_status not in _TERMINAL_STATUSES
         ):
             return True
-    if current.status == "active" and event.event_type == "checkout_created":
-        return True
-    return current.status in _TERMINAL_STATUSES and event.event_type == "payment_failed"
+    return False
 
 
 def apply_payment_event(

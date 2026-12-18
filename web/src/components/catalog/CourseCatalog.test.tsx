@@ -54,11 +54,29 @@ describe("CourseCatalog", () => {
       name: `Hide lessons for Class 1: ${firstTrack.title} — ${COURSE.counts(firstTrack.lessonCount, firstTrack.testCount)}`,
     });
     expect(firstToggle).toHaveAttribute("aria-expanded", "true");
-    expect(within(classSections[0]!).getAllByTestId("catalog-lesson-row")).toHaveLength(
-      firstTrack.lessonCount,
-    );
+    expect(screen.getAllByText(COURSE.startHere)).toHaveLength(1);
+    expect(within(classSections[0]!).getByText(COURSE.startHere)).toBeInTheDocument();
+
+    const class1Rows = within(classSections[0]!).getAllByTestId("catalog-lesson-row");
+    expect(class1Rows).toHaveLength(firstTrack.lessonCount);
+
+    expect(within(classSections[0]!).getByText("Preview: Introduction to lessons")).toBeInTheDocument();
+    expect(container.textContent ?? "").not.toContain("Introduction to sessions");
+    expect(
+      within(classSections[0]!).getByText("2A. Income Statements: Illustrations"),
+    ).toBeInTheDocument();
+
     for (const lesson of firstTrack.lessons) {
-      expect(within(classSections[0]!).getByText(lesson.title)).toBeInTheDocument();
+      const expectedTitle =
+        lesson.id === "session.1_00_preview" ? "Preview: Introduction to lessons" : lesson.title;
+      expect(within(classSections[0]!).getByText(expectedTitle)).toBeInTheDocument();
+    }
+
+    for (const row of class1Rows) {
+      const text = (row.textContent ?? "").trim();
+      expect(text).not.toMatch(/^2\.\s*1\./);
+      expect(text).not.toMatch(/^1\.\s*1\./);
+      expect(text).not.toMatch(/^\d+\.\s*(?:\d+[A-Z]?\.|Preview:|Intro:|Overview:)/);
     }
 
     for (let i = 1; i < COURSE_OUTLINE.length; i++) {
@@ -69,6 +87,20 @@ describe("CourseCatalog", () => {
       expect(toggle).toHaveAttribute("aria-expanded", "false");
       expect(within(classSections[i]!).queryAllByTestId("catalog-lesson-row")).toHaveLength(0);
     }
+
+    const jumpNav = screen.getByRole("navigation", { name: "Jump to class" });
+    expect(jumpNav.className).toContain("flex-wrap");
+    expect(jumpNav.className).not.toContain("overflow-x-auto");
+    expect(jumpNav.className).not.toContain("no-scrollbar");
+    const jumpLinks = within(jumpNav).getAllByRole("link");
+    expect(jumpLinks).toHaveLength(COURSE_OUTLINE.length);
+    COURSE_OUTLINE.forEach((track, idx) => {
+      const link = jumpLinks[idx]!;
+      expect(link).toHaveAttribute("href", `#class-${idx + 1}`);
+      expect(link.textContent ?? "").toContain(track.title);
+      expect(link.className).toContain("min-h-[44px]");
+    });
+    expect(within(jumpNav).getByRole("link", { name: /The Corporate Life Cycle/i })).toBeVisible();
 
     for (const track of COURSE_OUTLINE) {
       const text = container.textContent ?? "";
@@ -90,6 +122,11 @@ describe("CourseCatalog", () => {
 
     const rows = screen.getAllByTestId("catalog-lesson-row");
     expect(rows).toHaveLength(COURSE_TOTALS.lessons);
+    for (const row of rows) {
+      const text = (row.textContent ?? "").trim();
+      expect(text).not.toMatch(/^\d+\.\s*(?:\d+[A-Z]?\.|Preview:|Intro:|Overview:)/);
+    }
+    expect(container.textContent ?? "").not.toContain("Introduction to sessions");
 
     const testBadges = screen.getAllByTestId("catalog-lesson-test-badge");
     expect(testBadges).toHaveLength(COURSE_TOTALS.tests);
@@ -152,19 +189,13 @@ describe("CourseCatalog", () => {
   it("swaps CTAs cleanly between guest and signed-in states", () => {
     const guestRender = renderCatalog(GUEST);
 
-    const startFrom1Links = screen.getAllByRole("link", { name: "Start from Lesson 1" });
-    expect(startFrom1Links.length).toBeGreaterThanOrEqual(2);
-    for (const link of startFrom1Links) {
+    const signInClass1Links = screen.getAllByRole("link", { name: "Sign in to start Class 1" });
+    expect(signInClass1Links).toHaveLength(3);
+    for (const link of signInClass1Links) {
       expect(link).toHaveAttribute("href", "/login?returnTo=%2Flearn");
     }
-    expect(screen.getByRole("link", { name: "Start Class 1" })).toHaveAttribute(
-      "href",
-      "/login?returnTo=%2Flearn",
-    );
-    expect(screen.getByRole("link", { name: "Sign in to start Class 1" })).toHaveAttribute(
-      "href",
-      "/login?returnTo=%2Flearn",
-    );
+    expect(screen.queryByRole("link", { name: "Start from Lesson 1" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Start Class 1" })).toBeNull();
 
     // Expanding a later class (Class 5) uses honest start-course copy rather than claiming direct Class 5 entry
     const jumpNav = screen.getByRole("navigation", { name: "Jump to class" });
@@ -184,15 +215,15 @@ describe("CourseCatalog", () => {
 
     renderCatalog(SIGNED_IN);
     const continueLinks = screen.getAllByRole("link", { name: "Continue learning" });
-    expect(continueLinks.length).toBeGreaterThanOrEqual(2);
+    expect(continueLinks).toHaveLength(2);
     for (const link of continueLinks) {
       expect(link).toHaveAttribute("href", "/learn");
     }
-    expect(screen.getByRole("link", { name: "Start Class 1" })).toHaveAttribute("href", "/learn");
     expect(screen.getByRole("link", { name: "Open in your workspace" })).toHaveAttribute(
       "href",
       "/learn",
     );
+    expect(screen.queryByRole("link", { name: "Start Class 1" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Start from Lesson 1" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Sign in to start Class 1" })).toBeNull();
   });

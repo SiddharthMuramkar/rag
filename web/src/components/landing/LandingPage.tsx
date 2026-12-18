@@ -21,7 +21,6 @@ export function LandingPage() {
         <Hero />
         <LandingSection
           id="try-a-lesson"
-          eyebrow={TRY_LESSON.eyebrow}
           heading={TRY_LESSON.heading}
           intro={TRY_LESSON.intro}
           className="pt-2 pb-14 sm:pt-4 sm:pb-20"

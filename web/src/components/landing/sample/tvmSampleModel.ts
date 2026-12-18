@@ -46,7 +46,7 @@ export const SAMPLE_LESSON_SOURCE =
   "From Class 3: Foundations of Finance · Time Value of Money";
 
 export const SAMPLE_LESSON_INTRO =
-  "A dollar arriving ten years from now is not worth a dollar today. Waiting means giving up what that money could earn in the meantime — and taking on the risk that future cash falls short.";
+  "A dollar arriving ten years from now is not worth a dollar today. Waiting means giving up what that money could earn in the meantime — and taking on the risk that future cash falls short. The yearly rate used to account for that waiting and risk is called the discount rate.";
 
 export const SAMPLE_PREDICTION_QUESTION = `This clinic equipment brings in ${formatCurrency(
   SAMPLE_TVM_PROPS.annual_cash_flow,

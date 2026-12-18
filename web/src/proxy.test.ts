@@ -43,8 +43,11 @@ afterEach(() => {
 });
 
 describe("Next.js 16 AuthKit proxy", () => {
-  it("always matches /api/bff/:path* including proxied PNG assets", () => {
+  it("always matches /api/bff/:path* including proxied PNG assets and excludes robots.txt / sitemap.xml", () => {
     expect(config.matcher).toContain("/api/bff/:path*");
+    const appMatcher = config.matcher[1];
+    expect(appMatcher).toContain("robots\\.txt");
+    expect(appMatcher).toContain("sitemap\\.xml");
   });
 
   it("bypasses auth completely when RAGBOT_OFFLINE=1", async () => {

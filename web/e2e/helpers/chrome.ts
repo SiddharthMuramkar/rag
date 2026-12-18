@@ -233,7 +233,7 @@ export async function expectQuietHeader(
   { signedIn, label }: { signedIn: boolean; label: string },
 ): Promise<void> {
   await expect(page.getByRole("banner"), `${label}: one banner`).toHaveCount(1);
-  const header = page.locator("header[data-variant]");
+  const header = page.locator("header[data-variant]").filter({ visible: true });
   await expect(header, `${label}: one app header`).toHaveCount(1);
   const variant = await header.getAttribute("data-variant");
   await waitForHeaderAuth(page, signedIn);

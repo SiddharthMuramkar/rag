@@ -74,7 +74,11 @@ describe("HomePage (public storefront)", () => {
     renderHome(GUEST);
 
     expect(screen.getByRole("heading", { level: 1, name: HERO.title })).toBeInTheDocument();
-    expect(screen.getByText(HERO.scope(COURSE_TOTALS))).toBeInTheDocument();
+    const heroScope = screen.getByTestId("hero-scope");
+    expect(heroScope).toHaveTextContent(HERO.scope(COURSE_TOTALS));
+    for (const part of HERO.scopeParts(COURSE_TOTALS)) {
+      expect(within(heroScope).getByText(part)).toHaveClass("whitespace-nowrap");
+    }
 
     const startLinks = screen.getAllByRole("link", { name: HERO.primaryCta });
     expect(startLinks.length).toBeGreaterThanOrEqual(2);
@@ -124,7 +128,10 @@ describe("HomePage (public storefront)", () => {
     expect(
       within(sampleSection).getByRole("heading", { level: 2, name: TRY_LESSON.heading }),
     ).toBeInTheDocument();
+    expect(within(sampleSection).getAllByText("Interactive sample")).toHaveLength(1);
     expect(within(sampleSection).getByTestId("interactive-sample")).toBeInTheDocument();
+    expect(container.querySelector(".scoped-obsidian")).toBeNull();
+    expect(container.querySelector(".rex-pane")).toBeNull();
   });
 
   it("explains how a lesson works in 4 concrete steps plus 3 trust guarantees", () => {
@@ -232,7 +239,19 @@ describe("HomePage (public storefront)", () => {
     const rule = Array.isArray(robotsConfig.rules) ? robotsConfig.rules[0] : robotsConfig.rules;
     expect(rule?.allow).toEqual(["/", "/lessons", "/privacy", "/terms"]);
     expect(rule?.disallow).toEqual(
-      expect.arrayContaining(["/learn", "/progress", "/history", "/test", "/login", "/dev", "/api/", "/auth/"]),
+      expect.arrayContaining([
+        "/learn",
+        "/progress",
+        "/history",
+        "/test",
+        "/login",
+        "/sign-in",
+        "/sign-up",
+        "/map",
+        "/dev",
+        "/api/",
+        "/auth/",
+      ]),
     );
 
     const entries = sitemap();

@@ -91,19 +91,21 @@ async function runAxeWcag22AA(page: Page, label: string): Promise<void> {
 async function measureHitHeight(locator: Locator): Promise<number> {
   return locator.evaluate((el) => {
     const rect = el.getBoundingClientRect();
-    const after = window.getComputedStyle(el, "::after");
-    let effectiveHeight = rect.height;
-    if (after.content !== "none" && after.position === "absolute") {
-      const top = Number.parseFloat(after.top);
-      const bottom = Number.parseFloat(after.bottom);
-      const afterHeight = Number.parseFloat(after.height);
-      if (Number.isFinite(afterHeight)) {
-        effectiveHeight = Math.max(effectiveHeight, afterHeight);
-      } else if (Number.isFinite(top) && Number.isFinite(bottom)) {
-        effectiveHeight = Math.max(effectiveHeight, rect.height - top - bottom);
-      }
+    const cx = Math.min(window.innerWidth - 1, Math.max(1, rect.left + rect.width / 2));
+    const hits = (y: number) => {
+      if (y < 0 || y >= window.innerHeight) return false;
+      const top = document.elementFromPoint(cx, y);
+      return Boolean(top && (top === el || el.contains(top)));
+    };
+    let topEdge = rect.top;
+    while (topEdge - 1 >= 0 && hits(topEdge - 1)) {
+      topEdge -= 1;
     }
-    return effectiveHeight;
+    let bottomEdge = rect.bottom;
+    while (bottomEdge + 1 < window.innerHeight && hits(bottomEdge + 1)) {
+      bottomEdge += 1;
+    }
+    return Math.max(rect.height, bottomEdge - topEdge);
   });
 }
 
@@ -353,6 +355,11 @@ test.describe("public storefront and catalog", () => {
       await page.goto("/");
       const header = page.getByRole("banner");
       await expectHitHeightAtLeast(
+        header.getByRole("link", { name: "Diversified home", exact: true }),
+        44,
+        `header logo (${vp.width})`,
+      );
+      await expectHitHeightAtLeast(
         header.getByRole("link", { name: "Sign in", exact: true }),
         44,
         `header Sign in (${vp.width})`,
@@ -363,6 +370,14 @@ test.describe("public storefront and catalog", () => {
           44,
           `header menu button (${vp.width})`,
         );
+      } else {
+        for (const navLabel of ["Home", "Lessons", "How it works"]) {
+          await expectHitHeightAtLeast(
+            header.getByRole("link", { name: navLabel, exact: true }),
+            44,
+            `header nav ${navLabel} (${vp.width})`,
+          );
+        }
       }
       const heroCtas = page.locator(
         "section[aria-labelledby='hero-heading'] a[href='/login?returnTo=%2Flearn'], " +
@@ -534,12 +549,16 @@ test.describe("public storefront and catalog", () => {
 
     await signedInPage.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/learn");
-    await signedInPage.locator('header[data-variant="app"]').getByRole("link", { name: "Diversified home" }).click();
+    await signedInPage
+      .locator('header[data-variant="app"]')
+      .filter({ visible: true })
+      .getByRole("link", { name: "Diversified home" })
+      .click();
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/");
 
     const [firstLesson] = firstLessonIds(1);
     await signedInPage.goto(lessonPath(firstLesson));
-    const lessonHeader = signedInPage.locator('header[data-variant="lesson"]');
+    const lessonHeader = signedInPage.locator('header[data-variant="lesson"]').filter({ visible: true });
     await expect(lessonHeader).toBeVisible();
     await expectQuietHeader(signedInPage, { signedIn: true, label: "signed-in lesson" });
     await expect(lessonHeader.getByRole("link", { name: "Lessons", exact: true })).toHaveAttribute("href", "/learn");

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CourseCatalog } from "@/components/catalog/CourseCatalog";
 import { AppHeader } from "@/components/chrome/AppHeader";
 import { SiteFooter } from "@/components/landing/SiteFooter";
+import { BRAND } from "@/copy/strings";
 import { COURSE_TOTALS } from "@/generated/courseOutline";
 
 const PAGE_TITLE = `All ${COURSE_TOTALS.lessons} Lessons — Diversified`;
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
   description: PAGE_DESCRIPTION,
   alternates: { canonical: "/lessons" },
   openGraph: {
+    siteName: BRAND.name,
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     url: "/lessons",

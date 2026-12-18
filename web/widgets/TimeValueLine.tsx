@@ -162,17 +162,18 @@ export default function TimeValueLine({
   };
 
   const overpayIfUndiscounted = Math.max(0, snapshot.nominal_total - snapshot.present_value_total);
-  const chartWidth = 640;
-  const chartHeight = 220;
-  const padLeft = 58;
-  const padRight = 16;
+  const chartWidth = 460;
+  const chartHeight = 212;
+  const padLeft = 64;
+  const padRight = 10;
   const padTop = 16;
-  const padBottom = 34;
+  const padBottom = 32;
   const plotW = chartWidth - padLeft - padRight;
   const plotH = chartHeight - padTop - padBottom;
   const maxBarVal = Math.max(annualCashFlow, 1);
   const slotWidth = plotW / Math.max(rows.length, 1);
-  const barWidth = Math.min(34, Math.max(10, slotWidth * 0.62));
+  const barWidth = Math.min(28, Math.max(8, slotWidth * 0.62));
+  const xLabelFontSize = rows.length > 12 ? "11.5" : "12.5";
 
   return (
     <WidgetFrame
@@ -289,13 +290,13 @@ export default function TimeValueLine({
           <span className="font-mono uppercase tracking-[0.06em] text-[var(--muted)]">
             Cash Flow Timeline ({renderTextWithAbbrevs(props.unit_label)} per year)
           </span>
-          <div className="flex items-center gap-4 text-[var(--ink-2)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--ink-2)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--dim)]" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-[var(--dim)]" />
               Nominal future cash
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fin-cash)]" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-[var(--fin-cash)]" />
               Present Value (<Abbrev term="PV" />) today
             </span>
           </div>
@@ -309,7 +310,7 @@ export default function TimeValueLine({
 
         <svg
           role="img"
-          aria-label={`Discounted cash flow timeline over ${horizonYears} years at ${discountRatePct}%`}
+          aria-label={`Discounted cash flow timeline over ${horizonYears} years at ${formatPercent(discountRatePct, 2)}`}
           viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           className="h-auto w-full"
         >
@@ -332,7 +333,7 @@ export default function TimeValueLine({
                   y={y + 4}
                   textAnchor="end"
                   fill="var(--muted)"
-                  fontSize="11"
+                  fontSize="12.5"
                   fontFamily="var(--font-mono)"
                 >
                   {formatCurrency(labelVal, props.currency_symbol, 0)}
@@ -372,10 +373,10 @@ export default function TimeValueLine({
                 />
                 <text
                   x={centerX}
-                  y={chartHeight - 12}
+                  y={chartHeight - 10}
                   textAnchor="middle"
                   fill="var(--ink-2)"
-                  fontSize="11.5"
+                  fontSize={xLabelFontSize}
                   fontFamily="var(--font-mono)"
                 >
                   Y{row.year}

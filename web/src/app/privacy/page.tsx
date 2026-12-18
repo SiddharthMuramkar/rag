@@ -17,6 +17,11 @@ export const metadata: Metadata = {
     title: PAGE_TITLE,
     description: PRIVACY.metaDescription,
   },
+  twitter: {
+    card: "summary_large_image",
+    title: PAGE_TITLE,
+    description: PRIVACY.metaDescription,
+  },
 };
 
 export default function PrivacyPage() {

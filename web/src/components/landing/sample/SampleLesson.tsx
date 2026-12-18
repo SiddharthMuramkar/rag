@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, CheckCircle2, Circle, RotateCcw } from "lucide-react";
 import TimeValueLine, { type TimeValueLineLocalState } from "@widgets/TimeValueLine";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
@@ -44,6 +44,8 @@ export function SampleLesson() {
   const [selectedChoice, setSelectedChoice] = useState<SamplePredictionChoiceId | null>(null);
   const [simpler, setSimpler] = useState<boolean>(false);
   const [hasInteracted, setHasInteracted] = useState<boolean>(false);
+  const resetBtnRef = useRef<HTMLButtonElement | null>(null);
+  const firstChoiceRef = useRef<HTMLButtonElement | null>(null);
 
   const currentSnapshot = useMemo(
     () =>
@@ -116,6 +118,7 @@ export function SampleLesson() {
   };
 
   const handleReset = () => {
+    const moveFocusAfterReset = document.activeElement === resetBtnRef.current;
     setDiscountRatePct(SAMPLE_TVM_PROPS.discount_rate_pct);
     setHorizonYears(SAMPLE_TVM_PROPS.horizon_years);
     setAnnualCashFlow(SAMPLE_TVM_PROPS.annual_cash_flow);
@@ -126,12 +129,15 @@ export function SampleLesson() {
     setSelectedChoice(null);
     setSimpler(false);
     setHasInteracted(false);
+    if (moveFocusAfterReset) {
+      firstChoiceRef.current?.focus();
+    }
   };
 
   return (
     <div
       data-testid="interactive-sample"
-      className="rounded-[20px] border border-[var(--rule)] bg-[var(--paper)] shadow-[var(--glass-shadow-md)]"
+      className="rounded-[20px] border border-[var(--rule)] bg-[var(--paper)] shadow-[var(--glass-shadow-md)] [overflow-anchor:none]"
     >
       {/* Top quiet lesson bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-t-[20px] border-b border-[var(--rule)] bg-[var(--pane)] px-4 py-2.5 sm:px-6">
@@ -152,6 +158,7 @@ export function SampleLesson() {
         </div>
 
         <button
+          ref={resetBtnRef}
           type="button"
           onClick={handleReset}
           disabled={!isDirty}
@@ -165,10 +172,13 @@ export function SampleLesson() {
         </button>
       </div>
 
-      {/* Two-pane lesson body */}
-      <div className="grid lg:grid-cols-12">
-        {/* Left pane: Reading, Predict, Rate presets, Sample tutor, Takeaway */}
-        <div className="min-w-0 space-y-5 p-4 sm:p-6 lg:col-span-5 lg:border-r lg:border-[var(--rule)]">
+      {/* Two-pane lesson body: mobile stacks Controls -> Live Chart -> Tutor & CTAs; desktop keeps two panes */}
+      <div className="grid lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+        {/* Left pane top: Reading, Predict, Rate presets */}
+        <div
+          data-sample-controls=""
+          className="min-w-0 space-y-5 p-4 sm:p-6 lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:border-r lg:border-[var(--rule)] lg:pb-5"
+        >
           <p
             data-course-content=""
             className="text-[15px] leading-[1.65] text-[var(--ink-2)]"
@@ -177,128 +187,131 @@ export function SampleLesson() {
           </p>
 
           {/* Step 1: Predict */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
-                Step 1 · Predict
-              </span>
+          <div>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                  Step 1 · Predict
+                </span>
+              </div>
+
+              <p
+                data-course-content=""
+                className="text-[15px] font-medium leading-[1.55] text-[var(--ink)]"
+              >
+                {SAMPLE_PREDICTION_QUESTION}
+              </p>
+
+              <div className="space-y-2" role="group" aria-label="Prediction choices">
+                {SAMPLE_PREDICTION_CHOICES.map((choice, idx) => {
+                  const isSelected = selectedChoice === choice.id;
+                  return (
+                    <button
+                      key={choice.id}
+                      ref={idx === 0 ? firstChoiceRef : undefined}
+                      type="button"
+                      data-choice-id={choice.id}
+                      aria-pressed={isSelected}
+                      onClick={() => handleSelectChoice(choice.id)}
+                      className={cn(
+                        "flex min-h-[44px] w-full cursor-pointer items-start gap-2.5 rounded-[12px] border px-3.5 py-2.5 text-left text-[14px] leading-[1.45] transition-colors motion-reduce:transition-none",
+                        FOCUS_RING,
+                        isSelected && choice.correct
+                          ? "border-[var(--fin-cash)] bg-[var(--fin-cash-bg)] text-[var(--ink)]"
+                          : isSelected
+                            ? "border-[var(--fin-debt)] bg-[var(--fin-debt-bg)] text-[var(--ink)]"
+                            : "border-[var(--line)] bg-[var(--pane)] text-[var(--ink)] hover:border-[var(--line-strong)] hover:bg-[var(--wash)]",
+                      )}
+                    >
+                      <span className="mt-0.5 shrink-0" aria-hidden="true">
+                        {isSelected ? (
+                          <CheckCircle2
+                            className={cn(
+                              "h-4 w-4",
+                              choice.correct
+                                ? "text-[var(--fin-cash-ink)]"
+                                : "text-[var(--fin-debt-ink)]",
+                            )}
+                            strokeWidth={2}
+                          />
+                        ) : (
+                          <Circle className="h-4 w-4 text-[var(--muted)]" strokeWidth={1.75} />
+                        )}
+                      </span>
+                      <span data-course-content="" className="min-w-0 flex-1">
+                        {choice.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <p
-              data-course-content=""
-              className="text-[15px] font-medium leading-[1.55] text-[var(--ink)]"
-            >
-              {SAMPLE_PREDICTION_QUESTION}
-            </p>
-
-            <div className="space-y-2" role="group" aria-label="Prediction choices">
-              {SAMPLE_PREDICTION_CHOICES.map((choice) => {
-                const isSelected = selectedChoice === choice.id;
-                return (
-                  <button
-                    key={choice.id}
-                    type="button"
-                    data-choice-id={choice.id}
-                    aria-pressed={isSelected}
-                    onClick={() => handleSelectChoice(choice.id)}
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {evaluation ? (
+                <div
+                  data-testid="prediction-feedback"
+                  className={cn(
+                    "mt-3 space-y-2.5 rounded-[14px] border p-3.5 text-[14px] leading-[1.55]",
+                    evaluation.correct
+                      ? "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)]"
+                      : "border-[var(--fin-debt-border)] bg-[var(--fin-debt-bg)]",
+                  )}
+                >
+                  <p
+                    data-course-content=""
                     className={cn(
-                      "flex min-h-[44px] w-full cursor-pointer items-start gap-2.5 rounded-[12px] border px-3.5 py-2.5 text-left text-[14px] leading-[1.45] transition-colors motion-reduce:transition-none",
-                      FOCUS_RING,
-                      isSelected && choice.correct
-                        ? "border-[var(--fin-cash)] bg-[var(--fin-cash-bg)] text-[var(--ink)]"
-                        : isSelected
-                          ? "border-[var(--fin-debt)] bg-[var(--fin-debt-bg)] text-[var(--ink)]"
-                          : "border-[var(--line)] bg-[var(--pane)] text-[var(--ink)] hover:border-[var(--line-strong)] hover:bg-[var(--wash)]",
+                      "font-semibold",
+                      evaluation.correct
+                        ? "text-[var(--fin-cash-ink)]"
+                        : "text-[var(--fin-debt-ink)]",
                     )}
                   >
-                    <span className="mt-0.5 shrink-0" aria-hidden="true">
-                      {isSelected ? (
+                    {evaluation.headline}
+                  </p>
+                  <p data-course-content="" className="text-[var(--ink)]">
+                    {evaluation.explanation}
+                  </p>
+                  <button
+                    type="button"
+                    aria-pressed={evaluation.isViewingTargetRate}
+                    onClick={handleShowTargetExample}
+                    className={cn(
+                      "inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-medium text-[var(--ink)] transition-colors motion-reduce:transition-none",
+                      FOCUS_RING,
+                      evaluation.isViewingTargetRate
+                        ? "border-[var(--line)] bg-[var(--paper)]"
+                        : "border-[var(--line-strong)] bg-[var(--paper)] hover:bg-[var(--wash)]",
+                    )}
+                  >
+                    {evaluation.isViewingTargetRate ? (
+                      <>
                         <CheckCircle2
                           className={cn(
-                            "h-4 w-4",
-                            choice.correct
+                            "h-4 w-4 shrink-0",
+                            evaluation.correct
                               ? "text-[var(--fin-cash-ink)]"
                               : "text-[var(--fin-debt-ink)]",
                           )}
                           strokeWidth={2}
+                          aria-hidden="true"
                         />
-                      ) : (
-                        <Circle className="h-4 w-4 text-[var(--muted)]" strokeWidth={1.75} />
-                      )}
-                    </span>
-                    <span data-course-content="" className="min-w-0 flex-1">
-                      {choice.label}
-                    </span>
+                        <span>Showing 15% on the chart</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Test 15% on the chart</span>
+                        <ArrowRight
+                          className="h-3.5 w-3.5 shrink-0"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      </>
+                    )}
                   </button>
-                );
-              })}
+                </div>
+              ) : null}
             </div>
-
-            {evaluation ? (
-              <div
-                role="status"
-                aria-live="polite"
-                data-testid="prediction-feedback"
-                className={cn(
-                  "space-y-2.5 rounded-[14px] border p-3.5 text-[14px] leading-[1.55]",
-                  evaluation.correct
-                    ? "border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)]"
-                    : "border-[var(--fin-debt-border)] bg-[var(--fin-debt-bg)]",
-                )}
-              >
-                <p
-                  data-course-content=""
-                  className={cn(
-                    "font-semibold",
-                    evaluation.correct
-                      ? "text-[var(--fin-cash-ink)]"
-                      : "text-[var(--fin-debt-ink)]",
-                  )}
-                >
-                  {evaluation.headline}
-                </p>
-                <p data-course-content="" className="text-[var(--ink)]">
-                  {evaluation.explanation}
-                </p>
-                <button
-                  type="button"
-                  aria-pressed={evaluation.isViewingTargetRate}
-                  onClick={handleShowTargetExample}
-                  className={cn(
-                    "inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-medium text-[var(--ink)] transition-colors motion-reduce:transition-none",
-                    FOCUS_RING,
-                    evaluation.isViewingTargetRate
-                      ? "border-[var(--line)] bg-[var(--paper)]"
-                      : "border-[var(--line-strong)] bg-[var(--paper)] hover:bg-[var(--wash)]",
-                  )}
-                >
-                  {evaluation.isViewingTargetRate ? (
-                    <>
-                      <CheckCircle2
-                        className={cn(
-                          "h-4 w-4 shrink-0",
-                          evaluation.correct
-                            ? "text-[var(--fin-cash-ink)]"
-                            : "text-[var(--fin-debt-ink)]",
-                        )}
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                      <span>Showing 15% on the chart</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Test 15% on the chart</span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 shrink-0"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    </>
-                  )}
-                </button>
-              </div>
-            ) : null}
           </div>
 
           {/* Step 2: Rate presets */}
@@ -333,7 +346,31 @@ export function SampleLesson() {
               })}
             </div>
           </div>
+        </div>
 
+        {/* Right pane: Real interactive TimeValueLine (zero network, unclipped); sits directly under presets on mobile */}
+        <div
+          data-course-content=""
+          className="public-sample-visual w-full min-w-0 border-t border-[var(--rule)] bg-[var(--pane)] p-3 sm:p-5 lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 lg:rounded-br-[20px] lg:border-t-0 lg:p-6"
+        >
+          <TimeValueLine
+            props={SAMPLE_TVM_PROPS}
+            interactive
+            reportEvents={false}
+            externalDiscountRatePct={syncedRate}
+            externalHorizonYears={syncedHorizon}
+            externalAnnualCashFlow={syncedCashFlow}
+            externalSyncToken={syncToken}
+            resetToken={resetToken}
+            onLocalChange={handleWidgetChange}
+          />
+        </div>
+
+        {/* Left pane bottom: Sample tutor, Takeaway, and auth-aware continuation CTAs */}
+        <div
+          data-sample-continuation=""
+          className="min-w-0 space-y-5 rounded-b-[20px] border-t border-[var(--rule)] p-4 sm:p-6 lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:rounded-br-none lg:border-r lg:border-t-0 lg:pt-0"
+        >
           {/* Sample tutor note (explicitly built-in, deterministic, non-AI) */}
           <div className="space-y-2.5 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -373,6 +410,7 @@ export function SampleLesson() {
               data-testid="sample-tutor-note"
               data-course-content=""
               aria-live="polite"
+              aria-atomic="true"
               className="space-y-1 text-[14px] leading-[1.6]"
             >
               <p className="font-semibold text-[var(--ink)]">{tutorNote.heading}</p>
@@ -434,24 +472,6 @@ export function SampleLesson() {
               Browse all {COURSE_TOTALS.lessons} lessons
             </Link>
           </div>
-        </div>
-
-        {/* Right pane: Real interactive TimeValueLine (zero network, unclipped) */}
-        <div
-          data-course-content=""
-          className="public-sample-visual w-full min-w-0 rounded-b-[20px] border-t border-[var(--rule)] bg-[var(--pane)] p-3 sm:p-5 lg:col-span-7 lg:rounded-bl-none lg:rounded-br-[20px] lg:border-t-0 lg:p-6"
-        >
-          <TimeValueLine
-            props={SAMPLE_TVM_PROPS}
-            interactive
-            reportEvents={false}
-            externalDiscountRatePct={syncedRate}
-            externalHorizonYears={syncedHorizon}
-            externalAnnualCashFlow={syncedCashFlow}
-            externalSyncToken={syncToken}
-            resetToken={resetToken}
-            onLocalChange={handleWidgetChange}
-          />
         </div>
       </div>
     </div>

@@ -1450,3 +1450,558 @@ def test_paid_progress_cannot_bypass_refund_or_revocation_and_cutover_gates_lega
         assert disabled_me.json()["decision"]["reason"] == "billing_disabled"
         assert client.post("/api/entitlements/checkout", headers=_bff_headers(refund_user, bff_secret)).status_code == 503
     app.state.db.close()
+
+
+# --- Review P1/P2 backend entitlement regressions ---
+
+
+def test_terminal_status_ignores_checkout_created_and_repurchase_resets_granted_at(tmp_path: Path) -> None:
+    cutover = T0
+    before_cutover = cutover - timedelta(hours=1)
+    t_paid = T0 + timedelta(minutes=1)
+    t_term = T0 + timedelta(minutes=10)
+    t_abandoned_chk = T0 + timedelta(minutes=20)
+    t_repurchase = T0 + timedelta(minutes=30)
+
+    terminal_events: tuple[tuple[PaymentEventType, EntitlementStatus], ...] = (
+        ("payment_refunded", "refunded"),
+        ("access_revoked", "revoked"),
+    )
+    for term_event_type, expected_status in terminal_events:
+        paid = _make_event(event_id=f"evt_paid_{expected_status}", event_type="payment_succeeded", occurred_at=t_paid)
+        active, applied = apply_payment_event(
+            None, paid, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t_paid
+        )
+        assert applied is True
+        assert active.granted_at == t_paid
+
+        term_evt = _make_event(event_id=f"evt_term_{expected_status}", event_type=term_event_type, occurred_at=t_term)
+        terminal, applied = apply_payment_event(
+            active, term_evt, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t_term
+        )
+        assert applied is True
+        assert terminal.status == expected_status
+        assert terminal.granted_at == t_paid
+        assert terminal.updated_at == t_term
+
+        # Abandoned checkout_created after terminal status is ignored and never re-enables legacy_eligible.
+        abandoned_chk = _make_event(
+            event_id=f"evt_chk_{expected_status}", event_type="checkout_created", occurred_at=t_abandoned_chk
+        )
+        after_chk, applied = apply_payment_event(
+            terminal, abandoned_chk, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t_abandoned_chk
+        )
+        assert applied is False
+        assert after_chk == terminal
+        assert after_chk.status == expected_status
+        assert after_chk.updated_at == t_term
+        assert after_chk.last_event_id == term_evt.provider_event_id
+
+        denied = evaluate_course_access(
+            after_chk,
+            billing_enabled=True,
+            legacy_progress_at=before_cutover,
+            billing_cutover_at=cutover,
+        )
+        assert denied.allowed is False
+        assert denied.grandfathered is False
+        assert denied.status == expected_status
+
+        # Subsequent genuine re-purchase resets granted_at cleanly to the new payment timestamp.
+        repurchase = _make_event(
+            event_id=f"evt_repurchase_{expected_status}", event_type="payment_succeeded", occurred_at=t_repurchase
+        )
+        reactivated, applied = apply_payment_event(
+            after_chk, repurchase, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t_repurchase
+        )
+        assert applied is True
+        assert reactivated.status == "active"
+        assert reactivated.granted_at == t_repurchase
+        assert reactivated.updated_at == t_repurchase
+
+    # Verify full persisted lifecycle in SQLite as well.
+    db = Database(f"sqlite:///{tmp_path / 'terminal_repurchase.db'}")
+    apply_migrations(db)
+    repo = EntitlementRepository(db)
+    _, a1 = repo.record_and_apply_event(
+        _make_event(event_id="db_paid_1", event_type="payment_succeeded", occurred_at=t_paid),
+        expected_offer=FIXTURE_OFFER,
+        now=t_paid,
+    )
+    _, a2 = repo.record_and_apply_event(
+        _make_event(event_id="db_ref_1", event_type="payment_refunded", occurred_at=t_term),
+        expected_offer=FIXTURE_OFFER,
+        now=t_term,
+    )
+    after_db_chk, a3 = repo.record_and_apply_event(
+        _make_event(event_id="db_chk_1", event_type="checkout_created", occurred_at=t_abandoned_chk),
+        expected_offer=FIXTURE_OFFER,
+        now=t_abandoned_chk,
+    )
+    assert (a1, a2, a3) == (True, True, False)
+    assert after_db_chk.status == "refunded"
+    assert after_db_chk.updated_at == t_term
+    assert after_db_chk.last_event_id == "db_ref_1"
+
+    repurchased_db, a4 = repo.record_and_apply_event(
+        _make_event(event_id="db_paid_2", event_type="payment_succeeded", occurred_at=t_repurchase),
+        expected_offer=FIXTURE_OFFER,
+        now=t_repurchase,
+    )
+    assert a4 is True
+    assert repurchased_db.status == "active"
+    assert repurchased_db.granted_at == t_repurchase
+    assert repurchased_db.updated_at == t_repurchase
+
+
+def test_overlapping_checkout_created_never_drops_confirmed_payment_or_terminal_events(tmp_path: Path) -> None:
+    t0 = T0
+    t1 = T0 + timedelta(minutes=2)
+    t2 = T0 + timedelta(minutes=5)
+
+    # Case 1 (pure): checkout #1 at T0 -> overlapping checkout #2 at T2 (ignored) -> payment_succeeded at T1 (applied).
+    chk1 = _make_event(event_id="evt_chk_1", event_type="checkout_created", occurred_at=t0)
+    chk2 = _make_event(event_id="evt_chk_2", event_type="checkout_created", occurred_at=t2)
+    paid1 = _make_event(event_id="evt_paid_1", event_type="payment_succeeded", occurred_at=t1)
+
+    p1, applied = apply_payment_event(None, chk1, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t0)
+    assert applied is True
+    assert p1.status == "pending"
+    assert p1.updated_at == t0
+
+    p2, applied = apply_payment_event(p1, chk2, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t2)
+    assert applied is False
+    assert p2 == p1
+    assert p2.updated_at == t0
+
+    active, applied = apply_payment_event(p2, paid1, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t2)
+    assert applied is True
+    assert active.status == "active"
+    assert active.granted_at == t1
+    assert active.updated_at == t1
+
+    # Case 2 (out-of-order): newer checkout_created at T2 arrives first, then payment_succeeded at T1 < T2 still applies.
+    pending_t2, applied = apply_payment_event(
+        None, chk2, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t2
+    )
+    assert applied is True
+    assert pending_t2.status == "pending"
+    assert pending_t2.updated_at == t2
+
+    active_ooo, applied = apply_payment_event(
+        pending_t2, paid1, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t2
+    )
+    assert applied is True
+    assert active_ooo.status == "active"
+    assert active_ooo.granted_at == t1
+    assert active_ooo.updated_at == t1
+
+    # Case 3 (terminal events from pending with T1 < T2 are never dropped either).
+    for term_type, term_status in (
+        ("payment_refunded", "refunded"),
+        ("access_revoked", "revoked"),
+        ("subscription_canceled", "revoked"),
+    ):
+        term_evt = _make_event(event_id=f"evt_{term_type}_t1", event_type=term_type, occurred_at=t1)
+        term_ent, applied = apply_payment_event(
+            pending_t2, term_evt, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t2
+        )
+        assert applied is True
+        assert term_ent.status == term_status
+        assert term_ent.updated_at == t1
+
+    # Stale payment_failed at T1 < T2 while pending at T2 remains ignored.
+    stale_fail = _make_event(event_id="evt_stale_fail", event_type="payment_failed", occurred_at=t1)
+    still_pending, applied = apply_payment_event(
+        pending_t2, stale_fail, expected_offer=FIXTURE_OFFER, seen_event_ids=frozenset(), now=t2
+    )
+    assert applied is False
+    assert still_pending == pending_t2
+
+    # Case 4 (persisted SQLite): both sequential overlap and out-of-order overlap succeed in repository.
+    db = Database(f"sqlite:///{tmp_path / 'overlap_checkout.db'}")
+    apply_migrations(db)
+    repo = EntitlementRepository(db)
+
+    _, r1 = repo.record_and_apply_event(
+        _make_event(event_id="repo_chk_a1", event_type="checkout_created", user_id="user_a", occurred_at=t0),
+        expected_offer=FIXTURE_OFFER,
+        now=t0,
+    )
+    mid_a, r2 = repo.record_and_apply_event(
+        _make_event(event_id="repo_chk_a2", event_type="checkout_created", user_id="user_a", occurred_at=t2),
+        expected_offer=FIXTURE_OFFER,
+        now=t2,
+    )
+    final_a, r3 = repo.record_and_apply_event(
+        _make_event(event_id="repo_paid_a1", event_type="payment_succeeded", user_id="user_a", occurred_at=t1),
+        expected_offer=FIXTURE_OFFER,
+        now=t2,
+    )
+    assert (r1, r2, r3) == (True, False, True)
+    assert mid_a.updated_at == t0
+    assert final_a.status == "active"
+    assert final_a.granted_at == t1
+
+    _, b1 = repo.record_and_apply_event(
+        _make_event(event_id="repo_chk_b2", event_type="checkout_created", user_id="user_b", occurred_at=t2),
+        expected_offer=FIXTURE_OFFER,
+        now=t2,
+    )
+    final_b, b2 = repo.record_and_apply_event(
+        _make_event(event_id="repo_paid_b1", event_type="payment_succeeded", user_id="user_b", occurred_at=t1),
+        expected_offer=FIXTURE_OFFER,
+        now=t2,
+    )
+    assert (b1, b2) == (True, True)
+    assert final_b.status == "active"
+    assert final_b.granted_at == t1
+    assert final_b.updated_at == t1
+
+
+def test_immutable_progress_tables_preserve_legacy_eligibility_after_post_cutover_resume(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bff_secret = "test-bff-immutable-legacy-secret"
+    cutover = T0
+    before_cutover = cutover - timedelta(minutes=25)
+    after_cutover = cutover + timedelta(minutes=15)
+
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    monkeypatch.delenv("RAGBOT_OFFLINE", raising=False)
+    monkeypatch.setenv("RAGBOT_BFF_HMAC_SECRET", bff_secret)
+    monkeypatch.setenv("DIVERSIFIED_BILLING_ENABLED", "1")
+    monkeypatch.setenv("DIVERSIFIED_BILLING_CUTOVER_AT", cutover.isoformat())
+
+    app = create_app(":memory:")
+    db: Database = app.state.db
+    repo: EntitlementRepository = app.state.entitlement_repo
+
+    with db.transaction() as conn:
+        beat_row = conn.fetch_one("SELECT beat_id, session_id, concept_id FROM beats LIMIT 1")
+        assert beat_row is not None
+        beat_id = str(beat_row["beat_id"])
+        session_id = str(beat_row["session_id"])
+        concept_id = str(beat_row["concept_id"])
+
+    # Three pre-cutover learners without any test attempts; each resumes post-cutover overwriting lesson_progress.
+    legacy_users = ("user_turn_legacy", "user_mastery_legacy", "user_widget_legacy")
+    for uid in (*legacy_users, "user_post_only"):
+        ensure_user(db, uid)
+
+    with db.transaction() as conn:
+        for uid in (*legacy_users, "user_post_only"):
+            conn.execute(
+                "INSERT INTO enrollments (user_id, track_id, updated_at) VALUES (?, ?, ?)",
+                (uid, "track.1_accounting", after_cutover.isoformat()),
+            )
+            conn.execute(
+                "INSERT INTO lesson_progress (user_id, session_id, current_beat_id, updated_at) VALUES (?, ?, ?, ?)",
+                (uid, session_id, beat_id, after_cutover.isoformat()),
+            )
+
+        # Immutable evidence #1: lesson_turns.created_at
+        conn.execute(
+            "INSERT INTO lesson_turns (turn_id, user_id, session_id, beat_id, turn_index, user_action, "
+            "user_message, tutor_turn_json, created_at) VALUES (?, ?, ?, ?, 1, 'start', '', '{}', ?)",
+            ("turn.legacy_1", "user_turn_legacy", session_id, beat_id, before_cutover.isoformat()),
+        )
+        # Immutable evidence #2: mastery_evidence.recorded_at
+        conn.execute(
+            "INSERT INTO mastery_evidence (evidence_id, user_id, concept_id, kind, from_level, to_level, "
+            "source_id, summary, recorded_at) VALUES (?, ?, ?, 'lesson_ack', 'unseen', 'introduced', ?, 'ok', ?)",
+            ("ev.legacy_1", "user_mastery_legacy", concept_id, beat_id, before_cutover.isoformat()),
+        )
+        # Immutable evidence #3: widget_events.recorded_at
+        conn.execute(
+            "INSERT INTO widget_events (event_id, user_id, session_id, beat_id, widget, control, "
+            "output_snapshot_json, recorded_at) VALUES (?, ?, ?, ?, 'StatementExplorer', 'row', '{}', ?)",
+            ("wev.legacy_1", "user_widget_legacy", session_id, beat_id, before_cutover.isoformat()),
+        )
+        # Post-cutover control turn.
+        conn.execute(
+            "INSERT INTO lesson_turns (turn_id, user_id, session_id, beat_id, turn_index, user_action, "
+            "user_message, tutor_turn_json, created_at) VALUES (?, ?, ?, ?, 1, 'start', '', '{}', ?)",
+            ("turn.post_1", "user_post_only", session_id, beat_id, after_cutover.isoformat()),
+        )
+
+    with TestClient(app) as client:
+        for uid in legacy_users:
+            assert repo.earliest_legacy_progress_at(uid) == before_cutover
+            assert repo.has_legacy_progress(uid, before=cutover) is True
+            resp = client.get("/api/entitlements/me", headers=_bff_headers(uid, bff_secret))
+            assert resp.status_code == 200
+            assert resp.json()["decision"] == {
+                "allowed": True,
+                "reason": "legacy_progress",
+                "billing_enabled": True,
+                "status": "none",
+                "grandfathered": True,
+            }
+
+        post_resp = client.get("/api/entitlements/me", headers=_bff_headers("user_post_only", bff_secret))
+        assert post_resp.status_code == 200
+        assert post_resp.json()["decision"] == {
+            "allowed": False,
+            "reason": "purchase_required",
+            "billing_enabled": True,
+            "status": "none",
+            "grandfathered": False,
+        }
+    app.state.db.close()
+
+
+def test_reconcile_malformed_currency_returns_422_and_partial_refund_and_zero_revocation_succeed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bff_secret = "test-bff-currency-secret"
+    webhook_secret = "test-webhook-currency-secret"
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    monkeypatch.delenv("RAGBOT_OFFLINE", raising=False)
+    monkeypatch.setenv("RAGBOT_BFF_HMAC_SECRET", bff_secret)
+    monkeypatch.setenv("DIVERSIFIED_BILLING_ENABLED", "1")
+    monkeypatch.setenv("DIVERSIFIED_BILLING_WEBHOOK_SECRET", webhook_secret)
+    monkeypatch.delenv("DIVERSIFIED_BILLING_CUTOVER_AT", raising=False)
+
+    # Pure domain amount bounds: exact on checkout/payment, 0..expected on refund, >=0 on revoke/cancel.
+    with pytest.raises(ValueError, match="Amount mismatch"):
+        apply_payment_event(
+            None,
+            _make_event(event_id="evt_chk_bad_amt", event_type="checkout_created", amount_cents=500),
+            expected_offer=FIXTURE_OFFER,
+            seen_event_ids=frozenset(),
+            now=T0,
+        )
+    with pytest.raises(ValueError, match="Amount mismatch"):
+        apply_payment_event(
+            None,
+            _make_event(event_id="evt_ref_over", event_type="payment_refunded", amount_cents=1001),
+            expected_offer=FIXTURE_OFFER,
+            seen_event_ids=frozenset(),
+            now=T0,
+        )
+    zero_ref, applied_zero_ref = apply_payment_event(
+        LearnerEntitlement(user_id="user_alice", status="active", granted_at=T0, updated_at=T0),
+        _make_event(
+            event_id="evt_ref_zero",
+            event_type="payment_refunded",
+            amount_cents=0,
+            occurred_at=T0 + timedelta(minutes=1),
+        ),
+        expected_offer=FIXTURE_OFFER,
+        seen_event_ids=frozenset(),
+        now=T0 + timedelta(minutes=1),
+    )
+    assert applied_zero_ref is True
+    assert zero_ref.status == "refunded"
+
+    zero_cancel, applied_zero_cancel = apply_payment_event(
+        LearnerEntitlement(user_id="user_alice", status="active", granted_at=T0, updated_at=T0),
+        _make_event(
+            event_id="evt_cancel_zero",
+            event_type="subscription_canceled",
+            amount_cents=0,
+            occurred_at=T0 + timedelta(minutes=1),
+        ),
+        expected_offer=FIXTURE_OFFER,
+        seen_event_ids=frozenset(),
+        now=T0 + timedelta(minutes=1),
+    )
+    assert applied_zero_cancel is True
+    assert zero_cancel.status == "revoked"
+
+    app = create_app(":memory:")
+    app.state.entitlement_offers = {FIXTURE_OFFER.offer_id: FIXTURE_OFFER}
+    alice_headers = _bff_headers("user_alice", bff_secret)
+    bob_headers = _bff_headers("user_bob", bff_secret)
+
+    def _post_raw(client: TestClient, headers: dict[str, str], payload: dict[str, Any]) -> Any:
+        raw = json.dumps(payload).encode()
+        return client.post(
+            "/api/entitlements/reconcile",
+            content=raw,
+            headers={
+                **headers,
+                "content-type": "application/json",
+                "x-billing-signature": _sign_webhook(raw, webhook_secret),
+            },
+        )
+
+    with TestClient(app) as client:
+        # Malformed currency must return clean HTTP 422 JSON (never HTTP 500 from ValueError in ctx).
+        bad_currency_resp = _post_raw(
+            client,
+            alice_headers,
+            {
+                "provider": "test_provider",
+                "provider_event_id": "evt_bad_currency",
+                "event_type": "payment_succeeded",
+                "user_id": "user_alice",
+                "offer_id": FIXTURE_OFFER.offer_id,
+                "amount_cents": FIXTURE_OFFER.amount_cents,
+                "currency": "US",
+                "occurred_at": T0.isoformat(),
+            },
+        )
+        assert bad_currency_resp.status_code == 422
+        assert bad_currency_resp.headers["cache-control"] == "private, no-store"
+        detail = bad_currency_resp.json()["detail"]
+        assert isinstance(detail, list)
+        assert any(err.get("loc") == ["currency"] for err in detail)
+        assert all("ctx" not in err for err in detail)
+
+        # Partial refund succeeds via reconcile endpoint.
+        paid_alice = _make_event(event_id="evt_alice_paid", event_type="payment_succeeded", user_id="user_alice")
+        assert _post_raw(client, alice_headers, json.loads(paid_alice.model_dump_json())).status_code == 200
+
+        partial_refund = _make_event(
+            event_id="evt_alice_partial_ref",
+            event_type="payment_refunded",
+            user_id="user_alice",
+            amount_cents=250,
+            occurred_at=T0 + timedelta(minutes=5),
+        )
+        partial_resp = _post_raw(client, alice_headers, json.loads(partial_refund.model_dump_json()))
+        assert partial_resp.status_code == 200
+        assert partial_resp.json()["applied"] is True
+        assert partial_resp.json()["entitlement"]["status"] == "refunded"
+        assert partial_resp.json()["decision"]["allowed"] is False
+        assert partial_resp.json()["decision"]["reason"] == "entitlement_refunded"
+
+        # Zero-amount revocation succeeds via reconcile endpoint.
+        paid_bob = _make_event(event_id="evt_bob_paid", event_type="payment_succeeded", user_id="user_bob")
+        assert _post_raw(client, bob_headers, json.loads(paid_bob.model_dump_json())).status_code == 200
+
+        zero_revoke = _make_event(
+            event_id="evt_bob_zero_revoke",
+            event_type="access_revoked",
+            user_id="user_bob",
+            amount_cents=0,
+            occurred_at=T0 + timedelta(minutes=5),
+        )
+        revoke_resp = _post_raw(client, bob_headers, json.loads(zero_revoke.model_dump_json()))
+        assert revoke_resp.status_code == 200
+        assert revoke_resp.json()["applied"] is True
+        assert revoke_resp.json()["entitlement"]["status"] == "revoked"
+        assert revoke_resp.json()["decision"]["allowed"] is False
+        assert revoke_resp.json()["decision"]["reason"] == "entitlement_revoked"
+    app.state.db.close()
+
+
+def test_billing_disabled_short_circuits_malformed_cutover_and_skips_legacy_queries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DIVERSIFIED_BILLING_ENABLED", "0")
+    monkeypatch.setenv("DIVERSIFIED_BILLING_CUTOVER_AT", "not-a-valid-iso-timestamp")
+    monkeypatch.setenv("RAGBOT_OFFLINE", "1")
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+
+    app = create_app(":memory:")
+    legacy_called = False
+
+    def _forbid_legacy_query(user_id: str) -> datetime | None:
+        nonlocal legacy_called
+        legacy_called = True
+        raise AssertionError(f"Unexpected legacy progress query for {user_id!r} while billing is disabled.")
+
+    monkeypatch.setattr(app.state.entitlement_repo, "earliest_legacy_progress_at", _forbid_legacy_query)
+
+    with TestClient(app) as client:
+        resp = client.get("/api/entitlements/me")
+        assert resp.status_code == 200
+        assert resp.headers["cache-control"] == "private, no-store"
+        assert resp.json()["decision"] == {
+            "allowed": True,
+            "reason": "billing_disabled",
+            "billing_enabled": False,
+            "status": "none",
+            "grandfathered": False,
+        }
+    assert legacy_called is False
+    app.state.db.close()
+
+
+def test_concurrent_cross_learner_replay_on_insert_conflict_raises_value_error(tmp_path: Path) -> None:
+    db = Database(f"sqlite:///{tmp_path / 'conflict_replay.db'}")
+    apply_migrations(db)
+    ensure_user(db, "user_alice")
+    ensure_user(db, "user_bob")
+    ensure_user(db, "user_carol")
+
+    # Simulate a concurrent cross-learner commit between initial SELECT and INSERT ... ON CONFLICT DO NOTHING.
+    injected_for: set[str] = set()
+    orig_transaction = db.transaction
+
+    @contextmanager
+    def _race_injecting_tx() -> Iterator[Connection]:
+        with orig_transaction() as conn:
+            orig_execute = conn.execute
+
+            def _wrapped_execute(sql: str, params: Sequence[Any] = ()) -> Any:
+                normalized = " ".join(sql.split())
+                if normalized.startswith("INSERT INTO payment_events") and len(params) >= 5:
+                    event_id = str(params[2])
+                    if event_id == "evt_concurrent_cross" and event_id not in injected_for:
+                        injected_for.add(event_id)
+                        orig_execute(
+                            "INSERT INTO payment_events ("
+                            "event_row_id, provider, provider_event_id, event_type, user_id, offer_id, "
+                            "amount_cents, currency, provider_reference, occurred_at, applied, recorded_at"
+                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+                            (
+                                "pevt.alice_wins",
+                                params[1],
+                                event_id,
+                                params[3],
+                                "user_alice",
+                                params[5],
+                                params[6],
+                                params[7],
+                                params[8],
+                                params[9],
+                                params[11],
+                            ),
+                        )
+                    elif event_id == "evt_concurrent_same" and event_id not in injected_for:
+                        injected_for.add(event_id)
+                        orig_execute(
+                            "INSERT INTO payment_events ("
+                            "event_row_id, provider, provider_event_id, event_type, user_id, offer_id, "
+                            "amount_cents, currency, provider_reference, occurred_at, applied, recorded_at"
+                            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+                            (
+                                "pevt.carol_wins",
+                                params[1],
+                                event_id,
+                                params[3],
+                                "user_carol",
+                                params[5],
+                                params[6],
+                                params[7],
+                                params[8],
+                                params[9],
+                                params[11],
+                            ),
+                        )
+                return orig_execute(sql, params)
+
+            conn.execute = _wrapped_execute  # type: ignore[method-assign]
+            yield conn
+
+    db.transaction = _race_injecting_tx  # type: ignore[method-assign]
+    repo = EntitlementRepository(db)
+
+    bob_cross_event = _make_event(
+        event_id="evt_concurrent_cross", event_type="payment_succeeded", user_id="user_bob", occurred_at=T0
+    )
+    with pytest.raises(ValueError, match="different learner"):
+        repo.record_and_apply_event(bob_cross_event, expected_offer=FIXTURE_OFFER, now=T0)
+    assert repo.get_entitlement("user_bob") is None
+
+    # Same-learner INSERT conflict returns applied=False cleanly without raising.
+    carol_same_event = _make_event(
+        event_id="evt_concurrent_same", event_type="payment_succeeded", user_id="user_carol", occurred_at=T0
+    )
+    carol_ent, carol_applied = repo.record_and_apply_event(carol_same_event, expected_offer=FIXTURE_OFFER, now=T0)
+    assert carol_applied is False
+    assert carol_ent.user_id == "user_carol"

@@ -64,8 +64,11 @@ describe("SampleLesson", () => {
 
     expect(screen.getByRole("button", { name: "8.5%" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
+    expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.queryByTestId("sample-takeaway")).toBeNull();
-    expect(screen.getByTestId("sample-tutor-note")).toHaveTextContent("$787,362");
+    const tutorNote = screen.getByTestId("sample-tutor-note");
+    expect(tutorNote).toHaveTextContent("$787,362");
+    expect(tutorNote).toHaveAttribute("aria-atomic", "true");
 
     expect(fetchSpy).not.toHaveBeenCalled();
     assertCleanChrome(container);
@@ -159,15 +162,20 @@ describe("SampleLesson", () => {
     expect(preset15).toHaveAttribute("aria-pressed", "true");
     expect(rateSlider).toHaveValue("15");
 
-    // 4. Click Reset -> restores $787,362 & initial state
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    // 4. Focus & click Reset -> restores $787,362, initial state, and moves focus off disabled Reset
+    const resetBtn = screen.getByRole("button", { name: "Reset" });
+    resetBtn.focus();
+    fireEvent.click(resetBtn);
     expect(widget).toHaveTextContent("$787,362");
     expect(screen.getByTestId("sample-tutor-note")).toHaveTextContent("$787,362");
     expect(screen.getByRole("button", { name: "8.5%" })).toHaveAttribute("aria-pressed", "true");
     expect(preset15).toHaveAttribute("aria-pressed", "false");
     expect(rateSlider).toHaveValue("8.5");
     expect(screen.queryByTestId("sample-takeaway")).toBeNull();
-    expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
+    expect(resetBtn).toBeDisabled();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: /Drops below \$650,000/i }),
+    );
 
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -229,14 +237,16 @@ describe("SampleLesson", () => {
     expect(browseGuest).toHaveAttribute("href", "/lessons");
 
     // Every sample control & CTA outside the embedded TimeValueLine uses >=44px min-height.
-    const leftPane = guestRender.container.querySelector(".lg\\:col-span-5") as HTMLElement;
-    for (const control of within(leftPane).getAllByRole("button")) {
+    const sampleRoot = screen.getByTestId("interactive-sample");
+    const widget = sampleRoot.querySelector('[data-widget="TimeValueLine"]');
+    for (const control of within(sampleRoot).getAllByRole("button")) {
+      if (widget?.contains(control)) continue;
       expect(control.className).toContain("min-h-[44px]");
     }
-    for (const link of within(leftPane).getAllByRole("link")) {
+    for (const link of within(sampleRoot).getAllByRole("link")) {
+      if (widget?.contains(link)) continue;
       expect(link.className).toContain("min-h-[44px]");
     }
-    expect(screen.getByRole("button", { name: "Reset" }).className).toContain("min-h-[44px]");
 
     guestRender.unmount();
 

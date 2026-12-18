@@ -111,9 +111,10 @@ test.describe("no motion preference", () => {
   test("sample presets update TimeValueLine immediately without scrolling the page", async ({ page }) => {
     await page.goto("/");
     const sample = page.locator("#try-a-lesson");
-    await sample.scrollIntoViewIfNeeded();
+    const preset15 = sample.getByRole("button", { name: "15%", exact: true });
+    await preset15.scrollIntoViewIfNeeded();
     const scrollY = await page.evaluate(() => window.scrollY);
-    await sample.getByRole("button", { name: "15%", exact: true }).click();
+    await preset15.click();
     await expect(sample).toContainText("$602,252");
     await sample.getByRole("button", { name: "0%", exact: true }).click();
     await expect(sample).toContainText("$1,200,000");

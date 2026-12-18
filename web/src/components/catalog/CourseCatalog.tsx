@@ -6,7 +6,12 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
 import { AbbrevText } from "@/components/landing/AbbrevText";
 import { CLASS_BLURBS, COURSE, OUTCOMES, START_HREF } from "@/copy/landing";
-import { COURSE_OUTLINE, COURSE_TOTALS, type CourseOutlineTrack } from "@/generated/courseOutline";
+import {
+  COURSE_OUTLINE,
+  COURSE_TOTALS,
+  type CourseOutlineLesson,
+  type CourseOutlineTrack,
+} from "@/generated/courseOutline";
 import { cn } from "@/lib/cn";
 
 function resolveTrackIdFromHash(hash: string): string | null {
@@ -29,6 +34,13 @@ function resolveTrackIdFromHash(hash: string): string | null {
 
 function classBlurb(track: CourseOutlineTrack): string {
   return CLASS_BLURBS[track.id] ?? track.purpose;
+}
+
+function displayLessonTitle(lesson: CourseOutlineLesson): string {
+  if (lesson.id === "session.1_00_preview") {
+    return "Preview: Introduction to lessons";
+  }
+  return lesson.title;
 }
 
 export function CourseCatalog() {
@@ -102,11 +114,10 @@ export function CourseCatalog() {
   };
 
   const headerHeadingId = `${baseId}-heading`;
-  const startHereHeadingId = `${baseId}-start-here`;
   const closingHeadingId = `${baseId}-closing`;
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
+    <div className="mx-auto w-full max-w-[1120px] px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
       <section aria-labelledby={headerHeadingId}>
         <h1
           id={headerHeadingId}
@@ -133,7 +144,7 @@ export function CourseCatalog() {
           </li>
         </ul>
 
-        <div className="mt-7 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           {isSignedIn ? (
             <Link
               href="/learn"
@@ -148,7 +159,7 @@ export function CourseCatalog() {
               href={START_HREF}
               className="lg-btn-ink inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-[15px] font-medium whitespace-nowrap"
             >
-              <span>Start from Lesson 1</span>
+              <span>Sign in to start Class 1</span>
               <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             </a>
           )}
@@ -161,49 +172,10 @@ export function CourseCatalog() {
         </div>
       </section>
 
-      <section
-        aria-labelledby={startHereHeadingId}
-        className="mt-8 rounded-[16px] border border-[var(--rule)] bg-[var(--pane)] p-5 sm:p-6"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <span className="inline-flex items-center rounded-full bg-[var(--blue-wash)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--blue-deep)]">
-              Start here
-            </span>
-            <h2
-              id={startHereHeadingId}
-              className="mt-2 font-display text-[19px] font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-[20px]"
-            >
-              New to finance? Start with Class 1: Accounting.
-            </h2>
-            <p className="mt-1.5 max-w-[44rem] text-[15px] leading-[1.6] text-[var(--ink-2)]">
-              Every company tells its story through three financial statements, so every later class builds on reading those numbers clearly first.
-            </p>
-          </div>
-          {isSignedIn ? (
-            <Link
-              href="/learn"
-              className="lg-btn-primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5 py-2.5 text-[14.5px] font-medium whitespace-nowrap"
-            >
-              <span>Start Class 1</span>
-              <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            </Link>
-          ) : (
-            <a
-              href={START_HREF}
-              className="lg-btn-primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5 py-2.5 text-[14.5px] font-medium whitespace-nowrap"
-            >
-              <span>Start Class 1</span>
-              <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            </a>
-          )}
-        </div>
-      </section>
-
-      <div className="mt-8 flex flex-col gap-3 rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-7 flex flex-col gap-3 rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-3 sm:flex-row sm:items-start sm:justify-between">
         <nav
           aria-label="Jump to class"
-          className="no-scrollbar flex min-w-0 items-center gap-2 overflow-x-auto py-0.5"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
         >
           {COURSE_OUTLINE.map((track, index) => {
             const classNum = index + 1;
@@ -214,13 +186,19 @@ export function CourseCatalog() {
                 href={`#class-${classNum}`}
                 onClick={() => openClass(track.id)}
                 className={cn(
-                  "inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]",
+                  "inline-flex min-h-[44px] max-w-full shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13.5px] leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]",
                   active
-                    ? "border-[var(--line-strong)] bg-[var(--wash)] text-[var(--ink)]"
-                    : "border-[var(--rule)] bg-[var(--paper)] text-[var(--ink-2)] hover:border-[var(--line)] hover:text-[var(--ink)]",
+                    ? "border-[var(--ink)] bg-[var(--fill-soft)] font-semibold text-[var(--ink)]"
+                    : "border-[var(--rule)] bg-[var(--paper)] font-medium text-[var(--ink-2)] hover:border-[var(--line-strong)] hover:bg-[var(--fill-soft)] hover:text-[var(--ink)]",
                 )}
               >
-                <span aria-hidden="true" className="public-num font-mono text-[12px] text-[var(--muted)]">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "public-num font-mono text-[12px]",
+                    active ? "text-[var(--ink)]" : "text-[var(--muted)]",
+                  )}
+                >
                   {classNum}
                 </span>
                 <span data-course-content="">{track.title}</span>
@@ -271,8 +249,8 @@ export function CourseCatalog() {
                       {`Class ${classNum}`}
                     </span>
                     {index === 0 ? (
-                      <span className="rounded-full bg-[var(--blue-wash)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--blue-deep)]">
-                        Start here
+                      <span className="inline-flex items-center rounded-full border border-[var(--fin-cash-border)] bg-[var(--fin-cash-bg)] px-2.5 py-0.5 text-[12px] font-medium leading-[1.3] text-[var(--fin-cash-ink)]">
+                        {COURSE.startHere}
                       </span>
                     ) : null}
                     <span
@@ -335,23 +313,15 @@ export function CourseCatalog() {
               {expanded ? (
                 <div id={panelId} className="mt-5 border-t border-[var(--rule)] pt-4">
                   <ol data-course-content="" className="divide-y divide-[var(--rule)]">
-                    {track.lessons.map((lesson, lessonIdx) => (
+                    {track.lessons.map((lesson) => (
                       <li
                         key={lesson.id}
                         data-testid="catalog-lesson-row"
                         className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5 py-2.5 first:pt-1 last:pb-1"
                       >
-                        <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
-                          <span
-                            aria-hidden="true"
-                            className="public-num w-7 shrink-0 font-mono text-[12.5px] text-[var(--muted)]"
-                          >
-                            {`${lessonIdx + 1}.`}
-                          </span>
-                          <span className="min-w-0 flex-1 text-[15px] leading-[1.5] text-[var(--ink)]">
-                            <AbbrevText text={lesson.title} />
-                          </span>
-                        </div>
+                        <span className="min-w-0 flex-1 text-[15px] leading-[1.5] text-[var(--ink)]">
+                          <AbbrevText text={displayLessonTitle(lesson)} />
+                        </span>
                         {lesson.hasTest ? (
                           <span
                             data-testid="catalog-lesson-test-badge"
@@ -432,7 +402,7 @@ export function CourseCatalog() {
                 href={START_HREF}
                 className="lg-btn-ink inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-[15px] font-medium whitespace-nowrap"
               >
-                <span>Start from Lesson 1</span>
+                <span>Sign in to start Class 1</span>
                 <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
               </a>
             )}

@@ -242,13 +242,13 @@ test.describe("golden learner journey", () => {
 
     await page.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
     await expect(page).toHaveURL(/\/learn$/);
-    const appHeader = page.locator('header[data-variant="app"]');
+    const appHeader = page.locator('header[data-variant="app"]').filter({ visible: true });
     await expect(appHeader).toBeVisible();
     await appHeader.getByRole("link", { name: "Diversified home", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
 
     await page.goto(lessonPath(LESSON_1.sessionId));
-    const lessonHeader = page.locator('header[data-variant="lesson"]');
+    const lessonHeader = page.locator('header[data-variant="lesson"]').filter({ visible: true });
     await expect(lessonHeader).toBeVisible();
     const backLink = lessonHeader.getByRole("link", { name: "Lessons", exact: true });
     await expect(backLink).toHaveAttribute("href", "/learn");
