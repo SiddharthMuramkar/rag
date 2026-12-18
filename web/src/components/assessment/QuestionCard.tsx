@@ -3,13 +3,13 @@
 import type { AssessmentItemView, DraftAnswerView } from "@/generated/api";
 import { TEST_COPY } from "@/copy/assessment";
 import { AssessmentItemInput } from "./AssessmentItemInput";
-import type { AnswerRecord } from "./answers/shared";
+import type { AnswerUpdate } from "./answers/shared";
 
 export interface QuestionCardProps {
   item: AssessmentItemView;
   draft: DraftAnswerView | undefined;
   saving: boolean;
-  onSaveDraft: (itemId: string, answer: AnswerRecord, workShown?: string) => Promise<void>;
+  onSaveDraft: (itemId: string, answer: AnswerUpdate, workShown?: string) => Promise<void>;
 }
 
 /** One test question: the prompt (course text) and its answer input. */
