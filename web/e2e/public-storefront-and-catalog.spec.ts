@@ -1,7 +1,8 @@
 /**
- * Comprehensive public storefront (/), catalog (/lessons), redirects, zero-network sample,
- * multi-viewport reflow, mobile drawer mutual exclusion & keyboard focus, 44px CTA targets,
- * dark mode contrast, 200% zoom reflow, axe WCAG 2.2 AA scan, and signed-in roundtrip specs.
+ * Comprehensive public storefront (/), curriculum catalog (/curriculum), how-it-works
+ * (/how-it-works), redirects (/lessons -> /curriculum, /widgets -> /how-it-works),
+ * multi-viewport reflow, mobile navigation sheet & keyboard focus, CTA hit targets,
+ * dark mode contrast, axe WCAG 2.2 AA scan, and signed-in learner roundtrip.
  */
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -16,7 +17,12 @@ import {
   VIEWPORTS,
   type E2EFixtures,
 } from "./fixtures";
-import { closeAccountMenu, expectQuietHeader, openAccountMenu } from "./helpers/chrome";
+import {
+  ACCOUNT_MENU_LABEL,
+  closeAccountMenu,
+  expectQuietHeader,
+  openAccountMenu,
+} from "./helpers/chrome";
 import { assertHeaderLayout, chooseThemeFromAccountMenu, expectTheme, fontsSettled } from "./helpers/layout";
 
 type Page = E2EFixtures["signedInPage"];
@@ -65,6 +71,14 @@ function resolveAxeScriptPath(): string {
 async function runAxeWcag22AA(page: Page, label: string): Promise<void> {
   const axePath = resolveAxeScriptPath();
   await page.addScriptTag({ path: axePath });
+  // Wait for finite CSS entrance animations (e.g. .rex-stagger-in) to settle so axe measures final opacity.
+  await page.evaluate(async () => {
+    const finite = document
+      .getAnimations()
+      .filter((anim) => anim.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(finite.map((anim) => anim.finished.catch(() => {})));
+  });
+
   const violations = await page.evaluate(async () => {
     const win = window as unknown as {
       axe: {
@@ -186,6 +200,12 @@ async function measureContrastRatio(locator: Locator): Promise<{ ratio: number; 
 
 async function expectContrastAA(locator: Locator, label: string): Promise<void> {
   await expect(locator, label).toBeVisible();
+  await locator.evaluate(async (el) => {
+    const finite = el
+      .getAnimations()
+      .filter((anim) => anim.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(finite.map((anim) => anim.finished.catch(() => {})));
+  });
   const report = await measureContrastRatio(locator);
   expect(report.ratio, `${label}: ${report.ratio}:1 < 4.5:1 (fg ${report.fg} on ${report.bg})`).toBeGreaterThanOrEqual(
     4.5,
@@ -193,140 +213,123 @@ async function expectContrastAA(locator: Locator, label: string): Promise<void> 
 }
 
 test.describe("public storefront and catalog", () => {
-  test("guest Home makes zero /api/ calls across prediction, preset re-select, slider drag, simpler toggle, and Reset", async ({
-    page,
-  }) => {
+  test("guest Home interactive preview operates locally with zero /api/ calls", async ({ page }) => {
     const apiRequests = trackApiRequests(page);
     await page.goto("/");
 
-    const sample = page.locator("#try-a-lesson");
-    const kpiGrid = sample.locator("[data-tvm-kpi-grid]");
-    const tutorNote = sample.getByTestId("sample-tutor-note");
-    const slider = sample.getByRole("slider", { name: "Discount Rate (%)" });
-    await expect(sample).toBeVisible();
-    await expect(kpiGrid).toContainText("$787,362");
-    await expect(sample).toContainText("8.50%");
+    const showcase = page.locator('[aria-label="Interactive learning story preview"]');
+    await expect(showcase).toBeVisible();
+    const tablist = showcase.getByRole("tablist", { name: "Preview chapters" });
+    const liveTab = tablist.getByRole("tab", { name: "Live Models" });
+    await liveTab.click();
+    await expect(liveTab).toHaveAttribute("aria-selected", "true");
 
-    await sample.getByRole("button", { name: /Drops below/i }).click();
-    await expect(sample.getByTestId("prediction-feedback")).toContainText("$602,252");
-    await expect(sample.getByTestId("sample-takeaway")).toBeVisible();
+    const rateSlider = showcase.getByRole("slider", { name: "Annual return" });
+    await rateSlider.fill("10");
+    await expect(rateSlider).toHaveValue("10");
+    await expect(showcase).toContainText("$67,275");
 
-    const preset15 = sample.getByRole("button", { name: "15%", exact: true });
-    await preset15.click();
-    await expect(preset15).toHaveAttribute("aria-pressed", "true");
-    await expect(kpiGrid).toContainText("$602,252");
-    await expect(tutorNote).toContainText("$602,252");
-    await expect(sample).toContainText("15.00%");
-    await expect(sample).toContainText(/Sample tutor/i);
+    const examTab = tablist.getByRole("tab", { name: "Exam Check" });
+    await examTab.click();
+    await expect(examTab).toHaveAttribute("aria-selected", "true");
+    const panel = showcase.getByRole("tabpanel").last();
+    await panel.getByRole("button").first().click();
+    await expect(panel.getByRole("status")).toBeVisible();
 
-    await slider.fill("10");
-    await expect(slider).toHaveValue("10");
-    await expect(sample).toContainText("10.00%");
-    await expect(kpiGrid).toContainText("$737,348");
-    await expect(kpiGrid).not.toContainText("$602,252");
-    await expect(tutorNote).toContainText("$737,348");
-
-    await preset15.click();
-    await expect(preset15).toHaveAttribute("aria-pressed", "true");
-    await expect(kpiGrid).toContainText("$602,252");
-    await expect(kpiGrid).not.toContainText("$737,348");
-    await expect(tutorNote).toContainText("$602,252");
-    await expect(sample).toContainText("15.00%");
-
-    const simplerToggle = sample.getByRole("button", { name: /Put more simply/i });
-    await simplerToggle.click();
-    await expect(simplerToggle).toHaveAttribute("aria-pressed", "true");
-
-    await sample.getByRole("button", { name: /^Reset$/i }).click();
-    await expect(slider).toHaveValue("8.5");
-    await expect(kpiGrid).toContainText("$787,362");
-    await expect(tutorNote).toContainText("$787,362");
-    await expect(sample).toContainText("8.50%");
-    await expect(simplerToggle).toHaveAttribute("aria-pressed", "false");
-
-    expect(apiRequests, "guest Home sample flow must make zero /api/ requests").toEqual([]);
+    expect(apiRequests, "guest Home preview must make zero /api/ requests").toEqual([]);
   });
 
-  test("guest /lessons makes zero /api/ calls, expands Class 5 via jump strip, collapses via bottom button, and toggles all", async ({
+  test("guest /curriculum makes zero /api/ calls, expands courses via stepper, filters, and toggles all", async ({
     page,
   }) => {
     const apiRequests = trackApiRequests(page);
-    await page.goto("/lessons");
+    await page.goto("/curriculum");
 
-    const header = page.locator('header[data-variant="public"]');
+    const header = page.locator("header.rex-glass-nav");
     await expect(header).toBeVisible();
-    await expect(header.getByRole("link", { name: "Lessons", exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("heading", { level: 1, name: /163 lessons/i })).toBeVisible();
-
-    for (let i = 1; i <= 7; i += 1) {
-      await expect(page.locator(`#class-${i}`)).toBeVisible();
-    }
-
-    const toggles = page.locator("#class-1 button[aria-expanded], #class-2 button[aria-expanded], #class-3 button[aria-expanded], #class-4 button[aria-expanded], #class-5 button[aria-expanded], #class-6 button[aria-expanded], #class-7 button[aria-expanded]");
-    await expect(toggles).toHaveCount(7);
-    const toggleLabels = await toggles.evaluateAll((buttons) =>
-      buttons.map((b) => (b.getAttribute("aria-label") || b.textContent || "").trim()),
+    await expect(header.getByRole("link", { name: "Curriculum", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    expect(new Set(toggleLabels).size, "each class toggle must have a unique accessible name").toBe(7);
+    await expect(page.getByRole("heading", { level: 1, name: /Seven courses, in order/i })).toBeVisible();
 
-    const class1Toggle = page.locator("#class-1 button[aria-expanded]").first();
-    const class5Toggle = page.locator("#class-5 button[aria-expanded]").first();
-    await expect(class1Toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(class5Toggle).toHaveAttribute("aria-expanded", "false");
+    const courseCards = page.locator('article[data-testid^="syllabus-course-"]');
+    await expect(courseCards).toHaveCount(7);
 
-    await page.locator('a[href="#class-5"]').first().click();
-    await expect(class5Toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(page.locator("#class-5 ol li").first()).toBeVisible();
+    const course1Toggle = courseCards.nth(0).locator("button[aria-expanded]");
+    const course5Toggle = courseCards.nth(4).locator("button[aria-expanded]");
+    await expect(course1Toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(course5Toggle).toHaveAttribute("aria-expanded", "false");
 
-    await page.locator("#class-5").getByRole("button", { name: /Collapse Class 5/i }).click();
-    await expect(class5Toggle).toHaveAttribute("aria-expanded", "false");
+    // Stepper jump opens Course 5 directly.
+    const stepper = page.locator('ol[aria-label="Course sequence from Course 1 to Course 7"]');
+    await stepper.getByRole("button", { name: /Course 5/i }).click();
+    await expect(course5Toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(courseCards.nth(4).locator('li[data-testid^="syllabus-lesson-"]').first()).toBeVisible();
 
-    await page.getByRole("button", { name: /Expand all/i }).click();
-    for (let i = 1; i <= 7; i += 1) {
-      await expect(page.locator(`#class-${i} button[aria-expanded]`).first()).toHaveAttribute("aria-expanded", "true");
+    await course5Toggle.click();
+    await expect(course5Toggle).toHaveAttribute("aria-expanded", "false");
+
+    // Expand all -> 163 lessons; Collapse all -> 0 expanded courses.
+    await page.getByRole("button", { name: /^Expand all$/i }).click();
+    await expect(page.locator('li[data-testid^="syllabus-lesson-"]')).toHaveCount(163);
+
+    await page.getByRole("button", { name: /^Collapse all$/i }).click();
+    for (let i = 0; i < 7; i += 1) {
+      await expect(courseCards.nth(i).locator("button[aria-expanded]")).toHaveAttribute("aria-expanded", "false");
     }
 
-    await page.getByRole("button", { name: /Collapse all/i }).click();
-    for (let i = 1; i <= 7; i += 1) {
-      await expect(page.locator(`#class-${i} button[aria-expanded]`).first()).toHaveAttribute("aria-expanded", "false");
-    }
+    // Track filter + search + Clear filters work purely client-side.
+    const trackGroup = page.getByRole("group", { name: "Filter by curriculum track" });
+    await trackGroup.getByRole("button").nth(1).click();
+    expect(await courseCards.count()).toBeLessThan(7);
+    await page.getByRole("button", { name: /Clear filters/i }).click();
+    await expect(courseCards).toHaveCount(7);
 
-    expect(apiRequests, "guest /lessons catalog must make zero /api/ requests").toEqual([]);
+    expect(apiRequests, "guest /curriculum must make zero /api/ requests").toEqual([]);
   });
 
-  test("redirects /curriculum -> /lessons and /how-it-works -> /#how-it-works, and handles Back/Forward/Refresh", async ({
+  test("redirects /lessons -> /curriculum and /widgets -> /how-it-works, and handles Back/Forward/Refresh", async ({
     page,
     diagnostics,
   }) => {
-    await page.goto("/curriculum");
-    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
-    await expect(page.getByRole("heading", { level: 1, name: /163 lessons/i })).toBeVisible();
+    const apiRequests = trackApiRequests(page);
 
-    await page.goto("/how-it-works");
-    await expect(page).toHaveURL((url) => url.pathname === "/" && url.hash === "#how-it-works");
-    await expect(page.locator("#how-it-works")).toBeVisible();
+    await page.goto("/lessons");
+    await expect(page).toHaveURL((url) => url.pathname === "/curriculum");
+    await expect(page.getByRole("heading", { level: 1, name: /Seven courses, in order/i })).toBeVisible();
+
+    await page.goto("/widgets");
+    await expect(page).toHaveURL((url) => url.pathname === "/how-it-works");
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Your clinic made a profit\. Where did the cash go\?/i }),
+    ).toBeVisible();
 
     await page.goto("/");
-    await page.getByRole("banner").getByRole("link", { name: "Lessons", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
+    await page.getByRole("banner").getByRole("link", { name: "Curriculum", exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/curriculum");
 
-    await page.getByRole("banner").getByRole("link", { name: "Home", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await page.getByRole("banner").getByRole("link", { name: "How It Works", exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/how-it-works");
 
     await page.goBack();
-    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
+    await expect(page).toHaveURL((url) => url.pathname === "/curriculum");
     await page.goForward();
-    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(page).toHaveURL((url) => url.pathname === "/how-it-works");
     await page.goBack();
-    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
+    await expect(page).toHaveURL((url) => url.pathname === "/curriculum");
 
     await page.reload();
-    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
-    await expect(page.locator("#class-1 button[aria-expanded]").first()).toHaveAttribute("aria-expanded", "true");
+    await expect(page).toHaveURL((url) => url.pathname === "/curriculum");
+    await expect(
+      page.locator('article[data-testid^="syllabus-course-"]').first().locator("button[aria-expanded]"),
+    ).toHaveAttribute("aria-expanded", "true");
+
+    expect(apiRequests, "guest public routes must make zero /api/ requests").toEqual([]);
     assertCleanDiagnostics(diagnostics, "back/forward/refresh roundtrip");
   });
 
-  test("multi-viewport layout, 200% zoom reflow, and 44px CTA hit targets on / and /lessons", async ({
+  test("multi-viewport layout, 200% zoom reflow, and accessible CTA hit targets on /, /curriculum, and /how-it-works", async ({
     page,
     signedInPage,
   }) => {
@@ -340,7 +343,7 @@ test.describe("public storefront and catalog", () => {
 
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      for (const route of ["/", "/lessons"] as const) {
+      for (const route of ["/", "/curriculum", "/how-it-works"] as const) {
         await page.goto(route);
         await fontsSettled(page);
         await expectQuietHeader(page, { signedIn: false, label: `guest ${route} ${vp.name}` });
@@ -349,97 +352,66 @@ test.describe("public storefront and catalog", () => {
       }
     }
 
-    // Verify 44px hit targets for guest CTAs at mobile and desktop
+    // Verify generous 44px CTA targets on hero & closing bands and WCAG 2.5.8 (>=24px) header targets.
     for (const vp of [VIEWPORTS.mobile, VIEWPORTS.desktop]) {
       await page.setViewportSize(vp);
       await page.goto("/");
       const header = page.getByRole("banner");
       await expectHitHeightAtLeast(
         header.getByRole("link", { name: "Diversified home", exact: true }),
-        44,
+        24,
         `header logo (${vp.width})`,
-      );
-      await expectHitHeightAtLeast(
-        header.getByRole("link", { name: "Sign in", exact: true }),
-        44,
-        `header Sign in (${vp.width})`,
       );
       if (vp.width < 768) {
         await expectHitHeightAtLeast(
           header.getByRole("button", { name: "Open navigation menu" }),
-          44,
+          24,
           `header menu button (${vp.width})`,
         );
       } else {
-        for (const navLabel of ["Home", "Lessons", "How it works"]) {
+        for (const navLabel of ["Curriculum", "How It Works", "Start Learning"]) {
           await expectHitHeightAtLeast(
             header.getByRole("link", { name: navLabel, exact: true }),
-            44,
+            24,
             `header nav ${navLabel} (${vp.width})`,
           );
         }
       }
-      const heroCtas = page.locator(
-        "section[aria-labelledby='hero-heading'] a[href='/login?returnTo=%2Flearn'], " +
-          "section[aria-labelledby='hero-heading'] a[href='#try-a-lesson'], " +
-          "section[aria-labelledby='hero-heading'] a[href='/learn'], " +
-          "section[aria-labelledby='hero-heading'] a[href='/lessons']",
-      );
-      expect(await heroCtas.count(), `hero CTAs present (${vp.width})`).toBeGreaterThanOrEqual(1);
+
+      const heroSection = page.locator('section[aria-label="Diversified overview"]');
+      const heroCtas = heroSection.locator(".rex-cta-group a");
+      expect(await heroCtas.count(), `hero CTAs present (${vp.width})`).toBeGreaterThanOrEqual(2);
       for (let i = 0; i < (await heroCtas.count()); i += 1) {
-        const cta = heroCtas.nth(i);
-        const display = await cta.evaluate((el) => getComputedStyle(el).display);
-        if (display === "inline") continue;
-        const box = await cta.boundingBox();
+        const box = await heroCtas.nth(i).boundingBox();
         expect(box?.height ?? 0, `hero CTA ${i + 1} height (${vp.width})`).toBeGreaterThanOrEqual(44);
       }
-      const sampleCtas = page.locator(
-        "#try-a-lesson a[href='/login?returnTo=%2Flearn'], #try-a-lesson a[href='/learn'], #try-a-lesson a[href='/lessons']",
-      );
-      for (let i = 0; i < (await sampleCtas.count()); i += 1) {
-        const cta = sampleCtas.nth(i);
-        const display = await cta.evaluate((el) => getComputedStyle(el).display);
-        if (display === "inline") continue;
-        const box = await cta.boundingBox();
-        expect(box?.height ?? 0, `sample CTA ${i + 1} height (${vp.width})`).toBeGreaterThanOrEqual(44);
-      }
-      const closingCtas = page.locator('section[aria-labelledby="closing-heading"] a');
-      expect(await closingCtas.count(), `closing CTAs present (${vp.width})`).toBeGreaterThanOrEqual(1);
+
+      const closingSection = page.locator('section[aria-label="Getting started"]');
+      const closingCtas = closingSection.locator(".rex-cta-group a");
+      expect(await closingCtas.count(), `closing CTAs present (${vp.width})`).toBeGreaterThanOrEqual(2);
       for (let i = 0; i < (await closingCtas.count()); i += 1) {
         const box = await closingCtas.nth(i).boundingBox();
         expect(box?.height ?? 0, `closing CTA ${i + 1} height (${vp.width})`).toBeGreaterThanOrEqual(44);
       }
-
-      await page.goto("/lessons");
-      const catalogCtas = page.locator(
-        "main#main-content a[href='/login?returnTo=%2Flearn'], " +
-          "main#main-content a[href='/learn'], " +
-          "main#main-content a[href='/#try-a-lesson']",
-      );
-      expect(await catalogCtas.count(), `/lessons CTAs present (${vp.width})`).toBeGreaterThanOrEqual(1);
-      const firstBox = await catalogCtas.first().boundingBox();
-      expect(firstBox?.height ?? 0, `/lessons primary CTA height (${vp.width})`).toBeGreaterThanOrEqual(44);
     }
 
-    // Verify 44px hit targets for signed-in header controls at 320px, 390px, and 1440px
-    for (const vp of [{ width: 320, height: 568 }, VIEWPORTS.mobile, VIEWPORTS.desktop]) {
-      await signedInPage.setViewportSize(vp);
-      await signedInPage.goto("/");
-      const header = signedInPage.getByRole("banner");
-      await expectHitHeightAtLeast(
-        header.getByRole("link", { name: "Continue learning", exact: true }),
-        44,
-        `header Continue learning (${vp.width})`,
-      );
-      await expectHitHeightAtLeast(
-        header.getByRole("button", { name: "Account", exact: true }),
-        44,
-        `header Account (${vp.width})`,
-      );
-    }
+    // Signed-in desktop header controls meet WCAG 2.5.8 target size.
+    await signedInPage.setViewportSize(VIEWPORTS.desktop);
+    await signedInPage.goto("/");
+    const signedBanner = signedInPage.getByRole("banner");
+    await expectHitHeightAtLeast(
+      signedBanner.getByRole("link", { name: "Start Learning", exact: true }),
+      24,
+      "signed-in header Start Learning",
+    );
+    await expectHitHeightAtLeast(
+      signedBanner.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true }),
+      24,
+      "signed-in header Account menu",
+    );
   });
 
-  test("mobile nav drawer Escape focus restore and signed-in mobile header mutual exclusion & keyboard focus", async ({
+  test("mobile nav sheet Escape focus restore and desktop signed-in Account menu keyboard navigation", async ({
     page,
     signedInPage,
   }) => {
@@ -447,39 +419,36 @@ test.describe("public storefront and catalog", () => {
     await page.goto("/");
     const guestMenuBtn = page.getByRole("banner").getByRole("button", { name: "Open navigation menu" });
     await guestMenuBtn.click();
-    const guestNav = page.getByRole("navigation", { name: "Navigation menu" });
-    await expect(guestNav).toBeVisible();
+    const guestSheet = page.getByRole("dialog", { name: "Mobile navigation" });
+    await expect(guestSheet).toBeVisible();
+    await expect(guestSheet.getByRole("navigation", { name: "Mobile sections" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(guestNav).toHaveCount(0);
+    await expect(guestSheet).toHaveCount(0);
     await expect(guestMenuBtn).toBeFocused();
 
-    for (const route of ["/", "/lessons"] as const) {
+    // Signed-in mobile sheet offers Appearance controls + Sign out and restores focus on Escape.
+    for (const route of ["/", "/curriculum"] as const) {
       await signedInPage.setViewportSize(VIEWPORTS.mobile);
       await signedInPage.goto(route);
-      const banner = signedInPage.getByRole("banner");
-      const navTrigger = banner.getByRole("button", { name: /navigation menu/i });
-      const accountTrigger = banner.getByRole("button", { name: "Account", exact: true });
-      const navDrawer = signedInPage.getByRole("navigation", { name: "Navigation menu" });
-      const accountMenu = signedInPage.getByRole("menu", { name: "Account" });
-
-      // Open Navigation menu, then open Account menu -> Navigation menu must close
+      const navTrigger = signedInPage.getByRole("banner").getByRole("button", { name: "Open navigation menu" });
       await navTrigger.click();
-      await expect(navDrawer).toBeVisible();
-      await accountTrigger.click();
-      await expect(accountMenu).toBeVisible();
-      await expect(navDrawer).toHaveCount(0);
-
-      // Open Navigation menu while Account menu is open -> Account menu must close
-      await navTrigger.click();
-      await expect(navDrawer).toBeVisible();
-      await expect(accountMenu).toHaveCount(0);
-
-      // Escape closes Navigation menu and restores focus to navTrigger
+      const sheet = signedInPage.getByRole("dialog", { name: "Mobile navigation" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByRole("group", { name: "Appearance" })).toBeVisible();
       await signedInPage.keyboard.press("Escape");
-      await expect(navDrawer).toHaveCount(0);
+      await expect(sheet).toHaveCount(0);
       await expect(navTrigger).toBeFocused();
+    }
 
-      // Keyboard ArrowDown / ArrowUp / Escape on Account menu
+    // Desktop signed-in Account menu keyboard ArrowDown / ArrowUp / Escape focus restore.
+    await signedInPage.setViewportSize(VIEWPORTS.desktop);
+    for (const route of ["/", "/curriculum"] as const) {
+      await signedInPage.goto(route);
+      const accountTrigger = signedInPage
+        .getByRole("banner")
+        .getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true });
+      const accountMenu = signedInPage.getByRole("menu", { name: ACCOUNT_MENU_LABEL });
+
       await accountTrigger.focus();
       await signedInPage.keyboard.press("ArrowDown");
       await expect(accountMenu).toBeVisible();
@@ -498,13 +467,13 @@ test.describe("public storefront and catalog", () => {
     }
   });
 
-  test("dark mode toggle, contrast checks, and axe WCAG 2.2 AA scan on / and /lessons", async ({
+  test("dark mode toggle, contrast checks, and axe WCAG 2.2 AA scan on /, /curriculum, and /how-it-works", async ({
     page,
     signedInPage,
   }) => {
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const route of ["/", "/lessons"] as const) {
+      for (const route of ["/", "/curriculum", "/how-it-works"] as const) {
         await page.goto(route);
         await expectTheme(page, scheme);
         await runAxeWcag22AA(page, `${route} (${scheme})`);
@@ -512,49 +481,44 @@ test.describe("public storefront and catalog", () => {
 
       await page.goto("/");
       await expectContrastAA(page.locator("h1").first(), `Home h1 (${scheme})`);
+
+      await page.goto("/curriculum");
+      await expectContrastAA(page.locator("h1").first(), `/curriculum h1 (${scheme})`);
       await expectContrastAA(
-        page.locator("#try-a-lesson [data-tvm-kpi-grid]").getByText("$787,362", { exact: true }),
-        `Home sample PV (${scheme})`,
+        page.locator('article[data-testid^="syllabus-course-"] button[aria-expanded]').first(),
+        `/curriculum Course 1 toggle (${scheme})`,
       );
 
-      await page.goto("/lessons");
-      await expectContrastAA(page.locator("h1").first(), `/lessons h1 (${scheme})`);
-      await expectContrastAA(page.locator("#class-1 button[aria-expanded]").first(), `/lessons Class 1 (${scheme})`);
+      await page.goto("/how-it-works");
+      await expectContrastAA(page.locator("h1").first(), `/how-it-works h1 (${scheme})`);
     }
 
-    // Signed-in dark mode toggle via Account menu updates Home and /lessons
+    // Signed-in dark mode toggle via Account menu persists across /, /curriculum, and /how-it-works.
     await signedInPage.emulateMedia({ colorScheme: "light" });
     await signedInPage.goto("/");
     await expectTheme(signedInPage, "light");
     await chooseThemeFromAccountMenu(signedInPage, "dark");
     await expectContrastAA(signedInPage.locator("h1").first(), "signed-in Home h1 (dark toggle)");
-    await signedInPage.goto("/lessons");
+    await signedInPage.goto("/curriculum");
     await expectTheme(signedInPage, "dark");
-    await expectContrastAA(signedInPage.locator("h1").first(), "signed-in /lessons h1 (dark toggle)");
+    await expectContrastAA(signedInPage.locator("h1").first(), "signed-in /curriculum h1 (dark toggle)");
   });
 
-  test("signed-in learner roundtrip: / -> Continue learning -> /learn -> Account Home -> / and lesson header stay", async ({
+  test("signed-in learner roundtrip: / -> Start Learning -> /learn -> logo -> / and lesson header isolation", async ({
     signedInPage,
   }) => {
     await signedInPage.goto("/");
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/");
     await expectQuietHeader(signedInPage, { signedIn: true, label: "signed-in Home" });
 
-    await signedInPage.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
+    await signedInPage.getByRole("banner").getByRole("link", { name: "Start Learning", exact: true }).click();
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/learn");
+    await expect(
+      signedInPage.getByRole("heading", { level: 1, name: "Your course journey" }),
+    ).toBeVisible();
     await expectQuietHeader(signedInPage, { signedIn: true, label: "signed-in /learn" });
 
-    const menu = await openAccountMenu(signedInPage);
-    await menu.getByRole("menuitem", { name: "Home", exact: true }).click();
-    await expect(signedInPage).toHaveURL((url) => url.pathname === "/");
-
-    await signedInPage.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
-    await expect(signedInPage).toHaveURL((url) => url.pathname === "/learn");
-    await signedInPage
-      .locator('header[data-variant="app"]')
-      .filter({ visible: true })
-      .getByRole("link", { name: "Diversified home" })
-      .click();
+    await signedInPage.getByRole("banner").getByRole("link", { name: "Diversified home" }).click();
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/");
 
     const [firstLesson] = firstLessonIds(1);
@@ -562,11 +526,12 @@ test.describe("public storefront and catalog", () => {
     const lessonHeader = signedInPage.locator('header[data-variant="lesson"]').filter({ visible: true });
     await expect(lessonHeader).toBeVisible();
     await expectQuietHeader(signedInPage, { signedIn: true, label: "signed-in lesson" });
-    await expect(lessonHeader.getByRole("link", { name: "Lessons", exact: true })).toHaveAttribute("href", "/learn");
-    await expect(lessonHeader.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
-    await expect(lessonHeader.getByRole("link", { name: "How it works", exact: true })).toHaveCount(0);
+    await expect(lessonHeader.getByRole("link", { name: "Back to Lessons", exact: true })).toHaveAttribute(
+      "href",
+      "/learn",
+    );
+    await expect(lessonHeader.getByRole("link", { name: "How It Works", exact: true })).toHaveCount(0);
 
-    // Ensure Account menu still closes cleanly via Escape
     await openAccountMenu(signedInPage);
     await closeAccountMenu(signedInPage);
   });

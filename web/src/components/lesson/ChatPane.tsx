@@ -1,15 +1,18 @@
 "use client";
 
-// Left pane: the conversation. Lesson summary, every tutor reply (with the
-// learner's own words), the check on the latest reply, any plain error with
-// "Try again", and the end-of-lesson card when it applies.
+// Left pane: the conversation. Collapses earlier completed turns neatly inside a
+// disclosure ("Earlier in this lesson") so the active step stays prominent with an
+// editorial step header, Messages-style learner bubbles, MarkdownAnswer tutor replies,
+// inline CheckCard, ErrorBanner, and ReadinessCard.
 
-import { useEffect, useRef } from "react";
-import type { LessonState } from "@/generated/api";
+import { ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
+import { ErrorBanner } from "@/components/workspace/ErrorBanner";
+import type { LessonState, LessonTurnEntry } from "@/generated/api";
 import { LESSON_PAGE } from "@/copy/lesson";
 import { CheckCard } from "./CheckCard";
 import { ReadinessCard, shouldShowReadiness } from "./ReadinessCard";
-import { TutorMessage } from "./TutorMessage";
+import { TutorMessage, type StepHeaderMeta } from "./TutorMessage";
 
 export interface ChatPaneProps {
   state: LessonState;
@@ -23,6 +26,8 @@ export interface ChatPaneProps {
   onAnswerCheck: (answer: string, choice?: string | null) => void;
   onStartTest: () => void;
   onComplete: () => void;
+  /** True when the right-hand visual stage currently displays an interactive visual. */
+  hasVisual?: boolean;
 }
 
 function prefersReducedMotion(): boolean {
@@ -43,6 +48,7 @@ export function ChatPane({
   onAnswerCheck,
   onStartTest,
   onComplete,
+  hasVisual = false,
 }: ChatPaneProps) {
   const paneRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -50,6 +56,54 @@ export function ChatPane({
   const latest = turnCount > 0 ? state.turns[turnCount - 1] : undefined;
   const check = latest?.tutor_turn.check ?? null;
   const busy = submitting || completing || startingTest;
+
+  const beatMetaMap = useMemo(() => {
+    const ordered = [...state.lesson.beats].sort((a, b) => a.order - b.order);
+    const map = new Map<string, { index: number; total: number; title: string }>();
+    ordered.forEach((beat, idx) => {
+      map.set(beat.beat_id, { index: idx + 1, total: ordered.length, title: beat.title });
+    });
+    return map;
+  }, [state.lesson.beats]);
+
+  // Collapse turns from earlier steps into a calm disclosure while keeping the active step's
+  // turns directly visible on stage.
+  const { earlierTurns, activeTurns } = useMemo<{
+    earlierTurns: readonly LessonTurnEntry[];
+    activeTurns: readonly LessonTurnEntry[];
+  }>(() => {
+    if (state.turns.length === 0) {
+      return { earlierTurns: [], activeTurns: [] };
+    }
+    const anchorBeatId = state.turns[state.turns.length - 1]?.beat_id;
+    let activeStart = state.turns.length - 1;
+    while (activeStart > 0 && state.turns[activeStart - 1]?.beat_id === anchorBeatId) {
+      activeStart -= 1;
+    }
+    return {
+      earlierTurns: state.turns.slice(0, activeStart),
+      activeTurns: state.turns.slice(activeStart),
+    };
+  }, [state.turns]);
+
+  function stepMetaFor(
+    list: readonly LessonTurnEntry[],
+    idx: number,
+    isCurrentGroup: boolean,
+  ): StepHeaderMeta | null {
+    const entry = list[idx];
+    if (!entry) return null;
+    if (idx > 0 && list[idx - 1]?.beat_id === entry.beat_id) return null;
+    const info = beatMetaMap.get(entry.beat_id);
+    if (!info) return null;
+    return {
+      index: info.index,
+      total: info.total,
+      title: info.title,
+      isCurrent: isCurrentGroup && entry.beat_id === state.progress.current_beat_id,
+      hasVisual,
+    };
+  }
 
   // Bring the newest reply and check card clear of the floating footer.
   useEffect(() => {
@@ -72,39 +126,69 @@ export function ChatPane({
     <div
       ref={paneRef}
       data-testid="chat-pane"
-      className="flex flex-col gap-6 px-4 pb-6 pt-5 sm:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-8 lg:pb-[220px] lg:pt-7"
+      className="studio-scroll flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-8 pt-5 sm:px-6 lg:px-7 lg:pb-[236px] lg:pt-6"
     >
       {state.session.summary ? (
-        <p data-course-content className="text-[14.5px] leading-[1.6] text-[var(--ink-2)]">
+        <p data-course-content="" className="text-[14px] leading-[1.6] text-[var(--muted)]">
           {state.session.summary}
         </p>
       ) : null}
 
-      {state.turns.map((entry) => (
-        <TutorMessage key={entry.turn_id} entry={entry} onOpenConcept={onOpenConcept} />
+      {earlierTurns.length > 0 ? (
+        <details className="group rounded-[14px] border border-[var(--rule)] bg-[var(--raised)]/60">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-1.5">
+              <ChevronRight
+                aria-hidden="true"
+                className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+              />
+              <span>Earlier in this lesson</span>
+            </span>
+            <span className="tabular-nums text-[11.5px] text-[var(--faint)]">
+              {earlierTurns.length} {earlierTurns.length === 1 ? "exchange" : "exchanges"}
+            </span>
+          </summary>
+          <div className="space-y-6 border-t border-[var(--rule)] px-3.5 pb-4 pt-4">
+            {earlierTurns.map((entry, idx) => (
+              <TutorMessage
+                key={entry.turn_id}
+                entry={entry}
+                onOpenConcept={onOpenConcept}
+                stepMeta={stepMetaFor(earlierTurns, idx, false)}
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
+
+      {activeTurns.map((entry, idx) => (
+        <TutorMessage
+          key={entry.turn_id}
+          entry={entry}
+          onOpenConcept={onOpenConcept}
+          stepMeta={stepMetaFor(activeTurns, idx, true)}
+        />
       ))}
 
       {check ? <CheckCard key={latest?.turn_id} check={check} disabled={busy} onAnswer={onAnswerCheck} /> : null}
 
       {actionError ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] px-4 py-3 text-[14.5px] text-[var(--fin-risk-ink)]"
-        >
-          <span>{actionError}</span>
-          <span className="flex items-center gap-2">
-            <button type="button" onClick={onDismissError} className="lg-btn-ghost h-9 px-3 text-[13px] font-medium">
-              {LESSON_PAGE.dismiss}
-            </button>
+        <div className="space-y-1.5">
+          <ErrorBanner
+            title="Could not send your message"
+            message={actionError}
+            onRetry={busy ? undefined : onRetryAction}
+            retryLabel={LESSON_PAGE.tryAgain}
+          />
+          <div className="flex justify-end">
             <button
               type="button"
-              disabled={busy}
-              onClick={onRetryAction}
-              className="lg-btn-glass h-9 px-4 text-[13px] font-medium disabled:opacity-50"
+              onClick={onDismissError}
+              className="lg-btn-ghost h-7 px-2.5 text-[12px] font-medium"
             >
-              {LESSON_PAGE.tryAgain}
+              {LESSON_PAGE.dismiss}
             </button>
-          </span>
+          </div>
         </div>
       ) : null}
 

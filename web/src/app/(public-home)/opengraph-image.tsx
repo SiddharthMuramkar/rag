@@ -1,15 +1,15 @@
 import { ImageResponse } from "next/og";
-import { HERO } from "@/copy/landing";
 import { BRAND } from "@/copy/strings";
-import { COURSE_TOTALS } from "@/generated/courseOutline";
+import { COURSE_STATS } from "@/lib/curriculum/courseCatalog";
 
-export const alt = `${BRAND.name} — ${HERO.title}`;
+const OG_HEADLINE = "Understand money, business, and value.";
+const OG_STATS = `${COURSE_STATS.courses} courses · ${COURSE_STATS.lessons} lessons · ${COURSE_STATS.tests} short tests`;
+
+export const alt = `${BRAND.name} — ${OG_HEADLINE}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpenGraphImage() {
-  const scope = HERO.scope(COURSE_TOTALS);
-
   return new ImageResponse(
     (
       <div
@@ -97,7 +97,7 @@ export default function OpenGraphImage() {
               color: "#c6cac3",
             }}
           >
-            {scope}
+            {OG_STATS}
           </div>
         </div>
 
@@ -112,7 +112,7 @@ export default function OpenGraphImage() {
               color: "#f2f2f0",
             }}
           >
-            {HERO.title}
+            {OG_HEADLINE}
           </div>
           <div
             style={{

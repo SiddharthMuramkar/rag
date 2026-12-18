@@ -5,10 +5,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { z } from "zod";
 import { useDiversifiedAuth } from "@/components/auth/authContext";
+import { ErrorBanner } from "@/components/workspace/ErrorBanner";
 import { HISTORY_COPY } from "@/copy/progress";
 import { bffErrorMessage, bffGet, isBffError } from "@/lib/bff";
+import { PROGRESS_HREF } from "@/lib/curriculum/courseCatalog";
 import { HistoryAttempts, HistoryLessons } from "./HistoryLists";
 
 const PAGE_SIZE = 20;
@@ -46,18 +49,37 @@ type LoadState =
 
 function Loading() {
   return (
-    <p role="status" className="mt-6 text-[17px] text-[var(--ink-2)]">
-      {HISTORY_COPY.loading}
-    </p>
+    <div className="lg-glass-card rounded-[20px] p-5 sm:p-7">
+      <p role="status" className="text-[16px] font-medium text-[var(--ink-2)]">
+        {HISTORY_COPY.loading}
+      </p>
+      <div aria-hidden="true" className="mt-5 space-y-3">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="flex items-center justify-between gap-4 py-1.5">
+            <div className="space-y-1.5">
+              <div className="h-4 w-52 animate-pulse rounded bg-[var(--fill)]" />
+              <div className="h-3 w-24 animate-pulse rounded bg-[var(--fill)]" />
+            </div>
+            <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--fill)]" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 function SignIn() {
   return (
-    <div className="mt-6 space-y-3">
-      <p className="text-[17px] text-[var(--ink-2)]">{HISTORY_COPY.signInPrompt}</p>
-      <a className="lg-btn-glass inline-flex h-11 items-center px-5 text-[16px] font-medium" href="/login?returnTo=%2Fhistory">
-        {HISTORY_COPY.signIn}
+    <div className="lg-glass-card max-w-[560px] space-y-4 rounded-[20px] p-6 sm:p-7">
+      <p className="text-[16px] leading-relaxed text-[var(--ink-2)]">
+        {HISTORY_COPY.signInPrompt}
+      </p>
+      <a
+        className="lg-btn-primary inline-flex h-11 items-center gap-2 px-5 text-[15px] font-medium"
+        href="/login?returnTo=%2Fhistory"
+      >
+        <span>{HISTORY_COPY.signIn}</span>
+        <ArrowRight aria-hidden="true" className="size-4" />
       </a>
     </div>
   );
@@ -96,33 +118,44 @@ function HistoryResults({
   if (state.status === "loading") return <Loading />;
   if (state.status === "error") {
     return (
-      <div role="alert" className="mt-6 max-w-[560px] space-y-3 rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-5">
-        <p className="text-[17px] font-semibold text-[var(--ink)]">{HISTORY_COPY.errorTitle}</p>
-        <p className="text-[16px] text-[var(--ink-2)]">{state.message}</p>
-        <button className="lg-btn-glass h-11 px-5 text-[16px] font-medium" type="button" onClick={onRetry}>
-          {HISTORY_COPY.tryAgain}
-        </button>
-      </div>
+      <ErrorBanner
+        title={HISTORY_COPY.errorTitle}
+        message={state.message}
+        onRetry={onRetry}
+        retryLabel={HISTORY_COPY.tryAgain}
+        className="max-w-[580px]"
+      />
     );
   }
 
   const { lessons, attempts, next_offset: nextOffset } = state.data;
   return (
-    <div className="mt-6 space-y-6">
-      <p className="text-[16px] text-[var(--ink-2)]">
-        {HISTORY_COPY.intro} {HISTORY_COPY.progressPointer}
-        <Link className="inline-flex min-h-[28px] items-center font-medium text-[var(--blue)] underline underline-offset-4" href="/progress">
-          {HISTORY_COPY.progressLink}
-        </Link>
-        .
-      </p>
-      <HistoryLessons lessons={lessons} />
-      <HistoryAttempts
-        attempts={attempts}
-        firstPage={offset === 0}
-        onNewer={offset > 0 ? () => onPage(Math.max(0, offset - PAGE_SIZE)) : null}
-        onOlder={nextOffset !== null ? () => onPage(nextOffset) : null}
-      />
+    <div className="space-y-6">
+      <div className="lg-glass-card rounded-[20px] px-5 py-4 sm:px-6">
+        <p className="text-[15.5px] leading-relaxed text-[var(--ink-2)]">
+          {HISTORY_COPY.intro} {HISTORY_COPY.progressPointer}
+          <Link
+            className="inline-flex min-h-[28px] items-center font-medium text-[var(--blue)] underline underline-offset-4 hover:text-[var(--blue-deep)]"
+            href={PROGRESS_HREF}
+          >
+            {HISTORY_COPY.progressLink}
+          </Link>
+          .
+        </p>
+      </div>
+
+      <div className="lg-glass-card rounded-[20px] [&>section]:border-0 [&>section]:bg-transparent">
+        <HistoryLessons lessons={lessons} />
+      </div>
+
+      <div className="lg-glass-card rounded-[20px] [&>section]:border-0 [&>section]:bg-transparent">
+        <HistoryAttempts
+          attempts={attempts}
+          firstPage={offset === 0}
+          onNewer={offset > 0 ? () => onPage(Math.max(0, offset - PAGE_SIZE)) : null}
+          onOlder={nextOffset !== null ? () => onPage(nextOffset) : null}
+        />
+      </div>
     </div>
   );
 }

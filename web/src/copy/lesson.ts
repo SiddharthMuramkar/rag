@@ -27,10 +27,10 @@ export const COMPOSER = {
 } as const;
 
 export const ACTIONS = {
-  confused: "I don't get this",
+  confused: "I don't understand",
   continue: "Continue",
-  // Sent to the tutor as the learner's words when they press "I don't get this".
-  confusedMessage: "I don't get this — please break it down.",
+  // Sent to the tutor as the learner's words when they press "I don't understand".
+  confusedMessage: "I don't understand — please break it down.",
 } as const;
 
 export const CHECK = {

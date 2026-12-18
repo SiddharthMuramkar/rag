@@ -1,9 +1,10 @@
 /**
  * Keyboard accessibility (port of aed6411 a11y-glass-and-motion keyboard gates): the skip link,
- * focus restore for the Account menu, the step popover and the concept sheet, and the sheet's
- * focus trap.
+ * focus restore for the Account menu, the syllabus drawer, the step popover, the concept sheet,
+ * the mobile navigation sheet, curriculum accordions, and the valuation guide modal.
  */
-import { expect, resetLearner, test, type E2EFixtures } from "./fixtures";
+import { expect, resetLearner, test, VIEWPORTS, type E2EFixtures } from "./fixtures";
+import { ACCOUNT_MENU_LABEL } from "./helpers/chrome";
 import {
   firstTwoLessons,
   openConceptSheet,
@@ -31,11 +32,11 @@ async function expectSkipLinkReachesMain(page: Page): Promise<void> {
   await expect(page.locator("#main-content")).toBeFocused();
 }
 
-async function activeElementInside(page: Page, testId: string): Promise<boolean> {
-  return page.evaluate((id) => {
-    const root = document.querySelector(`[data-testid="${id}"]`);
+async function activeElementInsideSelector(page: Page, selector: string): Promise<boolean> {
+  return page.evaluate((sel) => {
+    const root = document.querySelector(sel);
     return Boolean(root && document.activeElement && root.contains(document.activeElement));
-  }, testId);
+  }, selector);
 }
 
 test.describe("skip link", () => {
@@ -43,6 +44,12 @@ test.describe("skip link", () => {
     page,
   }) => {
     await page.goto("/");
+    await expect(page.locator("#main-content")).toBeAttached();
+    await expectSkipLinkReachesMain(page);
+  });
+
+  test("the skip link works on /how-it-works", async ({ page }) => {
+    await page.goto("/how-it-works");
     await expect(page.locator("#main-content")).toBeAttached();
     await expectSkipLinkReachesMain(page);
   });
@@ -63,8 +70,8 @@ test.describe("focus restore and traps in the lesson", () => {
     signedInPage: page,
   }) => {
     await openLesson(page, FIRST.sessionId);
-    const trigger = page.getByRole("button", { name: "Account", exact: true });
-    const menu = page.getByRole("menu", { name: "Account" });
+    const trigger = page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true });
+    const menu = page.getByRole("menu", { name: ACCOUNT_MENU_LABEL });
 
     await trigger.focus();
     await page.keyboard.press("ArrowDown");
@@ -86,6 +93,32 @@ test.describe("focus restore and traps in the lesson", () => {
     await expect(menu).toBeVisible();
     await expect(items.first()).toBeFocused();
     await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+
+  test("syllabus drawer: focus lands on Close, Tab stays inside, Escape restores breadcrumb trigger", async ({
+    signedInPage: page,
+  }) => {
+    await openLesson(page, FIRST.sessionId);
+    const trigger = page.locator("#lesson-breadcrumb-trigger");
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+
+    const drawer = page.getByRole("dialog", { name: "Course syllabus" });
+    await expect(drawer).toBeVisible();
+    const closeBtn = drawer.getByRole("button", { name: "Close syllabus" });
+    await expect(closeBtn).toBeFocused();
+
+    for (let i = 0; i < 6; i += 1) {
+      await page.keyboard.press("Tab");
+      expect(
+        await activeElementInsideSelector(page, '[role="dialog"][aria-label="Course syllabus"]'),
+        `Tab ${i + 1} left the syllabus drawer`,
+      ).toBe(true);
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
 
@@ -130,11 +163,17 @@ test.describe("focus restore and traps in the lesson", () => {
       .count();
     for (let i = 0; i < focusables + 2; i += 1) {
       await page.keyboard.press("Tab");
-      expect(await activeElementInside(page, "concept-sheet"), `Tab ${i + 1} left the sheet`).toBe(true);
+      expect(
+        await activeElementInsideSelector(page, '[data-testid="concept-sheet"]'),
+        `Tab ${i + 1} left the sheet`,
+      ).toBe(true);
     }
     await close.focus();
     await page.keyboard.press("Shift+Tab");
-    expect(await activeElementInside(page, "concept-sheet"), "Shift+Tab left the sheet").toBe(true);
+    expect(
+      await activeElementInsideSelector(page, '[data-testid="concept-sheet"]'),
+      "Shift+Tab left the sheet",
+    ).toBe(true);
     await expect(close).not.toBeFocused();
     if (focusables > 1) {
       await page.keyboard.press("Tab");
@@ -155,28 +194,44 @@ test.describe("focus restore and traps in the lesson", () => {
   });
 });
 
-test.describe("keyboard accessibility on public storefront and catalog", () => {
+test.describe("keyboard accessibility on public storefront, curriculum and valuator", () => {
   test("mobile public nav drawer opens via keyboard and Escape restores focus to trigger", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(VIEWPORTS.mobile);
     await page.goto("/");
     const menuBtn = page.getByRole("banner").getByRole("button", { name: "Open navigation menu" });
     await menuBtn.focus();
     await page.keyboard.press("Enter");
-    const nav = page.getByRole("navigation", { name: "Navigation menu" });
-    await expect(nav).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "Mobile navigation" });
+    await expect(sheet).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(nav).toHaveCount(0);
+    await expect(sheet).toHaveCount(0);
     await expect(menuBtn).toBeFocused();
   });
 
-  test("skip link works on /lessons and Class 1 collapse keeps focus valid", async ({ page }) => {
-    await page.goto("/lessons");
+  test("skip link works on /curriculum and Course 1 collapse keeps focus valid", async ({ page }) => {
+    await page.goto("/curriculum");
     await expectSkipLinkReachesMain(page);
-    const toggle = page.locator("#class-1 button[aria-expanded]").first();
+    const toggle = page.locator("article[data-course-slug]").first().locator("button[aria-expanded]").first();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await toggle.focus();
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(toggle).toBeFocused();
+  });
+
+  test("valuation guide modal on /learn/beta opens via keyboard and closes on Escape", async ({
+    signedInPage: page,
+  }) => {
+    resetLearner();
+    await page.goto("/learn/beta");
+    await page.locator('ol[aria-label="Valuation steps"]').getByRole("button", { name: "Estimate a value" }).click();
+    const guideBtn = page.getByRole("button", { name: "Valuation guide" });
+    await guideBtn.focus();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.getByRole("dialog", { name: "Valuation guide" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
   });
 });

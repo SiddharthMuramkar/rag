@@ -272,6 +272,7 @@
   --glass-progress-fill-bg: linear-gradient(90deg, var(--blue) 0%, var(--fin-cash) 100%);
 
   /* Hybrid macOS Tahoe button tokens (light) */
+  --btn-primary-solid: #1c46b5;
   --btn-primary-bg: linear-gradient(
     180deg,
     rgb(30 82 200 / 0.95) 0%,
@@ -422,6 +423,7 @@ html[data-theme="dark"] {
   --bone: #191b18;
   --blue: #7aaaff;
   --blue-deep: #a4c6ff;
+  --btn-primary-solid: #1d4ed8;
   --blue-wash: #141f33;
   --on-blue: #0d1117;
   --pink: #ed438b;
@@ -626,6 +628,7 @@ html[data-theme="dark"],
   --glass-progress-fill-bg: linear-gradient(90deg, var(--blue) 0%, var(--fin-cash) 100%);
 
   /* Hybrid macOS Tahoe button tokens (dark) */
+  --btn-primary-solid: #1d4ed8;
   --btn-primary-bg: linear-gradient(
     180deg,
     rgb(45 104 232 / 0.94) 0%,
@@ -1842,8 +1845,8 @@ html[data-theme="dark"],
   .lg-btn-primary {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: var(--blue-deep);
-    border-color: var(--blue-deep);
+    background: var(--btn-primary-solid);
+    border-color: var(--btn-primary-solid);
     color: #ffffff;
   }
 
@@ -1934,8 +1937,8 @@ html[data-theme="dark"],
   .lg-btn-primary {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-    background: var(--blue-deep) !important;
-    border-color: var(--blue-deep) !important;
+    background: var(--btn-primary-solid) !important;
+    border-color: var(--btn-primary-solid) !important;
     color: #ffffff !important;
   }
 
@@ -2110,8 +2113,21 @@ html[data-theme="dark"],
   .lg-btn-primary,
   .lg-btn-ink,
   .fin-btn-primary {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     border: 1.5px solid var(--ink) !important;
     box-shadow: none !important;
+  }
+
+  .lg-btn-primary,
+  .fin-btn-primary {
+    background: var(--btn-primary-solid) !important;
+    color: #ffffff !important;
+  }
+
+  .lg-btn-ink {
+    background: var(--ink) !important;
+    color: var(--paper) !important;
   }
 
   .lg-glass-input:focus-within,
@@ -2121,6 +2137,40 @@ html[data-theme="dark"],
   .lg-btn-primary:focus-visible,
   .lg-btn-ink:focus-visible {
     outline: 2px solid var(--ink) !important;
+    outline-offset: 2px !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .lg-btn-primary:focus-visible,
+  .lg-btn-glass:focus-visible,
+  .lg-btn-ink:focus-visible,
+  .lg-btn-icon:focus-visible,
+  .lg-btn-ghost:focus-visible,
+  .lg-pill:focus-visible,
+  .lg-glass-pill:focus-visible,
+  .lg-glass-tile:focus-visible,
+  .lg-glass-card:focus-visible,
+  .fin-option-card:focus-visible,
+  .lg-btn-primary:focus-within,
+  .lg-btn-glass:focus-within,
+  .lg-btn-ink:focus-within,
+  .lg-btn-icon:focus-within,
+  .lg-btn-ghost:focus-within,
+  .lg-pill:focus-within,
+  .lg-glass-pill:focus-within,
+  .lg-glass-tile:focus-within,
+  .lg-glass-card:focus-within,
+  .lg-glass-input:focus-within,
+  .lg-glass:focus-within,
+  .fin-option-card:focus-within,
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid Highlight !important;
     outline-offset: 2px !important;
   }
 }

@@ -1,64 +1,158 @@
 import Link from "next/link";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
-import { ATTRIBUTION, DISCLAIMER, FOOTER } from "@/copy/landing";
-import { BRAND } from "@/copy/strings";
+import { ATTRIBUTION, DISCLAIMER } from "@/copy/landing";
+import {
+  BETA_VALUATOR_HREF,
+  COURSE_CATALOG,
+  COURSE_STATS,
+  courseJourneyHref,
+  CURRICULUM_HREF,
+  HOW_IT_WORKS_HREF,
+  JOURNEY_HREF,
+} from "@/lib/curriculum/courseCatalog";
 
-const FOOTER_LINK =
-  "inline-flex min-h-[44px] items-center rounded-md px-1 text-[15px] text-[var(--ink-2)] transition-colors hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
-
-const LEGAL_LINK =
-  "inline-flex min-h-[44px] items-center rounded-md px-1 text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]";
-
-/** Concise editorial footer: brand, navigation, educational disclaimer, attribution, and legal links. */
 export function SiteFooter() {
-  return (
-    <footer
-      aria-label={FOOTER.label}
-      className="border-t border-[var(--rule)] bg-[var(--pane)] py-10 sm:py-12"
-    >
-      <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-4 sm:px-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <Link
-            href="/"
-            aria-label={BRAND.homeLabel}
-            className="inline-flex min-h-[44px] w-fit items-center rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)]"
-          >
-            <DiversifiedLogo compact />
-          </Link>
-          <nav aria-label={FOOTER.linksLabel}>
-            <ul className="flex flex-wrap gap-x-5 gap-y-1">
-              {FOOTER.links.map((link) => (
-                <li key={link.href}>
-                  {link.href.includes("#") ? (
-                    <a href={link.href} className={FOOTER_LINK}>
-                      {link.label}
-                    </a>
-                  ) : (
-                    <Link href={link.href} className={FOOTER_LINK}>
-                      {link.label}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
+  const foundationCourses = COURSE_CATALOG.slice(0, 3);
+  const businessCourses = COURSE_CATALOG.slice(3);
 
-        <div className="flex flex-col gap-3 border-t border-[var(--rule)] pt-5 text-[14px] leading-[1.6] text-[var(--muted)]">
-          <p className="font-medium text-[var(--ink-2)]">{DISCLAIMER}</p>
-          <p className="max-w-[78ch]">{ATTRIBUTION}</p>
-          <ul className="flex flex-wrap gap-x-5 gap-y-1">
-            <li>
-              <Link href="/privacy" className={LEGAL_LINK}>
-                {FOOTER.privacy}
+  return (
+    <footer className="px-[var(--pane-gap)] pb-6 pt-0">
+      <div className="rex-pane px-[var(--pane-inset)] py-12 lg:py-14">
+        <div className="mx-auto w-full max-w-[1240px]">
+          <h2 className="sr-only">Site navigation</h2>
+
+          <div className="grid grid-cols-1 gap-10 min-[1101px]:grid-cols-12">
+            {/* Brand Column */}
+            <div className="flex flex-col gap-4 min-[1101px]:col-span-5">
+              <Link
+                href="/"
+                aria-label="Diversified home"
+                className="inline-flex min-h-[28px] w-fit items-center rounded-full"
+              >
+                <DiversifiedLogo compact />
               </Link>
-            </li>
-            <li>
-              <Link href="/terms" className={LEGAL_LINK}>
-                {FOOTER.terms}
-              </Link>
-            </li>
-          </ul>
+              <p className="max-w-[340px] text-[14.5px] leading-[1.6] text-[var(--muted)]">
+                Seven step-by-step interactive finance courses built on Prof. Aswath
+                Damodaran&apos;s NYU Stern curriculum — designed for real understanding, not stock
+                tips.
+              </p>
+            </div>
+
+            {/* 3 Clean Navigation Columns */}
+            <nav
+              aria-label="Footer"
+              className="grid grid-cols-2 gap-8 min-[641px]:grid-cols-3 min-[1101px]:col-span-7"
+            >
+              <div>
+                <h3 className="text-[14px] font-semibold text-[var(--ink)]">Foundations</h3>
+                <ul className="mt-3.5 space-y-1.5 text-[14px] text-[var(--muted)]">
+                  {foundationCourses.map((course) => (
+                    <li key={course.slug}>
+                      <Link
+                        href={courseJourneyHref(course.slug)}
+                        data-course-content=""
+                        className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                      >
+                        {course.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-[14px] font-semibold text-[var(--ink)]">
+                  Business &amp; Value
+                </h3>
+                <ul className="mt-3.5 space-y-1.5 text-[14px] text-[var(--muted)]">
+                  {businessCourses.map((course) => (
+                    <li key={course.slug}>
+                      <Link
+                        href={courseJourneyHref(course.slug)}
+                        data-course-content=""
+                        className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                      >
+                        {course.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-[14px] font-semibold text-[var(--ink)]">Explore</h3>
+                <ul className="mt-3.5 space-y-1.5 text-[14px] text-[var(--muted)]">
+                  <li>
+                    <Link
+                      href={CURRICULUM_HREF}
+                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                    >
+                      Full Curriculum
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href={HOW_IT_WORKS_HREF}
+                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                    >
+                      How It Works
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href={BETA_VALUATOR_HREF}
+                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                    >
+                      Valuation Workbench
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href={JOURNEY_HREF}
+                      className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                    >
+                      All Lessons
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </nav>
+          </div>
+
+          {/* Bottom Hairline Disclaimer & Legal Bar */}
+          <div className="mt-12 flex flex-col gap-3 border-t border-[var(--rule)] pt-5 text-[12.5px] text-[var(--muted)]">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p>Diversified · {DISCLAIMER}</p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <span className="font-mono text-[12px] tabular-nums">
+                  {COURSE_STATS.courses} Courses · {COURSE_STATS.lessons} Lessons ·{" "}
+                  {COURSE_STATS.tests} Tests
+                </span>
+                <nav aria-label="Account and legal" className="flex items-center gap-x-4">
+                  {/* Native anchor prevents prefetch on auth route */}
+                  <a
+                    href="/login"
+                    className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                  >
+                    Sign in
+                  </a>
+                  <Link
+                    href="/privacy"
+                    className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                  >
+                    Privacy
+                  </Link>
+                  <Link
+                    href="/terms"
+                    className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
+                  >
+                    Terms
+                  </Link>
+                </nav>
+              </div>
+            </div>
+            <p className="text-[12px] leading-[1.5] text-[var(--muted)]">{ATTRIBUTION}</p>
+          </div>
         </div>
       </div>
     </footer>

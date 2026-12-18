@@ -39,7 +39,7 @@ export function CheckCard({ check, disabled, onAnswer }: CheckCardProps) {
     <section
       aria-labelledby={headingId}
       data-testid="check-card"
-      className="space-y-3.5 rounded-[20px] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5"
+      className="lg-glass-card space-y-3.5 rounded-[20px] p-4 sm:p-5"
     >
       <h2 id={headingId} className="text-[13px] font-semibold text-[var(--blue)]">
         {CHECK.heading}
@@ -58,8 +58,8 @@ export function CheckCard({ check, disabled, onAnswer }: CheckCardProps) {
               onClick={() => onAnswer(choice, choice)}
               data-course-content
               className={cn(
-                "block min-h-[44px] w-full cursor-pointer rounded-[14px] border border-[var(--line)] bg-[var(--pane)] px-4 py-2.5 text-left text-[15px] leading-[1.45] text-[var(--ink)]",
-                "transition-colors hover:border-[var(--blue)] hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none",
+                "fin-option-card block min-h-[44px] w-full px-4 py-2.5 text-left text-[15px] leading-[1.45]",
+                "enabled:hover:border-[var(--blue)] enabled:hover:text-[var(--blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] disabled:opacity-60 motion-reduce:transition-none",
               )}
             >
               {choice}

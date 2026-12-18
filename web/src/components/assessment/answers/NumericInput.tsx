@@ -24,7 +24,7 @@ export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveD
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+      <div className="grid gap-3 sm:grid-cols-[1fr_210px]">
         <div className="space-y-1.5">
           <label htmlFor={`${id}-value`} className={FIELD_LABEL_CLASS}>
             {ANSWER_COPY.numberLabel}
@@ -37,13 +37,23 @@ export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveD
             onChange={(event) => setValue(event.target.value)}
             onBlur={commit}
             placeholder={ANSWER_COPY.numberPlaceholder}
-            className={cn(FIELD_CLASS, "tabular-nums")}
+            className={cn(FIELD_CLASS, "font-mono text-[15.5px] font-medium tabular-nums")}
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-unit`} className={FIELD_LABEL_CLASS}>
-            {ANSWER_COPY.unitLabel}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={`${id}-unit`} className={FIELD_LABEL_CLASS}>
+              {ANSWER_COPY.unitLabel}
+            </label>
+            {item.unit ? (
+              <span
+                aria-hidden="true"
+                className="fin-pill-glass px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]"
+              >
+                {item.unit}
+              </span>
+            ) : null}
+          </div>
           <input
             id={`${id}-unit`}
             type="text"
@@ -67,7 +77,7 @@ export function NumericInput({ item, answer, workShown, saving, savedAt, onSaveD
             onChange={(event) => setWork(event.target.value)}
             onBlur={commit}
             placeholder={ANSWER_COPY.workPlaceholder}
-            className={FIELD_CLASS}
+            className={cn(FIELD_CLASS, "min-h-[88px] resize-y leading-relaxed")}
           />
         </div>
       ) : null}

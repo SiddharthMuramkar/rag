@@ -1,14 +1,15 @@
 "use client";
 
 // Two panes with a thin draggable bar between them (lg and up).
-// Below lg the panes stack: explanation, then picture, then the footer
-// (actions and composer), which stays pinned to the bottom of the screen.
+// Supports desktop maximize ("split" | "left" | "right") and optional mobile
+// segmented tab switching ("Lesson" / "Visual") below lg.
 // The width is kept in localStorage and read through useSyncExternalStore: the
 // server render and hydration both use the default, so hydration always matches.
 // No ratio or percent text is ever shown.
 
 import {
   useCallback,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -25,6 +26,9 @@ export const SPLIT_DEFAULT = 48;
 export const SPLIT_RESET = 50;
 export const SPLIT_MIN = 25;
 export const SPLIT_MAX = 75;
+
+export type PaneMaximize = "split" | "left" | "right";
+export type MobilePane = "left" | "right";
 
 export function clampRatio(value: number, min = SPLIT_MIN, max = SPLIT_MAX): number {
   if (!Number.isFinite(value)) return SPLIT_DEFAULT;
@@ -70,15 +74,42 @@ const serverRatio = () => SPLIT_DEFAULT;
 export interface ResizableSplitPaneProps {
   left: ReactNode;
   right: ReactNode;
-  /** Actions and composer: float over the left pane on lg, pinned below the stack on small screens. */
+  /** Actions and composer: float over the left pane on lg, pinned below on small screens. */
   footer?: ReactNode;
   storageKey?: string;
+  /** Desktop pane mode: side-by-side split, left maximized, or right maximized. */
+  maximize?: PaneMaximize;
+  /** When set alongside onMobilePaneChange, shows a Lesson / Visual segmented switcher below lg. */
+  mobileActivePane?: MobilePane;
+  onMobilePaneChange?: (pane: MobilePane) => void;
+  leftTabLabel?: string;
+  rightTabLabel?: string;
+  /** Shows a subtle indicator dot on the mobile right tab when a visual is active. */
+  rightHasContent?: boolean;
 }
 
-export function ResizableSplitPane({ left, right, footer, storageKey = SPLIT_STORAGE_KEY }: ResizableSplitPaneProps) {
+export function ResizableSplitPane({
+  left,
+  right,
+  footer,
+  storageKey = SPLIT_STORAGE_KEY,
+  maximize = "split",
+  mobileActivePane,
+  onMobilePaneChange,
+  leftTabLabel = "Lesson",
+  rightTabLabel = "Visual",
+  rightHasContent = false,
+}: ResizableSplitPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const [dragging, setDragging] = useState(false);
+  const baseId = useId();
+  const leftTabId = `${baseId}-tab-left`;
+  const rightTabId = `${baseId}-tab-right`;
+  const leftPanelId = `${baseId}-panel-left`;
+  const rightPanelId = `${baseId}-panel-right`;
+  const leftTabRef = useRef<HTMLButtonElement>(null);
+  const rightTabRef = useRef<HTMLButtonElement>(null);
   const ratio = useSyncExternalStore(
     subscribeRatio,
     () => memoryRatios.get(storageKey) ?? readStoredRatio(storageKey) ?? SPLIT_DEFAULT,
@@ -86,6 +117,8 @@ export function ResizableSplitPane({ left, right, footer, storageKey = SPLIT_STO
   );
 
   const setRatio = useCallback((next: number) => writeStoredRatio(clampRatio(next), storageKey), [storageKey]);
+
+  const useMobileTabs = mobileActivePane !== undefined && Boolean(onMobilePaneChange);
 
   function updateFromClientX(clientX: number) {
     const el = containerRef.current;
@@ -134,20 +167,110 @@ export function ResizableSplitPane({ left, right, footer, storageKey = SPLIT_STO
     setRatio(target);
   }
 
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, current: MobilePane) {
+    let next: MobilePane | null = null;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      next = current === "left" ? "right" : "left";
+    } else if (event.key === "Home") {
+      next = "left";
+    } else if (event.key === "End") {
+      next = "right";
+    }
+    if (!next) return;
+    event.preventDefault();
+    onMobilePaneChange?.(next);
+    (next === "left" ? leftTabRef : rightTabRef).current?.focus();
+  }
+
+  const hideLeftDesktop = maximize === "right";
+  const hideRightDesktop = maximize === "left";
+  const hideHandleDesktop = maximize !== "split";
+
+  const hideLeftMobile = useMobileTabs && mobileActivePane === "right";
+  const hideRightMobile = useMobileTabs && mobileActivePane === "left";
+
   return (
     <div
       ref={containerRef}
       style={{ "--left-pane-width": `${ratio}%` } as CSSProperties}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 pt-1.5",
+        "relative flex min-h-0 min-w-0 flex-1 flex-col gap-2 px-2 pb-2 pt-1.5",
+        useMobileTabs ? "overflow-hidden" : "overflow-y-auto",
         "lg:flex-row lg:gap-0 lg:overflow-hidden",
         dragging && "select-none",
       )}
     >
+      {useMobileTabs ? (
+        <div className="flex shrink-0 items-center justify-center px-1 lg:hidden">
+          <div
+            role="tablist"
+            aria-label="Workspace view"
+            className="lg-glass-segment grid w-full max-w-[280px] grid-cols-2 gap-0.5 rounded-full p-[3px]"
+          >
+            <button
+              ref={leftTabRef}
+              id={leftTabId}
+              type="button"
+              role="tab"
+              aria-selected={mobileActivePane === "left"}
+              aria-controls={leftPanelId}
+              tabIndex={mobileActivePane === "left" ? 0 : -1}
+              onClick={() => onMobilePaneChange?.("left")}
+              onKeyDown={(event) => handleTabKeyDown(event, "left")}
+              className={cn(
+                "h-7 cursor-pointer rounded-full text-[12.5px] font-medium transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                mobileActivePane === "left"
+                  ? "lg-glass-segment-active text-[var(--ink)]"
+                  : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
+              )}
+            >
+              {leftTabLabel}
+            </button>
+            <button
+              ref={rightTabRef}
+              id={rightTabId}
+              type="button"
+              role="tab"
+              aria-selected={mobileActivePane === "right"}
+              aria-controls={rightPanelId}
+              tabIndex={mobileActivePane === "right" ? 0 : -1}
+              onClick={() => onMobilePaneChange?.("right")}
+              onKeyDown={(event) => handleTabKeyDown(event, "right")}
+              className={cn(
+                "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                mobileActivePane === "right"
+                  ? "lg-glass-segment-active text-[var(--ink)]"
+                  : "border border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
+              )}
+            >
+              <span>{rightTabLabel}</span>
+              {rightHasContent ? (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-[var(--blue)]"
+                />
+              ) : null}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <section
-        aria-label={CHAT.regionLabel}
+        id={useMobileTabs ? leftPanelId : undefined}
+        role={useMobileTabs ? "tabpanel" : undefined}
+        aria-labelledby={useMobileTabs ? leftTabId : undefined}
+        aria-label={useMobileTabs ? undefined : CHAT.regionLabel}
         data-pane="left"
-        className="relative flex min-w-0 shrink-0 flex-col rounded-[16px] bg-[var(--pane)] shadow-[inset_0_0_0_1px_var(--rule)] lg:min-h-0 lg:shrink-0 lg:grow-0 lg:basis-[var(--left-pane-width)] lg:overflow-hidden"
+        className={cn(
+          "relative flex min-w-0 flex-col rounded-[16px] border border-[var(--rule)] bg-[var(--pane)]",
+          useMobileTabs ? "min-h-0 flex-1 overflow-hidden" : "shrink-0",
+          hideLeftMobile && "hidden",
+          hideLeftDesktop
+            ? "lg:hidden"
+            : maximize === "left"
+              ? "lg:flex lg:min-h-0 lg:flex-1 lg:basis-auto lg:overflow-hidden"
+              : "lg:flex lg:min-h-0 lg:shrink-0 lg:grow-0 lg:basis-[var(--left-pane-width)] lg:overflow-hidden",
+        )}
       >
         {left}
       </section>
@@ -170,7 +293,10 @@ export function ResizableSplitPane({ left, right, footer, storageKey = SPLIT_STO
           setRatio(SPLIT_RESET);
         }}
         onKeyDown={handleKeyDown}
-        className="group relative hidden w-[10px] shrink-0 cursor-col-resize select-none items-center justify-center before:absolute before:inset-y-0 before:-inset-x-2 before:content-[''] focus-visible:outline-none lg:flex"
+        className={cn(
+          "group relative hidden w-[10px] shrink-0 cursor-col-resize select-none items-center justify-center before:absolute before:inset-y-0 before:-inset-x-2 before:content-[''] focus-visible:outline-none",
+          hideHandleDesktop ? "lg:hidden" : "lg:flex",
+        )}
       >
         <span
           aria-hidden="true"
@@ -184,9 +310,19 @@ export function ResizableSplitPane({ left, right, footer, storageKey = SPLIT_STO
       </div>
 
       <section
-        aria-label={PICTURE.regionLabel}
+        id={useMobileTabs ? rightPanelId : undefined}
+        role={useMobileTabs ? "tabpanel" : undefined}
+        aria-labelledby={useMobileTabs ? rightTabId : undefined}
+        aria-label={useMobileTabs ? undefined : PICTURE.regionLabel}
         data-pane="right"
-        className="relative flex min-w-0 shrink-0 flex-col rounded-[16px] bg-[var(--pane)] shadow-[inset_0_0_0_1px_var(--rule)] lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-hidden"
+        className={cn(
+          "relative flex min-w-0 flex-col rounded-[16px] border border-[var(--rule)] bg-[var(--pane)]",
+          useMobileTabs ? "min-h-0 flex-1 overflow-hidden" : "shrink-0",
+          hideRightMobile && "hidden",
+          hideRightDesktop
+            ? "lg:hidden"
+            : "lg:flex lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-hidden",
+        )}
       >
         {right}
       </section>
@@ -195,8 +331,13 @@ export function ResizableSplitPane({ left, right, footer, storageKey = SPLIT_STO
         <div
           data-pane="footer"
           className={cn(
-            "sticky bottom-0 z-20 shrink-0 pt-1",
-            "lg:absolute lg:bottom-5 lg:left-5 lg:w-[calc(var(--left-pane-width)-2rem)] lg:pt-0",
+            useMobileTabs ? "shrink-0 pt-0.5" : "sticky bottom-0 z-20 shrink-0 pt-1",
+            hideLeftMobile && "hidden",
+            hideLeftDesktop
+              ? "lg:hidden"
+              : maximize === "left"
+                ? "lg:absolute lg:bottom-5 lg:left-5 lg:z-20 lg:block lg:w-[calc(100%-2.5rem)] lg:pt-0"
+                : "lg:absolute lg:bottom-5 lg:left-5 lg:z-20 lg:block lg:w-[calc(var(--left-pane-width)-2rem)] lg:pt-0",
           )}
         >
           {footer}

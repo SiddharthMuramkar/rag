@@ -1,8 +1,8 @@
 "use client";
 
-// Floating glass composer at the bottom of the chat pane.
+// Floating Liquid Glass composer capsule at the bottom of the chat pane.
 // Enter sends, Shift+Enter adds a new line, Enter is ignored while an input
-// method is composing, and the Send button takes the same path.
+// method is composing, and the circular primary ArrowUp button takes the same path.
 
 import { ArrowUp } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
@@ -68,7 +68,7 @@ export function Composer({ onSend, busy = false, disabled = false, className }: 
         submit();
       }}
       className={cn(
-        "lg-glass rounded-[24px] p-2 pl-4 transition-[box-shadow,transform] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--blue)] focus-within:shadow-[0_0_0_1px_var(--blue),0_0_0_4px_color-mix(in_srgb,var(--blue)_16%,transparent)] motion-reduce:transition-none",
+        "lg-glass rounded-[24px] p-2 pl-4 transition-[box-shadow,transform] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-transparent focus-within:shadow-[0_0_0_1px_var(--blue),0_0_0_4px_color-mix(in_srgb,var(--blue)_16%,transparent),var(--glass-shadow-md)] forced-colors:focus-within:outline-[Highlight] motion-reduce:transition-none",
         className,
       )}
     >
@@ -96,14 +96,14 @@ export function Composer({ onSend, busy = false, disabled = false, className }: 
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={COMPOSER.placeholder}
-          className="max-h-32 min-h-[38px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-[14px]"
+          className="studio-scroll max-h-32 min-h-[38px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-2 focus:outline-transparent sm:text-[14px]"
         />
         <button
           type="submit"
           aria-label={COMPOSER.send}
           disabled={!canSend}
           className={cn(
-            "mb-0.5 inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full p-0",
+            "mb-0.5 inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full p-0 transition-transform duration-150 active:scale-[0.95] motion-reduce:transition-none",
             canSend
               ? "lg-btn-primary"
               : "cursor-not-allowed bg-[var(--fill-soft)] text-[var(--muted)] opacity-70",

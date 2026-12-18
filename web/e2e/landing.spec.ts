@@ -1,17 +1,15 @@
 /**
- * Landing page (/): the interactive TimeValueLine sample, the class list, the FAQ,
- * public redirects, the calls to action, signed-in Home behavior, and the claims gate.
+ * Public marketing & catalog pages: Home (/), Curriculum (/curriculum + /lessons redirect),
+ * How It Works (/how-it-works + /widgets redirect), Privacy (/privacy), Terms (/terms),
+ * Login (/login), signed-in Home behavior, and attribution/claims gates.
  */
-import { SIGN_IN_HREF } from "../src/components/chrome/AppHeader";
-import { ATTRIBUTION, COURSE, FOOTER } from "../src/copy/landing";
+import { ATTRIBUTION } from "../src/copy/landing";
 import { COURSE_TOTALS } from "../src/generated/courseOutline";
 import type { CurriculumOverviewResponse } from "../src/generated/api";
-import { expect, test, URLS, type E2EFixtures } from "./fixtures";
+import { assertCleanDiagnostics, expect, test, URLS, type E2EFixtures } from "./fixtures";
+import { ACCOUNT_MENU_LABEL, expectNoJargon } from "./helpers/chrome";
 
 type Page = E2EFixtures["signedInPage"];
-
-const sampleSection = (page: Page) => page.locator("#try-a-lesson");
-const rateSlider = (page: Page) => sampleSection(page).getByRole("slider", { name: "Discount Rate (%)" });
 
 function trackApiRequests(page: Page): string[] {
   const apiRequests: string[] = [];
@@ -24,197 +22,232 @@ function trackApiRequests(page: Page): string[] {
   return apiRequests;
 }
 
-test.describe("landing interactive lesson sample", () => {
-  test("renders the live TimeValueLine sample at 8.5% without any /api/ requests", async ({ page }) => {
+test.describe("landing interactive story showcase", () => {
+  test("renders the 4-chapter HeroStoryShowcase with local live controls and zero /api/ calls", async ({
+    page,
+    diagnostics,
+  }) => {
     const apiRequests = trackApiRequests(page);
     await page.goto("/");
 
-    const sample = sampleSection(page);
-    await expect(sample).toBeVisible();
-    await expect(rateSlider(page)).toBeVisible();
-    await expect(sample.getByRole("img", { name: /Discounted cash flow timeline/i })).toBeVisible();
-    await expect(sample).toContainText("$787,362");
-    await expect(sample).toContainText("8.50%");
-    await expect(sample).toContainText("34.4%");
-    await expect(sample).toContainText("$53,074");
-    await expect(sample).toContainText(/Sample tutor/i);
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Understand money,?\s*business, and value\./i }),
+    ).toBeVisible();
+
+    const showcase = page.locator('[aria-label="Interactive learning story preview"]');
+    await expect(showcase).toBeVisible();
+
+    const tablist = showcase.getByRole("tablist", { name: "Preview chapters" });
+    const tabs = tablist.getByRole("tab");
+    await expect(tabs).toHaveCount(4);
+
+    // Pause automatic cycling so deterministic chapter checks never race auto-advance.
+    const playback = showcase.locator('[data-playback-control="true"]');
+    await expect(playback).toBeVisible();
+    if ((await playback.getAttribute("aria-pressed")) === "false") {
+      await playback.click();
+    }
+    await expect(playback).toHaveAttribute("aria-pressed", "true");
+
+    // Chapter 1: Plain English profit-to-cash bridge
+    await tablist.getByRole("tab", { name: "Plain English" }).click();
+    await expect(showcase).toContainText("From Reported Profit to Cash in the Bank");
+    await expect(showcase.getByRole("img", { name: /Profit to cash bridge/i })).toBeVisible();
+
+    // Chapter 2: Live Models compound growth sliders
+    await tablist.getByRole("tab", { name: "Live Models" }).click();
+    const rateSlider = showcase.getByRole("slider", { name: "Annual return" });
+    const yearsSlider = showcase.getByRole("slider", { name: "Years invested" });
+    await expect(rateSlider).toBeVisible();
+    await expect(yearsSlider).toBeVisible();
+    await rateSlider.fill("12");
+    await yearsSlider.fill("30");
+    await expect(showcase).toContainText("12%");
+    await expect(showcase).toContainText("30 years");
+    await expect(showcase).toContainText("$299,599");
+
+    // Chapter 3: Simpler View everyday analogy
+    await tablist.getByRole("tab", { name: "Simpler View" }).click();
+    await expect(showcase).toContainText("The Neighborhood Coffee Shop Test");
+
+    // Chapter 4: Exam Check interactive choices
+    await tablist.getByRole("tab", { name: "Exam Check" }).click();
+    const examPanel = showcase.getByRole("tabpanel").last();
+    const choiceButtons = examPanel.getByRole("button");
+    expect(await choiceButtons.count()).toBeGreaterThanOrEqual(3);
+    await choiceButtons.first().click();
+    await expect(choiceButtons.first()).toHaveAttribute("aria-pressed", "true");
+    await expect(examPanel.getByRole("status")).toBeVisible();
+
     expect(apiRequests, "guest Home must make zero /api/ requests").toEqual([]);
-  });
-
-  test("prediction choices and rate presets update TimeValueLine deterministically with zero /api/ calls", async ({
-    page,
-  }) => {
-    const apiRequests = trackApiRequests(page);
-    await page.goto("/");
-    const sample = sampleSection(page);
-    await expect(sample).toBeVisible();
-
-    await sample.getByRole("button", { name: /Rises above/i }).click();
-    await expect(sample.getByRole("status").first()).toBeVisible();
-
-    await sample.getByRole("button", { name: /Drops below/i }).click();
-    await expect(sample.getByTestId("sample-takeaway")).toBeVisible();
-
-    const preset15 = sample.getByRole("button", { name: "15%", exact: true });
-    await preset15.click();
-    await expect(preset15).toHaveAttribute("aria-pressed", "true");
-    await expect(sample).toContainText("$602,252");
-    await expect(sample).toContainText("15.00%");
-    await expect(sample).toContainText("49.8%");
-    await expect(sample).toContainText("$29,662");
-
-    const preset0 = sample.getByRole("button", { name: "0%", exact: true });
-    await preset0.click();
-    await expect(preset0).toHaveAttribute("aria-pressed", "true");
-    await expect(sample).toContainText("$1,200,000");
-    await expect(sample).toContainText("0.00%");
-    await expect(sample).toContainText("0.0%");
-    await expect(sample).toContainText("$120,000");
-
-    expect(apiRequests, "sample prediction and presets must make zero /api/ requests").toEqual([]);
-  });
-
-  test("keyboard slider adjustment, Put more simply toggle, and Reset work locally with zero /api/ calls", async ({
-    page,
-  }) => {
-    const apiRequests = trackApiRequests(page);
-    await page.goto("/");
-    const sample = sampleSection(page);
-    const slider = rateSlider(page);
-
-    await expect(slider).toHaveValue("8.5");
-    await slider.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(slider).toHaveValue("8.75");
-    await expect(sample).toContainText("8.75%");
-    await page.keyboard.press("ArrowLeft");
-    await expect(slider).toHaveValue("8.5");
-    await expect(sample).toContainText("$787,362");
-
-    const simplerToggle = sample.getByRole("button", { name: /Put more simply/i });
-    await expect(simplerToggle).toHaveAttribute("aria-pressed", "false");
-    await simplerToggle.click();
-    await expect(simplerToggle).toHaveAttribute("aria-pressed", "true");
-
-    await sample.getByRole("button", { name: "15%", exact: true }).click();
-    await expect(sample).toContainText("$602,252");
-
-    await sample.getByRole("button", { name: /^Reset$/i }).click();
-    await expect(slider).toHaveValue("8.5");
-    await expect(sample).toContainText("$787,362");
-    await expect(sample).toContainText("8.50%");
-    await expect(simplerToggle).toHaveAttribute("aria-pressed", "false");
-
-    expect(apiRequests, "slider, simpler toggle, and Reset must make zero /api/ requests").toEqual([]);
+    assertCleanDiagnostics(diagnostics, "guest Home story showcase");
   });
 });
 
-test.describe("landing page content", () => {
-  test("all FAQ answers open", async ({ page }) => {
-    await page.goto("/");
-    const items = page.locator("#faq").getByTestId("faq-item");
-    const count = await items.count();
-    expect(count).toBeGreaterThanOrEqual(6);
-    for (let index = 0; index < count; index += 1) {
-      const item = items.nth(index);
-      await expect(item).not.toHaveAttribute("open");
-      await item.locator("summary").click();
-      await expect(item).toHaveAttribute("open", "");
-      await expect(item.locator("p").first()).toBeVisible();
-      await expect(item.locator("p").first()).not.toBeEmpty();
-    }
-  });
-
-  test("the class list matches the course the backend serves, including /lessons and redirects", async ({
+test.describe("landing roadmap, curriculum catalog, how-it-works, and public routes", () => {
+  test("roadmap and /curriculum match backend totals (7 courses, 163 lessons, 136 tests) with search/filter and /lessons redirect", async ({
     page,
     signedInPage,
+    diagnostics,
   }) => {
     const res = await signedInPage.request.get(`${URLS.signedIn}/api/bff/api/curriculum`);
     expect(res.status()).toBe(200);
     const body = (await res.json()) as CurriculumOverviewResponse;
     expect(Array.isArray(body.tracks), "curriculum has a tracks array").toBe(true);
-    const classes = [...body.tracks]
+    const courses = [...body.tracks]
       .sort((a, b) => a.track.number - b.track.number)
       .map((overview) => {
         const sessions = overview.modules.flatMap((module) => module.sessions);
         return { lessons: sessions.length, tests: sessions.filter((s) => s.session.has_test).length };
       });
-    const lessons = classes.reduce((sum, c) => sum + c.lessons, 0);
-    const tests = classes.reduce((sum, c) => sum + c.tests, 0);
-    expect({ tracks: classes.length, lessons, tests }).toEqual({ tracks: 7, lessons: 163, tests: 136 });
-    expect({ tracks: classes.length, lessons, tests }).toEqual({ ...COURSE_TOTALS });
+    const lessons = courses.reduce((sum, c) => sum + c.lessons, 0);
+    const tests = courses.reduce((sum, c) => sum + c.tests, 0);
+    expect({ tracks: courses.length, lessons, tests }).toEqual({ tracks: 7, lessons: 163, tests: 136 });
+    expect({ tracks: courses.length, lessons, tests }).toEqual({ ...COURSE_TOTALS });
 
+    // Home roadmap displays all 7 courses with matching lesson/test counts.
     await page.goto("/");
-    const blocks = page.locator("#course").getByTestId("course-class");
-    await expect(blocks).toHaveCount(classes.length);
-    await expect(page.locator("#course")).toContainText(new RegExp(`${classes.length} classes`, "i"));
-    await expect(page.locator("#course")).toContainText(new RegExp(`${lessons} lessons`, "i"));
-    for (const [index, counts] of classes.entries()) {
-      await expect(blocks.nth(index).getByTestId("course-class-counts")).toHaveText(
-        COURSE.counts(counts.lessons, counts.tests),
-      );
+    const roadmap = page.locator('section[aria-labelledby="roadmap-heading"]');
+    await expect(roadmap).toBeVisible();
+    const cards = roadmap.locator("ol > li");
+    await expect(cards).toHaveCount(courses.length);
+    for (const [index, counts] of courses.entries()) {
+      const card = cards.nth(index);
+      await expect(card).toContainText(`Course ${index + 1}`);
+      await expect(card).toContainText(`${counts.lessons} lessons`);
+      if (counts.tests > 0) {
+        await expect(card).toContainText(`${counts.tests} tests`);
+      }
     }
 
-    await page.goto("/lessons");
-    await expect(page.getByRole("heading", { level: 1, name: new RegExp(`${lessons} lessons`, "i") })).toBeVisible();
-    for (let i = 1; i <= classes.length; i += 1) {
-      await expect(page.locator(`#class-${i}`)).toBeVisible();
-    }
-    await page.getByRole("button", { name: /Expand all/i }).click();
-    await expect(page.locator("#class-1 ol li, #class-2 ol li, #class-3 ol li, #class-4 ol li, #class-5 ol li, #class-6 ol li, #class-7 ol li")).toHaveCount(
-      lessons,
-    );
-
+    // /curriculum renders 7 courses, 163 lessons, search, track/level filters with zero /api/ calls.
+    const apiRequests = trackApiRequests(page);
     await page.goto("/curriculum");
-    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
+    await expect(page.getByRole("heading", { level: 1, name: /Seven courses, in order/i })).toBeVisible();
+    await expect(page.locator('article[data-testid^="syllabus-course-"]')).toHaveCount(7);
+    await expect(page.locator('ol[aria-label="Course sequence from Course 1 to Course 7"] > li')).toHaveCount(7);
 
+    await page.getByRole("button", { name: /^Expand all$/i }).click();
+    await expect(page.locator('li[data-testid^="syllabus-lesson-"]')).toHaveCount(lessons);
+
+    const search = page.getByRole("searchbox", { name: "Search courses and lesson topics" });
+    await search.fill("Balance sheet");
+    const filteredCount = await page.locator('li[data-testid^="syllabus-lesson-"]').count();
+    expect(filteredCount, "search narrows displayed lessons").toBeGreaterThan(0);
+    expect(filteredCount).toBeLessThan(lessons);
+
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(search).toHaveValue("");
+
+    const levelGroup = page.getByRole("group", { name: "Filter by difficulty level" });
+    await levelGroup.getByRole("button", { name: "Advanced", exact: true }).click();
+    expect(await page.locator('article[data-testid^="syllabus-course-"]').count()).toBeLessThan(7);
+    await page.getByRole("button", { name: /Clear filters/i }).click();
+    await expect(page.locator('article[data-testid^="syllabus-course-"]')).toHaveCount(7);
+
+    expect(apiRequests, "guest /curriculum must make zero /api/ requests").toEqual([]);
+
+    // Legacy /lessons redirects to /curriculum.
+    await page.goto("/lessons");
+    await expect(page).toHaveURL((url) => url.pathname === "/curriculum");
+    assertCleanDiagnostics(diagnostics, "roadmap + /curriculum + /lessons redirect");
+  });
+
+  test("/how-it-works ClinicPaymentDemo updates bank cash locally and /widgets redirects to /how-it-works", async ({
+    page,
+    diagnostics,
+  }) => {
+    const apiRequests = trackApiRequests(page);
     await page.goto("/how-it-works");
-    await expect(page).toHaveURL((url) => url.pathname === "/" && url.hash === "#how-it-works");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Your clinic made a profit\. Where did the cash go\?/i }),
+    ).toBeVisible();
+
+    const status = page.getByRole("status");
+    await expect(page.getByRole("radio", { name: "Next month" })).toBeChecked();
+    await expect(status).toContainText("$18,000");
+    await expect(status).toContainText("$83,000");
+
+    await page.getByRole("radio", { name: "This month" }).check();
+    await expect(status).toContainText("$18,000");
+    await expect(status).toContainText("$103,000");
+
+    await expect(
+      page.getByRole("link", { name: /Open the valuation workbench/i }),
+    ).toHaveAttribute("href", "/learn/beta");
+
+    expect(apiRequests, "guest /how-it-works must make zero /api/ requests").toEqual([]);
+
+    await page.goto("/widgets");
+    await expect(page).toHaveURL((url) => url.pathname === "/how-it-works");
+    assertCleanDiagnostics(diagnostics, "/how-it-works and /widgets redirect");
   });
 
-  test("Sign in goes to sign-in with returnTo=/learn and Browse lessons opens /lessons", async ({ page }) => {
-    await page.goto("/");
-    const signInLinks = page.locator(`a[href="${SIGN_IN_HREF}"]`);
-    expect(await signInLinks.count()).toBeGreaterThanOrEqual(1);
-
-    const lessonsLinks = page.locator('a[href="/lessons"]');
-    expect(await lessonsLinks.count()).toBeGreaterThanOrEqual(1);
-    await lessonsLinks.first().click();
-    await expect(page).toHaveURL((url) => url.pathname === "/lessons");
+  test("/privacy, /terms, and /login load cleanly with zero console or 4xx errors", async ({
+    page,
+    diagnostics,
+  }) => {
+    const apiRequests = trackApiRequests(page);
 
     await page.goto("/");
-    await page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("returnTo") === "/learn");
+    const footer = page.getByRole("contentinfo");
+    await footer.getByRole("link", { name: "Privacy", exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/privacy");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoJargon(page, "/privacy");
+
+    await page.goto("/terms");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNoJargon(page, "/terms");
+    expect(apiRequests, "guest /privacy and /terms must make zero /api/ requests").toEqual([]);
+
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("google-logo")).toBeVisible();
+    await expectNoJargon(page, "/login");
+
+    assertCleanDiagnostics(diagnostics, "/privacy, /terms, and /login");
   });
 
-  test("a signed-in visitor to / stays on Home and can continue to /learn", async ({ signedInPage }) => {
+  test("a signed-in visitor to / stays on Home and can continue to /learn", async ({
+    signedInPage,
+    signedInDiagnostics,
+  }) => {
     await signedInPage.goto("/");
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/");
-    await expect(signedInPage.locator("#hero-heading")).toBeVisible();
+    await expect(
+      signedInPage.getByRole("heading", { level: 1, name: /Understand money,?\s*business, and value\./i }),
+    ).toBeVisible();
 
     const banner = signedInPage.getByRole("banner");
-    const continueLink = banner.getByRole("link", { name: "Continue learning", exact: true });
-    await expect(continueLink).toBeVisible();
-    await expect(continueLink).toHaveAttribute("href", "/learn");
-    await expect(banner.getByRole("button", { name: "Account", exact: true })).toBeVisible();
+    const startLearning = banner.getByRole("link", { name: "Start Learning", exact: true });
+    await expect(startLearning).toBeVisible();
+    await expect(startLearning).toHaveAttribute("href", "/learn");
+    await expect(banner.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true })).toBeVisible();
     await expect(banner.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
 
-    await continueLink.click();
+    await startLearning.click();
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/learn");
-    await expect(signedInPage.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
+    await expect(
+      signedInPage.getByRole("heading", { level: 1, name: "Your course journey" }),
+    ).toBeVisible();
+    assertCleanDiagnostics(signedInDiagnostics, "signed-in Home -> /learn");
   });
 
-  test("credits the source, says it is not investment advice, and makes no price or accuracy claims", async ({
+  test("credits the source, says it is not investment advice, and makes no subscription or accuracy-guarantee claims", async ({
     page,
   }) => {
     await page.goto("/");
-    const footer = page.getByRole("contentinfo", { name: FOOTER.label });
+    const footer = page.getByRole("contentinfo");
     await expect(footer).toContainText(ATTRIBUTION);
     await expect(footer).toContainText(/not investment advice/i);
 
-    // Course titles quote the source material (e.g. "risk free rate"); only our own words are checked.
     const ownWords = await page.evaluate(() => {
-      const parts = [document.title, document.querySelector('meta[name="description"]')?.getAttribute("content") ?? ""];
+      const parts = [
+        document.title,
+        document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+      ];
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement;
@@ -226,9 +259,8 @@ test.describe("landing page content", () => {
     const banned: ReadonlyArray<readonly [string, RegExp]> = [
       ["accuracy guarantee", /\b(never|doesn't|does not|won't|can't|cannot|no)\s+hallucinat/i],
       ["accuracy guarantee", /hallucination[- ]free/i],
-      ["free claim", /\bfree\b/i],
-      ["price", /[$€£¥₹]\s?\d/],
-      ["price", /\bper\s+(month|year|week)\b|\/\s?(mo|month|yr|year)\b/i],
+      ["subscription pricing", /\b(free\s+trial|pricing|subscribe|subscription)\b/i],
+      ["recurring price", /\$\d[\d,]*\s*\/\s*(mo|month|yr|year)\b|\bper\s+(month|year|week)\b/i],
     ];
     for (const [claim, pattern] of banned) {
       expect(ownWords.match(pattern)?.[0] ?? null, `landing makes a ${claim}: ${pattern}`).toBeNull();

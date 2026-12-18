@@ -22,7 +22,7 @@ export function RefreshList({ rows }: { rows: readonly RefreshRow[] }) {
           {rows.map((row) => (
             <li
               key={row.key}
-              className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4"
+              className="lg-glass-tile flex flex-col justify-between gap-3 rounded-[14px] p-4"
             >
               <div className="space-y-0.5">
                 <p className="text-[14px] text-[var(--ink-2)]">{classLabel(row.classNumber)}</p>

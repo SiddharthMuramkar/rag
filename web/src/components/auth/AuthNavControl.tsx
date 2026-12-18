@@ -65,7 +65,7 @@ function isInternalAppHref(href: string): boolean {
 
 function getMenuItemClassName(item: AuthMenuItem): string {
   return cn(
-    "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none",
+    "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]",
     item.disabled
       ? "cursor-not-allowed opacity-45"
       : item.tone === "danger"
@@ -328,7 +328,7 @@ export function AuthNavControl({
                   aria-checked={theme === "light"}
                   onClick={() => setTheme("light")}
                   className={cn(
-                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)]/35",
+                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]",
                     theme === "light"
                       ? "lg-glass-segment-active text-[var(--ink)]"
                       : "text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -343,7 +343,7 @@ export function AuthNavControl({
                   aria-checked={theme === "dark"}
                   onClick={() => setTheme("dark")}
                   className={cn(
-                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)]/35",
+                    "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 text-[12px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]",
                     theme === "dark"
                       ? "lg-glass-segment-active text-[var(--ink)]"
                       : "text-[var(--ink-2)] hover:text-[var(--ink)]",
@@ -462,7 +462,7 @@ export function AuthNavControl({
               <button
                 type="submit"
                 role="menuitem"
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)] focus-visible:bg-[var(--glass-tile-hover)] focus-visible:text-[var(--ink)] focus-visible:outline-none"
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--glass-tile-hover)] hover:text-[var(--ink)] focus-visible:bg-[var(--glass-tile-hover)] focus-visible:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--blue)]"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign out</span>

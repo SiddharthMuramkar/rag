@@ -138,13 +138,13 @@ for (const scheme of SCHEMES) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
     const header = page.locator("header.lg-glass-bar");
 
-    await expectAA(header.getByRole("link", { name: "Lessons" }), `header back link (${scheme})`);
+    await expectAA(header.getByRole("link", { name: "Back to Lessons" }), `header back link (${scheme})`);
     await expectAA(header.locator("[data-course-content]").first(), `header title (${scheme})`);
     await expectAA(stepPill(page), `step pill (${scheme})`);
     const tutor = page.getByTestId("tutor-message").first();
     await expectAA(tutor.locator("p").first(), `tutor message (${scheme})`);
     await expectAA(page.getByTestId("term-chip").first(), `term chip (${scheme})`);
-    await expectAA(page.getByRole("button", { name: "I don't get this" }), `I don't get this (${scheme})`);
+    await expectAA(page.getByTestId("still-confused-btn"), `still confused button (${scheme})`);
     const input = page.getByRole("textbox", { name: "Ask a question" });
     await expectAA(input, `composer placeholder (${scheme})`, "::placeholder");
 
@@ -155,6 +155,14 @@ for (const scheme of SCHEMES) {
       await expectAA(reachable.nth(i).locator("span[data-course-content]"), `step row ${i + 1} (${scheme})`);
     }
     await page.keyboard.press("Escape");
+
+    await page.locator("#lesson-breadcrumb-trigger").click();
+    const syllabus = page.getByRole("dialog", { name: "Course syllabus" });
+    await expect(syllabus).toBeVisible();
+    await expectAA(syllabus.getByRole("heading", { name: "Syllabus" }), `syllabus heading (${scheme})`);
+    await expectAA(syllabus.getByRole("button", { name: "This course" }), `syllabus tab (${scheme})`);
+    await page.keyboard.press("Escape");
+    await expect(syllabus).toHaveCount(0);
 
     const menu = await openAccountMenu(page);
     const items = menu.locator('[role^="menuitem"]:not([aria-disabled="true"])');
@@ -208,41 +216,89 @@ for (const scheme of SCHEMES) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
 
     const banner = page.getByRole("banner");
-    await expectAA(banner.getByRole("link", { name: "Home", exact: true }), `header Home (${scheme})`);
-    await expectAA(banner.getByRole("link", { name: "Lessons", exact: true }), `header Lessons (${scheme})`);
-    await expectAA(banner.getByRole("link", { name: "How it works", exact: true }), `header How it works (${scheme})`);
-    await expectAA(banner.getByRole("link", { name: "Sign in", exact: true }), `Sign in (${scheme})`);
+    await expectAA(banner.getByRole("link", { name: "Curriculum", exact: true }), `header Curriculum (${scheme})`);
+    await expectAA(banner.getByRole("link", { name: "How It Works", exact: true }), `header How It Works (${scheme})`);
+    await expectAA(
+      banner.getByRole("link", { name: "Start Learning", exact: true }),
+      `header Start Learning (${scheme})`,
+    );
 
     await expectAA(page.locator("h1").first(), `landing heading (${scheme})`);
-    const heroLinks = page.locator("section[aria-labelledby='hero-heading'] a");
+    const heroLinks = page.locator('section[aria-label="Diversified overview"] a');
     for (let i = 0; i < (await heroLinks.count()); i += 1) {
-      await expectAA(heroLinks.nth(i), `hero CTA ${i + 1} (${scheme})`);
+      await expectAA(heroLinks.nth(i), `hero link ${i + 1} (${scheme})`);
     }
 
-    const sample = page.locator("#try-a-lesson");
-    await expect(sample).toBeVisible();
-    await expectAA(sample.getByRole("button", { name: /Drops below/i }), `sample prediction (${scheme})`);
-    await expectAA(sample.getByRole("button", { name: "8.5%", exact: true }), `sample preset 8.5% (${scheme})`);
-    await expectAA(sample.getByRole("button", { name: "15%", exact: true }), `sample preset 15% (${scheme})`);
-    await expectAA(
-      sample.locator("[data-tvm-kpi-grid]").getByText("$787,362", { exact: true }),
-      `sample PV KPI (${scheme})`,
-    );
-    await expectAA(sample.getByText(/Sample tutor/i).first(), `sample tutor heading (${scheme})`);
+    const showcase = page.locator('[aria-label="Interactive learning story preview"]');
+    await expect(showcase).toBeVisible();
+    for (const tabLabel of ["Plain English", "Live Models", "Simpler View", "Exam Check"]) {
+      await expectAA(showcase.getByRole("tab", { name: tabLabel, exact: true }), `hero tab ${tabLabel} (${scheme})`);
+    }
+    await expectAA(showcase.getByRole("tabpanel").locator("h2, h3, p").first(), `hero tabpanel text (${scheme})`);
   });
 
-  test(`catalog (/lessons) text reaches 4.5:1 (${scheme})`, async ({ page }) => {
+  test(`curriculum (/curriculum) text reaches 4.5:1 (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/lessons");
+    await page.goto("/curriculum");
     await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
 
-    await expectAA(page.locator("h1").first(), `catalog heading (${scheme})`);
+    await expectAA(page.locator("h1").first(), `curriculum heading (${scheme})`);
     await expectAA(
-      page.getByRole("banner").getByRole("link", { name: "Lessons", exact: true }),
-      `catalog header Lessons (${scheme})`,
+      page.getByRole("banner").getByRole("link", { name: "Curriculum", exact: true }),
+      `curriculum header Curriculum (${scheme})`,
     );
-    await expectAA(page.locator('a[href="#class-1"]').first(), `catalog jump link (${scheme})`);
-    await expectAA(page.locator("#class-1 button[aria-expanded]").first(), `Class 1 toggle (${scheme})`);
-    await expectAA(page.locator("#class-1 ol li").first(), `Class 1 first lesson (${scheme})`);
+    await expectAA(
+      page.getByRole("searchbox", { name: "Search courses and lesson topics" }),
+      `curriculum search placeholder (${scheme})`,
+      "::placeholder",
+    );
+    await expectAA(
+      page.getByRole("button", { name: /All \d+ Courses/ }),
+      `curriculum track filter (${scheme})`,
+    );
+
+    const firstCourse = page.locator("article[data-course-slug]").first();
+    await expectAA(firstCourse.locator("h3").first(), `first course title (${scheme})`);
+    await expectAA(firstCourse.locator("button[aria-expanded]").first(), `first course toggle (${scheme})`);
+    await expectAA(firstCourse.locator("ol li a, ol li span").first(), `first course lesson item (${scheme})`);
+  });
+
+  test(`how-it-works (/how-it-works) text reaches 4.5:1 (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/how-it-works");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+
+    await expectAA(page.locator("h1").first(), `how-it-works heading (${scheme})`);
+    await expectAA(
+      page.getByRole("banner").getByRole("link", { name: "How It Works", exact: true }),
+      `how-it-works header link (${scheme})`,
+    );
+    await expectAA(page.getByText("Next month", { exact: true }), `clinic radio Next month (${scheme})`);
+    await expectAA(page.getByText("This month", { exact: true }), `clinic radio This month (${scheme})`);
+    await expectAA(page.getByText("$83,000", { exact: true }), `clinic bank cash readout (${scheme})`);
+    await expectAA(
+      page.getByRole("link", { name: "Open the valuation workbench" }),
+      `valuation workbench CTA (${scheme})`,
+    );
+  });
+
+  test(`valuation workbench (/learn/beta) text reaches 4.5:1 (${scheme})`, async ({ signedInPage: page }) => {
+    resetLearner();
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/learn/beta");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+
+    const header = page.locator("header.lg-glass-bar");
+    await expectAA(header.getByRole("link", { name: "Back to Lessons" }), `valuator back link (${scheme})`);
+    await expectAA(
+      header.getByRole("button", { name: "Full workbook model" }),
+      `valuator mode switch (${scheme})`,
+    );
+    await expectAA(page.getByRole("heading", { level: 1, name: "Value a business" }), `valuator h1 (${scheme})`);
+    await expectAA(page.getByRole("button", { name: "Sample clinic" }), `Sample clinic toggle (${scheme})`);
+    await expectAA(
+      page.locator('ol[aria-label="Valuation steps"]').getByRole("button", { name: "Read the accounts" }),
+      `active valuation step (${scheme})`,
+    );
   });
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./rex-fusion.css";
-import "./public.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
 import { SITE_DESCRIPTION } from "@/copy/landing";

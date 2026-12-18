@@ -1,9 +1,10 @@
 /**
- * Golden learner journey (port of the old golden-learner-journey intent onto the rebuilt UI):
- * Home Continue learning -> Lessons home -> lesson 1 and 2 finished step by step -> the first lesson
- * that ends with a short test -> a failed test with review links -> a retake that passes ->
- * Lessons home shows Done / Up next -> plain progress labels -> History and Sign out from the
- * Account menu. One signed-in browser context runs the whole journey in order.
+ * Golden learner journey on the restored PR #57 UI/UX:
+ * Home Start Learning -> /learn (CourseJourneyView) -> lesson 1 finished step by step ->
+ * lesson 2 widget interaction + completion -> first tested lesson -> failed test with review
+ * links -> retake that passes (Liquid Glass result view) -> CourseJourneyView shows Done / Up
+ * next (survives reload) -> /progress plain labels -> /history from Account menu -> logo &
+ * lesson back navigation -> Sign out returning to /. One signed-in context runs the journey.
  *
  * With cacheComponents, Next keeps recently left routes in the DOM, hidden, so test-id lookups
  * are filtered to visible elements.
@@ -29,6 +30,8 @@ import {
   type Page,
   type PageDiagnostics,
 } from "./fixtures";
+import { ACCOUNT_MENU_LABEL } from "./helpers/chrome";
+import { isLessonTurn, passCurrentCheck } from "./support/lessonFlow";
 
 const LESSONS = orderedLessons();
 const [LESSON_1, LESSON_2] = LESSONS;
@@ -47,13 +50,8 @@ function lessonUrl(lesson: ContentLesson): RegExp {
   return new RegExp(`${escapeRegex(lessonPath(lesson.sessionId))}$`);
 }
 
-/** The row whose own title (its first text) is this lesson's; locked rows also name the previous lesson. */
-function lessonRow(page: Page, lesson: ContentLesson): Locator {
-  const after = "Ends with a short test|Opens after|This lesson isn|Finish your short test|Done|Up next|Locked";
-  return page
-    .getByTestId("lesson-row")
-    .filter({ visible: true })
-    .filter({ hasText: new RegExp(`^\\s*${escapeRegex(lesson.title)}\\s*(?:${after})`) });
+function journeyLessonRow(page: Page, lesson: ContentLesson): Locator {
+  return page.getByTestId(`journey-lesson-${lesson.sessionId}`).filter({ visible: true });
 }
 
 function readinessCard(page: Page): Locator {
@@ -61,8 +59,8 @@ function readinessCard(page: Page): Locator {
 }
 
 async function openAccountMenu(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Account", exact: true }).click();
-  const menu = page.getByRole("menu", { name: "Account" });
+  await page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true }).click();
+  const menu = page.getByRole("menu", { name: ACCOUNT_MENU_LABEL });
   await expect(menu).toBeVisible();
   return menu;
 }
@@ -92,18 +90,26 @@ test.describe("golden learner journey", () => {
     await context.close();
   });
 
-  test("home sends a signed-in learner to Lessons, which starts lesson 1", async () => {
+  test("home sends a signed-in learner to Course Journey, which starts lesson 1", async () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/$/);
-    await page.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
+    await page.getByRole("banner").getByRole("link", { name: "Start Learning", exact: true }).click();
     await expect(page).toHaveURL(/\/learn$/);
-    const resume = page.getByTestId("resume-card").filter({ visible: true });
-    await expect(resume).toHaveAttribute("data-kind", "first");
-    await expect(resume.getByRole("heading", { name: "Start your first lesson" })).toBeVisible();
-    await expect(lessonRow(page, LESSON_1)).toHaveAttribute("data-status", "next");
-    await expect(lessonRow(page, LESSON_1).getByText("Up next", { exact: true })).toBeVisible();
-    await expect(lessonRow(page, LESSON_2)).toHaveAttribute("data-status", "locked");
-    await resume.getByRole("link", { name: "Start", exact: true }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Your course journey" })).toBeVisible();
+    await expect(page.getByTestId("journey-summary").filter({ visible: true })).toContainText(
+      `0 of ${LESSONS.length} lessons complete · 0 of 7 courses complete`,
+    );
+
+    const primaryCta = page.getByTestId("journey-primary-cta").filter({ visible: true });
+    await expect(primaryCta).toContainText("Start Lesson 1");
+    await expect(journeyLessonRow(page, LESSON_1)).toHaveAttribute("data-state", "open");
+    await expect(journeyLessonRow(page, LESSON_1)).toHaveAttribute("data-locked", "false");
+    await expect(journeyLessonRow(page, LESSON_1).getByText("Up next", { exact: true })).toBeVisible();
+    await expect(journeyLessonRow(page, LESSON_2)).toHaveAttribute("data-state", "locked");
+    await expect(journeyLessonRow(page, LESSON_2)).toHaveAttribute("data-locked", "true");
+
+    await primaryCta.click();
     await expect(page).toHaveURL(lessonUrl(LESSON_1));
   });
 
@@ -117,18 +123,46 @@ test.describe("golden learner journey", () => {
     await expect(page).toHaveURL(lessonUrl(LESSON_2));
   });
 
-  test("finishing lesson 2 leaves the first tested lesson up next", async () => {
+  test("interacting with a visual widget and finishing lesson 2 leaves the tested lesson up next", async () => {
+    // Advance from step 1 to step 2 where StatementExplorer mounts in the visual stage.
+    await passCurrentCheck(page, LESSON_2.sessionId);
+    const nextStep = page.getByTestId("continue-button").filter({ visible: true });
+    await expect(nextStep).toBeEnabled();
+    const advanceTurn = page.waitForResponse(isLessonTurn(LESSON_2.sessionId));
+    await nextStep.click();
+    expect((await advanceTurn).ok()).toBe(true);
+
+    const visual = page.getByTestId("visual-pane").filter({ visible: true });
+    await expect(visual.getByTestId("visual-empty")).toHaveCount(0);
+    await expect(visual.getByTestId("stage-maximize-toggle")).toBeVisible();
+
+    const statementTabs = visual.getByRole("tablist", { name: "Financial statement" });
+    await expect(statementTabs).toBeVisible();
+    const inactiveTab = statementTabs.locator('button[role="tab"][aria-selected="false"]').first();
+    await expect(inactiveTab).toBeVisible();
+    const tabName = (await inactiveTab.innerText()).replace(/\s+/g, " ").trim();
+    const targetTab = statementTabs.getByRole("tab", { name: tabName, exact: true });
+    await targetTab.click();
+    await expect(targetTab).toHaveAttribute("aria-selected", "true");
+
+    // Finish step 2 and any remaining steps in lesson 2.
     await passEveryStep(page, LESSON_2.sessionId);
     await expect(readinessCard(page).getByRole("heading", { name: "Lesson finished" })).toBeVisible();
 
     await page.goto("/learn");
-    const resume = page.getByTestId("resume-card").filter({ visible: true });
-    await expect(resume).toHaveAttribute("data-kind", "continue");
-    await expect(resume.getByRole("heading", { name: "Continue where you left off" })).toBeVisible();
-    await expect(lessonRow(page, LESSON_1)).toHaveAttribute("data-status", "done");
-    await expect(lessonRow(page, LESSON_2)).toHaveAttribute("data-status", "done");
-    await expect(lessonRow(page, TEST_LESSON)).toHaveAttribute("data-status", "next");
-    await resume.getByRole("link", { name: "Continue", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Your course journey" })).toBeVisible();
+    await expect(page.getByTestId("journey-summary").filter({ visible: true })).toContainText(
+      `2 of ${LESSONS.length} lessons complete`,
+    );
+
+    const primaryCta = page.getByTestId("journey-primary-cta").filter({ visible: true });
+    await expect(primaryCta).toContainText("Continue");
+    await expect(journeyLessonRow(page, LESSON_1)).toHaveAttribute("data-state", "completed");
+    await expect(journeyLessonRow(page, LESSON_2)).toHaveAttribute("data-state", "completed");
+    await expect(journeyLessonRow(page, TEST_LESSON)).toHaveAttribute("data-state", "open");
+    await expect(journeyLessonRow(page, TEST_LESSON).getByText("Up next", { exact: true })).toBeVisible();
+
+    await primaryCta.click();
     await expect(page).toHaveURL(lessonUrl(TEST_LESSON));
   });
 
@@ -148,6 +182,7 @@ test.describe("golden learner journey", () => {
     await completeTest(page, page.request, assessmentId, "wrong");
 
     const result = page.getByTestId("test-result").filter({ visible: true });
+    await expect(result.locator('section[data-result="review"].lg-glass-card')).toBeVisible();
     await expect(result.getByRole("heading", { name: "Not yet. Review these, then try again" })).toBeVisible();
     await expect(result.getByRole("heading", { name: "You passed" })).toHaveCount(0);
 
@@ -170,7 +205,7 @@ test.describe("golden learner journey", () => {
     await expect(skills.getByRole("listitem").first()).toContainText(/^\s*✗\s*Not yet: \S/);
   });
 
-  test("a retake with right answers passes and opens the next lesson", async () => {
+  test("a retake with right answers passes in Liquid Glass result view and opens the next lesson", async () => {
     const failedId = assessmentIdFromUrl(page.url());
     await page.getByRole("button", { name: "Take the test again", exact: true }).click();
     await expect(page).not.toHaveURL(new RegExp(`/test/${escapeRegex(encodeURIComponent(failedId))}$`));
@@ -179,22 +214,25 @@ test.describe("golden learner journey", () => {
 
     await completeTest(page, page.request, retakeId, "correct");
     const result = page.getByTestId("test-result").filter({ visible: true });
+    await expect(result.locator('section[data-result="passed"].lg-glass-card')).toBeVisible();
     await expect(result.getByRole("heading", { name: "You passed" })).toBeVisible();
-    await expect(result.getByText("Nice work. You showed you understand this lesson.")).toBeVisible();
+    await expect(result).toContainText("Nice work. You showed you understand this lesson.");
+    await expect(result.getByRole("heading", { name: "Question feedback", level: 3 })).toBeVisible();
+    await expect(result.locator('[data-feedback="correct"]').first()).toBeVisible();
     await expect(result.getByRole("button", { name: "Take the test again" })).toHaveCount(0);
     const next = result.getByRole("link", { name: `Next lesson: ${AFTER_TEST.title}` });
     await expect(next).toHaveAttribute("href", lessonPath(AFTER_TEST.sessionId));
   });
 
-  test("Lessons home shows the tested lesson Done and the next one Up next, also after a reload", async ({
+  test("Course Journey shows the tested lesson Done and the next one Up next, also after a reload", async ({
     browser,
   }) => {
     await page.goto("/learn");
-    const tested = lessonRow(page, TEST_LESSON);
-    await expect(tested).toHaveAttribute("data-status", "done");
+    const tested = journeyLessonRow(page, TEST_LESSON);
+    await expect(tested).toHaveAttribute("data-state", "completed");
     await expect(tested.getByText("Done", { exact: true })).toBeVisible();
-    const upNext = lessonRow(page, AFTER_TEST);
-    await expect(upNext).toHaveAttribute("data-status", "next");
+    const upNext = journeyLessonRow(page, AFTER_TEST);
+    await expect(upNext).toHaveAttribute("data-state", "open");
     await expect(upNext.getByText("Up next", { exact: true })).toBeVisible();
 
     const fresh = await browser.newContext({ baseURL: URLS.signedIn, viewport: VIEWPORTS.desktop });
@@ -202,8 +240,8 @@ test.describe("golden learner journey", () => {
       const freshPage = await fresh.newPage();
       const freshDiagnostics = attachPageDiagnostics(freshPage);
       await freshPage.goto("/learn");
-      await expect(lessonRow(freshPage, TEST_LESSON)).toHaveAttribute("data-status", "done");
-      await expect(lessonRow(freshPage, AFTER_TEST)).toHaveAttribute("data-status", "next");
+      await expect(journeyLessonRow(freshPage, TEST_LESSON)).toHaveAttribute("data-state", "completed");
+      await expect(journeyLessonRow(freshPage, AFTER_TEST)).toHaveAttribute("data-state", "open");
       assertCleanDiagnostics(freshDiagnostics, "fresh context /learn");
     } finally {
       await fresh.close();
@@ -225,7 +263,7 @@ test.describe("golden learner journey", () => {
 
   test("History opens from the Account menu", async () => {
     const menu = await openAccountMenu(page);
-    await menu.getByRole("menuitem", { name: "History" }).click();
+    await menu.getByRole("menuitem", { name: /History/ }).click();
     await expect(page).toHaveURL(/\/history$/);
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: "History", level: 1 })).toBeVisible();
@@ -235,25 +273,24 @@ test.describe("golden learner journey", () => {
     await expect(main.getByText("Sign in to see your history.")).toHaveCount(0);
   });
 
-  test("Account menu Home and app header logo reach /, while lesson header stays ‹ Lessons -> /learn", async () => {
-    const menu = await openAccountMenu(page);
-    await menu.getByRole("menuitem", { name: "Home", exact: true }).click();
+  test("app header logo reaches /, while lesson header stays Back to Lessons -> /learn", async () => {
+    await page.locator("header.lg-glass-bar").filter({ visible: true }).getByRole("link", { name: "Diversified home", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    await page.getByRole("banner").getByRole("link", { name: "Continue learning", exact: true }).click();
+    await page.getByRole("banner").getByRole("link", { name: "Start Learning", exact: true }).click();
     await expect(page).toHaveURL(/\/learn$/);
-    const appHeader = page.locator('header[data-variant="app"]').filter({ visible: true });
-    await expect(appHeader).toBeVisible();
-    await appHeader.getByRole("link", { name: "Diversified home", exact: true }).click();
+    const journeyHeader = page.locator("header.lg-glass-bar").filter({ visible: true });
+    await expect(journeyHeader).toBeVisible();
+    await journeyHeader.getByRole("link", { name: "Diversified home", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
 
     await page.goto(lessonPath(LESSON_1.sessionId));
-    const lessonHeader = page.locator('header[data-variant="lesson"]').filter({ visible: true });
+    const lessonHeader = page.locator('header[data-variant="lesson"].lg-glass-bar').filter({ visible: true });
     await expect(lessonHeader).toBeVisible();
-    const backLink = lessonHeader.getByRole("link", { name: "Lessons", exact: true });
+    const backLink = lessonHeader.getByRole("link", { name: "Back to Lessons", exact: true });
     await expect(backLink).toHaveAttribute("href", "/learn");
     await expect(lessonHeader.getByRole("link", { name: "Home", exact: true })).toHaveCount(0);
-    await expect(lessonHeader.getByRole("link", { name: "How it works", exact: true })).toHaveCount(0);
+    await expect(lessonHeader.getByRole("link", { name: "How It Works", exact: true })).toHaveCount(0);
     await backLink.click();
     await expect(page).toHaveURL(/\/learn$/);
   });
@@ -261,10 +298,11 @@ test.describe("golden learner journey", () => {
   test("Sign out from the Account menu returns to the landing page", async () => {
     const menu = await openAccountMenu(page);
     await menu.getByRole("menuitem", { name: "Sign out" }).click();
-    await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`^${escapeRegex(URLS.signedIn)}/?$`));
+    await expect(page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Start Learning", exact: true })).toBeVisible();
     await page.reload();
+    await expect(page.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Account", exact: true })).toHaveCount(0);
   });
 });

@@ -1,7 +1,10 @@
 /**
- * The two-pane lesson: conversation left, picture right, a draggable split between them that
- * never shows a number, the composer, step navigation, term sheets, locked lessons, and the
- * stacked phone layout. Every test starts from a fresh learner.
+ * The two-pane lesson workspace (restored PR #57 UI/UX):
+ * StudioHeader + SyllabusDrawer, ResizableSplitPane (drag, keyboard, dblclick, reload, and
+ * desktop maximize toggle), StepPopover, ChatPane (earlier-turns <details> + StillConfusedButton
+ * "I don't understand"), VisualPane + Sources (N) -> SourcesSheet, Composer, TimeValueLine widget
+ * persistence, ConceptSheet, locked-lesson guardrail, and the < 1024px Lesson/Visual segmented
+ * view. Every test starts from a fresh learner.
  */
 import { expect, lessonPath, resetLearner, test, VIEWPORTS } from "./fixtures";
 import {
@@ -31,6 +34,42 @@ test.beforeEach(() => {
 });
 
 test.describe("two-pane lesson at 1440", () => {
+  test("StudioHeader and SyllabusDrawer toggle course/all views and restore focus on Escape", async ({
+    signedInPage: page,
+  }) => {
+    await openLesson(page, FIRST_ID);
+
+    const header = page.locator('header[data-variant="lesson"].lg-glass-bar');
+    await expect(header).toBeVisible();
+    await expect(header.getByRole("link", { name: "Back to Lessons", exact: true })).toHaveAttribute(
+      "href",
+      "/learn",
+    );
+
+    const trigger = header.getByTestId("lesson-breadcrumb-trigger");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await trigger.click();
+
+    const drawer = page.getByRole("dialog", { name: "Course syllabus" });
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveAttribute("aria-modal", "true");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(drawer.getByRole("heading", { level: 2, name: "Syllabus", exact: true })).toBeVisible();
+    await expect(drawer.getByRole("list", { name: "Active lesson steps" })).toBeVisible();
+
+    await drawer.getByRole("button", { name: "All 7 courses", exact: true }).click();
+    await expect(drawer.getByText("07", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Investment Philosophies", { exact: true })).toBeVisible();
+
+    await drawer.getByRole("button", { name: "This course", exact: true }).click();
+    await expect(drawer.getByRole("list", { name: "Active lesson steps" })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toBeFocused();
+  });
+
   test("conversation sits left of the picture with the split handle between", async ({
     signedInPage: page,
   }) => {
@@ -80,8 +119,14 @@ test.describe("two-pane lesson at 1440", () => {
     await openLesson(page, FIRST_ID);
     const handle = page.getByTestId("split-handle");
     await handle.focus();
-    const steps: Array<[string, number]> = [["Enter", 50], ["ArrowRight", 52],
-      ["Shift+ArrowRight", 62], ["ArrowLeft", 60], ["Home", 25], ["End", 75]];
+    const steps: Array<[string, number]> = [
+      ["Enter", 50],
+      ["ArrowRight", 52],
+      ["Shift+ArrowRight", 62],
+      ["ArrowLeft", 60],
+      ["Home", 25],
+      ["End", 75],
+    ];
     for (const [key, value] of steps) {
       await page.keyboard.press(key);
       await expect(handle, `after ${key}`).toHaveAttribute("aria-valuenow", String(value));
@@ -90,6 +135,63 @@ test.describe("two-pane lesson at 1440", () => {
     await handle.dblclick();
     await expect(handle).toHaveAttribute("aria-valuenow", "50");
     await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SPLIT_KEY)).toBe("50");
+  });
+
+  test("visual stage maximize toggle expands full width and restores split view", async ({
+    signedInPage: page,
+  }) => {
+    await unlockAll(page);
+    await openLesson(page, SECOND.sessionId);
+    await passStepAndContinue(page, SECOND.sessionId, 0);
+
+    const toggle = page.getByTestId("stage-maximize-toggle");
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveAttribute("aria-label", "Expand visual stage");
+
+    const right = page.locator('section[data-pane="right"]');
+    const splitWidth = (await right.boundingBox())?.width ?? 0;
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveAttribute("aria-label", "Restore split view");
+    await expect(page.locator('section[data-pane="left"]')).toBeHidden();
+    await expect(page.getByTestId("split-handle")).toBeHidden();
+    const expandedWidth = (await right.boundingBox())?.width ?? 0;
+    expect(expandedWidth).toBeGreaterThan(splitWidth + 300);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveAttribute("aria-label", "Expand visual stage");
+    await expect(page.locator('section[data-pane="left"]')).toBeVisible();
+    await expect(page.getByTestId("split-handle")).toBeVisible();
+  });
+
+  test("VisualPane Sources (N) pill opens SourcesSheet and Escape restores focus", async ({
+    signedInPage: page,
+  }) => {
+    await unlockAll(page);
+    await openLesson(page, SECOND.sessionId);
+
+    const trigger = page.getByTestId("sources-trigger");
+    await expect(trigger).toBeVisible();
+    await expect(trigger).toHaveText(/^Sources \(\d+\)$/);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await trigger.click();
+    const sheet = page.locator("#evidence-drawer");
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute("role", "dialog");
+    await expect(sheet).toHaveAttribute("aria-label", "Lesson sources");
+    await expect(sheet).toHaveAttribute("aria-modal", "true");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(sheet.getByRole("heading", { level: 2, name: "Lesson Sources", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("listitem").first()).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toBeFocused();
   });
 
   test("Enter sends, Shift+Enter adds a line, Send sends: one learner and one tutor message each", async ({
@@ -160,20 +262,38 @@ test.describe("two-pane lesson at 1440", () => {
     await page.unroute(TURN_URL);
   });
 
-  test("\"I don't get this\" adds a tutor reply", async ({ signedInPage: page }) => {
+  test("StillConfusedButton displays \"I don't understand\" and adds a tutor reply", async ({
+    signedInPage: page,
+  }) => {
     await openLesson(page, FIRST_ID);
     const tutor = page.getByTestId("tutor-message");
     const start = await tutor.count();
-    await page.getByRole("button", { name: "I don't get this" }).click();
+    const confused = page.getByTestId("still-confused-btn");
+    await expect(confused).toBeVisible();
+    await expect(confused).toContainText("I don't understand");
+    await confused.click();
     await expect(tutor).toHaveCount(start + 1);
   });
 
-  test("Continue moves the step pill from step 1 to step 2", async ({ signedInPage: page }) => {
+  test("Continue moves to step 2 and collapses earlier turns into a <details> disclosure", async ({
+    signedInPage: page,
+  }) => {
     await openLesson(page, FIRST_ID);
     const total = lessonBeats(FIRST_ID).length;
     await expect(stepPill(page)).toHaveText(new RegExp(`Step 1 of ${total}`));
     await passStepAndContinue(page, FIRST_ID, 0);
     await expect(stepPill(page)).toHaveText(new RegExp(`Step 2 of ${total}`));
+
+    const earlier = page.getByTestId("chat-pane").locator("details").first();
+    await expect(earlier).toBeVisible();
+    await expect(earlier).not.toHaveAttribute("open", "");
+    const summary = earlier.locator("summary");
+    await expect(summary).toContainText("Earlier in this lesson");
+    await expect(summary).toContainText(/\d+ exchanges?/);
+
+    await summary.click();
+    await expect(earlier).toHaveAttribute("open", "");
+    await expect(earlier.getByTestId("tutor-message").first()).toBeVisible();
   });
 
   test("a widget keeps its value across reload", async ({ signedInPage: page }) => {
@@ -263,24 +383,24 @@ test.describe("two-pane lesson at 1440", () => {
   });
 });
 
-test.describe("stacked lesson at 390", () => {
-  test("explanation, then picture, then actions; the composer stays reachable", async ({
+test.describe("segmented lesson workspace at 390", () => {
+  test("Lesson/Visual tab switcher switches panes cleanly while keeping the composer reachable", async ({
     signedInPage: page,
   }) => {
     await page.setViewportSize(VIEWPORTS.mobile);
     await openLesson(page, FIRST_ID);
     await expect(page.getByTestId("split-handle")).toBeHidden();
-    // Scroll the stacked column to its end so the sticky actions sit at their place in the flow.
-    await page.locator('section[data-pane="left"]').evaluate((el) => {
-      const column = el.parentElement;
-      if (column) column.scrollTop = column.scrollHeight;
-    });
+
+    const tabs = page.getByRole("tablist", { name: "Workspace view" });
+    await expect(tabs).toBeVisible();
+    const lessonTab = tabs.getByRole("tab", { name: "Lesson" });
+    const visualTab = tabs.getByRole("tab", { name: "Visual" });
+    await expect(lessonTab).toHaveAttribute("aria-selected", "true");
+    await expect(visualTab).toHaveAttribute("aria-selected", "false");
+
     const chat = await boxOf(page, "chat-pane");
-    const visual = await boxOf(page, "visual-pane");
     const actions = await boxOf(page, "lesson-actions");
-    expect(chat.y + chat.height).toBeLessThanOrEqual(visual.y + 1);
-    expect(visual.y + visual.height).toBeLessThanOrEqual(actions.y + 1);
-    for (const box of [chat, visual, actions]) {
+    for (const box of [chat, actions]) {
       expect(box.x).toBeGreaterThanOrEqual(-1);
       expect(box.x + box.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
     }
@@ -292,6 +412,18 @@ test.describe("stacked lesson at 390", () => {
     await input.fill("What is equity?");
     await sendButton(page).click();
     await expect(tutor).toHaveCount(start + 1);
+    await expect(input).toBeInViewport();
+
+    await visualTab.click();
+    await expect(visualTab).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('section[data-pane="left"]')).toBeHidden();
+    const visual = await boxOf(page, "visual-pane");
+    expect(visual.x).toBeGreaterThanOrEqual(-1);
+    expect(visual.x + visual.width).toBeLessThanOrEqual(VIEWPORTS.mobile.width + 1);
+
+    await lessonTab.click();
+    await expect(lessonTab).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("chat-pane")).toBeVisible();
     await expect(input).toBeInViewport();
   });
 });

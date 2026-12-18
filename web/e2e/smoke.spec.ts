@@ -1,7 +1,6 @@
 /**
  * Harness smoke: proves the three real servers (offline backend, signed-out web, signed-in web)
- * are up and wired together. Asserts structure and status only, never copy, so it stays valid
- * while the UI is rebuilt.
+ * are up and wired together across the restored public and learner routes.
  */
 import {
   expect,
@@ -26,11 +25,13 @@ test.describe("e2e harness smoke", () => {
     expect(body).toMatchObject({ status: "ok", dialect: "sqlite", tracks: TRACK_COUNT });
   });
 
-  test("signed-out home renders with clean diagnostics", async ({ page }) => {
-    const res = await page.goto("/");
-    expect(res?.status()).toBe(200);
-    await expect(page.locator("h1").first()).toBeVisible();
-    await page.waitForLoadState("networkidle");
+  test("signed-out public storefront routes render with clean diagnostics", async ({ page }) => {
+    for (const path of ["/", "/curriculum", "/how-it-works"]) {
+      const res = await page.goto(path);
+      expect(res?.status(), `${path} status`).toBe(200);
+      await expect(page.locator("h1").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+    }
     // The `page` fixture asserts clean diagnostics when the test ends.
   });
 
@@ -45,15 +46,17 @@ test.describe("e2e harness smoke", () => {
     expect(body.tracks).toHaveLength(TRACK_COUNT);
   });
 
-  test("signed-in first lesson page renders without page errors", async ({
+  test("signed-in journey, first lesson, and beta valuator render without page errors", async ({
     signedInPage,
     signedInDiagnostics,
   }) => {
     const [firstLesson] = firstLessonIds(1);
-    const res = await signedInPage.goto(lessonPath(firstLesson));
-    expect(res?.status()).toBe(200);
-    await expect(signedInPage.locator("body")).not.toBeEmpty();
-    await signedInPage.waitForLoadState("networkidle");
+    for (const path of ["/learn", lessonPath(firstLesson), "/learn/beta"]) {
+      const res = await signedInPage.goto(path);
+      expect(res?.status(), `${path} status`).toBe(200);
+      await expect(signedInPage.locator("body")).not.toBeEmpty();
+      await signedInPage.waitForLoadState("networkidle");
+    }
     expect(signedInDiagnostics.pageErrors).toEqual([]);
   });
 

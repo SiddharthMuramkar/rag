@@ -23,9 +23,12 @@ function ClassRow({ bar }: { bar: ClassBar }) {
         aria-valuemax={bar.total}
         aria-valuenow={bar.done}
         aria-valuetext={doneText}
-        className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--fill-soft)]"
+        className="lg-glass-progress-track h-2.5 w-full"
       >
-        <div className="h-full rounded-full bg-[var(--blue)]" style={{ width: `${bar.percent}%` }} />
+        <div
+          className="lg-glass-progress-fill motion-reduce:transition-none"
+          style={{ width: `${bar.percent}%` }}
+        />
       </div>
     </li>
   );
@@ -37,7 +40,7 @@ export function ClassProgress({ bars }: { bars: readonly ClassBar[] }) {
       <h2 id="progress-classes" className="font-display text-[22px] font-semibold text-[var(--ink)]">
         {PROGRESS_COPY.classesHeading}
       </h2>
-      <ul className="divide-y divide-[var(--rule)] rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-5">
+      <ul className="divide-y divide-[var(--glass-divider-color)]">
         {bars.map((bar) => (
           <ClassRow key={bar.key} bar={bar} />
         ))}
