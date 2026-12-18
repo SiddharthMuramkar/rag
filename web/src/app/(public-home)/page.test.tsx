@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage, { metadata } from "./page";
-import robots from "./robots";
-import sitemap from "./sitemap";
+import robots from "../robots";
+import sitemap from "../sitemap";
 import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
 import {
   ATTRIBUTION,
