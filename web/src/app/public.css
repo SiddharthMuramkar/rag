@@ -34,7 +34,7 @@
   }
 }
 
-@container (min-width: 720px) {
+@container (min-width: 560px) {
   .public-sample-visual [data-tvm-kpi-grid] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -46,7 +46,7 @@
   gap: 0.875rem;
 }
 
-@container (min-width: 720px) {
+@container (min-width: 560px) {
   .public-sample-visual [data-tvm-slider-grid] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

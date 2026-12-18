@@ -403,7 +403,8 @@ test.describe("public storefront and catalog", () => {
         const box = await cta.boundingBox();
         expect(box?.height ?? 0, `sample CTA ${i + 1} height (${vp.width})`).toBeGreaterThanOrEqual(44);
       }
-      const closingCtas = page.locator("#closing a");
+      const closingCtas = page.locator('section[aria-labelledby="closing-heading"] a');
+      expect(await closingCtas.count(), `closing CTAs present (${vp.width})`).toBeGreaterThanOrEqual(1);
       for (let i = 0; i < (await closingCtas.count()); i += 1) {
         const box = await closingCtas.nth(i).boundingBox();
         expect(box?.height ?? 0, `closing CTA ${i + 1} height (${vp.width})`).toBeGreaterThanOrEqual(44);

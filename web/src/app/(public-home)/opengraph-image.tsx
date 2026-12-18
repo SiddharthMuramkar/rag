@@ -50,25 +50,25 @@ export default function OpenGraphImage() {
               <div
                 style={{
                   width: "8px",
-                  height: "14px",
+                  height: "19px",
                   borderRadius: "3px",
-                  background: "#7aaaff",
+                  background: "#8ab0ff",
                 }}
               />
               <div
                 style={{
                   width: "8px",
-                  height: "22px",
+                  height: "28px",
                   borderRadius: "3px",
-                  background: "#a78bfa",
+                  background: "#b080f6",
                 }}
               />
               <div
                 style={{
                   width: "8px",
-                  height: "30px",
+                  height: "23px",
                   borderRadius: "3px",
-                  background: "#3dd68c",
+                  background: "linear-gradient(180deg, #ff8b5d 0%, #e070b4 100%)",
                 }}
               />
             </div>

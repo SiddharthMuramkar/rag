@@ -165,7 +165,7 @@ export const config = {
   matcher: [
     // Always protect every BFF route, including proxied slide PNG assets under /api/bff/api/assets/*.png.
     "/api/bff/:path*",
-    // Run on all app routes while excluding Next.js static assets, crawler metadata, and public image/font files.
-    "/((?!_next/static|_next/image|robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|apple-icon\\.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    // Run on all app routes while excluding Next.js static assets, crawler metadata, OG images, and public image/font files.
+    "/((?!_next/static|_next/image|robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|apple-icon\\.png|opengraph-image|lessons/opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
   ],
 };
