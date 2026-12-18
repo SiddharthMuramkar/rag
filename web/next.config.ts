@@ -1,15 +1,21 @@
 import type { NextConfig } from "next";
 
+// Old learner URLs that should land somewhere useful. "/learn" itself is the
+// Lessons home and must never be redirected here: config redirects run before
+// the proxy, and the proxy sends signed-in visitors from "/" to "/learn".
+// "/map" -> "/progress" lives in the proxy (src/proxy.ts); do not repeat it.
+const LEGACY_COURSE_SLUGS =
+  "accounting|statistics|foundations-of-finance|corporate-finance|valuation|investment-philosophies|corporate-life-cycle";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   redirects: () => [
-    { source: "/learn", destination: "/", permanent: false },
-    { source: "/curriculum", destination: "/", permanent: false },
-    { source: "/how-it-works", destination: "/", permanent: false },
+    { source: "/curriculum", destination: "/learn", permanent: false },
+    { source: "/how-it-works", destination: "/#how-it-works", permanent: false },
     {
-      source: "/learn/:course(accounting|statistics|foundations-of-finance|corporate-finance|valuation|investment-philosophies|corporate-life-cycle)",
-      destination: "/",
+      source: `/learn/:course(${LEGACY_COURSE_SLUGS})`,
+      destination: "/learn",
       permanent: false,
     },
   ],

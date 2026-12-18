@@ -507,7 +507,7 @@
       ],
       "prompt": "Which of the following approaches can be used to estimate he risk adjusted value of an asset in an intrinsic valuation (more than one answer can apply)?",
       "explanation": "c. & d. You can either adjust the cash flows for risk or the discount rate, not both.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Intrinsic Value - Foundations\nOptions listed in the original problem:\n- a. Discounting the certainty equivalent cash flows at a risk adjusted discount rate\n- b. Discounting the expected cash flows at a risk free rate\n- c. Discounting the expected cash flows at a risk-adjusted discount rate\n- d. Discounting the certainty equivalent cash flows at a risk free rate",
+      "artifact_excerpt": "Practice problem \u2014 Intrinsic Value - Foundations\nOptions listed in the original problem:\n- a. Discounting the certainty equivalent cash flows at a risk adjusted discount rate\n- b. Discounting the expected cash flows at a risk free rate\n- c. Discounting the expected cash flows at a risk-adjusted discount rate\n- d. Discounting the certainty equivalent cash flows at a risk free rate",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1698,7 +1698,7 @@
       ],
       "prompt": "Lipscott Inc. is a publicly traded company that has $100 million in bank loans on its books, with a stated interest rate of 3% and $150 million in publicly traded bonds, with a coupon rate of 3.6%. The company currently has a bond rating of BBB, with a default spread of 1.5% over the risk free rate. If the current T.Bill rate is 1%, the ten-year T.Bond rate is 3.5% and the marginal tax rate is 35%, what is the pre-tax cost of debt?",
       "explanation": "d. 5.00%. The pre-tax cost of debt is a long term cost of borrowing money today.\nPre-tax cost of debt = 3.5% + 1.5% = 5%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Costs of Debt & Capital\nOptions listed in the original problem:\n- a. 3.36%\n- b. 3.60%\n- c. 5.00%\n- d. 2.50%\n- e. 3.50%",
+      "artifact_excerpt": "Practice problem \u2014 Costs of Debt & Capital\nOptions listed in the original problem:\n- a. 3.36%\n- b. 3.60%\n- c. 5.00%\n- d. 2.50%\n- e. 3.50%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1793,7 +1793,7 @@
       ],
       "prompt": "Faraday Enterprises is a publicly traded company. It currently has 10 million shares trading at $12/share and $150 million in book value of equity. The firm also has book value of debt of $ 75 million and market value of debt of $ 80 million. The cost of equity for the company is 9%, the pre-tax cost of debt is 4% and the marginal tax rate is 40%. What is the cost of capital?",
       "explanation": "d. 6.6%. The first step is to compute the market value weights of debt and equity\nDebt to capital ratio = 80/(120+80) = 40%\nCost of capital = 9%(.6) + 4% (1-.4) (.4) = 6.36%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Costs of Debt & Capital\nOptions listed in the original problem:\n- a. 7.4%\n- b. 7.0%\n- c. 7.7%\n- d. 6.36%\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Costs of Debt & Capital\nOptions listed in the original problem:\n- a. 7.4%\n- b. 7.0%\n- c. 7.7%\n- d. 6.36%\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2156,7 +2156,7 @@
       ],
       "prompt": "In the most recent year, Revco Inc. reported capital expenditures of $ 80 million and depreciation & amortization of $ 60 million. It also spent $ 100 million in acquisitions, paying $40 million in cash and $ 60 million in stock. Estimate the net capital expenditures for the firm for use in computing the free cash flow to the firm.",
       "explanation": "d. $20 million. Include all acquisitions, whether paid for with cash or stock in\ncap ex. Net cap ex = 80 + 100 -60 = 120",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Estimating Cash Flows\nOptions listed in the original problem:\n- a. $ 80 million\n- b. $ 20 million\n- c. $ 60 million\n- d. $120 million\n- e. $ 180 million",
+      "artifact_excerpt": "Practice problem \u2014 Estimating Cash Flows\nOptions listed in the original problem:\n- a. $ 80 million\n- b. $ 20 million\n- c. $ 60 million\n- d. $120 million\n- e. $ 180 million",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2516,7 +2516,7 @@
       ],
       "prompt": "Viaconda Inc. is a tourism company that reported $10 million in net income on a book value of equity of $110 million in the most recent year; the company generated $ 1 million in after-tax interest income on a cash balance of $20 million.\nThe company also reported net capital expenditures of $4 million, an increase in working capital of $ 2 million and an increase in total debt of $3 million during the year. Assuming that it maintains its current non-cash ROE and equity reinvestment rate, estimate the expected growth in non-cash net income in the future.",
       "explanation": "a. 3.33%. First, compute the non-cash ROE and equity reinvestment rate\nNon - cash Net Income= 10 -1 = $9\nNon - cash ROE = (10-1)/ (110-20) = 10%\nEquity reinvestment rate = (4+2-3)/ 9 = 33.33%\nExpected growth rate = 10% (.3333) = 3.33%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Estimating Growth\nOptions listed in the original problem:\n- a. 3.33%\n- b. 6.67%\n- c. 3.33%\n- d. 6.00%\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Estimating Growth\nOptions listed in the original problem:\n- a. 3.33%\n- b. 6.67%\n- c. 3.33%\n- d. 6.00%\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3039,7 +3039,7 @@
       ],
       "prompt": "Classify the following actions into value changing and value neutral actions. If value changing, specify whether it will increase or decrease the intrinsic value of equity in a business.",
       "explanation": "a. A stock dividend: Value neutral, no cash flow change\nb. Impairment of goodwill from a past acquisition (not tax deductible): Value neutral, no effect on cash flows, past mistake (sunk cost)\nc. A non-cash restructuring charge (which is not tax deductible): Value\nneutral, no effect on cash flows, past mistake (sunk cost)\nd. Impairment of goodwill from a past acquisition (a portion is tax deductible): Value increasing, Tax savings lead to higher cash flows\ne. A non-cash restructuring charge (which is tax deductible): Value increasing, Tax savings lead to higher cash flows.\nf. A corporate name change with no change in business focus: Value neutral\ng. A corporate name change with change in business focus: Value changing, increase or decrease depends upon returns in new business",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Value Enhancement\nOptions listed in the original problem:\n- a. A stock dividend\n- b. Impairment of goodwill from a past acquisition (not tax deductible)\n- c. A non-cash restructuring charge (not tax deductible)\n- d. Impairment of goodwill from a past acquisition (a portion is tax deductible)\n- e. A non-cash restructuring charge (tax deductible)\n- f. A corporate name change with no change in business focus\n- g. A corporate name change with a change in business focus",
+      "artifact_excerpt": "Practice problem \u2014 Value Enhancement\nOptions listed in the original problem:\n- a. A stock dividend\n- b. Impairment of goodwill from a past acquisition (not tax deductible)\n- c. A non-cash restructuring charge (not tax deductible)\n- d. Impairment of goodwill from a past acquisition (a portion is tax deductible)\n- e. A non-cash restructuring charge (tax deductible)\n- f. A corporate name change with no change in business focus\n- g. A corporate name change with a change in business focus",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3278,7 +3278,7 @@
       ],
       "prompt": "Publicly traded companies often accumulate cash that is usually invested in riskless, liquid securities that yield low returns. Which of the following is a good reason for punishing companies that hold cash (by discounting the cash)?",
       "explanation": "d. The company has a bad track record on operating investments and you are afraid that the company will invest the cash. Cash earns a low rate of return, but it is a fair rate of return. So, it is neither a value destroyer not does it create value. It is your concern that it may be \u201cwasted\u201d by investing a project/business where you earn less than the cost of capital that triggers the discount..",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Loose Ends in Valuation\nOptions listed in the original problem:\n- a. The cash earns a lower rate of return than the cost of equity\n- b. The cash earns a lower rate of return than investments in operating assets\n- c. Investors can earn a higher return on the cash, if it was returned to them.\n- d. The company has a good track record on operating investments and you are afraid that the company will not invest the cash\n- e. The company has a bad track record on operating investments and you are afraid that the company will invest the cash",
+      "artifact_excerpt": "Practice problem \u2014 Loose Ends in Valuation\nOptions listed in the original problem:\n- a. The cash earns a lower rate of return than the cost of equity\n- b. The cash earns a lower rate of return than investments in operating assets\n- c. Investors can earn a higher return on the cash, if it was returned to them.\n- d. The company has a good track record on operating investments and you are afraid that the company will not invest the cash\n- e. The company has a bad track record on operating investments and you are afraid that the company will invest the cash",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3569,7 +3569,7 @@
       ],
       "prompt": "Carpe Inc. is a publicly traded company that is considering merging with Diem Inc., another publicly traded company in the same business, motivated by the potential for cost savings from business overlap. The combination is expected to save $30 million in after-tax operating cash flows (increasing operating income) next year, with a growth rate of 2% a year in perpetuity. The following table lists the costs of equity and capital for the two companies and the merged entity:\n||Carpe|Diem|Carpe Diem (combined)|\n|---|---|---|---|\n|Cost of equity|10.00%|12.00%|10.50%|\n|Cost of capital|9.00%|10.80%|9.60%|\nWhat is the value of the cost savings synergy in this merger?",
       "explanation": "f. $394.74 million. It is the combined firm that gets these savings and since they are in operating income (not equity income), I would use the cost of capital of 9.6% for the combined firm: Value of synergy = 30/ (.096-.02) = $394.74 million",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Acquisition Ornaments: Synergy, Control & Complexity\nOptions listed in the original problem:\n- a. $300.00 million\n- b. $340.91 million\n- c. $352.94 million\n- d. $375.00 million\n- e. $394.74 million\n- f. $428.57 million",
+      "artifact_excerpt": "Practice problem \u2014 Acquisition Ornaments: Synergy, Control & Complexity\nOptions listed in the original problem:\n- a. $300.00 million\n- b. $340.91 million\n- c. $352.94 million\n- d. $375.00 million\n- e. $394.74 million\n- f. $428.57 million",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3717,7 +3717,7 @@
       ],
       "prompt": "Voltar Inc. is a company with 600 million non-voting shares and 400 million voting shares. You have valued the company, run by the existing management, at $ 10 billion but you believe that with new management, the company would\nhave a value of $12 billion. If the probability of management changing is 20%,\nwhat is the value of each voting share?",
       "explanation": "b. $11/share. First, divide the status quo value by total # shares Value per non-voting share = 10,000/ (600 + 400) = $10/share Expected value of control = (12000 -10000) *.2 = $400 million Control Value per voting share = 400/400 = $1\nValue per voting share = $10 + $1 = $11/share",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Acquisition Ornaments: Synergy, Control & Complexity\nOptions listed in the original problem:\n- a. $10.00/share\n- b. $10.40/share\n- c. $11.00/share\n- d. $12.00/share\n- e. $14.00/share",
+      "artifact_excerpt": "Practice problem \u2014 Acquisition Ornaments: Synergy, Control & Complexity\nOptions listed in the original problem:\n- a. $10.00/share\n- b. $10.40/share\n- c. $11.00/share\n- d. $12.00/share\n- e. $14.00/share",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3898,7 +3898,7 @@
       ],
       "prompt": "Investments that are less liquid are usually valued lower than otherwise similar liquid investments. Which of the following is a way of incorporating the effect of illiquidity on value.",
       "explanation": "The fully diluted approach adjusts just the number of shares and does not count the exercise proceeds, and thus will undervalue equity. The treasury stock approach counts the exercise proceeds, but ignores the time value of the option.\nIt will therefore over value equity.\nFully diluted value/share = 500/ (100+25) = $4/share\nTreasury stock approach = (500+25*$5)/ (100+25) = $5/share",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Loose Ends in Valuation: Distress, Dilution & Illiquidity\nOptions listed in the original problem:\n- a. Use a lower discount rate for the illiquid asset and reduce the DCF value by an illiquidity discount\n- b. Use a higher discount rate for the illiquid asset and reduce the DCF value by an illiquidity discount\n- c. Use the same discount rate for the illiquid asset (as you would for a liquid asset) and reduce the DCF value by an illiquidity discount.\n- d. Use a lower discount rate for the illiquid asset and don\u2019t adjust the DCF value.\n- e. Use a higher discount rate for the illiquid asset and don\u2019t adjust the DCF value.",
+      "artifact_excerpt": "Practice problem \u2014 Loose Ends in Valuation: Distress, Dilution & Illiquidity\nOptions listed in the original problem:\n- a. Use a lower discount rate for the illiquid asset and reduce the DCF value by an illiquidity discount\n- b. Use a higher discount rate for the illiquid asset and reduce the DCF value by an illiquidity discount\n- c. Use the same discount rate for the illiquid asset (as you would for a liquid asset) and reduce the DCF value by an illiquidity discount.\n- d. Use a lower discount rate for the illiquid asset and don\u2019t adjust the DCF value.\n- e. Use a higher discount rate for the illiquid asset and don\u2019t adjust the DCF value.",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3925,7 +3925,7 @@
       ],
       "prompt": "You have just completed a discounted cash flow valuation of Rallye Inc. a publicly traded company, and have estimated a value of $500 million for the equity in the company. The company has 100 million shares trading at $5 a share, and 25 million employee options with an exercise price of $5/share. Estimate the value of equity per share using\nExplain the difference.",
       "explanation": "Either (c) or (e). You can either use a higher discount rate for the illiquid asset (which will lower value) or discount the DCF value that you get with the same discount rate as a liquid asset. You cannot do both.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Loose Ends in Valuation: Distress, Dilution & Illiquidity\nOptions listed in the original problem:\n- a. The fully diluted share approach\n- b. The treasury stock approach",
+      "artifact_excerpt": "Practice problem \u2014 Loose Ends in Valuation: Distress, Dilution & Illiquidity\nOptions listed in the original problem:\n- a. The fully diluted share approach\n- b. The treasury stock approach",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -4705,7 +4705,7 @@
       ],
       "prompt": "In recent years, analysts have shifted away from PE ratios to EV/EBITDA multiples in large segments of the equity markets. Which of the following is a sensible reason for\nthis shift? (The others may be reasons but they may not be sensible).",
       "explanation": "c. EV/EBITDA can be compared across companies that use different depreciation methods. Companies that use accelerated depreciation will report lower net income than companies that use straight line depreciation and may look more expensive on a PE ratio basis. None of the other reasons hold up: EV/EBITDA is affected by cost of capital, which can be affected by financial leverage and while EBITDA may be a measure of intermediate cash flow, it is not free (since you still have to pay taxes and cover capital expenditures).",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Other Earnings Multiples\nOptions listed in the original problem:\n- a. EV/EBITDA multiples will yield values that are generally lower than PE ratios\n- b. EV/EBITDA multiples are not affected by growth\n- c. EBITDA is a good measure of free cash flow to the firm\n- d. EV/EBITDA can be compared across companies that use different depreciation methods\n- e. EBITDA can be used to service debt\n- f. All of the above",
+      "artifact_excerpt": "Practice problem \u2014 Other Earnings Multiples\nOptions listed in the original problem:\n- a. EV/EBITDA multiples will yield values that are generally lower than PE ratios\n- b. EV/EBITDA multiples are not affected by growth\n- c. EBITDA is a good measure of free cash flow to the firm\n- d. EV/EBITDA can be compared across companies that use different depreciation methods\n- e. EBITDA can be used to service debt\n- f. All of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -5947,7 +5947,7 @@
       ],
       "prompt": "You are trying to compute the levered beta that you will use to value Abel Stores. The company has a book value of equity of $600 million and a book value of debt of $ 600 million. If the typical apparel store company trades at three times book value of equity and the market value of debt = book value of debt, what is the debt to equity ratio that you will use to compute the levered beta for Abel Stores? (The marginal tax rate is 40%)",
       "explanation": "b. 33.33%. First, estimate the market values of debt and equity:\nMarket value of equity = 600 * 3 = 1800\nMarket value of debt = 600\nD/E ratio = 600/1800 = 33.33%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Private Company Valuation\nOptions listed in the original problem:\n- a. 25%\n- b. 33.33%\n- c. 100%\n- d. 300%\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Private Company Valuation\nOptions listed in the original problem:\n- a. 25%\n- b. 33.33%\n- c. 100%\n- d. 300%\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -6689,7 +6689,7 @@
       ],
       "prompt": "You are a gold mining company with substantial undeveloped reserves of gold and relatively little gold production. Which of the following combinations will\nmake your gold reserves more valuable?",
       "explanation": "c. High gold prices with high volatility. When gold prices are high, the exercise value of the reserves will be high. When volatility is high, there will be a higher option premium on these reserves.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 The Option to Delay (Valuing Patents & Undeveloped Reserves)\nOptions listed in the original problem:\n- a. High gold prices with low volatility in those prices\n- b. High gold prices with high volatility in those prices\n- c. Low gold prices with low volatility in those prices\n- d. Low gold prices with high volatility in those prices",
+      "artifact_excerpt": "Practice problem \u2014 The Option to Delay (Valuing Patents & Undeveloped Reserves)\nOptions listed in the original problem:\n- a. High gold prices with low volatility in those prices\n- b. High gold prices with high volatility in those prices\n- c. Low gold prices with low volatility in those prices\n- d. Low gold prices with high volatility in those prices",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -6760,7 +6760,7 @@
       ],
       "prompt": "You are a US consumer product company that is interested in investing in Brazil. Based on your assessment of the Brazilian market, you believe that the present value of the cash flows from investing in the market today is $100 million and that the cost of entry is $150 million. However, the market is a very large one and you believe that if the initial investment does better than expected, your expansion potential is large. Which of the following would you do?",
       "explanation": "d. Invest, but only if the expansion potential comes with exclusivity and you believe that the option to expand has a value greater than $50 million. The initial investment has a net present value of -$50 million. For the expansion potential to tip the scales, its value has to be greater than $50 million and that can happen only if there is exclusivity.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 The Option to Expand & Abandon\nOptions listed in the original problem:\n- a. Don\u2019t invest. The NPV is negative.\n- b. Invest, because there is expansion potential.\n- c. Invest, but only if the expansion potential has a positive NPV > $50 million today.\n- d. Invest, but only if the expansion potential comes with exclusivity.\n- e. Invest, but only if the expansion potential comes with exclusivity and you believe that the option to expand has a value greater than $50 million\n- f. Invest, but only if the expansion potential comes with exclusivity and you believe that the option to expand has a value greater than $150 million\n- g. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 The Option to Expand & Abandon\nOptions listed in the original problem:\n- a. Don\u2019t invest. The NPV is negative.\n- b. Invest, because there is expansion potential.\n- c. Invest, but only if the expansion potential has a positive NPV > $50 million today.\n- d. Invest, but only if the expansion potential comes with exclusivity.\n- e. Invest, but only if the expansion potential comes with exclusivity and you believe that the option to expand has a value greater than $50 million\n- f. Invest, but only if the expansion potential comes with exclusivity and you believe that the option to expand has a value greater than $150 million\n- g. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -6787,7 +6787,7 @@
       ],
       "prompt": "You have just valued Liszt Software, a small technology company, with a proprietary patent for the next 15 years. You have computed a DCF value of $100 million for the company, but believe that the patent could give you an entr\u00e9e into a larger market. Based upon what you know today, you believe that the cost of expansion into the larger market is $500 million but that the present value of the cash flows from expansion is $300 million. A simulation of this present value yields a standard deviation of 25% and the risk free rate is 3%. What are the inputs that will you use to value the option to expand?\nBonus: Value the option",
       "explanation": "Inputs to the option pricing model\na. S = 300 = PV of cash flows, if you expand today\nb. K = 500 = Cost of expansion today\nc. r = 3%\nd. t = 15 (Years of patent life left)\ne. \u03c3 = 25% (from simulation)\nf. y (Cost of delay) = 1/15 (You will lose one year of patent life by waiting) Bonus: The value that I get for d1, d2 and the option are below: d1 = -0.6115, N(d1) = 0.2704\nd2= -1.5798, N(d2) = 0.0571\nValue of the option to expand = $11.65 million. You would add this to your DCF value.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 The Option to Expand & Abandon\nOptions listed in the original problem:\n- a. S =\n- b. K =\n- c. r =\n- d. t =\n- e. \u03c3 =\n- f. y (Cost of delay) =",
+      "artifact_excerpt": "Practice problem \u2014 The Option to Expand & Abandon\nOptions listed in the original problem:\n- a. S =\n- b. K =\n- c. r =\n- d. t =\n- e. \u03c3 =\n- f. y (Cost of delay) =",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -6959,7 +6959,7 @@
       ],
       "prompt": "You decide to value equity as a call option on a troubled chemical company, with significant debt outstanding. You believe that the operating assets of the company can generate $ 80 million in expected cash flows next year, growing 2% a year in perpetuity and that the cost of capital for these assets (to a healthy firm) is 10%. The company has only one debt issue, a $1.5 billion zero coupon bond with 8 years left to maturity. The short term treasury bill rate is 1%, the longer term (6-10 years) treasury bond rate is 3% and the standard deviation in firm values for chemical companies is 45%. List the inputs that you will use in valuing equity as a liquidation option in this firm:\nBonus: Value equity as a liquidation option",
       "explanation": "Inputs to the option pricing model\na. S = 1000 = 80/ (.10-.02)\nb. K = 1500 = Face value of the zero coupon bond\nc. r = 3%\nd. t = 8 years\ne. \u03c3 = 45% = Standard deviation of chemical firm values\nf. y (Cost of delay) = 0 (If the company had a contractual commitment to make cash flows every year, you could have used that cash flow to get your dividend yield)",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Distressed Equity as an Option\nOptions listed in the original problem:\n- a. S =\n- b. K =\n- c. t =\n- d. r =\n- e. Standard deviation =\n- f. y (Dividend yield) =",
+      "artifact_excerpt": "Practice problem \u2014 Distressed Equity as an Option\nOptions listed in the original problem:\n- a. S =\n- b. K =\n- c. t =\n- d. r =\n- e. Standard deviation =\n- f. y (Dividend yield) =",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",

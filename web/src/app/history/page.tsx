@@ -1,24 +1,22 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AuthNavControl } from "@/components/auth/AuthNavControl";
-import { DiversifiedLogo } from "@/components/brand/BrandMark";
+import { AppHeader } from "@/components/chrome/AppHeader";
+import { HISTORY_COPY } from "@/copy/progress";
 import { HistoryView } from "./HistoryView";
 
-export const metadata: Metadata = { title: "History · Diversified" };
+export const metadata: Metadata = { title: `${HISTORY_COPY.title} · Diversified` };
 
 export default function HistoryPage() {
   return (
-    <div className="min-h-dvh bg-[var(--paper)] text-[var(--ink)]">
-      <header className="lg-glass-bar h-14">
-        <div className="mx-auto flex h-full max-w-[960px] items-center justify-between gap-4 px-5">
-          <Link href="/" aria-label="Diversified home">
-            <DiversifiedLogo compact />
-          </Link>
-          <AuthNavControl variant="header" returnTo="/history" />
-        </div>
-      </header>
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-[960px] px-5 py-10 outline-none">
-        <h1 className="font-display text-4xl font-semibold tracking-tight">History</h1>
+    <div className="min-h-dvh bg-[var(--pane)] text-[var(--ink)]">
+      <AppHeader variant="app" />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[880px] px-4 pb-24 pt-8 outline-none sm:px-6 sm:pt-12"
+      >
+        <h1 className="font-display text-[34px] font-semibold tracking-tight text-[var(--ink)]">
+          {HISTORY_COPY.title}
+        </h1>
         <HistoryView />
       </main>
     </div>

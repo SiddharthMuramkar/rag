@@ -1,6 +1,8 @@
 export const DEFAULT_POST_LOGIN_PATH = "/learn";
 
 export const OFFLINE_MOCK_COOKIE_NAME = "diversified_offline_mock";
+/** Cookie value set by "Sign out" in offline mock mode; visiting /login signs back in. */
+export const OFFLINE_MOCK_SIGNED_OUT_VALUE = "0";
 export const OFFLINE_MOCK_SESSION_PATH = "/api/auth/offline-mock";
 
 export interface OfflineMockUser {
@@ -10,8 +12,15 @@ export interface OfflineMockUser {
   lastName: string | null;
 }
 
+/**
+ * The backend's anonymous learner in local offline mode (api/identity.py DEFAULT_OFFLINE_USER_ID).
+ * It is never a signed-in learner: the backend refuses it where sign-in is required, e.g. History.
+ */
+export const OFFLINE_ANONYMOUS_LEARNER_ID = "offline-learner";
+
+/** The signed-in offline mock learner. Its id must differ from OFFLINE_ANONYMOUS_LEARNER_ID. */
 export const OFFLINE_MOCK_USER: Readonly<OfflineMockUser> = Object.freeze({
-  id: "offline-learner",
+  id: "offline-mock-learner",
   email: "alex@example.com",
   firstName: "Alex",
   lastName: "Learner",
@@ -55,6 +64,17 @@ export function isOfflineMockUserEnabled(): boolean {
 
 export function getOfflineMockUser(): OfflineMockUser | null {
   return isOfflineMockUserEnabled() ? { ...OFFLINE_MOCK_USER } : null;
+}
+
+/**
+ * Unsigned learner id the BFF sends in local offline mode. The mock learner, while signed in
+ * (mock cookie absent or "1", matching proxy.ts), is a named learner; otherwise the request is
+ * the backend's anonymous offline learner.
+ */
+export function resolveOfflineLearnerId(mockCookieValue: string | undefined): string {
+  const mockUser = getOfflineMockUser();
+  if (mockUser && mockCookieValue !== OFFLINE_MOCK_SIGNED_OUT_VALUE) return mockUser.id;
+  return OFFLINE_ANONYMOUS_LEARNER_ID;
 }
 
 function isHttpUrl(value: string): boolean {

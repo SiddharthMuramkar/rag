@@ -120,7 +120,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Class Overview' applies to its Investment Hurdle Rate decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Class Overview' applies to its Investment Hurdle Rate decisions. Once you finish the exercise, mark this lesson complete to open the next lesson.",
                     "terms": [
                       "concept.investment_hurdle_rate"
                     ],
@@ -245,7 +245,7 @@
                 "session_id": "session.4_01_what_is_corporate_finance",
                 "order": 3,
                 "concept_id": "concept.investment_hurdle_rate",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Deutsche Bank Sector: Bank/ Investment Bank Incorporated in: Germany Operations: Multinational Size: Large market cap Other: Regulated",
@@ -255,7 +255,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Investment Hurdle Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Investment Hurdle Rate without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.investment_hurdle_rate"
                     ],
@@ -264,7 +264,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'What is corporate finance?', what is the biggest mistake investors make with Investment Hurdle Rate?",
+                  "prompt": "Before the short test for 'What is corporate finance?', what is the biggest mistake investors make with Investment Hurdle Rate?",
                   "concept_id": "concept.investment_hurdle_rate",
                   "expected_idea": "Investment Hurdle Rate: The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
                   "choices": null
@@ -395,7 +395,7 @@
                 "session_id": "session.4_02_objective_utopia",
                 "order": 3,
                 "concept_id": "concept.investment_hurdle_rate",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So, markets are not that cool and not that rational. And finally, we know that companies create social costs.",
@@ -405,7 +405,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Investment Hurdle Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Investment Hurdle Rate without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.investment_hurdle_rate"
                     ],
@@ -414,7 +414,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Objective in Decision Making I: Utopia and Let Down', what is the biggest mistake investors make with Investment Hurdle Rate?",
+                  "prompt": "Before the short test for 'The Objective in Decision Making I: Utopia and Let Down', what is the biggest mistake investors make with Investment Hurdle Rate?",
                   "concept_id": "concept.investment_hurdle_rate",
                   "expected_idea": "Investment Hurdle Rate: The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
                   "choices": null
@@ -530,7 +530,7 @@
                 "session_id": "session.4_03_objective_reality",
                 "order": 3,
                 "concept_id": "concept.investment_hurdle_rate",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The Financing Decision The Dividend Decision Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -540,7 +540,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Investment Hurdle Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Investment Hurdle Rate without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.investment_hurdle_rate"
                     ],
@@ -549,7 +549,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Objective in Decision Making II: Reality and Reaction', what is the biggest mistake investors make with Investment Hurdle Rate?",
+                  "prompt": "Before the short test for 'The Objective in Decision Making II: Reality and Reaction', what is the biggest mistake investors make with Investment Hurdle Rate?",
                   "concept_id": "concept.investment_hurdle_rate",
                   "expected_idea": "Investment Hurdle Rate: The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
                   "choices": null
@@ -691,7 +691,7 @@
                 "session_id": "session.4_04_hurdle_rates_defining_risk",
                 "order": 3,
                 "concept_id": "concept.investment_hurdle_rate",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "They said that must mean that small market cap companies are riskier than large market cap companies. Low price-to-book companies are riskier than high price-to-book companies.",
@@ -701,7 +701,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.risk_and_diversification",
                       "concept.investment_hurdle_rate"
@@ -711,7 +711,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates I: Defining and Measuring Risk', what is the biggest mistake investors make with Investment Hurdle Rate?",
+                  "prompt": "Before the short test for 'Hurdle Rates I: Defining and Measuring Risk', what is the biggest mistake investors make with Investment Hurdle Rate?",
                   "concept_id": "concept.investment_hurdle_rate",
                   "expected_idea": "Investment Hurdle Rate: The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
                   "choices": null
@@ -912,7 +912,7 @@
                 "session_id": "session.4_05_hurdle_rates_risk_free",
                 "order": 3,
                 "concept_id": "concept.currency_consistency",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "You get a risk free rate in that currency. Try to back out from the government bond.",
@@ -922,7 +922,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Risk-Free Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Risk-Free Rate without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.risk_free_rate",
                       "concept.default_spread",
@@ -933,7 +933,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates II: Risk free Rates', what is the biggest mistake investors make with Currency Consistency?",
+                  "prompt": "Before the short test for 'Hurdle Rates II: Risk free Rates', what is the biggest mistake investors make with Currency Consistency?",
                   "concept_id": "concept.currency_consistency",
                   "expected_idea": "Currency Consistency: A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies \u2014 match cash flow currency to discount rate currency.",
                   "choices": null
@@ -1156,7 +1156,7 @@
                 "session_id": "session.4_06_hurdle_rates_erp_basics",
                 "order": 3,
                 "concept_id": "concept.equity_risk_premium",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In fact, with the 10 year estimate, you might as well not tell me what the number is, because the standard error is so large. Second, be consistent about what you call risk free.",
@@ -1166,7 +1166,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Equity Risk Premium (ERP) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Equity Risk Premium (ERP) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.equity_risk_premium"
                     ],
@@ -1175,7 +1175,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates III: Equity Risk Premium Basics', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
+                  "prompt": "Before the short test for 'Hurdle Rates III: Equity Risk Premium Basics', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
                   "concept_id": "concept.equity_risk_premium",
                   "expected_idea": "Equity Risk Premium (ERP): The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
                   "choices": null
@@ -1401,7 +1401,7 @@
                 "session_id": "session.4_07_hurdle_rates_implied_country_erp",
                 "order": 3,
                 "concept_id": "concept.equity_risk_premium",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -1411,7 +1411,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Country Risk Premium (CRP) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Country Risk Premium (CRP) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.country_risk_premium",
                       "concept.equity_risk_premium"
@@ -1421,7 +1421,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates IV: Implied, Country and Company ERP', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
+                  "prompt": "Before the short test for 'Hurdle Rates IV: Implied, Country and Company ERP', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
                   "concept_id": "concept.equity_risk_premium",
                   "expected_idea": "Equity Risk Premium (ERP): The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
                   "choices": null
@@ -1575,7 +1575,7 @@
                 "session_id": "session.4_08_hurdle_rates_regression_betas",
                 "order": 3,
                 "concept_id": "concept.beta_systematic_risk",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -1585,7 +1585,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.regression_and_beta",
                       "concept.beta_systematic_risk"
@@ -1595,7 +1595,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates V: Regression Betas', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
+                  "prompt": "Before the short test for 'Hurdle Rates V: Regression Betas', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
                   "concept_id": "concept.beta_systematic_risk",
                   "expected_idea": "Beta (Systematic Risk Multiplier): A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
                   "choices": null
@@ -1711,7 +1711,7 @@
                 "session_id": "session.4_09_hurdle_rates_beta_fundamentals",
                 "order": 3,
                 "concept_id": "concept.beta_systematic_risk",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Jensen\u2019s \u03b1 = 2.28% - 4%/12 (1-1.83) = 2.56% Expected Return (in Rupees) Annualized = (1-.0256)12 -1= 35.42% = Riskfree Rate+ Beta*Risk premium Average monthly riskfree rate (2008-13) = 4% = 6.57%+ 1.83 (7.19%) = 19.73%",
@@ -1721,7 +1721,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.beta_systematic_risk"
                     ],
@@ -1730,7 +1730,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates VI: Beta Fundamentals', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
+                  "prompt": "Before the short test for 'Hurdle Rates VI: Beta Fundamentals', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
                   "concept_id": "concept.beta_systematic_risk",
                   "expected_idea": "Beta (Systematic Risk Multiplier): A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
                   "choices": null
@@ -1884,7 +1884,7 @@
                 "session_id": "session.4_10_hurdle_rates_bottom_up_basics",
                 "order": 3,
                 "concept_id": "concept.beta_systematic_risk",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "This is the different way I have of working through how I ended up with an unlevered beta for the movie business. I start with the equity beta, which is what a regression beta is.",
@@ -1894,7 +1894,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Cost of Equity without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Cost of Equity without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.cost_of_equity",
                       "concept.beta_systematic_risk"
@@ -1904,7 +1904,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates VII: Bottom up Betas - Basics', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
+                  "prompt": "Before the short test for 'Hurdle Rates VII: Bottom up Betas - Basics', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
                   "concept_id": "concept.beta_systematic_risk",
                   "expected_idea": "Beta (Systematic Risk Multiplier): A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
                   "choices": null
@@ -2023,7 +2023,7 @@
                 "session_id": "session.4_11_hurdle_rates_bottom_up_extensions",
                 "order": 3,
                 "concept_id": "concept.beta_systematic_risk",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The approach that I've just described for all of my companies, where I look at the businesses you're in and building up, I can use, if you came to me with a private business, or the division of a publicly traded company. In fact, it is true, there are some people who use accounting numbers to come up with betas for, for private companies.",
@@ -2033,7 +2033,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Cost of Equity without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Cost of Equity without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.cost_of_equity",
                       "concept.beta_systematic_risk"
@@ -2043,7 +2043,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates VIII: Bottom up Betas - Extensions', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
+                  "prompt": "Before the short test for 'Hurdle Rates VIII: Bottom up Betas - Extensions', what is the biggest mistake investors make with Beta (Systematic Risk Multiplier)?",
                   "concept_id": "concept.beta_systematic_risk",
                   "expected_idea": "Beta (Systematic Risk Multiplier): A relative risk number comparing how sharply a business moves with the overall market: 1.0 is average, below 1.0 is steadier, above 1.0 is more cyclical or leveraged.",
                   "choices": null
@@ -2368,7 +2368,7 @@
                 "session_id": "session.4_12_hurdle_rates_debt_and_cost",
                 "order": 3,
                 "concept_id": "concept.effective_vs_marginal_tax",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -2378,7 +2378,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Pre-Tax Cost of Debt & Synthetic Ratings without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Pre-Tax Cost of Debt & Synthetic Ratings without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.synthetic_rating_cost_of_debt",
                       "concept.after_tax_cost_of_debt",
@@ -2389,7 +2389,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates IX: Debt and its Cost', what is the biggest mistake investors make with Effective vs. Marginal Tax Rate?",
+                  "prompt": "Before the short test for 'Hurdle Rates IX: Debt and its Cost', what is the biggest mistake investors make with Effective vs. Marginal Tax Rate?",
                   "concept_id": "concept.effective_vs_marginal_tax",
                   "expected_idea": "Effective vs. Marginal Tax Rate: The effective tax rate is what a company actually paid on reported profit this year; the marginal tax rate is the statutory rate charged on the next dollar of income.",
                   "choices": null
@@ -2528,7 +2528,7 @@
                 "session_id": "session.4_13_hurdle_rates_weights_and_wacc",
                 "order": 3,
                 "concept_id": "concept.after_tax_cost_of_debt",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Now remember that we did break Disney down into it's businesses. 'Cause just as I compute a cost of equity for each of Disney's businesses based on the bottom up betas I can now compute a cost of capital for each of Disney's businesses.",
@@ -2538,7 +2538,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Weighted Average Cost of Capital (WACC) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Weighted Average Cost of Capital (WACC) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.wacc",
                       "concept.capital_structure_weights",
@@ -2549,7 +2549,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Hurdle Rates X: Weights & Cost of Capital', what is the biggest mistake investors make with After-Tax Cost of Debt?",
+                  "prompt": "Before the short test for 'Hurdle Rates X: Weights & Cost of Capital', what is the biggest mistake investors make with After-Tax Cost of Debt?",
                   "concept_id": "concept.after_tax_cost_of_debt",
                   "expected_idea": "After-Tax Cost of Debt: Because interest payments reduce taxable income, the true net cost of borrowing is the pre-tax cost of debt multiplied by (1 minus the marginal tax rate).",
                   "choices": null
@@ -2686,7 +2686,7 @@
                 "session_id": "session.4_14_investment_returns_setting_table",
                 "order": 3,
                 "concept_id": "concept.investment_hurdle_rate",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "You would assume that you'd want to add something to the 6.61%. In fact, generically, whenever you think about investing outside, you know, when you're when you're a company looking at investing outside your market, there are two risks you think about.",
@@ -2696,7 +2696,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Excess Return Spread (ROIC vs. WACC) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Excess Return Spread (ROIC vs. WACC) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.excess_return_spread",
                       "concept.roe_and_roic",
@@ -2707,7 +2707,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Investment Returns I: Setting the Table', what is the biggest mistake investors make with Investment Hurdle Rate?",
+                  "prompt": "Before the short test for 'Investment Returns I: Setting the Table', what is the biggest mistake investors make with Investment Hurdle Rate?",
                   "concept_id": "concept.investment_hurdle_rate",
                   "expected_idea": "Investment Hurdle Rate: The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
                   "choices": null
@@ -2849,7 +2849,7 @@
                 "session_id": "session.4_15_investment_returns_cash_flows",
                 "order": 3,
                 "concept_id": "concept.excess_return_spread",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "There are some projects where at the end of the project life you shut the project down, you sell off the assets for whatever you can get for them, and you collect that money. This is a going concern value or a terminal value.",
@@ -2859,7 +2859,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Net Present Value & Internal Rate of Return without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Net Present Value & Internal Rate of Return without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.npv_and_irr",
                       "concept.discounting_compounding",
@@ -2870,7 +2870,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Investment Returns II: Getting to time-weighted cash flows', what is the biggest mistake investors make with Excess Return Spread (ROIC vs. WACC)?",
+                  "prompt": "Before the short test for 'Investment Returns II: Getting to time-weighted cash flows', what is the biggest mistake investors make with Excess Return Spread (ROIC vs. WACC)?",
                   "concept_id": "concept.excess_return_spread",
                   "expected_idea": "Excess Return Spread (ROIC vs. WACC): Growth creates value only when Return on Invested Capital exceeds the Weighted Average Cost of Capital; growth below WACC destroys value.",
                   "choices": null
@@ -2982,7 +2982,7 @@
                 "session_id": "session.4_16_investment_returns_loose_ends",
                 "order": 3,
                 "concept_id": "concept.excess_return_spread",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Discounted at Rio Disney cost of capital of 8.46%",
@@ -2992,7 +2992,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Net Present Value & Internal Rate of Return without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Net Present Value & Internal Rate of Return without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.npv_and_irr",
                       "concept.excess_return_spread"
@@ -3002,7 +3002,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Investment Returns III: Wrapping up loose ends', what is the biggest mistake investors make with Excess Return Spread (ROIC vs. WACC)?",
+                  "prompt": "Before the short test for 'Investment Returns III: Wrapping up loose ends', what is the biggest mistake investors make with Excess Return Spread (ROIC vs. WACC)?",
                   "concept_id": "concept.excess_return_spread",
                   "expected_idea": "Excess Return Spread (ROIC vs. WACC): Growth creates value only when Return on Invested Capital exceeds the Weighted Average Cost of Capital; growth below WACC destroys value.",
                   "choices": null
@@ -3138,7 +3138,7 @@
                 "session_id": "session.4_17_financing_mix_tradeoff",
                 "order": 3,
                 "concept_id": "concept.financing_mix_tradeoff",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So overall I'd expect VA to have a smaller tax benefit than the other companies because of that quirk in the Brazilian tax law. So Disney will have the highest tax benefits.",
@@ -3148,7 +3148,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Debt vs. Equity Financing Trade-Off without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Debt vs. Equity Financing Trade-Off without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.financing_mix_tradeoff"
                     ],
@@ -3157,7 +3157,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Optimal Financing Mix I: The trade off', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
+                  "prompt": "Before the short test for 'Optimal Financing Mix I: The trade off', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
                   "concept_id": "concept.financing_mix_tradeoff",
                   "expected_idea": "Debt vs. Equity Financing Trade-Off: Borrowing brings a tax deduction on interest and management discipline, but adds expected distress costs and loss of operating flexibility.",
                   "choices": null
@@ -3296,7 +3296,7 @@
                 "session_id": "session.4_18_financing_mix_cost_of_capital",
                 "order": 3,
                 "concept_id": "concept.financing_mix_tradeoff",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The Financing Decision The Dividend Decision Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -3306,7 +3306,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Optimal Capital Structure without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Optimal Capital Structure without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.optimal_capital_structure",
                       "concept.wacc",
@@ -3317,7 +3317,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Optimal Financing Mix II: The cost of capital approach', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
+                  "prompt": "Before the short test for 'Optimal Financing Mix II: The cost of capital approach', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
                   "concept_id": "concept.financing_mix_tradeoff",
                   "expected_idea": "Debt vs. Equity Financing Trade-Off: Borrowing brings a tax deduction on interest and management discipline, but adds expected distress costs and loss of operating flexibility.",
                   "choices": null
@@ -3436,7 +3436,7 @@
                 "session_id": "session.4_19_financing_mix_followup",
                 "order": 3,
                 "concept_id": "concept.synthetic_rating_cost_of_debt",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -3446,7 +3446,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Optimal Capital Structure without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Optimal Capital Structure without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.optimal_capital_structure",
                       "concept.synthetic_rating_cost_of_debt"
@@ -3456,7 +3456,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Optimal Financing Mix III: Following up the cost of capital approach', what is the biggest mistake investors make with Pre-Tax Cost of Debt & Synthetic Ratings?",
+                  "prompt": "Before the short test for 'Optimal Financing Mix III: Following up the cost of capital approach', what is the biggest mistake investors make with Pre-Tax Cost of Debt & Synthetic Ratings?",
                   "concept_id": "concept.synthetic_rating_cost_of_debt",
                   "expected_idea": "Pre-Tax Cost of Debt & Synthetic Ratings: The current interest rate a business would pay to borrow today \u2014 estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
                   "choices": null
@@ -3575,7 +3575,7 @@
                 "session_id": "session.4_20_financing_mix_wrapping_up",
                 "order": 3,
                 "concept_id": "concept.financing_mix_tradeoff",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Replacing Vale\u2019s current operating income with the average over the last three years pushes up the optimal to 50%.",
@@ -3585,7 +3585,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Optimal Capital Structure without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Optimal Capital Structure without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.optimal_capital_structure",
                       "concept.financing_mix_tradeoff"
@@ -3595,7 +3595,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Optimal Financing Mix IV: Wrapping up the cost of capital approach', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
+                  "prompt": "Before the short test for 'Optimal Financing Mix IV: Wrapping up the cost of capital approach', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
                   "concept_id": "concept.financing_mix_tradeoff",
                   "expected_idea": "Debt vs. Equity Financing Trade-Off: Borrowing brings a tax deduction on interest and management discipline, but adds expected distress costs and loss of operating flexibility.",
                   "choices": null
@@ -3714,7 +3714,7 @@
                 "session_id": "session.4_21_financing_mix_alternate",
                 "order": 3,
                 "concept_id": "concept.comparable_peer_selection",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -3724,7 +3724,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Optimal Capital Structure without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Optimal Capital Structure without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.optimal_capital_structure",
                       "concept.comparable_peer_selection"
@@ -3734,7 +3734,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Optimal Financing Mix V: Alternate Approaches', what is the biggest mistake investors make with Comparable Peer Selection?",
+                  "prompt": "Before the short test for 'Optimal Financing Mix V: Alternate Approaches', what is the biggest mistake investors make with Comparable Peer Selection?",
                   "concept_id": "concept.comparable_peer_selection",
                   "expected_idea": "Comparable Peer Selection: A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
                   "choices": null
@@ -3853,7 +3853,7 @@
                 "session_id": "session.4_22_moving_to_optimal_mix",
                 "order": 3,
                 "concept_id": "concept.financing_mix_tradeoff",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Is the actual debt ratio greater than or lesser than the optimal debt ratio?\ufffd",
@@ -3863,7 +3863,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Optimal Capital Structure without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Optimal Capital Structure without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.optimal_capital_structure",
                       "concept.financing_mix_tradeoff"
@@ -3873,7 +3873,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Moving to Optimal Financing Mix', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
+                  "prompt": "Before the short test for 'Moving to Optimal Financing Mix', what is the biggest mistake investors make with Debt vs. Equity Financing Trade-Off?",
                   "concept_id": "concept.financing_mix_tradeoff",
                   "expected_idea": "Debt vs. Equity Financing Trade-Off: Borrowing brings a tax deduction on interest and management discipline, but adds expected distress costs and loss of operating flexibility.",
                   "choices": null
@@ -3992,7 +3992,7 @@
                 "session_id": "session.4_23_right_type_of_financing",
                 "order": 3,
                 "concept_id": "concept.currency_consistency",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "_Can securities be designed that can make these different entities happy?_",
@@ -4002,7 +4002,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Debt vs. Equity Financing Trade-Off without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Debt vs. Equity Financing Trade-Off without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.financing_mix_tradeoff",
                       "concept.currency_consistency"
@@ -4012,7 +4012,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Right Type of Financing', what is the biggest mistake investors make with Currency Consistency?",
+                  "prompt": "Before the short test for 'The Right Type of Financing', what is the biggest mistake investors make with Currency Consistency?",
                   "concept_id": "concept.currency_consistency",
                   "expected_idea": "Currency Consistency: A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies \u2014 match cash flow currency to discount rate currency.",
                   "choices": null
@@ -4146,7 +4146,7 @@
                 "session_id": "session.4_24_dividend_trends_measures",
                 "order": 3,
                 "concept_id": "concept.dividend_buyback_policy",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The Financing Decision The Dividend Decision Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -4156,7 +4156,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.dividend_buyback_policy"
                     ],
@@ -4165,7 +4165,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Dividend Policy: Trends & Measures', what is the biggest mistake investors make with Returning Cash: Dividends & Buybacks?",
+                  "prompt": "Before the short test for 'Dividend Policy: Trends & Measures', what is the biggest mistake investors make with Returning Cash: Dividends & Buybacks?",
                   "concept_id": "concept.dividend_buyback_policy",
                   "expected_idea": "Returning Cash: Dividends & Buybacks: When a mature business generates more cash than it can reinvest above its hurdle rate, returning cash via dividends or share buybacks protects owners from value-destroying projects.",
                   "choices": null
@@ -4281,17 +4281,17 @@
                 "session_id": "session.4_25_dividend_tradeoff",
                 "order": 3,
                 "concept_id": "concept.dividend_buyback_policy",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'Dividend Policy: The Trade off', verify how Returning Cash: Dividends & Buybacks connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'Dividend Policy: The Trade off', check how Returning Cash: Dividends & Buybacks connects to real numbers and edge cases.",
                     "terms": [
                       "concept.dividend_buyback_policy"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.dividend_buyback_policy"
                     ],
@@ -4300,7 +4300,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Dividend Policy: The Trade off', what is the biggest mistake investors make with Returning Cash: Dividends & Buybacks?",
+                  "prompt": "Before the short test for 'Dividend Policy: The Trade off', what is the biggest mistake investors make with Returning Cash: Dividends & Buybacks?",
                   "concept_id": "concept.dividend_buyback_policy",
                   "expected_idea": "Returning Cash: Dividends & Buybacks: When a mature business generates more cash than it can reinvest above its hurdle rate, returning cash via dividends or share buybacks protects owners from value-destroying projects.",
                   "choices": null
@@ -4419,7 +4419,7 @@
                 "session_id": "session.4_26_dividend_assessment",
                 "order": 3,
                 "concept_id": "concept.fcfe_equity_cash_flow",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -4429,7 +4429,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.dividend_buyback_policy",
                       "concept.fcfe_equity_cash_flow"
@@ -4439,7 +4439,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Dividend Policy: Assessment', what is the biggest mistake investors make with Free Cash Flow to Equity (FCFE)?",
+                  "prompt": "Before the short test for 'Dividend Policy: Assessment', what is the biggest mistake investors make with Free Cash Flow to Equity (FCFE)?",
                   "concept_id": "concept.fcfe_equity_cash_flow",
                   "expected_idea": "Free Cash Flow to Equity (FCFE): The residual cash flow left strictly for shareholders after paying taxes, reinvestment, interest, and net debt repayments.",
                   "choices": null
@@ -4558,7 +4558,7 @@
                 "session_id": "session.4_27_dividend_action_followup",
                 "order": 3,
                 "concept_id": "concept.excess_return_spread",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Find the right kind of debt for your If you cannot find investments that make firm and the right mix of debt and your minimum acceptable rate, return the equity to fund your operations cash to owners of your business",
@@ -4568,7 +4568,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.dividend_buyback_policy",
                       "concept.excess_return_spread"
@@ -4578,7 +4578,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Dividend Policy: Action and follow up', what is the biggest mistake investors make with Excess Return Spread (ROIC vs. WACC)?",
+                  "prompt": "Before the short test for 'Dividend Policy: Action and follow up', what is the biggest mistake investors make with Excess Return Spread (ROIC vs. WACC)?",
                   "concept_id": "concept.excess_return_spread",
                   "expected_idea": "Excess Return Spread (ROIC vs. WACC): Growth creates value only when Return on Invested Capital exceeds the Weighted Average Cost of Capital; growth below WACC destroys value.",
                   "choices": null
@@ -4694,7 +4694,7 @@
                 "session_id": "session.4_28_dividend_end_game",
                 "order": 3,
                 "concept_id": "concept.dividend_buyback_policy",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Remember, we talked about the clientele effect that you get the investors who like your dividend policy. So, let's say you're a low growth, low-risk firm that has acquired an investment clientele that likes like high dividends and you keep them happy by paying them high dividends.",
@@ -4704,7 +4704,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Returning Cash: Dividends & Buybacks without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.dividend_buyback_policy"
                     ],
@@ -4713,7 +4713,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Dividend Policy: End Game', what is the biggest mistake investors make with Returning Cash: Dividends & Buybacks?",
+                  "prompt": "Before the short test for 'Dividend Policy: End Game', what is the biggest mistake investors make with Returning Cash: Dividends & Buybacks?",
                   "concept_id": "concept.dividend_buyback_policy",
                   "expected_idea": "Returning Cash: Dividends & Buybacks: When a mature business generates more cash than it can reinvest above its hurdle rate, returning cash via dividends or share buybacks protects owners from value-destroying projects.",
                   "choices": null
@@ -4850,7 +4850,7 @@
                 "session_id": "session.4_29_valuation_first_steps",
                 "order": 3,
                 "concept_id": "concept.intrinsic_value_foundation",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In that case, discounting free cash load equity at the cost of equity actually is a much more direct way to to valing equity. So, I'm actually going to value Tarta Motors using a free cash flow equity model.",
@@ -4860,7 +4860,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation"
                     ],
@@ -4869,7 +4869,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: First Steps', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
+                  "prompt": "Before the short test for 'Valuation: First Steps', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
                   "concept_id": "concept.intrinsic_value_foundation",
                   "expected_idea": "Intrinsic Value Foundation (DCF): The intrinsic value of any operating business is the present value of all expected future cash flows it can generate, discounted for their risk.",
                   "choices": null
@@ -5009,7 +5009,7 @@
                 "session_id": "session.4_30_valuation_cash_flows_discount_rates",
                 "order": 3,
                 "concept_id": "concept.wacc",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "the discount rate used should be consistent with both the riskiness and the type of cashflow being discounted.",
@@ -5019,7 +5019,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Free Cash Flow to the Firm (FCFF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Free Cash Flow to the Firm (FCFF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.fcff_reinvestment",
                       "concept.fcfe_equity_cash_flow",
@@ -5030,7 +5030,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: Cash flows & Discount Rates', what is the biggest mistake investors make with Weighted Average Cost of Capital (WACC)?",
+                  "prompt": "Before the short test for 'Valuation: Cash flows & Discount Rates', what is the biggest mistake investors make with Weighted Average Cost of Capital (WACC)?",
                   "concept_id": "concept.wacc",
                   "expected_idea": "Weighted Average Cost of Capital (WACC): The blended hurdle rate a business must earn across all its funding sources: equity weight times cost of equity plus debt weight times after-tax cost of debt.",
                   "choices": null
@@ -5146,7 +5146,7 @@
                 "session_id": "session.4_31_valuation_future_growth",
                 "order": 3,
                 "concept_id": "concept.growth_from_reinvestment",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "ca pital has improved gradually over the last decade and has level led",
@@ -5156,7 +5156,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Growth Linked to Reinvestment without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Growth Linked to Reinvestment without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.growth_from_reinvestment"
                     ],
@@ -5165,7 +5165,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: Future Growth', what is the biggest mistake investors make with Growth Linked to Reinvestment?",
+                  "prompt": "Before the short test for 'Valuation: Future Growth', what is the biggest mistake investors make with Growth Linked to Reinvestment?",
                   "concept_id": "concept.growth_from_reinvestment",
                   "expected_idea": "Growth Linked to Reinvestment: Revenue growth is never free: a business must reinvest capital (measured via sales-to-capital or reinvestment rate times ROIC) to sustain higher future sales.",
                   "choices": null
@@ -5374,7 +5374,7 @@
                 "session_id": "session.4_32_valuation_terminal_value",
                 "order": 3,
                 "concept_id": "concept.terminal_value_gordon",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "You might say, what am I going to do about the big gap? The whole point of doing valuation is to make your assessment of value, not to back into the market price.",
@@ -5384,7 +5384,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Terminal Value & Stable Growth Cap without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Terminal Value & Stable Growth Cap without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.terminal_value_gordon"
                     ],
@@ -5393,7 +5393,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: Terminal Value', what is the biggest mistake investors make with Terminal Value & Stable Growth Cap?",
+                  "prompt": "Before the short test for 'Valuation: Terminal Value', what is the biggest mistake investors make with Terminal Value & Stable Growth Cap?",
                   "concept_id": "concept.terminal_value_gordon",
                   "expected_idea": "Terminal Value & Stable Growth Cap: The lump-sum value of all cash flows after the explicit forecast period, where perpetual growth can never exceed the economy's risk-free rate and must still fund reinvestment.",
                   "choices": null
@@ -5509,17 +5509,17 @@
                 "session_id": "session.4_33_valuation_loose_ends",
                 "order": 3,
                 "concept_id": "concept.operating_to_equity_bridge",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'Valuation: Loose Ends', verify how Operating Assets to Equity Value Bridge connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'Valuation: Loose Ends', check how Operating Assets to Equity Value Bridge connects to real numbers and edge cases.",
                     "terms": [
                       "concept.operating_to_equity_bridge"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.operating_to_equity_bridge"
                     ],
@@ -5528,7 +5528,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: Loose Ends', what is the biggest mistake investors make with Operating Assets to Equity Value Bridge?",
+                  "prompt": "Before the short test for 'Valuation: Loose Ends', what is the biggest mistake investors make with Operating Assets to Equity Value Bridge?",
                   "concept_id": "concept.operating_to_equity_bridge",
                   "expected_idea": "Operating Assets to Equity Value Bridge: Discounting FCFF values operating assets; to reach equity value per share you add excess cash, subtract market value of debt, and divide by diluted shares.",
                   "choices": null
@@ -5647,7 +5647,7 @@
                 "session_id": "session.4_34_valuation_value_of_control",
                 "order": 3,
                 "concept_id": "concept.optimal_capital_structure",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "_Disney: Corporate Financing Decisions and Firm Value_",
@@ -5657,7 +5657,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation",
                       "concept.optimal_capital_structure"
@@ -5667,7 +5667,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: The value of control', what is the biggest mistake investors make with Optimal Capital Structure?",
+                  "prompt": "Before the short test for 'Valuation: The value of control', what is the biggest mistake investors make with Optimal Capital Structure?",
                   "concept_id": "concept.optimal_capital_structure",
                   "expected_idea": "Optimal Capital Structure: The debt-to-equity mix that minimizes a company's WACC and maximizes firm value without pushing expected bankruptcy costs too high.",
                   "choices": null
@@ -5786,7 +5786,7 @@
                 "session_id": "session.4_35_valuation_all_relative",
                 "order": 3,
                 "concept_id": "concept.pe_ratio_fundamentals",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Market value for the firm Firm value = Market value of equity + Market value of debt",
@@ -5796,7 +5796,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value vs. Price without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value vs. Price without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_vs_price",
                       "concept.pe_ratio_fundamentals"
@@ -5806,7 +5806,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: It is all relative', what is the biggest mistake investors make with P/E Ratio & Its Implicit Assumptions?",
+                  "prompt": "Before the short test for 'Valuation: It is all relative', what is the biggest mistake investors make with P/E Ratio & Its Implicit Assumptions?",
                   "concept_id": "concept.pe_ratio_fundamentals",
                   "expected_idea": "P/E Ratio & Its Implicit Assumptions: Price-to-Earnings is not an arbitrary shortcut: mathematically it rises with expected growth and payout efficiency, and falls with equity risk (cost of equity).",
                   "choices": null
@@ -5937,7 +5937,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Corporate Finance: Closing Thoughts' applies to its Investment Hurdle Rate decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Corporate Finance: Closing Thoughts' applies to its Investment Hurdle Rate decisions. Once you finish the exercise, mark this lesson complete to open the next lesson.",
                     "terms": [
                       "concept.investment_hurdle_rate",
                       "concept.optimal_capital_structure",

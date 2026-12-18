@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { renderTextWithAbbrevs } from "@/components/widgets/Abbrev";
 
 interface WidgetFrameProps {
@@ -14,9 +14,9 @@ interface WidgetFrameProps {
 }
 
 /**
- * Shared self-explanatory chrome for every interactive widget (§6.1.1).
- * Ensures every widget stands alone with title, plain-language explanation, dataset badge,
- * and semantic finance accent even when chat is hidden.
+ * Shared frame for every picture (§6.1.1): title, plain explanation, the example's
+ * label and a finance accent, so each picture stands alone even with the chat hidden.
+ * The header is course-authored text, so it carries data-course-content.
  */
 export function WidgetFrame({
   widgetName,
@@ -28,18 +28,20 @@ export function WidgetFrame({
   children,
 }: WidgetFrameProps) {
   const style = { "--fin-card-accent": accentColor } as CSSProperties;
+  const titleId = useId();
 
   return (
     <section
-      aria-label={title}
+      aria-labelledby={titleId}
       data-widget={widgetName}
+      data-interactive={interactive ? "true" : "false"}
       style={style}
       className="fin-widget-card rounded-[18px] border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[var(--fin-card-shadow)]"
     >
-      <header className="space-y-2 border-b border-[var(--rule)] pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <header data-course-content className="space-y-2 border-b border-[var(--rule)] pb-4">
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ink-2)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink-2)]"
             style={{ borderColor: accentColor }}
           >
             <span
@@ -49,11 +51,8 @@ export function WidgetFrame({
             />
             {renderTextWithAbbrevs(contextBadge)}
           </span>
-          <span className="font-mono text-[11px] text-[var(--muted)]">
-            {interactive ? "Interactive model" : "Read-only view"}
-          </span>
         </div>
-        <h3 className="font-display text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+        <h3 id={titleId} className="font-display text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
           {renderTextWithAbbrevs(title)}
         </h3>
         <p className="text-[13.5px] leading-[1.55] text-[var(--ink-2)]">

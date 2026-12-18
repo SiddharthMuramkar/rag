@@ -10,12 +10,10 @@ export type LoginErrorCode =
   | "auth_failed";
 
 export const FRIENDLY_LOGIN_ERRORS: Readonly<Record<LoginErrorCode, string>> = Object.freeze({
-  auth_unconfigured:
-    "Sign-in is temporarily unavailable — authentication is not configured in this environment yet. Please try again in a moment.",
+  auth_unconfigured: "Sign-in isn’t available right now. Please try again in a moment.",
   oauth_cancelled:
     "Google sign-in was canceled. Click below whenever you’re ready to try again.",
-  session_expired:
-    "Your sign-in session expired before it could finish. Please try signing in again.",
+  session_expired: "Sign-in took too long to finish. Please try again.",
   oauth_failed:
     "We couldn’t start Google sign-in right now. Please try again in a moment.",
   auth_failed:

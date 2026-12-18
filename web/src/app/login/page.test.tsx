@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoginCardActions } from "@/components/auth/LoginCardActions";
 import { SignInCard } from "@/components/auth/SignInCard";
+import { LOGIN } from "@/copy/landing";
+import { assertNoJargon } from "@/test/assertNoJargon";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -31,6 +33,7 @@ describe("LoginCardActions (WorkOS Google OAuth)", () => {
     expect(screen.getByTestId("google-logo")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(container.textContent).not.toMatch(/WorkOS|AuthKit|WORKOS_/i);
+    assertNoJargon(container);
   });
 
   it("shows loading state while redirecting, sends sanitized returnTo, and navigates to GoogleOAuth URL", async () => {
@@ -113,19 +116,28 @@ describe("LoginCardActions (WorkOS Google OAuth)", () => {
   });
 
   it("displays friendly error messages for query-string error states", () => {
-    const { rerender } = render(<LoginCardActions error="auth_unconfigured" />);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /Authentication is not configured in this environment yet/i,
-    );
+    const { container, rerender } = render(<LoginCardActions error="auth_unconfigured" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.auth_unconfigured);
+    expect(container.textContent).not.toMatch(/configured|environment|WorkOS|WORKOS_/i);
+    assertNoJargon(container);
 
     rerender(<LoginCardActions error="oauth_cancelled" />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/Google sign-in was canceled/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.oauth_cancelled);
+
+    rerender(<LoginCardActions error="access_denied" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.oauth_cancelled);
 
     rerender(<LoginCardActions error="session_expired" />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/sign-in session expired/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.session_expired);
+
+    rerender(<LoginCardActions error="missing_pkce_cookie" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.session_expired);
 
     rerender(<LoginCardActions error="auth_failed" />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/couldn’t complete your sign-in/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.auth_failed);
+
+    rerender(<LoginCardActions error="something_unknown" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.auth_failed);
   });
 
   it("exits loading state and displays friendly error on API failure or network error", async () => {
@@ -148,7 +160,7 @@ describe("LoginCardActions (WorkOS Google OAuth)", () => {
     fireEvent.click(button);
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/couldn’t start Google sign-in/i);
+    expect(alert).toHaveTextContent(LOGIN.errors.oauth_failed);
     expect(alert.textContent).not.toMatch(/WorkOS|WORKOS_/i);
     expect(button).toBeEnabled();
     expect(button).toHaveTextContent("Continue with Google");
@@ -156,9 +168,27 @@ describe("LoginCardActions (WorkOS Google OAuth)", () => {
     // Second click triggers network failure -> friendly connection error
     fireEvent.click(button);
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(/Check your connection and try again/i);
+      expect(screen.getByRole("alert")).toHaveTextContent(LOGIN.errors.network);
     });
     expect(button).toBeEnabled();
+  });
+
+  it("shows the plain 'not available' message when the sign-in API says it is not set up", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          ok: false,
+          code: "auth_unconfigured",
+          message: "Sign-in is temporarily unavailable — authentication is not configured in this environment yet.",
+        },
+        503,
+      ),
+    );
+    render(<LoginCardActions />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(LOGIN.errors.auth_unconfigured);
+    expect(alert.textContent).not.toMatch(/configured|environment/i);
   });
 
   it("resets loading state when restored from browser bfcache via pageshow", async () => {
@@ -201,7 +231,7 @@ describe("SignInCard", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /Sign in to Diversified/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
+    expect(screen.getByText(LOGIN.welcome)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
     expect(screen.getByTestId("google-logo")).toBeInTheDocument();
 
@@ -212,5 +242,6 @@ describe("SignInCard", () => {
     expect(privacyLink).toHaveAttribute("href", "/privacy");
 
     expect(container.textContent).not.toMatch(/WorkOS|AuthKit|WORKOS_/i);
+    assertNoJargon(container);
   });
 });

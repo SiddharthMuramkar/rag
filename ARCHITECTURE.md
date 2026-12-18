@@ -6,7 +6,7 @@ Diversified is a guided finance curriculum grounded in Aswath Damodaran's lectur
 
 ```mermaid
 flowchart LR
-    Browser["Browser Lesson UI (LessonWorkspace + WidgetRenderer)"]
+    Browser["Two-pane lesson UI (LessonShell: ChatPane + VisualPane/WidgetRenderer)"]
     BFF["Next.js WorkOS BFF (web/src/app/api/bff)"]
     Curriculum["1. Curriculum & Mastery (core/ + mastery/)"]
     Tutor["2. Tutor (agent/service.py + agent/tutor.py)"]
@@ -33,7 +33,7 @@ flowchart LR
 ## The Five Subsystems (Browser Click to Persisted Mastery)
 
 ### 1. Curriculum
-Owns the 7-class Damodaran Online syllabus (`content/curriculum/tracks.json`, `content/concepts/*.json`, `content/sessions/*.json` — 7 classes, 163 sessions, 136 post-class tests, 27 exercise-only sessions, 76 concepts, 135 prerequisite edges), pure Pydantic entities (`core/domain/`), deterministic financial math (`core/finance/`), pure linear progression (`core/progression.py`), and the Concept DAG (`core/dag.py`) alongside time-decayed mastery views (`mastery/service.py`). When a learner opens a session or submits a turn in `web/src/components/lesson/LessonWorkspace.tsx`, the Next.js BFF (`web/src/app/api/bff/[...path]/route.ts`) attaches a signed `x-learner-id` and forwards to `api/lesson.py`, where `core/loader.py`, `core/progression.py`, and `core/dag.py` supply the current `Beat`, enforce linear class/session unlocking (respecting persisted `unlock_all`), and resolve cross-track callbacks and due-for-refresh concepts via `mastery/decay.py`.
+Owns the 7-class Damodaran Online syllabus (`content/curriculum/tracks.json`, `content/concepts/*.json`, `content/sessions/*.json` — 7 classes, 163 sessions, 136 post-class tests, 27 exercise-only sessions, 76 concepts, 135 prerequisite edges), pure Pydantic entities (`core/domain/`), deterministic financial math (`core/finance/`), pure linear progression (`core/progression.py`), and the Concept DAG (`core/dag.py`) alongside time-decayed mastery views (`mastery/service.py`). When a learner opens a lesson or sends a turn from the two-pane lesson (`web/src/components/lesson/LessonShell.tsx`, whose state and calls live in `web/src/components/lesson/useLessonSession.ts`), the Next.js BFF (`web/src/app/api/bff/[...path]/route.ts`) attaches a signed `x-learner-id` and forwards to `api/lesson.py`, where `core/loader.py`, `core/progression.py`, and `core/dag.py` supply the current `Beat`, enforce linear class/session unlocking (respecting persisted `unlock_all`), and resolve cross-track callbacks and due-for-refresh concepts via `mastery/decay.py`.
 
 ### 2. Tutor
 Owns structured pedagogy, adaptive DAG decomposition, and LLM provider isolation (`agent/service.py`, `agent/turn_planner.py`, `agent/decomposition.py`, `agent/tutor.py`, and `agent/adapters/pydantic_ai_adapter.py`). On each turn, `agent/turn_planner.py` deterministically updates beat position or walks the learner down to their deepest unmastered prerequisite frontier (`core/dag.py`) and back up with a mandatory reassembly chain. `agent/tutor.py` then runs one Pydantic AI agent with the versioned prompt (`agent/prompts/tutor_v1.md`) and typed tools (`agent/tools.py`) to emit a schema-validated `TutorTurn` (`say`, `mount`, `check`, `advance`, `cited`), persisting progress and turns (`persistence/lessons.py`), `model_calls` (`persistence/model_calls.py`), and lesson `MasteryEvidence` (capped strictly at `working` in `persistence/mastery_repo.py`) before returning `LessonState` to the browser.

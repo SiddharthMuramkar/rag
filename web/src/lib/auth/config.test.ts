@@ -7,6 +7,9 @@ import {
   isInlineMagicAuthConfigured,
   isOfflineAuthBypassEnabled,
   isWorkosAuthConfigured,
+  OFFLINE_ANONYMOUS_LEARNER_ID,
+  OFFLINE_MOCK_USER,
+  resolveOfflineLearnerId,
   resolvePreviewOrigin,
   resolvePreviewRedirectUri,
   sanitizeReturnTo,
@@ -31,6 +34,20 @@ describe("auth config", () => {
     vi.stubEnv("RAGBOT_OFFLINE", "");
     expect(isOfflineAuthBypassEnabled()).toBe(false);
     expect(isAuthEnforced()).toBe(true);
+  });
+
+  it("keeps the signed-in mock learner apart from the anonymous offline learner", () => {
+    expect(OFFLINE_ANONYMOUS_LEARNER_ID).toBe("offline-learner");
+    expect(OFFLINE_MOCK_USER.id).not.toBe(OFFLINE_ANONYMOUS_LEARNER_ID);
+
+    vi.stubEnv("RAGBOT_OFFLINE", "1");
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+    expect(resolveOfflineLearnerId(undefined)).toBe(OFFLINE_MOCK_USER.id);
+    expect(resolveOfflineLearnerId("1")).toBe(OFFLINE_MOCK_USER.id);
+    expect(resolveOfflineLearnerId("0")).toBe(OFFLINE_ANONYMOUS_LEARNER_ID);
+
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "");
+    expect(resolveOfflineLearnerId("1")).toBe(OFFLINE_ANONYMOUS_LEARNER_ID);
   });
 
   it("validates keyless WorkOS PKCE configuration without requiring WORKOS_API_KEY", () => {

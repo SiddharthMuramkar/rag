@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoginCardActions } from "@/components/auth/LoginCardActions";
 import { SignInCard } from "@/components/auth/SignInCard";
-import { DiversifiedLogo } from "@/components/brand/BrandMark";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { AppHeader } from "@/components/chrome/AppHeader";
+import { LOGIN } from "@/copy/landing";
+import { BRAND } from "@/copy/strings";
 import { sanitizeReturnTo } from "@/lib/auth/config";
 import { getServerAuthSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
-  title: "Sign in — Diversified",
-  description:
-    "Sign in to Diversified with Google to continue your interactive finance courses and saved progress.",
+  title: `Sign in — ${BRAND.name}`,
+  description: LOGIN.metaDescription,
 };
 
 type LoginSearchParams = Promise<{
@@ -54,20 +53,7 @@ export default function LoginPage({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
-      <header className="lg-glass-bar sticky top-0 z-40 h-[54px] w-full">
-        <div className="h-full w-full px-[calc(var(--pane-gap)+var(--pane-inset))]">
-          <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-4">
-            <Link
-              href="/"
-              aria-label="Back to Diversified home"
-              className="inline-flex shrink-0 items-center rounded-full py-1 transition-opacity duration-[200ms] hover:opacity-85 motion-reduce:transition-none"
-            >
-              <DiversifiedLogo compact />
-            </Link>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+      <AppHeader variant="public" hideSignIn />
 
       <main
         id="main-content"

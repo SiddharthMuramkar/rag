@@ -151,7 +151,7 @@ def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
                             "kind": "lesson_ack",
                             "target_level": "introduced",
                             "source_id": deps.beat.beat_id,
-                            "summary": f"Introduced {concept.name} in {deps.beat.beat_id}.",
+                            "summary": f"Introduced {concept.name} in the step “{deps.beat.title}”.",
                         },
                     )
                 )
@@ -175,7 +175,7 @@ def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
                                 "kind": "beat_check",
                                 "target_level": "working",
                                 "source_id": deps.beat.beat_id,
-                                "summary": f"Demonstrated {demo.name} via check in {deps.beat.beat_id}.",
+                                "summary": f"Showed {demo.name} with a correct answer in the step “{deps.beat.title}”.",
                             },
                         )
                     )

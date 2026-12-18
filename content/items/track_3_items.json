@@ -395,7 +395,7 @@
       ],
       "prompt": "To get from earnings to cash flows, we subtract out changes in working capital. With each of the following working capital items, explain the effect on cash flows",
       "explanation": "Effects\na. Increase in inventory: Ties up cash and reduces cash flow\nb. Increase in accounts payable: Frees up cash and increases cash flow\nc. Increase in accounts receivable: Ties up cash and reduces cash flow\nd. Increase in taxes due: Frees up cash and increases cash flow\ne. Increase in cash balance: No effect. It is where the net cash flow shows up.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flows\nOptions listed in the original problem:\n- a. Increase in inventory\n- b. Increase in accounts payable\n- c. Increase in accounts receivable\n- d. Increase in taxes due\n- e. Increase in cash balance",
+      "artifact_excerpt": "Practice problem \u2014 Cash Flows\nOptions listed in the original problem:\n- a. Increase in inventory\n- b. Increase in accounts payable\n- c. Increase in accounts receivable\n- d. Increase in taxes due\n- e. Increase in cash balance",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -825,7 +825,7 @@
       ],
       "prompt": "In the mean variance framework, we assume that investors judge investments on only two dimensions, the expected return being the good and the variability of returns around that expectation being the bad. In this framework, find the best and worst investments.\nHow would you rank them?",
       "explanation": "b (Exp Return = 8% & Std Dev = 10%) is best and a (Exp Return = 3% & Std Dev = 20%) is the worst. If you wanted to rank these investments, you could compute the ratio of Expected Return to Standard deviation and rank them from highest (best) to lowest (worst).",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Measuring Risk\nOptions listed in the original problem:\n- a. Expected Return = 3%, Standard deviation = 20%\n- b. Expected Return = 8%, Standard deviation = 10%\n- c. Expected Return = 8%, Standard deviation = 20%\n- d. Expected Return = 5%, Standard deviation = 10%\n- e. Expected Return = 3%, Standard deviation = 10%",
+      "artifact_excerpt": "Practice problem \u2014 Measuring Risk\nOptions listed in the original problem:\n- a. Expected Return = 3%, Standard deviation = 20%\n- b. Expected Return = 8%, Standard deviation = 10%\n- c. Expected Return = 8%, Standard deviation = 20%\n- d. Expected Return = 5%, Standard deviation = 10%\n- e. Expected Return = 3%, Standard deviation = 10%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1384,7 +1384,7 @@
       ],
       "prompt": "In the perpetual growth model, which of the following is the most reasonable cap on the growth rate forever?",
       "explanation": "b or c. If your cash flows are in nominal terms (with inflation embedded in them), it is the nominal growth rate in the economy. If in real terms, it is the real growth rate.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 The Time Value of Money\nOptions listed in the original problem:\n- a. It should not be higher than the discount rate\n- b. It should not be higher than the nominal growth rate of the economy\n- c. It should not be higher than the real growth rate of the economy\n- d. It should not be higher than the inflation rate\n- e. It should not be higher than zero",
+      "artifact_excerpt": "Practice problem \u2014 The Time Value of Money\nOptions listed in the original problem:\n- a. It should not be higher than the discount rate\n- b. It should not be higher than the nominal growth rate of the economy\n- c. It should not be higher than the real growth rate of the economy\n- d. It should not be higher than the inflation rate\n- e. It should not be higher than zero",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2141,7 +2141,7 @@
       ],
       "prompt": "The Binomial model is often used to illustrate the replication process that underlies option pricing. Assume that you have a stock that is currently trading at $50, and that it can jump to $75 or $25 in the next period. If you have an option with a strike price of $40 and the riskfree rate is 5%, how much would you need to borrow to create the replicating position?",
       "explanation": "c. $16.67. To set up the replicating portfolio, you need to solve the simultaneous equations. Since the call with a strike price of $40 will have a cash flow of $35, if the stock goes to $75, and a cash flow of zero, if the stock goes to $25. 75 D \u2013 1.05 B = 35 and 35 D -1.05 B =0, Solving for D = 0.70 and B = $16.67.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Valuing Contingent Claims (Options)\nOptions listed in the original problem:\n- a. $15.00\n- b. $16.67\n- c. $18.25\n- d. $33.33\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Valuing Contingent Claims (Options)\nOptions listed in the original problem:\n- a. $15.00\n- b. $16.67\n- c. $18.25\n- d. $33.33\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2760,7 +2760,7 @@
       ],
       "prompt": "Under which of the following conditions does it make the most sense to buy a ten-year TIPS instead of a ten-year treasury bond?",
       "explanation": "c. When you expect inflation to be high and everyone else expects inflation to be low for the next 10 years. The 10-year treasury bond rate will reflect consensus expectations about inflation and be low, but the TIPS rate is a real rate and buy buying the bond, you will get the real rate plus actual inflation",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Interest Rates\nOptions listed in the original problem:\n- a. When you and everyone else expects inflation to be high for the next 10 years.\n- b. When you and everyone else expects inflation to be lowh for the next 10 years.\n- c. When you expect inflation to be low and everyone else expects inflation to be high for the next 10 years.\n- d. When you expect inflation to be high and everyone else expects inflation to be low for the next 10 years.\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Interest Rates\nOptions listed in the original problem:\n- a. When you and everyone else expects inflation to be high for the next 10 years.\n- b. When you and everyone else expects inflation to be lowh for the next 10 years.\n- c. When you expect inflation to be low and everyone else expects inflation to be high for the next 10 years.\n- d. When you expect inflation to be high and everyone else expects inflation to be low for the next 10 years.\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",

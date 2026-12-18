@@ -128,7 +128,7 @@
                 "session_id": "session.5_01_intro_to_valuation",
                 "order": 3,
                 "concept_id": "concept.valuation_biases_and_anchors",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The third approach to valuation, and this is perhaps the only new and perhaps sophisticated aspect that's new to valuation, is applying option pricing models in the context of valuing these assets that have contingent cash flows. Well, this asset will have value only if something happens.",
@@ -138,7 +138,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation",
                       "concept.valuation_biases_and_anchors"
@@ -148,7 +148,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Introduction to valuation', what is the biggest mistake investors make with Valuation Biases & Price Anchoring?",
+                  "prompt": "Before the short test for 'Introduction to valuation', what is the biggest mistake investors make with Valuation Biases & Price Anchoring?",
                   "concept_id": "concept.valuation_biases_and_anchors",
                   "expected_idea": "Valuation Biases & Price Anchoring: Most bad valuations fail not from math bugs, but from starting with a desired answer or anchoring on today's stock price and reverse-engineering inputs to match it.",
                   "choices": null
@@ -362,7 +362,7 @@
                 "session_id": "session.5_02_intrinsic_value_foundations",
                 "order": 3,
                 "concept_id": "concept.fcfe_equity_cash_flow",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Liabilities Fixed Claim on cash flows Debt Little or No role in management _Fixed Maturity Tax Deductible_ Equity Residual Claim on cash flows Significant Role in management _Perpetual Lives_",
@@ -372,7 +372,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation",
                       "concept.fcff_reinvestment",
@@ -383,7 +383,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Intrinsic Value - Foundations', what is the biggest mistake investors make with Free Cash Flow to Equity (FCFE)?",
+                  "prompt": "Before the short test for 'Intrinsic Value - Foundations', what is the biggest mistake investors make with Free Cash Flow to Equity (FCFE)?",
                   "concept_id": "concept.fcfe_equity_cash_flow",
                   "expected_idea": "Free Cash Flow to Equity (FCFE): The residual cash flow left strictly for shareholders after paying taxes, reinvestment, interest, and net debt repayments.",
                   "choices": null
@@ -584,17 +584,17 @@
                 "session_id": "session.5_03_risk_free_rate",
                 "order": 3,
                 "concept_id": "concept.currency_consistency",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'The Risk Free Rate', verify how Risk-Free Rate connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'The Risk Free Rate', check how Risk-Free Rate connects to real numbers and edge cases.",
                     "terms": [
                       "concept.currency_consistency"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Risk-Free Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Risk-Free Rate without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.risk_free_rate",
                       "concept.default_spread",
@@ -605,7 +605,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Risk Free Rate', what is the biggest mistake investors make with Currency Consistency?",
+                  "prompt": "Before the short test for 'The Risk Free Rate', what is the biggest mistake investors make with Currency Consistency?",
                   "concept_id": "concept.currency_consistency",
                   "expected_idea": "Currency Consistency: A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies \u2014 match cash flow currency to discount rate currency.",
                   "choices": null
@@ -831,7 +831,7 @@
                 "session_id": "session.5_04_equity_risk_premium",
                 "order": 3,
                 "concept_id": "concept.country_risk_premium",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "After year 5, we will assume that earnings on the index will grow at 1.76%, the same rate as the entire economy (= riskfree rate).",
@@ -841,7 +841,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Equity Risk Premium (ERP) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Equity Risk Premium (ERP) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.equity_risk_premium",
                       "concept.country_risk_premium"
@@ -851,7 +851,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Equity Risk Premium', what is the biggest mistake investors make with Country Risk Premium (CRP)?",
+                  "prompt": "Before the short test for 'The Equity Risk Premium', what is the biggest mistake investors make with Country Risk Premium (CRP)?",
                   "concept_id": "concept.country_risk_premium",
                   "expected_idea": "Country Risk Premium (CRP): Additional equity return demanded for operating exposure to countries with higher economic or political risk than a mature market.",
                   "choices": null
@@ -1005,7 +1005,7 @@
                 "session_id": "session.5_05_betas_relative_risk",
                 "order": 3,
                 "concept_id": "concept.cost_of_equity",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "_Implications_ 1. Cyclical companies should have higher betas than noncyclical companies.",
@@ -1015,7 +1015,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.beta_systematic_risk",
                       "concept.cost_of_equity"
@@ -1025,7 +1025,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Betas - Relative Risk Measures', what is the biggest mistake investors make with Cost of Equity?",
+                  "prompt": "Before the short test for 'Betas - Relative Risk Measures', what is the biggest mistake investors make with Cost of Equity?",
                   "concept_id": "concept.cost_of_equity",
                   "expected_idea": "Cost of Equity: The annual return shareholders require to invest in a specific business: the risk-free rate plus Beta times the equity risk premium.",
                   "choices": null
@@ -1164,7 +1164,7 @@
                 "session_id": "session.5_06_costs_of_debt_and_capital",
                 "order": 3,
                 "concept_id": "concept.after_tax_cost_of_debt",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Marginal tax rate, reflecting tax benefits of debt",
@@ -1174,7 +1174,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Weighted Average Cost of Capital (WACC) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Weighted Average Cost of Capital (WACC) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.wacc",
                       "concept.synthetic_rating_cost_of_debt",
@@ -1185,7 +1185,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Costs of Debt & Capital', what is the biggest mistake investors make with After-Tax Cost of Debt?",
+                  "prompt": "Before the short test for 'Costs of Debt & Capital', what is the biggest mistake investors make with After-Tax Cost of Debt?",
                   "concept_id": "concept.after_tax_cost_of_debt",
                   "expected_idea": "After-Tax Cost of Debt: Because interest payments reduce taxable income, the true net cost of borrowing is the pre-tax cost of debt multiplied by (1 minus the marginal tax rate).",
                   "choices": null
@@ -1325,7 +1325,7 @@
                 "session_id": "session.5_07_estimating_cash_flows",
                 "order": 3,
                 "concept_id": "concept.rd_and_lease_capitalization",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Operating leases R&D Expenses Firm!s Comparable - Convert into debt - Convert into asset history Firms - Adjust operating income - Adjust operating income",
@@ -1335,7 +1335,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Free Cash Flow to the Firm (FCFF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Free Cash Flow to the Firm (FCFF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.fcff_reinvestment",
                       "concept.fcfe_equity_cash_flow",
@@ -1346,7 +1346,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Estimating Cash Flows', what is the biggest mistake investors make with Capitalizing R&D & Operating Leases?",
+                  "prompt": "Before the short test for 'Estimating Cash Flows', what is the biggest mistake investors make with Capitalizing R&D & Operating Leases?",
                   "concept_id": "concept.rd_and_lease_capitalization",
                   "expected_idea": "Capitalizing R&D & Operating Leases: Treating multi-year research spending as an asset and contractual lease commitments as debt so accounting statements reflect economic reality.",
                   "choices": null
@@ -1493,7 +1493,7 @@
                 "session_id": "session.5_08_estimating_growth",
                 "order": 3,
                 "concept_id": "concept.sensitivity_and_value_drivers",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "What I mean by that is if you tell me you're going to grow for the next 3 years, the next 4 years, by becoming more efficient, I can go along with it. But if you tell me you're going to grow forever with efficiencies, it can't happen.",
@@ -1503,7 +1503,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Growth Linked to Reinvestment without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Growth Linked to Reinvestment without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.growth_from_reinvestment",
                       "concept.sensitivity_and_value_drivers"
@@ -1513,7 +1513,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Estimating Growth', what is the biggest mistake investors make with Sensitivity Analysis & Value Drivers?",
+                  "prompt": "Before the short test for 'Estimating Growth', what is the biggest mistake investors make with Sensitivity Analysis & Value Drivers?",
                   "concept_id": "concept.sensitivity_and_value_drivers",
                   "expected_idea": "Sensitivity Analysis & Value Drivers: Every valuation depends heavily on two or three load-bearing assumptions (typically WACC, target margin, and revenue growth); ranking their dollar swing focuses your judgment where it matters.",
                   "choices": null
@@ -1725,7 +1725,7 @@
                 "session_id": "session.5_09_terminal_value",
                 "order": 3,
                 "concept_id": "concept.growth_from_reinvestment",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "t=N CF t Value = \u2211 +Terminal Value t=1 (1+r)t (1+r)N",
@@ -1735,7 +1735,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Terminal Value & Stable Growth Cap without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Terminal Value & Stable Growth Cap without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.terminal_value_gordon",
                       "concept.growth_from_reinvestment"
@@ -1745,7 +1745,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Terminal Value', what is the biggest mistake investors make with Growth Linked to Reinvestment?",
+                  "prompt": "Before the short test for 'Terminal Value', what is the biggest mistake investors make with Growth Linked to Reinvestment?",
                   "concept_id": "concept.growth_from_reinvestment",
                   "expected_idea": "Growth Linked to Reinvestment: Revenue growth is never free: a business must reinvest capital (measured via sales-to-capital or reinvestment rate times ROIC) to sustain higher future sales.",
                   "choices": null
@@ -1959,7 +1959,7 @@
                 "session_id": "session.5_10_value_enhancement",
                 "order": 3,
                 "concept_id": "concept.sensitivity_and_value_drivers",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Live off past overinvestment Better inventory management and tighter credit policies",
@@ -1969,7 +1969,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation",
                       "concept.excess_return_spread",
@@ -1980,7 +1980,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Value Enhancement', what is the biggest mistake investors make with Sensitivity Analysis & Value Drivers?",
+                  "prompt": "Before the short test for 'Value Enhancement', what is the biggest mistake investors make with Sensitivity Analysis & Value Drivers?",
                   "concept_id": "concept.sensitivity_and_value_drivers",
                   "expected_idea": "Sensitivity Analysis & Value Drivers: Every valuation depends heavily on two or three load-bearing assumptions (typically WACC, target margin, and revenue growth); ranking their dollar swing focuses your judgment where it matters.",
                   "choices": null
@@ -2136,17 +2136,17 @@
                 "session_id": "session.5_11_loose_ends_valuation",
                 "order": 3,
                 "concept_id": "concept.sensitivity_and_value_drivers",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'Loose Ends in Valuation', verify how Operating Assets to Equity Value Bridge connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'Loose Ends in Valuation', check how Operating Assets to Equity Value Bridge connects to real numbers and edge cases.",
                     "terms": [
                       "concept.sensitivity_and_value_drivers"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.operating_to_equity_bridge",
                       "concept.sensitivity_and_value_drivers"
@@ -2156,7 +2156,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Loose Ends in Valuation', what is the biggest mistake investors make with Sensitivity Analysis & Value Drivers?",
+                  "prompt": "Before the short test for 'Loose Ends in Valuation', what is the biggest mistake investors make with Sensitivity Analysis & Value Drivers?",
                   "concept_id": "concept.sensitivity_and_value_drivers",
                   "expected_idea": "Sensitivity Analysis & Value Drivers: Every valuation depends heavily on two or three load-bearing assumptions (typically WACC, target margin, and revenue growth); ranking their dollar swing focuses your judgment where it matters.",
                   "choices": null
@@ -2275,7 +2275,7 @@
                 "session_id": "session.5_12_acquisition_ornaments",
                 "order": 3,
                 "concept_id": "concept.intrinsic_value_foundation",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Businesses Holdings Simple Complex AccounQng Transparent Opaque \u00a8\uf0a8 Which",
@@ -2285,7 +2285,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.operating_to_equity_bridge",
                       "concept.intrinsic_value_foundation"
@@ -2295,7 +2295,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Acquisition Ornaments: Synergy, Control & Complexity', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
+                  "prompt": "Before the short test for 'Acquisition Ornaments: Synergy, Control & Complexity', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
                   "concept_id": "concept.intrinsic_value_foundation",
                   "expected_idea": "Intrinsic Value Foundation (DCF): The intrinsic value of any operating business is the present value of all expected future cash flows it can generate, discounted for their risk.",
                   "choices": null
@@ -2414,7 +2414,7 @@
                 "session_id": "session.5_13_distress_dilution_illiquidity",
                 "order": 3,
                 "concept_id": "concept.default_spread",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "noStock in tradedcompany withsmall float|raded",
@@ -2424,7 +2424,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Operating Assets to Equity Value Bridge without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.operating_to_equity_bridge",
                       "concept.default_spread"
@@ -2434,7 +2434,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Loose Ends in Valuation: Distress, Dilution & Illiquidity', what is the biggest mistake investors make with Default Risk & Default Spread?",
+                  "prompt": "Before the short test for 'Loose Ends in Valuation: Distress, Dilution & Illiquidity', what is the biggest mistake investors make with Default Risk & Default Spread?",
                   "concept_id": "concept.default_spread",
                   "expected_idea": "Default Risk & Default Spread: The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
                   "choices": null
@@ -2650,7 +2650,7 @@
                 "session_id": "session.5_14_relative_valuation",
                 "order": 3,
                 "concept_id": "concept.companion_variables_mismatch",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Numerator = What you are paying for the asset",
@@ -2660,7 +2660,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value vs. Price without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value vs. Price without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_vs_price",
                       "concept.peer_group_comparables",
@@ -2671,7 +2671,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Relative Valuation - First Principles', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
+                  "prompt": "Before the short test for 'Relative Valuation - First Principles', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
                   "concept_id": "concept.companion_variables_mismatch",
                   "expected_idea": "Companion Variables & Cheap Traps: A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable \u2014 lower growth, lower ROE, or higher risk \u2014 explains the discount.",
                   "choices": null
@@ -2865,17 +2865,17 @@
                 "session_id": "session.5_15_pe_ratios",
                 "order": 3,
                 "concept_id": "concept.companion_variables_mismatch",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'PE Ratios', verify how P/E Ratio & Its Implicit Assumptions connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'PE Ratios', check how P/E Ratio & Its Implicit Assumptions connects to real numbers and edge cases.",
                     "terms": [
                       "concept.companion_variables_mismatch"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying P/E Ratio & Its Implicit Assumptions without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying P/E Ratio & Its Implicit Assumptions without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.pe_ratio_fundamentals",
                       "concept.companion_variables_mismatch"
@@ -2885,7 +2885,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'PE Ratios', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
+                  "prompt": "Before the short test for 'PE Ratios', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
                   "concept_id": "concept.companion_variables_mismatch",
                   "expected_idea": "Companion Variables & Cheap Traps: A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable \u2014 lower growth, lower ROE, or higher risk \u2014 explains the discount.",
                   "choices": null
@@ -3079,7 +3079,7 @@
                 "session_id": "session.5_16_other_earnings_multiples",
                 "order": 3,
                 "concept_id": "concept.companion_variables_mismatch",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I'm going to take a very very simple company. It's in stable growth and has no working capital requirements.",
@@ -3089,7 +3089,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying EV/EBITDA Multiple without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying EV/EBITDA Multiple without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.ev_ebitda_multiple",
                       "concept.companion_variables_mismatch"
@@ -3099,7 +3099,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Other Earnings Multiples', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
+                  "prompt": "Before the short test for 'Other Earnings Multiples', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
                   "concept_id": "concept.companion_variables_mismatch",
                   "expected_idea": "Companion Variables & Cheap Traps: A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable \u2014 lower growth, lower ROE, or higher risk \u2014 explains the discount.",
                   "choices": null
@@ -3220,17 +3220,17 @@
                 "session_id": "session.5_17_book_value_multiples",
                 "order": 3,
                 "concept_id": "concept.peer_group_comparables",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'Book Value Multiples', verify how Companion Variables & Cheap Traps connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'Book Value Multiples', check how Companion Variables & Cheap Traps connects to real numbers and edge cases.",
                     "terms": [
                       "concept.peer_group_comparables"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Companion Variables & Cheap Traps without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Companion Variables & Cheap Traps without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.companion_variables_mismatch",
                       "concept.roe_and_roic",
@@ -3241,7 +3241,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Book Value Multiples', what is the biggest mistake investors make with Consistent Peer Multiples?",
+                  "prompt": "Before the short test for 'Book Value Multiples', what is the biggest mistake investors make with Consistent Peer Multiples?",
                   "concept_id": "concept.peer_group_comparables",
                   "expected_idea": "Consistent Peer Multiples: Every valid multiple must pair a numerator and denominator belonging to the same claimholders (equity-to-equity or firm-to-firm) and adjust for differences across peers.",
                   "choices": null
@@ -3360,17 +3360,17 @@
                 "session_id": "session.5_18_revenue_multiples",
                 "order": 3,
                 "concept_id": "concept.companion_variables_mismatch",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'Revenue Multiples', verify how Consistent Peer Multiples connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'Revenue Multiples', check how Consistent Peer Multiples connects to real numbers and edge cases.",
                     "terms": [
                       "concept.companion_variables_mismatch"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Consistent Peer Multiples without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Consistent Peer Multiples without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.peer_group_comparables",
                       "concept.companion_variables_mismatch"
@@ -3380,7 +3380,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Revenue Multiples', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
+                  "prompt": "Before the short test for 'Revenue Multiples', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
                   "concept_id": "concept.companion_variables_mismatch",
                   "expected_idea": "Companion Variables & Cheap Traps: A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable \u2014 lower growth, lower ROE, or higher risk \u2014 explains the discount.",
                   "choices": null
@@ -3499,7 +3499,7 @@
                 "session_id": "session.5_19_asset_based_valuation",
                 "order": 3,
                 "concept_id": "concept.intrinsic_value_foundation",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "ex p enses =Corporate ExpensesCurrent(1\u2212_t_)(1+_g_) =408(1\u2212.38)(1.03)",
@@ -3509,7 +3509,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Balance Sheet without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Balance Sheet without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.balance_sheet",
                       "concept.intrinsic_value_foundation"
@@ -3519,7 +3519,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Asset Based Valuation', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
+                  "prompt": "Before the short test for 'Asset Based Valuation', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
                   "concept_id": "concept.intrinsic_value_foundation",
                   "expected_idea": "Intrinsic Value Foundation (DCF): The intrinsic value of any operating business is the present value of all expected future cash flows it can generate, discounted for their risk.",
                   "choices": null
@@ -3638,7 +3638,7 @@
                 "session_id": "session.5_20_private_company_valuation",
                 "order": 3,
                 "concept_id": "concept.operating_to_equity_bridge",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Total Beta measures all risk = Market Beta/ (Portion of the total risk that is market risk)",
@@ -3648,7 +3648,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Cost of Equity without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Cost of Equity without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.cost_of_equity",
                       "concept.operating_to_equity_bridge"
@@ -3658,7 +3658,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Private Company Valuation', what is the biggest mistake investors make with Operating Assets to Equity Value Bridge?",
+                  "prompt": "Before the short test for 'Private Company Valuation', what is the biggest mistake investors make with Operating Assets to Equity Value Bridge?",
                   "concept_id": "concept.operating_to_equity_bridge",
                   "expected_idea": "Operating Assets to Equity Value Bridge: Discounting FCFF values operating assets; to reach equity value per share you add excess cash, subtract market value of debt, and divide by diluted shares.",
                   "choices": null
@@ -3795,17 +3795,17 @@
                 "session_id": "session.5_21_essence_of_real_options",
                 "order": 3,
                 "concept_id": "concept.risk_and_diversification",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'The Essence of Real Options', verify how Intrinsic Value Foundation (DCF) connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'The Essence of Real Options', check how Intrinsic Value Foundation (DCF) connects to real numbers and edge cases.",
                     "terms": [
                       "concept.risk_and_diversification"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation",
                       "concept.risk_and_diversification"
@@ -3815,7 +3815,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Essence of Real Options', what is the biggest mistake investors make with Diversifiable vs. Market Risk?",
+                  "prompt": "Before the short test for 'The Essence of Real Options', what is the biggest mistake investors make with Diversifiable vs. Market Risk?",
                   "concept_id": "concept.risk_and_diversification",
                   "expected_idea": "Diversifiable vs. Market Risk: Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
                   "choices": null
@@ -3934,7 +3934,7 @@
                 "session_id": "session.5_22_option_to_delay",
                 "order": 3,
                 "concept_id": "concept.npv_and_irr",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Initial Investment in Project Project has negativeNPV in this section _Aswath Damodaran\ufffd_",
@@ -3944,7 +3944,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation",
                       "concept.npv_and_irr"
@@ -3954,7 +3954,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Option to Delay (Valuing Patents & Undeveloped Reserves)', what is the biggest mistake investors make with Net Present Value & Internal Rate of Return?",
+                  "prompt": "Before the short test for 'The Option to Delay (Valuing Patents & Undeveloped Reserves)', what is the biggest mistake investors make with Net Present Value & Internal Rate of Return?",
                   "concept_id": "concept.npv_and_irr",
                   "expected_idea": "Net Present Value & Internal Rate of Return: Net Present Value sums discounted project cash flows minus initial outlay; positive NPV means the project beats its hurdle rate and creates real value.",
                   "choices": null
@@ -4073,7 +4073,7 @@
                 "session_id": "session.5_23_option_to_expand_abandon",
                 "order": 3,
                 "concept_id": "concept.npv_and_irr",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Present Value of Expected Cash Flows on Project",
@@ -4083,7 +4083,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Intrinsic Value Foundation (DCF) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.intrinsic_value_foundation",
                       "concept.npv_and_irr"
@@ -4093,7 +4093,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Option to Expand & Abandon', what is the biggest mistake investors make with Net Present Value & Internal Rate of Return?",
+                  "prompt": "Before the short test for 'The Option to Expand & Abandon', what is the biggest mistake investors make with Net Present Value & Internal Rate of Return?",
                   "concept_id": "concept.npv_and_irr",
                   "expected_idea": "Net Present Value & Internal Rate of Return: Net Present Value sums discounted project cash flows minus initial outlay; positive NPV means the project beats its hurdle rate and creates real value.",
                   "choices": null
@@ -4214,17 +4214,17 @@
                 "session_id": "session.5_24_distressed_equity_option",
                 "order": 3,
                 "concept_id": "concept.operating_to_equity_bridge",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
-                    "text": "Before taking the isolated post-class test for 'Distressed Equity as an Option', verify how Debt vs. Equity Claims connects to real numbers and edge cases.",
+                    "text": "Before the short test for 'Distressed Equity as an Option', check how Debt vs. Equity Claims connects to real numbers and edge cases.",
                     "terms": [
                       "concept.operating_to_equity_bridge"
                     ],
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Debt vs. Equity Claims without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Debt vs. Equity Claims without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.debt_vs_equity",
                       "concept.default_spread",
@@ -4235,7 +4235,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Distressed Equity as an Option', what is the biggest mistake investors make with Operating Assets to Equity Value Bridge?",
+                  "prompt": "Before the short test for 'Distressed Equity as an Option', what is the biggest mistake investors make with Operating Assets to Equity Value Bridge?",
                   "concept_id": "concept.operating_to_equity_bridge",
                   "expected_idea": "Operating Assets to Equity Value Bridge: Discounting FCFF values operating assets; to reach equity value per share you add excess cash, subtract market value of debt, and divide by diluted shares.",
                   "choices": null
@@ -4354,7 +4354,7 @@
                 "session_id": "session.5_25_closing_thoughts",
                 "order": 3,
                 "concept_id": "concept.valuation_biases_and_anchors",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "PS= Net Margin (Payout ratio) (1+g)/(r-g) PS=f(Net Mgn, payout, g, risk)",
@@ -4364,7 +4364,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Narrative & Numbers Discipline without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Narrative & Numbers Discipline without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.narrative_and_numbers",
                       "concept.valuation_biases_and_anchors"
@@ -4374,7 +4374,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Closing Thoughts', what is the biggest mistake investors make with Valuation Biases & Price Anchoring?",
+                  "prompt": "Before the short test for 'Closing Thoughts', what is the biggest mistake investors make with Valuation Biases & Price Anchoring?",
                   "concept_id": "concept.valuation_biases_and_anchors",
                   "expected_idea": "Valuation Biases & Price Anchoring: Most bad valuations fail not from math bugs, but from starting with a desired answer or anchoring on today's stock price and reverse-engineering inputs to match it.",
                   "choices": null

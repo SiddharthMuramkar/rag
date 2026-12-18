@@ -405,7 +405,7 @@ export default function ConceptMap({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                Track {selectedNode.track_number} · {selectedNode.concept_id}
+                Track {selectedNode.track_number}
               </p>
               <h4 className="mt-0.5 text-[16px] font-semibold text-[var(--ink)]">
                 {renderTextWithAbbrevs(selectedNode.name)}
@@ -450,8 +450,9 @@ export default function ConceptMap({
               <p className="mt-1">
                 Bring{" "}
                 {selectedNode.unmet_prerequisite_ids
-                  .map((id) => nodeById.get(id)?.name ?? id)
-                  .join(", ")}{" "}
+                  .map((id) => nodeById.get(id)?.name)
+                  .filter((name): name is string => Boolean(name))
+                  .join(", ") || "the ideas before it"}{" "}
                 to at least Working before unlocking this concept. Skipping prerequisites creates
                 fragile formulas without intuition.
               </p>
@@ -472,8 +473,8 @@ export default function ConceptMap({
                 Demonstrated in lesson — test to certify Solid
               </p>
               <p className="mt-1">
-                Working mastery unlocks downstream sessions; Solid mastery is earned on the isolated
-                test surface without the tutor.
+                Working opens the lessons that build on this idea; Solid is earned on a short test,
+                without the tutor.
               </p>
             </div>
           ) : null}
@@ -580,7 +581,7 @@ export default function ConceptMap({
                 href={`/learn/${selectedNode.introduced_in_session_id}`}
                 className="inline-flex items-center rounded-full border border-[var(--ink)] px-3 py-1 text-[12px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-white"
               >
-                Open teaching session →
+                Open the lesson →
               </Link>
             </div>
           ) : null}

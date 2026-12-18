@@ -126,7 +126,7 @@ describe("ConceptMap widget", () => {
       }),
     );
     expect(screen.getByText(/Ready for a gentle refresh/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open teaching session/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Open the lesson/i })).toHaveAttribute(
       "href",
       "/learn/session.1_2_claims_and_taxes",
     );

@@ -1,5 +1,8 @@
 """Generate strict TypeScript interfaces, unions, Zod validators, and widget registry from Pydantic v2 schemas.
 
+Also emits ``courseOutline.ts`` (course classes, lessons and totals) from ``core.loader.load_curriculum``;
+see ``scripts/course_outline_ts.py``.
+
 Usage:
     uv run python scripts/generate_ts_types.py          # write generated files
     uv run python scripts/generate_ts_types.py --check  # exit 1 if any file is out of date
@@ -127,6 +130,7 @@ from mastery.views import (  # noqa: E402
     MasterySummary,
 )
 from persistence.lessons import LessonTurnEntry  # noqa: E402
+from scripts.course_outline_ts import render_course_outline_ts  # noqa: E402
 from widgets.registry import list_widget_specs  # noqa: E402
 
 HEADER = (
@@ -627,6 +631,7 @@ def render_targets() -> dict[Path, str]:
         out_dir / "api.ts": render_api_ts(),
         out_dir / "widgets.ts": render_widgets_ts(),
         out_dir / "widgetRegistry.ts": render_widget_registry_ts(),
+        out_dir / "courseOutline.ts": render_course_outline_ts(),
     }
 
 

@@ -138,16 +138,23 @@ def test_assessment_runtime_never_imports_agent_or_retrieval() -> None:
 
 
 def test_assessment_ui_surface_is_strictly_isolated() -> None:
-    """/test/:assessmentId UI surface never imports tutor, concept drawer, retrieval, or timer logic (§4.2)."""
+    """/test/:assessmentId UI surface never imports the two-pane lesson, tutor chat, retrieval, or timer logic (§4.2)."""
     ui_dirs = (
         REPO_ROOT / "web" / "src" / "app" / "test",
         REPO_ROOT / "web" / "src" / "components" / "assessment",
     )
+    # Every export of web/src/components/lesson/ that carries tutor or lesson state.
     banned_tokens = (
-        "ConceptDrawer",
-        "LessonWorkspace",
-        "TutorTurnCard",
-        "BeatRail",
+        "components/lesson/",
+        "LessonShell",
+        "useLessonSession",
+        "ChatPane",
+        "TutorMessage",
+        "Composer",
+        "VisualPane",
+        "ResizableSplitPane",
+        "StepPopover",
+        "ConceptSheet",
         "/api/lesson",
         "/api/dev/retrieval",
         "countdown",

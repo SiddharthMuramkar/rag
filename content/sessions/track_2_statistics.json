@@ -139,7 +139,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Class Preview' applies to its Sampling & Selection Bias decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Class Preview' applies to its Sampling & Selection Bias decisions. Once you finish the exercise, mark this lesson complete to open the next lesson.",
                     "terms": [
                       "concept.sampling_and_bias"
                     ],
@@ -264,7 +264,7 @@
                 "session_id": "session.2_01_statistics_101",
                 "order": 3,
                 "concept_id": "concept.sampling_and_bias",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I describe statistics as the data science, and look at how it plays a role in every aspect of data, from sampling and collection, to analysis.",
@@ -274,7 +274,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Sampling & Selection Bias without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Sampling & Selection Bias without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.sampling_and_bias"
                     ],
@@ -283,7 +283,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Statistics 101: What and Why?', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "prompt": "Before the short test for 'Statistics 101: What and Why?', what is the biggest mistake investors make with Sampling & Selection Bias?",
                   "concept_id": "concept.sampling_and_bias",
                   "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
                   "choices": null
@@ -402,7 +402,7 @@
                 "session_id": "session.2_02_sampling_lead_in",
                 "order": 3,
                 "concept_id": "concept.comparable_peer_selection",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "that might be entire population 1871 to 2020 but you might not trust the data before the second world war or the first world war or before 1960. it's identical distributions meets the test very easily but what about stock returns i'm looking at annual stock returns from 1928 through 2020.",
@@ -412,7 +412,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Sampling & Selection Bias without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Sampling & Selection Bias without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.sampling_and_bias",
                       "concept.comparable_peer_selection"
@@ -422,7 +422,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Sampling: Lead In', what is the biggest mistake investors make with Comparable Peer Selection?",
+                  "prompt": "Before the short test for 'Sampling: Lead In', what is the biggest mistake investors make with Comparable Peer Selection?",
                   "concept_id": "concept.comparable_peer_selection",
                   "expected_idea": "Comparable Peer Selection: A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
                   "choices": null
@@ -541,7 +541,7 @@
                 "session_id": "session.2_02a_sampling_applications",
                 "order": 3,
                 "concept_id": "concept.sampling_and_bias",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "q The question of how well these indices do in measuring how well equities are doing collectively depends on q How many constituents there are in the index",
@@ -551,7 +551,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Comparable Peer Selection without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Comparable Peer Selection without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.comparable_peer_selection",
                       "concept.sampling_and_bias"
@@ -561,7 +561,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Sampling: Applications', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "prompt": "Before the short test for 'Sampling: Applications', what is the biggest mistake investors make with Sampling & Selection Bias?",
                   "concept_id": "concept.sampling_and_bias",
                   "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
                   "choices": null
@@ -752,7 +752,7 @@
                 "session_id": "session.2_03_data_descriptives_lead_in",
                 "order": 3,
                 "concept_id": "concept.mean_vs_median",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "They also include measure of whether the data has a skew, positive or negative, and the prevalence of extreme values (kurtosis).",
@@ -762,7 +762,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Average (Mean) vs. Median without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Average (Mean) vs. Median without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.mean_vs_median"
                     ],
@@ -771,7 +771,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Data Descriptives: Lead In', what is the biggest mistake investors make with Average (Mean) vs. Median?",
+                  "prompt": "Before the short test for 'Data Descriptives: Lead In', what is the biggest mistake investors make with Average (Mean) vs. Median?",
                   "concept_id": "concept.mean_vs_median",
                   "expected_idea": "Average (Mean) vs. Median: The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
                   "choices": null
@@ -890,7 +890,7 @@
                 "session_id": "session.2_03a_data_descriptives_applications",
                 "order": 3,
                 "concept_id": "concept.distributions_skewness",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "_Current Trailing and Forward PE Ratios in January 2021_",
@@ -900,7 +900,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Average (Mean) vs. Median without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Average (Mean) vs. Median without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.mean_vs_median",
                       "concept.distributions_skewness"
@@ -910,7 +910,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Data Descriptives: Applications', what is the biggest mistake investors make with Distributions & Skewness?",
+                  "prompt": "Before the short test for 'Data Descriptives: Applications', what is the biggest mistake investors make with Distributions & Skewness?",
                   "concept_id": "concept.distributions_skewness",
                   "expected_idea": "Distributions & Skewness: Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
                   "choices": null
@@ -1104,7 +1104,7 @@
                 "session_id": "session.2_04_data_distributions_lead_in",
                 "order": 3,
                 "concept_id": "concept.mean_vs_median",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Starting with the normal distribution (and it's bell curve), I continue with other symmetric distributions (t and uniform) as alternatives. I also look at distributions that are better suited for left skewed and right skewed data, and end with distributions with fat tails for data with extreme values.",
@@ -1114,7 +1114,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.distributions_skewness",
                       "concept.mean_vs_median"
@@ -1124,7 +1124,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Data Distributions: Lead In', what is the biggest mistake investors make with Average (Mean) vs. Median?",
+                  "prompt": "Before the short test for 'Data Distributions: Lead In', what is the biggest mistake investors make with Average (Mean) vs. Median?",
                   "concept_id": "concept.mean_vs_median",
                   "expected_idea": "Average (Mean) vs. Median: The average adds every observation and divides by the count, so a single extreme outlier drags it up; the median sits in the middle and stays honest when data is skewed.",
                   "choices": null
@@ -1240,7 +1240,7 @@
                 "session_id": "session.2_04a_data_distributions_applications",
                 "order": 3,
                 "concept_id": "concept.distributions_skewness",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "As I said, in finance, we assume normal distributions because it makes life convenient. We can draw strong conclusions, make statements about the data.",
@@ -1250,7 +1250,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.distributions_skewness"
                     ],
@@ -1259,7 +1259,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Data Distributions: Applications', what is the biggest mistake investors make with Distributions & Skewness?",
+                  "prompt": "Before the short test for 'Data Distributions: Applications', what is the biggest mistake investors make with Distributions & Skewness?",
                   "concept_id": "concept.distributions_skewness",
                   "expected_idea": "Distributions & Skewness: Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
                   "choices": null
@@ -1378,7 +1378,7 @@
                 "session_id": "session.2_05_data_relationships_lead_in",
                 "order": 3,
                 "concept_id": "concept.regression_and_beta",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I conclude the session by expanding the discussion to multiple regressions, and the requirements for a \"good\" regression in terms of correlation across independent variables as well as the behavior of residuals (prediction errors). with u.s companies simply because i think 2008 was a structural shift for me changed the way i thought about markets so i might ",
@@ -1388,7 +1388,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Correlation vs. Causation without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Correlation vs. Causation without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.correlation_vs_causation",
                       "concept.regression_and_beta"
@@ -1398,7 +1398,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Data Relationships: Lead In', what is the biggest mistake investors make with Regression & Slope Estimation?",
+                  "prompt": "Before the short test for 'Data Relationships: Lead In', what is the biggest mistake investors make with Regression & Slope Estimation?",
                   "concept_id": "concept.regression_and_beta",
                   "expected_idea": "Regression & Slope Estimation: Fitting a line through paired historical observations estimates sensitivity (like a stock's beta) along with a standard error showing how noisy that estimate is.",
                   "choices": null
@@ -1517,7 +1517,7 @@
                 "session_id": "session.2_05a_data_relationships_applications",
                 "order": 3,
                 "concept_id": "concept.correlation_vs_causation",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I end with an analysis of price to book ratios, returns on equity and standard deviations for European banks, concluding that higher returns on equity and lower standard deviations go with higher price to book ratios.",
@@ -1527,7 +1527,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.regression_and_beta",
                       "concept.correlation_vs_causation"
@@ -1537,7 +1537,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Data Relationships: Applications', what is the biggest mistake investors make with Correlation vs. Causation?",
+                  "prompt": "Before the short test for 'Data Relationships: Applications', what is the biggest mistake investors make with Correlation vs. Causation?",
                   "concept_id": "concept.correlation_vs_causation",
                   "expected_idea": "Correlation vs. Causation: Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
                   "choices": null
@@ -1656,7 +1656,7 @@
                 "session_id": "session.2_05b_data_relationships_more_applications",
                 "order": 3,
                 "concept_id": "concept.comparable_peer_selection",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In the final sections, I first look at how to deal with non-linear relationships, by transforming the data, and how dummy variables can be used to capture differences in subsets of your data.",
@@ -1666,7 +1666,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Regression & Slope Estimation without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.regression_and_beta",
                       "concept.comparable_peer_selection"
@@ -1676,7 +1676,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Data Relationships: More Applications', what is the biggest mistake investors make with Comparable Peer Selection?",
+                  "prompt": "Before the short test for 'Data Relationships: More Applications', what is the biggest mistake investors make with Comparable Peer Selection?",
                   "concept_id": "concept.comparable_peer_selection",
                   "expected_idea": "Comparable Peer Selection: A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
                   "choices": null
@@ -1795,7 +1795,7 @@
                 "session_id": "session.2_06_probabilities_lead_in",
                 "order": 3,
                 "concept_id": "concept.sampling_and_bias",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "you can't tell me the probability of an event happening is 120 or minus 20 if i give you the entire universe of outcomes the sum of the probabilities of the outcomes has to be equal to 1. in other words everything that happens is in front of you if i add up those properties it's got to equal to 1.",
@@ -1805,7 +1805,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.distributions_skewness",
                       "concept.sampling_and_bias"
@@ -1815,7 +1815,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Probabilities: Lead In', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "prompt": "Before the short test for 'Probabilities: Lead In', what is the biggest mistake investors make with Sampling & Selection Bias?",
                   "concept_id": "concept.sampling_and_bias",
                   "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
                   "choices": null
@@ -1934,7 +1934,7 @@
                 "session_id": "session.2_06a_probability_tools_applications",
                 "order": 3,
                 "concept_id": "concept.correlation_vs_causation",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I close with an assessment of how constructing and rolling back decision trees can help in decision making, using a diabetes drug development example. so you got that here's what we're going to do we're actually going to look at what happened to the s p 500 in the 1257 trading days between january 1st 2016 and december 31st 2020.",
@@ -1944,7 +1944,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.distributions_skewness",
                       "concept.correlation_vs_causation"
@@ -1954,7 +1954,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Probability Tools: Applications', what is the biggest mistake investors make with Correlation vs. Causation?",
+                  "prompt": "Before the short test for 'Probability Tools: Applications', what is the biggest mistake investors make with Correlation vs. Causation?",
                   "concept_id": "concept.correlation_vs_causation",
                   "expected_idea": "Correlation vs. Causation: Two numbers moving together in historical data shows association, not proof that changing one causes the other to move.",
                   "choices": null
@@ -2073,7 +2073,7 @@
                 "session_id": "session.2_06b_simulations_applications",
                 "order": 3,
                 "concept_id": "concept.sampling_and_bias",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "now if you haven't taken my evaluation class this is going to look like you know it's going to look like greek to you but let me cut to the chase i valued apple at 126 dollars per share stock was trading at 93.",
@@ -2083,7 +2083,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Distributions & Skewness without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Distributions & Skewness without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.distributions_skewness",
                       "concept.sampling_and_bias"
@@ -2093,7 +2093,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Simulations: Applications', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "prompt": "Before the short test for 'Simulations: Applications', what is the biggest mistake investors make with Sampling & Selection Bias?",
                   "concept_id": "concept.sampling_and_bias",
                   "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
                   "choices": null

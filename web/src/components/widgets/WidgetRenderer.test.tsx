@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WidgetEventCreateResponse } from "@/generated/api";
 import type { WidgetMount } from "@/generated/domain";
+import { PICTURE } from "@/copy/lesson";
+import { assertNoJargon } from "@/test/assertNoJargon";
 import { WidgetRenderer } from "./WidgetRenderer";
 
 const VALID_WACC_MOUNT: WidgetMount = {
@@ -27,8 +29,8 @@ afterEach(() => {
 });
 
 describe("WidgetRenderer", () => {
-  it("renders visible named error for unknown widgets instead of blank space", () => {
-    render(
+  it("renders a visible plain error for unknown pictures instead of blank space", () => {
+    const { container } = render(
       <WidgetRenderer
         mount={{
           widget: "FutureUnregisteredWidget",
@@ -42,11 +44,14 @@ describe("WidgetRenderer", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert.getAttribute("data-widget-error")).toBe("UNKNOWN_WIDGET");
-    expect(alert).toHaveTextContent(/FutureUnregisteredWidget/);
+    expect(alert.getAttribute("data-widget-name")).toBe("FutureUnregisteredWidget");
+    expect(alert).toHaveTextContent(PICTURE.error);
+    expect(alert).not.toHaveTextContent(/FutureUnregisteredWidget|widget/i);
+    assertNoJargon(container);
   });
 
-  it("renders visible named field errors when props fail generated Zod validation", () => {
-    render(
+  it("keeps field errors on the alert's data attributes when props fail generated Zod validation", () => {
+    const { container } = render(
       <WidgetRenderer
         mount={{
           widget: "WaccAssembler",
@@ -63,7 +68,10 @@ describe("WidgetRenderer", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert.getAttribute("data-widget-error")).toBe("INVALID_PROPS");
-    expect(screen.getByText(/debt_weight_pct/)).toBeInTheDocument();
+    expect(alert.getAttribute("data-error-details")).toMatch(/debt_weight_pct/);
+    expect(alert).toHaveTextContent(PICTURE.error);
+    expect(screen.queryByText(/debt_weight_pct/)).not.toBeInTheDocument();
+    assertNoJargon(container);
   });
 
   it("posts typed WidgetEvent to /api/bff/api/widgets/events on slider change", async () => {
@@ -90,7 +98,7 @@ describe("WidgetRenderer", () => {
     );
     const onRecorded = vi.fn();
 
-    render(
+    const { container } = render(
       <WidgetRenderer
         mount={VALID_WACC_MOUNT}
         sessionId="session.dev_widgets"
@@ -116,7 +124,9 @@ describe("WidgetRenderer", () => {
     await waitFor(() => {
       expect(onRecorded).toHaveBeenCalledWith(serverEvent.event);
     });
-    expect(screen.getByText(/Recorded event: WaccAssembler\.debt_weight_pct/)).toBeInTheDocument();
+    expect(screen.queryByText(/Recorded event/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    assertNoJargon(container);
   });
 
   it("surfaces a visible error banner if event persistence fails (no silent failure)", async () => {
@@ -137,7 +147,9 @@ describe("WidgetRenderer", () => {
 
     fireEvent.change(screen.getByLabelText("Debt Weight (%)"), { target: { value: "30" } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Session not found/);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(PICTURE.saveError);
+    expect(alert.getAttribute("data-error-detail")).toBe("Session not found");
   });
 
   it("surfaces network exceptions visibly and skips POST when report_events is false", async () => {
@@ -154,7 +166,9 @@ describe("WidgetRenderer", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Debt Weight (%)"), { target: { value: "28" } });
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Backend offline/);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(PICTURE.saveError);
+    expect(alert.getAttribute("data-error-detail")).toBe("Backend offline");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const onLocal = vi.fn();

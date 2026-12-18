@@ -1,0 +1,202 @@
+"use client";
+
+// Data hook for one short test. Same endpoints and payloads as before the
+// redesign; only the transport (bffGet/bffPost) and the error copy changed.
+// Errors are always learner-safe copy from bffErrorMessage.
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  AssessmentAttemptView,
+  AssessmentResultView,
+  DraftAnswerView,
+} from "@/generated/api";
+import { bffErrorMessage, bffGet, bffPost } from "@/lib/bff";
+
+export type AnswerRecord = Record<string, unknown>;
+
+export interface AssessmentAttemptState {
+  attempt: AssessmentAttemptView | null;
+  result: AssessmentResultView | null;
+  loading: boolean;
+  /** Set when the test itself could not be loaded. */
+  loadError: string | null;
+  /** Set when saving, finishing, discarding or retaking failed. */
+  actionError: string | null;
+  saving: boolean;
+  submitting: boolean;
+  retaking: boolean;
+  reload: () => void;
+  saveDraft: (itemId: string, answer: AnswerRecord, workShown?: string) => Promise<void>;
+  submit: () => Promise<void>;
+  discard: () => Promise<boolean>;
+  startFresh: (sessionId: string) => Promise<void>;
+}
+
+function testPath(assessmentId: string, suffix = ""): string {
+  return `/api/assessment/${encodeURIComponent(assessmentId)}${suffix}`;
+}
+
+export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptState {
+  const router = useRouter();
+  const [attempt, setAttempt] = useState<AssessmentAttemptView | null>(null);
+  const [result, setResult] = useState<AssessmentResultView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [retaking, setRetaking] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const prevAssessmentIdRef = useRef(assessmentId);
+  const retakingRef = useRef(false);
+  const inFlightSavesRef = useRef(0);
+  const saveSeqByItemRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    return () => {
+      retakingRef.current = false;
+      setRetaking(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (prevAssessmentIdRef.current !== assessmentId) {
+      prevAssessmentIdRef.current = assessmentId;
+      retakingRef.current = false;
+      inFlightSavesRef.current = 0;
+      saveSeqByItemRef.current = {};
+      setAttempt(null);
+      setResult(null);
+      setActionError(null);
+      setSaving(false);
+      setSubmitting(false);
+      setRetaking(false);
+    }
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const view = await bffGet<AssessmentAttemptView>(testPath(assessmentId), {
+          signal: controller.signal,
+        });
+        const graded =
+          view.status === "submitted"
+            ? await bffGet<AssessmentResultView>(testPath(assessmentId, "/result"), {
+                signal: controller.signal,
+              })
+            : null;
+        if (controller.signal.aborted) return;
+        setAttempt(view);
+        setResult(graded);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setLoadError(bffErrorMessage(error));
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [assessmentId, revision]);
+
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+  const saveDraft = useCallback(
+    async (itemId: string, answer: AnswerRecord, workShown?: string) => {
+      const seq = (saveSeqByItemRef.current[itemId] ?? 0) + 1;
+      saveSeqByItemRef.current[itemId] = seq;
+      inFlightSavesRef.current += 1;
+      setSaving(true);
+      setActionError(null);
+      try {
+        const draft = await bffPost<DraftAnswerView>(testPath(assessmentId, "/save"), {
+          item_id: itemId,
+          answer,
+          work_shown: workShown ?? null,
+        });
+        if (saveSeqByItemRef.current[itemId] !== seq) return;
+        setAttempt((prev) =>
+          prev ? { ...prev, draft_answers: { ...prev.draft_answers, [itemId]: draft } } : prev,
+        );
+      } catch (error) {
+        if (saveSeqByItemRef.current[itemId] === seq) {
+          setActionError(bffErrorMessage(error));
+        }
+      } finally {
+        inFlightSavesRef.current = Math.max(0, inFlightSavesRef.current - 1);
+        if (inFlightSavesRef.current === 0) setSaving(false);
+      }
+    },
+    [assessmentId],
+  );
+
+  const submit = useCallback(async () => {
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const graded = await bffPost<AssessmentResultView>(testPath(assessmentId, "/submit"));
+      setResult(graded);
+      setAttempt((prev) =>
+        prev ? { ...prev, status: "submitted", submitted_at: graded.submitted_at } : prev,
+      );
+    } catch (error) {
+      setActionError(bffErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [assessmentId]);
+
+  const discard = useCallback(async () => {
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      await bffPost<unknown>(testPath(assessmentId, "/discard"));
+      setAttempt((prev) => (prev ? { ...prev, status: "discarded" } : prev));
+      return true;
+    } catch (error) {
+      setActionError(bffErrorMessage(error));
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  }, [assessmentId]);
+
+  const startFresh = useCallback(
+    async (sessionId: string) => {
+      if (retakingRef.current) return;
+      retakingRef.current = true;
+      setRetaking(true);
+      setActionError(null);
+      try {
+        const next = await bffPost<AssessmentAttemptView>("/api/assessment/create", {
+          session_id: sessionId,
+          resume_existing: false,
+        });
+        router.push(`/test/${encodeURIComponent(next.assessment_id)}`);
+      } catch (error) {
+        retakingRef.current = false;
+        setActionError(bffErrorMessage(error));
+        setRetaking(false);
+      }
+    },
+    [router],
+  );
+
+  return {
+    attempt,
+    result,
+    loading,
+    loadError,
+    actionError,
+    saving,
+    submitting,
+    retaking,
+    reload,
+    saveDraft,
+    submit,
+    discard,
+    startFresh,
+  };
+}

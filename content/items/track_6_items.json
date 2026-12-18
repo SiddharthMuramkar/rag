@@ -369,7 +369,7 @@
       ],
       "prompt": "You can measure the risk (volatility) in an investment (company) by looking at earnings/cash flows or stock prices. In making the choice of which one you would use, what are the factors that come into play?",
       "explanation": "Using prices gives you more data than using accounting earnings, but the information in prices will be greater in liquid markets. With accounting earnings, you are better off if accountants are consistent and measure earnings more frequently. In addition, your investment philosophy will also have a role, with value investors preferring earnings over prices.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Understanding Risk I: Defining and Measuring Risk\nOptions listed in the original problem:\n- a. The liquidity of the market in which the stock trades\n- b. Your investment philosophy (do you believe in intrinsic value or are you trading)\n- c. The frequency with which accounting earnings are estimated\n- d. Accounting consistency and earnings smoothing\n- e. All of the above",
+      "artifact_excerpt": "Practice problem \u2014 Understanding Risk I: Defining and Measuring Risk\nOptions listed in the original problem:\n- a. The liquidity of the market in which the stock trades\n- b. Your investment philosophy (do you believe in intrinsic value or are you trading)\n- c. The frequency with which accounting earnings are estimated\n- d. Accounting consistency and earnings smoothing\n- e. All of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -6105,7 +6105,7 @@
       ],
       "prompt": "As growth companies get bigger, they tend to see their growth rates decrease and PE ratios go down. Therefore, investing in growth companies cannot generate high returns.",
       "explanation": "Even if growth rates decrease and PE ratios go down, you can still make money. Consider, for instance, a company with EPS of $1 and a PE of 50. Assume that the EPS growth will be 30% for the next 5 years and drop to 5% thereafter and that the PE ratio will drop to 25 by the end of year 5. The expected price at the end of year 5 is $92.82; the EPS in year 5 is $3.71. That translates into a return of 13.17% a year.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Against the tide of history?\nOptions listed in the original problem:\n- a. True\n- b. False",
+      "artifact_excerpt": "Practice problem \u2014 Against the tide of history?\nOptions listed in the original problem:\n- a. True\n- b. False",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -11219,7 +11219,7 @@
       ],
       "prompt": "If you put all your wealth into gold, which of the following would be the best reason for doing so?",
       "explanation": "Gold, as a stand-alone investment, outperforms stocks only during crises or hyperinflationary periods.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Collectibles\nOptions listed in the original problem:\n- a. Gold has a negative correlation with stocks and bonds\n- b. Gold will go up in price over time\n- c. Gold is safer than stocks\n- d. You are expecting hyperinflation or a crisis",
+      "artifact_excerpt": "Practice problem \u2014 Collectibles\nOptions listed in the original problem:\n- a. Gold has a negative correlation with stocks and bonds\n- b. Gold will go up in price over time\n- c. Gold is safer than stocks\n- d. You are expecting hyperinflation or a crisis",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",

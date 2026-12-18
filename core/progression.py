@@ -59,8 +59,8 @@ def ordered_catalog_sessions(catalog: CurriculumCatalog) -> list[Session]:
 
 def _locked_reason(previous: Session) -> str:
     if previous.has_test:
-        return f"Complete '{previous.title}' and pass its post-class test to unlock."
-    return f"Complete '{previous.title}' to unlock."
+        return f"Opens after you finish “{previous.title}” and pass its short test."
+    return f"Opens after you finish “{previous.title}”."
 
 
 def compute_curriculum_progression(

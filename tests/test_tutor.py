@@ -370,9 +370,11 @@ def test_widget_events_flow_to_tutor_and_relevance_miss_is_honest() -> None:
     )
     assert msg.status_code == 200
     say_text = " ".join(p["text"] for p in msg.json()["turns"][-1]["tutor_turn"]["say"])
-    assert "WaccAssembler" in say_text
-    assert "debt_weight_pct" in say_text
-    assert "40" in say_text
+    assert "WACC Assembler" in say_text
+    assert "debt weight" in say_text
+    assert "40%" in say_text
+    assert "WaccAssembler" not in say_text
+    assert "debt_weight_pct" not in say_text
 
     # Test jump_beat + explicit progress save endpoint.
     saved = client.post(
@@ -412,7 +414,7 @@ def test_widget_events_flow_to_tutor_and_relevance_miss_is_honest() -> None:
     miss_turn = miss_resp.json()["turns"][-1]["tutor_turn"]
     assert miss_turn["cited"] == []
     miss_text = " ".join(p["text"] for p in miss_turn["say"]).lower()
-    assert "do not cover" in miss_text
+    assert "doesn't cover that question" in miss_text
     app.state.db.close()
 
 
@@ -556,6 +558,75 @@ def test_validate_tutor_turn_pins_active_check_verbatim() -> None:
         )
         validated_none = validate_tutor_turn(deps_no_check, raw)
         assert validated_none.check is None
+    finally:
+        db.close()
+        app.state.db.close()
+
+
+def test_output_validator_retries_then_swaps_on_last_attempt() -> None:
+    """Tutor output validator retries on leaked jargon while retries remain, then sanitizes on the final attempt."""
+    from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+    from agent.tutor import TutorDeps, tutor_agent
+    from core.domain import Paragraph, TutorTurn
+    from persistence.db import Database
+    from persistence.mastery_repo import MasteryRepository
+    from persistence.migrator import apply_migrations
+
+    app = create_app(":memory:")
+    catalog = app.state.catalog
+    session = catalog.get_session("session.1_00_preview")
+    beat = catalog.get_lesson("session.1_00_preview").beats[0]
+    db = Database("sqlite:///:memory:")
+    try:
+        apply_migrations(db)
+        deps = TutorDeps(
+            user_id="learner_last_attempt",
+            session=session,
+            beat=beat,
+            concept_graph=catalog.concept_graph,
+            mastery={},
+            mastery_store=MasteryRepository(db),
+            retrieval=app.state.retrieval,
+            callbacks=[],
+            active_concept_id=beat.concept_id,
+            active_check=None,
+            user_action="continue",
+        )
+
+        # Case 1: Model leaks on every attempt -> retries twice (3 calls total), final attempt sanitizes cleanly.
+        always_leaky_calls = 0
+
+        def _always_leaky(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal always_leaky_calls
+            always_leaky_calls += 1
+            out_tool = info.output_tools[0].name
+            payload = TutorTurn(say=[Paragraph(text="Drag the widget to explore the corpus.")]).model_dump(mode="json")
+            return ModelResponse(parts=[ToolCallPart(tool_name=out_tool, args=payload)])
+
+        res = tutor_agent.run_sync("Start", deps=deps, model=FunctionModel(_always_leaky))
+        assert always_leaky_calls == 3
+        assert res.output.say[0].text == "Drag the picture to explore the course."
+
+        # Case 2: Model leaks on attempt 1, receives ModelRetry feedback, and writes plain English on attempt 2.
+        retry_then_clean_calls = 0
+
+        def _retry_then_clean(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            nonlocal retry_then_clean_calls
+            retry_then_clean_calls += 1
+            out_tool = info.output_tools[0].name
+            text = (
+                "Drag the widget to explore the corpus."
+                if retry_then_clean_calls == 1
+                else "Try a number in the picture on the right."
+            )
+            payload = TutorTurn(say=[Paragraph(text=text)]).model_dump(mode="json")
+            return ModelResponse(parts=[ToolCallPart(tool_name=out_tool, args=payload)])
+
+        res2 = tutor_agent.run_sync("Start", deps=deps, model=FunctionModel(_retry_then_clean))
+        assert retry_then_clean_calls == 2
+        assert res2.output.say[0].text == "Try a number in the picture on the right."
     finally:
         db.close()
         app.state.db.close()

@@ -34,10 +34,10 @@ export NODE_OPTIONS="--max-old-space-size=4096"
 
 CURRENT_BRANCH="$(git branch --show-current 2>/dev/null || true)"
 
-echo "==> [1/4] Guardrails & Pydantic -> TypeScript Contract Sync"
+echo "==> [1/5] Guardrails & Pydantic -> TypeScript Contract Sync"
 CURRENT_BRANCH="$CURRENT_BRANCH" uv run python scripts/check_guardrails.py
 
-echo "==> [2/4] Python Quality (ruff, mypy, ingestion + eval, pytest coverage)"
+echo "==> [2/5] Python Quality (ruff, mypy, ingestion + eval, pytest coverage)"
 PY_TARGETS=(app.py core persistence retrieval widgets agent assessment mastery api)
 uv run ruff check "${PY_TARGETS[@]}" scripts tests
 uv run ruff format --check "${PY_TARGETS[@]}" scripts tests
@@ -46,7 +46,7 @@ uv run python -m retrieval.cli ingest
 uv run python -m retrieval.cli eval
 uv run pytest -q -m "not live" --cov=core --cov=persistence --cov=retrieval --cov=widgets --cov=agent --cov=assessment --cov=mastery --cov=api --cov-report=term-missing --cov-fail-under=85
 
-echo "==> [3/4] Web Quality (typecheck, lint, vitest coverage, next build)"
+echo "==> [3/5] Web Quality (typecheck, lint, vitest coverage, next build)"
 if [ ! -d web/node_modules ]; then
   pnpm --dir web install --frozen-lockfile
 fi
@@ -55,7 +55,26 @@ pnpm --dir web lint
 pnpm --dir web test:coverage --maxWorkers=2
 pnpm --dir web build
 
-echo "==> [4/4] Backend HTTP Smoke"
+echo "==> [4/5] Backend HTTP Smoke"
 uv run python scripts/smoke_backend.py --log-file /tmp/diversified-verify-server.log
 
-echo "==> ALL 4 VERIFICATION STAGES PASSED"
+# Uses the stage 3 build (web/.next) and the stage 2 index (data/pipeline/05_index.jsonl). Runs inside the
+# lock this script already holds, so it must not call lockf/flock again. SKIP_E2E=1 skips it.
+echo "==> [5/5] Browser E2E (Playwright, offline)"
+E2E_SKIP_REASON=""
+if [ "${SKIP_E2E:-0}" = "1" ]; then
+  E2E_SKIP_REASON="SKIP_E2E=1 is set"
+elif [ ! -f web/playwright.config.ts ]; then
+  E2E_SKIP_REASON="web/playwright.config.ts not found"
+fi
+if [ -n "$E2E_SKIP_REASON" ]; then
+  echo "SKIPPED stage 5: ${E2E_SKIP_REASON}; the Playwright browser suite did not run."
+else
+  pnpm --dir web test:e2e
+fi
+
+if [ -n "$E2E_SKIP_REASON" ]; then
+  echo "==> VERIFICATION STAGES 1-4 PASSED; STAGE 5 (BROWSER E2E) SKIPPED: ${E2E_SKIP_REASON}"
+else
+  echo "==> ALL 5 VERIFICATION STAGES PASSED"
+fi

@@ -72,7 +72,7 @@ describe("googleOAuth helpers", () => {
     );
 
     for (const copy of Object.values(FRIENDLY_LOGIN_ERRORS)) {
-      expect(copy).not.toMatch(/WorkOS|AuthKit|WORKOS_/i);
+      expect(copy).not.toMatch(/WorkOS|AuthKit|WORKOS_|\bsession\b|authentication|configured|environment/i);
     }
   });
 

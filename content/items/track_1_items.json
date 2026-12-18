@@ -78,7 +78,7 @@
       ],
       "prompt": "Accountants draw a distinction between cost of goods sold and other operating expenses in computing gross and operating income. As a manufacturing company, in which of these two groups would you include each of the following expenses?",
       "explanation": "a, b and e are cost of goods sold, and c & d are other operating expenses. Factory maintenance, labor and material are all related directly to products that are sold. Selling and G&A expenses are not. (Factory maintenance may not be a variable cost, but it is still part of cost of goods sold).",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Measuring Profits\nOptions listed in the original problem:\n- a. Material used to produce products/services\n- b. Labor expenses\n- c. Selling and Marketing Expenses\n- d. G&A costs\n- e. Factory maintenance costs",
+      "artifact_excerpt": "Practice problem \u2014 Income Statements: Measuring Profits\nOptions listed in the original problem:\n- a. Material used to produce products/services\n- b. Labor expenses\n- c. Selling and Marketing Expenses\n- d. G&A costs\n- e. Factory maintenance costs",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -240,7 +240,7 @@
       ],
       "prompt": "Using the income statements for Navistar, Nordstrom and Google, estimate COGS as a percent of revenues. How would you explain the differences and why do they matter?",
       "explanation": "Navistar has the highest COGS, relative to revenue, and Google has the lowest. They reflect\n(a) Differences in business models. Navistar manufactures the equipment that it sells, Nordstrom marks up goods that its gets from others and Google\u2019s services cost little to produce.\n(b) Differences in accounting: Navistar\u2019s manufacturing business generates much higher depreciation charges which are part of COGS.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Total Revenue|$9,585.00|$ 15,524.00|161,857.0|\n|Cost of Goods Sold|$7,904.00|$ 9,932.00|71,896.0|\n|COGS as % of Revenues|82.46%|63.98%|44.42%|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Income Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -268,7 +268,7 @@
       ],
       "prompt": "Using the income statements for Navistar, Nordstrom and Google, estimate SG&A expenses as a percent of total operating expenses. How would you explain the differences and what are the implications?",
       "explanation": "Most of the operating expenses at Navistar are from COGS, whereas Nordstrom and Google have a higher percent from SG&A expenses. If you assume that COGS are more likely to be variable and SG&A to be fixed, this becomes a rough proxy for economies of scale, with Nordstrom and Google benefiting more from scaling up.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Cost Of Goods Sold|$ 7,904.00|$ 9,932.00|71,896.0|\n|SellingGeneral & Admin Exp.|$ 742.00|$ 4,776.00|27,461.0|\n|Total OperatingExpenses|$8,646.00|$14,708.00|$99,357.00|\n|SG&A as % of OperatingExp|8.58%|32.47%|27.64%|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Income Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -296,7 +296,7 @@
       ],
       "prompt": "Navistar reports a financing revenue and expense. What is your reading of what these items are and why they exist?",
       "explanation": "Navistar\u2019s financing revenues and expenses reflect the presence of a captive financing division of the company, which finances the sales of Navistar equipment.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Income Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -391,7 +391,7 @@
       ],
       "prompt": "Navistar reports a currency exchange loss and Google reports a currency exchange gain, in the same year. How would you explain the difference?",
       "explanation": "Currency gains and losses reflect the effect of movements in the US dollar against other currencies. The reason it can play out as a profit for some companies and a loss for others comes from the fact that it can affect both revenues and expenses. For companies that derive their revenues from outside the US, while their costs are in US dollars, a stronger dollar will cause losses, since foreign currency revenues will be devalued, after the currency adjustment. For companies that have costs in other currencies but revenues in US dollars, a stronger dollar will cause profits, since foreign currency costs will be lowered, after the currency adjustment.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Income Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Income Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -754,7 +754,7 @@
       ],
       "prompt": "Net property, plant and equipment (Net P,P&E) at each of these companies is computed by netting out accumulated depreciation from gross property, plant and equipment (Gross P,P&E). Estimate Net PP&E as a percent of Gross PP&E at each company and explain why they are different.",
       "explanation": "Navistar has the lowest percent for Net PP&E as a percent of Gross PP&E, reflecting both its age (older companies tend to have written off more of their asset base than younger ones) and its asset types (physical equipment gets depreciated more quickly and completely).\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Gross Property, Plant & Equipment|$ 3,660.00|$ 13,131.00|$ 115,148.00|\n|Accumulated Depreciation|$(2,333.00)|$(7,178.00)|$(30,561.00)|\n|Net Property,Plant & Equipment|$ 1,327.00|$ 5,953.00|$ 84,587.00|\n|Net PP&E as % of Gross PP&E|36.26%|45.34%|73.46%|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Balance Sheets: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Balance Sheets: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -782,7 +782,7 @@
       ],
       "prompt": "Estimate working capital (current assets minus current liabilities) at each of these companies and analyze the differences across them. How would you modify the definition of working capital to make it more meaningful in financial analysis?",
       "explanation": "The conventional definition of working capital indicates that Google has the largest working capital needs, and that Nordstrom has negative working capital. However, cash & marketable securities are a large part of Google\u2019s current assets, and short-term debt comprises some part of working capital for each company. A more meaningful measure of working capital can be computed by netting out non-debt current liabilities from non-cash current assets. That adjustment makes a huge difference for Google.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Current Assets|$4,525.00|$3,230.00|$152,578.00|\n|Current Liabilities|$2,683.00|$3,520.00|$45,221.00|\n|WorkingCapital|$1,842.00|$ (290.00)|$107,357.00|\n|Non-cash Current Assets|$3,028.00|$2,377.00|$32,903.00|\n|Non-debt Current Liabilities|$2,587.00|$3,276.00|$44,022.00|\n|Non-cash & non-debt workingcapital|$441.00|$ (899.00)|$ (11,119.00)|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Balance Sheets: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Balance Sheets: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1346,7 +1346,7 @@
       ],
       "prompt": "For each of the three companies, estimate the effect that changes in non-cash working capital are having (or taking away) on operating cash flows. What are the implications?",
       "explanation": "Navistar and Google saw increases in non-cash working capital, leading to negative cash flows in the aggregate, but Nordstrom decreased non-cash working capital, creating a positive cash flow. (I did not include the tax increase in Google\u2019s CF statement in working capital). The implications are simple. If Nordstrom can continue to keep working capital in check or decrease it, its cash flows will benefit.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Change in Acc. Receivable|$ 141.00|$ 82.00|$(1,844.00)|\n|Change In Inventories|$ 103.00|$ 30.00|-|\n|Change in Acc. Payable|$(250.00)|$ 98.00|$ 182.00|\n|Change in Unearned Rev.|||$ 275.00|\n|CF effect of Changein WC|$ (6.00)|$210.00|$ (1,662.00)|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Cash Flow Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1441,7 +1441,7 @@
       ],
       "prompt": "For each of the three companies, estimate how much of the investing cash flow represents investment in operating assets and how much in nonoperating assets. Why do we care?",
       "explanation": "All three companies invested in operating assets, with Google investing the most. All three companies reduced their holdings of non-operating assets, creating positive cash flows from that grouping. Investments in the former are what we look at in forecasting growth in operating metrics. The income from investments in the latter show up below the operating income line.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Capital Expenditure|$(250.00)|$(935.00)|$(24,180.00)|\n|Sale of Property, Plant, and Equipment|$ 16.00||-|\n|Cash Acquisitions|-|-|$ (2,623.00)|\n|Divestitures|-|-|-|\n|Sale (Purchase) of Intangible assets|-||-|\n|Investing in operating assets|$(234.00)|$(935.00) |$(26,803.00)|\n|Invest. in Marketable & Equity Securt.|$ 38.00|-|$ 1,829.00|\n|Net (Inc.) Dec. in Loans Originated/Sold|-|-|-|\n|Other InvestingActivities|$ 2.00|$ 26.00|$ 1,031.00|\n|Investing in non-operating assets|$ 40.00|$ 26.00|$ 2,860.00|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Cash Flow Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1469,7 +1469,7 @@
       ],
       "prompt": "For each of the three companies, estimate how much total debt changed during the course of the year, based upon the financing cash flows.",
       "explanation": "Navistar and Nordstrom increased their total debt, whereas Google reduce its total debt.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Total Debt Issued|$ 1,310.00|$ 507.00|$ 1,898.00|\n|Total Debt Repaid|$(1,122.00)|$(500.00)|$(2,174.00)|\nNet CF from Debt $ 188.00 $ 7.00 $ (276.00)",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Cash Flow Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1497,7 +1497,7 @@
       ],
       "prompt": "For each of the three companies, estimate how much was returned to stockholders in dividends and how much in net stock buybacks. What are the implications?",
       "explanation": "Navistar returned no cash to its stockholders and issued $5 million in stock, reflecting its cash flow constraints. Nordstrom returned cash in both dividends and buybacks, in roughly the same amounts. Google paid no dividends but did a significant stock buyback. Dividends are sticky and Nordstrom will have a difficult time decreasing them, if it needed to. Buybacks are not and Google can increase them or not do them next year, with little consequence.\n||Navistar|Nordstrom|Google|\n|---|---|---|---|\n|Issuance of Common Stock|$ 5.00|$ 29.00|$ -|\n|Repurchase of Common Stock|$ -|$(227.00)|$(27,142.00)|\n|Net Buybacks|$ 5.00|$(198.00) |$(27,142.00)|\n|Common Dividends Paid||$(229.00)||\n|Total Dividends Paid|-|$ (229.00)|-|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Cash Flow Statements: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Cash Flow Statements: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1870,7 +1870,7 @@
       ],
       "prompt": "Assuming that Google\u2019s R&D takes 3 years to pay off in commercial use, estimate how much Google\u2019s pre-tax operating income in the last 12 months will change if R&D is capitalized?",
       "explanation": "Effect on operating income = Add back the R&D expense from the last 12 months and subtract out amortization of R&D = +$26,018 - $17,331 = $8,687 million",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Accounting Inconsistencies: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1897,7 +1897,7 @@
       ],
       "prompt": "Assuming that Google\u2019s R&D takes 3 years to pay off in commercial use, estimate how much Google\u2019s book value of equity will change if R&D is capitalized?\n_ Nordstrom operating leases _\n||Lease commitments(in US$millions)|\n|---|---|\n|Last 12 months|$374.00|\n|Year +1|$ 333.00|\n|Year +2|$ 353.00|\n|Year +3|$ 327.00|\n|Year +4|$ 300.00|\n|Year +5|$ 252.00|\n|Afteryear 5|$ 1,136.00|",
       "explanation": "Effect on book value of equity = Add back the unamortized portion of R&D = +$45,839 million\n|Year|Lease commitment|PV at 3%|\n|---|---|---|\n|1|$333.00|$323.30|\n|2|$353.00|$332.74|\n|3|$327.00|$299.25|\n|4|$300.00|$266.55|\n|5|$252.00|$217.38|\n|Yrs 6-10|$227.20|$897.55|\n|Sum of PV of lea|se commitments|$2,336.76|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Accounting Inconsistencies: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1924,7 +1924,7 @@
       ],
       "prompt": "Assume that you are capitalizing Nordstrom\u2019s leases, and that the company has a tax rate of 25%, a cost of debt of 3%, a cost of equity of 8% and a cost of capital of 7%. Estimate the debt value of the lease commitment.",
       "explanation": "Effect on debt = Increase by PV of lease commitments = +$2,337 million",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Accounting Inconsistencies: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1951,7 +1951,7 @@
       ],
       "prompt": "What effect will capitalizing Nordstrom\u2019s leases have on the company\u2019s operating income for the year? (You can assume that Nordstrom\u2019s lease commitments were similar in the prior year.)",
       "explanation": "Effect on operating income = Add back the lease expense from the last 12 months and subtract out depreciation of leased asset = +374 million - $2337/10 = +$140 million. (The depreciation should be based upon the value of the leased asset last year, but given that the lease commitment did not change much, I am assuming it was similar in value to this year\u2019s number.)",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Accounting Inconsistencies: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1978,7 +1978,7 @@
       ],
       "prompt": "What effect will capitalizing Nordstrom\u2019s leases have on the company\u2019s interest expense for the year? (You can assume that Nordstrom\u2019s lease commitments were similar in the prior year.)",
       "explanation": "Effect on interest expense = PV of lease commitments * Pre-tax cost of debt = $2,337 million *.03 = $70.10 million",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Accounting Inconsistencies: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Accounting Inconsistencies: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2280,7 +2280,7 @@
       ],
       "prompt": "Turnover ratios are measures of investment efficiency, but often have to be read in conjunction with operating margins. Rank the following from most efficient to least investment-efficient companies:",
       "explanation": "Ranking from most to least efficient:\nMost efficient: High sales to capital and high operating margins\nLease efficient: Low sales to capital and low operating margins\nThe other two will fall in the middle\nIn fact, the product of sales to capital and operating margin is the return on invested capital, with higher returns on capital going with more efficient investing.\nPre-tax ROIC = Sales/Invested Capital * EBIT/Sales",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Of comps and peer groups\nOptions listed in the original problem:\n- a. High sales to capital and low operating margins\n- b. Low sales to capital and low operating margins\n- c. High sales to capital and high operating margins\n- d. Low sales to capital and high operating margins",
+      "artifact_excerpt": "Practice problem \u2014 Financial Ratios: Of comps and peer groups\nOptions listed in the original problem:\n- a. High sales to capital and low operating margins\n- b. Low sales to capital and low operating margins\n- c. High sales to capital and high operating margins\n- d. Low sales to capital and high operating margins",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2307,7 +2307,7 @@
       ],
       "prompt": "Compute the gross margins, operating margins (pre-tax and post- tax) and net margins for Navistar, based upon the most recent year\u2019s numbers.",
       "explanation": "|Gross Margin =|15.49%|Gross Profit/Revenues|\n|---|---|---|\n|OperatingMargin =|4.39%|OperatingIncome/Revenues|\n|Effective tax rate =|16.73%|Taxes/Earnings Before taxes|\n|After-tax Operating||Operating Income (1 - Effective tax rate) /|\n|Margin =|3.66%|Revenues|\n|Net Margin =|1.92%|Net Income/Revenues|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Financial Ratios: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2334,7 +2334,7 @@
       ],
       "prompt": "Compute the returns on equity and after-tax returns on invested capital for Navistar.",
       "explanation": "|Return on equity (starting book equity)=|21.08%|Net Income/Shareholders Equitylastyear|\n|---|---|---|\n|Return on|||\n|equity (average||Net Income/ ((Shareholders equity last year + this|\n|book equity)=|19.87%|year)/2)|\n|Invested capital||Book Equity + LT Debt + Leases + ST Debt + ST|\n|(lastyear)=|$2,352.00|Leases - Cash - Goodwill|\n|Invested capital (current)=|$4,672.00|Book Equity + LT Debt + Leases + ST Debt + ST Leases - Cash \u2013 Goodwill*|\n|Invested capital|||\n|(average)=|$3,512.00|(Invested Caplastyear + Invested Capthisyear)/2|\n|ROIC (starting capital)|14.90%|Operating Income (1 - Effective tax rate) / Inv Cap lastyear|\n|ROIC (average capital)|9.98%|Operating Income (1 - Effective tax rate) / Average Inv Cap|\n*I net out goodwill from invested capital with mixed feelings. If goodwill represents the value of growth potential in a target firm, it should be netted out. If it is overpayment or because the accounting book value is miststated, it should not be.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Financial Ratios: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2361,7 +2361,7 @@
       ],
       "prompt": "Compute the turnover ratios (asset and capital) for Navistar.",
       "explanation": "|Sales to Total Assets(starting)|1.22|Revenues/Total Assets lastyear|\n|---|---|---|\n|||Revenues/ ((Total Assets last year + this|\n|Sales to Total Assets(average)|1.09|year)/2)|\n|Sales to Invested Capital|||\n|(starting)|4.08|Revenues/Inv Caplastyear|\n|Sales to Invested Capital|||\n|(average)|2.73|Revenues/Average Inv Cap|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Financial Ratios: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2388,7 +2388,7 @@
       ],
       "prompt": "Compute the debt to equity and debt to capital ratios for Navistar, based upon book values. If the market value of Navistar\u2019s equity is 3,200 million and the market value of Navistar\u2019s debt is close to its book value, re-estimate the ratios based upon market values.",
       "explanation": "|Debt to Equity (Book)|489.79%|(LT Debt + Leases + ST Debt + ST Leases)/ Book Equity|\n|---|---|---|\n|Debt to Equity||(LT Debt + Leases + ST Debt + ST Leases)/ Market|\n|(Market)|149.84%|Equity|\n||$|LT Debt + Leases + ST Debt + ST Leases + Book|\n|Book value of capital|5,774.00|Equity|\n|Market value of capital|$7,995.00|LT Debt + Leases + ST Debt + ST Leases + Market Equity|\n|Debt to Capital||(LT Debt + Leases + ST Debt + ST Leases)/ Book|\n|(Book)|83.04%|Capital|\n|Debt to Capital||(LT Debt + Leases + ST Debt + ST Leases)/ Market|\n|(Market)|59.97%|Capital|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Financial Ratios: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2415,7 +2415,7 @@
       ],
       "prompt": "Compute the interest coverage ratios for Navistar, with and without the financing division.",
       "explanation": "|Interest coverage|||\n|---|---|---|\n|ratio (without||(Operating Income- Financing Rev + Financing Op Exp)/|\n|financing)|1.85|Int expense company|\n|Interest coverage|||\n|ratio (with||Operating Income/ (Int exp financing + Int expense|\n|financing)|1.54|company)|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Financial Ratios: Illustrations",
+      "artifact_excerpt": "Practice problem \u2014 Financial Ratios: Illustrations",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
