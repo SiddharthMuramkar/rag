@@ -1,7 +1,7 @@
 "use client";
 
 // Round avatar button + glass popover menu: Appearance (Light/Dark/Auto),
-// History, Unlock all lessons, Sign out. Never shows the learner's name or email.
+// Home, History, Unlock all lessons, Sign out. Never shows the learner's name or email.
 
 import Link from "next/link";
 import {
@@ -12,7 +12,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { Check, History, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
+import { Check, History, Home, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import type { AuthUser } from "@/components/auth/authContext";
 import { useTheme } from "@/components/theme/theme";
 import { ACCOUNT_MENU } from "@/copy/strings";
@@ -125,6 +125,23 @@ export function AccountMenu({ user, signOutAction, className }: AccountMenuProps
     }
     const items = getMenuItems(menuRef.current);
     const current = items.indexOf(document.activeElement as HTMLElement);
+    const active = document.activeElement as HTMLElement | null;
+    if (
+      active?.getAttribute("role") === "menuitemradio" &&
+      (event.key === "ArrowRight" || event.key === "ArrowLeft")
+    ) {
+      const radios = items.filter((el) => el.getAttribute("role") === "menuitemradio");
+      const radioIdx = radios.indexOf(active);
+      if (radioIdx !== -1 && radios.length > 0) {
+        event.preventDefault();
+        const nextIdx =
+          event.key === "ArrowRight"
+            ? (radioIdx + 1) % radios.length
+            : (radioIdx - 1 + radios.length) % radios.length;
+        radios[nextIdx]?.focus();
+        return;
+      }
+    }
     const next = nextMenuIndex(event.key, current, items.length);
     if (next === null) return;
     event.preventDefault();
@@ -151,7 +168,7 @@ export function AccountMenu({ user, signOutAction, className }: AccountMenuProps
         onClick={() => (open ? closeMenu(false) : openMenu("first"))}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "h-9 w-9 shrink-0 rounded-full text-[13.5px] font-semibold tracking-[-0.01em]",
+          "relative h-9 w-9 shrink-0 rounded-full text-[13.5px] font-semibold tracking-[-0.01em] after:absolute after:-inset-1 after:content-['']",
           open ? "lg-btn-ink" : "lg-btn-icon text-[var(--ink)]",
         )}
       >
@@ -199,6 +216,15 @@ export function AccountMenu({ user, signOutAction, className }: AccountMenuProps
             </div>
 
             <Separator />
+            <Link
+              href="/"
+              role="menuitem"
+              className={ITEM_CLASS}
+              onClick={() => closeMenu(false)}
+            >
+              <Home className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
+              <span>{ACCOUNT_MENU.home}</span>
+            </Link>
             <Link
               href="/history"
               role="menuitem"

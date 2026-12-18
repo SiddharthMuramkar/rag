@@ -1,0 +1,71 @@
+/*
+ * Scoped styles for Diversified public storefront & catalog surfaces (`/`, `/lessons`,
+ * `/privacy`, `/terms`). Never overrides signed-in learner workspace surfaces.
+ */
+
+[data-public-surface] [id] {
+  scroll-margin-top: 72px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Public interactive TimeValueLine sample container: unclipped & container-responsive */
+.public-sample-visual {
+  container-type: inline-size;
+  overflow: visible;
+}
+
+.public-sample-visual [data-tvm-kpi-grid] {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.625rem;
+}
+
+@container (min-width: 340px) {
+  .public-sample-visual [data-tvm-kpi-grid] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 720px) {
+  .public-sample-visual [data-tvm-kpi-grid] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.public-sample-visual [data-tvm-slider-grid] {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+}
+
+@container (min-width: 720px) {
+  .public-sample-visual [data-tvm-slider-grid] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Ensure generous touch targets on range inputs inside public sample */
+.public-sample-visual .fin-slider {
+  min-height: 44px;
+}
+
+/* Crisp tabular numeric utility for public proof & syllabus stats */
+[data-public-surface] .public-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-public-surface] *,
+  [data-public-surface] *::before,
+  [data-public-surface] *::after {
+    scroll-behavior: auto !important;
+  }
+}

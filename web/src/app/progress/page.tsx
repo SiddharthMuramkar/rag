@@ -6,6 +6,7 @@ import { PROGRESS_COPY } from "@/copy/progress";
 export const metadata: Metadata = {
   title: `${PROGRESS_COPY.title} · Diversified`,
   description: PROGRESS_COPY.intro,
+  robots: { index: false, follow: false },
 };
 
 // Static shell (header + heading); progress loads in the browser through the

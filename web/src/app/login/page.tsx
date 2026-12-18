@@ -12,6 +12,7 @@ import { getServerAuthSession } from "@/lib/auth/session";
 export const metadata: Metadata = {
   title: `Sign in — ${BRAND.name}`,
   description: LOGIN.metaDescription,
+  robots: { index: false, follow: false },
 };
 
 type LoginSearchParams = Promise<{

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
-import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./rex-fusion.css";
+import "./public.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
 import { SITE_DESCRIPTION } from "@/copy/landing";
@@ -34,18 +34,9 @@ const data = JetBrains_Mono({
 const SITE_TITLE = "Diversified — Learn Finance, Step by Step";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://shipped-it.dev"),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
-  openGraph: {
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -36,12 +36,6 @@ function isRetiredMapPath(pathname: string): boolean {
   return pathname === "/map" || pathname.startsWith("/map/");
 }
 
-/** Signed-in learners skip the landing page. Only page loads; server actions (POST) pass. */
-function isSignedInLandingVisit(request: NextRequest): boolean {
-  const method = request.method.toUpperCase();
-  return request.nextUrl.pathname === "/" && (method === "GET" || method === "HEAD");
-}
-
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
   return (
     request.nextUrl.pathname === "/login" &&
@@ -104,9 +98,6 @@ export async function proxy(request: NextRequest) {
         loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
         return NextResponse.redirect(loginUrl, 307);
       }
-      if (isSignedInLandingVisit(request)) {
-        return withOfflineMockCookie(NextResponse.redirect(new URL("/learn", request.url), 307));
-      }
 
       const response = NextResponse.next();
       return pathname.startsWith("/api/") ? response : withOfflineMockCookie(response);
@@ -165,12 +156,6 @@ export async function proxy(request: NextRequest) {
       request.url,
     );
     return handleAuthkitProxy(request, headers, { redirect: destination.toString() });
-  }
-
-  if (session.user && isSignedInLandingVisit(request)) {
-    return handleAuthkitProxy(request, headers, {
-      redirect: new URL("/learn", request.url).toString(),
-    });
   }
 
   return clearStaleOfflineMockCookie(request, handleAuthkitProxy(request, headers));

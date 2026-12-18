@@ -6,6 +6,7 @@ import { LESSONS_PAGE } from "@/copy/lessons";
 export const metadata: Metadata = {
   title: LESSONS_PAGE.metaTitle,
   description: LESSONS_PAGE.metaDescription,
+  robots: { index: false, follow: false },
 };
 
 // Static shell (header + heading); the lesson list loads in the browser
