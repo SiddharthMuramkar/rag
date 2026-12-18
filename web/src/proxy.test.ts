@@ -16,6 +16,10 @@ import { config, proxy } from "./proxy";
 
 const VALID_PASSWORD = "b".repeat(32);
 
+function signedIn(headers = new Headers()) {
+  return { session: { user: { id: "user_123", email: "sid@example.com" } }, headers };
+}
+
 function configureWorkosEnv() {
   vi.stubEnv("RAGBOT_OFFLINE", "");
   vi.stubEnv("WORKOS_CLIENT_ID", "client_test_123");
@@ -116,22 +120,17 @@ describe("Next.js 16 AuthKit proxy", () => {
     const headers = new Headers({ "x-workos-middleware": "true" });
     authkitMock.mockResolvedValue({ session: { user: null }, headers });
 
+    const lesson = "lesson%3Dval-01-intrinsic-value-narrative-numbers";
+    const login = `http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation%3F${lesson}`;
     const response = await proxy(
       new NextRequest("http://localhost:3000/learn/valuation?lesson=val-01-intrinsic-value-narrative-numbers"),
     );
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation%3Flesson%3Dval-01-intrinsic-value-narrative-numbers",
-    );
-    expect(handleAuthkitProxyMock).toHaveBeenCalledWith(
-      expect.any(NextRequest),
-      headers,
-      {
-        redirect:
-          "http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation%3Flesson%3Dval-01-intrinsic-value-narrative-numbers",
-      },
-    );
+    expect(response.headers.get("location")).toBe(login);
+    expect(handleAuthkitProxyMock).toHaveBeenCalledWith(expect.any(NextRequest), headers, {
+      redirect: login,
+    });
 
     const testRes = await proxy(new NextRequest("http://localhost:3000/test/assess-01"));
     expect(testRes.status).toBe(307);
@@ -148,17 +147,11 @@ describe("Next.js 16 AuthKit proxy", () => {
     const homeRes = await proxy(new NextRequest("http://localhost:3000/"));
     expect(homeRes.status).toBe(200);
 
-    authkitMock.mockResolvedValueOnce({
-      session: { user: { id: "user_123", email: "sid@example.com" } },
-      headers,
-    });
+    authkitMock.mockResolvedValueOnce(signedIn(headers));
     const learnRes = await proxy(new NextRequest("http://localhost:3000/learn/valuation"));
     expect(learnRes.status).toBe(200);
 
-    authkitMock.mockResolvedValueOnce({
-      session: { user: { id: "user_123", email: "sid@example.com" } },
-      headers,
-    });
+    authkitMock.mockResolvedValueOnce(signedIn(headers));
     const apiRes = await proxy(new NextRequest("http://localhost:3000/api/bff/api/assets/01/a.png"));
     expect(apiRes.status).toBe(200);
     expect(handleAuthkitProxyMock).toHaveBeenCalledTimes(3);
@@ -169,10 +162,7 @@ describe("Next.js 16 AuthKit proxy", () => {
     const headers = new Headers({ "x-workos-middleware": "true" });
 
     // Signed-in visiting /login?returnTo=/learn/valuation -> redirects to /learn/valuation
-    authkitMock.mockResolvedValueOnce({
-      session: { user: { id: "user_123", email: "sid@example.com" } },
-      headers,
-    });
+    authkitMock.mockResolvedValueOnce(signedIn(headers));
     const toValuation = await proxy(
       new NextRequest("http://localhost:3000/login?returnTo=%2Flearn%2Fvaluation"),
     );
@@ -180,21 +170,13 @@ describe("Next.js 16 AuthKit proxy", () => {
     expect(toValuation.headers.get("location")).toBe("http://localhost:3000/learn/valuation");
 
     // Loop-guard: /login?returnTo=/login -> falls back safely to /learn
-    authkitMock.mockResolvedValueOnce({
-      session: { user: { id: "user_123", email: "sid@example.com" } },
-      headers,
-    });
-    const loopGuarded = await proxy(
-      new NextRequest("http://localhost:3000/login?returnTo=%2Flogin"),
-    );
+    authkitMock.mockResolvedValueOnce(signedIn(headers));
+    const loopGuarded = await proxy(new NextRequest("http://localhost:3000/login?returnTo=%2Flogin"));
     expect(loopGuarded.status).toBe(307);
     expect(loopGuarded.headers.get("location")).toBe("http://localhost:3000/learn");
 
     // /login?error=auth_unconfigured must NOT redirect even when signed in
-    authkitMock.mockResolvedValueOnce({
-      session: { user: { id: "user_123", email: "sid@example.com" } },
-      headers,
-    });
+    authkitMock.mockResolvedValueOnce(signedIn(headers));
     const withError = await proxy(
       new NextRequest("http://localhost:3000/login?error=auth_unconfigured"),
     );
@@ -212,7 +194,7 @@ describe("Next.js 16 AuthKit proxy", () => {
     await expect(sessionRes.json()).resolves.toEqual({
       enabled: true,
       user: {
-        id: "offline-learner",
+        id: "offline-mock-learner",
         email: "alex@example.com",
         firstName: "Alex",
         lastName: "Learner",
@@ -236,9 +218,7 @@ describe("Next.js 16 AuthKit proxy", () => {
     vi.stubEnv("RAGBOT_OFFLINE", "1");
     vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "");
 
-    const offSessionRes = await proxy(
-      new NextRequest("http://localhost:3000/api/auth/offline-mock"),
-    );
+    const offSessionRes = await proxy(new NextRequest("http://localhost:3000/api/auth/offline-mock"));
     expect(offSessionRes.status).toBe(404);
     await expect(offSessionRes.json()).resolves.toEqual({ enabled: false, user: null });
 
@@ -252,9 +232,7 @@ describe("Next.js 16 AuthKit proxy", () => {
     configureWorkosEnv();
     vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
 
-    const prodSessionRes = await proxy(
-      new NextRequest("http://localhost:3000/api/auth/offline-mock"),
-    );
+    const prodSessionRes = await proxy(new NextRequest("http://localhost:3000/api/auth/offline-mock"));
     expect(prodSessionRes.status).toBe(404);
 
     authkitMock.mockResolvedValueOnce({ session: { user: null }, headers: new Headers() });
@@ -263,5 +241,57 @@ describe("Next.js 16 AuthKit proxy", () => {
     });
     const prodClearedRes = await proxy(prodStaleReq);
     expect(prodClearedRes.cookies.get("diversified_offline_mock")?.value).toBe("");
+  });
+});
+
+describe("learner routing", () => {
+  it("permanently redirects /map and /map/* to /progress before any auth logic", async () => {
+    configureWorkosEnv();
+    for (const url of ["http://localhost:3000/map", "http://localhost:3000/map/x?concept=wacc"]) {
+      const res = await proxy(new NextRequest(url));
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe("http://localhost:3000/progress");
+    }
+    expect(authkitMock).not.toHaveBeenCalled();
+  });
+
+  it("protects /progress and /progress/* like other learner pages", async () => {
+    configureWorkosEnv();
+    authkitMock.mockResolvedValue({ session: { user: null }, headers: new Headers() });
+    const res = await proxy(new NextRequest("http://localhost:3000/progress"));
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login?returnTo=%2Fprogress");
+    const sub = await proxy(new NextRequest("http://localhost:3000/progress/track"));
+    expect(sub.headers.get("location")).toBe("http://localhost:3000/login?returnTo=%2Fprogress%2Ftrack");
+    vi.stubEnv("WORKOS_CLIENT_ID", "");
+    const unconfigured = await proxy(new NextRequest("http://localhost:3000/progress"));
+    expect(unconfigured.headers.get("location")).toBe("http://localhost:3000/login?error=auth_unconfigured");
+  });
+
+  it("sends a signed-in WorkOS learner from / to /learn (page loads only)", async () => {
+    configureWorkosEnv();
+    const headers = new Headers({ "x-workos-middleware": "true" });
+    authkitMock.mockResolvedValue(signedIn(headers));
+    const res = await proxy(new NextRequest("http://localhost:3000/"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/learn");
+    expect(handleAuthkitProxyMock).toHaveBeenCalledWith(expect.any(NextRequest), headers, {
+      redirect: "http://localhost:3000/learn",
+    });
+    const action = await proxy(new NextRequest("http://localhost:3000/", { method: "POST" }));
+    expect(action.status).toBe(200);
+  });
+
+  it("sends the offline mock user from / to /learn; plain offline keeps the landing page", async () => {
+    vi.stubEnv("RAGBOT_OFFLINE", "1");
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+    const res = await proxy(new NextRequest("http://localhost:3000/"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/learn");
+    expect(res.cookies.get("diversified_offline_mock")?.value).toBe("1");
+    const head = await proxy(new NextRequest("http://localhost:3000/", { method: "HEAD" }));
+    expect(head.status).toBe(307);
+    vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "");
+    expect((await proxy(new NextRequest("http://localhost:3000/"))).status).toBe(200);
+    expect(authkitMock).not.toHaveBeenCalled();
   });
 });

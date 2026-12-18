@@ -36,9 +36,9 @@ class SessionLockedError(PermissionError):
         self.session_id = session_id
         self.missing_prerequisites = list(missing_prerequisites or [])
         self.locked_reason = locked_reason or (
-            f"Prerequisites below working: {', '.join(self.missing_prerequisites)}"
+            "Opens after you finish the earlier lessons it builds on."
             if self.missing_prerequisites
-            else "Complete the previous session first or enable Unlock all."
+            else "Opens after you finish the lesson before it."
         )
         super().__init__(f"Session {session_id} is locked: {self.locked_reason}")
 
@@ -78,33 +78,33 @@ def compute_readiness(
     remaining = sum(1 for beat in lesson.beats if beat.beat_id not in completed)
     if not has_test:
         if session_completed:
-            return False, "Lesson completed — continue to the next session whenever you're ready."
+            return False, "Lesson complete — go on to the next lesson whenever you're ready."
         if remaining == 0 and active_remediation is None:
             return (
                 False,
-                "You've worked through every beat and exercise — mark this lesson complete to unlock the next session.",
+                "You've finished every step — mark this lesson complete to open the next one.",
             )
         if active_remediation is not None:
-            return False, "Working through a prerequisite detour first — finish reassembly to continue."
+            return False, "Let's finish a few building blocks first, then come back to this step."
         return (
             False,
-            f"{remaining} beat{'s' if remaining != 1 else ''} remaining in this exercise-only session.",
+            f"{remaining} step{'s' if remaining != 1 else ''} left in this lesson.",
         )
 
     ready = remaining == 0 and active_remediation is None
     if ready:
         return (
             True,
-            "You've worked through every beat in this session — ready to try the isolated test whenever you choose.",
+            "You've finished every step — take the short test whenever you're ready.",
         )
     if active_remediation is not None:
         return (
             False,
-            "Working through a prerequisite detour first — finish reassembly before heading to the test.",
+            "Let's finish a few building blocks first, then you can take the short test.",
         )
     return (
         False,
-        f"{remaining} beat{'s' if remaining != 1 else ''} remaining in this session (re-enter any beat anytime).",
+        f"{remaining} step{'s' if remaining != 1 else ''} left in this lesson (you can go back to any step).",
     )
 
 

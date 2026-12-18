@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { DiversifiedAppMark } from "@/components/brand/BrandMark";
+import { FOOTER, LOGIN } from "@/copy/landing";
 
 export function SignInCard({ children }: { children: ReactNode }) {
   const headingId = useId();
@@ -17,11 +18,11 @@ export function SignInCard({ children }: { children: ReactNode }) {
           id={headingId}
           className="mt-5 font-display text-[26px] font-semibold leading-[1.15] tracking-[-0.03em] text-[var(--ink)] sm:text-[28px]"
         >
-          Sign in to Diversified
+          {LOGIN.heading}
         </h1>
 
         <p className="mt-2 max-w-[320px] text-[14.5px] leading-[1.55] text-[var(--ink-2)]">
-          Welcome back. Continue to your finance courses and saved progress.
+          {LOGIN.welcome}
         </p>
       </div>
 
@@ -30,19 +31,19 @@ export function SignInCard({ children }: { children: ReactNode }) {
       <hr aria-hidden="true" className="lg-glass-divider mt-7" />
 
       <p className="pt-5 text-center text-[12px] leading-[1.55] text-[var(--muted)]">
-        By continuing, you agree to our{" "}
+        {LOGIN.agree.prefix}{" "}
         <Link
           href="/terms"
-          className="font-medium text-[var(--ink-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-150 hover:text-[var(--ink)] hover:decoration-[var(--ink)]"
+          className="inline-flex min-h-[28px] items-center font-medium text-[var(--ink-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-150 hover:text-[var(--ink)] hover:decoration-[var(--ink)]"
         >
-          Terms
+          {FOOTER.terms}
         </Link>{" "}
-        and{" "}
+        {LOGIN.agree.join}{" "}
         <Link
           href="/privacy"
-          className="font-medium text-[var(--ink-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-150 hover:text-[var(--ink)] hover:decoration-[var(--ink)]"
+          className="inline-flex min-h-[28px] items-center font-medium text-[var(--ink-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-150 hover:text-[var(--ink)] hover:decoration-[var(--ink)]"
         >
-          Privacy
+          {FOOTER.privacy}
         </Link>
         .
       </p>

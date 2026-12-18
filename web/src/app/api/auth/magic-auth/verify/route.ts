@@ -10,6 +10,7 @@ import {
   extractRequestClientContext,
   mapMagicAuthError,
 } from "@/lib/auth/magicAuthErrors";
+import { FRIENDLY_LOGIN_ERRORS } from "@/lib/auth/googleOAuth";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         code: "auth_unconfigured",
-        message: "In-app email sign-in requires WORKOS_API_KEY on the server.",
+        message: FRIENDLY_LOGIN_ERRORS.auth_unconfigured,
       },
       { status: 503, headers: NO_STORE_HEADERS },
     );
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         code: "auth_unconfigured",
-        message: "WorkOS client ID is not configured on the server.",
+        message: FRIENDLY_LOGIN_ERRORS.auth_unconfigured,
       },
       { status: 503, headers: NO_STORE_HEADERS },
     );

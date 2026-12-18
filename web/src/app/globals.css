@@ -633,8 +633,8 @@ html[data-theme="dark"],
   );
   --btn-primary-bg-hover: linear-gradient(
     180deg,
-    rgb(56 116 244 / 0.96) 0%,
-    rgb(35 88 212 / 0.98) 100%
+    rgb(36 92 216 / 0.96) 0%,
+    rgb(25 70 182 / 0.98) 100%
   );
   --btn-primary-border: rgb(122 170 255 / 0.40);
   --btn-primary-shadow:
@@ -1790,6 +1790,7 @@ html[data-theme="dark"],
   .lg-glass-sheet,
   .lg-btn-glass,
   .lg-btn-icon,
+  .lg-btn-ghost,
   .lg-glass-input,
   .fin-btn-secondary,
   .fin-action-dock,
@@ -1837,6 +1838,22 @@ html[data-theme="dark"],
     color: var(--ink);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   }
+
+  .lg-btn-primary {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--blue-deep);
+    border-color: var(--blue-deep);
+    color: #ffffff;
+  }
+
+  .lg-btn-ink {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -1848,6 +1865,7 @@ html[data-theme="dark"],
   .lg-glass-sheet,
   .lg-btn-glass,
   .lg-btn-icon,
+  .lg-btn-ghost,
   .fin-btn-secondary,
   .fin-action-dock,
   .fin-score-medallion,
@@ -1871,6 +1889,7 @@ html[data-theme="dark"],
   .lg-glass-pill,
   .lg-btn-glass,
   .lg-btn-icon,
+  .lg-btn-ghost,
   .fin-btn-secondary,
   .fin-pill-glass,
   .rex-vision-pill,
@@ -1904,6 +1923,28 @@ html[data-theme="dark"],
     backdrop-filter: none !important;
     background: var(--glass-fallback-surface) !important;
     border-color: var(--line-strong) !important;
+  }
+
+  .lg-glass-input:focus-within,
+  .lg-glass:focus-within {
+    outline: 2px solid var(--blue) !important;
+    outline-offset: 2px !important;
+  }
+
+  .lg-btn-primary {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--blue-deep) !important;
+    border-color: var(--blue-deep) !important;
+    color: #ffffff !important;
+  }
+
+  .lg-btn-ink {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--ink) !important;
+    border-color: var(--ink) !important;
+    color: var(--paper) !important;
   }
 
   .lg-glass-tile {
@@ -2071,6 +2112,16 @@ html[data-theme="dark"],
   .fin-btn-primary {
     border: 1.5px solid var(--ink) !important;
     box-shadow: none !important;
+  }
+
+  .lg-glass-input:focus-within,
+  .lg-glass:focus-within,
+  .lg-btn-glass:focus-visible,
+  .lg-btn-ghost:focus-visible,
+  .lg-btn-primary:focus-visible,
+  .lg-btn-ink:focus-visible {
+    outline: 2px solid var(--ink) !important;
+    outline-offset: 2px !important;
   }
 }
 

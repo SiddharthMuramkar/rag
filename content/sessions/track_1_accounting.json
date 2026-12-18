@@ -130,7 +130,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Introduction to sessions' applies to its The Accounting Identity decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Introduction to sessions' applies to its The Accounting Identity decisions. Once you finish the exercise, mark this lesson complete to open the next lesson.",
                     "terms": [
                       "concept.accounting_identity"
                     ],
@@ -406,7 +406,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Financial Statements: An Overview' applies to its How the Three Statements Connect decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Financial Statements: An Overview' applies to its How the Three Statements Connect decisions. Once you finish the exercise, mark this lesson complete to open the next lesson.",
                     "terms": [
                       "concept.three_statement_links",
                       "concept.balance_sheet",
@@ -655,7 +655,7 @@
                 "session_id": "session.1_02_income_statements",
                 "order": 3,
                 "concept_id": "concept.revenue_recognition",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "They can be implicit on items that accountants have converted into debt. In some companies, it's worth noting that interest expense is sometimes netted out against interest income that the company might earn on its cash and marketable securities and reported as a net item.",
@@ -665,7 +665,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Income Statement without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Income Statement without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.income_statement",
                       "concept.accrual_vs_cash",
@@ -676,7 +676,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Income Statements: Measuring Profits', what is the biggest mistake investors make with Revenue Recognition & Deferred Revenue?",
+                  "prompt": "Before the short test for 'Income Statements: Measuring Profits', what is the biggest mistake investors make with Revenue Recognition & Deferred Revenue?",
                   "concept_id": "concept.revenue_recognition",
                   "expected_idea": "Revenue Recognition & Deferred Revenue: Cash collected before you deliver a product or service sits as a liability (deferred revenue) until you actually earn it.",
                   "choices": null
@@ -812,7 +812,7 @@
                 "session_id": "session.1_02a_income_statements_illustrations",
                 "order": 3,
                 "concept_id": "concept.effective_vs_marginal_tax",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "why do i call toward a company in decline well look at the revenues in 2020 they're actually lower than they were in 2019.",
@@ -822,7 +822,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Cost of Goods Sold & Gross Margin without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Cost of Goods Sold & Gross Margin without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.cogs_and_gross_margin",
                       "concept.operating_income_ebit",
@@ -833,7 +833,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Income Statements: Illustrations', what is the biggest mistake investors make with Effective vs. Marginal Tax Rate?",
+                  "prompt": "Before the short test for 'Income Statements: Illustrations', what is the biggest mistake investors make with Effective vs. Marginal Tax Rate?",
                   "concept_id": "concept.effective_vs_marginal_tax",
                   "expected_idea": "Effective vs. Marginal Tax Rate: The effective tax rate is what a company actually paid on reported profit this year; the marginal tax rate is the statutory rate charged on the next dollar of income.",
                   "choices": null
@@ -970,7 +970,7 @@
                 "session_id": "session.1_03_balance_sheets",
                 "order": 3,
                 "concept_id": "concept.working_capital",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "q Measure of current value : There is a large and perhaps dominant school of thought among accountants, or at least accounting rule writers, that a balance sheet should reflect the value of the business today.",
@@ -980,7 +980,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Balance Sheet without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Balance Sheet without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.balance_sheet",
                       "concept.debt_vs_equity",
@@ -991,7 +991,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Balance Sheets: Asset Base and Debt Due', what is the biggest mistake investors make with Non-Cash Working Capital?",
+                  "prompt": "Before the short test for 'Balance Sheets: Asset Base and Debt Due', what is the biggest mistake investors make with Non-Cash Working Capital?",
                   "concept_id": "concept.working_capital",
                   "expected_idea": "Non-Cash Working Capital: Cash tied up in day-to-day operations: unpaid customer bills plus inventory minus unpaid supplier bills.",
                   "choices": null
@@ -1233,7 +1233,7 @@
                 "session_id": "session.1_03a_balance_sheets_illustrations",
                 "order": 3,
                 "concept_id": "concept.working_capital",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a4 On the asset side, it can show up in how much of the value comes from tangible as opposed to intangible assets.",
@@ -1243,7 +1243,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Debt vs. Equity Claims without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Debt vs. Equity Claims without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.debt_vs_equity",
                       "concept.balance_sheet",
@@ -1254,7 +1254,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Balance Sheets: Illustrations', what is the biggest mistake investors make with Non-Cash Working Capital?",
+                  "prompt": "Before the short test for 'Balance Sheets: Illustrations', what is the biggest mistake investors make with Non-Cash Working Capital?",
                   "concept_id": "concept.working_capital",
                   "expected_idea": "Non-Cash Working Capital: Cash tied up in day-to-day operations: unpaid customer bills plus inventory minus unpaid supplier bills.",
                   "choices": null
@@ -1490,7 +1490,7 @@
                 "session_id": "session.1_04_cashflow_statements",
                 "order": 3,
                 "concept_id": "concept.capex_and_reinvestment",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "q Embedded in the statement of cash flows, though, is other information including",
@@ -1500,7 +1500,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Cash Flow Statement without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Cash Flow Statement without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.cash_flow_statement",
                       "concept.accrual_vs_cash",
@@ -1511,7 +1511,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Cashflow Statements: Cash In and Out', what is the biggest mistake investors make with Capital Expenditures & Reinvestment?",
+                  "prompt": "Before the short test for 'Cashflow Statements: Cash In and Out', what is the biggest mistake investors make with Capital Expenditures & Reinvestment?",
                   "concept_id": "concept.capex_and_reinvestment",
                   "expected_idea": "Capital Expenditures & Reinvestment: Cash spent on long-lasting assets (machines, stores, servers) plus working capital increases needed to sustain and grow the business.",
                   "choices": null
@@ -1753,7 +1753,7 @@
                 "session_id": "session.1_04a_cashflow_statements_illustrations",
                 "order": 3,
                 "concept_id": "concept.three_statement_links",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a8 While the objective of the statement might be explaining why the cash balance changes, it is the repository for all of the items needed to estimate cash flows.",
@@ -1763,7 +1763,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Capital Expenditures & Reinvestment without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Capital Expenditures & Reinvestment without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.capex_and_reinvestment",
                       "concept.cash_flow_statement",
@@ -1774,7 +1774,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Cash Flow Statements: Illustrations', what is the biggest mistake investors make with How the Three Statements Connect?",
+                  "prompt": "Before the short test for 'Cash Flow Statements: Illustrations', what is the biggest mistake investors make with How the Three Statements Connect?",
                   "concept_id": "concept.three_statement_links",
                   "expected_idea": "How the Three Statements Connect: Net income flows from the income statement into both retained equity on the balance sheet and the top line of the cash flow statement, whose bottom line updates balance sheet cash.",
                   "choices": null
@@ -1995,7 +1995,7 @@
                 "session_id": "session.1_05_accounting_inconsistencies",
                 "order": 3,
                 "concept_id": "concept.operating_income_ebit",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I move on capital expenditures in intangibles (like R&D, brand name advertising, customer acquisition costs) and how their mis-categorization can be remedied. I end with stock-based compensation and how they are clearly expenses, and why they should not treated as non-cash expenses to be added back.",
@@ -2005,7 +2005,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Capitalizing R&D & Operating Leases without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Capitalizing R&D & Operating Leases without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.rd_and_lease_capitalization",
                       "concept.effective_vs_marginal_tax",
@@ -2016,7 +2016,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Accounting Inconsistencies & Consequences', what is the biggest mistake investors make with Operating Income (EBIT)?",
+                  "prompt": "Before the short test for 'Accounting Inconsistencies & Consequences', what is the biggest mistake investors make with Operating Income (EBIT)?",
                   "concept_id": "concept.operating_income_ebit",
                   "expected_idea": "Operating Income (EBIT): Profit earned purely from running the core business \u2014 before paying interest to lenders or income tax to governments.",
                   "choices": null
@@ -2135,7 +2135,7 @@
                 "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
                 "order": 3,
                 "concept_id": "concept.rd_and_lease_capitalization",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "q There are other contractual commitments that have historically not shown up on balance sheets, but should be treated like debt.",
@@ -2145,7 +2145,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Effective vs. Marginal Tax Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Effective vs. Marginal Tax Rate without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.effective_vs_marginal_tax",
                       "concept.rd_and_lease_capitalization"
@@ -2155,7 +2155,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Accounting Inconsistencies: Illustrations', what is the biggest mistake investors make with Capitalizing R&D & Operating Leases?",
+                  "prompt": "Before the short test for 'Accounting Inconsistencies: Illustrations', what is the biggest mistake investors make with Capitalizing R&D & Operating Leases?",
                   "concept_id": "concept.rd_and_lease_capitalization",
                   "expected_idea": "Capitalizing R&D & Operating Leases: Treating multi-year research spending as an asset and contractual lease commitments as debt so accounting statements reflect economic reality.",
                   "choices": null
@@ -2478,7 +2478,7 @@
                 "session_id": "session.1_06_financial_ratios",
                 "order": 3,
                 "concept_id": "concept.roe_and_roic",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In the third section, I examine how efficiency ratios can be used to measure how painlessly companies can scale up. In the final sections, I look at debt scaled to capital and to cash flows (EBITDA) and I end with an assessment of coverage and liquidity ratios.",
@@ -2488,7 +2488,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Liquidity, Coverage & Margin Ratios without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Liquidity, Coverage & Margin Ratios without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.accounting_ratios",
                       "concept.roe_and_roic"
@@ -2498,7 +2498,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Financial Ratios: Of comps and peer groups', what is the biggest mistake investors make with Return on Equity & Return on Invested Capital?",
+                  "prompt": "Before the short test for 'Financial Ratios: Of comps and peer groups', what is the biggest mistake investors make with Return on Equity & Return on Invested Capital?",
                   "concept_id": "concept.roe_and_roic",
                   "expected_idea": "Return on Equity & Return on Invested Capital: Measuring how much profit a business generates for each dollar of owner equity (ROE) or total operating capital invested by lenders and owners combined (ROIC).",
                   "choices": null
@@ -2821,7 +2821,7 @@
                 "session_id": "session.1_06a_financial_ratios_illustrations",
                 "order": 3,
                 "concept_id": "concept.accounting_ratios",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a8 Business Differences: _High gross margin businesses have the advantage_ : Companies like Coca Cola (brand name consumer product) and Dr. Reddy\u2019s Labs (pharmaceutical) start with sky-high gross margins, which then feed into high operating and net margins.",
@@ -2831,7 +2831,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Return on Equity & Return on Invested Capital without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Return on Equity & Return on Invested Capital without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.roe_and_roic",
                       "concept.accounting_ratios"
@@ -2841,7 +2841,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Financial Ratios: Illustrations', what is the biggest mistake investors make with Liquidity, Coverage & Margin Ratios?",
+                  "prompt": "Before the short test for 'Financial Ratios: Illustrations', what is the biggest mistake investors make with Liquidity, Coverage & Margin Ratios?",
                   "concept_id": "concept.accounting_ratios",
                   "expected_idea": "Liquidity, Coverage & Margin Ratios: Comparing statement lines against each other \u2014 such as operating profit divided by interest expense \u2014 reveals whether a business can pay its bills.",
                   "choices": null

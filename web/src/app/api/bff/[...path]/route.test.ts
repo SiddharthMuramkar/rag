@@ -11,6 +11,7 @@ vi.mock("@workos-inc/authkit-nextjs", () => ({
 }));
 
 import { DELETE, GET, PATCH, POST, PUT } from "@/app/api/bff/[...path]/route";
+import { OFFLINE_MOCK_USER } from "@/lib/auth/config";
 
 const BACKEND = "http://backend.test:9000";
 const FORGED_IDENTITY = {
@@ -80,6 +81,44 @@ describe("BFF proxy route", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     await expect(response.json()).resolves.toEqual({ tracks: [] });
+  });
+
+  describe("offline learner identity", () => {
+    async function sentLearnerId(headers: Record<string, string> = {}): Promise<string | null> {
+      const fetchMock = mockFetch(() => new Response("{}", { status: 200 }));
+      await GET(
+        new Request("http://localhost:3000/api/bff/api/course/history", { headers }),
+        context(["api", "course", "history"]),
+      );
+      const sent = new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit).headers);
+      expect(sent.get("x-learner-sig")).toBeNull();
+      return sent.get("x-learner-id");
+    }
+
+    it("sends the signed-in mock learner, never the anonymous offline learner", async () => {
+      vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+      expect(OFFLINE_MOCK_USER.id).not.toBe("offline-learner");
+      expect(await sentLearnerId()).toBe(OFFLINE_MOCK_USER.id);
+      expect(await sentLearnerId({ cookie: "theme=dark; diversified_offline_mock=1" })).toBe(
+        OFFLINE_MOCK_USER.id,
+      );
+      expect(await sentLearnerId({ ...FORGED_IDENTITY, cookie: "diversified_offline_mock=1" })).toBe(
+        OFFLINE_MOCK_USER.id,
+      );
+    });
+
+    it("sends the anonymous offline learner after the mock learner signs out", async () => {
+      vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "1");
+      expect(await sentLearnerId({ cookie: "diversified_offline_mock=0; theme=dark" })).toBe(
+        "offline-learner",
+      );
+    });
+
+    it("ignores the mock cookie when the mock learner is off", async () => {
+      vi.stubEnv("RAGBOT_OFFLINE_MOCK_USER", "");
+      expect(await sentLearnerId({ cookie: "diversified_offline_mock=1" })).toBe("offline-learner");
+      expect(await sentLearnerId(FORGED_IDENTITY)).toBe("offline-learner");
+    });
   });
 
   it("relays text/event-stream bodies without buffering", async () => {
@@ -179,7 +218,7 @@ describe("BFF proxy route", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("returns 502 JSON with uvicorn hint when backend is unreachable", async () => {
+  it("returns 502 JSON with plain learner copy when backend is unreachable", async () => {
     mockFetch(() => {
       throw new TypeError("fetch failed");
     });
@@ -189,10 +228,11 @@ describe("BFF proxy route", () => {
       context(["health"]),
     );
     expect(response.status).toBe(502);
-    await expect(response.json()).resolves.toEqual({
-      message:
-        "The Diversified backend is not reachable. Start it with: uv run uvicorn app:app --reload",
+    const body = (await response.json()) as { message: string };
+    expect(body).toEqual({
+      message: "We couldn't reach the lesson service. Please try again in a moment.",
     });
+    expect(body.message).not.toMatch(/uvicorn|backend|uv run|Diversified/i);
   });
 
   it("uses default 127.0.0.1:8000 backend URL when RAGBOT_API_URL is unset", async () => {

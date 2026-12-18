@@ -149,7 +149,7 @@ def test_capstone_end_to_end_valuation_interrogation_and_isolated_assessment(tmp
         turn_b2 = jumped.json()["turns"][-1]["tutor_turn"]
         assert any(m["widget"] == "ValuationModel" for m in turn_b2["mount"])
         combined_b2 = " ".join(p["text"] for p in turn_b2["say"])
-        assert "Worked check (computed in code)" in combined_b2
+        assert "Worked check (done by the calculator)" in combined_b2
 
         clinic_base = dict(
             base_revenue=4800.0,
@@ -271,7 +271,7 @@ def test_capstone_end_to_end_valuation_interrogation_and_isolated_assessment(tmp
         assert result["passed"] is True
         mdl_grade = next(g for g in result["item_grades"] if g["item_id"] == "item.3_07_valuing_bonds_mdl01")
         assert mdl_grade["correct"] is True
-        assert "deterministically" in mdl_grade["justification"].lower()
+        assert "your numbers check out" in mdl_grade["justification"].lower()
         bond_mastery = client.get("/api/mastery/concept.bond_price_yield_inverse").json()
         assert bond_mastery["status"]["level"] == "solid"
         assert len(bond_mastery["evidence"]) >= 1

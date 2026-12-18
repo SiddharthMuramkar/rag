@@ -349,7 +349,7 @@ export default function StatementExplorer({
                     }`}
                   >
                     <td
-                      className={`px-3.5 py-2 ${isTotal ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-2)]"}`}
+                      className={`px-3.5 py-1 ${isTotal ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-2)]"}`}
                       style={{ paddingLeft: `${14 + row.indent * 14}px` }}
                     >
                       <button
@@ -360,7 +360,7 @@ export default function StatementExplorer({
                           event.stopPropagation();
                           handleRowSelect(row);
                         }}
-                        className="inline-flex w-full items-center justify-between gap-2 text-left"
+                        className="inline-flex min-h-[28px] w-full items-center justify-between gap-2 py-1 text-left"
                       >
                         <span>{renderTextWithAbbrevs(row.label)}</span>
                         {hasLinks ? (

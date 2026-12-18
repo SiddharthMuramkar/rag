@@ -6,6 +6,8 @@ import "./globals.css";
 import "./rex-fusion.css";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { THEME_COLOR_LIGHT, THEME_INIT_SCRIPT } from "@/components/theme/themeScript";
+import { SITE_DESCRIPTION } from "@/copy/landing";
+import { NAV } from "@/copy/strings";
 import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
 
 // Inter Tight for display headings & wordmark (variable: supports 550/600/650),
@@ -30,8 +32,6 @@ const data = JetBrains_Mono({
 });
 
 const SITE_TITLE = "Diversified — Learn Finance, Step by Step";
-const SITE_DESCRIPTION =
-  "Zero-to-competent finance tutor grounded in Prof. Aswath Damodaran's curriculum — 7 structured tracks, adaptive interactive models, and isolated mastery assessments.";
 
 export const metadata: Metadata = {
   title: SITE_TITLE,
@@ -64,7 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-dvh antialiased">
         <a href="#main-content" className="skip-link">
-          Skip to content
+          {NAV.skipToContent}
         </a>
         <AuthProvider enabled={authEnabled}>
           {children}

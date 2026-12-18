@@ -6,15 +6,23 @@
 //   Authorization never leave the browser.
 // - Learner identity is always set by the BFF (never trusted from the browser):
 //   x-learner-id is the WorkOS user id, signed via x-learner-sig (hex HMAC-SHA256).
-//   Local offline mode uses "offline-learner".
+//   Local offline mode sends an unsigned id: the signed-in offline mock learner's id,
+//   otherwise "offline-learner" (resolveOfflineLearnerId).
 // - text/event-stream is relayed live with no buffering.
-// - Unreachable backend returns 502 JSON with a startup hint.
+// - Unreachable backend returns 502 JSON {message} with plain learner copy
+//   (ERRORS.unreachable); no startup commands or product internals.
 
 // No route segment config: Next.js 16 cacheComponents forbids `runtime` and `dynamic`.
 
 import { createHmac } from "node:crypto";
 import { withAuth } from "@workos-inc/authkit-nextjs";
-import { isAuthEnforced, isWorkosAuthConfigured } from "@/lib/auth/config";
+import { ERRORS } from "@/copy/strings";
+import {
+  isAuthEnforced,
+  isWorkosAuthConfigured,
+  OFFLINE_MOCK_COOKIE_NAME,
+  resolveOfflineLearnerId,
+} from "@/lib/auth/config";
 
 const DEFAULT_BACKEND_URL = "http://127.0.0.1:8000";
 const FORWARDED_REQUEST_HEADERS = [
@@ -24,9 +32,7 @@ const FORWARDED_REQUEST_HEADERS = [
 ] as const;
 const LEARNER_ID_HEADER = "x-learner-id";
 const LEARNER_SIG_HEADER = "x-learner-sig";
-const OFFLINE_LEARNER_ID = "offline-learner";
-const UNREACHABLE_MESSAGE =
-  "The Diversified backend is not reachable. Start it with: uv run uvicorn app:app --reload";
+const UNREACHABLE_MESSAGE: string = ERRORS.unreachable;
 
 type ProxyContext = { params: Promise<{ path: string[] }> };
 
@@ -84,9 +90,25 @@ function relay(upstream: Response): Response {
   });
 }
 
-function setLearnerIdentity(headers: Headers, userId: string | null, secret: string): void {
+function cookieValue(request: Request, name: string): string | undefined {
+  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+    const separator = part.indexOf("=");
+    if (separator !== -1 && part.slice(0, separator).trim() === name) {
+      return part.slice(separator + 1).trim();
+    }
+  }
+  return undefined;
+}
+
+function setLearnerIdentity(
+  headers: Headers,
+  request: Request,
+  userId: string | null,
+  secret: string,
+): void {
   if (userId === null) {
-    headers.set(LEARNER_ID_HEADER, OFFLINE_LEARNER_ID);
+    const mockCookie = cookieValue(request, OFFLINE_MOCK_COOKIE_NAME);
+    headers.set(LEARNER_ID_HEADER, resolveOfflineLearnerId(mockCookie));
     return;
   }
   headers.set(LEARNER_ID_HEADER, userId);
@@ -124,7 +146,7 @@ async function proxyRequest(request: Request, context: ProxyContext): Promise<Re
     const value = request.headers.get(name);
     if (value !== null) headers.set(name, value);
   }
-  setLearnerIdentity(headers, userId, secret);
+  setLearnerIdentity(headers, request, userId, secret);
 
   const method = request.method;
   const hasBody = method === "POST" || method === "PUT" || method === "PATCH";

@@ -137,7 +137,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Introduction' applies to its Time Value of Money decisions. Once you finish the exercise, mark this lesson complete to unlock the next session.",
+                    "text": "In-lesson exercise: pick one public company and walk the tutor through how 'Introduction' applies to its Time Value of Money decisions. Once you finish the exercise, mark this lesson complete to open the next lesson.",
                     "terms": [
                       "concept.time_value_of_money"
                     ],
@@ -265,7 +265,7 @@
                 "session_id": "session.3_02_structure_of_business",
                 "order": 3,
                 "concept_id": "concept.debt_vs_equity",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Significantly lower than what you originally invested, if their earnings power has deteriorated.",
@@ -275,7 +275,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market-Value Capital Structure Weights without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market-Value Capital Structure Weights without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.capital_structure_weights",
                       "concept.debt_vs_equity"
@@ -285,7 +285,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Structure of a Business', what is the biggest mistake investors make with Debt vs. Equity Claims?",
+                  "prompt": "Before the short test for 'The Structure of a Business', what is the biggest mistake investors make with Debt vs. Equity Claims?",
                   "concept_id": "concept.debt_vs_equity",
                   "expected_idea": "Debt vs. Equity Claims: Debt is a fixed contractual promise to lenders paid first with tax-deductible interest; equity is the residual ownership claim paid last with unlimited upside.",
                   "choices": null
@@ -416,7 +416,7 @@
                 "session_id": "session.3_03_cash_flows",
                 "order": 3,
                 "concept_id": "concept.accrual_vs_cash",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a4 Accrual accounting requires you to report transactions as they happen, not as you get paid or pay your suppliers.",
@@ -426,7 +426,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Cash Flows vs. Accounting Earnings without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Cash Flows vs. Accounting Earnings without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.cash_flows_vs_earnings",
                       "concept.accrual_vs_cash"
@@ -436,7 +436,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Cash Flows', what is the biggest mistake investors make with Accrual vs. Cash Accounting?",
+                  "prompt": "Before the short test for 'Cash Flows', what is the biggest mistake investors make with Accrual vs. Cash Accounting?",
                   "concept_id": "concept.accrual_vs_cash",
                   "expected_idea": "Accrual vs. Cash Accounting: Accrual accounting records sales when you deliver the work and costs when you use them, even if cash moves months earlier or later.",
                   "choices": null
@@ -552,7 +552,7 @@
                 "session_id": "session.3_04_what_is_risk",
                 "order": 3,
                 "concept_id": "concept.risk_and_diversification",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a8 In 1921, Frank Knight distinguished between risk and uncertainty by arguing if uncertainty could be quantified, it should be treated as risk. If not, it should be considered uncertainty.",
@@ -562,7 +562,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.risk_and_diversification"
                     ],
@@ -571,7 +571,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'What is risk?', what is the biggest mistake investors make with Diversifiable vs. Market Risk?",
+                  "prompt": "Before the short test for 'What is risk?', what is the biggest mistake investors make with Diversifiable vs. Market Risk?",
                   "concept_id": "concept.risk_and_diversification",
                   "expected_idea": "Diversifiable vs. Market Risk: Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
                   "choices": null
@@ -728,7 +728,7 @@
                 "session_id": "session.3_05_measuring_risk",
                 "order": 3,
                 "concept_id": "concept.equity_risk_premium",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a8 The essence of risk measurement then becomes coming up with a measure of risk that reflects what we are averse to and converting it into a risk premium.",
@@ -738,7 +738,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.beta_systematic_risk",
                       "concept.risk_and_diversification",
@@ -749,7 +749,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Measuring Risk', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
+                  "prompt": "Before the short test for 'Measuring Risk', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
                   "concept_id": "concept.equity_risk_premium",
                   "expected_idea": "Equity Risk Premium (ERP): The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
                   "choices": null
@@ -889,7 +889,7 @@
                 "session_id": "session.3_06_time_value_of_money",
                 "order": 3,
                 "concept_id": "concept.time_value_of_money",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a4 When there is monetary inflation, the value of currency decreases over time. The greater the inflation, the greater the difference in value between a dollar today and a dollar tomorrow.",
@@ -899,7 +899,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Discounting & Compounding without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Discounting & Compounding without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.discounting_compounding",
                       "concept.time_value_of_money"
@@ -909,7 +909,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Time Value of Money', what is the biggest mistake investors make with Time Value of Money?",
+                  "prompt": "Before the short test for 'The Time Value of Money', what is the biggest mistake investors make with Time Value of Money?",
                   "concept_id": "concept.time_value_of_money",
                   "expected_idea": "Time Value of Money: A dollar today is worth more than a dollar a year from now because today's dollar can earn a return immediately, faces less inflation erosion, and carries no wait risk.",
                   "choices": null
@@ -1047,7 +1047,7 @@
                 "session_id": "session.3_07_valuing_bonds",
                 "order": 3,
                 "concept_id": "concept.default_spread",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a8 The cash flow that is contracted can be a constant cash flow or it can be tied to an observable and . specific index or value",
@@ -1057,7 +1057,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying What a Bond Is without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying What a Bond Is without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.bond_basics",
                       "concept.bond_price_yield_inverse",
@@ -1068,7 +1068,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuing Contractual Claims (Bonds)', what is the biggest mistake investors make with Default Risk & Default Spread?",
+                  "prompt": "Before the short test for 'Valuing Contractual Claims (Bonds)', what is the biggest mistake investors make with Default Risk & Default Spread?",
                   "concept_id": "concept.default_spread",
                   "expected_idea": "Default Risk & Default Spread: The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
                   "choices": null
@@ -1187,7 +1187,7 @@
                 "session_id": "session.3_08_valuing_equity",
                 "order": 3,
                 "concept_id": "concept.equity_risk_premium",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a4 By discounting cashflows to the firm at the cost of capital to arrive at the value of the business. Subtracting out the firm\u2019s outstanding debt should yield the value of equity.",
@@ -1197,7 +1197,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Cost of Equity without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Cost of Equity without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.cost_of_equity",
                       "concept.equity_risk_premium"
@@ -1207,7 +1207,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuing Residual Claims (Equity)', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
+                  "prompt": "Before the short test for 'Valuing Residual Claims (Equity)', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
                   "concept_id": "concept.equity_risk_premium",
                   "expected_idea": "Equity Risk Premium (ERP): The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
                   "choices": null
@@ -1326,7 +1326,7 @@
                 "session_id": "session.3_09_valuing_options",
                 "order": 3,
                 "concept_id": "concept.discounting_compounding",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "if the stock goes to 50 50 times d minus the borrowing paid back with interest has to be equal to 10. it's going to cost you 33.96 to create this replicating portfolio think of why you go out and buy a share it's going to cost you 70.",
@@ -1336,7 +1336,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Diversifiable vs. Market Risk without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.risk_and_diversification",
                       "concept.discounting_compounding"
@@ -1346,7 +1346,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuing Contingent Claims (Options)', what is the biggest mistake investors make with Discounting & Compounding?",
+                  "prompt": "Before the short test for 'Valuing Contingent Claims (Options)', what is the biggest mistake investors make with Discounting & Compounding?",
                   "concept_id": "concept.discounting_compounding",
                   "expected_idea": "Discounting & Compounding: Compounding moves money forward in time by multiplying by (1 + r)^t; discounting brings future cash flows back to today's value by dividing by (1 + r)^t.",
                   "choices": null
@@ -1462,7 +1462,7 @@
                 "session_id": "session.3_10_inflation",
                 "order": 3,
                 "concept_id": "concept.inflation_real_vs_nominal",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Specifically, I look at how much value we lose out of our investments, simply because of the inflation effect, and why it behooves us all to think about not only inflation's effects on the past but in the future.",
@@ -1472,7 +1472,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Inflation: Nominal vs. Real Rates without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Inflation: Nominal vs. Real Rates without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.inflation_real_vs_nominal"
                     ],
@@ -1481,7 +1481,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Inflation', what is the biggest mistake investors make with Inflation: Nominal vs. Real Rates?",
+                  "prompt": "Before the short test for 'Inflation', what is the biggest mistake investors make with Inflation: Nominal vs. Real Rates?",
                   "concept_id": "concept.inflation_real_vs_nominal",
                   "expected_idea": "Inflation: Nominal vs. Real Rates: Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out \u2014 never mix the two in the same calculation.",
                   "choices": null
@@ -1683,7 +1683,7 @@
                 "session_id": "session.3_11_interest_rates",
                 "order": 3,
                 "concept_id": "concept.after_tax_cost_of_debt",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "\u00a4 Market-influenced rates, where the rate is based upon a market-determined value",
@@ -1693,7 +1693,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Risk-Free Rate without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Risk-Free Rate without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.risk_free_rate",
                       "concept.default_spread",
@@ -1704,7 +1704,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Interest Rates', what is the biggest mistake investors make with After-Tax Cost of Debt?",
+                  "prompt": "Before the short test for 'Interest Rates', what is the biggest mistake investors make with After-Tax Cost of Debt?",
                   "concept_id": "concept.after_tax_cost_of_debt",
                   "expected_idea": "After-Tax Cost of Debt: Because interest payments reduce taxable income, the true net cost of borrowing is the pre-tax cost of debt multiplied by (1 minus the marginal tax rate).",
                   "choices": null
@@ -1825,7 +1825,7 @@
                 "session_id": "session.3_12_exchange_rates",
                 "order": 3,
                 "concept_id": "concept.risk_free_rate",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In this session, I argue that inflation is the key reason why currencies matter, and that differences in expected inflation across currencies explain differences in interest rates and why exchange rates change over time.",
@@ -1835,7 +1835,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Currency Consistency without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Currency Consistency without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.currency_consistency",
                       "concept.inflation_real_vs_nominal",
@@ -1846,7 +1846,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Exchange Rates', what is the biggest mistake investors make with Risk-Free Rate?",
+                  "prompt": "Before the short test for 'Exchange Rates', what is the biggest mistake investors make with Risk-Free Rate?",
                   "concept_id": "concept.risk_free_rate",
                   "expected_idea": "Risk-Free Rate: The guaranteed return on a long-term investment with zero default risk in your chosen currency \u2014 estimated as the government bond yield minus any sovereign default spread.",
                   "choices": null

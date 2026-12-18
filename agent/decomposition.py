@@ -91,7 +91,7 @@ def build_reassembly_statement(graph: ConceptGraph, path: RemediationPath) -> st
     target_name = graph.get(path.target_concept_id).name
     frontier_name = graph.get(path.frontier_concept_id).name
     return (
-        f"Reassembling from {frontier_name} all the way back to {target_name}: "
+        f"Putting it back together, from {frontier_name} all the way back to {target_name}: "
         f"{'; '.join(clauses)}. Put those pieces together and you have {target_name}."
     )
 

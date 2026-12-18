@@ -1,0 +1,219 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LessonState } from "@/generated/api";
+import type { WidgetEvent } from "@/generated/domain";
+import { ACTIONS, CHAT, READINESS } from "@/copy/lesson";
+import { BffError } from "@/lib/bff";
+import { ANSWER_TURN, BASE_STATE, FIXTURE_SESSION_ID, withState } from "./lessonFixtures";
+import { lessonPath, mergeWidgetEvent, useLessonSession } from "./useLessonSession";
+
+const bffPost = vi.fn();
+const push = vi.fn();
+
+vi.mock("@/lib/bff", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/bff")>();
+  return { ...actual, bffPost: (...args: unknown[]) => bffPost(...args) };
+});
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+
+afterEach(() => {
+  bffPost.mockReset();
+  push.mockReset();
+});
+
+const START = lessonPath(FIXTURE_SESSION_ID, "start");
+const TURN = lessonPath(FIXTURE_SESSION_ID, "turn");
+const ON_STEP_TWO = withState({ progress: { ...BASE_STATE.progress, current_beat_id: "beat.1_02_02_expenses" } });
+
+const EVENT: WidgetEvent = {
+  event_id: "wevt.1",
+  user_id: "offline-learner",
+  session_id: FIXTURE_SESSION_ID,
+  beat_id: "beat.1_02_02_expenses",
+  widget: "WaccAssembler",
+  control: "debt_weight_pct",
+  old_value: 18,
+  new_value: 30,
+  output_snapshot: { wacc_pct: 6.9 },
+  recorded_at: "2026-12-16T08:05:00Z",
+};
+
+async function startedHook(initialBeatId: string | null = null) {
+  const hook = renderHook(() => useLessonSession(FIXTURE_SESSION_ID, initialBeatId));
+  await waitFor(() => expect(hook.result.current.phase).toBe("ready"));
+  return hook;
+}
+
+describe("lessonPath", () => {
+  it("encodes the lesson id into the lesson endpoints", () => {
+    expect(lessonPath("session.1_02_income_statements", "turn")).toBe("/api/lesson/session.1_02_income_statements/turn");
+    expect(lessonPath("a/b", "start")).toBe("/api/lesson/a%2Fb/start");
+  });
+});
+
+describe("useLessonSession", () => {
+  it("starts the lesson and becomes ready", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+    expect(bffPost).toHaveBeenCalledWith(START, undefined, expect.objectContaining({ signal: expect.any(AbortSignal) }));
+    expect(result.current.state?.session.title).toBe(BASE_STATE.session.title);
+    expect(result.current.actionError).toBeNull();
+  });
+
+  it("jumps to the ?beat= step once after starting", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE).mockResolvedValueOnce(ON_STEP_TWO);
+    const { result } = await startedHook("beat.1_02_02_expenses");
+    expect(bffPost).toHaveBeenNthCalledWith(
+      2,
+      TURN,
+      { action: "jump_beat", beat_id: "beat.1_02_02_expenses" },
+      expect.anything(),
+    );
+    expect(result.current.state?.progress.current_beat_id).toBe("beat.1_02_02_expenses");
+  });
+
+  it("ignores a ?beat= step that is not in this lesson", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    await startedHook("beat.somewhere_else");
+    expect(bffPost).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the lesson open with a plain error when the first jump fails", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE).mockRejectedValueOnce(new BffError("server", 500, "boom"));
+    const { result } = await startedHook("beat.1_02_02_expenses");
+    expect(result.current.state?.progress.current_beat_id).toBe("beat.1_02_01_revenue");
+    expect(result.current.actionError).toBe(CHAT.turnError);
+  });
+
+  it("sends each turn with the documented payload", async () => {
+    bffPost.mockResolvedValue(BASE_STATE);
+    const { result } = await startedHook();
+    bffPost.mockClear();
+
+    await act(() => result.current.sendMessage("  What is revenue?  "));
+    await act(() => result.current.answerCheck("Over a period of time.", "Over a period of time."));
+    await act(() => result.current.confused());
+    await act(() => result.current.continueLesson());
+    await act(() => result.current.jumpTo("beat.1_02_03_net_income"));
+    await act(() => result.current.sendMessage("   "));
+
+    expect(bffPost.mock.calls.map((call) => [call[0], call[1]])).toEqual([
+      [TURN, { action: "message", message: "What is revenue?" }],
+      [TURN, { action: "answer_check", message: "Over a period of time.", selected_choice: "Over a period of time." }],
+      [TURN, { action: "confused", message: ACTIONS.confusedMessage }],
+      [TURN, { action: "continue" }],
+      [TURN, { action: "jump_beat", beat_id: "beat.1_02_03_net_income" }],
+    ]);
+  });
+
+  it("applies the returned lesson state and blocks a second turn in flight", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+    let resolveTurn: (value: LessonState) => void = () => {};
+    bffPost.mockReturnValueOnce(new Promise<LessonState>((resolve) => (resolveTurn = resolve)));
+
+    let first: Promise<void> = Promise.resolve();
+    act(() => {
+      first = result.current.continueLesson();
+    });
+    await waitFor(() => expect(result.current.submitting).toBe(true));
+    await act(() => result.current.continueLesson());
+    expect(bffPost).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      resolveTurn(withState({ turns: [...BASE_STATE.turns, ANSWER_TURN] }));
+      await first;
+    });
+    expect(result.current.submitting).toBe(false);
+    expect(result.current.state?.turns).toHaveLength(2);
+  });
+
+  it("shows the locked state when the lesson is not open yet (403)", async () => {
+    bffPost.mockRejectedValueOnce(
+      new BffError("lesson_locked", 403, { locked_reason: "prerequisites", missing_prerequisites: ["session.1_01"] }),
+    );
+    const { result } = renderHook(() => useLessonSession(FIXTURE_SESSION_ID, null));
+    await waitFor(() => expect(result.current.phase).toBe("locked"));
+    expect(result.current.locked).toEqual({ reason: "prerequisites", missing: ["session.1_01"] });
+    expect(result.current.state).toBeNull();
+  });
+
+  it("moves to the locked state when a turn comes back locked", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+    bffPost.mockRejectedValueOnce(new BffError("lesson_locked", 403, {}));
+    await act(() => result.current.continueLesson());
+    expect(result.current.phase).toBe("locked");
+  });
+
+  it("shows a plain load error and starts again on retry", async () => {
+    bffPost.mockRejectedValueOnce(new BffError("server", 500, "boom"));
+    const { result } = renderHook(() => useLessonSession(FIXTURE_SESSION_ID, null));
+    await waitFor(() => expect(result.current.phase).toBe("error"));
+    expect(result.current.loadError).toBeTruthy();
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+  });
+
+  it("retries a failed turn with the same payload", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+    bffPost.mockRejectedValueOnce(new BffError("server", 500, "boom"));
+    await act(() => result.current.sendMessage("Why?"));
+    expect(result.current.actionError).toBe(CHAT.turnError);
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    await act(async () => result.current.retryAction());
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+    expect(bffPost).toHaveBeenLastCalledWith(TURN, { action: "message", message: "Why?" });
+  });
+
+  it("merges a recorded picture change into saved picture states", async () => {
+    bffPost.mockResolvedValueOnce(
+      withState({ progress: { ...BASE_STATE.progress, widget_states: { WaccAssembler: { beta: 0.8 } } } }),
+    );
+    const { result } = await startedHook();
+    act(() => result.current.recordWidgetEvent(EVENT));
+    expect(result.current.state?.progress.widget_states).toEqual({
+      WaccAssembler: { beta: 0.8, debt_weight_pct: 30, _last_snapshot: { wacc_pct: 6.9 } },
+    });
+    expect(mergeWidgetEvent({}, EVENT)).toEqual({
+      WaccAssembler: { debt_weight_pct: 30, _last_snapshot: { wacc_pct: 6.9 } },
+    });
+  });
+
+  it("finishes a lesson and reports a plain error if finishing fails", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+    bffPost.mockResolvedValueOnce(withState({ session_completed: true }));
+    await act(() => result.current.complete());
+    expect(bffPost).toHaveBeenLastCalledWith(lessonPath(FIXTURE_SESSION_ID, "complete"));
+    expect(result.current.state?.session_completed).toBe(true);
+
+    bffPost.mockRejectedValueOnce(new BffError("server", 500, "boom"));
+    await act(() => result.current.complete());
+    expect(result.current.actionError).toBe(READINESS.finishError);
+  });
+
+  it("creates the short test and opens it", async () => {
+    bffPost.mockResolvedValueOnce(withState({ ready_for_assessment: true }));
+    const { result } = await startedHook();
+    bffPost.mockResolvedValueOnce({ assessment_id: "assess.42" });
+    await act(() => result.current.startTest());
+    expect(bffPost).toHaveBeenLastCalledWith("/api/assessment/create", {
+      session_id: FIXTURE_SESSION_ID,
+      resume_existing: true,
+    });
+    expect(push).toHaveBeenCalledWith("/test/assess.42");
+  });
+
+  it("says plainly when the short test cannot open", async () => {
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const { result } = await startedHook();
+    bffPost.mockRejectedValueOnce(new BffError("server", 500, "boom"));
+    await act(() => result.current.startTest());
+    expect(result.current.actionError).toBe(READINESS.testError);
+    expect(result.current.startingTest).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+});

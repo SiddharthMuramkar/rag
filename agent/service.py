@@ -218,7 +218,7 @@ class TutorLessonService:
         """Mark an exercise-only (has_test=False) session completed to unlock the next linear session."""
         session, lesson = self._get_session_and_lesson(session_id)
         if session.has_test:
-            raise ValueError(f"Session {session_id} has a post-class test; pass /test/{session_id} to complete it.")
+            raise ValueError("This lesson ends with a short test. Pass the short test to finish the lesson.")
         existing = get_lesson_progress(self._db, user_id=user_id, session_id=session_id)
         self._ensure_unlocked(user_id, session, existing)
 

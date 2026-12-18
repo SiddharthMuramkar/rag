@@ -121,7 +121,7 @@
                 "session_id": "session.6_01_intro_investment_philosophies",
                 "order": 3,
                 "concept_id": "concept.investment_philosophies",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I'm going to spend the first few sessions acquiring what I call the tools of the trade. Being able to understand risk and incorporating that risk into your decision- making.",
@@ -131,7 +131,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Investment Philosophies & Market Beliefs without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Investment Philosophies & Market Beliefs without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.investment_philosophies"
                     ],
@@ -140,7 +140,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Introduction to Investment Philosophies', what is the biggest mistake investors make with Investment Philosophies & Market Beliefs?",
+                  "prompt": "Before the short test for 'Introduction to Investment Philosophies', what is the biggest mistake investors make with Investment Philosophies & Market Beliefs?",
                   "concept_id": "concept.investment_philosophies",
                   "expected_idea": "Investment Philosophies & Market Beliefs: An investment philosophy is a coherent way of thinking about how markets make mistakes, paired with strategies that match your time horizon, risk tolerance, and skills.",
                   "choices": null
@@ -259,7 +259,7 @@
                 "session_id": "session.6_02_understanding_risk_defining",
                 "order": 3,
                 "concept_id": "concept.risk_and_diversification",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "And the reason we often focus on total risk is it turns out the world doesn't give you freebies. Then when there's a lot of upside, there's often a lot of downside.",
@@ -269,7 +269,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Investment Philosophies & Market Beliefs without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Investment Philosophies & Market Beliefs without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.investment_philosophies",
                       "concept.risk_and_diversification"
@@ -279,7 +279,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Understanding Risk I: Defining and Measuring Risk', what is the biggest mistake investors make with Diversifiable vs. Market Risk?",
+                  "prompt": "Before the short test for 'Understanding Risk I: Defining and Measuring Risk', what is the biggest mistake investors make with Diversifiable vs. Market Risk?",
                   "concept_id": "concept.risk_and_diversification",
                   "expected_idea": "Diversifiable vs. Market Risk: Holding many unrelated businesses averages away company-specific surprises, leaving only economy-wide (market) risk that investors demand extra return to bear.",
                   "choices": null
@@ -415,7 +415,7 @@
                 "session_id": "session.6_03_understanding_risk_bonds",
                 "order": 3,
                 "concept_id": "concept.default_spread",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The second, and this is true for corporations or publicly traded companies, used to be primarily in the US but now across the world, is a rating. There are ratings agencies out there, and we can debate how good or bad they are, whether they're biased, S&P, Moody's, Fitch, etc.",
@@ -425,7 +425,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Inverse Bond Price-Yield Relationship without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Inverse Bond Price-Yield Relationship without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.bond_price_yield_inverse",
                       "concept.default_spread"
@@ -435,7 +435,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Understanding Risk II: The risk in bonds', what is the biggest mistake investors make with Default Risk & Default Spread?",
+                  "prompt": "Before the short test for 'Understanding Risk II: The risk in bonds', what is the biggest mistake investors make with Default Risk & Default Spread?",
                   "concept_id": "concept.default_spread",
                   "expected_idea": "Default Risk & Default Spread: The extra interest rate above a risk-free rate that lenders demand to compensate for the chance a borrower (company or government) fails to pay in full.",
                   "choices": null
@@ -554,7 +554,7 @@
                 "session_id": "session.6_04_understanding_risk_equities",
                 "order": 3,
                 "concept_id": "concept.cost_of_equity",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "They found two factors, two characteristics that companies that earned higher return shared. One was they tend to be smaller companies in terms of market cap, smaller market cap companies earned higher returns than larger market cap companies.",
@@ -564,7 +564,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Beta (Systematic Risk Multiplier) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.beta_systematic_risk",
                       "concept.cost_of_equity"
@@ -574,7 +574,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Understanding Risk III: The risk in equities', what is the biggest mistake investors make with Cost of Equity?",
+                  "prompt": "Before the short test for 'Understanding Risk III: The risk in equities', what is the biggest mistake investors make with Cost of Equity?",
                   "concept_id": "concept.cost_of_equity",
                   "expected_idea": "Cost of Equity: The annual return shareholders require to invest in a specific business: the risk-free rate plus Beta times the equity risk premium.",
                   "choices": null
@@ -693,7 +693,7 @@
                 "session_id": "session.6_05_valuation_basics",
                 "order": 3,
                 "concept_id": "concept.intrinsic_value_foundation",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "They found two factors, two characteristics that companies that earned higher return shared. One was they tend to be smaller companies in terms of market cap, smaller market cap companies earned higher returns than larger market cap companies.",
@@ -703,7 +703,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value vs. Price without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value vs. Price without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_vs_price",
                       "concept.intrinsic_value_foundation"
@@ -713,7 +713,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuation: The Basics', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
+                  "prompt": "Before the short test for 'Valuation: The Basics', what is the biggest mistake investors make with Intrinsic Value Foundation (DCF)?",
                   "concept_id": "concept.intrinsic_value_foundation",
                   "expected_idea": "Intrinsic Value Foundation (DCF): The intrinsic value of any operating business is the present value of all expected future cash flows it can generate, discounted for their risk.",
                   "choices": null
@@ -822,7 +822,7 @@
                 "session_id": "session.6_06_trading_costs_and_taxes",
                 "order": 3,
                 "concept_id": "concept.trading_costs_and_taxes",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So you've got bid ass spreads higher for low small companies higher for lower price dogs. You've got you've got price impact much greater for less liquid companies.",
@@ -832,7 +832,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Trading Costs, Price Impact & Taxes without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Trading Costs, Price Impact & Taxes without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.trading_costs_and_taxes"
                     ],
@@ -841,7 +841,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Trading Costs and Taxes', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
+                  "prompt": "Before the short test for 'Trading Costs and Taxes', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
                   "concept_id": "concept.trading_costs_and_taxes",
                   "expected_idea": "Trading Costs, Price Impact & Taxes: Bid-ask spreads, brokerage fees, market price impact, and capital gains taxes are real frictions that frequently erase paper alpha on high-turnover strategies.",
                   "choices": null
@@ -968,7 +968,7 @@
                 "session_id": "session.6_07_market_efficiency_groundwork",
                 "order": 3,
                 "concept_id": "concept.market_efficiency",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So to me, an efficient market is a process, a self-correcting mechanism. Markets are efficient, but then they become inefficient, they get efficient again in so basically inefficiencies show up people, but you need people constantly looking for those inefficiencies.",
@@ -978,7 +978,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market Efficiency & Empirical Testing without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market Efficiency & Empirical Testing without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.market_efficiency"
                     ],
@@ -987,7 +987,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Market Efficiency I: Laying the Groundwork', what is the biggest mistake investors make with Market Efficiency & Empirical Testing?",
+                  "prompt": "Before the short test for 'Market Efficiency I: Laying the Groundwork', what is the biggest mistake investors make with Market Efficiency & Empirical Testing?",
                   "concept_id": "concept.market_efficiency",
                   "expected_idea": "Market Efficiency & Empirical Testing: An efficient market incorporates information rapidly so market prices are unbiased estimates of true value; testing a strategy always jointly tests a risk model.",
                   "choices": null
@@ -1099,7 +1099,7 @@
                 "session_id": "session.6_08_market_efficiency_testing",
                 "order": 3,
                 "concept_id": "concept.sampling_and_bias",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So, if you're careful with your statistics, regressions can be a useful tool as well to to check to see whether a particular variable, whatever that variable is, is something driving excess returns. Final set of studies are studies of investing groups, and you're asking the question, \"Is this group better than the rest of the market?",
@@ -1109,7 +1109,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market Efficiency & Empirical Testing without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market Efficiency & Empirical Testing without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.market_efficiency",
                       "concept.sampling_and_bias"
@@ -1119,7 +1119,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Market Efficiency II: Testing market beating schemes and strategies', what is the biggest mistake investors make with Sampling & Selection Bias?",
+                  "prompt": "Before the short test for 'Market Efficiency II: Testing market beating schemes and strategies', what is the biggest mistake investors make with Sampling & Selection Bias?",
                   "concept_id": "concept.sampling_and_bias",
                   "expected_idea": "Sampling & Selection Bias: Any sample of companies or deals can mislead if the way you picked the group systematically leaves out failures or favors winners.",
                   "choices": null
@@ -1231,7 +1231,7 @@
                 "session_id": "session.6_09_random_walks_and_momentum",
                 "order": 3,
                 "concept_id": "concept.market_efficiency",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "But as I said, drawing that line between a blooper and a bubble is really difficult to do. So with that long lead and let's talk a little bit more about bubbles because this is momentum at on steroids, right?",
@@ -1241,7 +1241,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Momentum, Temporal Patterns & Technical Analysis without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Momentum, Temporal Patterns & Technical Analysis without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.momentum_and_technicals",
                       "concept.market_efficiency"
@@ -1251,7 +1251,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Random Walks and Momentum', what is the biggest mistake investors make with Market Efficiency & Empirical Testing?",
+                  "prompt": "Before the short test for 'Random Walks and Momentum', what is the biggest mistake investors make with Market Efficiency & Empirical Testing?",
                   "concept_id": "concept.market_efficiency",
                   "expected_idea": "Market Efficiency & Empirical Testing: An efficient market incorporates information rapidly so market prices are unbiased estimates of true value; testing a strategy always jointly tests a risk model.",
                   "choices": null
@@ -1363,7 +1363,7 @@
                 "session_id": "session.6_10_temporal_patterns",
                 "order": 3,
                 "concept_id": "concept.trading_costs_and_taxes",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "There's some argue that it's because bad news comes out over the weekend. And there's some evidence that companies try to manage news to come out over the weekend.",
@@ -1373,7 +1373,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Momentum, Temporal Patterns & Technical Analysis without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Momentum, Temporal Patterns & Technical Analysis without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.momentum_and_technicals",
                       "concept.trading_costs_and_taxes"
@@ -1383,7 +1383,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Temporal Patterns', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
+                  "prompt": "Before the short test for 'Temporal Patterns', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
                   "concept_id": "concept.trading_costs_and_taxes",
                   "expected_idea": "Trading Costs, Price Impact & Taxes: Bid-ask spreads, brokerage fees, market price impact, and capital gains taxes are real frictions that frequently erase paper alpha on high-turnover strategies.",
                   "choices": null
@@ -1492,7 +1492,7 @@
                 "session_id": "session.6_11_technical_analysis",
                 "order": 3,
                 "concept_id": "concept.momentum_and_technicals",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The higher that number, the more momentum there is in the stock. The lower that number, the more negative the number, you're getting momentum in the other direction.",
@@ -1502,7 +1502,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Momentum, Temporal Patterns & Technical Analysis without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Momentum, Temporal Patterns & Technical Analysis without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.momentum_and_technicals"
                     ],
@@ -1511,7 +1511,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Technical Analysis', what is the biggest mistake investors make with Momentum, Temporal Patterns & Technical Analysis?",
+                  "prompt": "Before the short test for 'Technical Analysis', what is the biggest mistake investors make with Momentum, Temporal Patterns & Technical Analysis?",
                   "concept_id": "concept.momentum_and_technicals",
                   "expected_idea": "Momentum, Temporal Patterns & Technical Analysis: Charting, momentum, and calendar anomalies rely on investor behavioral patterns in prices and volume, where net returns depend critically on execution costs.",
                   "choices": null
@@ -1638,7 +1638,7 @@
                 "session_id": "session.6_12_intro_value_investing",
                 "order": 3,
                 "concept_id": "concept.value_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So in this graph you say using you you can see the price to book ratio for Burkshire Hathaway and you can see that you know over time the price to book ratio has drifted down towards what other insurance companies generate as price to book. In fact between the last decade the price to book ratio for Bkshire Hathaway is getting pretty close to the price to bo",
@@ -1648,7 +1648,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_investing"
                     ],
@@ -1657,7 +1657,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Introduction to Value Investing', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
+                  "prompt": "Before the short test for 'Introduction to Value Investing', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
                   "concept_id": "concept.value_investing",
                   "expected_idea": "Value Investing (Screeners, Contrarians & Activists): Buying assets trading below the value of assets in place \u2014 via passive screens, contrarian bets on losers, or activist campaigns that unlock operating and financing changes.",
                   "choices": null
@@ -1778,7 +1778,7 @@
                 "session_id": "session.6_13_passive_screeners",
                 "order": 3,
                 "concept_id": "concept.companion_variables_mismatch",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "If you go back and review the valuation class, we talked about free cash flow equity. The cash flow left over after you've met every conceivable need.",
@@ -1788,7 +1788,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_investing",
                       "concept.pe_ratio_fundamentals",
@@ -1799,7 +1799,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Passive Screeners', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
+                  "prompt": "Before the short test for 'The Passive Screeners', what is the biggest mistake investors make with Companion Variables & Cheap Traps?",
                   "concept_id": "concept.companion_variables_mismatch",
                   "expected_idea": "Companion Variables & Cheap Traps: A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable \u2014 lower growth, lower ROE, or higher risk \u2014 explains the discount.",
                   "choices": null
@@ -1908,7 +1908,7 @@
                 "session_id": "session.6_14_contrarians",
                 "order": 3,
                 "concept_id": "concept.value_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In 2021, Facebook/Meta saw its stock price collapse because of a huge fiasco around an investment they made in Metaverse. The earnings report comes out, the Metaverse fiasco is playing out.",
@@ -1918,7 +1918,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_investing"
                     ],
@@ -1927,7 +1927,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Contrarians', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
+                  "prompt": "Before the short test for 'The Contrarians', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
                   "concept_id": "concept.value_investing",
                   "expected_idea": "Value Investing (Screeners, Contrarians & Activists): Buying assets trading below the value of assets in place \u2014 via passive screens, contrarian bets on losers, or activist campaigns that unlock operating and financing changes.",
                   "choices": null
@@ -2046,7 +2046,7 @@
                 "session_id": "session.6_15_activists",
                 "order": 3,
                 "concept_id": "concept.optimal_capital_structure",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So if you look at private equity you know and how it generates value from a transaction in addition to all of the changes we talked about an increase in the value of the equity. It is true private equity investors also collect money in the form of management fees.",
@@ -2056,7 +2056,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_investing",
                       "concept.optimal_capital_structure"
@@ -2066,7 +2066,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Activists', what is the biggest mistake investors make with Optimal Capital Structure?",
+                  "prompt": "Before the short test for 'The Activists', what is the biggest mistake investors make with Optimal Capital Structure?",
                   "concept_id": "concept.optimal_capital_structure",
                   "expected_idea": "Optimal Capital Structure: The debt-to-equity mix that minimizes a company's WACC and maximizes firm value without pushing expected bankruptcy costs too high.",
                   "choices": null
@@ -2175,7 +2175,7 @@
                 "session_id": "session.6_16_value_where_is_beef",
                 "order": 3,
                 "concept_id": "concept.value_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "You buy a stock only if the price is x% lower than the value. I can understand why you do it cuz you could be wrong about your value and markets might not correct.",
@@ -2185,7 +2185,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Value Investing (Screeners, Contrarians & Activists) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.value_investing"
                     ],
@@ -2194,7 +2194,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Where is the beef?', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
+                  "prompt": "Before the short test for 'Where is the beef?', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
                   "concept_id": "concept.value_investing",
                   "expected_idea": "Value Investing (Screeners, Contrarians & Activists): Buying assets trading below the value of assets in place \u2014 via passive screens, contrarian bets on losers, or activist campaigns that unlock operating and financing changes.",
                   "choices": null
@@ -2328,7 +2328,7 @@
                 "session_id": "session.6_17_intro_growth_investing",
                 "order": 3,
                 "concept_id": "concept.growth_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "They still might be good enough for you to invest in [clears throat] them, but you got to factor that into your decision process. So, small cap stocks historically have earned a higher return.",
@@ -2338,7 +2338,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.growth_investing"
                     ],
@@ -2347,7 +2347,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Investing on hope: Introduction to Growth investing', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
+                  "prompt": "Before the short test for 'Investing on hope: Introduction to Growth investing', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
                   "concept_id": "concept.growth_investing",
                   "expected_idea": "Growth Investing (IPOs, GARP & Venture): Buying companies whose growth assets are underpriced by the market \u2014 spanning IPOs, GARP screens, and venture capital \u2014 while avoiding overpaying for narratives.",
                   "choices": null
@@ -2456,7 +2456,7 @@
                 "session_id": "session.6_18_ipo_story",
                 "order": 3,
                 "concept_id": "concept.growth_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In which case, if you're an outsider, you're going to get even fewer shares. Put simply, if you just try to invest in every single IPO that's coming out, you're going to be overweighted.",
@@ -2466,7 +2466,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.growth_investing"
                     ],
@@ -2475,7 +2475,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Get in on the ground floor: The IPO story', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
+                  "prompt": "Before the short test for 'Get in on the ground floor: The IPO story', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
                   "concept_id": "concept.growth_investing",
                   "expected_idea": "Growth Investing (IPOs, GARP & Venture): Buying companies whose growth assets are underpriced by the market \u2014 spanning IPOs, GARP screens, and venture capital \u2014 while avoiding overpaying for narratives.",
                   "choices": null
@@ -2587,7 +2587,7 @@
                 "session_id": "session.6_19_garp",
                 "order": 3,
                 "concept_id": "concept.pe_ratio_fundamentals",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I've taken a hypothetical company here with two different potential growth rates 10% and 20%. and computed what the PEG ratio will be for stocks with betas ranging from 0.5 half as risky as the average stock to beta 1.5 one and a half times as risky.",
@@ -2597,7 +2597,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.growth_investing",
                       "concept.pe_ratio_fundamentals"
@@ -2607,7 +2607,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Growth at a reasonable price (GARP)', what is the biggest mistake investors make with P/E Ratio & Its Implicit Assumptions?",
+                  "prompt": "Before the short test for 'Growth at a reasonable price (GARP)', what is the biggest mistake investors make with P/E Ratio & Its Implicit Assumptions?",
                   "concept_id": "concept.pe_ratio_fundamentals",
                   "expected_idea": "P/E Ratio & Its Implicit Assumptions: Price-to-Earnings is not an arbitrary shortcut: mathematically it rises with expected growth and payout efficiency, and falls with equity risk (cost of equity).",
                   "choices": null
@@ -2716,7 +2716,7 @@
                 "session_id": "session.6_20_activist_growth",
                 "order": 3,
                 "concept_id": "concept.growth_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Angel investing, which is very young companies, you might demand a much higher target rate than investing in startups that are further along the road to developing a business. How the heck do they earn 50, 60, or 70% returns?\" The answer is, they don't.",
@@ -2726,7 +2726,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.growth_investing"
                     ],
@@ -2735,7 +2735,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Activist Growth Investing: Be your own change agent', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
+                  "prompt": "Before the short test for 'Activist Growth Investing: Be your own change agent', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
                   "concept_id": "concept.growth_investing",
                   "expected_idea": "Growth Investing (IPOs, GARP & Venture): Buying companies whose growth assets are underpriced by the market \u2014 spanning IPOs, GARP screens, and venture capital \u2014 while avoiding overpaying for narratives.",
                   "choices": null
@@ -2844,7 +2844,7 @@
                 "session_id": "session.6_21_growth_tide_of_history",
                 "order": 3,
                 "concept_id": "concept.growth_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "If you earn roughly your cost of capital, growth will do nothing for value. If you earn less than your cost of capital, you will destroy value as you grow.",
@@ -2854,7 +2854,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Growth Investing (IPOs, GARP & Venture) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.growth_investing"
                     ],
@@ -2863,7 +2863,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Against the tide of history?', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
+                  "prompt": "Before the short test for 'Against the tide of history?', what is the biggest mistake investors make with Growth Investing (IPOs, GARP & Venture)?",
                   "concept_id": "concept.growth_investing",
                   "expected_idea": "Growth Investing (IPOs, GARP & Venture): Buying companies whose growth assets are underpriced by the market \u2014 spanning IPOs, GARP screens, and venture capital \u2014 while avoiding overpaying for narratives.",
                   "choices": null
@@ -2993,7 +2993,7 @@
                 "session_id": "session.6_22_trade_on_news",
                 "order": 3,
                 "concept_id": "concept.market_efficiency",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "You think, \"What does that mean?\" Over the last 40 years, there have been instruments that have been created that are less about the level of the price and more proxies for volatility. In the In the overall market, this can take the form of the VIX.",
@@ -3003,7 +3003,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.information_trading",
                       "concept.market_efficiency"
@@ -3013,7 +3013,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Trade on the news?', what is the biggest mistake investors make with Market Efficiency & Empirical Testing?",
+                  "prompt": "Before the short test for 'Trade on the news?', what is the biggest mistake investors make with Market Efficiency & Empirical Testing?",
                   "concept_id": "concept.market_efficiency",
                   "expected_idea": "Market Efficiency & Empirical Testing: An efficient market incorporates information rapidly so market prices are unbiased estimates of true value; testing a strategy always jointly tests a risk model.",
                   "choices": null
@@ -3122,7 +3122,7 @@
                 "session_id": "session.6_23_following_insiders",
                 "order": 3,
                 "concept_id": "concept.information_trading",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "After it becomes official, it becomes much more difficult to make money on insider information. Now, digging deeper into that insider trading research, it turns out that not not all insiders are equal because you can have a small manager who buys a 100 shares and you can have a CEO who buys a million shares.",
@@ -3132,7 +3132,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.information_trading"
                     ],
@@ -3141,7 +3141,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Following the Insiders', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
+                  "prompt": "Before the short test for 'Following the Insiders', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
                   "concept_id": "concept.information_trading",
                   "expected_idea": "Information Trading (Insiders, Analysts & Earnings): Trading on private or newly released public information \u2014 insider filings, analyst revisions, earnings surprises, and corporate events \u2014 before prices fully adjust.",
                   "choices": null
@@ -3250,7 +3250,7 @@
                 "session_id": "session.6_24_following_analysts",
                 "order": 3,
                 "concept_id": "concept.information_trading",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Buy recommendations vastly outnumber sell recommendations. Some of it might come from the bias in the process.",
@@ -3260,7 +3260,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.information_trading"
                     ],
@@ -3269,7 +3269,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Following the analysts', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
+                  "prompt": "Before the short test for 'Following the analysts', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
                   "concept_id": "concept.information_trading",
                   "expected_idea": "Information Trading (Insiders, Analysts & Earnings): Trading on private or newly released public information \u2014 insider filings, analyst revisions, earnings surprises, and corporate events \u2014 before prices fully adjust.",
                   "choices": null
@@ -3378,7 +3378,7 @@
                 "session_id": "session.6_25_earnings_reports",
                 "order": 3,
                 "concept_id": "concept.information_trading",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "And there is, you know, you can actually see the pre-market price of the company. The adjustment actually happens in the pre-market.",
@@ -3388,7 +3388,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.information_trading"
                     ],
@@ -3397,7 +3397,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Public Information: Earnings Reports', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
+                  "prompt": "Before the short test for 'Public Information: Earnings Reports', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
                   "concept_id": "concept.information_trading",
                   "expected_idea": "Information Trading (Insiders, Analysts & Earnings): Trading on private or newly released public information \u2014 insider filings, analyst revisions, earnings surprises, and corporate events \u2014 before prices fully adjust.",
                   "choices": null
@@ -3506,7 +3506,7 @@
                 "session_id": "session.6_26_other_public_info",
                 "order": 3,
                 "concept_id": "concept.information_trading",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "It's greater when you do mergers of like businesses because where you have cost savings and you go for growth and potential synergies. And it's greater where you have firms where companies actually plan for synergy before they're done.",
@@ -3516,7 +3516,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Information Trading (Insiders, Analysts & Earnings) without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.information_trading"
                     ],
@@ -3525,7 +3525,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Public Information: Other than Earnings', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
+                  "prompt": "Before the short test for 'Public Information: Other than Earnings', what is the biggest mistake investors make with Information Trading (Insiders, Analysts & Earnings)?",
                   "concept_id": "concept.information_trading",
                   "expected_idea": "Information Trading (Insiders, Analysts & Earnings): Trading on private or newly released public information \u2014 insider filings, analyst revisions, earnings surprises, and corporate events \u2014 before prices fully adjust.",
                   "choices": null
@@ -3653,7 +3653,7 @@
                 "session_id": "session.6_27_pure_arbitrage",
                 "order": 3,
                 "concept_id": "concept.trading_costs_and_taxes",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Let's assume you have a stock that is trading at 30 and you have the right to sell it at 40. A put option with a with a strike price of 40.",
@@ -3663,7 +3663,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Pure, Near & Speculative Arbitrage without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Pure, Near & Speculative Arbitrage without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.arbitrage_strategies",
                       "concept.trading_costs_and_taxes"
@@ -3673,7 +3673,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Too good to be true? Pure Arbitrage', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
+                  "prompt": "Before the short test for 'Too good to be true? Pure Arbitrage', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
                   "concept_id": "concept.trading_costs_and_taxes",
                   "expected_idea": "Trading Costs, Price Impact & Taxes: Bid-ask spreads, brokerage fees, market price impact, and capital gains taxes are real frictions that frequently erase paper alpha on high-turnover strategies.",
                   "choices": null
@@ -3782,7 +3782,7 @@
                 "session_id": "session.6_28_near_arbitrage",
                 "order": 3,
                 "concept_id": "concept.arbitrage_strategies",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "The contamination effect is affecting the rest. In other words, you have a tobacco company in that holding company group and it's being sued by people and potentially could face very large payments out.",
@@ -3792,7 +3792,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Pure, Near & Speculative Arbitrage without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Pure, Near & Speculative Arbitrage without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.arbitrage_strategies"
                     ],
@@ -3801,7 +3801,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Close Enough? Near Arbitrage', what is the biggest mistake investors make with Pure, Near & Speculative Arbitrage?",
+                  "prompt": "Before the short test for 'Close Enough? Near Arbitrage', what is the biggest mistake investors make with Pure, Near & Speculative Arbitrage?",
                   "concept_id": "concept.arbitrage_strategies",
                   "expected_idea": "Pure, Near & Speculative Arbitrage: Exploiting price discrepancies between equivalent or linked securities \u2014 from true riskless parity trades to leveraged convergence bets that carry crisis blow-up risk.",
                   "choices": null
@@ -3910,7 +3910,7 @@
                 "session_id": "session.6_29_speculative_arbitrage",
                 "order": 3,
                 "concept_id": "concept.arbitrage_strategies",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "They've come and gone and there's some lessons in history from why they've gone. I mean hedge funds exist in the early part of the 1900s but then you know big collapses and then they went away, they came back again.",
@@ -3920,7 +3920,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Pure, Near & Speculative Arbitrage without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Pure, Near & Speculative Arbitrage without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.arbitrage_strategies"
                     ],
@@ -3929,7 +3929,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Not riskless, not even close! Pseudo or Speculative Arbitrage', what is the biggest mistake investors make with Pure, Near & Speculative Arbitrage?",
+                  "prompt": "Before the short test for 'Not riskless, not even close! Pseudo or Speculative Arbitrage', what is the biggest mistake investors make with Pure, Near & Speculative Arbitrage?",
                   "concept_id": "concept.arbitrage_strategies",
                   "expected_idea": "Pure, Near & Speculative Arbitrage: Exploiting price discrepancies between equivalent or linked securities \u2014 from true riskless parity trades to leveraged convergence bets that carry crisis blow-up risk.",
                   "choices": null
@@ -4063,7 +4063,7 @@
                 "session_id": "session.6_30_market_timing_table",
                 "order": 3,
                 "concept_id": "concept.market_timing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Now, it goes without saying that if you try to time the market, you're going to turn over your portfolio a lot more, right? You got to sell things and buy things, that's going to increase your transactions cost.",
@@ -4073,7 +4073,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.market_timing"
                     ],
@@ -4082,7 +4082,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Market Timing: Setting the table', what is the biggest mistake investors make with Market Timing & Macro Indicators?",
+                  "prompt": "Before the short test for 'Market Timing: Setting the table', what is the biggest mistake investors make with Market Timing & Macro Indicators?",
                   "concept_id": "concept.market_timing",
                   "expected_idea": "Market Timing & Macro Indicators: Shifting capital across asset classes based on technical gauges, mean reversion, or implied ERP \u2014 high theoretical payoff but brutally unforgiving when you miss rebound days.",
                   "choices": null
@@ -4194,7 +4194,7 @@
                 "session_id": "session.6_31_non_financial_indicators",
                 "order": 3,
                 "concept_id": "concept.momentum_and_technicals",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "There There are researchers who extended the study to global equity markets and they find evidence of momentum. That when prices are going up, they're more likely to go up.",
@@ -4204,7 +4204,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.market_timing",
                       "concept.momentum_and_technicals"
@@ -4214,7 +4214,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Non-financial & Technical Indicators', what is the biggest mistake investors make with Momentum, Temporal Patterns & Technical Analysis?",
+                  "prompt": "Before the short test for 'Non-financial & Technical Indicators', what is the biggest mistake investors make with Momentum, Temporal Patterns & Technical Analysis?",
                   "concept_id": "concept.momentum_and_technicals",
                   "expected_idea": "Momentum, Temporal Patterns & Technical Analysis: Charting, momentum, and calendar anomalies rely on investor behavioral patterns in prices and volume, where net returns depend critically on execution costs.",
                   "choices": null
@@ -4323,7 +4323,7 @@
                 "session_id": "session.6_32_mean_reversion_macro",
                 "order": 3,
                 "concept_id": "concept.market_timing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "In fact, the line I fit through was at a very slightly positive slope. In fact, the years where T-bond rates were higher, the returns tended to be higher in the following year.",
@@ -4333,7 +4333,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.market_timing"
                     ],
@@ -4342,7 +4342,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Mean Reversion & Macro Fundamentals', what is the biggest mistake investors make with Market Timing & Macro Indicators?",
+                  "prompt": "Before the short test for 'Mean Reversion & Macro Fundamentals', what is the biggest mistake investors make with Market Timing & Macro Indicators?",
                   "concept_id": "concept.market_timing",
                   "expected_idea": "Market Timing & Macro Indicators: Shifting capital across asset classes based on technical gauges, mean reversion, or implied ERP \u2014 high theoretical payoff but brutally unforgiving when you miss rebound days.",
                   "choices": null
@@ -4454,7 +4454,7 @@
                 "session_id": "session.6_33_valuing_the_market",
                 "order": 3,
                 "concept_id": "concept.equity_risk_premium",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "There is actually this rule of thumb that people use on Wall Street. When the yield curve becomes downward sloping, it's bad for stocks.",
@@ -4464,7 +4464,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.market_timing",
                       "concept.equity_risk_premium"
@@ -4474,7 +4474,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Valuing the Market', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
+                  "prompt": "Before the short test for 'Valuing the Market', what is the biggest mistake investors make with Equity Risk Premium (ERP)?",
                   "concept_id": "concept.equity_risk_premium",
                   "expected_idea": "Equity Risk Premium (ERP): The extra annual return above the risk-free rate that investors demand for owning an average basket of stocks instead of risk-free bonds.",
                   "choices": null
@@ -4583,7 +4583,7 @@
                 "session_id": "session.6_34_market_timing_does_it_work",
                 "order": 3,
                 "concept_id": "concept.market_timing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "What I mean by that earlier on as we talked about different investment philosophies, we talked about how some philosophies do well in certain types of markets. And maybe if you're a market timer, you might be able to take advantage of those shifts over time.",
@@ -4593,7 +4593,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Market Timing & Macro Indicators without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.market_timing"
                     ],
@@ -4602,7 +4602,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Does it work?', what is the biggest mistake investors make with Market Timing & Macro Indicators?",
+                  "prompt": "Before the short test for 'Does it work?', what is the biggest mistake investors make with Market Timing & Macro Indicators?",
                   "concept_id": "concept.market_timing",
                   "expected_idea": "Market Timing & Macro Indicators: Shifting capital across asset classes based on technical gauges, mean reversion, or implied ERP \u2014 high theoretical payoff but brutally unforgiving when you miss rebound days.",
                   "choices": null
@@ -4730,7 +4730,7 @@
                 "session_id": "session.6_35_case_for_passive",
                 "order": 3,
                 "concept_id": "concept.trading_costs_and_taxes",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "We talked about this in the context of hedge funds where an even larger percentage fail on an annual basis. So the bottom line is you can't blame overall mutual fund performance on models or periods across time.",
@@ -4740,7 +4740,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.passive_and_alternative_investing",
                       "concept.trading_costs_and_taxes"
@@ -4750,7 +4750,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The case for passive investing: Active investors' track record', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
+                  "prompt": "Before the short test for 'The case for passive investing: Active investors' track record', what is the biggest mistake investors make with Trading Costs, Price Impact & Taxes?",
                   "concept_id": "concept.trading_costs_and_taxes",
                   "expected_idea": "Trading Costs, Price Impact & Taxes: Bid-ask spreads, brokerage fees, market price impact, and capital gains taxes are real frictions that frequently erase paper alpha on high-turnover strategies.",
                   "choices": null
@@ -4859,7 +4859,7 @@
                 "session_id": "session.6_36_continuity_consistency",
                 "order": 3,
                 "concept_id": "concept.passive_and_alternative_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "So, in this graph, for instance, we know you funds were broken down from lowest turnover ratios to highest turnover reflecting how much they trade. And the the first column is actually the total return, right?",
@@ -4869,7 +4869,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.passive_and_alternative_investing"
                     ],
@@ -4878,7 +4878,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'More on investor performance: Continuity & Consistency', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
+                  "prompt": "Before the short test for 'More on investor performance: Continuity & Consistency', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
                   "concept_id": "concept.passive_and_alternative_investing",
                   "expected_idea": "Passive Indexing & Alternative Assets: Capturing market returns cheaply via broad index funds after seeing active managers' track record, and separating cash-flow assets from pricing-only collectibles and crypto.",
                   "choices": null
@@ -4987,7 +4987,7 @@
                 "session_id": "session.6_37_passive_choices",
                 "order": 3,
                 "concept_id": "concept.passive_and_alternative_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Already you can see with an investment-based enhanced indexing strategy, you're bringing in an active investing component. You believe small caps are going to outperform large caps.",
@@ -4997,7 +4997,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.passive_and_alternative_investing"
                     ],
@@ -5006,7 +5006,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Passive Investing Choices', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
+                  "prompt": "Before the short test for 'Passive Investing Choices', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
                   "concept_id": "concept.passive_and_alternative_investing",
                   "expected_idea": "Passive Indexing & Alternative Assets: Capturing market returns cheaply via broad index funds after seeing active managers' track record, and separating cash-flow assets from pricing-only collectibles and crypto.",
                   "choices": null
@@ -5143,7 +5143,7 @@
                 "session_id": "session.6_38_alternative_investments",
                 "order": 3,
                 "concept_id": "concept.value_vs_price",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "It's again not mind-blowing, but the standard deviation in returns you're also going to get from looking at these appraised real estate values is going to be low. Not because real estate is not risky, but because you don't have traded prices.",
@@ -5153,7 +5153,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.passive_and_alternative_investing",
                       "concept.value_vs_price"
@@ -5163,7 +5163,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Alternative Investments', what is the biggest mistake investors make with Value vs. Price?",
+                  "prompt": "Before the short test for 'Alternative Investments', what is the biggest mistake investors make with Value vs. Price?",
                   "concept_id": "concept.value_vs_price",
                   "expected_idea": "Value vs. Price: Intrinsic value is driven by cash flows, growth, and risk; market price is driven by supply, demand, mood, and what peers trade for today.",
                   "choices": null
@@ -5279,7 +5279,7 @@
                 "session_id": "session.6_39_collectibles",
                 "order": 3,
                 "concept_id": "concept.passive_and_alternative_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "And what do we think about central banks? Well, clearly a lot of people have lost trust in central banks partly because of what's happened since 2008.",
@@ -5289,7 +5289,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.passive_and_alternative_investing"
                     ],
@@ -5298,7 +5298,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Collectibles', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
+                  "prompt": "Before the short test for 'Collectibles', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
                   "concept_id": "concept.passive_and_alternative_investing",
                   "expected_idea": "Passive Indexing & Alternative Assets: Capturing market returns cheaply via broad index funds after seeing active managers' track record, and separating cash-flow assets from pricing-only collectibles and crypto.",
                   "choices": null
@@ -5410,7 +5410,7 @@
                 "session_id": "session.6_40_bitcoin_and_crypto",
                 "order": 3,
                 "concept_id": "concept.value_vs_price",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "What if you had the equivalent of alchemy happen in Bitcoin? If you remember, alchemy has been the dream with gold that you can take common metals and convert them to gold.",
@@ -5420,7 +5420,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.passive_and_alternative_investing",
                       "concept.value_vs_price"
@@ -5430,7 +5430,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'Bitcoin and Crypto', what is the biggest mistake investors make with Value vs. Price?",
+                  "prompt": "Before the short test for 'Bitcoin and Crypto', what is the biggest mistake investors make with Value vs. Price?",
                   "concept_id": "concept.value_vs_price",
                   "expected_idea": "Value vs. Price: Intrinsic value is driven by cash flows, growth, and risk; market price is driven by supply, demand, mood, and what peers trade for today.",
                   "choices": null
@@ -5539,7 +5539,7 @@
                 "session_id": "session.6_41_promise_peril_alternatives",
                 "order": 3,
                 "concept_id": "concept.passive_and_alternative_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "I've described this as the investment world getting flatter. So the low correlations might be just surface level liquid illquidity and opacity are much bigger issues than you let on until you get into a crisis and disappearing alphas.",
@@ -5549,7 +5549,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Passive Indexing & Alternative Assets without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.passive_and_alternative_investing"
                     ],
@@ -5558,7 +5558,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Promise and Peril of Alternatives', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
+                  "prompt": "Before the short test for 'The Promise and Peril of Alternatives', what is the biggest mistake investors make with Passive Indexing & Alternative Assets?",
                   "concept_id": "concept.passive_and_alternative_investing",
                   "expected_idea": "Passive Indexing & Alternative Assets: Capturing market returns cheaply via broad index funds after seeing active managers' track record, and separating cash-flow assets from pricing-only collectibles and crypto.",
                   "choices": null
@@ -5673,7 +5673,7 @@
                 "session_id": "session.6_42_grand_finale",
                 "order": 3,
                 "concept_id": "concept.value_investing",
-                "title": "Key Takeaways & Post-Class Readiness",
+                "title": "Key takeaways",
                 "paragraphs": [
                   {
                     "text": "Finally, your tax status matters because you get to spend after tax returns. When you face high taxes, then that's got to be factored into what you invest in, the strategies you adopt.",
@@ -5683,7 +5683,7 @@
                     "source_refs": []
                   },
                   {
-                    "text": "When you are comfortable applying Investment Philosophies & Market Beliefs without hints, launch the isolated post-class test to unlock the next session.",
+                    "text": "When you are comfortable applying Investment Philosophies & Market Beliefs without hints, take the short test to open the next lesson.",
                     "terms": [
                       "concept.investment_philosophies",
                       "concept.passive_and_alternative_investing",
@@ -5694,7 +5694,7 @@
                 ],
                 "widgets": [],
                 "check": {
-                  "prompt": "Before starting the post-class test for 'The Grand Finale', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
+                  "prompt": "Before the short test for 'The Grand Finale', what is the biggest mistake investors make with Value Investing (Screeners, Contrarians & Activists)?",
                   "concept_id": "concept.value_investing",
                   "expected_idea": "Value Investing (Screeners, Contrarians & Activists): Buying assets trading below the value of assets in place \u2014 via passive screens, contrarian bets on losers, or activist campaigns that unlock operating and financing changes.",
                   "choices": null

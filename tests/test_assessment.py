@@ -287,7 +287,7 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
         rubric_grader=stub_pass,
     )
     assert g_wacc_spoof.correct is False
-    assert "wacc_pct" in g_wacc_spoof.justification or "debt_weight_pct" in g_wacc_spoof.justification
+    assert "WACC" in g_wacc_spoof.justification or "debt weight" in g_wacc_spoof.justification
 
     bond_item = items_by_id["item.3_07_valuing_bonds_mdl01"]
     assert isinstance(bond_item, ModelTaskItem)

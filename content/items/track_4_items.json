@@ -1018,7 +1018,7 @@
       ],
       "prompt": "Most risk and return models in finance define risk in terms of variance or standard deviation of actual returns around an expected return. Assume that you\nwere looking at the following investments and you can pick only one.\nIf your objective were to minimize risk, which investment would you take?\nIf your objective were to maximize return, which one would you take?\nWhich of these investments would you never take?",
       "explanation": "If you wanted to minimize risk you would take investment A (zero risk). If you want to maximize returns, you would go with investment B, since it has the highest expected return. You would never take investment D, since you can earn at least as high a return on investment C, with less risk.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates I: Defining and Measuring Risk\nOptions listed in the original problem:\n- a. Investment A: Expected Return = 2%, Standard deviation = 0%\n- b. Investment B: Expected Return = 20%, Standard deviation = 25%\n- c. Investment C: Expected Return = 10%, Standard deviation = 10%\n- d. Investment D: Expected Return = 10%, Standard deviation = 15%",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates I: Defining and Measuring Risk\nOptions listed in the original problem:\n- a. Investment A: Expected Return = 2%, Standard deviation = 0%\n- b. Investment B: Expected Return = 20%, Standard deviation = 25%\n- c. Investment C: Expected Return = 10%, Standard deviation = 10%\n- d. Investment D: Expected Return = 10%, Standard deviation = 15%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1045,7 +1045,7 @@
       ],
       "prompt": "A key insight in risk and return models in finance is that some risks are diversifiable and others are not. This is followed by the assumption that the marginal investor in the company is diversified. Assume that you know the proportion of stock held by different groups and how much trading they account\nfor. Determine which group is most likely to contain the marginal investor?\n|Investor Group|% of stock held|% of overall trading|\n|---|---|---|\n|a. Founder/Insiders |30% |5% |\n|b. Government |15% |5% |\n|c. Domestic mutual|20%|30%|\n|funds|||\n|d. Individual investors|15%|15%|\n|e. Foreign mutual funds|20%|45%|",
       "explanation": "e. The foreign mutual funds. To be the marginal investor, you need to own a lot of stock and trade that stock. The founder/insiders and government own a lot of stock, but they do not trade. The domestic and foreign mutual funds own the same percentage, but the latter trade a lot more.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates I: Defining and Measuring Risk",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates I: Defining and Measuring Risk",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1495,7 +1495,7 @@
       ],
       "prompt": "Assume that you have computed risk free rates in a dozen major currencies and are coming up with different numbers. Which of the following will best explain\nwhy risk free rates will vary across currencies?",
       "explanation": "c Rates will be higher in high-inflation currencies than in low-inflation currencies. While risk and growth can affect interest rates at the margin, especially since capital does not move freely around the globe, big differences in risk free rates are almost always the result of higher inflation in one currency, relative to the other.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates II: Risk free Rates\nOptions listed in the original problem:\n- a. Rates will be higher in emerging markets than in developed markets\n- b. Rates will be higher in high growth markets than low growth markets\n- c. Rates will be higher in high-inflation currencies than in low-inflation currencies\n- d. Rates will be higher in riskier markets than in safe ones\n- e. Estimation error",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates II: Risk free Rates\nOptions listed in the original problem:\n- a. Rates will be higher in emerging markets than in developed markets\n- b. Rates will be higher in high growth markets than low growth markets\n- c. Rates will be higher in high-inflation currencies than in low-inflation currencies\n- d. Rates will be higher in riskier markets than in safe ones\n- e. Estimation error",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1726,7 +1726,7 @@
       ],
       "prompt": "The sovereign rating for Vietnam is B2 (with a default spread of 5%), the standard deviation in the Vietnamese equity index is 30% and the standard deviation in the Vietnamese government bond is 24%. If the premium for a mature market (say, the US) is 5.5%, estimate the total equity risk premium for Vietnam.",
       "explanation": "a. 11.75% or d. 10.5%. There are two solutions. My preferred one is to take the default spread and scale it up to reflect the higher risk in equities (5% *30/24 = 6.25%) and to add this to the mature market premium (5.5%). My second best solution is to just add the default spread to the mature market premium (5.5% + 5% = 10.5%)",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates III: Equity Risk Premium Basics\nOptions listed in the original problem:\n- a. 11.75%\n- b. 6.25%\n- c. 5%\n- d. 10.5%\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates III: Equity Risk Premium Basics\nOptions listed in the original problem:\n- a. 11.75%\n- b. 6.25%\n- c. 5%\n- d. 10.5%\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2094,7 +2094,7 @@
       ],
       "prompt": "You have run a regression of monthly returns for Cyprus Industries, a publicly traded chemical company, against the S&P 500 and obtained the following:\nReturnsCyprus = -0.15% + 1.80 ReturnsS&P 500 R^2 = 35%\nThe average annual risk free rate during the period 3.60%.\nOn a market-adjusted, risk-adjusted basis, how well did Cyprus do during this time period?",
       "explanation": "b. About 1.08% better than expected. Start by estimating the Jensen\u2019s alpha, in monthly terms since the regression is in monthly terms. The monthly riskfree rate is 0.30% (3.6%/12) and Jensen\u2019s Alpha = n 0.15% n 0.30% (1n 1.80) = +0.09%. Multiplying by 12, you get 1.08%. You could also get a more accurate answer by compounding. (1.0009)^12 n 1 = 0.01085 or 1.085%.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates V: Regression Betas\nOptions listed in the original problem:\n- a. About 1.08% better than expected\n- b. About -1.80% worse than expected\n- c. About 1.08% worse than expected\n- d. About 1.80% better than expected\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates V: Regression Betas\nOptions listed in the original problem:\n- a. About 1.08% better than expected\n- b. About -1.80% worse than expected\n- c. About 1.08% worse than expected\n- d. About 1.80% better than expected\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2121,7 +2121,7 @@
       ],
       "prompt": "In the Cyprus Industries regression above, the R-squared was 35%. Now assume that Cyprus decides to acquire a technology company of roughly equal size, with an R-squared of 15%. Assuming that you run a regression of Cyprus in a couple of years, which of the following would you expect to see happen to the R-squared\nof the combined company?",
       "explanation": "c. Higher than 25%. If there were no diversification benefits (i.e., the firms were perfectly correlated), the Rn squared would fall halfway between the Rn squared of the two firms. However, a chemical company and a technology company are unlikely to move together in unison. Hence, there should be less firm specific risk in the combined firm after the merger, resulting in a higher Rn squared for the firm.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates V: Regression Betas\nOptions listed in the original problem:\n- a. It will be lower than 15%\n- b. It will be approximately 25% (halfway between 15% and 35%)\n- c. If will be between 15% and 25%\n- d. It will be higher than 25%",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates V: Regression Betas\nOptions listed in the original problem:\n- a. It will be lower than 15%\n- b. It will be approximately 25% (halfway between 15% and 35%)\n- c. If will be between 15% and 25%\n- d. It will be higher than 25%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2279,7 +2279,7 @@
       ],
       "prompt": "The beta for a firm should reflect the \u201cdiscretionary\u201d nature of its products and/or services; the more discretionary a product or service is, the higher you would expect the beta to be. Given this principle, rank the following categories of retail firms from lowest to highest beta:",
       "explanation": "From lowest to highest: Grocery store, discount retailer, department store, high end department store, luxury retailer.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates VI: Beta Fundamentals\nOptions listed in the original problem:\n- a. Discount retailer (Walmart)\n- b. High End Department store (Bergdorf Goodman)\n- c. Department store (Macy\u2019s)\n- d. Grocery store (Safeway)\n- e. Luxury retailer (Tiffany\u2019s)",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates VI: Beta Fundamentals\nOptions listed in the original problem:\n- a. Discount retailer (Walmart)\n- b. High End Department store (Bergdorf Goodman)\n- c. Department store (Macy\u2019s)\n- d. Grocery store (Safeway)\n- e. Luxury retailer (Tiffany\u2019s)",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2874,7 +2874,7 @@
       ],
       "prompt": "Carozza Inc. is a publicly traded Chilean company. The beta for the company is 1.20, the risk free rate in US dollars is 3% and the equity risk premium for the company is 6%. If the inflation rate in Chile is 4% and the inflation rate in US dollars is 2%, estimate the cost of equity for Carozza in Chilean Pesos.",
       "explanation": "a. 12.2%\nExpected Return in US $ = 3% + 1.20 (6%) = 10.2% Expected Return in Chilean Peso = 10.2% + (4% - 2%) = 12.2% (With a full adjustment, you will get (1.102) (1.04/1.02) - 1 = 12.3%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates VIII: Bottom up Betas - Extensions\nOptions listed in the original problem:\n- a. 8.2%\n- b. 9%\n- c. 10.2%\n- d. 11.2%\n- e. 12.2%",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates VIII: Bottom up Betas - Extensions\nOptions listed in the original problem:\n- a. 8.2%\n- b. 9%\n- c. 10.2%\n- d. 11.2%\n- e. 12.2%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3211,7 +3211,7 @@
       ],
       "prompt": "Lipscott Inc. is a publicly traded company that has $100 million in bank loan on its books, with a stated interest rate of 3% and $150 million in publicly traded bonds, with a coupon rate of 3.6%. The company currently has a bond rating of BBB, with a default spread of 1.5% over the risk free rate. If the current T.Bill rate is 1%, the ten-year T.Bond rate is 3.5% and the marginal tax rate is 35%, what is the pre-tax cost of debt?",
       "explanation": "d. 5.00%.\nThe pre-tax cost of debt is a long term cost of borrowing money today.\nPre-tax cost of debt = 3.5% + 1.5% = 5%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates IX: Debt and its Cost\nOptions listed in the original problem:\n- a. 3.36%\n- b. 3.60%\n- c. 5.00%\n- d. 2.50%\n- e. 3.50%",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates IX: Debt and its Cost\nOptions listed in the original problem:\n- a. 3.36%\n- b. 3.60%\n- c. 5.00%\n- d. 2.50%\n- e. 3.50%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3239,7 +3239,7 @@
       ],
       "prompt": "Ricotta Inc. is a food processing company that generated $80 million in operating income in the most recent year. The company has $300 million in bank loans with an average book interest rate of $15 million. The company is not rated but you have the following table to compute a bond rating:\nInterest coverage ratios and Default Spreads\n|Large cap (>$5 billion) |Small cap or risky (<$5 billion) |Rating is (S&P/ Moody's) |Default Spread |\n|---|---|---|---|\n|>8.50 -|>12,5 -|Aaa/AAA |0.40% |\n|6.5-8.5 -|9.5-12.5 -|Aa2/AA|0.70%|\n|5.5-6.5 -|7.5-9.5 -|A1/A+ |0.85% |\n|4.25-5.5 -|6-7.5 -|A2/A -|1.00% |\n|3-4.25 -|4.5-6 -|A3/A-|1.30%|\n|2.5-3 -|4-4.5 -|Baa2/BBB |2.00% |\n|2.25-2.5 -|3.5-4 -|Ba1/BB+ |3.00% |\n|2-2.25 -|3-3.5 -|Ba2/BB|4.00%|\n|1.75-2.25 -|2.5-3 -|B1/B+|5.50%|\n|1.5-1.75 -|2-2.5 -|B2/B -|6.50% |\n|1.25-1.5 -|1.5-2 -|B3/B- |7.25% |\n|0.8-1.25 -|1.25-1.5 -|Caa/CCC|8.75%|\n|0.65-0.8 -|0.8-1.25 -|Ca2/CC|9.50%|\n|0.2-0.65|0.5-0.8|C2/C|10.50%|\n|<0.2|<0.5|D2/D|12.00%|\nIf the risk free rate is 3% and Ricotta Inc. has 100 million shares trading at $15/share, estimate the pre-tax cost of debt for the company.",
       "explanation": "c. 4.30%.\nInterest coverage ratio = 80/15 = 5.33\nMarket cap = $1.5 billion\nSynthetic rating based on rating = A-\nDefault spread for A- rating = 1.30%\nPre-tax cost of debt = 3% + 1.30% = 4.30%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates IX: Debt and its Cost\nOptions listed in the original problem:\n- a. 4.00%\n- b. 4.30%\n- c. 5.00%\n- d. 6.30%\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates IX: Debt and its Cost\nOptions listed in the original problem:\n- a. 4.00%\n- b. 4.30%\n- c. 5.00%\n- d. 6.30%\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3535,7 +3535,7 @@
       ],
       "prompt": "Faraday Enterprises is a publicly traded company. It currently has 10 million shares trading at $12/share and $150 million in book value of equity. The firm also has book value of debt of $ 75 million and market value of debt of $ 80 million. The cost of equity for the company is 9%, the pre-tax cost of debt is 4% and the marginal tax rate is 40%. What is the cost of capital?",
       "explanation": "d. 6.6%. The first step is to compute the market value weights of debt and equity\nDebt to capital ratio = 80/(120+80) = 40%\nCost of capital = 9%(.6) + 4% (1-.4) (.4) = 6.36%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Hurdle Rates X: Weights & Cost of Capital\nOptions listed in the original problem:\n- a. 7.4%\n- b. 7.0%\n- c. 7.7%\n- d. 6.36%\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Hurdle Rates X: Weights & Cost of Capital\nOptions listed in the original problem:\n- a. 7.4%\n- b. 7.0%\n- c. 7.7%\n- d. 6.36%\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3898,7 +3898,7 @@
       ],
       "prompt": "Oneida Enterprises reported pre-tax operating income of $100 million last year and paid an effective tax rate of 40% on its taxable income; its net income was 50 million. The company also reported a book value of equity of $300 million at the start of the year, while its market capitalization was $400 million. The debt outstanding (in both book and market terms) at the start of the year was $150 million and the cash balance was $50 million. What after-tax return on invested capital did the company earn last year?",
       "explanation": "b. 15%. The return on capital is computed using after-tax operating income and book value of invested capital (book value of equity + book value of debt \u2013 cash)\nReturn on invested capital = 100 (1-.4)/ (300+150-50) = 15%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Investment Returns I: Setting the Table\nOptions listed in the original problem:\n- a. 12%\n- b. 13.33%\n- c. 15%\n- d. 16.67%\n- e. 20%\n- f. 25%",
+      "artifact_excerpt": "Practice problem \u2014 Investment Returns I: Setting the Table\nOptions listed in the original problem:\n- a. 12%\n- b. 13.33%\n- c. 15%\n- d. 16.67%\n- e. 20%\n- f. 25%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -3993,7 +3993,7 @@
       ],
       "prompt": "You have been presented with estimated after-tax operating income and working capital requirements on a project that has a five-year life.\n||1|2|3|4|5|\n|---|---|---|---|---|---|\n| After-tax Operating Income| $100| $120| $135| $145| $150|\n|WorkingCapital(Total)|$20|$24|$27|$29|$30|\nThe project requires an initial investment of $150 million in new capacity that will depreciated straight line to a salvage value of $30 million at the end of year five. Assuming that you will be able to recoup your entire working capital at the end of year 5, estimate the after-tax cash flows each year for the next 5 years.\n||Now|1|2|3|4|5|\n|---|---|---|---|---|---|---|\n|Initial Investment|||||||\n|After-tax OperatingIncome||$100|$120|$135|$145|$150|\n|+ Depreciation|||||||\n|- Change in workingcapital|||||||\n|+ Salvage value|||||||\n|After-tax cash flow|||||||",
       "explanation": "To compute the cash flows, you first have to compute the depreciation each year: Depreciation= (150-30)/5 = 24. The change in working capital over the previous year also has to be computed. The salvage value will be the sum of the salvage value of the initial investment ($30 million) and the working capital ($30 million)\n||Now|1|2|3|4|5|\n|---|---|---|---|---|---|---|\n|Initial Investment|-150|-|||||\n|After-tax OperatingIncome||$100|$120|$135|$145|$150|\n|+ Depreciation||24|24|24|24|24|\n|- Change in workingcapital||20|4|3|2|1|\n|+ Salvage value||||||60|\n|After-tax cash flow|-150|- 104|140|156|167|233|",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Investment Returns II: Getting to time-weighted cash flows",
+      "artifact_excerpt": "Practice problem \u2014 Investment Returns II: Getting to time-weighted cash flows",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -4021,7 +4021,7 @@
       ],
       "prompt": "You are reviewing the cash flows estimated by an analyst for a ten-year project. The after-tax cash flow each year is expected to be $25 million, but those cash flows are after an allocation of $ 10 million in G&A expenses to this project each year. If only 25% of these G&A expenses are variable (and related to this project) and the tax rate is 40%, what is the correct incremental cash flow each year on this project?",
       "explanation": "d. $29.5 million. Since these are after-tax cash flows, you have to add back the after-tax fixed cost portion of the G&A (75% of the allocated amount) to get to the corrected cash flow\nCorrected cash flow = $25 million + $7.5 million (1-.4) = $29.5 million",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Investment Returns II: Getting to time-weighted cash flows\nOptions listed in the original problem:\n- a. $26.0 million\n- b. $ 26.5 million\n- c. $ 27.5 million\n- d. $ 28.0 million\n- e. $29.5 million\n- f. $32.5 million",
+      "artifact_excerpt": "Practice problem \u2014 Investment Returns II: Getting to time-weighted cash flows\nOptions listed in the original problem:\n- a. $26.0 million\n- b. $ 26.5 million\n- c. $ 27.5 million\n- d. $ 28.0 million\n- e. $29.5 million\n- f. $32.5 million",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -4893,7 +4893,7 @@
       ],
       "prompt": "The Miller Modigliani theorem posits that debt policy is irrelevant, when it comes to firm value. Assume that you have a firm that is funded entirely with equity and has a beta (unlevered) of 0.90; the risk free rate is 3% and the equity risk premium is 6%. What will happen to the cost of capital, if the firm moves to a 30% debt ratio? (Remember that there are no taxes or default risk in the Miller Modigliani world).\nCan you provide proof?",
       "explanation": "c. The cost of capital will remain unchanged. To prove it, start with the cost of capital at a zero debt ratio. With the unlevered beta of 0.90:\nCost of equity = Cost of capital = 3%+0.9*6% = 8.4%\nIf the firm moves to any debt to capital ratio (say 20%), it will be borrowing at the risk free rate of 3% (since there is no default risk) and the levered beta will rise\nLevered beta = 0.90 (1+ (1-0) (20/80)) = 1.125\nCost of equity = 3% +1.125 (6%) = 9.75% Cost of capital = 9.75% (.8) + 3% (.2) = 8.4%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Optimal Financing Mix I: The trade off\nOptions listed in the original problem:\n- a. The cost of capital will remain unchanged\n- b. The cost of capital will go up\n- c. The cost of capital will go down",
+      "artifact_excerpt": "Practice problem \u2014 Optimal Financing Mix I: The trade off\nOptions listed in the original problem:\n- a. The cost of capital will remain unchanged\n- b. The cost of capital will go up\n- c. The cost of capital will go down",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -5031,7 +5031,7 @@
       ],
       "prompt": "In the cost of capital approach, you estimate the cost of equity and the cost of debt at each debt ratio and the resulting cost of capital. As you increase the debt ratio, which of the following is most likely to happen?",
       "explanation": "Cost of equity and debt will both increase. The latter will go up because you are borrowing more money and increasing your default risk. The cost of equity will increase because borrowing more money will create interest expenses, which, in turn, will make equity earnings more volatile.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Optimal Financing Mix II: The cost of capital approach\nOptions listed in the original problem:\n- a. Cost of equity and cost of debt will both decrease\n- b. Cost of equity and cost of debt will both increase\n- c. Cost of equity will go down but the cost of debt will go up\n- d. Cost of equity will go up and the cost of debt will remain unchanged\n- e. Cost of equity will go up but the cost of debt will go down",
+      "artifact_excerpt": "Practice problem \u2014 Optimal Financing Mix II: The cost of capital approach\nOptions listed in the original problem:\n- a. Cost of equity and cost of debt will both decrease\n- b. Cost of equity and cost of debt will both increase\n- c. Cost of equity will go down but the cost of debt will go up\n- d. Cost of equity will go up and the cost of debt will remain unchanged\n- e. Cost of equity will go up but the cost of debt will go down",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -5126,7 +5126,7 @@
       ],
       "prompt": "Thadeus Inc. is a publicly traded chemical company with a bond rating of AA and a pre-tax cost of debt of 3.50% at its existing debt to capital ratio of 40% ($400 million debt & $ 600 million equity). The firm has operating income of $70 million and is considering borrowing $ 200 million and buying back stock. If it does so, what will the interest coverage ratio for the firm be, assuming that the firm\u2019s rating will drop to BBB and that the interest for BBB rated bonds is 5%?",
       "explanation": "c. 2.92 (mechanical answer), a. 2.33 (better answer). To get the mechanical answer, you keep the existing debt of $400 million at the old interest rate of 3.5% and add the new debt of $200 million at the new interest rate of 5%: Interest expenses =.035(400) +.05 (200) = $24 million\nInterest coverage ratio = 70/24 = 2.92\nHowever, it is unlikely that the old debt holders will settle for the old interest rate. As the debt gets refinanced (forcibly or with the passage of time), the interest rate on all of the debt will converge on 5% Interest expenses =.05 (600) = 30 Interest coverage ratio = 70/30 = 2.33",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Optimal Financing Mix II: The cost of capital approach\nOptions listed in the original problem:\n- a. 2.33\n- b. 2.67\n- c. 2.92\n- d. 3.33\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Optimal Financing Mix II: The cost of capital approach\nOptions listed in the original problem:\n- a. 2.33\n- b. 2.67\n- c. 2.92\n- d. 3.33\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -6584,7 +6584,7 @@
       ],
       "prompt": "Assume that you are advising a Mexican company that derives all of its revenues in the US, has long-term projects and no pricing power. What is the right type of debt for the company?",
       "explanation": "b. Long term, fixed rate US $ debt. The projects are long term and the cash flows are in US $, yielding long term, US $ debt. The fact that the firm has no pricing power will make it more difficult to pass inflation through to its customers, making it a better candidate for floating rate debt.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 The Right Type of Financing\nOptions listed in the original problem:\n- a. Long term, fixed rate US $ debt\n- b. Long term, floating rate US $ debt\n- c. Short term, floating rate US$ debt\n- d. Short term, fixed rate Mexican Peso debt\n- e. Long term, fixed rate Mexican Peso debt\n- f. Long term, floating rate Mexican Peso debt\n- g. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 The Right Type of Financing\nOptions listed in the original problem:\n- a. Long term, fixed rate US $ debt\n- b. Long term, floating rate US $ debt\n- c. Short term, floating rate US$ debt\n- d. Short term, fixed rate Mexican Peso debt\n- e. Long term, fixed rate Mexican Peso debt\n- f. Long term, floating rate Mexican Peso debt\n- g. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -6688,7 +6688,7 @@
       ],
       "prompt": "Commodity linked bonds tie coupon payments to commodity prices, rising (falling) as prices rise (fall). Which of the following is a good reason for a commodity company to issue commodity-linked bonds?",
       "explanation": "c. To reduce default risk. A commodity company that borrows money runs the risk of default risk when commodity prices drop. By issuing commodity linked bonds, it reduces that risk.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 The Right Type of Financing\nOptions listed in the original problem:\n- a. To speculate on commodity prices\n- b. To lower the interest rate paid on the bond\n- c. To increase earnings over time\n- d. To reduce default risk\n- e. All of the above",
+      "artifact_excerpt": "Practice problem \u2014 The Right Type of Financing\nOptions listed in the original problem:\n- a. To speculate on commodity prices\n- b. To lower the interest rate paid on the bond\n- c. To increase earnings over time\n- d. To reduce default risk\n- e. All of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -7147,7 +7147,7 @@
       ],
       "prompt": "There is evidence that companies acquire a dividend clientele that reflects their dividend policy. Thus, if you pay high dividends, you accumulate investors who like high dividends and if you pay no dividends, you get investors with that preference. If you do pay high dividends, which of the following groups of investors are you more likely to see holding your stock? (You can pick more than one)",
       "explanation": "b, d &e. Older, poorer individual, income-oriented mutual funds, pension funds. The first two groups value immediate cash flow more and care less about taxes. Pension funds don\u2019t pay taxes and often need the cash flows to meet current claims.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Dividend Policy: The Trade off\nOptions listed in the original problem:\n- a. Wealthy & younger individuals\n- b. Older & poorer individuals\n- c. Growth-oriented mutual funds\n- d. Income-oriented mutual funds\n- e. Pension funds",
+      "artifact_excerpt": "Practice problem \u2014 Dividend Policy: The Trade off\nOptions listed in the original problem:\n- a. Wealthy & younger individuals\n- b. Older & poorer individuals\n- c. Growth-oriented mutual funds\n- d. Income-oriented mutual funds\n- e. Pension funds",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -7249,7 +7249,7 @@
       ],
       "prompt": "Dividend changes can operate as signals to the market. Is an increase in dividends always a positive signal?\nExplain.",
       "explanation": "c. No. If you are a high-growth company, where investors thought you had great investment opportunities lined up, the payment of a dividend may send the signal that these investment opportunities are not as good or plentiful as assumed.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Dividend Policy: The Trade off\nOptions listed in the original problem:\n- a. Yes\n- b. No",
+      "artifact_excerpt": "Practice problem \u2014 Dividend Policy: The Trade off\nOptions listed in the original problem:\n- a. Yes\n- b. No",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -8742,7 +8742,7 @@
       ],
       "prompt": "Viaconda Inc. is a tourism company that reported $10 million in net income on a book value of equity of $110 million in the most recent year; the company generated $ 1 million in after-tax interest income on a cash balance of $20 million.\nThe company also reported net capital expenditures of $4 million, an increase in working capital of $ 2 million and an increase in total debt of $3 million during the year. Assuming that it maintains its current non-cash ROE and equity reinvestment rate, estimate the expected growth in non-cash net income in the future.",
       "explanation": "a. 3.33%. First, compute the non-cash ROE and equity reinvestment rate\nNon - cash Net Income= 10 -1 = $9\nNon - cash ROE = (10-1)/ (110-20) = 10%\nEquity reinvestment rate = (4+2-3)/ 9 = 33.33%\nExpected growth rate = 10% (.3333) = 3.33%",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Valuation: Future Growth\nOptions listed in the original problem:\n- a. 3.33%\n- b. 6.67%\n- c. 3.33%\n- d. 6.00%\n- e. None of the above",
+      "artifact_excerpt": "Practice problem \u2014 Valuation: Future Growth\nOptions listed in the original problem:\n- a. 3.33%\n- b. 6.67%\n- c. 3.33%\n- d. 6.00%\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -9255,7 +9255,7 @@
       ],
       "prompt": "Publicly traded companies often accumulate cash that is usually invested in riskless, liquid securities that yield low returns. Which of the following is a good reason for punishing companies that hold cash (by discounting the cash)?",
       "explanation": "d. The company has a bad track record on operating investments and you are afraid that the company will invest the cash. Cash earns a low rate of return, but it is a fair rate of return. So, it is neither a value destroyer not does it create value. It is your concern that it may be \u201cwasted\u201d by investing a project/business where you earn less than the cost of capital that triggers the discount..",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Valuation: Loose Ends\nOptions listed in the original problem:\n- a. The cash earns a lower rate of return than the cost of equity\n- b. The cash earns a lower rate of return than investments in operating assets\n- c. Investors can earn a higher return on the cash, if it was returned to them.\n- d. The company has a good track record on operating investments and you are afraid that the company will not invest the cash\n- e. The company has a bad track record on operating investments and you are afraid that the company will invest the cash",
+      "artifact_excerpt": "Practice problem \u2014 Valuation: Loose Ends\nOptions listed in the original problem:\n- a. The cash earns a lower rate of return than the cost of equity\n- b. The cash earns a lower rate of return than investments in operating assets\n- c. Investors can earn a higher return on the cash, if it was returned to them.\n- d. The company has a good track record on operating investments and you are afraid that the company will not invest the cash\n- e. The company has a bad track record on operating investments and you are afraid that the company will invest the cash",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -9542,7 +9542,7 @@
       ],
       "prompt": "Classify the following actions into value changing and value neutral actions. If value changing, specify whether it will increase or decrease the intrinsic value of equity in a business.",
       "explanation": "a. A stock dividend: Value neutral, no cash flow change\nb. Impairment of goodwill from a past acquisition (not tax deductible): Value neutral, no effect on cash flows, past mistake (sunk cost)\nc. A non-cash restructuring charge (which is not tax deductible): Value\nneutral, no effect on cash flows, past mistake (sunk cost)\nd. Impairment of goodwill from a past acquisition (a portion is tax deductible): Value increasing, Tax savings lead to higher cash flows\ne. A non-cash restructuring charge (which is tax deductible): Value increasing, Tax savings lead to higher cash flows.\nf. A corporate name change with no change in business focus: Value neutral\ng. A corporate name change with change in business focus: Value changing, increase or decrease depends upon returns in new business",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Valuation: The value of control\nOptions listed in the original problem:\n- a. A stock dividend\n- b. Impairment of goodwill from a past acquisition (not tax deductible)\n- c. A non-cash restructuring charge (not tax deductible)\n- d. Impairment of goodwill from a past acquisition (a portion is tax deductible)\n- e. A non-cash restructuring charge (tax deductible)\n- f. A corporate name change with no change in business focus\n- g. A corporate name change with a change in business focus",
+      "artifact_excerpt": "Practice problem \u2014 Valuation: The value of control\nOptions listed in the original problem:\n- a. A stock dividend\n- b. Impairment of goodwill from a past acquisition (not tax deductible)\n- c. A non-cash restructuring charge (not tax deductible)\n- d. Impairment of goodwill from a past acquisition (a portion is tax deductible)\n- e. A non-cash restructuring charge (tax deductible)\n- f. A corporate name change with no change in business focus\n- g. A corporate name change with a change in business focus",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -10009,7 +10009,7 @@
       ],
       "prompt": "You have evaluating Zena Inc., a firm that is trading at a PE ratio of 15, with an expected growth rate of 20%, on a PEG ratio basis. The PEG ratio for the S&P 500 is 1.10. Based on the PEG ratios, which of the following statements would you subscribe to?",
       "explanation": "d. Zena is cheap, relative to the market, but only if it is safer than the market. Zena\u2019s PEG ratio is lower than that of the overall market, but that may be justified if the stock is riskier than the market. It has to be safer, for the low\nPEG ratio to indicate that the stock is cheap.",
-      "artifact_excerpt": "Damodaran Post-Class Problem \u2014 Valuation: It is all relative\nOptions listed in the original problem:\n- a. Zena is cheap, relative to the market\n- b. Zena is expensive, relative to the market\n- c. Zena is cheap, relative to the market, but only if it is safer than the market\n- d. Zena is cheap, relative to the market, but only if it is riskier than the market\n- e. Zena is expensive, relative to the market, but only if it is safer than the market\n- f. Zena is expensive, relative to the market, but only if it is riskier than the market",
+      "artifact_excerpt": "Practice problem \u2014 Valuation: It is all relative\nOptions listed in the original problem:\n- a. Zena is cheap, relative to the market\n- b. Zena is expensive, relative to the market\n- c. Zena is cheap, relative to the market, but only if it is safer than the market\n- d. Zena is cheap, relative to the market, but only if it is riskier than the market\n- e. Zena is expensive, relative to the market, but only if it is safer than the market\n- f. Zena is expensive, relative to the market, but only if it is riskier than the market",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",

@@ -162,7 +162,7 @@ def _build_beats(
     outline_preview = (
         "Key topics covered in Prof. Damodaran's deck: " + "; ".join(headings[:5]) + "."
         if headings
-        else f"This session walks through {session.title} step by step using Damodaran's lecture material."
+        else f"This lesson walks through {session.title} step by step using Damodaran's lecture material."
     )
     beat1_paras = [
         {
@@ -237,15 +237,15 @@ def _build_beats(
             else (
                 slide_snippets[min(2, len(slide_snippets) - 1)]
                 if len(slide_snippets) > 1
-                else f"Before taking the isolated post-class test for '{session.title}', verify how {concept_names[primary]} connects to real numbers and edge cases."
+                else f"Before the short test for '{session.title}', check how {concept_names[primary]} connects to real numbers and edge cases."
             )
         )
         synth_wrap = (
             f"When you are comfortable applying {concept_names[primary]} without hints, "
-            "launch the isolated post-class test to unlock the next session."
+            "take the short test to open the next lesson."
         )
-        check_prompt = f"Before starting the post-class test for '{session.title}', what is the biggest mistake investors make with {concept_names[tertiary]}?"
-        beat3_title = "Key Takeaways & Post-Class Readiness"
+        check_prompt = f"Before the short test for '{session.title}', what is the biggest mistake investors make with {concept_names[tertiary]}?"
+        beat3_title = "Key takeaways"
     else:
         synth_intro = (
             tx_snippets[-1]
@@ -258,7 +258,7 @@ def _build_beats(
         )
         synth_wrap = (
             f"In-lesson exercise: pick one public company and walk the tutor through how '{session.title}' "
-            f"applies to its {concept_names[primary]} decisions. Once you finish the exercise, mark this lesson complete to unlock the next session."
+            f"applies to its {concept_names[primary]} decisions. Once you finish the exercise, mark this lesson complete to open the next lesson."
         )
         check_prompt = f"Exercise check: pick a real company and explain how '{session.title}' changes how you judge its {concept_names[tertiary]}."
         beat3_title = "Applied Exercise & Synthesis"
@@ -372,7 +372,7 @@ def _convert_postclass_item(
     if not explanation:
         return None
 
-    excerpt_lines = [f"Damodaran Post-Class Problem — {session.title}"]
+    excerpt_lines = [f"Practice problem — {session.title}"]
     if raw.options:
         excerpt_lines.append("Options listed in the original problem:")
         excerpt_lines.extend(f"- {opt.id}. {opt.text}" for opt in raw.options)

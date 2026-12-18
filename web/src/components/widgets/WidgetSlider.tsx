@@ -52,6 +52,7 @@ export function WidgetSlider({
         id={inputId}
         type="range"
         aria-label={ariaLabel}
+        aria-valuetext={displayValue}
         min={min}
         max={max}
         step={step}

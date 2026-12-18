@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { WidgetErrorCard } from "@/components/widgets/WidgetErrorCard";
+import { PICTURE } from "@/copy/lesson";
 import type { WidgetEventCreateRequest, WidgetEventCreateResponse } from "@/generated/api";
 import type { WidgetEvent, WidgetMount } from "@/generated/domain";
 import { WIDGET_COMPONENTS } from "@/generated/widgetRegistry";
@@ -120,8 +121,8 @@ export function WidgetRenderer({
   onLocalEvent,
   onEventRecorded,
 }: WidgetRendererProps) {
+  // Technical reason for a failed save; shown to the learner only as plain copy.
   const [eventSyncError, setEventSyncError] = useState<string | null>(null);
-  const [lastSyncedControl, setLastSyncedControl] = useState<string | null>(null);
 
   const handleWidgetEvent = useCallback(
     async <K extends RegisteredWidgetName>(widget: K, event: WidgetEventMap[K]) => {
@@ -152,7 +153,6 @@ export function WidgetRenderer({
         }
         const data = (await response.json()) as WidgetEventCreateResponse;
         setEventSyncError(null);
-        setLastSyncedControl(`${widget}.${data.event.control}`);
         onEventRecorded?.(data.event);
       } catch (err) {
         setEventSyncError(
@@ -189,13 +189,11 @@ export function WidgetRenderer({
       {eventSyncError ? (
         <p
           role="alert"
-          className="rounded-[12px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] px-3 py-2 font-mono text-[11.5px] text-[var(--fin-risk-ink)]"
+          data-sync-error={mount.widget}
+          data-error-detail={eventSyncError}
+          className="rounded-[12px] border border-[var(--fin-risk-border)] bg-[var(--fin-risk-bg)] px-3 py-2 text-[14px] text-[var(--fin-risk-ink)]"
         >
-          Event sync failed ({mount.widget}): {eventSyncError}
-        </p>
-      ) : lastSyncedControl ? (
-        <p className="text-right font-mono text-[11px] text-[var(--muted)]">
-          Recorded event: {lastSyncedControl}
+          {PICTURE.saveError}
         </p>
       ) : null}
     </div>

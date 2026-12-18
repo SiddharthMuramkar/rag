@@ -1,12 +1,14 @@
-"""Server-side TutorTurn output validation: widget mounts, mandatory reassembly, and callback weave (§5.1, §5.2)."""
+"""Server-side TutorTurn output validation: widget mounts, reassembly, callback weave, plain words (§5.1-§5.3)."""
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from pydantic_ai import ModelRetry
 
+from agent.plain_language import find_internal_terms, replace_internal_terms
 from agent.weave import validate_callback_weave
 from core.domain import TutorTurn, WidgetMount
 from widgets.registry import (
@@ -18,6 +20,8 @@ from widgets.registry import (
 
 if TYPE_CHECKING:
     from agent.tutor import TutorDeps
+
+logger = logging.getLogger(__name__)
 
 
 def validate_widget_mounts(mounts: Sequence[WidgetMount]) -> list[WidgetMount]:
@@ -55,8 +59,32 @@ def validate_reassembly(deps: TutorDeps, output: TutorTurn) -> None:
         raise ModelRetry(f"Reassembly turn must explicitly connect {frontier_name!r} back to {target_name!r} (§5.2).")
 
 
-def validate_tutor_turn(deps: TutorDeps, output: TutorTurn) -> TutorTurn:
-    """Run all server-side TutorTurn checks (widget mounts, reassembly chain, and callback weave)."""
+def validate_plain_language(output: TutorTurn, *, final_attempt: bool = False) -> TutorTurn:
+    """Reject learner-facing text that leaks internal system words; on the last attempt, swap them instead.
+
+    Only ``say`` is checked: the check shown to the learner is always replaced by the authored one.
+    """
+    found: list[str] = []
+    for paragraph in output.say:
+        found.extend(term for term in find_internal_terms(paragraph.text) if term not in found)
+    if not found:
+        return output
+    if not final_attempt:
+        raise ModelRetry(
+            f"Learner-facing text uses internal word(s) {found}. Rewrite in plain words: say 'this course', "
+            "'the picture on the right', 'lesson', 'step' and 'short test' instead (§5.3)."
+        )
+    logger.warning("Plain-language guard replaced internal word(s) %s on the final attempt.", found)
+    plain_say = [p.model_copy(update={"text": replace_internal_terms(p.text)}) for p in output.say]
+    return output.model_copy(update={"say": plain_say})
+
+
+def validate_tutor_turn(deps: TutorDeps, output: TutorTurn, *, final_attempt: bool = False) -> TutorTurn:
+    """Run all server-side TutorTurn checks (widget mounts, reassembly chain, callback weave, plain words).
+
+    ``final_attempt`` should be True on the model's last allowed retry so a stray internal word is replaced
+    and logged instead of failing the learner's turn.
+    """
     validated_mounts = validate_widget_mounts(output.mount)
     validate_reassembly(deps, output)
 
@@ -73,4 +101,5 @@ def validate_tutor_turn(deps: TutorDeps, output: TutorTurn) -> TutorTurn:
     if weave_errors:
         raise ModelRetry(" ".join(weave_errors))
 
+    output = validate_plain_language(output, final_attempt=final_attempt)
     return output.model_copy(update={"mount": validated_mounts, "check": deps.active_check})

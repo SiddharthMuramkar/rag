@@ -1,12 +1,7 @@
-import type { Metadata } from "next";
-import { MasteryDashboard } from "@/components/mastery/MasteryDashboard";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Concept Map & Mastery · Diversified",
-  description:
-    "Inspect live per-concept mastery, cross-track prerequisite connections, decay refresh schedules, and auditable mastery evidence.",
-};
-
-export default function ConceptMapPage() {
-  return <MasteryDashboard />;
+// The old map page now lives at /progress. The proxy redirects first; this
+// covers any request that reaches the route itself.
+export default function MapPage(): never {
+  permanentRedirect("/progress");
 }

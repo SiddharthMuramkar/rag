@@ -6,6 +6,7 @@ import {
   isWorkosAuthConfigured,
   OFFLINE_MOCK_COOKIE_NAME,
   OFFLINE_MOCK_SESSION_PATH,
+  OFFLINE_MOCK_SIGNED_OUT_VALUE,
   resolvePreviewRedirectUri,
   sanitizeReturnTo,
 } from "@/lib/auth/config";
@@ -23,10 +24,22 @@ function isProtectedPagePath(pathname: string): boolean {
     pathname === "/learn" ||
     pathname.startsWith("/learn/") ||
     pathname === "/history" ||
-    pathname === "/map" ||
+    pathname === "/progress" ||
+    pathname.startsWith("/progress/") ||
     pathname === "/test" ||
     pathname.startsWith("/test/")
   );
+}
+
+/** The old concept map now lives at /progress. */
+function isRetiredMapPath(pathname: string): boolean {
+  return pathname === "/map" || pathname.startsWith("/map/");
+}
+
+/** Signed-in learners skip the landing page. Only page loads; server actions (POST) pass. */
+function isSignedInLandingVisit(request: NextRequest): boolean {
+  const method = request.method.toUpperCase();
+  return request.nextUrl.pathname === "/" && (method === "GET" || method === "HEAD");
 }
 
 function shouldRedirectSignedInFromLogin(request: NextRequest): boolean {
@@ -43,9 +56,22 @@ function clearStaleOfflineMockCookie(request: NextRequest, response: NextRespons
   return response;
 }
 
+function withOfflineMockCookie(response: NextResponse): NextResponse {
+  response.cookies.set(OFFLINE_MOCK_COOKIE_NAME, "1", {
+    path: "/",
+    sameSite: "lax",
+    httpOnly: false,
+  });
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isDevPage = pathname === "/dev" || pathname.startsWith("/dev/");
+
+  if (isRetiredMapPath(pathname)) {
+    return NextResponse.redirect(new URL("/progress", request.url), 308);
+  }
 
   if (pathname === OFFLINE_MOCK_SESSION_PATH) {
     const mockUser = getOfflineMockUser();
@@ -69,24 +95,21 @@ export async function proxy(request: NextRequest) {
           sanitizeReturnTo(request.nextUrl.searchParams.get("returnTo")),
           request.url,
         );
-        const redirectResponse = NextResponse.redirect(destination, 307);
-        redirectResponse.cookies.set(OFFLINE_MOCK_COOKIE_NAME, "1", {
-          path: "/",
-          sameSite: "lax",
-          httpOnly: false,
-        });
-        return redirectResponse;
+        return withOfflineMockCookie(NextResponse.redirect(destination, 307));
+      }
+      // After "Sign out" the mock learner browses as signed out until they visit /login.
+      if (request.cookies.get(OFFLINE_MOCK_COOKIE_NAME)?.value === OFFLINE_MOCK_SIGNED_OUT_VALUE) {
+        if (!isProtectedPagePath(pathname)) return NextResponse.next();
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("returnTo", sanitizeReturnTo(`${pathname}${search}`));
+        return NextResponse.redirect(loginUrl, 307);
+      }
+      if (isSignedInLandingVisit(request)) {
+        return withOfflineMockCookie(NextResponse.redirect(new URL("/learn", request.url), 307));
       }
 
       const response = NextResponse.next();
-      if (!pathname.startsWith("/api/")) {
-        response.cookies.set(OFFLINE_MOCK_COOKIE_NAME, "1", {
-          path: "/",
-          sameSite: "lax",
-          httpOnly: false,
-        });
-      }
-      return response;
+      return pathname.startsWith("/api/") ? response : withOfflineMockCookie(response);
     }
 
     return clearStaleOfflineMockCookie(request, NextResponse.next());
@@ -142,6 +165,12 @@ export async function proxy(request: NextRequest) {
       request.url,
     );
     return handleAuthkitProxy(request, headers, { redirect: destination.toString() });
+  }
+
+  if (session.user && isSignedInLandingVisit(request)) {
+    return handleAuthkitProxy(request, headers, {
+      redirect: new URL("/learn", request.url).toString(),
+    });
   }
 
   return clearStaleOfflineMockCookie(request, handleAuthkitProxy(request, headers));

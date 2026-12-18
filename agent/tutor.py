@@ -262,8 +262,8 @@ def compute_finance(
 
 @tutor_agent.output_validator
 def _validate_tutor_turn(ctx: RunContext[TutorDeps], output: TutorTurn) -> TutorTurn:
-    """Enforce server-side widget mount validation, mandatory reassembly, and callback weaving."""
-    return validate_tutor_turn(ctx.deps, output)
+    """Enforce server-side widget mount validation, mandatory reassembly, callback weaving, and plain language."""
+    return validate_tutor_turn(ctx.deps, output, final_attempt=ctx.last_attempt)
 
 
 def run_tutor_turn(

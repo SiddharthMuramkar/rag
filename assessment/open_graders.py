@@ -27,6 +27,14 @@ def append_explanation(justification: str, explanation: str | None) -> str:
     return justification
 
 
+def _metric_text(metric: str, value: float | None) -> str:
+    """Plain words for one recomputed number, e.g. 'wacc_pct' 7.5 -> 'WACC 7.5%'."""
+    label = metric.removesuffix("_pct").replace("_", " ").replace("wacc", "WACC")
+    if value is None or not math.isfinite(value):
+        return f"{label} could not be worked out"
+    return f"{label} {value:g}{'%' if metric.endswith('_pct') else ''}"
+
+
 def recompute_model_metrics(widget_name: str, merged: dict[str, Any]) -> dict[str, float]:
     """Deterministically compute finance model outputs via core/finance/ so spoofed values fail (§7.5, §8.1)."""
     if widget_name == "WaccAssembler":
@@ -157,7 +165,7 @@ def recompute_model_metrics(widget_name: str, merged: dict[str, Any]) -> dict[st
 def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrade:
     """Recompute finance outputs from submitted widget controls and verify expected_assertions within tolerance."""
     if response is None or not response.answer:
-        reason = "No model inputs were submitted for this model task."
+        reason = "No numbers were entered for this question."
         return ItemGrade(
             item_id=item.item_id,
             objective_id=item.objective_id,
@@ -173,8 +181,8 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
     merged: dict[str, Any] = {**item.initial_props, **submitted}
     try:
         computed = recompute_model_metrics(widget_name, merged)
-    except (KeyError, TypeError, ValueError) as exc:
-        reason = f"Invalid model inputs for {widget_name or 'model'}: {exc}"
+    except (KeyError, TypeError, ValueError):
+        reason = "Some of the numbers entered could not be used, so this answer could not be checked."
         return ItemGrade(
             item_id=item.item_id,
             objective_id=item.objective_id,
@@ -188,16 +196,18 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
     for metric, expected in item.expected_assertions.items():
         actual = computed.get(metric)
         if actual is None or not math.isfinite(actual) or abs(actual - expected) > item.tolerance:
-            failures.append(f"{metric}={actual!r} (expected {expected:g} ±{item.tolerance:g})")
+            expected_text = _metric_text(metric, expected)
+            margin = f"{item.tolerance:g}{'%' if metric.endswith('_pct') else ''}"
+            failures.append(f"{_metric_text(metric, actual)} (it should be {expected_text}, give or take {margin})")
 
     if not failures:
-        summary = ", ".join(f"{k}={computed[k]:g}" for k in item.expected_assertions)
+        summary = ", ".join(_metric_text(k, computed[k]) for k in item.expected_assertions)
         return ItemGrade(
             item_id=item.item_id,
             objective_id=item.objective_id,
             concept_ids=list(item.concept_ids),
             correct=True,
-            justification=append_explanation(f"Model verified deterministically: {summary}.", item.explanation),
+            justification=append_explanation(f"Your numbers check out: {summary}.", item.explanation),
         )
 
     reason = "; ".join(failures)
@@ -206,7 +216,7 @@ def grade_model_task(item: ModelTaskItem, response: Response | None) -> ItemGrad
         objective_id=item.objective_id,
         concept_ids=list(item.concept_ids),
         correct=False,
-        justification=append_explanation(f"Model assertion mismatch: {reason}", item.explanation),
+        justification=append_explanation(f"Your numbers don't match yet: {reason}.", item.explanation),
         remediation=RemediationTarget(concept_id=item.remediation_concept_id, reason=reason),
     )
 
@@ -226,11 +236,11 @@ def grade_interpretation(
                 criterion_id=c.criterion_id,
                 points_awarded=0,
                 max_points=c.max_points,
-                justification="No written explanation was submitted for this criterion.",
+                justification="No written answer was given for this part.",
             )
             for c in item.rubric
         ]
-        reason = "No written interpretation was submitted."
+        reason = "No written answer was given."
         return ItemGrade(
             item_id=item.item_id,
             objective_id=item.objective_id,
@@ -249,7 +259,7 @@ def grade_interpretation(
     for crit in item.rubric:
         found = scores_by_id.get(crit.criterion_id)
         pts = min(max(found.points_awarded, 0), crit.max_points) if found else 0
-        just = found.justification if found else "Criterion not addressed in response."
+        just = found.justification if found else "This part wasn't covered in your answer."
         normalized_scores.append(
             CriterionScore(
                 criterion_id=crit.criterion_id,

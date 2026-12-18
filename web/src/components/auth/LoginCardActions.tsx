@@ -2,12 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { LOGIN } from "@/copy/landing";
 import { sanitizeReturnTo } from "@/lib/auth/config";
-import {
-  FRIENDLY_LOGIN_ERRORS,
-  getFriendlyLoginErrorMessage,
-  sanitizeClientAuthMessage,
-} from "@/lib/auth/googleOAuth";
+import type { LoginErrorCode } from "@/lib/auth/googleOAuth";
 
 interface GoogleSignInResponse {
   ok?: boolean;
@@ -18,6 +15,30 @@ interface GoogleSignInResponse {
 
 function defaultNavigate(url: string) {
   window.location.assign(url);
+}
+
+const LOGIN_ERROR_ALIASES: Readonly<Record<string, LoginErrorCode>> = {
+  auth_unconfigured: "auth_unconfigured",
+  oauth_cancelled: "oauth_cancelled",
+  access_denied: "oauth_cancelled",
+  session_expired: "session_expired",
+  missing_pkce_cookie: "session_expired",
+  oauth_state_mismatch: "session_expired",
+  oauth_failed: "oauth_failed",
+  auth_failed: "auth_failed",
+};
+
+/**
+ * Plain-English text for a sign-in error code (from the URL or the sign-in API).
+ * Server-provided messages are never shown: they can name internal services.
+ */
+export function plainLoginError(
+  code: string | null | undefined,
+  fallback: LoginErrorCode = "auth_failed",
+): string | null {
+  const normalized = code?.trim().toLowerCase();
+  if (!normalized) return null;
+  return LOGIN.errors[LOGIN_ERROR_ALIASES[normalized] ?? fallback];
 }
 
 export function GoogleLogo({ className }: { className?: string }) {
@@ -72,7 +93,7 @@ export function LoginCardActions({
   const activeError =
     errorOverride && errorOverride.forInitialError === error
       ? errorOverride.message
-      : getFriendlyLoginErrorMessage(error);
+      : plainLoginError(error);
 
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
@@ -111,10 +132,10 @@ export function LoginCardActions({
         setIsRedirecting(false);
         setErrorOverride({
           forInitialError: error,
-          message: sanitizeClientAuthMessage(
-            payload.message,
-            FRIENDLY_LOGIN_ERRORS.oauth_failed,
-          ),
+          message:
+            payload.code === "auth_unconfigured"
+              ? LOGIN.errors.auth_unconfigured
+              : LOGIN.errors.oauth_failed,
         });
         return;
       }
@@ -125,7 +146,7 @@ export function LoginCardActions({
       setIsRedirecting(false);
       setErrorOverride({
         forInitialError: error,
-        message: "We couldn’t reach the sign-in service. Check your connection and try again.",
+        message: LOGIN.errors.network,
       });
     }
   };
@@ -155,12 +176,12 @@ export function LoginCardActions({
               className="h-[18px] w-[18px] animate-spin text-[var(--muted)]"
               aria-hidden="true"
             />
-            <span>Redirecting to Google…</span>
+            <span>{LOGIN.redirecting}</span>
           </>
         ) : (
           <>
             <GoogleLogo className="h-[18px] w-[18px] shrink-0" />
-            <span>Continue with Google</span>
+            <span>{LOGIN.google}</span>
           </>
         )}
       </button>

@@ -12,6 +12,8 @@ Checks:
   5. Next.js 16 ``cacheComponents`` compliance (no ``runtime``/``dynamic`` segment exports).
   6. Static CSS accessibility media queries in ``web/src/app/globals.css``.
   7. Pydantic -> TypeScript generated domain types are synchronized.
+  8. Learner-facing ``web/src`` code never links to the maintainer-only ``/dev`` pages.
+  9. Learner-facing ``web/src`` copy never says "Studio" (the retired product name).
 """
 
 import json
@@ -84,6 +86,27 @@ BANNED_WEB_DEPS: frozenset[str] = frozenset(
         "drizzle-orm",
     }
 )
+
+WEB_CODE_SUFFIXES: frozenset[str] = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})
+JSX_SUFFIXES: frozenset[str] = frozenset({".tsx", ".jsx"})
+# Maintainer-only tool surfaces under web/src. They may link to each other.
+DEV_SURFACE_DIRS: tuple[str, ...] = ("app/dev", "components/dev")
+# web/src files (relative paths) that must name /dev, each with the reason it is allowed.
+DEV_PATH_ALLOWLIST: dict[str, str] = {
+    "proxy.ts": "Routing gate: it 404s /dev pages for everyone but maintainers, so it has to match the path.",
+}
+DEV_LINK_RE = re.compile(r"""href=\{?\s*["'`]/dev\b|["'`]/dev/""")
+STUDIO_RE = re.compile(r"\bStudio\b")
+# One left-to-right pass over JS/TS source: comments and string literals, leftmost match wins, so a "//"
+# inside a string is not a comment. "//" right after ":" is a URL scheme (https://), not a comment.
+_JS_TOKEN_RE = re.compile(
+    r"""(?P<comment>(?<![:\w])//[^\n]*|/\*.*?\*/)
+      |(?P<string>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)""",
+    re.S | re.X,
+)
+_MODULE_SPECIFIER_RE = re.compile(r"(?:\bfrom|\bimport\s*\(?|\brequire\s*\()\s*$")
+# JSX text: after a tag's ">" (not "=>" or ">=") up to the next "<" or "{", or after "}" up to the next "<".
+_JSX_TEXT_RE = re.compile(r"(?<![=>])>(?!=)(?P<a>[^<>{}]*)(?=[<{])|\}(?P<b>[^<>{}]*)(?=<)")
 
 
 def check_vercel_services(root: Path) -> None:
@@ -167,6 +190,91 @@ def check_generated_ts_types(root: Path) -> None:
     assert res.returncode == 0, f"Generated TypeScript types are stale:\n{res.stdout}\n{res.stderr}"
 
 
+def _web_src_code_files(root: Path) -> list[tuple[str, Path]]:
+    """(path relative to web/src in POSIX form, absolute path) for every JS/TS source file."""
+    src = root / "web" / "src"
+    return [
+        (path.relative_to(src).as_posix(), path)
+        for path in sorted(src.rglob("*"))
+        if path.suffix in WEB_CODE_SUFFIXES and path.is_file() and "node_modules" not in path.parts
+    ]
+
+
+def _is_dev_surface(rel: str) -> bool:
+    return any(rel.startswith(f"{d}/") for d in DEV_SURFACE_DIRS)
+
+
+def _is_test_or_generated(rel: str) -> bool:
+    name = rel.rsplit("/", 1)[-1]
+    parts = rel.split("/")
+    return ".test." in name or ".spec." in name or "__tests__" in parts or rel.startswith(("test/", "generated/"))
+
+
+def _line_of(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def check_no_learner_dev_links(root: Path) -> int:
+    """Guardrail 8: only the dev tools themselves (and allowlisted routing) may name the /dev pages."""
+    violations: list[str] = []
+    checked = 0
+    for rel, path in _web_src_code_files(root):
+        if _is_dev_surface(rel) or rel in DEV_PATH_ALLOWLIST:
+            continue
+        checked += 1
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if DEV_LINK_RE.search(line):
+                violations.append(f"web/src/{rel}:{lineno}: {line.strip()}")
+    assert not violations, "Learner-facing code must not link to the maintainer-only /dev pages:\n" + "\n".join(
+        violations
+    )
+    return checked
+
+
+def find_studio_copy(text: str, *, jsx: bool) -> list[int]:
+    """Line numbers where "Studio" is a whole, capitalized word in a string literal or (if ``jsx``) JSX text.
+
+    Comments, module specifiers, and identifiers such as ``StudioDeviceIcon`` never match. The scan is
+    lexical, not a parser: comments and strings are blanked (same length) before JSX text is located.
+    """
+    hits: list[int] = []
+    blanked = list(text)
+    for match in _JS_TOKEN_RE.finditer(text):
+        start, end = match.span()
+        if match.group("string") is not None:
+            inner = match.group("string")[1:-1]
+            prefix = text[max(0, start - 40) : start]
+            if not _MODULE_SPECIFIER_RE.search(prefix):
+                hits.extend(_line_of(text, start + 1 + m.start()) for m in STUDIO_RE.finditer(inner))
+            start, end = start + 1, end - 1
+        for i in range(start, end):
+            if blanked[i] != "\n":
+                blanked[i] = " "
+    if jsx:
+        code = "".join(blanked)
+        for match in _JSX_TEXT_RE.finditer(code):
+            group = "a" if match.group("a") is not None else "b"
+            seg_start = match.start(group)
+            hits.extend(_line_of(text, seg_start + m.start()) for m in STUDIO_RE.finditer(match.group(group)))
+    return sorted(set(hits))
+
+
+def check_no_studio_copy(root: Path) -> int:
+    """Guardrail 9: learner-visible copy never says "Studio" (dev tools, tests, and generated code excluded)."""
+    violations: list[str] = []
+    checked = 0
+    for rel, path in _web_src_code_files(root):
+        if _is_dev_surface(rel) or _is_test_or_generated(rel):
+            continue
+        checked += 1
+        text = path.read_text(encoding="utf-8")
+        lines = text.split("\n")
+        for lineno in find_studio_copy(text, jsx=path.suffix in JSX_SUFFIXES):
+            violations.append(f"web/src/{rel}:{lineno}: {lines[lineno - 1].strip()}")
+    assert not violations, 'Learner-visible copy must not say "Studio" (retired name):\n' + "\n".join(violations)
+    return checked
+
+
 def main() -> int:
     branch = os.environ.get("CURRENT_BRANCH") or os.environ.get("TARGET_BRANCH") or "detached"
 
@@ -177,8 +285,13 @@ def main() -> int:
     check_nextjs_cache_components(REPO_ROOT)
     check_css_accessibility(REPO_ROOT)
     check_generated_ts_types(REPO_ROOT)
+    dev_link_files = check_no_learner_dev_links(REPO_ROOT)
+    studio_files = check_no_studio_copy(REPO_ROOT)
 
-    print(f"OK: Diversified guardrails passed (branch={branch}, py_deps={py_count}, zod={zod_ver}, ts_types=synced)")
+    print(
+        f"OK: Diversified guardrails passed (branch={branch}, py_deps={py_count}, zod={zod_ver}, ts_types=synced, "
+        f"dev_links=0/{dev_link_files} files, studio_copy=0/{studio_files} files)"
+    )
     return 0
 
 

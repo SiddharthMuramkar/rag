@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-nextjs/components";
 import { signOutAction } from "@/app/auth/actions";
 import {
@@ -104,6 +104,13 @@ function OfflineAuthBridge({
 
   const activeMockUser = mockUser ?? resolvedMockUser;
 
+  // The root layout survives client navigation, so drop the hydrated learner before the
+  // server action swaps the cookie and redirects home; otherwise "/" keeps the avatar.
+  const signOutOfflineMock = useCallback(async () => {
+    setResolvedMockUser(null);
+    await signOutAction();
+  }, []);
+
   const value = useMemo<DiversifiedAuthState>(() => {
     if (!activeMockUser) {
       return DISABLED_AUTH_STATE;
@@ -112,9 +119,9 @@ function OfflineAuthBridge({
       enabled: true,
       loading: false,
       user: activeMockUser,
-      signOutAction,
+      signOutAction: signOutOfflineMock,
     };
-  }, [activeMockUser]);
+  }, [activeMockUser, signOutOfflineMock]);
 
   return (
     <DiversifiedAuthContext.Provider value={value}>
