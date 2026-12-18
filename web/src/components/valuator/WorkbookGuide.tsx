@@ -48,10 +48,19 @@ export function WorkbookGuide({ step }: { step: number }) {
         Use a consistent currency and scale across the sheet. Enter rates in percentage format.
       </p>
       <p className="mt-2">
-        <a href={WORKBOOK_URL} className="underline underline-offset-2">Open the original workbook</a>
+        <a
+          href={WORKBOOK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2"
+        >
+          Open the original workbook
+        </a>
         {" or "}
         <a
-          href="https://pages.stern.nyu.edu/adamodar/pdfiles/eqnotes/dcfval.pdf"
+          href="https://pages.stern.nyu.edu/~adamodar/pdfiles/eqnotes/dcfval.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
           className="underline underline-offset-2"
         >
           read the valuation notes

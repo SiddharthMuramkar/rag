@@ -10,6 +10,8 @@ from widgets.schemas._datasets import load_damodaran_market_data
 
 TITLE = "Cost of Equity Builder"
 TEACHES = "Assembling CAPM cost of equity from risk-free rate, beta, and ERP with explicit provenance for every input"
+LEVEL = 2
+INTERACTION_HINT = "move the risk-free rate, beta, and equity risk premium sliders to watch required return change"
 CONCEPT_IDS = (
     "concept.cost_of_equity",
     "concept.risk_free_rate",

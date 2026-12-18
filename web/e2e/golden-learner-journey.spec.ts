@@ -186,7 +186,7 @@ test.describe("golden learner journey", () => {
     await expect(result.getByRole("heading", { name: "Not yet. Review these, then try again" })).toBeVisible();
     await expect(result.getByRole("heading", { name: "You passed" })).toHaveCount(0);
 
-    const reviewLinks = result.getByRole("list", { name: "Not yet. Review these, then try again" }).getByRole("link");
+    const reviewLinks = result.getByRole("list", { name: "What to review next" }).getByRole("link");
     await expect(reviewLinks.first()).toBeVisible();
     const hrefs = await reviewLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
     const stepHrefs = hrefs.filter((href) => href.includes("?beat="));
@@ -251,11 +251,11 @@ test.describe("golden learner journey", () => {
   test("Your progress uses plain labels", async () => {
     await page.goto("/progress");
     await expect(page.getByRole("heading", { name: "Your progress", level: 1 })).toBeVisible();
-    const class1 = page.getByRole("progressbar", { name: /^Class 1 · / });
+    const class1 = page.getByRole("progressbar", { name: /^Course 1 · / });
     await expect(class1).toHaveAttribute("aria-valuetext", `3 of ${CLASS_1_TOTAL} lessons done`);
     const know = page.getByTestId("progress-know").filter({ visible: true });
     await expect(know.getByRole("heading", { name: "What you know" })).toBeVisible();
-    await expect(know.getByText(/^(Not started|New|Practising|Mastered)$/).first()).toBeVisible();
+    await expect(know.getByText(/^(Not started|New|Practicing|Mastered)$/).first()).toBeVisible();
     const text = await page.getByRole("main").innerText();
     expect(text, "no internal ids on the progress page").not.toMatch(RAW_ID_RE);
     expect(text, "no raw level codes").not.toMatch(/\b(unseen|introduced)\b/);

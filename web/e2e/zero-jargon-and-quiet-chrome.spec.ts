@@ -148,13 +148,14 @@ test.describe("zero jargon, zero Studio copy, and quiet chrome", () => {
       });
     }
 
-    await test.step("/learn/beta guest gate", async () => {
+    await test.step("/learn/beta offline workbench", async () => {
       const res = await page.goto("/learn/beta");
       expect(res?.status(), "/learn/beta status").toBe(200);
-      await expect(page.getByRole("heading", { level: 1, name: "Sign in to open Valuation Workbench" })).toBeVisible();
-      await expectNoJargon(page, "signed out /learn/beta");
-      await expectNoStudioCopy(page, "signed out /learn/beta");
-      await expectNoDevLinks(page, "signed out /learn/beta");
+      await expect(page.getByRole("heading", { level: 1, name: "Value a business" })).toBeVisible();
+      await expectQuietHeader(page, { signedIn: false, label: "offline /learn/beta" });
+      await expectNoJargon(page, "offline /learn/beta");
+      await expectNoStudioCopy(page, "offline /learn/beta");
+      await expectNoDevLinks(page, "offline /learn/beta");
     });
   });
 

@@ -15,6 +15,8 @@ TEACHES = (
     "Seeing how concepts across tracks weave together, which ideas are mastered, frontier, locked, "
     "or due for a refresh, and why prerequisites matter"
 )
+LEVEL = 1
+INTERACTION_HINT = "click any concept node or filter by course and status to inspect prerequisite links"
 CONCEPT_IDS = (
     "concept.wacc",
     "concept.risk_free_rate",

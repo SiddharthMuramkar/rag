@@ -5,6 +5,7 @@ import {
   bffErrorMessage,
   bffGet,
   bffPost,
+  bffPostStream,
   bffPut,
   bffUrl,
   classifyStatus,
@@ -222,5 +223,39 @@ describe("helpers", () => {
     expect(bffErrorMessage(error)).toBe(ERRORS.notFound);
     expect(bffErrorMessage(new Error("stack trace with uvicorn"))).toBe(ERRORS.generic);
     expect(bffErrorMessage("nope")).toBe(ERRORS.generic);
+  });
+});
+
+describe("bffPostStream", () => {
+  it("parses incremental SSE frames across chunk boundaries", async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('event: ack\ndata: {"ok":true}\n\nevent: delta\nda'));
+        controller.enqueue(encoder.encode('ta: {"paragraphs":[{"text":"Hello"}]}\n\nevent: final\ndata: {"done":1}\n\n'));
+        controller.close();
+      },
+    });
+    fetchMock.mockResolvedValueOnce(
+      new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } }),
+    );
+    const events: Array<[string, unknown]> = [];
+    await bffPostStream("/api/lesson/s1/turn/stream", { action: "message", message: "hi" }, {
+      onEvent: (name, data) => events.push([name, data]),
+    });
+    expect(events).toEqual([
+      ["ack", { ok: true }],
+      ["delta", { paragraphs: [{ text: "Hello" }] }],
+      ["final", { done: 1 }],
+    ]);
+  });
+
+  it("classifies non-ok SSE responses into BffError", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(403, { detail: { error: "session_locked" } }));
+    const error = await caught(
+      bffPostStream("/api/lesson/s1/turn/stream", { action: "continue" }, { onEvent: () => {} }),
+    );
+    expect(error.code).toBe("lesson_locked");
+    expect(error.status).toBe(403);
   });
 });

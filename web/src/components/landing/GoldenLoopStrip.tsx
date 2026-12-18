@@ -63,8 +63,8 @@ const LEARNING_STEPS: readonly LearningStep[] = [
   {
     step: "4",
     label: "Step 4",
-    title: "Pass real NYU Stern checks",
-    body: "Finish lessons with a short test of real exam questions — or jump back to review anything you missed.",
+    title: "Pass Prof. Damodaran's practice checks",
+    body: "Finish lessons with a short test of Prof. Damodaran's practice questions — or jump back to review anything you missed.",
     icon: Award,
     tone: {
       bg: "bg-fin-cash-bg",

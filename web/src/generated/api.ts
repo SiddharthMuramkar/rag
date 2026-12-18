@@ -72,6 +72,7 @@ export interface LessonTurnEntry {
   tutor_turn: TutorTurn;
   remediation_path_id: string | null;
   model_call_id: string | null;
+  client_turn_id: string | null;
   created_at: string;
 }
 
@@ -90,6 +91,7 @@ export interface LessonState {
   session_completed: boolean;
   next_session_id: string | null;
   next_session_title: string | null;
+  can_continue: boolean;
   ready_for_assessment: boolean;
   readiness_message: string;
 }
@@ -100,6 +102,8 @@ export interface LessonTurnRequest {
   message?: string;
   beat_id?: string | null;
   selected_choice?: string | null;
+  viewport?: "split" | "stacked";
+  client_turn_id?: string | null;
 }
 
 /** Continuous beat-position and widget-state checkpoint saved by the lesson UI (§4.1). */

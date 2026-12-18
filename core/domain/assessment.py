@@ -21,13 +21,13 @@ from core.domain.retrieval import SourceRef
 
 
 class Distractor(BaseModel):
-    """A wrong multiple-choice option encoding a specific misconception and its remediation target, written by item authors or generator."""
+    """A wrong multiple-choice option encoding an optional misconception note and its remediation target."""
 
     model_config = ConfigDict(extra="forbid")
 
     option_id: SlugId
     label: str = Field(min_length=1)
-    misconception: str = Field(min_length=1)
+    misconception: Annotated[str, Field(min_length=1)] | None = None
     remediation_concept_id: ConceptId
     remediation_beat_id: BeatId | None = None
 

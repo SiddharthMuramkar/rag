@@ -19,7 +19,7 @@ describe("mastery labels", () => {
   const expected: Record<MasteryLevel, string> = {
     unseen: "Not started",
     introduced: "New",
-    working: "Practising",
+    working: "Practicing",
     solid: "Mastered",
   };
 

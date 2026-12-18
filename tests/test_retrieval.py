@@ -18,6 +18,7 @@ from retrieval.adapters.local_embeddings import LocalHashEmbeddings, normalize_f
 from retrieval.adapters.memory_store import InMemoryVectorStore, LexicalHybridReranker
 from retrieval.adapters.openai_embeddings import OpenAIEmbeddings
 from retrieval.adapters.pinecone_store import (
+    PineconeEmbeddings,
     PineconeReranker,
     PineconeVectorStore,
     build_pinecone_filter,
@@ -33,6 +34,7 @@ from retrieval.pipeline.runner import run_pipeline
 from retrieval.pipeline.segment import segment_documents
 from retrieval.pipeline.sources import SourceSpec
 from retrieval.ports import ScoredRecord, VectorRecord
+from retrieval.query_rewrite import rewrite_learner_query
 from retrieval.service import RetrievalService
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -394,6 +396,8 @@ def test_pinecone_and_openai_adapters_with_fake_clients() -> None:
 
     pc_store = PineconeVectorStore(index_name="idx", namespace="ns_test", index=FakeIndex())
     assert pc_store.store_id == "pinecone:idx:ns_test"
+    pc_store.clear()  # Empty namespace must not call delete (avoids Pinecone 404).
+    assert "deleted" not in captured
     assert pc_store.upsert([]) == 0
     assert pc_store.upsert([VectorRecord(chunk=chunk, vector=[0.5, 0.5])]) == 1
     assert pc_store.count() == 1
@@ -407,13 +411,29 @@ def test_pinecone_and_openai_adapters_with_fake_clients() -> None:
         class inference:
             @staticmethod
             def rerank(**kwargs: Any) -> dict[str, Any]:
+                captured["rerank_call"] = kwargs
                 return {"data": [{"index": 0, "score": 0.91}]}
+
+            @staticmethod
+            def embed(*, model: str, inputs: list[str], parameters: dict[str, Any]) -> dict[str, Any]:
+                captured["embed_call"] = (model, list(inputs), dict(parameters))
+                dim = int(parameters.get("dimension", 4))
+                return {"data": [{"values": [float(i + 1)] * dim} for i in range(len(inputs))]}
 
     reranker = PineconeReranker(model="bge-reranker-v2-m3", client=FakePCClient())
     assert reranker.model_id == "pinecone:bge-reranker-v2-m3"
     assert reranker.rerank("wacc", [], top_k=3) == []
     reranked = reranker.rerank("wacc", [Hit(chunk=chunk, score=0.5, stage="recall")], top_k=3)
     assert len(reranked) == 1 and reranked[0].score == 0.91 and reranked[0].stage == "rerank"
+    assert captured["rerank_call"]["parameters"] == {"truncate": "END"}
+
+    pc_emb = PineconeEmbeddings(model="llama-text-embed-v2", dimension=4, client=FakePCClient())
+    assert pc_emb.dimension == 4 and pc_emb.model_id == "pinecone:llama-text-embed-v2:4"
+    assert pc_emb.embed_texts([]) == []
+    assert pc_emb.embed_texts(["p1", "p2"]) == [[1.0, 1.0, 1.0, 1.0], [2.0, 2.0, 2.0, 2.0]]
+    assert captured["embed_call"][2]["input_type"] == "passage"
+    assert pc_emb.embed_query("query") == [1.0, 1.0, 1.0, 1.0]
+    assert captured["embed_call"][2]["input_type"] == "query"
 
     class FakeOpenAIClient:
         class embeddings:
@@ -433,6 +453,8 @@ def test_pinecone_and_openai_adapters_with_fake_clients() -> None:
         PineconeVectorStore(api_key="")
     with pytest.raises(RuntimeError, match="PINECONE_API_KEY"):
         PineconeReranker(api_key="")
+    with pytest.raises(RuntimeError, match="PINECONE_API_KEY"):
+        PineconeEmbeddings(api_key="")
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         OpenAIEmbeddings(api_key="")
 
@@ -533,8 +555,11 @@ def test_cli_eval_harness_and_dev_retrieval_api(tmp_path: Path) -> None:
         reranker=LexicalHybridReranker(),
     )
     report = run_retrieval_eval(service, eval_path=REPO_ROOT / "eval" / "retrieval_eval.json")
-    assert report.total_cases >= 15
+    assert report.total_cases >= 68
+    assert report.expert_cases == 28
+    assert report.beginner_cases == 40
     assert report.recall_at_k >= 0.85
+    assert report.beginner_recall_at_k >= 0.85
     assert report.concept_filter_precision == 1.0
     assert report.difficulty_compliance == 1.0
 
@@ -571,3 +596,59 @@ def test_cli_eval_harness_and_dev_retrieval_api(tmp_path: Path) -> None:
         calls = logs_resp.json()["calls"]
         assert len(calls) == 1
         assert calls[0]["query_text"] == "what is a risk-free rate"
+
+
+def test_beginner_query_rewriter_and_build_index_skip(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Beginner query rewriter translates everyday speech into finance terms and build-index skips external stores."""
+    r1 = rewrite_learner_query("a customer hasn't paid me yet, does that still count as a sale?")
+    assert "accrual" in r1.rewritten_query.lower()
+    assert "revenue" in r1.rewritten_query.lower()
+    assert not r1.used_llm
+
+    r2 = rewrite_learner_query("why did my bank balance go down even though I made a profit?")
+    assert "working" in r2.rewritten_query.lower()
+
+    r_llm = rewrite_learner_query("ambiguous question about widgets", llm_rewriter=lambda _q: "operating margin")
+    assert r_llm.used_llm is True
+    assert "operating" in r_llm.rewritten_query
+
+    def _boom(_q: str) -> str:
+        raise RuntimeError("transient timeout")
+
+    r_fallback = rewrite_learner_query("ambiguous question about widgets", llm_rewriter=_boom)
+    assert r_fallback.used_llm is False
+    assert r_fallback.rewritten_query == "ambiguous question about widgets"
+
+    monkeypatch.setenv("RAGBOT_OFFLINE", "0")
+    monkeypatch.setenv("DIVERSIFIED_VECTOR_STORE", "pinecone")
+    assert cli_main(["build-index"]) == 0
+
+
+def test_pinecone_metadata_deduplicates_large_chunks_under_40kb() -> None:
+    """Pinecone metadata serialization stays under 40 KB even for 25 KB lecture chunks and round-trips losslessly."""
+    from retrieval.adapters.pinecone_store import _chunk_to_metadata, _metadata_to_chunk
+
+    big_text = "Damodaran corporate life cycle valuation note. " * 550  # ~25 KB
+    chunk = _make_chunk(
+        "chunk.big_lecture",
+        concept_ids=["concept.risk_free_rate"],
+        text=big_text,
+    )
+    meta = _chunk_to_metadata(chunk)
+    assert len(json.dumps(meta).encode("utf-8")) < 40_000
+    assert _metadata_to_chunk(meta) == chunk
+
+    class LowScorePineconeReranker:
+        @property
+        def model_id(self) -> str:
+            return "pinecone:bge-reranker-v2-m3"
+
+        def rerank(self, query: str, candidates: Any, top_k: int) -> list[Hit]:
+            return [Hit(chunk=c.chunk, score=0.03, stage="rerank") for c in list(candidates)[:top_k]]
+
+    store = InMemoryVectorStore()
+    emb = LocalHashEmbeddings()
+    store.upsert([VectorRecord(chunk=chunk, vector=emb.embed_query(chunk.text))])
+    neural_svc = RetrievalService(embeddings=emb, store=store, reranker=LowScorePineconeReranker())
+    hits = neural_svc.search(Query(text="life cycle valuation", concepts=["concept.risk_free_rate"], k=3))
+    assert len(hits) == 1 and hits[0].score == 0.03

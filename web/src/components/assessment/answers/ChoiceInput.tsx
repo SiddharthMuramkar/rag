@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { MarkdownAnswer } from "@/components/widgets/MarkdownAnswer";
 import { ANSWER_COPY } from "@/copy/assessment";
 import { cn } from "@/lib/cn";
 import { SavedNote, optionLetter, stringField, type AnswerInputProps } from "./shared";
@@ -52,7 +53,7 @@ export function ChoiceInput({ item, answer, saving, savedAt, onSaveDraft }: Answ
                 data-course-content=""
                 className="min-w-0 flex-1 break-words text-[15px] leading-[1.55] text-[var(--ink)]"
               >
-                {option.label}
+                <MarkdownAnswer text={option.label} inline />
               </span>
               {checked ? (
                 <Check

@@ -87,7 +87,7 @@ export function Abbrev({ term, expansion, className = "" }: AbbrevProps) {
             setOpen((prev) => !prev);
           }
         }}
-        className="cursor-help border-b border-dotted border-[var(--line-strong)] font-medium text-inherit no-underline decoration-dotted focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
+        className="cursor-help whitespace-nowrap border-b border-dotted border-[var(--line-strong)] font-medium text-inherit no-underline decoration-dotted focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
       >
         {term}
       </abbr>

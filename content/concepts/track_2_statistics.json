@@ -7,7 +7,12 @@
       "track_id": "track.2_statistics",
       "introduced_in_session_id": "session.2_00_preview",
       "difficulty": 1,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Assuming a large sample automatically eliminates bias — thousands of observations still mislead if failures, dropouts, or non-respondents were left out.",
+        "Treating the S&P 500 or a backtest of today's surviving funds as a random sample of all businesses, ignoring survivorship and selection filters.",
+        "Confusing sampling noise (random variation that shrinks as sample size grows) with sampling bias (systematic tilt that bigger samples cannot fix)."
+      ]
     },
     {
       "concept_id": "concept.mean_vs_median",
@@ -16,16 +21,26 @@
       "track_id": "track.2_statistics",
       "introduced_in_session_id": "session.2_03_data_descriptives_lead_in",
       "difficulty": 1,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Trusting a sector's average P/E ratio as the 'typical' stock price when a handful of tiny-earnings outliers pull the mean far above the median.",
+        "Assuming the median and average always sit close together, even when a metric is bounded at zero on one side and unbounded on the upside.",
+        "Confusing standard deviation (how spread out individual observations are) with standard error (how uncertain the sample average is as an estimate of the population mean)."
+      ]
     },
     {
       "concept_id": "concept.distributions_skewness",
       "name": "Distributions & Skewness",
-      "plain_definition": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve \u2014 they are bounded below near zero and have long right tails of extreme winners.",
+      "plain_definition": "Financial ratios like P/E and sales growth rarely follow a symmetric bell curve — they are bounded below near zero and have long right tails of extreme winners.",
       "track_id": "track.2_statistics",
       "introduced_in_session_id": "session.2_04_data_distributions_lead_in",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Assuming stock prices and daily stock returns follow a neat bell curve, which hides fat-tailed four- and five-sigma shocks that break risk systems.",
+        "Believing that taking the natural logarithm of stock prices automatically forces the data into a perfect normal distribution without checking the data.",
+        "Confusing high variance with fat tails — a distribution can have wide everyday swings yet thin tails, or quiet typical days paired with sudden extreme crashes."
+      ]
     },
     {
       "concept_id": "concept.correlation_vs_causation",
@@ -34,16 +49,26 @@
       "track_id": "track.2_statistics",
       "introduced_in_session_id": "session.2_05_data_relationships_lead_in",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Treating a strong historical correlation between two financial series as proof that moving one variable causes the other to move.",
+        "Assuming a historical correlation measured in one decade will stay fixed in the future, even after a structural market shift changes how assets interact.",
+        "Reading raw covariance magnitudes on their own without standardizing them into a correlation between -1 and +1."
+      ]
     },
     {
       "concept_id": "concept.comparable_peer_selection",
       "name": "Comparable Peer Selection",
-      "plain_definition": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity \u2014 not just the same industry label.",
+      "plain_definition": "A true comparable shares similar cash-flow risk, growth profile, and capital intensity — not just the same industry label.",
       "track_id": "track.2_statistics",
       "introduced_in_session_id": "session.2_02a_sampling_applications",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Calling two companies true comparables solely because they share an industry label, while ignoring sharp gaps in growth, profitability, or country risk.",
+        "Buying the lowest P/E or Price-to-Book stock in a peer table without checking whether weak growth, poor returns on equity, or high volatility justify that discount.",
+        "Comparing a dividend-paying stock's yield against the average of all listed firms (most of which pay zero) instead of against other dividend payers."
+      ]
     },
     {
       "concept_id": "concept.regression_and_beta",
@@ -53,7 +78,12 @@
       "introduced_in_session_id": "session.2_05a_data_relationships_applications",
       "difficulty": 3,
       "abbreviations": [
-        "R\u00b2"
+        "R²"
+      ],
+      "misconceptions": [
+        "Chasing the highest possible R-squared by stuffing extra variables into a tiny sample, creating a noisy 'kitchen sink' model that fails out of sample.",
+        "Treating a regression slope like a stock's historical beta as an exact constant rather than an estimate with a wide confidence range around it.",
+        "Assuming statistical significance guarantees you can make money trading a pattern, ignoring transaction costs, data mining, and delayed economic data."
       ]
     }
   ],

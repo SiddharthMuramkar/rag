@@ -12,6 +12,8 @@ TITLE = "Country Risk & ERP Map"
 TEACHES = (
     "Building total Equity Risk Premium from mature-market ERP plus country risk premium weighted by revenue exposure"
 )
+LEVEL = 2
+INTERACTION_HINT = "pick a country and move the revenue exposure slider to inspect its country risk premium"
 CONCEPT_IDS = (
     "concept.equity_risk_premium",
     "concept.country_risk_premium",

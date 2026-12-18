@@ -81,7 +81,7 @@ export default function WaccAssembler({
       interactive={interactive}
     >
       {/* Headline metrics */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2.5 @sm:grid-cols-2 @lg:grid-cols-4">
         <div className="fin-metric-tile border-[var(--fin-equity-border)] p-3.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fin-equity-ink)]">
             Cost of Equity (<Abbrev term="Ke" />)
@@ -107,7 +107,7 @@ export default function WaccAssembler({
           </p>
         </div>
 
-        <div className="fin-metric-tile border-[var(--fin-cash-border)] p-3.5 sm:col-span-2">
+        <div className="fin-metric-tile border-[var(--fin-cash-border)] p-3.5 @sm:col-span-2">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fin-cash-ink)]">
             Blended Hurdle Rate (<Abbrev term="WACC" />)
           </p>
@@ -193,7 +193,7 @@ export default function WaccAssembler({
       </div>
 
       {/* Six interactive inputs grouped cleanly by capital source */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 @md:grid-cols-2">
         <div className="space-y-3 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fin-equity-ink)]">
             Equity Cost Inputs (<Abbrev term="CAPM" />)

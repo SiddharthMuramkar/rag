@@ -10,6 +10,8 @@ from widgets.schemas.statement_explorer import StatementKind
 
 TITLE = "Statement Sorter"
 TEACHES = "Classifying unfamiliar real-filing line items onto the right financial statement and section"
+LEVEL = 2
+INTERACTION_HINT = "click a line item, then click the statement bucket where it belongs"
 CONCEPT_IDS = (
     "concept.income_statement",
     "concept.balance_sheet",
@@ -53,6 +55,7 @@ class StatementSorterProps(BaseModel):
     explanation: str = Field(min_length=1)
     buckets: list[SorterBucketOption] = Field(min_length=3)
     items: list[SorterLineCard] = Field(min_length=3)
+    initial_placements: dict[str, str] = Field(default_factory=dict)
 
 
 class StatementSorterSnapshot(BaseModel):

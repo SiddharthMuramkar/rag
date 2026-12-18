@@ -139,40 +139,18 @@ export function wrongGroup(categories: readonly string[], expected: string): str
 
 // ---- Lesson checks (mirrors agent/checks.py) ----------------------------------------------
 
-const STOP_WORDS = new Set(
-  (
-    "the and for that this with from into your what when where why how are was were has have not " +
-    "can its you all only more less than because about there their they"
-  ).split(" "),
-);
-
-function checkTokens(text: string): Set<string> {
-  const raw = text.toLowerCase().match(/[a-z0-9]+(?:\.[0-9]+)?%?/g) ?? [];
-  return new Set(raw.filter((token) => token.length >= 2 && !STOP_WORDS.has(token)));
+/** The authored correct choice for a multiple-choice check, or null for free-text checks. */
+export function expectedChoice(
+  check: Pick<CheckQuestion, "choices" | "correct_choice">,
+): string | null {
+  if (!check.choices || check.choices.length === 0) return null;
+  return check.correct_choice ?? null;
 }
 
-/** The choice the grader treats as right: most word overlap with expected_idea, first wins ties. */
-export function expectedChoice(check: Pick<CheckQuestion, "choices" | "expected_idea">): string | null {
-  const choices = check.choices;
-  if (!choices || choices.length === 0) return null;
-  const expected = checkTokens(check.expected_idea);
-  if (expected.size === 0) return choices[0];
-  let bestIndex = 0;
-  let bestScore = -1;
-  choices.forEach((choice, index) => {
-    const tokens = checkTokens(choice);
-    if (tokens.size === 0) return;
-    const overlap = [...expected].filter((token) => tokens.has(token)).length / expected.size;
-    if (overlap > bestScore) {
-      bestScore = overlap;
-      bestIndex = index;
-    }
-  });
-  return choices[bestIndex];
-}
-
-/** A passing answer for one check: the expected choice, or the expected idea typed out. */
-export function passingCheckAnswer(check: Pick<CheckQuestion, "choices" | "expected_idea">): CheckAnswer {
+/** A passing answer for one check: the authored right choice, or the expected idea typed out. */
+export function passingCheckAnswer(
+  check: Pick<CheckQuestion, "choices" | "correct_choice" | "expected_idea">,
+): CheckAnswer {
   const choice = expectedChoice(check);
   return choice !== null ? { choice } : { text: check.expected_idea };
 }

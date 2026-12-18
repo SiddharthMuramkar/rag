@@ -25,7 +25,7 @@ import {
 } from "./helpers/lesson";
 
 const SPLIT_KEY = "diversified-split-ratio";
-const TURN_URL = "**/api/bff/api/lesson/*/turn";
+const TURN_URL = /\/api\/bff\/api\/lesson\/[^/]+\/turn(\/stream)?$/;
 const [FIRST, SECOND] = firstTwoLessons();
 const FIRST_ID = FIRST.sessionId;
 
@@ -199,7 +199,7 @@ test.describe("two-pane lesson at 1440", () => {
   }) => {
     let turns = 0;
     page.on("request", (req) => {
-      if (req.method() === "POST" && /\/api\/bff\/api\/lesson\/[^/]+\/turn$/.test(req.url())) turns += 1;
+      if (req.method() === "POST" && TURN_URL.test(req.url())) turns += 1;
     });
     await openLesson(page, FIRST_ID);
     const learner = page.getByTestId("learner-message");

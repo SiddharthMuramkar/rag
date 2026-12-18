@@ -1,11 +1,11 @@
 # `mastery/` — Mastery Progression, Decay & ConceptMap Projection
 
-Plain-language guide to how Diversified tracks what a learner knows, decays confidence over time, selects concepts to resurface in lessons and tests, and projects the live ConceptMap across all 7 tracks, 64 concepts, and 115 prerequisite edges (§0.3, §6.3, §9, §13.2).
+Plain-language guide to how Diversified tracks what a learner knows, decays confidence over time, selects concepts to resurface in lessons and tests, and projects the live ConceptMap across all 7 tracks, 76 concepts, and 135 prerequisite edges (§0.3, §6.3, §9, §13.2).
 
 ## What goes in
 
 - **Learner identity & clock:** A `user_id` and an optional UTC reference timestamp `now` (used for deterministic decay evaluation in services and tests).
-- **Curriculum graph:** The validated `CurriculumCatalog` (`ConceptGraph` across 7 tracks, 64 concepts, and 115 directed prerequisite edges, plus sessions and objectives).
+- **Curriculum graph:** The validated `CurriculumCatalog` (`ConceptGraph` across 7 tracks, 76 concepts, and 135 directed prerequisite edges, plus sessions and objectives).
 - **Stored mastery & evidence:** Raw `Mastery` rows and immutable `MasteryEvidence` audit records loaded and written through `MasteryRepository`.
 - **Optional UI focus:** `current_concept_id` and `callback_concept_ids` when projecting the `ConceptMap` inside an active lesson or overview.
 
@@ -22,7 +22,7 @@ Plain-language guide to how Diversified tracks what a learner knows, decays conf
   - **Assessment review interleaving:** `select_due_concepts_for_assessment()` chooses overdue previously learned concepts (`working`/`solid` first, then prerequisites) to interleave onto later isolated assessments.
 - **DAG classification & live `ConceptMap` projection (§6.3):**
   - `classify_concept_nodes()` classifies every concept as `is_frontier` (below `working` with all direct prerequisites at least `working`) or `is_locked` (`unseen` with unmet prerequisites).
-  - `build_concept_map_mount()` projects all 7 tracks, 64 concepts, and 115 edges into a server-validated `ConceptMap` `WidgetMount` (checked via `widgets.registry.validate_mount`) bundled inside `MasteryOverviewResponse` for `/api/mastery`.
+  - `build_concept_map_mount()` projects all 7 tracks, 76 concepts, and 135 edges into a server-validated `ConceptMap` `WidgetMount` (checked via `widgets.registry.validate_mount`) bundled inside `MasteryOverviewResponse` for `/api/mastery`.
 
 ## Module map
 

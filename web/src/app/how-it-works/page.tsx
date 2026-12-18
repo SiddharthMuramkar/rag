@@ -112,9 +112,9 @@ export default function HowItWorksPage() {
                 Work out what the clinic could be worth
               </h2>
               <p className="max-w-prose text-[15px] leading-relaxed text-[var(--ink-2)]">
-                A few years later, use the clinic&apos;s accounts to estimate how much cash it could
-                earn and what those future payments are worth today. Try a range of assumptions,
-                then follow the same steps with your own numbers.
+                Next, scale that same clinic scenario up to full annual estimates to see how much
+                cash it could earn and what those future payments are worth today. Try a range of
+                assumptions, then follow the same steps with your own numbers.
               </p>
               <div className="flex flex-wrap gap-2">
                 <StudioPillLink href={BETA_VALUATOR_HREF} variant="primary">

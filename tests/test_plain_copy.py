@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # Tests may read the shared word list; the backend itself never reads files under web/.
 BANNED = json.loads((REPO_ROOT / "web" / "src" / "copy" / "bannedJargon.json").read_text(encoding="utf-8"))
 PROVIDER_KEYS = "OPENAI_API_KEY ANTHROPIC_API_KEY VERCEL_AI_GATEWAY_API_KEY AI_GATEWAY_API_KEY PINECONE_API_KEY".split()
-GUARDED_IDS = {"corpus", "chunk-id", "tool-names", "tutor-turn", "widget", "relevance-floor"}
+GUARDED_IDS = {"corpus", "chunk-id", "tool-names", "tutor-turn", "widget", "widget-names", "relevance-floor"}
 LEARNER_MODULES = (
     "agent/adapters/offline_composer.py agent/adapters/widget_reactions.py agent/lesson_state.py"
     " agent/decomposition.py core/progression.py assessment/open_graders.py assessment/remediation.py"
@@ -95,6 +95,16 @@ def test_guard_asks_for_a_retry_then_swaps_words_on_the_final_attempt(caplog: py
     assert find_internal_terms(fixed.say[0].text) == []
     assert any("final attempt" in record.getMessage() for record in caplog.records)
     assert replace_internal_terms("Two Widgets and one TutorTurn.") == "Two Pictures and one Reply."
+
+    widget_leak = _turn("Look at StatementExplorer and ClinicInvoice next to WaccAssembler.")
+    with pytest.raises(ModelRetry) as widget_retry:
+        validate_plain_language(widget_leak)
+    for name in ("StatementExplorer", "ClinicInvoice", "WaccAssembler"):
+        assert name in str(widget_retry.value)
+    swapped = validate_plain_language(widget_leak, final_attempt=True)
+    assert find_internal_terms(swapped.say[0].text) == []
+    assert "StatementExplorer" not in swapped.say[0].text
+    assert "ClinicInvoice" not in swapped.say[0].text
 
 
 # --- Fixed sentences the backend writes ------------------------------------------------------------------------

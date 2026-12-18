@@ -3,6 +3,17 @@
 
 import { z } from "zod";
 
+/** Deterministic reconciled snapshot for the clinic month under paid vs. unpaid invoice timing. */
+export interface ClinicInvoiceSnapshot {
+  paid: boolean;
+  profit: number;
+  ending_cash: number;
+  customer_owes: number;
+  equipment_bought: number;
+  total_assets: number;
+  owner_equity: number;
+}
+
 /** One reported line item in a company filing, authored from real SEC filings. */
 export interface StatementLineItem {
   key: string;
@@ -365,6 +376,27 @@ export interface ConceptMapSnapshot {
   cross_track_only: boolean;
 }
 
+/** Props contract for ClinicInvoice — everyday opening exercise bridging profit, cash, and what the business owns. */
+export interface ClinicInvoiceProps {
+  title: string;
+  explanation: string;
+  business_label: string;
+  opening_cash: number;
+  cash_sales: number;
+  billed_invoice: number;
+  operating_expenses: number;
+  equipment_purchase: number;
+  initial_paid: boolean;
+}
+
+/** Typed interaction event emitted when the learner switches when the customer pays the invoice. */
+export interface ClinicInvoiceEvent {
+  control: "payment_timing";
+  old_value: boolean;
+  new_value: boolean;
+  output_snapshot: ClinicInvoiceSnapshot;
+}
+
 /** Props contract for StatementExplorer, single source of truth for server mount validation and React rendering. */
 export interface StatementExplorerProps {
   title: string;
@@ -389,6 +421,7 @@ export interface StatementSorterProps {
   explanation: string;
   buckets: SorterBucketOption[];
   items: SorterLineCard[];
+  initial_placements: Record<string, string>;
 }
 
 /** Typed interaction event emitted when a learner places a line item or resets the sorter. */
@@ -686,11 +719,12 @@ export interface ConceptMapEvent {
   output_snapshot: ConceptMapSnapshot;
 }
 
-export type RegisteredWidgetName = "StatementExplorer" | "StatementSorter" | "AccrualVsCash" | "TimeValueLine" | "BondBuilder" | "RiskFreePicker" | "CountryRiskMap" | "CostOfEquityBuilder" | "WaccAssembler" | "CashFlowWaterfall" | "ValuationModel" | "SensitivityTornado" | "MultiplesComparator" | "RatioDrilldown" | "ConceptMap";
+export type RegisteredWidgetName = "ClinicInvoice" | "StatementExplorer" | "StatementSorter" | "AccrualVsCash" | "TimeValueLine" | "BondBuilder" | "RiskFreePicker" | "CountryRiskMap" | "CostOfEquityBuilder" | "WaccAssembler" | "CashFlowWaterfall" | "ValuationModel" | "SensitivityTornado" | "MultiplesComparator" | "RatioDrilldown" | "ConceptMap";
 
-export const REGISTERED_WIDGET_NAMES: readonly RegisteredWidgetName[] = ["StatementExplorer", "StatementSorter", "AccrualVsCash", "TimeValueLine", "BondBuilder", "RiskFreePicker", "CountryRiskMap", "CostOfEquityBuilder", "WaccAssembler", "CashFlowWaterfall", "ValuationModel", "SensitivityTornado", "MultiplesComparator", "RatioDrilldown", "ConceptMap"] as const;
+export const REGISTERED_WIDGET_NAMES: readonly RegisteredWidgetName[] = ["ClinicInvoice", "StatementExplorer", "StatementSorter", "AccrualVsCash", "TimeValueLine", "BondBuilder", "RiskFreePicker", "CountryRiskMap", "CostOfEquityBuilder", "WaccAssembler", "CashFlowWaterfall", "ValuationModel", "SensitivityTornado", "MultiplesComparator", "RatioDrilldown", "ConceptMap"] as const;
 
 export interface WidgetPropsMap {
+  ClinicInvoice: ClinicInvoiceProps;
   StatementExplorer: StatementExplorerProps;
   StatementSorter: StatementSorterProps;
   AccrualVsCash: AccrualVsCashProps;
@@ -709,6 +743,7 @@ export interface WidgetPropsMap {
 }
 
 export interface WidgetEventMap {
+  ClinicInvoice: ClinicInvoiceEvent;
   StatementExplorer: StatementExplorerEvent;
   StatementSorter: StatementSorterEvent;
   AccrualVsCash: AccrualVsCashEvent;
@@ -726,7 +761,7 @@ export interface WidgetEventMap {
   ConceptMap: ConceptMapEvent;
 }
 
-export type AnyWidgetEvent = StatementExplorerEvent | StatementSorterEvent | AccrualVsCashEvent | TimeValueLineEvent | BondBuilderEvent | RiskFreePickerEvent | CountryRiskMapEvent | CostOfEquityBuilderEvent | WaccAssemblerEvent | CashFlowWaterfallEvent | ValuationModelEvent | SensitivityTornadoEvent | MultiplesComparatorEvent | RatioDrilldownEvent | ConceptMapEvent;
+export type AnyWidgetEvent = ClinicInvoiceEvent | StatementExplorerEvent | StatementSorterEvent | AccrualVsCashEvent | TimeValueLineEvent | BondBuilderEvent | RiskFreePickerEvent | CountryRiskMapEvent | CostOfEquityBuilderEvent | WaccAssemblerEvent | CashFlowWaterfallEvent | ValuationModelEvent | SensitivityTornadoEvent | MultiplesComparatorEvent | RatioDrilldownEvent | ConceptMapEvent;
 
 export interface WidgetComponentProps<K extends RegisteredWidgetName> {
   props: WidgetPropsMap[K];
@@ -916,6 +951,18 @@ const ConceptMapTrackSchema = z.object({
   title: z.string().min(1),
 }).strict();
 
+export const ClinicInvoicePropsSchema = z.object({
+  title: z.string().min(1),
+  explanation: z.string().min(1),
+  business_label: z.string().min(1),
+  opening_cash: z.number().gt(0),
+  cash_sales: z.number().min(0),
+  billed_invoice: z.number().gt(0),
+  operating_expenses: z.number().min(0),
+  equipment_purchase: z.number().min(0),
+  initial_paid: z.boolean().default(false),
+}).strict();
+
 export const StatementExplorerPropsSchema = z.object({
   title: z.string().min(1),
   explanation: z.string().min(1),
@@ -930,6 +977,7 @@ export const StatementSorterPropsSchema = z.object({
   explanation: z.string().min(1),
   buckets: z.array(SorterBucketOptionSchema).min(3),
   items: z.array(SorterLineCardSchema).min(3),
+  initial_placements: z.record(z.string(), z.string()).default({}),
 }).strict();
 
 export const AccrualVsCashPropsSchema = z.object({
@@ -1103,6 +1151,7 @@ export const ConceptMapPropsSchema = z.object({
 }).strict();
 
 export const WIDGET_PROPS_SCHEMAS: { [K in RegisteredWidgetName]: z.ZodType<WidgetPropsMap[K], z.ZodTypeDef, unknown> } = {
+  ClinicInvoice: ClinicInvoicePropsSchema,
   StatementExplorer: StatementExplorerPropsSchema,
   StatementSorter: StatementSorterPropsSchema,
   AccrualVsCash: AccrualVsCashPropsSchema,

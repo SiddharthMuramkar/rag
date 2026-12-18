@@ -36,13 +36,18 @@ function stepButton(status: string): HTMLButtonElement {
 }
 
 describe("stepStatus", () => {
-  it("orders current > done > visited > future", () => {
+  it("orders current > done > visited > available > future", () => {
     const done = new Set(["a"]);
     const seen = new Set(["a", "b"]);
     expect(stepStatus("a", "a", done, seen)).toBe("current");
     expect(stepStatus("a", "c", done, seen)).toBe("done");
     expect(stepStatus("b", "c", done, seen)).toBe("visited");
     expect(stepStatus("d", "c", done, seen)).toBe("future");
+    const doneFirst = new Set([FOUR_BEATS[0]!.beat_id]);
+    const seenFirst = new Set([FOUR_BEATS[0]!.beat_id]);
+    expect(stepStatus(FOUR_BEATS[1]!.beat_id, FOUR_BEATS[0]!.beat_id, doneFirst, seenFirst, FOUR_BEATS)).toBe("available");
+    expect(stepStatus(FOUR_BEATS[2]!.beat_id, FOUR_BEATS[0]!.beat_id, doneFirst, seenFirst, FOUR_BEATS)).toBe("future");
+    expect(stepStatus(FOUR_BEATS[1]!.beat_id, FOUR_BEATS[0]!.beat_id, doneFirst, seenFirst, FOUR_BEATS, true)).toBe("future");
   });
 });
 
@@ -102,5 +107,27 @@ describe("StepPopover", () => {
     fireEvent.click(pill);
     expect(stepButton("done")).toBeDisabled();
     expect(stepButton("visited")).toBeDisabled();
+  });
+
+  it("unlocks the immediate next step once the current step is done and shows a done marker on the current step", () => {
+    const onJump = vi.fn();
+    render(
+      <StepPopover
+        beats={FOUR_BEATS}
+        currentBeatId="beat.1_02_01_revenue"
+        completedBeatIds={["beat.1_02_01_revenue"]}
+        visitedBeatIds={["beat.1_02_01_revenue"]}
+        busy={false}
+        onJump={onJump}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("step-pill"));
+    const current = stepButton("current");
+    expect(current.querySelector('[data-step-marker="done"]')).not.toBeNull();
+    expect(current).toHaveTextContent(`${STEPS.done} · ${STEPS.now}`);
+    const next = stepButton("available");
+    expect(next).not.toBeDisabled();
+    fireEvent.click(next);
+    expect(onJump).toHaveBeenCalledWith("beat.1_02_02_expenses");
   });
 });

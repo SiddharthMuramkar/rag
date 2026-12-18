@@ -190,15 +190,23 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
     assert first_turn["check"] is not None
     assert first_turn["cited"]  # Grounded citations populated from retrieval
 
-    # 2. Pass Beat 1 check -> advances cleanly to Beat 2 (mounts widgets), then Beat 3.
-    for expected_next in (
-        "beat.1_02_income_statements_02_mechanics",
-        "beat.1_02_income_statements_03_synthesis",
+    # 2. Pass Beat 1 via free-text (exercises model grader) and Beat 2 via authored choice (deterministic MCQ).
+    for step_idx, expected_next in enumerate(
+        (
+            "beat.1_02_income_statements_02_mechanics",
+            "beat.1_02_income_statements_03_synthesis",
+        )
     ):
-        ans = _answer_for_check(state["turns"][-1]["tutor_turn"]["check"])
+        cur_check = state["turns"][-1]["tutor_turn"]["check"]
+        ans = _answer_for_check(cur_check)
+        payload = (
+            {"action": "answer_check", "message": cur_check["expected_idea"]}
+            if step_idx == 0
+            else {"action": "answer_check", "selected_choice": ans, "message": ans}
+        )
         r_check = client.post(
             f"/api/lesson/{session_id}/turn",
-            json={"action": "answer_check", "selected_choice": ans, "message": ans},
+            json=payload,
             headers=headers,
         )
         assert r_check.status_code == 200
@@ -306,7 +314,10 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
         f"/api/dev/calls?session_id={session_id}&limit=30",
         headers=headers,
     ).json()
-    assert len(calls["model_calls"]) == len(cur_state["turns"])
+    tutor_calls = [mc for mc in calls["model_calls"] if mc["call_site"] == "tutor"]
+    grading_calls = [mc for mc in calls["model_calls"] if mc["call_site"] == "grading"]
+    assert len(tutor_calls) == len(cur_state["turns"])
+    assert len(grading_calls) >= 1
     assert all(mc["first_attempt_valid"] is True for mc in calls["model_calls"])
     assert len(calls["retrieval_calls"]) >= len(cur_state["turns"])
 
@@ -629,4 +640,57 @@ def test_output_validator_retries_then_swaps_on_last_attempt() -> None:
         assert res2.output.say[0].text == "Try a number in the picture on the right."
     finally:
         db.close()
+        app.state.db.close()
+
+
+def test_b1_can_continue_persists_after_followup_and_completed_check_not_reshown() -> None:
+    """B1: Passing step 1's check keeps can_continue=True across follow-up turns and never re-shows step 1's check."""
+    app = create_app(":memory:")
+    client = TestClient(app)
+    headers = {"x-learner-id": "learner_b1_regression"}
+    sid = "session.1_00_preview"
+    try:
+        started = client.post(f"/api/lesson/{sid}/start", headers=headers)
+        assert started.status_code == 200
+        start_body = started.json()
+        beat1_id = start_body["progress"]["current_beat_id"]
+        beat1_check = start_body["turns"][-1]["tutor_turn"]["check"]
+        assert beat1_check is not None
+        assert start_body["can_continue"] is False
+
+        # Pass step 1's check
+        answer = beat1_check["expected_idea"]
+        answered = client.post(
+            f"/api/lesson/{sid}/turn",
+            json={"action": "answer_check", "message": answer},
+            headers=headers,
+        )
+        assert answered.status_code == 200
+        ans_body = answered.json()
+        assert beat1_id in ans_body["progress"]["completed_beat_ids"]
+        assert ans_body["can_continue"] is True
+        assert ans_body["turns"][-1]["tutor_turn"]["check"] is None
+
+        # Tap follow-up message on the same completed beat — can_continue stays True and check stays None
+        followup = client.post(
+            f"/api/lesson/{sid}/turn",
+            json={"action": "message", "message": "Give me an everyday analogy"},
+            headers=headers,
+        )
+        assert followup.status_code == 200
+        fu_body = followup.json()
+        assert fu_body["progress"]["current_beat_id"] == beat1_id
+        assert fu_body["can_continue"] is True
+        assert fu_body["turns"][-1]["tutor_turn"]["check"] is None
+
+        # Continue advances cleanly to beat 2
+        continued = client.post(
+            f"/api/lesson/{sid}/turn",
+            json={"action": "continue"},
+            headers=headers,
+        )
+        assert continued.status_code == 200
+        cont_body = continued.json()
+        assert cont_body["progress"]["current_beat_id"] != beat1_id
+    finally:
         app.state.db.close()

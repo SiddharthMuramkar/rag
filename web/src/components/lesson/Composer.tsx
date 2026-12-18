@@ -18,10 +18,17 @@ export interface ComposerProps {
   busy?: boolean;
   /** True while finishing the lesson or opening a test; blocks send without showing "Thinking…". */
   disabled?: boolean;
+  placeholder?: string;
   className?: string;
 }
 
-export function Composer({ onSend, busy = false, disabled = false, className }: ComposerProps) {
+export function Composer({
+  onSend,
+  busy = false,
+  disabled = false,
+  placeholder = COMPOSER.placeholder,
+  className,
+}: ComposerProps) {
   const [draft, setDraft] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sendingRef = useRef(false);
@@ -95,7 +102,7 @@ export function Composer({ onSend, busy = false, disabled = false, className }: 
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={COMPOSER.placeholder}
+          placeholder={placeholder}
           className="studio-scroll max-h-32 min-h-[38px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[16px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-2 focus:outline-transparent sm:text-[14px]"
         />
         <button

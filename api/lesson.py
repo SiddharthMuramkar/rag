@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent.ports import ModelExecutionError
 from agent.service import LessonState, SessionLockedError, TutorLessonService, UnknownSessionError
+from agent.tutor_stream import stream_lesson_turn_sse
+from agent.tutor_types import ViewportMode
 from api.identity import resolve_user_id
 from core.domain import BeatId, LessonProgress, SessionId
 from persistence.lessons import UserTurnAction
@@ -25,6 +29,8 @@ class LessonTurnRequest(BaseModel):
     message: str = ""
     beat_id: BeatId | None = None
     selected_choice: str | None = None
+    viewport: ViewportMode = "split"
+    client_turn_id: str | None = Field(default=None, max_length=128)
 
 
 class LessonProgressSaveRequest(BaseModel):
@@ -88,6 +94,8 @@ def post_lesson_turn(session_id: SessionId, body: LessonTurnRequest, request: Re
             message=body.message,
             beat_id=body.beat_id,
             selected_choice=body.selected_choice,
+            viewport=body.viewport,
+            client_turn_id=body.client_turn_id,
         )
     except UnknownSessionError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -98,6 +106,49 @@ def post_lesson_turn(session_id: SessionId, body: LessonTurnRequest, request: Re
             status_code=502,
             detail={"error": "model_execution_failed", "call_id": exc.call_record.call_id, "message": str(exc)},
         ) from exc
+
+
+@router.post("/{session_id}/turn/stream")
+async def post_lesson_turn_stream(
+    session_id: SessionId, body: LessonTurnRequest, request: Request
+) -> StreamingResponse:
+    """Stream one tutor turn over Server-Sent Events (ack, delta paragraphs, final LessonState)."""
+    service: TutorLessonService = request.app.state.lesson_service
+    user_id = resolve_user_id(request)
+    try:
+        # Validate session/unlock upfront so 403/404 return standard HTTP errors before SSE headers commit.
+        gen = stream_lesson_turn_sse(
+            service,
+            user_id=user_id,
+            session_id=session_id,
+            action=body.action,
+            message=body.message,
+            beat_id=body.beat_id,
+            selected_choice=body.selected_choice,
+            viewport=body.viewport,
+            client_turn_id=body.client_turn_id,
+        )
+        first_frame = await anext(gen)
+    except UnknownSessionError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except SessionLockedError as exc:
+        raise _locked_http_error(exc) from exc
+    except ModelExecutionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"error": "model_execution_failed", "call_id": exc.call_record.call_id, "message": str(exc)},
+        ) from exc
+
+    async def _body() -> AsyncIterator[str]:
+        yield first_frame
+        async for frame in gen:
+            yield frame
+
+    return StreamingResponse(
+        _body(),
+        media_type="text/event-stream",
+        headers={"cache-control": "no-cache", "x-accel-buffering": "no"},
+    )
 
 
 @router.post("/{session_id}/complete", response_model=LessonState)

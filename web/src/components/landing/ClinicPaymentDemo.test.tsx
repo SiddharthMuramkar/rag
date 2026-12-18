@@ -18,6 +18,10 @@ describe("ClinicPaymentDemo", () => {
     expect(within(status).getByText("$18,000")).toBeInTheDocument();
     expect(within(status).getByText("Bank cash at month end")).toBeInTheDocument();
     expect(within(status).getByText("$83,000")).toBeInTheDocument();
+    expect(within(status).getByText("Customer owes you")).toBeInTheDocument();
+    expect(within(status).getByText("$20,000")).toBeInTheDocument();
+    expect(within(status).getByText("Equipment bought")).toBeInTheDocument();
+    expect(within(status).getByText("$15,000")).toBeInTheDocument();
     expect(
       within(status).getByText(
         "The clinic earned the revenue when it did the work. It still has money to collect.",
@@ -37,6 +41,8 @@ describe("ClinicPaymentDemo", () => {
     expect(nextMonthRadio).not.toBeChecked();
     expect(within(status).getByText("$18,000")).toBeInTheDocument();
     expect(within(status).getByText("$103,000")).toBeInTheDocument();
+    expect(within(status).getByText("$0")).toBeInTheDocument();
+    expect(within(status).getByText("$15,000")).toBeInTheDocument();
     expect(
       within(status).getByText(
         "The invoice has been paid. The clinic has the money in the bank, and profit stays the same.",

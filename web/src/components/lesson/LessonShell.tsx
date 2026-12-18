@@ -92,6 +92,7 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
           currentBeatId: state.progress.current_beat_id,
           completedBeatIds: state.progress.completed_beat_ids,
           visitedBeatIds: visited,
+          activeRemediation: Boolean(state.active_remediation),
           busy,
           lessonTitle: title,
           hasTest: state.has_test,
@@ -130,6 +131,7 @@ export function LessonShell({ sessionId, initialBeatId }: LessonShellProps) {
         left={
           <ChatPane
             state={state}
+            pendingTurn={lesson.pendingTurn}
             submitting={lesson.submitting}
             completing={lesson.completing}
             startingTest={lesson.startingTest}

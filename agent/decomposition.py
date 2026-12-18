@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict
 
-from agent.checks import evaluate_check_answer, find_expected_choice, is_confusion_signal
+from agent.checks import evaluate_choice_answer, find_expected_choice, is_confusion_signal
 from core.dag import MASTERY_RANK, ConceptGraph
 from core.domain import (
     BeatId,
@@ -27,7 +27,7 @@ __all__ = [
     "advance_decomposition",
     "build_decomposition_check",
     "build_reassembly_statement",
-    "evaluate_check_answer",
+    "evaluate_choice_answer",
     "find_expected_choice",
     "is_confusion_signal",
     "select_widget_for_concept",
@@ -97,16 +97,27 @@ def build_reassembly_statement(graph: ConceptGraph, path: RemediationPath) -> st
 
 
 def build_decomposition_check(graph: ConceptGraph, concept_id: ConceptId) -> CheckQuestion:
-    """Generate a single-idea comprehension probe for one prerequisite step inside remediation."""
+    """Generate a single-idea comprehension probe for one prerequisite step inside remediation (T1)."""
     concept = graph.get(concept_id)
     correct = concept.plain_definition.strip()
-    distractor_a = f"{concept.name} is an optional historical footnote that never affects cash flows or valuation."
-    distractor_b = f"{concept.name} is always fixed at the same statutory percentage for every company and country."
+    distractors = [
+        item.strip() for item in concept.misconceptions if item.strip() and item.strip().lower() != correct.lower()
+    ]
+    fallbacks = [
+        f"{concept.name} only tracks cash moving in or out of a bank account on the exact day it happens.",
+        f"{concept.name} stays fixed at the same number across every company and time period.",
+    ]
+    for fb in fallbacks:
+        if len(distractors) >= 2:
+            break
+        if fb.lower() != correct.lower() and fb not in distractors:
+            distractors.append(fb)
     return CheckQuestion(
-        prompt=f"Before we move one step up, which statement captures {concept.name} in plain English?",
+        prompt=f"Quick check before we build back up — which statement best describes {concept.name}?",
         concept_id=concept_id,
         expected_idea=correct,
-        choices=[correct, distractor_a, distractor_b],
+        choices=[correct, distractors[0], distractors[1]],
+        correct_choice=correct,
     )
 
 

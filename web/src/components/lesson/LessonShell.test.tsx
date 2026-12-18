@@ -10,12 +10,14 @@ import { LessonShell, visitedStepIds } from "./LessonShell";
 import { lessonPath } from "./useLessonSession";
 
 const bffPost = vi.fn();
+const bffPostStream = vi.fn();
 const bffGet = vi.fn();
 vi.mock("@/lib/bff", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/bff")>();
   return {
     ...actual,
     bffPost: (...args: unknown[]) => bffPost(...args),
+    bffPostStream: (...args: unknown[]) => bffPostStream(...args),
     bffGet: (...args: unknown[]) => bffGet(...args),
   };
 });
@@ -27,8 +29,10 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   bffPost.mockReset();
+  bffPostStream.mockReset();
   bffGet.mockReset();
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 const LIVE_STATE = withState({ turns: [START_TURN, ANSWER_TURN] });
@@ -97,7 +101,7 @@ describe("LessonShell", () => {
     expect(within(chat).getByRole("button", { name: CHECK.submit })).toBeInTheDocument();
 
     expect(screen.getByTestId("visual-pane")).toHaveTextContent(PICTURE.empty);
-    expect(screen.getByPlaceholderText(COMPOSER.placeholder)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(COMPOSER.placeholderWithCheck)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: ACTIONS.confused })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: ACTIONS.continue })).toBeInTheDocument();
     expect(screen.getByRole("separator")).not.toHaveTextContent(/./);
@@ -110,27 +114,57 @@ describe("LessonShell", () => {
     assertNoJargon(document.body);
   });
 
-  it("sends Continue and the ask box through lesson turns", async () => {
+  it("sends Continue and the ask box through streaming lesson turns with optimistic UI", async () => {
     await renderReady();
     const next = withState({
       turns: [START_TURN, ANSWER_TURN],
       progress: { ...BASE_STATE.progress, current_beat_id: "beat.1_02_02_expenses", completed_beat_ids: ["beat.1_02_01_revenue"] },
     });
-    bffPost.mockResolvedValueOnce(next);
+    bffPostStream.mockImplementationOnce(
+      async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        opts.onEvent("final", next);
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: ACTIONS.continue }));
     await waitFor(() => expect(screen.getByTestId("step-pill")).toHaveTextContent(stepOf(2, 3)));
-    expect(bffPost).toHaveBeenLastCalledWith(lessonPath(FIXTURE_SESSION_ID, "turn"), { action: "continue" });
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      lessonPath(FIXTURE_SESSION_ID, "turn/stream"),
+      expect.objectContaining({ action: "continue", viewport: "split", client_turn_id: expect.any(String) }),
+      expect.objectContaining({ onEvent: expect.any(Function) }),
+    );
     expect(screen.getByRole("region", { name: "Assembling the Weighted Average Cost of Capital" })).toBeInTheDocument();
 
-    bffPost.mockResolvedValueOnce(next);
-    const box = screen.getByPlaceholderText(COMPOSER.placeholder);
+    let finishMessage!: () => void;
+    let emitMessage!: (event: string, data: unknown) => void;
+    bffPostStream.mockImplementationOnce(
+      (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        emitMessage = opts.onEvent;
+        return new Promise<void>((resolve) => {
+          finishMessage = resolve;
+        });
+      },
+    );
+    const box = screen.getByPlaceholderText(COMPOSER.placeholderWithCheck);
     fireEvent.change(box, { target: { value: "What counts as an expense?" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() =>
-      expect(bffPost).toHaveBeenLastCalledWith(lessonPath(FIXTURE_SESSION_ID, "turn"), {
+
+    // Optimistic learner bubble appears immediately at 0ms while streaming!
+    expect(await screen.findByTestId("pending-turn")).toHaveTextContent("What counts as an expense?");
+    emitMessage("delta", { paragraphs: [{ text: "An expense is a cost used up to earn sales.", terms: [], source_refs: [] }] });
+    expect(await screen.findByTestId("streaming-tutor-message")).toHaveTextContent("An expense is a cost used up to earn sales.");
+
+    emitMessage("final", next);
+    finishMessage();
+    await waitFor(() => expect(screen.queryByTestId("pending-turn")).not.toBeInTheDocument());
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      lessonPath(FIXTURE_SESSION_ID, "turn/stream"),
+      expect.objectContaining({
         action: "message",
         message: "What counts as an expense?",
+        viewport: "split",
+        client_turn_id: expect.any(String),
       }),
+      expect.objectContaining({ onEvent: expect.any(Function) }),
     );
     assertNoJargon(document.body);
   });
@@ -146,7 +180,7 @@ describe("LessonShell", () => {
 
   it("shows a plain error with Try again when a turn fails", async () => {
     await renderReady();
-    bffPost.mockRejectedValueOnce(new BffError("server", 500, { detail: "trace" }));
+    bffPostStream.mockRejectedValueOnce(new BffError("server", 500, { detail: "trace" }));
     fireEvent.click(screen.getByRole("button", { name: ACTIONS.confused }));
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByRole("button", { name: LESSON_PAGE.tryAgain })).toBeInTheDocument();
@@ -171,5 +205,47 @@ describe("LessonShell", () => {
     bffPost.mockResolvedValueOnce(LIVE_STATE);
     fireEvent.click(within(alert).getByRole("button", { name: LESSON_PAGE.tryAgain }));
     expect(await screen.findByTestId("chat-pane")).toBeInTheDocument();
+  });
+
+  it("uses server can_continue and hides completed beat checks plus duplicate finish buttons (B1 + S11)", async () => {
+    const completedStepState = withState({
+      can_continue: true,
+      progress: {
+        ...BASE_STATE.progress,
+        current_beat_id: "beat.1_02_01_revenue",
+        completed_beat_ids: ["beat.1_02_01_revenue"],
+      },
+      turns: [
+        START_TURN,
+        { ...ANSWER_TURN, tutor_turn: { ...ANSWER_TURN.tutor_turn, advance: false } },
+      ],
+    });
+    bffPost.mockResolvedValueOnce(completedStepState);
+    renderShell();
+    await screen.findByTestId("chat-pane");
+    // Even with tutor_turn.advance === false, server can_continue === true shows Continue
+    expect(screen.getByRole("button", { name: ACTIONS.continue })).toBeInTheDocument();
+    // Completed step never re-shows the check card and shows the normal placeholder + "Tell me more" chip (T2, T8)
+    expect(screen.queryByRole("heading", { name: CHECK.heading })).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(COMPOSER.placeholder)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tell me more" })).toBeInTheDocument();
+  });
+
+  it("renders Finish lesson only once when ReadinessCard is visible and hides I don't understand when completed (S11)", async () => {
+    const readyNoTest = withState({
+      has_test: false,
+      can_continue: false,
+      ready_for_assessment: true,
+      progress: {
+        ...BASE_STATE.progress,
+        current_beat_id: "beat.1_02_03_net_income",
+        completed_beat_ids: ["beat.1_02_01_revenue", "beat.1_02_02_expenses", "beat.1_02_03_net_income"],
+      },
+      turns: [START_TURN],
+    });
+    bffPost.mockResolvedValueOnce(readyNoTest);
+    renderShell();
+    await screen.findByTestId("chat-pane");
+    expect(screen.getAllByRole("button", { name: "Finish lesson" })).toHaveLength(1);
   });
 });

@@ -29,7 +29,7 @@ dev = [
 ]
 
 [tool.vercel.scripts]
-build = "RAGBOT_OFFLINE=1 python -m retrieval.cli ingest && RAGBOT_OFFLINE=1 python -m retrieval.cli eval"
+build = "python -m retrieval.cli build-index && python -m persistence.cli seed --if-configured"
 
 [tool.hatch.build.targets.wheel]
 packages = ["core", "persistence", "retrieval", "widgets", "agent", "assessment", "mastery", "api"]

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
+import { FooterSignInLink } from "@/components/landing/FooterSignInLink";
 import { ATTRIBUTION, DISCLAIMER } from "@/copy/landing";
 import {
   BETA_VALUATOR_HREF,
@@ -33,8 +34,8 @@ export function SiteFooter() {
               </Link>
               <p className="max-w-[340px] text-[14.5px] leading-[1.6] text-[var(--muted)]">
                 Seven step-by-step interactive finance courses built on Prof. Aswath
-                Damodaran&apos;s NYU Stern curriculum — designed for real understanding, not stock
-                tips.
+                Damodaran&apos;s public finance curriculum — designed for real understanding, not
+                stock tips.
               </p>
             </div>
 
@@ -129,13 +130,7 @@ export function SiteFooter() {
                   {COURSE_STATS.tests} Tests
                 </span>
                 <nav aria-label="Account and legal" className="flex items-center gap-x-4">
-                  {/* Native anchor prevents prefetch on auth route */}
-                  <a
-                    href="/login"
-                    className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"
-                  >
-                    Sign in
-                  </a>
+                  <FooterSignInLink />
                   <Link
                     href="/privacy"
                     className="inline-flex min-h-[26px] items-center transition-colors hover:text-[var(--ink)]"

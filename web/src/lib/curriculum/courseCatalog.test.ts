@@ -23,13 +23,13 @@ import {
 } from "./courseCatalog";
 
 describe("COURSE_CATALOG and COURSE_STATS", () => {
-  it("contains all 7 NYU Stern courses, 163 guided lessons, and 136 short tests in sequence", () => {
+  it("contains all 7 courses, 163 guided lessons, and 136 short tests in sequence", () => {
     expect(COURSE_CATALOG).toHaveLength(7);
     expect(COURSE_STATS).toEqual({
       courses: 7,
       lessons: 163,
       tests: 136,
-      examQuestions: 681,
+      examQuestions: 683,
     });
 
     const totalLessons = COURSE_CATALOG.reduce((sum, course) => sum + course.lessonCount, 0);

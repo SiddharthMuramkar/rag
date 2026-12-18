@@ -6,6 +6,7 @@ import math
 from typing import Any
 
 from assessment.ports import RubricGraderPort
+from assessment.remediation import meets_pass_threshold
 from core.domain import (
     CriterionScore,
     InterpretationItem,
@@ -271,8 +272,7 @@ def grade_interpretation(
         awarded += pts
         total_max += crit.max_points
 
-    passing_points = math.ceil(total_max * 0.7)
-    passed = total_max > 0 and awarded >= passing_points
+    passed = meets_pass_threshold(awarded, total_max)
     return ItemGrade(
         item_id=item.item_id,
         objective_id=item.objective_id,

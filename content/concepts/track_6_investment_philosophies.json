@@ -7,7 +7,12 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_01_intro_investment_philosophies",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "There is one universally superior investment philosophy that works equally well for every investor regardless of temperament or horizon.",
+        "Picking stocks and chasing last year's winning strategy counts as a coherent investment philosophy even without a core belief about how markets make mistakes.",
+        "Once you pick an investment philosophy, you should stick with it blindly forever even when decades of evidence and your own financial situation change."
+      ]
     },
     {
       "concept_id": "concept.trading_costs_and_taxes",
@@ -16,7 +21,12 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_06_trading_costs_and_taxes",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Commission-free brokerage apps mean trading is effectively free, ignoring bid-ask spreads, market price impact, and short-term capital gains taxes.",
+        "A paper backtest that beats the index by 2% a year before costs will automatically deliver positive net returns in a real high-turnover portfolio.",
+        "Tax rules affect every account identically, so there is no reason to hold tax-inefficient strategies inside tax-exempt retirement accounts."
+      ]
     },
     {
       "concept_id": "concept.market_efficiency",
@@ -25,7 +35,14 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_07_market_efficiency_groundwork",
       "difficulty": 3,
-      "abbreviations": ["EMH"]
+      "abbreviations": [
+        "EMH"
+      ],
+      "misconceptions": [
+        "An efficient market means stock prices never swing wildly and every market forecast turns out to be right with hindsight.",
+        "Finding a strategy that beat the S&P 500 in historical data proves the market is inefficient, rather than possibly reflecting unmeasured risk or data mining.",
+        "If prices drift slowly after public news in a backtest, individual investors can always capture that drift easily before prices finish adjusting."
+      ]
     },
     {
       "concept_id": "concept.momentum_and_technicals",
@@ -34,7 +51,12 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_09_random_walks_and_momentum",
       "difficulty": 3,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Every technical indicator gives an unambiguous signal, whereas in reality the same surge in volume or sentiment is read as bullish by one camp and bearish by another.",
+        "A strong contemporaneous correlation between an indicator and stock returns means you can profitably trade on that indicator to predict next year's market.",
+        "If a calendar pattern like the January barometer matches full-year returns 88% of the time, it still predicts the remaining eleven months after January is already over."
+      ]
     },
     {
       "concept_id": "concept.value_investing",
@@ -43,7 +65,12 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_12_intro_value_investing",
       "difficulty": 3,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Any stock trading at a low price-to-earnings or price-to-book ratio is automatically an undervalued bargain rather than a struggling business with low returns and high risk.",
+        "Value investing only requires buying cheap stocks and waiting patiently, without checking whether a catalyst or governance change will ever close the discount.",
+        "Contrarian value investors are guaranteed quick rebounds because beaten-down stocks always mean-revert back to their old highs."
+      ]
     },
     {
       "concept_id": "concept.growth_investing",
@@ -52,7 +79,16 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_17_intro_growth_investing",
       "difficulty": 3,
-      "abbreviations": ["GARP", "IPO", "VC"]
+      "abbreviations": [
+        "GARP",
+        "IPO",
+        "VC"
+      ],
+      "misconceptions": [
+        "Fast-growing companies automatically make great stock investments regardless of how rich a multiple investors already paid for that growth.",
+        "High revenue or earnings growth always creates shareholder value even when the business earns less than its cost of capital on the money it reinvests.",
+        "Venture capital and growth funds effortlessly beat public markets simply by investing early, ignoring high failure rates, illiquidity, and fading industry alpha."
+      ]
     },
     {
       "concept_id": "concept.information_trading",
@@ -61,7 +97,14 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_22_trade_on_news",
       "difficulty": 3,
-      "abbreviations": ["PEAD"]
+      "abbreviations": [
+        "PEAD"
+      ],
+      "misconceptions": [
+        "Strong reported earnings growth automatically pushes a stock higher on announcement day, ignoring that prices only react to surprises relative to expectations.",
+        "Copying legal insider Form 4 filings weeks later or buying on sell-side analyst Buy upgrades reliably produces large market-beating returns.",
+        "Every quarterly earnings beat signals a healthy business, even when profits are driven by unpaid receivables and accounting accruals rather than real cash flow."
+      ]
     },
     {
       "concept_id": "concept.arbitrage_strategies",
@@ -70,7 +113,12 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_27_pure_arbitrage",
       "difficulty": 4,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Any trade labeled arbitrage on Wall Street — such as pairs trading or merger arbitrage — is virtually riskless and safe to finance with heavy borrowing.",
+        "A closed-end fund or holding company trading at a 25% discount to net asset value offers easy risk-free profit because anyone can immediately force liquidation.",
+        "Because pure arbitrage opportunities are riskless, individual investors can earn large steady profits from them without institutional speed, scale, or near-zero spreads."
+      ]
     },
     {
       "concept_id": "concept.market_timing",
@@ -79,7 +127,14 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_30_market_timing_table",
       "difficulty": 3,
-      "abbreviations": ["CAPE"]
+      "abbreviations": [
+        "CAPE"
+      ],
+      "misconceptions": [
+        "Sitting in cash when stocks look expensive is a low-risk choice, ignoring that missing just a handful of the market's best rebound days can cut long-term returns in half.",
+        "Strong GDP growth, falling interest rates, or a low P/E relative to history reliably predict next year's stock returns in every economic regime.",
+        "Professional tactical asset allocators, investment newsletters, and Wall Street strategists have consistently beaten a simple buy-and-hold portfolio over time."
+      ]
     },
     {
       "concept_id": "concept.passive_and_alternative_investing",
@@ -88,7 +143,14 @@
       "track_id": "track.6_investment_philosophies",
       "introduced_in_session_id": "session.6_35_case_for_passive",
       "difficulty": 3,
-      "abbreviations": ["ETF"]
+      "abbreviations": [
+        "ETF"
+      ],
+      "misconceptions": [
+        "You can calculate an intrinsic discounted cash flow value for gold, fine art, or Bitcoin just like a business, even though they produce no cash flows while you hold them.",
+        "Private equity, venture capital, and real estate look much less volatile than public stocks because they are truly safer, rather than smoothed by infrequent appraisals.",
+        "Active mutual fund winners in the top quartile reliably stay at the top next year, making past star ratings an easy way to beat low-cost index funds."
+      ]
     }
   ],
   "edges": [

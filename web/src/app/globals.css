@@ -7,7 +7,7 @@
  * Diversified Unified Design System & macOS Tahoe / iOS 26 Liquid Glass Tokens
  * Light theme default on :root; dark theme under html.dark / html[data-theme="dark"].
  * Single source of truth for palette, semantic finance accents (WCAG AA >= 4.5:1 text,
- * >= 3:1 strokes/rings), optical Liquid Glass chrome, A2UI catalog bridge, and motion.
+ * >= 3:1 strokes/rings), optical Liquid Glass chrome, and motion.
  */
 :root {
   color-scheme: light;
@@ -373,23 +373,6 @@
   --brass: var(--logo-orange);
   --highlight: var(--blue-wash);
   --negative: var(--danger);
-
-  /* A2UI basic catalog custom-property bridge */
-  --a2ui-color-background: var(--canvas);
-  --a2ui-color-on-background: var(--ink);
-  --a2ui-color-surface: var(--paper);
-  --a2ui-color-on-surface: var(--ink);
-  --a2ui-color-primary: var(--accent);
-  --a2ui-color-on-primary: var(--accent-foreground);
-  --a2ui-color-secondary: var(--wash);
-  --a2ui-color-on-secondary: var(--ink);
-  --a2ui-color-border: var(--rule);
-  --a2ui-color-input: var(--paper);
-  --a2ui-color-on-input: var(--ink);
-  --a2ui-border-radius: var(--pane-radius);
-  --a2ui-column-gap: 1rem;
-  --a2ui-font-family-title: var(--font-display-face), var(--font-ui), "Helvetica Neue", Arial, sans-serif;
-  --a2ui-font-family-monospace: var(--font-data), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 /* Dark theme core palette & semantic finance tokens (exact hexes audited by widgets.visual.test.tsx) */
@@ -842,11 +825,6 @@ html[data-theme="dark"],
   figcaption,
   dd {
     text-wrap: pretty;
-  }
-
-  /* Ensure A2UI vertical column stacks never force flex/grid children wider than their pane */
-  a2ui-basic-column {
-    min-width: 0;
   }
 
   :focus-visible {

@@ -16,6 +16,7 @@ fi
 
 # Enforce zero live API spend during verification.
 export RAGBOT_OFFLINE=1
+export LITHOSAI_API_KEY=""
 export PINECONE_API_KEY=""
 export OPENAI_API_KEY=""
 export ANTHROPIC_API_KEY=""

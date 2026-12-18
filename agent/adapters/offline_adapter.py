@@ -116,6 +116,27 @@ def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
 
     def _model_fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         returns = _extract_tool_returns(messages)
+        if deps.prefetched is not None:
+            returns.setdefault("retrieve_source", deps.prefetched.retrieve_result.model_dump(mode="json"))
+            returns.setdefault("read_widget_state", deps.prefetched.widget_summary.model_dump(mode="json"))
+            if not _extract_tool_returns(messages):
+                prefetch_calls: list[ToolCallPart] = []
+                if deps.recommended_widget:
+                    prefetch_calls.append(
+                        ToolCallPart(tool_name="mount_widget", args={"widget": deps.recommended_widget})
+                    )
+                finance_call = _resolve_finance_tool_call(deps)
+                if finance_call is not None:
+                    op, params = finance_call
+                    prefetch_calls.append(
+                        ToolCallPart(tool_name="compute_finance", args={"operation": op, "params": params})
+                    )
+                if prefetch_calls:
+                    return ModelResponse(parts=prefetch_calls)
+            turn = compose_offline_turn(deps, returns)
+            output_tool = info.output_tools[0].name
+            return ModelResponse(parts=[ToolCallPart(tool_name=output_tool, args=turn.model_dump(mode="json"))])
+
         if not returns:
             concept = deps.concept_graph.get(deps.active_concept_id)
             query_text = (

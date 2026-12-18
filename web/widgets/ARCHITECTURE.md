@@ -1,6 +1,6 @@
 # `web/widgets/` — Interactive Teaching Widget Renderers (§6)
 
-`web/widgets/` holds the 15 interactive React + SVG teaching widgets that make finance concepts concrete and manipulable. Every widget is paired with a Python Pydantic schema in `widgets/schemas/` and hosted through a single validating renderer in `web/src/components/widgets/WidgetRenderer.tsx`.
+`web/widgets/` holds the 16 interactive React + SVG teaching widgets that make finance concepts concrete and manipulable. Every widget is paired with a Python Pydantic schema in `widgets/schemas/` and hosted through a single validating renderer in `web/src/components/widgets/WidgetRenderer.tsx`.
 
 ## What Goes In
 - `WidgetComponentProps<K>` from `web/src/generated/widgets.ts`:
@@ -16,11 +16,12 @@
   - Manipulable controls, consequence-of-being-wrong callouts, and `<Abbrev />` expansions for every abbreviation (§6.1.5).
   - Strongly typed `WidgetEvent` payloads (`control`, `old_value`, `new_value`, `output_snapshot`) on every learner interaction.
 
-## The 15 §6.3 Widgets
-All 15 widgets are registered in `widgets/registry.py`, validated on both server and client, and exercised across curriculum beats (verified by `tests/test_boundaries.py`):
+## The 16 §6.3 Widgets
+All 16 widgets are registered in `widgets/registry.py`, validated on both server and client, and exercised across curriculum beats (verified by `tests/test_boundaries.py`):
 
 | Widget | Schema (`widgets/schemas/`) | Renderer (`web/widgets/`) | Teaches / Focus | Controls & Client Math |
 | --- | --- | --- | --- | --- |
+| `ClinicInvoice` | `widgets/schemas/clinic_invoice.py` | `web/widgets/ClinicInvoice.tsx` | Everyday opening exercise showing profit stays fixed while bank cash and unpaid customer bills move | `payment_timing` (`web/src/lib/finance/calculators.ts`) |
 | `StatementExplorer` | `widgets/schemas/statement_explorer.py` | `web/widgets/StatementExplorer.tsx` | Three financial statements and cross-statement line-item links | `company_select`, `statement_tab`, `row_select`, `follow_link` |
 | `StatementSorter` | `widgets/schemas/statement_sorter.py` | `web/widgets/StatementSorter.tsx` | Classifying unfamiliar real-filing line items onto the right statement and section | `place_item`, `reset` |
 | `AccrualVsCash` | `widgets/schemas/accrual_vs_cash.py` | `web/widgets/AccrualVsCash.tsx` | Period-by-period accrual profit vs. cash flow for identical transactions | `step_period`, `toggle_cumulative` |
@@ -58,7 +59,7 @@ To add a new widget, touch **only** three source files and regenerate contracts:
   - When `mount.report_events` is `true` and both `sessionId` and `beatId` are passed (the lesson picture pane in `web/src/components/lesson/VisualPane.tsx` and the gallery in `web/src/components/dev/WidgetsGallery.tsx`), `WidgetRenderer` posts `{ session_id, beat_id, widget, control, old_value, new_value, output_snapshot }` to `POST /api/bff/api/widgets/events`. FastAPI (`api/widgets.py`) validates the payload against `EVENT_MODEL`, writes SQL `widget_events`, and merges state into `lesson_progress.widget_states`. Any sync failure renders a visible alert below the widget.
   - When mounted without `sessionId`/`beatId` (`model_task` questions in `web/src/components/assessment/answers/ModelTaskInput.tsx`, picked by `AssessmentItemInput.tsx`) `WidgetRenderer` invokes `onLocalEvent` only and sends zero network events to `/api/bff/api/widgets/events`.
 - **Saved-state hydration**: On lesson resume, `web/src/components/lesson/VisualPane.tsx` calls `web/src/components/lesson/hydrateMount.ts` (`hydrateMountWithSavedState`), which merges persisted `LessonProgress.widget_states` back into `mount.props`, copying only keys already declared on `mount.props` (plus restoring `StatementExplorer`'s `_last_snapshot` selection) so strict Zod prop schemas stay valid.
-- **`/dev/widgets` gallery**: `web/src/app/dev/widgets/page.tsx` and `web/src/components/dev/WidgetsGallery.tsx` fetch canonical fixtures for all 15 widgets (`GET /api/bff/api/dev/widgets/fixtures`), mount deliberate `INVALID_PROPS` and `UNKNOWN_WIDGET` error demos, and show the live persisted `widget_events` log for `session.dev_widgets`.
+- **`/dev/widgets` gallery**: `web/src/app/dev/widgets/page.tsx` and `web/src/components/dev/WidgetsGallery.tsx` fetch canonical fixtures for all 16 widgets (`GET /api/bff/api/dev/widgets/fixtures`), mount deliberate `INVALID_PROPS` and `UNKNOWN_WIDGET` error demos, and show the live persisted `widget_events` log for `session.dev_widgets`.
 - **Widget tests**: `web/widgets/widgets.test.tsx`, `web/widgets/phase6Widgets.test.tsx`, `web/widgets/ConceptMap.test.tsx`, and `web/src/components/widgets/WidgetRenderer.test.tsx`.
 
 ## Which File To Edit To Change Behavior X
@@ -72,7 +73,7 @@ To add a new widget, touch **only** three source files and regenerate contracts:
 | Add or refine a finance abbreviation expansion (§6.1.5) | `web/src/components/widgets/Abbrev.tsx` (`GLOSSARY_EXPANSIONS`) |
 | Change how persisted widget states re-hydrate into a lesson mount | `web/src/components/lesson/hydrateMount.ts` (called from `web/src/components/lesson/VisualPane.tsx`) |
 | Change deterministic client-side finance preview math | `web/src/lib/financeMath.ts` or `web/src/lib/valuationMath.ts` (keep identical to `core/finance/`) |
-| Inspect all 15 widgets, error demos, or persisted widget events | `web/src/app/dev/widgets/page.tsx` and `web/src/components/dev/WidgetsGallery.tsx` |
+| Inspect all 16 widgets, error demos, or persisted widget events | `web/src/app/dev/widgets/page.tsx` and `web/src/components/dev/WidgetsGallery.tsx` |
 | Update real-company filings or Damodaran rate datasets | `content/datasets/` (`real_statements.json`, `damodaran_2026.json`) loaded by `widgets/schemas/_datasets.py` |
 
 ## Hard Rules

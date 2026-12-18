@@ -26,15 +26,21 @@ export function stepHref(sessionId: string, beatId: string): string {
 export function buildReviewLinks(
   result: Pick<AssessmentResultView, "session_id" | "concept_breakdown">,
 ): ReviewLink[] {
-  return result.concept_breakdown
-    .filter((entry) => entry.status === "gap")
-    .map((entry) => {
-      const beat = entry.remediation_beat_ids[0];
-      return {
-        key: entry.concept_id,
-        summary: entry.summary,
-        href: beat ? stepHref(result.session_id, beat) : lessonHref(result.session_id),
-        toStep: Boolean(beat),
-      };
+  const seenSummaries = new Set<string>();
+  const links: ReviewLink[] = [];
+  for (const entry of result.concept_breakdown) {
+    if (entry.status !== "gap") continue;
+    const summary = entry.summary.trim();
+    const dedupKey = summary.toLowerCase();
+    if (dedupKey && seenSummaries.has(dedupKey)) continue;
+    if (dedupKey) seenSummaries.add(dedupKey);
+    const beat = entry.remediation_beat_ids[0];
+    links.push({
+      key: entry.concept_id,
+      summary: entry.summary,
+      href: beat ? stepHref(result.session_id, beat) : lessonHref(result.session_id),
+      toStep: Boolean(beat),
     });
+  }
+  return links;
 }

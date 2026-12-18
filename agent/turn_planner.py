@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
-from agent.checks import evaluate_check_answer, is_confusion_signal
+from agent.check_grader import CheckGradeResult
+from agent.checks import evaluate_choice_answer, is_confusion_signal
 from agent.decomposition import DecompositionDecision, advance_decomposition, build_decomposition_check
+from agent.tutor_types import PlannedTurn
 from core.dag import ConceptGraph
 from core.domain import (
     Beat,
@@ -24,26 +25,7 @@ from core.domain import (
 )
 from persistence.lessons import UserTurnAction
 
-
-@dataclass(frozen=True)
-class PlannedTurn:
-    """Computed beat transition, remediation update, and tutor execution inputs for one learner turn."""
-
-    beat: Beat
-    progress: LessonProgress
-    active_concept_id: ConceptId
-    user_message: str = ""
-    progress_changed: bool = False
-    enrollment_changed: bool = False
-    remediation_to_save: RemediationPath | None = None
-    active_remediation: RemediationPath | None = None
-    check_passed: bool | None = None
-    demonstrated_concept_id: ConceptId | None = None
-    active_check: CheckQuestion | None = None
-    needs_reassembly: bool = False
-    reassembly_completed: bool = False
-    reassembly_statement: str | None = None
-    recommended_widget: str | None = None
+__all__ = ["PlannedTurn", "find_beat", "plan_lesson_turn", "plan_start_turn", "resolve_pending_check"]
 
 
 def _planned_remediation_turn(
@@ -54,6 +36,7 @@ def _planned_remediation_turn(
     user_message: str,
     progress_changed: bool = False,
     check_passed: bool | None = None,
+    check_grade_reason: str | None = None,
     demonstrated_concept_id: ConceptId | None = None,
     reassembly_completed: bool = False,
 ) -> PlannedTurn:
@@ -67,6 +50,7 @@ def _planned_remediation_turn(
         remediation_to_save=decision.path,
         active_remediation=decision.path,
         check_passed=check_passed,
+        check_grade_reason=check_grade_reason,
         demonstrated_concept_id=demonstrated_concept_id,
         active_check=decision.check_question,
         needs_reassembly=decision.needs_reassembly,
@@ -76,12 +60,25 @@ def _planned_remediation_turn(
     )
 
 
+def _ordered_beats(lesson: Lesson) -> list[Beat]:
+    """Return lesson beats sorted deterministically by authored order."""
+    return sorted(lesson.beats, key=lambda beat: beat.order)
+
+
+def _check_for_beat(beat: Beat, completed_ids: Sequence[BeatId]) -> CheckQuestion | None:
+    """Return the beat's check only while the beat has not yet been completed (B1)."""
+    if beat.check is None or beat.beat_id in completed_ids:
+        return None
+    return beat.check
+
+
 def find_beat(lesson: Lesson, beat_id: BeatId) -> Beat:
-    """Locate a Beat inside a Lesson, falling back to Beat 1 if not found."""
-    for beat in lesson.beats:
+    """Locate a Beat inside a Lesson, falling back to Beat 1 by order if not found."""
+    ordered = _ordered_beats(lesson)
+    for beat in ordered:
         if beat.beat_id == beat_id:
             return beat
-    return lesson.beats[0]
+    return ordered[0]
 
 
 def plan_start_turn(lesson: Lesson, progress: LessonProgress) -> PlannedTurn:
@@ -93,7 +90,7 @@ def plan_start_turn(lesson: Lesson, progress: LessonProgress) -> PlannedTurn:
         active_concept_id=beat.concept_id,
         progress_changed=True,
         enrollment_changed=True,
-        active_check=beat.check,
+        active_check=_check_for_beat(beat, progress.completed_beat_ids),
     )
 
 
@@ -104,6 +101,20 @@ def _append_completed(progress: LessonProgress, beat_id: BeatId) -> tuple[Lesson
         update={"completed_beat_ids": [*progress.completed_beat_ids, beat_id], "updated_at": datetime.now(UTC)}
     )
     return updated, True
+
+
+def resolve_pending_check(
+    graph: ConceptGraph,
+    lesson: Lesson,
+    progress: LessonProgress,
+    active_remediation: RemediationPath | None,
+) -> tuple[CheckQuestion | None, ConceptId]:
+    """Return the active CheckQuestion and concept_id being answered on this turn."""
+    if active_remediation is not None:
+        pending = next((s for s in active_remediation.steps if not s.demonstrated), active_remediation.steps[-1])
+        return build_decomposition_check(graph, pending.concept_id), pending.concept_id
+    beat = find_beat(lesson, progress.current_beat_id)
+    return beat.check, beat.concept_id
 
 
 def plan_lesson_turn(
@@ -120,6 +131,7 @@ def plan_lesson_turn(
     message: str = "",
     beat_id: BeatId | None = None,
     selected_choice: str | None = None,
+    check_grade: CheckGradeResult | None = None,
 ) -> PlannedTurn:
     """Compute the exact deterministic next state before invoking the structured tutor agent."""
     beat = find_beat(lesson, progress.current_beat_id)
@@ -134,15 +146,16 @@ def plan_lesson_turn(
             user_message=message or f"Jumped to {target.title}",
             progress_changed=True,
             enrollment_changed=True,
-            active_check=target.check,
+            active_check=_check_for_beat(target, updated.completed_beat_ids),
         )
 
     if action == "continue" and active_remediation is None:
+        ordered = _ordered_beats(lesson)
         completed = list(progress.completed_beat_ids)
         if beat.check is None and beat.beat_id not in completed:
             completed.append(beat.beat_id)
-        idx = next((i for i, b in enumerate(lesson.beats) if b.beat_id == beat.beat_id), 0)
-        next_beat = lesson.beats[min(idx + 1, len(lesson.beats) - 1)]
+        idx = next((i for i, b in enumerate(ordered) if b.beat_id == beat.beat_id), 0)
+        next_beat = ordered[min(idx + 1, len(ordered) - 1)]
         updated = progress.model_copy(
             update={
                 "current_beat_id": next_beat.beat_id,
@@ -157,15 +170,18 @@ def plan_lesson_turn(
             user_message=message or f"Continue to {next_beat.title}",
             progress_changed=True,
             enrollment_changed=True,
-            active_check=next_beat.check,
+            active_check=_check_for_beat(next_beat, updated.completed_beat_ids),
         )
 
     answer_text = (selected_choice or message).strip()
     if action == "answer_check":
+        grade_reason = check_grade.reason if check_grade is not None else None
         if active_remediation is not None:
             pending = next((s for s in active_remediation.steps if not s.demonstrated), active_remediation.steps[-1])
             step_check = build_decomposition_check(graph, pending.concept_id)
-            passed = evaluate_check_answer(step_check, answer_text)
+            passed = (
+                check_grade.passed if check_grade is not None else bool(evaluate_choice_answer(step_check, answer_text))
+            )
             decision = advance_decomposition(
                 graph=graph,
                 user_id=user_id,
@@ -186,11 +202,17 @@ def plan_lesson_turn(
                 user_message=answer_text,
                 progress_changed=changed,
                 check_passed=passed,
+                check_grade_reason=grade_reason,
                 demonstrated_concept_id=pending.concept_id if passed else None,
                 reassembly_completed=decision.reassembly_completed,
             )
 
-        passed = evaluate_check_answer(beat.check, answer_text) if beat.check else True
+        if check_grade is not None:
+            passed = check_grade.passed
+        elif beat.check is None:
+            passed = True
+        else:
+            passed = bool(evaluate_choice_answer(beat.check, answer_text))
         if passed:
             updated, changed = _append_completed(progress, beat.beat_id)
             return PlannedTurn(
@@ -200,6 +222,7 @@ def plan_lesson_turn(
                 user_message=answer_text,
                 progress_changed=changed,
                 check_passed=True,
+                check_grade_reason=grade_reason,
                 demonstrated_concept_id=beat.concept_id,
             )
 
@@ -219,6 +242,7 @@ def plan_lesson_turn(
             decision=decision,
             user_message=answer_text,
             check_passed=False,
+            check_grade_reason=grade_reason,
         )
 
     confused, _ = is_confusion_signal(
@@ -251,5 +275,5 @@ def plan_lesson_turn(
         progress=progress,
         active_concept_id=beat.concept_id,
         user_message=message,
-        active_check=beat.check,
+        active_check=_check_for_beat(beat, progress.completed_beat_ids),
     )

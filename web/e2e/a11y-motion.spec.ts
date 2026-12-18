@@ -128,10 +128,10 @@ test.describe("no motion preference", () => {
     await thisMonth.scrollIntoViewIfNeeded();
     const scrollY = await page.evaluate(() => window.scrollY);
     await thisMonth.check();
-    await expect(page.getByText("$103,000")).toBeVisible();
-    await expect(page.getByText("$18,000")).toBeVisible();
+    await expect(page.getByText("$103,000", { exact: true })).toBeVisible();
+    await expect(page.getByText("$18,000", { exact: true })).toBeVisible();
     await nextMonth.check();
-    await expect(page.getByText("$83,000")).toBeVisible();
+    await expect(page.getByText("$83,000", { exact: true })).toBeVisible();
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrollY)).toBeLessThanOrEqual(1);
 
     await page.goto("/");
@@ -141,7 +141,7 @@ test.describe("no motion preference", () => {
     const homeScrollY = await page.evaluate(() => window.scrollY);
     await liveModelsTab.click();
     await expect(liveModelsTab).toHaveAttribute("aria-selected", "true");
-    await expect(showcase.getByRole("tabpanel")).toContainText(/compound/i);
+    await expect(showcase.getByRole("tabpanel")).toContainText(/discount rate/i);
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - homeScrollY)).toBeLessThanOrEqual(1);
   });
 });

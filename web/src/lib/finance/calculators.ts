@@ -5,7 +5,7 @@
 // - Inputs keyed exactly as contract section 8 (percent inputs are whole numbers, e.g. 4 = 4%).
 // - Percent inputs are divided by 100 inside the formula. Percent outputs are returned as whole numbers.
 // - Any non-finite result (NaN, Infinity) is returned as null: "not computable for these inputs".
-// - No network, no React, no A2UI. Safe to call on every keystroke.
+// - No network, no React. Safe to call on every keystroke.
 
 export type CalculatorPreset =
   | "wacc"
@@ -537,8 +537,7 @@ export type StatementBridge = {
   domain: [number, number];
 };
 
-// A subtotal or total may differ from the running total by rounding: at most 1 unit or 1% of the larger
-// (BRIDGE_TOLERANCE_ABS and BRIDGE_TOLERANCE_REL in ragbot/a2ui_composer.py).
+// A subtotal or total may differ from the running total by rounding: at most 1 unit or 1% of the larger.
 export const BRIDGE_TOLERANCE_ABS = 1;
 export const BRIDGE_TOLERANCE_REL = 0.01;
 
@@ -595,7 +594,7 @@ export function computeStatementBridge(
 }
 
 // ---------------------------------------------------------------------------
-// 3-Statement Scenario (mirrors ragbot/finance/math_engine.py:compute_statement_scenario)
+// 3-Statement Scenario (mirrors core/finance/statements.py statement bridge math)
 // ---------------------------------------------------------------------------
 
 export type StatementScenarioInputs = {

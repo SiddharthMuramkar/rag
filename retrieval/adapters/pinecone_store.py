@@ -1,4 +1,4 @@
-"""Pinecone vector store & reranker adapter — the ONLY module allowed to import `pinecone` (§7.4)."""
+"""Pinecone embeddings, vector store, & reranker — ONLY module allowed to import `pinecone` (§7.4)."""
 
 import json
 import os
@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from pinecone import Pinecone
+from pinecone.exceptions import NotFoundException
 
 from core.domain import Chunk, ConceptId, Hit, SessionId, SourceKind, TrackId
 from retrieval.ports import ScoredRecord, VectorRecord
@@ -39,6 +40,12 @@ def build_pinecone_filter(
 
 
 def _chunk_to_metadata(chunk: Chunk) -> dict[str, Any]:
+    payload = chunk.model_dump(mode="json")
+    text = str(payload["text"])
+    tfe = str(payload["text_for_embedding"])
+    if tfe.endswith(text):
+        payload["embed_prefix"] = tfe[: len(tfe) - len(text)]
+        del payload["text_for_embedding"]
     return {
         "source_id": chunk.source_id,
         "source_kind": chunk.source_kind,
@@ -48,14 +55,18 @@ def _chunk_to_metadata(chunk: Chunk) -> dict[str, Any]:
         "concept_ids": list(chunk.concept_ids),
         "difficulty": int(chunk.difficulty),
         "locator": chunk.locator,
-        "chunk_json": chunk.model_dump_json(),
+        "chunk_json": json.dumps(payload, separators=(",", ":")),
     }
 
 
 def _metadata_to_chunk(metadata: dict[str, Any]) -> Chunk:
     raw = metadata.get("chunk_json")
     if isinstance(raw, str) and raw:
-        return Chunk.model_validate(json.loads(raw))
+        data = json.loads(raw)
+        if "text_for_embedding" not in data and "embed_prefix" in data:
+            prefix = str(data.pop("embed_prefix"))
+            data["text_for_embedding"] = f"{prefix}{data['text']}"
+        return Chunk.model_validate(data)
     raise ValueError("Pinecone vector metadata missing serialized chunk_json")
 
 
@@ -68,7 +79,7 @@ class PineconeVectorStore:
         api_key: str | None = None,
         index_name: str | None = None,
         namespace: str = "diversified",
-        batch_size: int = 100,
+        batch_size: int = 40,
         index: Any | None = None,
     ) -> None:
         self._namespace = namespace
@@ -149,7 +160,12 @@ class PineconeVectorStore:
         return int(getattr(ns_info, "vector_count", 0))
 
     def clear(self) -> None:
-        self._index.delete(delete_all=True, namespace=self._namespace)
+        if self.count() == 0:
+            return
+        try:
+            self._index.delete(delete_all=True, namespace=self._namespace)
+        except NotFoundException:
+            return
 
 
 class PineconeReranker:
@@ -186,6 +202,7 @@ class PineconeReranker:
             documents=docs,
             top_n=min(top_k, len(docs)),
             return_documents=False,
+            parameters={"truncate": "END"},
         )
         rows = result.get("data", []) if isinstance(result, dict) else getattr(result, "data", [])
         reranked: list[Hit] = []
@@ -198,3 +215,62 @@ class PineconeReranker:
             reranked.append(Hit(chunk=chunk, score=round(float(score), 6), stage="rerank"))
         reranked.sort(key=lambda item: (-item.score, item.chunk.chunk_id))
         return reranked[:top_k]
+
+
+class PineconeEmbeddings:
+    """EmbeddingPort backed by Pinecone hosted inference models (e.g. llama-text-embed-v2)."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        model: str | None = None,
+        dimension: int | None = None,
+        batch_size: int = 96,
+        client: Any | None = None,
+    ) -> None:
+        self._model = (model or os.getenv("PINECONE_EMBED_MODEL") or "llama-text-embed-v2").strip()
+        raw_dim = dimension if dimension is not None else int(os.getenv("PINECONE_EMBED_DIM") or "1024")
+        self._dimension = raw_dim
+        self._batch_size = max(1, min(batch_size, 96))
+        if client is not None:
+            self._client = client
+        else:
+            key = (os.getenv("PINECONE_API_KEY", "") if api_key is None else api_key).strip()
+            if not key:
+                raise RuntimeError("PINECONE_API_KEY is required for PineconeEmbeddings")
+            self._client = Pinecone(api_key=key)
+
+    @property
+    def dimension(self) -> int:
+        return self._dimension
+
+    @property
+    def model_id(self) -> str:
+        return f"pinecone:{self._model}:{self._dimension}"
+
+    def _embed(self, texts: Sequence[str], *, input_type: str) -> list[list[float]]:
+        if not texts:
+            return []
+        params: dict[str, Any] = {"input_type": input_type, "truncate": "END"}
+        if self._model == "llama-text-embed-v2":
+            params["dimension"] = self._dimension
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), self._batch_size):
+            batch = list(texts[start : start + self._batch_size])
+            response = self._client.inference.embed(
+                model=self._model,
+                inputs=batch,
+                parameters=params,
+            )
+            rows = response.get("data", []) if isinstance(response, dict) else getattr(response, "data", [])
+            for row in rows:
+                vals = row.get("values", []) if isinstance(row, dict) else getattr(row, "values", [])
+                vectors.append([float(v) for v in vals])
+        return vectors
+
+    def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
+        return self._embed(texts, input_type="passage")
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed([text], input_type="query")[0]

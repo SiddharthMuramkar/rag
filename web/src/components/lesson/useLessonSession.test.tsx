@@ -5,24 +5,48 @@ import type { WidgetEvent } from "@/generated/domain";
 import { ACTIONS, CHAT, READINESS } from "@/copy/lesson";
 import { BffError } from "@/lib/bff";
 import { ANSWER_TURN, BASE_STATE, FIXTURE_SESSION_ID, withState } from "./lessonFixtures";
-import { lessonPath, mergeWidgetEvent, useLessonSession } from "./useLessonSession";
+import {
+  detectViewport,
+  lessonPath,
+  mergeWidgetEvent,
+  pendingTurnStorageKey,
+  useLessonSession,
+} from "./useLessonSession";
 
 const bffPost = vi.fn();
+const bffPostStream = vi.fn();
 const push = vi.fn();
 
 vi.mock("@/lib/bff", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/bff")>();
-  return { ...actual, bffPost: (...args: unknown[]) => bffPost(...args) };
+  return {
+    ...actual,
+    bffPost: (...args: unknown[]) => bffPost(...args),
+    bffPostStream: (...args: unknown[]) => bffPostStream(...args),
+  };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
 afterEach(() => {
   bffPost.mockReset();
+  bffPostStream.mockReset();
   push.mockReset();
+  window.sessionStorage.clear();
 });
 
 const START = lessonPath(FIXTURE_SESSION_ID, "start");
 const TURN = lessonPath(FIXTURE_SESSION_ID, "turn");
+const TURN_STREAM = lessonPath(FIXTURE_SESSION_ID, "turn/stream");
+
+function mockStreamResolves(next: LessonState) {
+  bffPostStream.mockImplementationOnce(
+    async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+      opts.onEvent("ack", { ok: true });
+      opts.onEvent("delta", { paragraphs: [{ text: "Streaming...", terms: [], source_refs: [] }] });
+      opts.onEvent("final", next);
+    },
+  );
+}
 const ON_STEP_TWO = withState({ progress: { ...BASE_STATE.progress, current_beat_id: "beat.1_02_02_expenses" } });
 
 const EVENT: WidgetEvent = {
@@ -66,7 +90,7 @@ describe("useLessonSession", () => {
     expect(bffPost).toHaveBeenNthCalledWith(
       2,
       TURN,
-      { action: "jump_beat", beat_id: "beat.1_02_02_expenses" },
+      { action: "jump_beat", beat_id: "beat.1_02_02_expenses", viewport: "split" },
       expect.anything(),
     );
     expect(result.current.state?.progress.current_beat_id).toBe("beat.1_02_02_expenses");
@@ -86,9 +110,14 @@ describe("useLessonSession", () => {
   });
 
   it("sends each turn with the documented payload", async () => {
-    bffPost.mockResolvedValue(BASE_STATE);
+    bffPost.mockResolvedValueOnce(BASE_STATE);
     const { result } = await startedHook();
     bffPost.mockClear();
+    bffPostStream.mockImplementation(
+      async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        opts.onEvent("final", BASE_STATE);
+      },
+    );
 
     await act(() => result.current.sendMessage("  What is revenue?  "));
     await act(() => result.current.answerCheck("Over a period of time.", "Over a period of time."));
@@ -97,34 +126,54 @@ describe("useLessonSession", () => {
     await act(() => result.current.jumpTo("beat.1_02_03_net_income"));
     await act(() => result.current.sendMessage("   "));
 
-    expect(bffPost.mock.calls.map((call) => [call[0], call[1]])).toEqual([
-      [TURN, { action: "message", message: "What is revenue?" }],
-      [TURN, { action: "answer_check", message: "Over a period of time.", selected_choice: "Over a period of time." }],
-      [TURN, { action: "confused", message: ACTIONS.confusedMessage }],
-      [TURN, { action: "continue" }],
-      [TURN, { action: "jump_beat", beat_id: "beat.1_02_03_net_income" }],
+    expect(bffPostStream.mock.calls.map((call) => [call[0], call[1]])).toEqual([
+      [TURN_STREAM, expect.objectContaining({ action: "message", message: "What is revenue?", viewport: "split", client_turn_id: expect.any(String) })],
+      [TURN_STREAM, expect.objectContaining({ action: "answer_check", message: "Over a period of time.", selected_choice: "Over a period of time.", viewport: "split", client_turn_id: expect.any(String) })],
+      [TURN_STREAM, expect.objectContaining({ action: "confused", message: ACTIONS.confusedMessage, viewport: "split", client_turn_id: expect.any(String) })],
+      [TURN_STREAM, expect.objectContaining({ action: "continue", viewport: "split", client_turn_id: expect.any(String) })],
+      [TURN_STREAM, expect.objectContaining({ action: "jump_beat", beat_id: "beat.1_02_03_net_income", viewport: "split", client_turn_id: expect.any(String) })],
     ]);
   });
 
-  it("applies the returned lesson state and blocks a second turn in flight", async () => {
+  it("shows optimistic pendingTurn + streaming deltas and blocks a second turn in flight", async () => {
     bffPost.mockResolvedValueOnce(BASE_STATE);
     const { result } = await startedHook();
-    let resolveTurn: (value: LessonState) => void = () => {};
-    bffPost.mockReturnValueOnce(new Promise<LessonState>((resolve) => (resolveTurn = resolve)));
+    let emitEvent: (event: string, data: unknown) => void = () => {};
+    let finishStream: () => void = () => {};
+    bffPostStream.mockImplementationOnce(
+      (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        emitEvent = opts.onEvent;
+        return new Promise<void>((resolve) => {
+          finishStream = resolve;
+        });
+      },
+    );
 
     let first: Promise<void> = Promise.resolve();
     act(() => {
-      first = result.current.continueLesson();
+      first = result.current.sendMessage("Why does profit differ from cash?");
     });
     await waitFor(() => expect(result.current.submitting).toBe(true));
+    expect(result.current.pendingTurn?.userMessage).toBe("Why does profit differ from cash?");
+    expect(result.current.pendingTurn?.streamingParagraphs).toEqual([]);
+
+    // Blocked while in flight
     await act(() => result.current.continueLesson());
-    expect(bffPost).toHaveBeenCalledTimes(2);
+    expect(bffPostStream).toHaveBeenCalledTimes(1);
+
+    // Progressive delta updates pendingTurn immediately
+    act(() => {
+      emitEvent("delta", { paragraphs: [{ text: "Because sales count before cash arrives.", terms: [], source_refs: [] }] });
+    });
+    expect(result.current.pendingTurn?.streamingParagraphs[0]?.text).toBe("Because sales count before cash arrives.");
 
     await act(async () => {
-      resolveTurn(withState({ turns: [...BASE_STATE.turns, ANSWER_TURN] }));
+      emitEvent("final", withState({ turns: [...BASE_STATE.turns, ANSWER_TURN] }));
+      finishStream();
       await first;
     });
     expect(result.current.submitting).toBe(false);
+    expect(result.current.pendingTurn).toBeNull();
     expect(result.current.state?.turns).toHaveLength(2);
   });
 
@@ -141,7 +190,7 @@ describe("useLessonSession", () => {
   it("moves to the locked state when a turn comes back locked", async () => {
     bffPost.mockResolvedValueOnce(BASE_STATE);
     const { result } = await startedHook();
-    bffPost.mockRejectedValueOnce(new BffError("lesson_locked", 403, {}));
+    bffPostStream.mockRejectedValueOnce(new BffError("lesson_locked", 403, {}));
     await act(() => result.current.continueLesson());
     expect(result.current.phase).toBe("locked");
   });
@@ -156,16 +205,66 @@ describe("useLessonSession", () => {
     await waitFor(() => expect(result.current.phase).toBe("ready"));
   });
 
-  it("retries a failed turn with the same payload", async () => {
+  it("retries a failed turn with the exact same payload and client_turn_id (B6)", async () => {
     bffPost.mockResolvedValueOnce(BASE_STATE);
     const { result } = await startedHook();
-    bffPost.mockRejectedValueOnce(new BffError("server", 500, "boom"));
+    bffPostStream.mockRejectedValueOnce(new BffError("server", 500, "boom"));
     await act(() => result.current.sendMessage("Why?"));
     expect(result.current.actionError).toBe(CHAT.turnError);
-    bffPost.mockResolvedValueOnce(BASE_STATE);
+    const firstClientId = (bffPostStream.mock.calls[0]?.[1] as { client_turn_id?: string })?.client_turn_id;
+    expect(firstClientId).toBeTruthy();
+    mockStreamResolves(BASE_STATE);
     await act(async () => result.current.retryAction());
     await waitFor(() => expect(result.current.actionError).toBeNull());
-    expect(bffPost).toHaveBeenLastCalledWith(TURN, { action: "message", message: "Why?" });
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      TURN_STREAM,
+      { action: "message", message: "Why?", viewport: "split", client_turn_id: firstClientId },
+      expect.objectContaining({ onEvent: expect.any(Function) }),
+    );
+  });
+
+  it("auto-resumes an interrupted pending turn from sessionStorage and skips already-persisted ones (B6)", async () => {
+    const storageKey = pendingTurnStorageKey(FIXTURE_SESSION_ID);
+    const pendingPayload = {
+      action: "answer_check" as const,
+      message: "Revenue is earned over time.",
+      selected_choice: "Revenue is earned over time.",
+      viewport: "split" as const,
+      client_turn_id: "cid-resume-1",
+    };
+    window.sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ client_turn_id: "cid-resume-1", payload: pendingPayload }),
+    );
+
+    // 1. Server hasn't persisted cid-resume-1 yet -> hook auto-resumes with the exact same client_turn_id.
+    bffPost.mockResolvedValueOnce(BASE_STATE);
+    mockStreamResolves(withState({ turns: [...BASE_STATE.turns, { ...ANSWER_TURN, client_turn_id: "cid-resume-1" }] }));
+    await startedHook();
+    await waitFor(() => expect(bffPostStream).toHaveBeenCalledTimes(1));
+    expect(bffPostStream).toHaveBeenCalledWith(
+      TURN_STREAM,
+      pendingPayload,
+      expect.objectContaining({ onEvent: expect.any(Function) }),
+    );
+    expect(window.sessionStorage.getItem(storageKey)).toBeNull();
+
+    // 2. Server ALREADY persisted cid-done-2 before reload -> hook clears storage with zero extra stream calls.
+    bffPost.mockReset();
+    bffPostStream.mockReset();
+    window.sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        client_turn_id: "cid-done-2",
+        payload: { ...pendingPayload, client_turn_id: "cid-done-2" },
+      }),
+    );
+    bffPost.mockResolvedValueOnce(
+      withState({ turns: [...BASE_STATE.turns, { ...ANSWER_TURN, client_turn_id: "cid-done-2" }] }),
+    );
+    await startedHook();
+    expect(bffPostStream).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(storageKey)).toBeNull();
   });
 
   it("merges a recorded picture change into saved picture states", async () => {
@@ -215,5 +314,17 @@ describe("useLessonSession", () => {
     expect(result.current.actionError).toBe(READINESS.testError);
     expect(result.current.startingTest).toBe(false);
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("detects split vs stacked viewport from matchMedia (T5)", () => {
+    const origMatchMedia = window.matchMedia;
+    try {
+      window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+      expect(detectViewport()).toBe("stacked");
+      window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+      expect(detectViewport()).toBe("split");
+    } finally {
+      window.matchMedia = origMatchMedia;
+    }
   });
 });

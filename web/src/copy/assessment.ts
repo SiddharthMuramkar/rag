@@ -53,6 +53,9 @@ export const RESULT_COPY = {
   passed: TEST_LABELS.passed,
   notYet: `${TEST_LABELS.notYet}. Review these, then try again`,
   passedBody: "Nice work. You showed you understand this lesson.",
+  notYetBody:
+    "Look over the notes below, then try the test again from this lesson's practice questions whenever you're ready.",
+  reviewListLabel: "What to review next",
   nextLessonOpen: "Your next lesson is open.",
   nextLessonPrefix: "Next lesson: ",
   reviewStep: "Review this step",
@@ -61,7 +64,7 @@ export const RESULT_COPY = {
   skillPassed: "Got it",
   skillNotYet: "Not yet",
   retake: "Take the test again",
-  retaking: "Getting new questions…",
+  retaking: "Starting your retake…",
   backToLessons: "Back to lessons",
 } as const;
 

@@ -93,6 +93,7 @@ export interface Concept {
   introduced_in_session_id: string | null;
   difficulty: number;
   abbreviations: string[];
+  misconceptions: string[];
 }
 
 /** A directed prerequisite dependency from one Concept to a downstream Concept, authored in concept seed files. */
@@ -149,6 +150,7 @@ export interface CheckQuestion {
   concept_id: string;
   expected_idea: string;
   choices: string[] | null;
+  correct_choice: string | null;
 }
 
 /** A server-validated instruction to mount a registered interactive widget inside a Beat, written by lesson content or the tutor. */
@@ -169,6 +171,7 @@ export interface Beat {
   title: string;
   paragraphs: Paragraph[];
   widgets: WidgetMount[];
+  allowed_widgets: string[];
   check: CheckQuestion | null;
 }
 
@@ -228,11 +231,11 @@ export interface ChoiceOption {
   label: string;
 }
 
-/** A wrong multiple-choice option encoding a specific misconception and its remediation target, written by item authors or generator. */
+/** A wrong multiple-choice option encoding an optional misconception note and its remediation target. */
 export interface Distractor {
   option_id: string;
   label: string;
-  misconception: string;
+  misconception: string | null;
   remediation_concept_id: string;
   remediation_beat_id: string | null;
 }

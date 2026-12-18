@@ -10,6 +10,8 @@ from core.finance.sensitivity import DEFAULT_TORNADO_DRIVERS, FcffModelInputs, c
 
 TITLE = "Sensitivity Tornado"
 TEACHES = "Ranking valuation assumptions by dollar swing so judgment focuses on the 2-3 inputs that matter most"
+LEVEL = 3
+INTERACTION_HINT = "click a driver bar or move the shock scale slider to compare which assumption moves value most"
 CONCEPT_IDS = (
     "concept.sensitivity_and_value_drivers",
     "concept.intrinsic_value_foundation",

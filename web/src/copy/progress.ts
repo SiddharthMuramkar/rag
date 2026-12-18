@@ -6,7 +6,7 @@ export const PROGRESS_COPY = {
   title: "Your progress",
   intro: "See how far you've come and what's worth another look.",
   loading: "Loading your progress…",
-  classesHeading: "Your classes",
+  classesHeading: "Your courses",
   whatYouKnow: "What you know",
   whatYouKnowIntro: "Each idea from the course, and how well you know it so far.",
   refreshHeading: "Worth a quick refresh",
@@ -47,9 +47,9 @@ export const HISTORY_COPY = {
 export type ProgressCopy = typeof PROGRESS_COPY;
 export type HistoryCopy = typeof HISTORY_COPY;
 
-/** "Class 3" (the class title follows as course text). */
+/** "Course 3" (the course title follows as course text). */
 export function classLabel(n: number): string {
-  return `Class ${n}`;
+  return `Course ${n}`;
 }
 
 /** "4 of 12 lessons done". Never a ratio readout like "04/12". */

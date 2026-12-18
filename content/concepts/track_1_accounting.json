@@ -9,6 +9,10 @@
       "difficulty": 1,
       "abbreviations": [
         "A = L + E"
+      ],
+      "misconceptions": [
+        "Buying equipment with bank cash increases total assets because the business now owns a new machine.",
+        "Equity is a pile of cash sitting in the bank account rather than the owners' leftover claim on assets after paying debts."
       ]
     },
     {
@@ -20,6 +24,10 @@
       "difficulty": 1,
       "abbreviations": [
         "BS"
+      ],
+      "misconceptions": [
+        "Book value on a balance sheet shows what the business could be sold for in the market today.",
+        "A balance sheet tracks a company's total sales and expenses across an entire year."
       ]
     },
     {
@@ -32,6 +40,10 @@
       "abbreviations": [
         "IS",
         "P&L"
+      ],
+      "misconceptions": [
+        "Every dollar of net income on the income statement is extra cash sitting in the company's bank account.",
+        "Spending $15,000 on a multi-year piece of equipment reduces this month's profit by the full $15,000 right away."
       ]
     },
     {
@@ -44,6 +56,10 @@
       "abbreviations": [
         "CFS",
         "CF"
+      ],
+      "misconceptions": [
+        "A growing bank balance always means the core business is healthy, even if the extra cash came from new loans or stock sales.",
+        "Negative investing cash flow is a warning sign rather than a normal signal that a growing firm is buying equipment or stores."
       ]
     },
     {
@@ -53,7 +69,11 @@
       "track_id": "track.1_accounting",
       "introduced_in_session_id": "session.1_02_income_statements",
       "difficulty": 1,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "When a customer finally pays last month's unpaid invoice, the business records brand-new revenue and extra profit this month.",
+        "If a business shows a profit on its income statement, that exact dollar amount must have landed in its bank account."
+      ]
     },
     {
       "concept_id": "concept.revenue_recognition",
@@ -62,7 +82,11 @@
       "track_id": "track.1_accounting",
       "introduced_in_session_id": "session.1_02_income_statements",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Collecting a full year of subscription or gift-card cash upfront lets a company record the entire amount as revenue on day one.",
+        "Deferred revenue is an asset because the company has already collected cash from its customers."
+      ]
     },
     {
       "concept_id": "concept.cogs_and_gross_margin",
@@ -74,6 +98,10 @@
       "abbreviations": [
         "COGS",
         "GM"
+      ],
+      "misconceptions": [
+        "A company with a high gross margin is automatically profitable at the bottom line regardless of marketing, overhead, or interest costs.",
+        "Headquarters rent, executive salaries, and interest on bank loans belong inside Cost of Goods Sold."
       ]
     },
     {
@@ -85,6 +113,10 @@
       "difficulty": 2,
       "abbreviations": [
         "D&A"
+      ],
+      "misconceptions": [
+        "Depreciation is a cash bill the company pays each year to replace aging equipment.",
+        "Adding back depreciation means the machine was free and never needs to be replaced with future cash."
       ]
     },
     {
@@ -96,6 +128,10 @@
       "difficulty": 2,
       "abbreviations": [
         "EBIT"
+      ],
+      "misconceptions": [
+        "Borrowing more money lowers a company's operating income directly because interest is treated as an operating cost.",
+        "Operating income and net income are interchangeable when comparing two companies that use very different amounts of debt."
       ]
     },
     {
@@ -107,6 +143,10 @@
       "difficulty": 2,
       "abbreviations": [
         "EBITDA"
+      ],
+      "misconceptions": [
+        "EBITDA is free cash flow that owners can take home without paying taxes or replacing worn-out equipment.",
+        "Two businesses with the same EBITDA generate the same true cash flow even if one must spend heavily on factories every year."
       ]
     },
     {
@@ -119,6 +159,10 @@
       "abbreviations": [
         "NCWC",
         "WC"
+      ],
+      "misconceptions": [
+        "An increase in non-cash working capital brings cash into the business rather than tying cash up in unpaid bills and unsold stock.",
+        "Negative working capital always means a company is going broke, even when customers pay upfront before suppliers are paid."
       ]
     },
     {
@@ -130,6 +174,10 @@
       "difficulty": 2,
       "abbreviations": [
         "CapEx"
+      ],
+      "misconceptions": [
+        "A company can keep growing revenue rapidly with zero capital expenditures or working-capital reinvestment.",
+        "Acquisitions of other companies and research spending never count as reinvestment because they sit outside the plain CapEx line."
       ]
     },
     {
@@ -141,6 +189,10 @@
       "difficulty": 1,
       "abbreviations": [
         "D/E"
+      ],
+      "misconceptions": [
+        "Shareholders get paid before lenders whenever a company earns a profit or liquidates its assets.",
+        "Dividends paid to shareholders reduce a company's tax bill the same way interest paid to lenders does."
       ]
     },
     {
@@ -154,6 +206,10 @@
         "NOL",
         "DTA",
         "DTL"
+      ],
+      "misconceptions": [
+        "If a company paid a 5% effective tax rate this year because of temporary credits or past losses, its next dollar of steady future profit will also be taxed at 5% forever.",
+        "A deferred tax liability means a company broke tax rules rather than using legal timing differences such as faster tax depreciation."
       ]
     },
     {
@@ -163,7 +219,11 @@
       "track_id": "track.1_accounting",
       "introduced_in_session_id": "session.1_01_financial_statements_overview",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "The income statement, balance sheet, and cash flow statement are three independent reports that can change without affecting each other.",
+        "Because depreciation reduces net income on the income statement, it must also reduce the ending cash balance on the balance sheet."
+      ]
     },
     {
       "concept_id": "concept.accounting_ratios",
@@ -174,6 +234,10 @@
       "difficulty": 2,
       "abbreviations": [
         "ICR"
+      ],
+      "misconceptions": [
+        "A higher debt-to-capital ratio or lower current ratio automatically signals distress without checking cash-flow stability and industry norms.",
+        "A single standalone ratio tells you whether a company is healthy even without comparing it to peers or tracking its trend over time."
       ]
     },
     {
@@ -187,6 +251,10 @@
         "ROE",
         "ROIC",
         "NOPAT"
+      ],
+      "misconceptions": [
+        "A high Return on Equity always proves the underlying operations are superior, even when the boost comes purely from heavy borrowing or share buybacks shrinking book equity.",
+        "Return on Invested Capital divides net income after interest by total assets including idle cash."
       ]
     },
     {
@@ -198,6 +266,10 @@
       "difficulty": 3,
       "abbreviations": [
         "R&D"
+      ],
+      "misconceptions": [
+        "Research and development is an operating expense because it only helps generate sales in the single year the cash is spent.",
+        "Capitalizing R&D changes a company's actual cash balance or tax bill instead of reclassifying how accounting profit and invested capital are measured."
       ]
     }
   ],

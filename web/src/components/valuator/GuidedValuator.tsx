@@ -91,6 +91,13 @@ function percent(value: number | null): string {
   return value === null ? "—" : `${guideNumber(value)}%`;
 }
 
+function signedGuideNumber(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  if (value > 0) return `+${guideNumber(value)}`;
+  if (value < 0) return `−${guideNumber(Math.abs(value))}`;
+  return guideNumber(0);
+}
+
 function CashForecast({ result }: { result: GuidedValuation }) {
   const rows = [
     ["Revenue", "revenue"],
@@ -205,15 +212,17 @@ function ValuationResults({
             <p className="tabular-nums">
               {difference === null
                 ? "A higher rate reduces what a positive future payment is worth today."
-                : `Holding cash and growth fixed, raising WACC by ${guideNumber(inputs.sensitivity)} ${stepUnit} changes operating value by ${guideNumber(difference)} thousand ${denom}${
+                : `Holding cash and growth fixed, raising WACC by ${guideNumber(inputs.sensitivity)} ${stepUnit} changes operating value by ${signedGuideNumber(difference)} thousand ${denom}${
                   lowerDifference !== null
-                    ? ` (lowering WACC by ${guideNumber(inputs.sensitivity)} ${stepUnit} changes operating value by +${guideNumber(lowerDifference)} thousand ${denom})`
+                    ? ` (lowering WACC by ${guideNumber(inputs.sensitivity)} ${stepUnit} changes operating value by ${signedGuideNumber(lowerDifference)} thousand ${denom})`
                     : ""
                 }.`}
               {" "}Which assumption would you verify first if most value comes from cash after Year 3?
             </p>
             <p className="text-xs text-[var(--ink-3)]">
-              Sources: {usingOwn ? "your entered operating and cash assumptions" : "fictional clinic baseline figures"}, paired with Damodaran January 2026 market and country risk benchmarks where unedited.
+              Sources: {usingOwn
+                ? "your entered operating, cash, and discount-rate assumptions."
+                : "simplified fictional clinic teaching assumptions (switch to Full workbook model for Damodaran January 2026 country and industry benchmarks)."}
             </p>
           </div>
         </>
@@ -297,7 +306,7 @@ export function GuidedValuator({ userId }: { userId: string }) {
         <p className="text-sm text-[var(--ink-3)]">
           {usingOwn
             ? "Your draft stays on this device. Replace the example rates and growth assumptions with your own."
-            : "The clinic is fictional. Its figures are annual estimates, a few years after the accounting exercise."}
+            : "This fictional clinic builds on the clinic scenario from Accounting Lesson 1, scaled up to full annual estimates."}
         </p>
       </div>
 
@@ -437,9 +446,23 @@ export function GuidedValuator({ userId }: { userId: string }) {
                 for country risk. Beta scales the total equity premium for how sensitive this business is to market risk.
               </p>
               <p className="mt-2">
-                <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ratings.html" className="underline">Credit ratings</a>
+                <a
+                  href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ratings.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Credit ratings
+                </a>
                 {" · "}
-                <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html" className="underline">Country risk</a>
+                <a
+                  href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Country risk
+                </a>
                 {" · "}
                 <Link href={WACC_LESSON_HREF} className="underline">
                   WACC lesson

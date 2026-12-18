@@ -319,7 +319,7 @@ export function ValuatorWorkspace() {
     );
   }
 
-  if (!enabled || !user) {
+  if (enabled && !user) {
     return (
       <div className="flex min-h-dvh flex-col bg-[var(--paper)] text-[var(--ink)]">
         <header className="flex h-[52px] w-full items-center justify-end px-4 sm:px-6">
@@ -359,5 +359,6 @@ export function ValuatorWorkspace() {
     );
   }
 
-  return <SignedInValuator key={user.id} userId={user.id} />;
+  const effectiveUserId = user?.id ?? "offline-learner";
+  return <SignedInValuator key={effectiveUserId} userId={effectiveUserId} />;
 }

@@ -12,7 +12,7 @@ export type LessonStatus = "done" | "next" | "locked";
 export const MASTERY_LABELS: Readonly<Record<MasteryLevel, string>> = {
   unseen: "Not started",
   introduced: "New",
-  working: "Practising",
+  working: "Practicing",
   solid: "Mastered",
 };
 

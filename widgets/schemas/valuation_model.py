@@ -10,6 +10,8 @@ from core.finance.sensitivity import FcffModelInputs, compute_fcff_model
 
 TITLE = "FCFF Intrinsic Valuation Model"
 TEACHES = "Building an end-to-end 5-year FCFF DCF valuation with reinvestment, terminal value, and equity bridge"
+LEVEL = 3
+INTERACTION_HINT = "pick a company preset or adjust growth, margin, reinvestment, WACC, and terminal sliders to see value per share update"
 CONCEPT_IDS = (
     "concept.intrinsic_value_foundation",
     "concept.fcff_reinvestment",

@@ -76,16 +76,26 @@ def _grade_multiple_choice(item: MultipleChoiceItem, response: Response | None) 
         )
     distractor = next((d for d in item.distractors if d.option_id == selected), None)
     if distractor is not None:
+        if distractor.misconception:
+            justification = f"Incorrect — {distractor.misconception}"
+            reason = distractor.misconception
+        else:
+            correct_opt = next(
+                (o.label for o in item.options if o.option_id == item.correct_option_id),
+                item.correct_option_id,
+            )
+            justification = f"Not quite. The right choice is: {correct_opt}"
+            reason = "Review this concept in the lesson before trying again."
         return ItemGrade(
             item_id=item.item_id,
             objective_id=item.objective_id,
             concept_ids=list(item.concept_ids),
             correct=False,
-            justification=f"Incorrect — {distractor.misconception}",
+            justification=justification,
             remediation=RemediationTarget(
                 concept_id=distractor.remediation_concept_id,
                 beat_id=distractor.remediation_beat_id,
-                reason=distractor.misconception,
+                reason=reason,
             ),
         )
     reason = f"Selected option {selected!r} is not a valid choice for this item."

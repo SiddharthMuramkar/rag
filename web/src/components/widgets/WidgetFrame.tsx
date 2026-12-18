@@ -36,9 +36,9 @@ export function WidgetFrame({
       data-widget={widgetName}
       data-interactive={interactive ? "true" : "false"}
       style={style}
-      className="fin-widget-card rounded-[18px] border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[var(--fin-card-shadow)]"
+      className="fin-widget-card @container rounded-[18px] border border-[var(--line)] bg-[var(--paper)] p-5 shadow-[var(--fin-card-shadow)]"
     >
-      <header data-course-content className="space-y-2 border-b border-[var(--rule)] pb-4">
+      <div data-course-content className="space-y-2 border-b border-[var(--rule)] pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink-2)]"
@@ -58,7 +58,7 @@ export function WidgetFrame({
         <p className="text-[13.5px] leading-[1.55] text-[var(--ink-2)]">
           {renderTextWithAbbrevs(explanation)}
         </p>
-      </header>
+      </div>
 
       <div className="mt-4 space-y-4">{children}</div>
     </section>

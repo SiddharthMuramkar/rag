@@ -10,6 +10,10 @@ from core.finance.sensitivity import compute_cash_flow_waterfall
 
 TITLE = "Cash Flow Waterfall"
 TEACHES = "Stepping from revenue through operating taxes and net reinvestment down to Free Cash Flow to the Firm"
+LEVEL = 2
+INTERACTION_HINT = (
+    "move the revenue, margin, tax, depreciation, capex, and working-capital sliders to trace profit to free cash flow"
+)
 CONCEPT_IDS = (
     "concept.fcff_reinvestment",
     "concept.operating_income_ebit",

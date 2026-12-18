@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 TITLE = "Accrual vs. Cash Accounting"
 TEACHES = "Seeing how the exact same transactions produce different accrual profit and cash flow period by period"
+LEVEL = 1
+INTERACTION_HINT = "click quarter buttons to step through time or toggle single-quarter vs cumulative view"
 CONCEPT_IDS = (
     "concept.accrual_vs_cash",
     "concept.revenue_recognition",

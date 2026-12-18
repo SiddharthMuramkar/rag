@@ -57,7 +57,7 @@ export default function CountryRiskMap({
       interactive={interactive}
     >
       {/* Headline buildup metrics */}
-      <div className="grid gap-2.5 sm:grid-cols-4">
+      <div className="grid gap-2.5 @sm:grid-cols-2 @lg:grid-cols-4">
         <div className="fin-metric-tile p-3">
           <p className="font-mono text-[10.5px] uppercase text-[var(--muted)]">
             Mature Base <Abbrev term="ERP" />

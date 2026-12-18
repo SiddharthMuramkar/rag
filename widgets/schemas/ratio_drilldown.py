@@ -10,6 +10,10 @@ from widgets.schemas._datasets import load_real_statements
 
 TITLE = "Financial Ratio Drilldown"
 TEACHES = "Tracing ratios back to exact financial statement line items and stress-testing coverage and returns"
+LEVEL = 2
+INTERACTION_HINT = (
+    "pick a company and a ratio, then move the stress slider to test how numerator changes affect the ratio"
+)
 CONCEPT_IDS = (
     "concept.accounting_ratios",
     "concept.roe_and_roic",

@@ -8,7 +8,13 @@ from typing import Any
 from uuid import uuid4
 
 from assessment.grader import grade_assessment, latest_responses_by_item
-from assessment.ports import AssessmentNotFoundError, AttemptImmutableError, EmptyItemPoolError, RubricGraderPort
+from assessment.ports import (
+    AssessmentLockedError,
+    AssessmentNotFoundError,
+    AttemptImmutableError,
+    EmptyItemPoolError,
+    RubricGraderPort,
+)
 from assessment.sampler import sample_assessment
 from assessment.submission import finalize_submission, load_submitted_result
 from assessment.views import (
@@ -28,9 +34,13 @@ from core.domain import (
     UserId,
 )
 from core.loader import CurriculumCatalog
+from core.progression import compute_curriculum_progression, is_lesson_ready
 from mastery.decay import apply_decay, select_due_concepts_for_assessment
 from persistence.assessment_repo import AssessmentRepository
+from persistence.lessons import get_lesson_progress
 from persistence.mastery_repo import MasteryRepository
+from persistence.progression import get_unlock_all, list_completed_session_ids
+from persistence.remediation import get_active_remediation_path
 
 
 class AssessmentRuntime:
@@ -66,6 +76,41 @@ class AssessmentRuntime:
             latest_responses=latest_responses_by_item(attempt.responses),
         )
 
+    def _check_assessment_eligibility(
+        self,
+        *,
+        user_id: UserId,
+        session_id: SessionId,
+        has_prior_attempts: bool,
+    ) -> None:
+        """Enforce linear session unlock and lesson step completion unless unlock_all is on."""
+        if get_unlock_all(self._repo.db, user_id=user_id):
+            return
+        completed = list_completed_session_ids(self._repo.db, user_id=user_id)
+        progression = compute_curriculum_progression(
+            self._catalog,
+            completed_session_ids=completed,
+            unlock_all=False,
+        )
+        state = progression.get_session(session_id)
+        if not state.unlocked:
+            raise AssessmentLockedError(
+                session_id,
+                error_code="session_locked",
+                locked_reason=state.locked_reason or "Opens after you finish the earlier lesson.",
+            )
+        if has_prior_attempts or state.completed:
+            return
+        lesson = self._catalog.get_lesson(session_id)
+        progress = get_lesson_progress(self._repo.db, user_id=user_id, session_id=session_id)
+        active_rem = get_active_remediation_path(self._repo.db, user_id=user_id, session_id=session_id)
+        if not is_lesson_ready(lesson, progress, active_rem):
+            raise AssessmentLockedError(
+                session_id,
+                error_code="lesson_not_ready",
+                locked_reason="Finish every step in this lesson before starting its short test.",
+            )
+
     def create_assessment(
         self,
         *,
@@ -87,6 +132,12 @@ class AssessmentRuntime:
             for existing_asmt, existing_att in prior:
                 if existing_att.status == "in_progress":
                     return self._to_attempt_view(existing_asmt, existing_att)
+
+        self._check_assessment_eligibility(
+            user_id=user_id,
+            session_id=session_id,
+            has_prior_attempts=bool(prior),
+        )
 
         objectives = self._catalog.get_objectives(session_id)
         pool_items = self._repo.list_pool_items(objective_ids=[o.objective_id for o in objectives], active=True)

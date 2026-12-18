@@ -5,8 +5,8 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 ## What goes in
 
 - **Database connection string (DSN):** `sqlite:///data/diversified.db` or `:memory:` for local development and tests, or `postgresql://...` / `postgres://...` for Neon in production.
-- **Ordered SQL migrations:** Numbered `.sql` files in `migrations/` (`001_initial_schema.sql` defining all 20 normative §10 tables, `002_lesson_turns.sql`, `003_linear_progression.sql` adding `user_preferences` and `session_completions`, and `004_entitlements.sql` adding `learner_entitlements`, `payment_events`, and `checkout_sessions`).
-- **Curriculum seed inputs:** Validated `Track` records, `ConceptGraph`, `CurriculumCatalog` (7 classes, 163 sessions, 76 concepts, 135 prerequisite edges, modules, objectives, beats), and baseline Damodaran post-class assessment items from `content/items/*.json` (681 items across 136 testable sessions).
+- **Ordered SQL migrations:** Numbered `.sql` files in `migrations/` (`001_initial_schema.sql` defining all 20 normative §10 tables, `002_lesson_turns.sql`, `003_linear_progression.sql` adding `user_preferences` and `session_completions` with `test_passed` / `lesson_completed`, `004_entitlements.sql` adding `learner_entitlements`, `payment_events`, and `checkout_sessions`, `005_turn_idempotency.sql` adding idempotent `client_turn_id` on `lesson_turns`, and `006_seed_metadata.sql` adding `seed_metadata` for content-hash startup seed skipping).
+- **Curriculum seed inputs:** Validated `Track` records, `ConceptGraph`, `CurriculumCatalog` (7 courses, 163 sessions, 76 concepts, 135 prerequisite edges, modules, objectives, beats), and baseline Damodaran post-class assessment items from `content/items/*.json` (683 items across 136 testable sessions).
 - **Validated domain models:** `LessonProgress`, `TutorTurn`, `WidgetEvent`, `RemediationPath`, `Item`, `Assessment`, `Attempt`, `Response`, `ItemGrade`, `ConceptBreakdown`, `Mastery`, `MasteryEvidence`, and `ModelCallRecord`, plus a signed-in learner's `user_id` for read-only legacy history lookups.
 
 ## What comes out
@@ -29,8 +29,11 @@ Plain-language guide to how Diversified stores curriculum structure, learner pro
 | --- | --- |
 | `migrations/001_initial_schema.sql` | Initial SQLite + PostgreSQL DDL for the 20 normative §10 tables and core indexes (including `model_calls` and `retrieval_calls`). |
 | `migrations/002_lesson_turns.sql` | Adds `lesson_turns` for structured mid-lesson resume and per-session traces. |
-| `migrations/003_linear_progression.sql` | Adds `user_preferences` (`unlock_all` toggle) and `session_completions` (`passed_test` / `exercise_completed`) for linear 7-class progression. |
+| `migrations/003_linear_progression.sql` | Adds `user_preferences` (`unlock_all` toggle) and `session_completions` (`test_passed` / `lesson_completed`) for linear 7-class progression. |
 | `migrations/004_entitlements.sql` | Additive SQLite + PostgreSQL DDL for `learner_entitlements`, `payment_events` (`UNIQUE(provider, provider_event_id)`), and `checkout_sessions`. |
+| `migrations/005_turn_idempotency.sql` | Adds `client_turn_id` and partial unique index on `lesson_turns` so retries and reloads never duplicate tutor turns. |
+| `migrations/006_seed_metadata.sql` | Adds `seed_metadata` table tracking seeded curriculum + item-pool SHA-256 fingerprint for fast cold starts. |
+| `persistence/cli.py` | Explicit `uv run diversified-seed` / `python -m persistence.cli` CLI to run migrations and seed curriculum + item pool outside app cold start. |
 | `persistence/entitlement_repo.py` | `EntitlementRepository` and `CheckoutSessionRecord`: atomic entitlement upserts, idempotent payment event recording/application, grandfathering checks, and learner-isolated checkout sessions. |
 | `persistence/progression.py` | `ProgressionRepository`: persisted `unlock_all` preferences and `session_completions` reads/writes (supports shared `Connection` for atomic assessment commits). |
 | `persistence/db.py` | `Database` and `Connection` adapter: dialect detection (`sqlite` / `postgres`), `?` → `%s` translation, SQLite pragmas, and transactional context manager. |

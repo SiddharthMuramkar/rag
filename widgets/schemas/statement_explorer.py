@@ -13,6 +13,8 @@ StatementRowRole = Literal["header", "line", "subtotal", "total"]
 
 TITLE = "Statement Explorer"
 TEACHES = "The three financial statements and how line items link across them"
+LEVEL = 2
+INTERACTION_HINT = "click company buttons, switch statement tabs, and click rows to trace links across statements"
 CONCEPT_IDS = (
     "concept.income_statement",
     "concept.balance_sheet",

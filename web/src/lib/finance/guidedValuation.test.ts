@@ -18,6 +18,11 @@ describe("guided business valuation", () => {
     expect(result.preTaxCostOfDebt).toBe(6);
     expect(result.afterTaxCostOfDebt).toBe(4.5);
     expect(result.wacc).toBe(9);
+    expect(result.scenarios.map(({ label }) => label)).toEqual([
+      "Higher discount rate",
+      "Base",
+      "Lower discount rate",
+    ]);
     expect(result.scenarios[0].operatingValue).toBeCloseTo(1365.41, 2);
     expect(result.base.operatingValue).toBeCloseTo(1594.23, 2);
     expect(result.scenarios[2].operatingValue).toBeCloseTo(1914.61, 2);

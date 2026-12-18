@@ -34,7 +34,7 @@ describe("ProgressDashboard", () => {
     const { container } = render(<ProgressDashboard />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading your progress…");
 
-    const first = await screen.findByRole("progressbar", { name: `Class 1 · ${ACCOUNTING}` });
+    const first = await screen.findByRole("progressbar", { name: `Course 1 · ${ACCOUNTING}` });
     expect(first).toHaveAttribute("aria-valuenow", "3");
     expect(first).toHaveAttribute("aria-valuemax", "5");
     expect(first).toHaveAttribute("aria-valuetext", "3 of 5 lessons done");
@@ -51,7 +51,7 @@ describe("ProgressDashboard", () => {
     const { container } = render(<ProgressDashboard />);
     const know = await screen.findByTestId("progress-know");
     expect(within(know).getByRole("heading", { name: "What you know" })).toBeInTheDocument();
-    for (const label of ["Mastered", "Practising", "New", "Not started"]) {
+    for (const label of ["Mastered", "Practicing", "New", "Not started"]) {
       expect(within(know).getAllByText(label).length).toBeGreaterThanOrEqual(2);
     }
     const balance = within(know).getByText("The balance sheet").closest("li");

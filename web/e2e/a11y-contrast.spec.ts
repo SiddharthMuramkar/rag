@@ -231,7 +231,7 @@ for (const scheme of SCHEMES) {
 
     const showcase = page.locator('[aria-label="Interactive learning story preview"]');
     await expect(showcase).toBeVisible();
-    for (const tabLabel of ["Plain English", "Live Models", "Simpler View", "Exam Check"]) {
+    for (const tabLabel of ["Plain English", "Live Models", "Simpler View", "Practice Check"]) {
       await expectAA(showcase.getByRole("tab", { name: tabLabel, exact: true }), `hero tab ${tabLabel} (${scheme})`);
     }
     await expectAA(showcase.getByRole("tabpanel").locator("h2, h3, p").first(), `hero tabpanel text (${scheme})`);

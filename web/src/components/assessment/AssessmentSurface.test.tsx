@@ -185,7 +185,7 @@ describe("AssessmentSurface", () => {
     assertNoJargon(container);
   });
 
-  it("preserves rapid classification choices and waits to finish until both are saved", async () => {
+  it("preserves rapid classification choices and drains in-flight saves before submitting", async () => {
     const firstSave = Promise.withResolvers<Response>();
     const secondSave = Promise.withResolvers<Response>();
     let saveCount = 0;
@@ -210,8 +210,10 @@ describe("AssessmentSurface", () => {
     await waitFor(() => expect(bodyOf(spy, `${BASE}/save`)).toEqual([
       { item_id: itemId, answer: firstAnswer, work_shown: null },
     ]));
-    expect(finish).toBeDisabled();
+    // Clicking Finish while draft saves are still in flight queues submit instead of dropping the click.
+    expect(finish).toBeEnabled();
     fireEvent.click(finish);
+    expect(finish).toBeDisabled();
     expect(bodyOf(spy, `${BASE}/submit`)).toEqual([]);
 
     firstSave.resolve(json(draft(itemId, firstAnswer)));
@@ -219,17 +221,62 @@ describe("AssessmentSurface", () => {
       { item_id: itemId, answer: firstAnswer, work_shown: null },
       { item_id: itemId, answer: secondAnswer, work_shown: null },
     ]));
-    expect(finish).toBeDisabled();
+    expect(bodyOf(spy, `${BASE}/submit`)).toEqual([]);
 
     secondSave.resolve(json(draft(itemId, secondAnswer)));
-    await waitFor(() => expect(finish).toBeEnabled());
-    expect(factoryFire).toHaveValue("Firm-Specific");
-    expect(recession).toHaveValue("Systematic");
-    expect(recession).toHaveFocus();
-
-    fireEvent.click(finish);
     await screen.findByRole("heading", { name: "Not yet. Review these, then try again" });
     expect(bodyOf(spy, `${BASE}/submit`)).toEqual([undefined]);
+  });
+
+  it("renders markdown tables in prompts and interpretation excerpts", async () => {
+    const attemptWithTables: AssessmentAttemptView = {
+      ...FULL_ATTEMPT,
+      items: [
+        {
+          ...FULL_ATTEMPT.items[0],
+          prompt: "Review R&D spend:\n\n| Year | R&D |\n| --- | --- |\n| Current | $100 |",
+          options: [
+            { option_id: "opt_a", label: "Treat **$100** as an asset" },
+            { option_id: "opt_b", label: "Expense immediately" },
+          ],
+        },
+        {
+          ...FULL_ATTEMPT.items[3],
+          artifact_excerpt: "| Lease | Payment |\n| --- | --- |\n| Year 1 | $50 |",
+        },
+      ],
+    };
+    stubFetch(attemptWithTables);
+    renderSurface();
+    await screen.findByText("Question 1 of 2");
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByText(/\| --- \|/)).toBeNull();
+    expect(screen.getByRole("radio", { name: "Treat $100 as an asset" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByText(/\| --- \|/)).toBeNull();
+  });
+
+  it("aborts submission cleanly if an in-flight blur save fails", async () => {
+    const saveDeferred = Promise.withResolvers<Response>();
+    const spy = stubFetch(FULL_ATTEMPT, (url) => {
+      if (url === `${BASE}/save`) return saveDeferred.promise;
+      if (url === `${BASE}/submit`) return json(FAILED_RESULT);
+      return undefined;
+    });
+    renderSurface();
+    await screen.findByText("Question 1 of 5");
+    fireEvent.click(screen.getByRole("button", { name: /^Question 4,/ }));
+    const explain = screen.getByLabelText("Your answer in your own words");
+    fireEvent.change(explain, { target: { value: "Old coupons are sunk." } });
+    fireEvent.blur(explain);
+    fireEvent.click(screen.getByRole("button", { name: "Finish test" }));
+
+    saveDeferred.resolve(json({ detail: "boom" }, 500));
+    expect(await screen.findByRole("alert")).toHaveTextContent(ERRORS.generic);
+    expect(bodyOf(spy, `${BASE}/submit`)).toEqual([]);
+    expect(screen.getByRole("button", { name: "Finish test" })).toBeEnabled();
   });
 
   it("finishes the test and shows a plain result with review links", async () => {

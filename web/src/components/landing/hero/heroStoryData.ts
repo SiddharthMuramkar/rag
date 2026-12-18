@@ -1,3 +1,5 @@
+import type { ClinicInvoiceProps, TimeValueLineProps } from "@/generated/widgets";
+
 export type HeroChapterId =
   | "plain-english"
   | "live-numbers"
@@ -17,15 +19,15 @@ export const HERO_CHAPTERS: readonly HeroChapterMeta[] = [
     id: "plain-english",
     number: 1,
     shortLabel: "Plain English",
-    eyebrow: "Accounting · Everyday Intuition",
-    title: "Why can a profitable business still run out of cash?",
+    eyebrow: "Accounting · Lesson 1 Picture",
+    title: "Your clinic made a profit — where did the cash go?",
   },
   {
     id: "live-numbers",
     number: 2,
     shortLabel: "Live Models",
-    eyebrow: "Foundations · Interactive Model",
-    title: "Watch how compounding transforms $10,000 over time",
+    eyebrow: "Foundations · Interactive Picture",
+    title: "See why money today is worth more than money later",
   },
   {
     id: "explain-simpler",
@@ -37,76 +39,40 @@ export const HERO_CHAPTERS: readonly HeroChapterMeta[] = [
   {
     id: "exam-check",
     number: 4,
-    shortLabel: "Exam Check",
-    eyebrow: "NYU Stern Check · Instant Feedback",
+    shortLabel: "Practice Check",
+    eyebrow: "Practice Check · Instant Feedback",
     title: "Confirm what you learned before moving on",
   },
 ] as const;
 
-export interface BridgeBarItem {
-  label: string;
-  display: string;
-  start: number;
-  end: number;
-  tone: "equity" | "debt" | "risk";
-}
+export const HERO_CLINIC_PROPS: ClinicInvoiceProps = {
+  title: "Your Clinic Made a Profit — Where Did the Cash Go?",
+  explanation:
+    "Switch when the customer pays the $20,000 bill to watch bank cash and unpaid customer bills move while profit stays at $18,000.",
+  business_label: "Neighborhood Clinic · Month 1",
+  opening_cash: 100_000,
+  cash_sales: 10_000,
+  billed_invoice: 20_000,
+  operating_expenses: 12_000,
+  equipment_purchase: 15_000,
+  initial_paid: false,
+};
 
-export const PROFIT_TO_CASH_BRIDGE: readonly BridgeBarItem[] = [
-  { label: "Reported Profit", display: "+$120k", start: 0, end: 120, tone: "equity" },
-  { label: "Unpaid Invoices", display: "−$55k", start: 120, end: 65, tone: "debt" },
-  { label: "New Equipment", display: "−$85k", start: 65, end: -20, tone: "debt" },
-  { label: "Cash Left", display: "−$20k", start: 0, end: -20, tone: "risk" },
-] as const;
-
-export const COMPOUND_DEFAULTS = {
-  principal: 10_000,
-  ratePct: 8,
-  minRatePct: 4,
-  maxRatePct: 12,
-  years: 20,
-  minYears: 5,
-  maxYears: 30,
-} as const;
-
-export interface CompoundPoint {
-  year: number;
-  value: number;
-}
-
-export interface CompoundSummary {
-  points: readonly CompoundPoint[];
-  endValue: number;
-  growthAdded: number;
-  multiple: number;
-  doublingYears: number;
-}
-
-export function computeCompoundSeries(
-  ratePct: number,
-  years: number,
-  principal: number = COMPOUND_DEFAULTS.principal,
-): CompoundSummary {
-  const rate = ratePct / 100;
-  const points: CompoundPoint[] = [];
-  for (let year = 0; year <= years; year += 1) {
-    points.push({
-      year,
-      value: principal * Math.pow(1 + rate, year),
-    });
-  }
-  const endValue = points[points.length - 1]?.value ?? principal;
-  return {
-    points,
-    endValue,
-    growthAdded: Math.max(0, endValue - principal),
-    multiple: endValue / principal,
-    doublingYears: Math.log(2) / Math.log(1 + rate),
-  };
-}
-
-export function formatWholeUsd(value: number): string {
-  return `$${Math.round(value).toLocaleString("en-US")}`;
-}
+export const HERO_TVM_PROPS: TimeValueLineProps = {
+  title: "Why Money Today Is Worth More",
+  explanation:
+    "Move the discount rate or time horizon to see what $10,000 a year is really worth today.",
+  scenario_label: "Foundations · Time Value of Money",
+  currency_symbol: "$",
+  unit_label: "USD",
+  annual_cash_flow: 10_000,
+  discount_rate_pct: 8,
+  horizon_years: 10,
+  min_rate_pct: 0,
+  max_rate_pct: 15,
+  min_horizon_years: 1,
+  max_horizon_years: 20,
+};
 
 export interface CoffeeShopStep {
   step: string;

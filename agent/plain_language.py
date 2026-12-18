@@ -45,6 +45,35 @@ INTERNAL_TERMS: tuple[InternalTerm, ...] = (
     ),
     InternalTerm("tutor-turn", r"\bTutorTurns?\b", False, {"tutorturn": "reply", "tutorturns": "replies"}, "reply"),
     InternalTerm("widget", r"\bwidgets?\b", False, {"widget": "picture", "widgets": "pictures"}, "picture"),
+    InternalTerm(
+        "widget-names",
+        (
+            r"\b(ClinicInvoice|StatementExplorer|StatementSorter|AccrualVsCash|TimeValueLine|"
+            r"BondBuilder|RiskFreePicker|CountryRiskMap|CostOfEquityBuilder|WaccAssembler|"
+            r"CashFlowWaterfall|ValuationModel|SensitivityTornado|MultiplesComparator|"
+            r"RatioDrilldown|ConceptMap)\b"
+        ),
+        True,
+        {
+            "clinicinvoice": "clinic invoice picture",
+            "statementexplorer": "statement explorer",
+            "statementsorter": "statement sorter",
+            "accrualvscash": "accrual vs. cash picture",
+            "timevalueline": "time value picture",
+            "bondbuilder": "bond builder",
+            "riskfreepicker": "risk-free rate picture",
+            "countryriskmap": "country risk map",
+            "costofequitybuilder": "cost of equity builder",
+            "waccassembler": "WACC assembler",
+            "cashflowwaterfall": "cash flow waterfall",
+            "valuationmodel": "valuation model",
+            "sensitivitytornado": "sensitivity chart",
+            "multiplescomparator": "multiples comparator",
+            "ratiodrilldown": "ratio explorer",
+            "conceptmap": "concept map",
+        },
+        "picture",
+    ),
     InternalTerm("relevance-floor", r"\brelevance floor\b", False, {"relevance floor": "course coverage"}, "course"),
 )
 

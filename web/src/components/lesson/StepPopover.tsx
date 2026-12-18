@@ -12,7 +12,7 @@ import type { Beat } from "@/generated/domain";
 import { cn } from "@/lib/cn";
 import { STEPS } from "@/copy/lesson";
 
-export type StepStatus = "done" | "current" | "visited" | "future";
+export type StepStatus = "done" | "current" | "visited" | "available" | "future";
 
 export interface StepPopoverProps {
   beats: readonly Beat[];
@@ -20,6 +20,8 @@ export interface StepPopoverProps {
   completedBeatIds: readonly string[];
   /** Steps the learner has already been on (from earlier turns). */
   visitedBeatIds: readonly string[];
+  /** True while an adaptive prerequisite refresher is active. */
+  activeRemediation?: boolean;
   busy?: boolean;
   onJump: (beatId: string) => void;
   /** Optional lesson title shown as calm subtitle inside the popover. */
@@ -39,10 +41,21 @@ export function stepStatus(
   currentBeatId: string,
   completed: ReadonlySet<string>,
   visited: ReadonlySet<string>,
+  orderedBeats?: readonly Beat[],
+  activeRemediation = false,
 ): StepStatus {
   if (beatId === currentBeatId) return "current";
   if (completed.has(beatId)) return "done";
   if (visited.has(beatId)) return "visited";
+  if (orderedBeats && !activeRemediation) {
+    const idx = orderedBeats.findIndex((beat) => beat.beat_id === beatId);
+    if (idx > 0) {
+      const prev = orderedBeats[idx - 1];
+      if (prev && completed.has(prev.beat_id)) {
+        return "available";
+      }
+    }
+  }
   return "future";
 }
 
@@ -56,6 +69,7 @@ export function StepPopover({
   currentBeatId,
   completedBeatIds,
   visitedBeatIds,
+  activeRemediation = false,
   busy = false,
   onJump,
   lessonTitle = null,
@@ -122,7 +136,7 @@ export function StepPopover({
 
   function handleListKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.key === "Tab") {
-      close(true);
+      close(false);
       return;
     }
     const buttons = enabledButtons(popoverRef.current);
@@ -229,8 +243,16 @@ export function StepPopover({
                 <nav aria-label={STEPS.listLabel}>
                   <ol className="studio-scroll flex max-h-[340px] flex-col gap-0.5 overflow-y-auto">
                     {ordered.map((beat, index) => {
-                      const status = stepStatus(beat.beat_id, currentBeatId, completedSet, visitedSet);
+                      const status = stepStatus(
+                        beat.beat_id,
+                        currentBeatId,
+                        completedSet,
+                        visitedSet,
+                        ordered,
+                        activeRemediation,
+                      );
                       const isCurrent = status === "current";
+                      const isCurrentDone = isCurrent && completedSet.has(beat.beat_id);
                       const disabled = status === "future" || busy;
                       return (
                         <li key={beat.beat_id}>
@@ -251,7 +273,7 @@ export function StepPopover({
                               disabled && "cursor-not-allowed opacity-55",
                             )}
                           >
-                            <StepMarker index={index} status={status} />
+                            <StepMarker index={index} status={status} isCompleted={isCurrentDone} />
                             <span
                               data-course-content=""
                               className="min-w-0 flex-1 pt-0.5 text-[13px] font-medium leading-snug text-[var(--ink)]"
@@ -260,7 +282,7 @@ export function StepPopover({
                             </span>
                             {isCurrent ? (
                               <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">
-                                {STEPS.now}
+                                {isCurrentDone ? `${STEPS.done} · ${STEPS.now}` : STEPS.now}
                               </span>
                             ) : status === "done" ? (
                               <span className="sr-only">{STEPS.done}</span>
@@ -325,8 +347,16 @@ export function StepPopover({
   );
 }
 
-function StepMarker({ index, status }: { index: number; status: StepStatus }) {
-  if (status === "done") {
+function StepMarker({
+  index,
+  status,
+  isCompleted = false,
+}: {
+  index: number;
+  status: StepStatus;
+  isCompleted?: boolean;
+}) {
+  if (status === "done" || isCompleted) {
     return (
       <span
         aria-hidden="true"

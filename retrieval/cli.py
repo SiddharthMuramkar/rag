@@ -7,6 +7,7 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -70,16 +71,40 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         )
     print(
         f"EVAL SUMMARY: cases={report.total_cases}  recall@k={report.recall_at_k:.4f}  "
+        f"expert({report.expert_cases})={report.expert_recall_at_k:.4f}  "
+        f"beginner({report.beginner_cases})={report.beginner_recall_at_k:.4f}  "
         f"mrr={report.mrr:.4f}  concept_precision={report.concept_filter_precision:.4f}  "
         f"difficulty_compliance={report.difficulty_compliance:.4f}"
     )
     if (
         report.recall_at_k < args.min_recall
+        or (report.beginner_cases > 0 and report.beginner_recall_at_k < args.min_beginner_recall)
         or report.concept_filter_precision < 1.0
         or report.difficulty_compliance < 1.0
     ):
         return 1
     return 0
+
+
+def _cmd_build_index(args: argparse.Namespace) -> int:
+    """Build local offline index only when using the in-memory store; skip in cloud vector-store deployments."""
+    offline = os.getenv("RAGBOT_OFFLINE", "").strip() == "1"
+    store_choice = (args.store or os.getenv("DIVERSIFIED_VECTOR_STORE") or "memory").strip().lower()
+    if store_choice != "memory" and not offline:
+        print(f"Skipping local hash index build for external vector store: {store_choice}")
+        return 0
+    prev_offline = os.environ.get("RAGBOT_OFFLINE")
+    os.environ["RAGBOT_OFFLINE"] = "1"
+    try:
+        rc = _cmd_ingest(args)
+        if rc != 0:
+            return rc
+        return _cmd_eval(args)
+    finally:
+        if prev_offline is None:
+            os.environ.pop("RAGBOT_OFFLINE", None)
+        else:
+            os.environ["RAGBOT_OFFLINE"] = prev_offline
 
 
 def _cmd_search(args: argparse.Namespace) -> int:
@@ -123,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Diversified Phase 1 retrieval CLI.")
     parser.add_argument("--repo-root", default=".", help="Repository root path.")
     parser.add_argument("--store", default=None, help="Override vector store adapter (memory|pinecone).")
-    parser.add_argument("--embeddings", default=None, help="Override embedding adapter (local|openai).")
+    parser.add_argument("--embeddings", default=None, help="Override embedding adapter (local|openai|pinecone).")
     parser.add_argument("--reranker", default=None, help="Override reranker adapter (lexical|pinecone).")
     parser.add_argument("--index-path", default=str(DEFAULT_INDEX_PATH), help="Local vector snapshot path.")
 
@@ -136,7 +161,16 @@ def main(argv: list[str] | None = None) -> int:
     p_eval = sub.add_parser("eval", help="Run the fixed retrieval eval harness.")
     p_eval.add_argument("--eval-path", default=str(DEFAULT_EVAL_PATH))
     p_eval.add_argument("--min-recall", type=float, default=0.85)
+    p_eval.add_argument("--min-beginner-recall", type=float, default=0.80)
     p_eval.set_defaults(func=_cmd_eval)
+
+    p_build = sub.add_parser("build-index", help="Build local index for in-memory deployments; no-op for Pinecone.")
+    p_build.add_argument("--out-dir", default=str(DEFAULT_PIPELINE_DIR))
+    p_build.add_argument("--concept-tags", default=str(DEFAULT_CONCEPT_TAGS_PATH))
+    p_build.add_argument("--eval-path", default=str(DEFAULT_EVAL_PATH))
+    p_build.add_argument("--min-recall", type=float, default=0.85)
+    p_build.add_argument("--min-beginner-recall", type=float, default=0.80)
+    p_build.set_defaults(func=_cmd_build_index)
 
     p_search = sub.add_parser("search", help="Run a concept- or session-filtered search query.")
     p_search.add_argument("query")

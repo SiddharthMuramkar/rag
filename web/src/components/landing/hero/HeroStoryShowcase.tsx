@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import ClinicInvoice from "@widgets/ClinicInvoice";
+import TimeValueLine from "@widgets/TimeValueLine";
 import {
   ArrowRight,
   CheckCircle2,
@@ -9,10 +11,8 @@ import {
 } from "lucide-react";
 import {
   useId,
-  useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
@@ -20,29 +20,16 @@ import { cn } from "@/lib/cn";
 import { FIRST_LESSON_HREF } from "@/lib/curriculum/courseCatalog";
 import {
   COFFEE_SHOP_STEPS,
-  COMPOUND_DEFAULTS,
-  computeCompoundSeries,
-  formatWholeUsd,
   HERO_CHAPTERS,
+  HERO_CLINIC_PROPS,
   HERO_EXAM_CHECK,
-  PROFIT_TO_CASH_BRIDGE,
+  HERO_TVM_PROPS,
   type HeroExamChoice,
 } from "./heroStoryData";
 import { useHeroAutoScroll } from "./useHeroAutoScroll";
 
-type SliderStyle = CSSProperties & {
-  "--slider-pct"?: string;
-  "--slider-accent"?: string;
-};
-
 const ORBIT_RADIUS = 15;
 const ORBIT_CIRCUMFERENCE = 2 * Math.PI * ORBIT_RADIUS;
-
-const BRIDGE_TONE_FILL = {
-  equity: "var(--fin-equity)",
-  debt: "var(--fin-debt)",
-  risk: "var(--fin-risk)",
-} as const;
 
 const COFFEE_TONE_BADGE = {
   equity: "border-fin-equity-border bg-fin-equity-bg text-fin-equity-ink",
@@ -50,327 +37,6 @@ const COFFEE_TONE_BADGE = {
   debt: "border-fin-debt-border bg-fin-debt-bg text-fin-debt-ink",
   cash: "border-fin-cash-border bg-fin-cash-bg text-fin-cash-ink",
 } as const;
-
-function ProfitToCashChart() {
-  const minVal = -40;
-  const maxVal = 140;
-  const topPad = 26;
-  const plotHeight = 136;
-  const yOf = (value: number) =>
-    topPad + ((maxVal - value) / (maxVal - minVal)) * plotHeight;
-  const zeroY = yOf(0);
-
-  return (
-    <div className="lg-glass-tile rounded-[12px] p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold text-[var(--ink)]">
-          From Reported Profit to Cash in the Bank
-        </p>
-        <span className="font-mono text-[11px] text-[var(--muted)]">Sample year</span>
-      </div>
-
-      <svg
-        viewBox="0 0 420 204"
-        role="img"
-        aria-label="Profit to cash bridge showing $120k reported profit minus $55k unpaid invoices and $85k new equipment leaving minus $20k cash change"
-        className="mt-3 h-auto w-full"
-      >
-        <line
-          x1="18"
-          y1={zeroY}
-          x2="402"
-          y2={zeroY}
-          stroke="var(--line-strong)"
-          strokeWidth="1"
-        />
-        <text
-          x="16"
-          y={zeroY - 5}
-          fontSize="10"
-          fill="var(--muted)"
-          fontFamily="var(--font-mono)"
-        >
-          $0
-        </text>
-
-        {PROFIT_TO_CASH_BRIDGE.map((bar, index) => {
-          const x = 36 + index * 94;
-          const width = 62;
-          const yTop = yOf(Math.max(bar.start, bar.end));
-          const yBot = yOf(Math.min(bar.start, bar.end));
-          const height = Math.max(8, yBot - yTop);
-          const next = PROFIT_TO_CASH_BRIDGE[index + 1];
-          const connectorY = yOf(bar.end);
-
-          return (
-            <g key={bar.label}>
-              {next ? (
-                <line
-                  x1={x + width}
-                  y1={connectorY}
-                  x2={x + 94}
-                  y2={connectorY}
-                  stroke="var(--line-strong)"
-                  strokeDasharray="3 3"
-                  strokeWidth="1"
-                />
-              ) : null}
-              <rect
-                x={x}
-                y={yTop}
-                width={width}
-                height={height}
-                rx="6"
-                fill={BRIDGE_TONE_FILL[bar.tone]}
-                opacity={index === 3 ? 0.95 : 0.88}
-              />
-              <text
-                x={x + width / 2}
-                y={yTop - 7}
-                textAnchor="middle"
-                fontSize="11.5"
-                fontWeight="600"
-                fill="var(--ink)"
-                fontFamily="var(--font-mono)"
-              >
-                {bar.display}
-              </text>
-              <text
-                x={x + width / 2}
-                y="192"
-                textAnchor="middle"
-                fontSize="10.5"
-                fill="var(--ink-2)"
-                fontFamily="var(--font-sans)"
-              >
-                {bar.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-
-      <p className="mt-2 border-t lg-glass-divider pt-2.5 text-[13px] font-medium text-[var(--ink-2)]">
-        Profit is an accounting estimate. Cash in the bank is a fact.
-      </p>
-    </div>
-  );
-}
-
-function CompoundGrowthChapter({ onInteract }: { onInteract: () => void }) {
-  const [ratePct, setRatePct] = useState<number>(COMPOUND_DEFAULTS.ratePct);
-  const [years, setYears] = useState<number>(COMPOUND_DEFAULTS.years);
-  const gradientId = useId().replace(/:/g, "");
-
-  const summary = useMemo(
-    () => computeCompoundSeries(ratePct, years, COMPOUND_DEFAULTS.principal),
-    [ratePct, years],
-  );
-
-  const width = 420;
-  const height = 186;
-  const padL = 18;
-  const padR = 16;
-  const padT = 18;
-  const padB = 26;
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
-  const maxVal = Math.max(summary.endValue * 1.08, 35_000);
-
-  const xOf = (year: number) => padL + (year / years) * plotW;
-  const yOf = (val: number) => padT + (1 - val / maxVal) * plotH;
-
-  const linePath = summary.points
-    .map(
-      (pt, idx) =>
-        `${idx === 0 ? "M" : "L"}${xOf(pt.year).toFixed(1)},${yOf(pt.value).toFixed(1)}`,
-    )
-    .join(" ");
-  const baselineY = yOf(COMPOUND_DEFAULTS.principal);
-  const areaPath = `${linePath} L${xOf(years).toFixed(1)},${(padT + plotH).toFixed(1)} L${padL},${(padT + plotH).toFixed(1)} Z`;
-
-  const ratePctRatio =
-    ((ratePct - COMPOUND_DEFAULTS.minRatePct) /
-      (COMPOUND_DEFAULTS.maxRatePct - COMPOUND_DEFAULTS.minRatePct)) *
-    100;
-  const yearsRatio =
-    ((years - COMPOUND_DEFAULTS.minYears) /
-      (COMPOUND_DEFAULTS.maxYears - COMPOUND_DEFAULTS.minYears)) *
-    100;
-
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-      <div className="flex flex-col gap-4 lg:col-span-5">
-        <div>
-          <p className="text-[12px] font-medium text-[var(--fin-cash-ink)]">
-            Move a slider to see the numbers respond
-          </p>
-          <h3 className="mt-1 font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.024em] text-[var(--ink)]">
-            How $10,000 grows over time
-          </h3>
-        </div>
-
-        <div className="lg-glass-tile flex flex-col gap-3 rounded-[12px] p-4">
-          <label className="flex flex-col gap-1">
-            <span className="flex items-center justify-between text-[13px] font-medium text-[var(--ink)]">
-              <span>Annual return</span>
-              <span className="font-mono text-[13px] font-semibold tabular-nums text-[var(--fin-cash-ink)]">
-                {ratePct}%
-              </span>
-            </span>
-            <input
-              type="range"
-              min={COMPOUND_DEFAULTS.minRatePct}
-              max={COMPOUND_DEFAULTS.maxRatePct}
-              step={1}
-              value={ratePct}
-              aria-label="Annual return"
-              onChange={(event) => {
-                onInteract();
-                setRatePct(Number(event.target.value));
-              }}
-              className="fin-slider"
-              style={
-                {
-                  "--slider-pct": `${ratePctRatio}%`,
-                  "--slider-accent": "var(--fin-cash)",
-                } as SliderStyle
-              }
-            />
-          </label>
-
-          <label className="flex flex-col gap-1">
-            <span className="flex items-center justify-between text-[13px] font-medium text-[var(--ink)]">
-              <span>Years invested</span>
-              <span className="font-mono text-[13px] font-semibold tabular-nums text-[var(--fin-equity-ink)]">
-                {years} yrs
-              </span>
-            </span>
-            <input
-              type="range"
-              min={COMPOUND_DEFAULTS.minYears}
-              max={COMPOUND_DEFAULTS.maxYears}
-              step={1}
-              value={years}
-              aria-label="Years invested"
-              onChange={(event) => {
-                onInteract();
-                setYears(Number(event.target.value));
-              }}
-              className="fin-slider"
-              style={
-                {
-                  "--slider-pct": `${yearsRatio}%`,
-                  "--slider-accent": "var(--fin-equity)",
-                } as SliderStyle
-              }
-            />
-          </label>
-        </div>
-
-        <p className="text-[14px] leading-[1.55] text-[var(--ink-2)]">
-          At <strong className="font-semibold text-[var(--ink)]">{ratePct}%</strong> for{" "}
-          <strong className="font-semibold text-[var(--ink)]">{years} years</strong>, $10,000 grows
-          to{" "}
-          <strong className="font-semibold tabular-nums text-[var(--ink)]">
-            {formatWholeUsd(summary.endValue)}
-          </strong>{" "}
-          — doubling roughly every {Math.round(summary.doublingYears)} years.
-        </p>
-      </div>
-
-      <div className="lg-glass-tile rounded-[12px] p-4 lg:col-span-7">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <p className="text-[11.5px] font-medium text-[var(--muted)]">Ending value</p>
-            <p className="font-display text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[var(--ink)]">
-              {formatWholeUsd(summary.endValue)}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-fin-cash-border bg-fin-cash-bg px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-fin-cash-ink">
-              +{formatWholeUsd(summary.growthAdded)} compounded
-            </span>
-            <span className="lg-glass-pill px-2.5 py-1 font-mono text-[11.5px] font-medium tabular-nums text-[var(--ink-2)]">
-              {summary.multiple.toFixed(1)}×
-            </span>
-          </div>
-        </div>
-
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label={`Compound growth curve from $10,000 to ${formatWholeUsd(summary.endValue)} over ${years} years at ${ratePct}%`}
-          className="mt-3 h-auto w-full"
-        >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--fin-cash)" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="var(--fin-cash)" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-
-          <line
-            x1={padL}
-            y1={baselineY}
-            x2={width - padR}
-            y2={baselineY}
-            stroke="var(--fin-equity)"
-            strokeDasharray="4 4"
-            strokeWidth="1.2"
-          />
-          <text
-            x={padL + 4}
-            y={baselineY - 6}
-            fontSize="10"
-            fill="var(--fin-equity-ink)"
-            fontFamily="var(--font-mono)"
-          >
-            $10,000 start
-          </text>
-
-          <path d={areaPath} fill={`url(#${gradientId})`} />
-          <path
-            d={linePath}
-            fill="none"
-            stroke="var(--fin-cash)"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle
-            cx={xOf(years)}
-            cy={yOf(summary.endValue)}
-            r="4.5"
-            fill="var(--fin-cash)"
-            stroke="var(--paper)"
-            strokeWidth="2"
-          />
-
-          <text
-            x={padL}
-            y={height - 6}
-            fontSize="10.5"
-            fill="var(--muted)"
-            fontFamily="var(--font-mono)"
-          >
-            Year 0
-          </text>
-          <text
-            x={width - padR}
-            y={height - 6}
-            textAnchor="end"
-            fontSize="10.5"
-            fill="var(--muted)"
-            fontFamily="var(--font-mono)"
-          >
-            Year {years}
-          </text>
-        </svg>
-      </div>
-    </div>
-  );
-}
 
 function ExamCheckChapter({ onInteract }: { onInteract: () => void }) {
   const [selectedId, setSelectedId] = useState<HeroExamChoice["id"] | null>(null);
@@ -381,7 +47,7 @@ function ExamCheckChapter({ onInteract }: { onInteract: () => void }) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
       <div className="flex flex-col gap-3.5 lg:col-span-5">
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-growth-border bg-fin-growth-bg px-2.5 py-1 text-[12px] font-medium text-fin-growth-ink">
-          Real NYU Stern Check
+          Prof. Damodaran&apos;s Practice Check
         </span>
         <h3 className="font-display text-[21px] font-semibold leading-[1.28] tracking-[-0.022em] text-[var(--ink)]">
           {HERO_EXAM_CHECK.question}
@@ -465,7 +131,8 @@ function ExamCheckChapter({ onInteract }: { onInteract: () => void }) {
 
 /**
  * Calm, continuous auto-scrolling 4-chapter Liquid Glass visual story for the homepage hero.
- * Zero fake cursors, zero docks, zero engineering jargon, and instant human control.
+ * Uses real registered lesson pictures (ClinicInvoice and TimeValueLine) so visitors preview
+ * the exact interactive tools they will use inside the courses.
  */
 export function HeroStoryShowcase() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -560,7 +227,11 @@ export function HeroStoryShowcase() {
           data-playback-control="true"
           onClick={autoScroll.togglePlayback}
           aria-pressed={autoScroll.isPaused}
-          aria-label="Pause automatic story preview"
+          aria-label={
+            autoScroll.isPaused
+              ? "Resume automatic story preview"
+              : "Pause automatic story preview"
+          }
           title={autoScroll.isPaused ? "Resume tour" : "Pause tour"}
           className="lg-btn-icon relative h-[34px] w-[34px] shrink-0 text-[var(--ink)]"
         >
@@ -634,7 +305,7 @@ export function HeroStoryShowcase() {
             transform: `translate3d(-${autoScroll.activeIndex * 100}%, 0, 0)`,
           }}
         >
-          {/* CHAPTER 1: Plain English */}
+          {/* CHAPTER 1: Plain English — real Lesson 1 Step 1 Clinic Invoice picture */}
           <div
             id={`${tabBaseId}-panel-plain-english`}
             role="tabpanel"
@@ -645,36 +316,40 @@ export function HeroStoryShowcase() {
           >
             <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-                <div className="flex flex-col gap-4 lg:col-span-6">
+                <div className="flex flex-col gap-4 lg:col-span-5">
                   <div className="lg-glass-tint w-fit rounded-2xl rounded-bl-sm px-4 py-2.5 text-[14.5px] font-medium leading-[1.4] text-[var(--ink)]">
-                    &ldquo;Why can a profitable business still run out of cash?&rdquo;
+                    &ldquo;Why can a profitable business still have less cash in the bank?&rdquo;
                   </div>
 
                   <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-[var(--ink-2)]">
                     <p>
-                      Profit on an income statement includes sales customers haven&apos;t paid for
-                      yet — and leaves out cash you already spent on new equipment or inventory.
+                      Accounting Lesson 1 opens with a neighborhood clinic that earns{" "}
+                      <strong className="font-semibold text-[var(--ink)]">$18,000 in profit</strong>{" "}
+                      — yet ends the month with less bank cash because a{" "}
+                      <strong className="font-semibold text-[var(--ink)]">$20,000 bill</strong>{" "}
+                      hasn&apos;t been paid yet and{" "}
+                      <strong className="font-semibold text-[var(--ink)]">$15,000</strong> went to
+                      new clinic gear.
                     </p>
                     <p>
-                      That&apos;s why a fast-growing business can show a healthy{" "}
-                      <strong className="font-semibold text-[var(--ink)]">$120,000 profit</strong>{" "}
-                      on paper while its bank account actually shrinks.
+                      Flip when the customer pays in the live Lesson 1 picture beside this note to
+                      watch bank cash move while profit stays put.
                     </p>
                   </div>
 
                   <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--muted)]">
-                    Grounded in Prof. Aswath Damodaran · Accounting, Lesson 1
+                    Live picture from Accounting, Lesson 1 · Step 1
                   </p>
                 </div>
 
-                <div className="lg:col-span-6">
-                  <ProfitToCashChart />
+                <div data-course-content="" className="lg:col-span-7">
+                  <ClinicInvoice props={HERO_CLINIC_PROPS} interactive reportEvents={false} />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* CHAPTER 2: Live Models */}
+          {/* CHAPTER 2: Live Models — real Foundations Time Value of Money picture */}
           <div
             id={`${tabBaseId}-panel-live-numbers`}
             role="tabpanel"
@@ -684,7 +359,33 @@ export function HeroStoryShowcase() {
             className="w-full shrink-0"
           >
             <div className="lg-glass-tile flex h-full flex-col justify-center rounded-[16px] p-5 sm:p-7">
-              <CompoundGrowthChapter onInteract={autoScroll.pauseByInteraction} />
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+                <div className="flex flex-col gap-4 lg:col-span-4">
+                  <p className="text-[12px] font-medium text-[var(--fin-cash-ink)]">
+                    Move a slider to see the numbers respond
+                  </p>
+                  <h3 className="font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.024em] text-[var(--ink)]">
+                    Why money today is worth more than money later
+                  </h3>
+                  <p className="text-[14.5px] leading-[1.6] text-[var(--ink-2)]">
+                    Inside Foundations of Finance, you drag the discount rate and time horizon
+                    yourself to see how waiting shrinks what future cash flows are worth today —
+                    using the exact interactive picture from the course.
+                  </p>
+                  <p className="border-t lg-glass-divider pt-3 text-[12.5px] text-[var(--muted)]">
+                    Live picture from Foundations of Finance · Time Value of Money
+                  </p>
+                </div>
+
+                <div data-course-content="" className="lg:col-span-8">
+                  <TimeValueLine
+                    props={HERO_TVM_PROPS}
+                    interactive
+                    reportEvents={false}
+                    onLocalChange={autoScroll.pauseByInteraction}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -702,7 +403,7 @@ export function HeroStoryShowcase() {
                 <div className="flex flex-col gap-4 lg:col-span-5">
                   <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-fin-debt-border bg-fin-debt-bg px-3 py-1 text-[12.5px] font-medium text-fin-debt-ink">
                     <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Tapped &ldquo;I don&apos;t understand&rdquo;</span>
+                    <span>Inside a lesson · Tapped &ldquo;I don&apos;t understand&rdquo;</span>
                   </span>
 
                   <h3 className="font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.024em] text-[var(--ink)]">
@@ -757,7 +458,7 @@ export function HeroStoryShowcase() {
             </div>
           </div>
 
-          {/* CHAPTER 4: Exam Check */}
+          {/* CHAPTER 4: Practice Check */}
           <div
             id={`${tabBaseId}-panel-exam-check`}
             role="tabpanel"

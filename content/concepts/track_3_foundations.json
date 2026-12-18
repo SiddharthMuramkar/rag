@@ -9,6 +9,10 @@
       "difficulty": 1,
       "abbreviations": [
         "TVM"
+      ],
+      "misconceptions": [
+        "Assuming $100 received five years from now can simply be added to $100 received today without converting both to the same point in time.",
+        "Believing the time value of money only exists because of inflation, when impatience for present consumption and cash flow risk matter even at zero inflation."
       ]
     },
     {
@@ -21,27 +25,39 @@
       "abbreviations": [
         "PV",
         "FV"
+      ],
+      "misconceptions": [
+        "Thinking a higher discount rate increases present value, when raising the discount rate actually shrinks what future dollars are worth today.",
+        "Treating a 10% stated annual rate compounded monthly as identical to 10% compounded once a year, missing the extra interest earned on earlier interest."
       ]
     },
     {
       "concept_id": "concept.cash_flows_vs_earnings",
       "name": "Cash Flows vs. Accounting Earnings",
-      "plain_definition": "Finance values cash you can actually put in your pocket, not paper accounting profit \u2014 so depreciation is added back while reinvestment and working capital are subtracted.",
+      "plain_definition": "Finance values cash you can actually put in your pocket, not paper accounting profit — so depreciation is added back while reinvestment and working capital are subtracted.",
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_03_cash_flows",
       "difficulty": 2,
       "abbreviations": [
         "CF"
+      ],
+      "misconceptions": [
+        "Equating a company's net income with spendable cash, ignoring unpaid customer bills, equipment outlays, and working capital tying up bank cash.",
+        "Treating depreciation as a cash outflow instead of a non-cash accounting charge that must be added back when moving from earnings to cash flow."
       ]
     },
     {
       "concept_id": "concept.inflation_real_vs_nominal",
       "name": "Inflation: Nominal vs. Real Rates",
-      "plain_definition": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out \u2014 never mix the two in the same calculation.",
+      "plain_definition": "Nominal cash flows and rates include expected inflation; real cash flows and rates strip inflation out — never mix the two in the same calculation.",
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_10_inflation",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Mixing nominal cash flows (which include expected inflation) with a real discount rate (which strips inflation out), artificially inflating a valuation.",
+        "Assuming a 15% nominal return with 5% inflation yields an exact 10% real return, forgetting the compounding step (1.15 / 1.05 - 1 = 9.52%)."
+      ]
     },
     {
       "concept_id": "concept.bond_basics",
@@ -52,6 +68,10 @@
       "difficulty": 1,
       "abbreviations": [
         "YTM"
+      ],
+      "misconceptions": [
+        "Confusing a bond's fixed coupon rate with its market yield to maturity, when the coupon stays locked in while market yields move every day.",
+        "Assuming a bond must always trade at its $1,000 face value until maturity, when prices rise above par whenever market yields fall below the coupon rate."
       ]
     },
     {
@@ -61,7 +81,11 @@
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_07_valuing_bonds",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Assuming rising market interest rates make existing fixed-rate bonds more valuable, when higher yields actually push existing bond prices down.",
+        "Believing a 1-year bond and a 30-year bond react equally to a 1% rate hike, when longer-maturity and lower-coupon bonds swing far more sharply."
+      ]
     },
     {
       "concept_id": "concept.default_spread",
@@ -70,28 +94,40 @@
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_07_valuing_bonds",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Assuming every government bond is automatically default-free, when sovereign borrowers that face credit risk still carry a default spread.",
+        "Cutting a risky bond's promised coupons down to expected payouts AND also adding a full default spread to the discount rate, double-counting credit risk."
+      ]
     },
     {
       "concept_id": "concept.currency_consistency",
       "name": "Currency Consistency",
-      "plain_definition": "A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies \u2014 match cash flow currency to discount rate currency.",
+      "plain_definition": "A risk-free rate belongs to a currency, not a country's headquarters, because expected inflation differs across currencies — match cash flow currency to discount rate currency.",
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_12_exchange_rates",
       "difficulty": 2,
       "abbreviations": [
         "FX"
+      ],
+      "misconceptions": [
+        "Valuing U.S. dollar cash flows using a high Brazilian real or Indian rupee discount rate just because the company is headquartered in that country.",
+        "Thinking a business becomes cheaper or more expensive simply by switching the valuation currency, when consistent inflation assumptions leave value unchanged."
       ]
     },
     {
       "concept_id": "concept.risk_free_rate",
       "name": "Risk-Free Rate",
-      "plain_definition": "The guaranteed return on a long-term investment with zero default risk in your chosen currency \u2014 estimated as the government bond yield minus any sovereign default spread.",
+      "plain_definition": "The guaranteed return on a long-term investment with zero default risk in your chosen currency — estimated as the government bond yield minus any sovereign default spread.",
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_11_interest_rates",
       "difficulty": 2,
       "abbreviations": [
         "Rf"
+      ],
+      "misconceptions": [
+        "Plugging a raw local 10-year government bond yield straight into a model as the risk-free rate without subtracting any sovereign default spread.",
+        "Believing central banks directly dictate long-term risk-free rates, when expected inflation and real economic growth drive long-term yields over time."
       ]
     },
     {
@@ -101,7 +137,11 @@
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_04_what_is_risk",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Treating risk as purely negative danger to avoid at all costs, rather than two-sided uncertainty that pairs downside danger with upside opportunity.",
+        "Expecting investors to be paid extra return for company-specific surprises that a diversified portfolio can average away for free."
+      ]
     },
     {
       "concept_id": "concept.equity_risk_premium",
@@ -112,6 +152,10 @@
       "difficulty": 2,
       "abbreviations": [
         "ERP"
+      ],
+      "misconceptions": [
+        "Treating the equity risk premium as a fixed textbook constant like 8% forever, rather than a forward-looking price of risk that moves with markets.",
+        "Confusing the equity risk premium with total expected stock return, forgetting to add the risk-free rate back on top."
       ]
     },
     {
@@ -123,6 +167,10 @@
       "difficulty": 3,
       "abbreviations": [
         "CRP"
+      ],
+      "misconceptions": [
+        "Assigning country risk strictly by where a company is incorporated rather than where it actually earns its revenues and operates.",
+        "Adding a country's sovereign default spread directly to equity without recognizing that emerging-market stocks are typically more volatile than sovereign bonds."
       ]
     },
     {
@@ -134,6 +182,10 @@
       "difficulty": 2,
       "abbreviations": [
         "Beta"
+      ],
+      "misconceptions": [
+        "Believing beta measures a company's total standalone volatility, when it measures only the market-wide risk an asset adds to a diversified portfolio.",
+        "Assuming a high-beta stock guarantees higher actual returns every year, when higher beta means sharper swings both up in booms and down in downturns."
       ]
     },
     {
@@ -146,17 +198,25 @@
       "abbreviations": [
         "Ke",
         "CAPM"
+      ],
+      "misconceptions": [
+        "Treating equity financing as free because companies are not legally forced to pay dividends, ignoring the return shareholders require to hold the stock.",
+        "Measuring a public company's cost of equity through a single undiversified founder's eyes rather than the diversified marginal investor who sets the share price."
       ]
     },
     {
       "concept_id": "concept.synthetic_rating_cost_of_debt",
       "name": "Pre-Tax Cost of Debt & Synthetic Ratings",
-      "plain_definition": "The current interest rate a business would pay to borrow today \u2014 estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
+      "plain_definition": "The current interest rate a business would pay to borrow today — estimated as the risk-free rate plus a default spread tied to its credit rating or interest coverage ratio.",
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.4_12_hurdle_rates_debt_and_cost",
       "difficulty": 3,
       "abbreviations": [
         "Kd"
+      ],
+      "misconceptions": [
+        "Using the historical coupon rate on old loans from years ago as today's cost of debt, instead of what the company would pay to borrow right now.",
+        "Assuming an unrated company has no way to estimate its default spread, when its interest coverage ratio maps cleanly to a synthetic credit rating."
       ]
     },
     {
@@ -168,18 +228,26 @@
       "difficulty": 3,
       "abbreviations": [
         "Kd(1-t)"
+      ],
+      "misconceptions": [
+        "Using a company's average effective tax rate instead of the marginal tax rate on the next dollar of income when valuing the interest tax shield.",
+        "Applying a full interest tax deduction to a money-losing company that owes zero taxes today, overstating the immediate tax benefit of debt."
       ]
     },
     {
       "concept_id": "concept.capital_structure_weights",
       "name": "Market-Value Capital Structure Weights",
-      "plain_definition": "The proportions of equity and debt funding a business measured at current market values \u2014 not historical accounting book values.",
+      "plain_definition": "The proportions of equity and debt funding a business measured at current market values — not historical accounting book values.",
       "track_id": "track.3_foundations",
       "introduced_in_session_id": "session.3_02_structure_of_business",
       "difficulty": 3,
       "abbreviations": [
         "E/(D+E)",
         "D/(D+E)"
+      ],
+      "misconceptions": [
+        "Using historical accounting book equity from the balance sheet instead of current market capitalization to weight debt and equity.",
+        "Assuming a mature firm's market-value debt ratio matches its book debt ratio, when strong growth assets often make market equity far larger than book equity."
       ]
     },
     {
@@ -191,6 +259,10 @@
       "difficulty": 3,
       "abbreviations": [
         "WACC"
+      ],
+      "misconceptions": [
+        "Discounting residual cash flows to equity at WACC instead of the cost of equity, mismatching equity-only cash flows with a firm-wide hurdle rate.",
+        "Taking a simple 50/50 average of cost of equity and cost of debt rather than weighting each by its share of total market-value capital."
       ]
     }
   ],

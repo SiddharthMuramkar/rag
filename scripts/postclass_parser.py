@@ -203,6 +203,7 @@ _ANSWER_LETTER = re.compile(r"^(?P<bold>\*\*)?\s*(?P<letter>[a-h])\.(?=\s|\*\*|$
 _SECOND_LETTER = re.compile(r"(?:&|\band\b|\bor\b|,)\s*(?:\*\*)?\s*[a-h]\.(?=\s|\*\*|$)")
 _SOLUTION_WORD = re.compile(r"\b(?:solutions?|answers?)\b", re.IGNORECASE)
 _EXPLANATION = re.compile(r"(?<![a-z])explanations?\s*:\s*", re.IGNORECASE)  # also "_Explanation:"
+_TF_EXPLANATION = re.compile(r"^(?:true|false)\s*:\s*", re.IGNORECASE)  # "_False: There have been..."
 _SENTENCE_END = re.compile(r"(?<=[.!?:])\s+(?=[A-Z0-9(&$])")
 _MAX_HEADING_LENGTH = 100
 
@@ -492,8 +493,20 @@ def _sections(post_class_file: _File, paras: list[_Para]) -> tuple[list[_Para], 
     return paras, []
 
 
+def _is_table_para(text: str) -> bool:
+    return text.lstrip().startswith("|") and "|---|" in text
+
+
+def _is_section_heading(text: str) -> bool:
+    stripped = text.lstrip()
+    if not stripped or _QUESTION_START.match(text):
+        return False
+    return (stripped.startswith("#") or stripped.startswith("_")) and len(_plain(text)) <= _MAX_HEADING_LENGTH
+
+
 def _blocks(paras: Sequence[_Para], *, solutions: bool) -> list[_Block]:
-    """The numbered blocks of a section. Paragraphs before the first number (titles, shared tables) are dropped.
+    """The numbered blocks of a section, keeping shared pre-question tables and preventing mid-file
+    section headings/tables from gluing onto the preceding question.
 
     A block whose first paragraph holds the next number glued on is split there: in a question section after a
     sentence end and before a capital ("... for Navistar. 4. Compute ..."), in a solution section before an answer
@@ -501,6 +514,8 @@ def _blocks(paras: Sequence[_Para], *, solutions: bool) -> list[_Block]:
     """
     blocks: list[_Block] = []
     queue = list(paras)
+    shared_context: list[_Para] = []
+    pending_context: list[_Para] = []
     index = 0
     while index < len(queue):
         para = queue[index]
@@ -509,9 +524,37 @@ def _blocks(paras: Sequence[_Para], *, solutions: bool) -> list[_Block]:
         number = int(match.group("number")) if match else 0
         current = blocks[-1].number if blocks else 0
         if match is None or not (current < number <= current + MAX_NUMBER_GAP or (not blocks and number >= 1)):
-            if blocks:
-                blocks[-1].paras.append(para)
+            if not blocks:
+                if _is_table_para(para.text) or (
+                    _is_section_heading(para.text) and index < len(queue) and _is_table_para(queue[index].text)
+                ):
+                    pending_context.append(para)
+                continue
+            # Mid-file section header + table before the next question belongs to the following group, not blocks[-1].
+            if (
+                not solutions
+                and _is_section_heading(para.text)
+                and index < len(queue)
+                and _is_table_para(queue[index].text)
+            ):
+                pending_context = [para]
+                continue
+            if pending_context and _is_table_para(para.text):
+                pending_context.append(para)
+                continue
+            if (
+                solutions
+                and _is_table_para(para.text)
+                and index < len(queue)
+                and _QUESTION_START.match(queue[index].text)
+            ):
+                pending_context = [para]
+                continue
+            blocks[-1].paras.append(para)
             continue
+        if pending_context:
+            shared_context = list(pending_context)
+            pending_context = []
         header = para.text[match.end() :].strip()
         if solutions:
             glued = re.search(rf"\s(?:\*\*)?{number + 1}\.\s+(?=(?:\*\*)?[a-h](?:\.|\s+or\b))", header)
@@ -520,7 +563,10 @@ def _blocks(paras: Sequence[_Para], *, solutions: bool) -> list[_Block]:
         if glued:
             queue.insert(index, _Para(header[glued.start() :].strip(), para.chunk_id))
             header = header[: glued.start()].strip()
-        blocks.append(_Block(number, header, match.group("bold") is not None, para.chunk_id))
+        block = _Block(number, header, match.group("bold") is not None, para.chunk_id)
+        if shared_context and not solutions:
+            block.paras.extend(shared_context)
+        blocks.append(block)
     return blocks
 
 
@@ -696,7 +742,9 @@ def _answer(block: _Block) -> _Answer:
         text = "\n".join(part for part in (_plain(block.header), rest_text) if part)
         return _Answer(block.number, letter, _plain(lead), text, block.chunk_id)
     question = _question(block, RESTATED_OPTION_LETTERS)
-    explained = any(_EXPLANATION.search(para.text) for para in question.trailing)
+    explained = any(
+        _EXPLANATION.search(para.text) or _TF_EXPLANATION.match(_plain(para.text)) for para in question.trailing
+    )
     bold_options = [option for option in question.options if option.bold]
     if question.options and (bold_options or explained):
         letter = bold_options[0].letter if len(bold_options) == 1 else None
@@ -715,15 +763,18 @@ def _starts_with_letter(text: str, letter: str) -> bool:
 
 
 def _explanation(trailing: Sequence[_Para]) -> str:
-    """The explanation of a restated question: from its "Explanation:" label on, without the label."""
+    """The explanation of a restated question: from its "Explanation:" (or "True:"/"False:") label on."""
     parts: list[str] = []
     for para in trailing:
         text = _plain(para.text)
         if not parts:
             found = _EXPLANATION.search(text)
-            if found is None:
+            if found is not None:
+                text = text[found.end() :]
+            elif _TF_EXPLANATION.match(text):
+                pass
+            else:
                 continue
-            text = text[found.end() :]
         parts.append(text)
     return "\n".join(part for part in parts if part)
 

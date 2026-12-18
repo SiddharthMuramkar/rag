@@ -22,6 +22,7 @@ export const COMPOSER = {
   formLabel: "Ask a question",
   inputLabel: "Ask a question",
   placeholder: "Ask a question or say what's confusing…",
+  placeholderWithCheck: "Ask a question instead…",
   send: "Send",
   thinking: "Thinking…",
 } as const;
@@ -36,7 +37,8 @@ export const ACTIONS = {
 export const CHECK = {
   heading: "Check your understanding",
   freeTextLabel: "Your answer",
-  freeTextPlaceholder: "Or type your answer in your own words…",
+  openPlaceholder: "Type your answer…",
+  freeTextPlaceholder: "Or type your own answer…",
   submit: "Check",
 } as const;
 

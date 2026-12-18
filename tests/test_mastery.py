@@ -36,6 +36,7 @@ from persistence.assessment_repo import AssessmentRepository
 from persistence.db import Database
 from persistence.mastery_repo import MasteryRepository
 from persistence.migrator import apply_migrations
+from persistence.progression import set_unlock_all
 from persistence.seed import seed_baseline_rows
 
 
@@ -240,6 +241,7 @@ def test_mastery_service_enforces_test_only_solid_and_builds_concept_map_mount()
         assert working.evidence_count == 1
 
         # Isolated assessment promotes concept to solid (through real AssessmentRuntime + DB foreign keys)
+        set_unlock_all(db, user_id="learner_solid_rule", unlock_all=True)
         asmt_repo = AssessmentRepository(db)
         asmt_repo.seed_item_pool(load_seed_items(catalog))
         runtime_t0 = AssessmentRuntime(
@@ -324,6 +326,7 @@ def test_assessment_interleaves_decayed_concept_and_refreshes_mastery_on_submit(
         t0 = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
         now = t0 + timedelta(days=35)
         user_id = "learner_interleave"
+        set_unlock_all(db, user_id=user_id, unlock_all=True)
 
         # Certify Track 1 session 35 days ago (past 21-day solid window -> overdue)
         runtime_old = AssessmentRuntime(

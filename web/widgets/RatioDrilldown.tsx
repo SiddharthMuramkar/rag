@@ -130,7 +130,7 @@ export default function RatioDrilldown({
       </div>
 
       {/* Formula trace back to exact statement lines */}
-      <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
+      <div className="grid gap-3 @md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4">
         <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] p-3">
           <p className="font-mono text-[10.5px] uppercase text-[var(--fin-equity-ink)]">
             Numerator · {ratio.numerator_statement}

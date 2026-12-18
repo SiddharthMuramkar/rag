@@ -356,8 +356,11 @@ export function SyllabusDrawer({
                                     activeLessonState.progress.current_beat_id,
                                     completedBeats,
                                     visitedBeats,
+                                    orderedBeats,
+                                    Boolean(activeLessonState.active_remediation),
                                   );
                                   const isCurrent = status === "current";
+                                  const isCurrentDone = isCurrent && completedBeats.has(beat.beat_id);
                                   const isDisabled = status === "future" || busy || !onSelectStep;
 
                                   return (
@@ -379,7 +382,11 @@ export function SyllabusDrawer({
                                           isDisabled && "cursor-not-allowed opacity-55",
                                         )}
                                       >
-                                        <SyllabusStepBadge index={beatIdx} status={status} />
+                                        <SyllabusStepBadge
+                                          index={beatIdx}
+                                          status={status}
+                                          isCompleted={isCurrentDone}
+                                        />
                                         <span
                                           data-course-content=""
                                           className="min-w-0 flex-1 pt-0.5 text-[12.5px] font-medium leading-snug text-[var(--ink)]"
@@ -568,8 +575,16 @@ export function SyllabusDrawer({
   );
 }
 
-function SyllabusStepBadge({ index, status }: { index: number; status: StepStatus }) {
-  if (status === "done") {
+function SyllabusStepBadge({
+  index,
+  status,
+  isCompleted = false,
+}: {
+  index: number;
+  status: StepStatus;
+  isCompleted?: boolean;
+}) {
+  if (status === "done" || isCompleted) {
     return (
       <span
         aria-hidden="true"

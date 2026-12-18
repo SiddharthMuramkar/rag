@@ -15,8 +15,16 @@ export default function StatementSorter({
   reportEvents,
   onWidgetEvent,
 }: WidgetComponentProps<"StatementSorter">) {
-  const [placements, setPlacements] = useState<Record<string, string>>({});
-  const [selectedItemId, setSelectedItemId] = useState<string>(props.items[0]?.item_id ?? "");
+  const [placements, setPlacements] = useState<Record<string, string>>(() => ({
+    ...(props.initial_placements ?? {}),
+  }));
+  const [selectedItemId, setSelectedItemId] = useState<string>(() => {
+    const initial = props.initial_placements ?? {};
+    const firstPending = props.items.find(
+      (item) => initial[item.item_id] !== item.correct_bucket_id,
+    );
+    return firstPending?.item_id ?? props.items[0]?.item_id ?? "";
+  });
   const [lastFeedback, setLastFeedback] = useState<{
     item: SorterLineCard;
     chosenBucketId: string;
@@ -126,7 +134,7 @@ export default function StatementSorter({
         <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.07em] text-[var(--muted)]">
           1. Pick a filing line item
         </p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 @sm:grid-cols-2">
           {props.items.map((item) => {
             const assigned = placements[item.item_id];
             const isCorrect = assigned === item.correct_bucket_id;
@@ -179,7 +187,7 @@ export default function StatementSorter({
           </span>{" "}
           into its statement section
         </p>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-2.5 @sm:grid-cols-2 @lg:grid-cols-3">
           {props.buckets.map((bucket) => {
             const placedHere = props.items.filter(
               (item) => placements[item.item_id] === bucket.bucket_id,
@@ -243,11 +251,26 @@ export default function StatementSorter({
               ? `Correct placement · ${lastFeedback.item.label}`
               : `Not quite · ${lastFeedback.item.label} belongs elsewhere`}
           </p>
-          <p className="mt-1">{renderTextWithAbbrevs(lastFeedback.item.why_here)}</p>
-          <p className="mt-1.5 text-[12px] text-[var(--ink-2)]">
-            <strong>Common mistake avoided:</strong>{" "}
-            {renderTextWithAbbrevs(lastFeedback.item.common_trap)}
-          </p>
+          {lastFeedback.isCorrect ? (
+            <>
+              <p className="mt-1">{renderTextWithAbbrevs(lastFeedback.item.why_here)}</p>
+              <p className="mt-1.5 text-[12px] text-[var(--ink-2)]">
+                <strong>Mistake avoided:</strong>{" "}
+                {renderTextWithAbbrevs(lastFeedback.item.common_trap)}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-1">
+                Try another section — ask whether this item measures profit over a period, a
+                snapshot of what the company owns or owes, or cash actually moving in or out.
+              </p>
+              <p className="mt-1.5 text-[12px] text-[var(--ink-2)]">
+                <strong>Common mistake:</strong>{" "}
+                {renderTextWithAbbrevs(lastFeedback.item.common_trap)}
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--pane)] p-3.5 text-[12.5px] text-[var(--ink-2)]">

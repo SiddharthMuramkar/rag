@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
+from typing import Literal
 
+from agent.formatting import format_ui_layout_block, normalize_snapshot_money
 from core.dag import ConceptGraph
 from core.domain import (
     Beat,
@@ -93,6 +95,14 @@ def format_tutor_context_block(
     reassembly_statement: str | None,
     recent_widget_events: Sequence[WidgetEvent],
     active_check: CheckQuestion | None = None,
+    user_action: str = "start",
+    user_message: str = "",
+    check_passed: bool | None = None,
+    check_grade_reason: str | None = None,
+    previous_check_had_choices: bool = False,
+    viewport: Literal["split", "stacked"] = "split",
+    total_beats: int = 3,
+    visible_widgets: Sequence[str] = (),
 ) -> str:
     """Build the dynamic Lesson Context instructions block injected into every stateless tutor turn."""
     concept = concept_graph.get(active_concept_id)
@@ -118,13 +128,30 @@ def format_tutor_context_block(
             f"Needs explicit reassembly: {needs_reassembly}\n"
             f"Reassembly statement to include: {reassembly_statement or 'N/A'}"
         )
-    widget_event_summary = "None yet."
+    widget_event_summary = "No new picture changes since your last reply."
     if recent_widget_events:
         ev = recent_widget_events[0]
+        formatted_snap = normalize_snapshot_money(ev.output_snapshot)
         widget_event_summary = (
-            f"Latest event: {ev.widget}.{ev.control} changed {ev.old_value!r} -> {ev.new_value!r} "
-            f"(snapshot={ev.output_snapshot})"
+            f"Latest fresh picture interaction: {ev.widget}.{ev.control} changed {ev.old_value!r} -> {ev.new_value!r} "
+            f"(snapshot={formatted_snap})"
         )
+    action_lines = [
+        f"Action: {user_action}",
+        f"Learner message/answer: {user_message.strip()!r}"
+        if user_message.strip()
+        else "Learner message/answer: (none)",
+    ]
+    if check_passed is not None:
+        outcome = "Passed" if check_passed else "Did not pass"
+        input_mode = (
+            "multiple-choice button"
+            if previous_check_had_choices
+            else "typed free-text answer (do NOT claim they picked a choice)"
+        )
+        reason_line = f" Grader note: {check_grade_reason}" if check_grade_reason else ""
+        action_lines.append(f"Check grade: {outcome} ({input_mode}).{reason_line}")
+    latest_action_block = "\n".join(action_lines)
     capstone_block = ""
     if session.is_capstone:
         capstone_block = (
@@ -133,10 +160,13 @@ def format_tutor_context_block(
             "WACC, and terminal-growth assumptions (flagging any terminal growth above the risk-free rate), "
             "and require them to defend the three assumptions that drive value most."
         )
-    assessment_mode = (
-        "Isolated post-class test (/test) after finishing all beats."
-        if session.has_test
-        else "In-lesson exercises only (no separate post-class test; mark lesson complete to unlock next session)."
+    ui_layout_block = format_ui_layout_block(
+        viewport=viewport,
+        visible_widgets=visible_widgets,
+        beat_order=beat.order,
+        total_beats=max(total_beats, beat.order),
+        has_test=session.has_test,
+        active_remediation=active_remediation is not None,
     )
     check_block = ""
     if active_check is not None:
@@ -145,10 +175,11 @@ def format_tutor_context_block(
     return (
         f"## Current Lesson Context\n"
         f"Session: {session.session_id} — {session.title}\n"
-        f"Completion Mode: {assessment_mode}\n"
-        f"Beat {beat.order}: {beat.beat_id} — {beat.title}\n"
+        f"Beat {beat.order} of {max(total_beats, beat.order)}: {beat.beat_id} — {beat.title}\n"
         f"Active Concept: {concept.concept_id} ({concept.name}) — {concept.plain_definition}\n"
         f"Max Retrieval Difficulty: {max_difficulty}\n"
+        f"{ui_layout_block}\n"
+        f"## Latest Learner Action & Result\n{latest_action_block}\n"
         f"{weave_block}\n"
         f"Current Learner Mastery:\n{mastery_lines}\n"
         f"Adaptive Decomposition State:\n{remediation_block}\n"

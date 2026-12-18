@@ -285,6 +285,11 @@ def _build_beats(
     return [beat1, beat2, beat3]
 
 
+def _track_rank(track_id: str) -> tuple[int, str]:
+    prefix = track_id.removeprefix("track.").split("_", 1)[0]
+    return (int(prefix), track_id) if prefix.isdigit() else (999, track_id)
+
+
 def _pick_callbacks(
     session: SessionSpec,
     *,
@@ -295,6 +300,7 @@ def _pick_callbacks(
     """Return valid earlier callback concepts satisfying ConceptGraph.validate_session_callbacks."""
     if session.order == 1:
         return []
+    session_pos = (_track_rank(session.track_id), session.order)
     candidates: list[str] = []
     for cid in [*earlier_concepts_in_track[-3:], *fallback_concepts]:
         if cid in candidates:
@@ -302,7 +308,7 @@ def _pick_callbacks(
         intro = concept_intro_order.get(cid)
         if intro is not None:
             intro_track, intro_order = intro
-            if intro_track == session.track_id and intro_order >= session.order:
+            if (_track_rank(intro_track), intro_order) >= session_pos:
                 continue
         candidates.append(cid)
         if len(candidates) >= 2:
@@ -312,7 +318,10 @@ def _pick_callbacks(
 
 def _make_rubric(solution_text: str, session_title: str) -> list[dict[str, Any]]:
     clean_sol = re.sub(r"\s+", " ", solution_text).strip()
-    summary = clean_sol[:260] if clean_sol else f"Accurate application of {session_title} concepts."
+    if len(clean_sol) > 260:
+        summary = f"{clean_sol[:260].rsplit(' ', 1)[0].rstrip(' ,;:-')}."
+    else:
+        summary = clean_sol or f"Accurate application of {session_title} concepts."
     return [
         {
             "criterion_id": "crit_core_answer",
@@ -347,7 +356,7 @@ def _convert_postclass_item(
             {
                 "option_id": opt["option_id"],
                 "label": opt["label"],
-                "misconception": f"Does not match Damodaran's analysis for {session.title}.",
+                "misconception": None,
                 "remediation_concept_id": session.primary_concept_id,
                 "remediation_beat_id": beat1_id,
             }
@@ -696,13 +705,13 @@ def build_all() -> None:
         f"Generated & validated: {len(catalog.tracks)} tracks, {len(catalog.modules)} modules, "
         f"{len(catalog.sessions)} sessions ({sum(1 for s in catalog.sessions if s.has_test)} testable, "
         f"{sum(1 for s in catalog.sessions if not s.has_test)} exercise-only), "
-        f"{len(mounted)}/15 widgets mounted, {len(validated_items)} validated items across types {sorted(item_types)}"
+        f"{len(mounted)}/16 widgets mounted, {len(validated_items)} validated items across types {sorted(item_types)}"
     )
     assert len(catalog.tracks) == 7
     assert len(catalog.sessions) == 163
     assert sum(1 for s in catalog.sessions if s.has_test) == 136
     assert sum(1 for s in catalog.sessions if not s.has_test) == 27
-    assert len(mounted) == 15
+    assert len(mounted) == 16
     assert item_types == {"multiple_choice", "numeric", "classification", "interpretation", "model_task"}
 
 

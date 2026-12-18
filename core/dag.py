@@ -173,26 +173,37 @@ class ConceptGraph:
 
         return sorted(needed, key=lambda c: self._topo_rank[c])
 
+    @staticmethod
+    def _track_rank(track_id: str) -> tuple[int, str]:
+        prefix = track_id.removeprefix("track.").split("_", 1)[0]
+        return (int(prefix), track_id) if prefix.isdigit() else (999, track_id)
+
     def validate_session_callbacks(self, sessions: Sequence[Session]) -> list[str]:
-        """Enforce §3 weave rule: every session after order 1 in a track declares valid earlier callbacks."""
+        """Enforce §3 weave rule: every session after order 1 declares valid earlier callbacks across all tracks."""
         errors: list[str] = []
-        session_order_by_id = {s.session_id: (s.track_id, s.order) for s in sessions}
+        session_pos_by_id = {s.session_id: (self._track_rank(s.track_id), s.order) for s in sessions}
         for session in sessions:
             if session.order > 1 and not session.callbacks:
                 errors.append(
                     f"Session {session.session_id} (order {session.order} in {session.track_id}) "
                     "must declare at least one callback concept."
                 )
+            session_pos = (self._track_rank(session.track_id), session.order)
             for cb in session.callbacks:
                 if cb not in self._concepts:
                     errors.append(f"Session {session.session_id} references unknown callback {cb}.")
                     continue
                 concept = self._concepts[cb]
                 intro_sid = concept.introduced_in_session_id
-                if intro_sid and intro_sid in session_order_by_id:
-                    intro_track, intro_order = session_order_by_id[intro_sid]
-                    if intro_track == session.track_id and intro_order >= session.order:
+                if intro_sid and intro_sid in session_pos_by_id:
+                    intro_pos = session_pos_by_id[intro_sid]
+                    if intro_pos >= session_pos:
                         errors.append(
-                            f"Session {session.session_id} callback {cb} is not introduced earlier in {session.track_id}."
+                            f"Session {session.session_id} forward callback {cb} is introduced in {intro_sid}, "
+                            "which is not earlier in the curriculum."
                         )
+                elif self._track_rank(concept.track_id) > session_pos[0]:
+                    errors.append(
+                        f"Session {session.session_id} forward callback {cb} belongs to later track {concept.track_id}."
+                    )
         return errors

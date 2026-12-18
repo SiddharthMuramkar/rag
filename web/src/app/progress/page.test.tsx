@@ -38,7 +38,13 @@ describe("/progress page", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Progress" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Lessons" })).not.toHaveAttribute("aria-current");
-    expect(container.querySelector("main#main-content")).not.toBeNull();
+    expect(within(nav).queryByRole("link", { name: "History" })).toBeNull();
+    const main = container.querySelector("main#main-content");
+    expect(main).not.toBeNull();
+    expect(within(main as HTMLElement).getByRole("link", { name: "View History" })).toHaveAttribute(
+      "href",
+      "/history",
+    );
     expect(await screen.findByTestId("progress-know")).toBeInTheDocument();
     expect(metadata.title).toBe("Your progress · Diversified");
     assertNoJargon(container);

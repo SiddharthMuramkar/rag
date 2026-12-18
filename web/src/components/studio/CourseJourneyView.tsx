@@ -351,7 +351,7 @@ export function CourseJourneyView() {
       {
         id: "progress",
         label: "Progress",
-        description: "Classes, ideas, and quick refresh",
+        description: "Courses, ideas, and quick refresh",
         href: PROGRESS_HREF,
         icon: <BarChart3 className="h-3.5 w-3.5" />,
       },
@@ -429,14 +429,6 @@ export function CourseJourneyView() {
             >
               <BarChart3 aria-hidden="true" className="size-3.5 shrink-0" />
               <span className="hidden min-[440px]:inline">{NAV.progress}</span>
-            </Link>
-
-            <Link
-              href={HISTORY_HREF}
-              className="lg-btn-ghost hidden h-8 items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] md:inline-flex sm:px-3 sm:text-[13px]"
-            >
-              <History aria-hidden="true" className="size-3.5 shrink-0" />
-              <span>History</span>
             </Link>
           </nav>
 

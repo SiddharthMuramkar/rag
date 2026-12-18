@@ -10,6 +10,8 @@ from core.finance.tvm_bonds import price_bond
 
 TITLE = "Bond Builder"
 TEACHES = "What a bond is, how coupons and principal produce its price, and why prices move inversely to yields"
+LEVEL = 2
+INTERACTION_HINT = "move the yield, coupon, maturity, and face-value sliders to see bond price react"
 CONCEPT_IDS = (
     "concept.bond_basics",
     "concept.bond_price_yield_inverse",

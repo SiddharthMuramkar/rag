@@ -63,7 +63,7 @@ export const COURSE_TRACK_GROUPS: readonly TrackGroup[] = [
     label: "Valuation & Investing",
     code: "TRK-03",
     description:
-      "Courses 5–7: intrinsic and relative valuation, investment philosophies, and the corporate life cycle that ties every class together.",
+      "Courses 5–7: intrinsic and relative valuation, investment philosophies, and the corporate life cycle that ties every course together.",
     dotColor: "var(--fin-growth)",
   },
 ];
@@ -185,7 +185,7 @@ const PRESENTATION_BY_TRACK_ID: Readonly<Record<string, TrackPresentationMeta>> 
     tagline:
       "Follow a business from start-up to decline and see how its investing, financing, cash return, valuation and the investors it attracts all change as it ages.",
     outcome:
-      "Place any company in its life-cycle stage and judge whether its investing, financing, cash return, valuation and story fit that stage, drawing on all six earlier classes.",
+      "Place any company in its life-cycle stage and judge whether its investing, financing, cash return, valuation and story fit that stage, drawing on all six earlier courses.",
     interactiveTools: ["Cash Flow Waterfall", "Valuation Model", "Concept Map"],
   },
 };
@@ -221,7 +221,7 @@ export const COURSE_STATS = {
   courses: COURSE_TOTALS.tracks,
   lessons: COURSE_TOTALS.lessons,
   tests: COURSE_TOTALS.tests,
-  examQuestions: 681,
+  examQuestions: 683,
 } as const;
 
 export const JOURNEY_HREF = "/learn";

@@ -44,6 +44,8 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
         "002_lesson_turns.sql",
         "003_linear_progression.sql",
         "004_entitlements.sql",
+        "005_turn_idempotency.sql",
+        "006_seed_metadata.sql",
     ]
     assert first == expected_migrations
     assert second == []
@@ -59,6 +61,7 @@ def test_migrations_create_all_20_normative_tables_and_are_idempotent(tmp_path: 
     assert "learner_entitlements" in table_names
     assert "payment_events" in table_names
     assert "checkout_sessions" in table_names
+    assert "seed_metadata" in table_names
     assert "schema_migrations" in table_names
 
 
@@ -129,6 +132,61 @@ def test_fastapi_app_boots_and_serves_health() -> None:
         "concepts": 76,
         "edges": 135,
         "sessions": 163,
-        "items": 681,
+        "items": 683,
     }
     app.state.db.close()
+
+
+def test_cold_start_skips_redundant_seeding_when_content_hash_matches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """S13: Second create_app on a seeded DB skips baseline and item upserts via seed_metadata."""
+    from persistence import cli as persistence_cli
+
+    dsn = f"sqlite:///{tmp_path / 'seeded.db'}"
+    rc = persistence_cli.main(["seed", "--dsn", dsn])
+    assert rc == 0
+
+    calls: list[str] = []
+
+    def fail_baseline(*_args: object, **_kwargs: object) -> None:
+        calls.append("baseline")
+
+    def fail_items(*_args: object, **_kwargs: object) -> list[object]:
+        calls.append("items")
+        return []
+
+    monkeypatch.setattr(persistence_cli, "seed_baseline_rows", fail_baseline)
+    monkeypatch.setattr(persistence_cli, "load_seed_items", fail_items)
+
+    app = create_app(dsn)
+    try:
+        assert calls == []
+        client = TestClient(app)
+        resp = client.get("/health")
+        assert resp.status_code == 200
+        assert resp.json()["items"] == 683
+    finally:
+        app.state.db.close()
+
+    # Mutating the stored fingerprint triggers a targeted re-seed on the next boot.
+    db = Database(dsn)
+    try:
+        persistence_cli.write_seed_metadata(db, persistence_cli.CURRICULUM_HASH_KEY, "stale-hash")
+    finally:
+        db.close()
+
+    app2 = create_app(dsn)
+    try:
+        assert calls == ["baseline"]
+    finally:
+        app2.state.db.close()
+
+
+def test_seed_cli_if_configured_is_noop_without_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    from persistence import cli as persistence_cli
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    monkeypatch.delenv("DIVERSIFIED_PREVIEW_DATABASE_URL", raising=False)
+    assert persistence_cli.main(["seed", "--if-configured"]) == 0

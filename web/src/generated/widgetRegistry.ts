@@ -3,6 +3,7 @@
 // AUTO-GENERATED from Python Pydantic models via scripts/generate_ts_types.py.
 // Do not edit by hand — run `uv run python scripts/generate_ts_types.py` instead.
 import type { ComponentType } from "react";
+import ClinicInvoice from "@widgets/ClinicInvoice";
 import StatementExplorer from "@widgets/StatementExplorer";
 import StatementSorter from "@widgets/StatementSorter";
 import AccrualVsCash from "@widgets/AccrualVsCash";
@@ -23,6 +24,7 @@ import type { RegisteredWidgetName, WidgetComponentProps } from "./widgets";
 export const WIDGET_COMPONENTS: {
   [K in RegisteredWidgetName]: ComponentType<WidgetComponentProps<K>>;
 } = {
+  ClinicInvoice: ClinicInvoice,
   StatementExplorer: StatementExplorer,
   StatementSorter: StatementSorter,
   AccrualVsCash: AccrualVsCash,

@@ -51,14 +51,57 @@ function resolveFlowTarget(company: CompanyFiling, rawTarget: string): FlowTarge
   };
 }
 
+function latestRowEntry(
+  company: CompanyFiling,
+  stmtId: StatementId,
+  keys: readonly string[],
+): { period: string; value: number } | null {
+  const table = company.statements.find((s) => s.id === stmtId);
+  if (!table || table.periods.length === 0) return null;
+  const row = table.rows.find((r) => keys.includes(r.key));
+  if (!row || row.values.length === 0) return null;
+  const idx = row.values.length - 1;
+  const val = row.values[idx];
+  if (val === null || val === undefined) return null;
+  const period = table.periods[idx] ?? table.periods[table.periods.length - 1];
+  return { period, value: val };
+}
+
+function formatCompactMoney(value: number, unitLabel: string): string {
+  const lower = unitLabel.toLowerCase();
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
+  if (lower.includes("thousand")) {
+    const millions = abs / 1000;
+    const formatted = millions.toLocaleString("en-US", {
+      maximumFractionDigits: millions < 10 ? 1 : 0,
+    });
+    return `${sign}$${formatted}M`;
+  }
+  if (lower.includes("million")) {
+    const formatted = abs.toLocaleString("en-US", {
+      maximumFractionDigits: Number.isInteger(abs) ? 0 : 1,
+    });
+    return `${sign}$${formatted}M`;
+  }
+  return `${sign}$${abs.toLocaleString("en-US", { maximumFractionDigits: 1 })}`;
+}
+
 function buildConsequenceNote(company: CompanyFiling): string {
-  if (company.company_id === "netflix") {
-    return "Misreading danger: Netflix reported $1,867M of Net Income in FY2019 while Operating Cash Flow was -$2,887M because original-content spending left the bank faster than accounting amortization hit the Income Statement. Reading only profit misses cash burn.";
+  const netIncome = latestRowEntry(company, "income_statement", ["net_income"]);
+  const ocf = latestRowEntry(company, "cash_flow", ["operating_cash_flow"]);
+  const bookEquity = latestRowEntry(company, "balance_sheet", ["book_equity", "total_equity"]);
+
+  if (netIncome && ocf && netIncome.value > 0 && ocf.value < 0) {
+    return `Misreading danger: ${company.name} reported ${formatCompactMoney(netIncome.value, company.unit_label)} of Net Income in ${netIncome.period} while Operating Cash Flow was ${formatCompactMoney(ocf.value, company.unit_label)} because cash spending left the bank faster than accounting expenses hit the Income Statement. Reading only profit misses cash burn.`;
   }
-  if (company.company_id === "peloton") {
-    return "Misreading danger: Peloton's FY2024 Book Stockholders' Equity is negative (-$563M) after accumulated losses, yet the company still carries real positive market equity value. Confusing accounting book equity with intrinsic business value misleads valuation.";
+  if (bookEquity && bookEquity.value < 0) {
+    return `Misreading danger: ${company.name}'s Book Stockholders' Equity was negative (${formatCompactMoney(bookEquity.value, company.unit_label)}) as of ${bookEquity.period} after accumulated losses, yet the business can still hold positive market equity value. Confusing accounting book equity with business value misleads valuation.`;
   }
-  return "Misreading danger: Coca-Cola's FY2024 Net Income ($10,631M) is not cash sitting in the bank — it flows into the top of the Cash Flow Statement, gets adjusted for non-cash items and working capital, and increases Retained Earnings on the Balance Sheet after dividends.";
+  if (netIncome && ocf) {
+    return `Misreading danger: ${company.name}'s ${netIncome.period} Net Income (${formatCompactMoney(netIncome.value, company.unit_label)}) is not cash sitting in the bank — it flows into the top of the Cash Flow Statement, gets adjusted for non-cash items and working capital to reach ${formatCompactMoney(ocf.value, company.unit_label)} of Operating Cash Flow, and increases Retained Earnings on the Balance Sheet after dividends.`;
+  }
+  return `Misreading danger: Reading only one statement for ${company.name} hides how profit, cash movement, and financial position tie together across the three statements.`;
 }
 
 export default function StatementExplorer({
@@ -72,6 +115,7 @@ export default function StatementExplorer({
   const [companyId, setCompanyId] = useState<string>(initialCompany.company_id);
   const [statementId, setStatementId] = useState<StatementId>(props.initial_statement_id);
   const [selectedRowKey, setSelectedRowKey] = useState<string | null>(props.initial_row_key);
+  const [selectedPeriodIdx, setSelectedPeriodIdx] = useState<number | null>(null);
 
   const company = useMemo(
     () => props.companies.find((c) => c.company_id === companyId) ?? props.companies[0],
@@ -90,6 +134,11 @@ export default function StatementExplorer({
     () => orderedStatements.find((s) => s.id === statementId) ?? orderedStatements[0],
     [orderedStatements, statementId],
   );
+
+  const activePeriodIdx =
+    selectedPeriodIdx !== null && selectedPeriodIdx < activeStatement.periods.length
+      ? selectedPeriodIdx
+      : Math.max(0, activeStatement.periods.length - 1);
 
   const selectedRow: StatementLineItem | null = useMemo(() => {
     if (!activeStatement) return null;
@@ -237,7 +286,7 @@ export default function StatementExplorer({
       interactive={interactive}
     >
       {/* Company picker + Statement switcher */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 @sm:flex-row @sm:items-center @sm:justify-between">
         <div role="group" aria-label="Choose company filing" className="flex flex-wrap gap-1.5">
           {props.companies.map((item) => {
             const active = item.company_id === company.company_id;
@@ -289,9 +338,9 @@ export default function StatementExplorer({
       </div>
 
       {/* Main statement table + plain-language meaning inspector */}
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+      <div className="grid gap-4 @lg:grid-cols-[1.35fr_1fr]">
         <div className="overflow-x-auto rounded-[14px] border border-[var(--rule)] bg-[var(--paper)]">
-          <div className="flex items-center justify-between border-b border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--pane)] px-3.5 py-2">
             <span className="text-[12.5px] font-semibold text-[var(--ink)]">
               {activeStatement.label}
             </span>
@@ -300,17 +349,49 @@ export default function StatementExplorer({
             </span>
           </div>
 
+          {activeStatement.periods.length > 1 ? (
+            <div
+              role="group"
+              aria-label="Choose fiscal period"
+              className="flex flex-wrap items-center gap-1.5 border-b border-[var(--rule)] bg-[var(--paper)] px-3.5 py-2 @md:hidden"
+            >
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[var(--muted)]">
+                Period:
+              </span>
+              {activeStatement.periods.map((period, idx) => {
+                const active = idx === activePeriodIdx;
+                return (
+                  <button
+                    key={period}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedPeriodIdx(idx)}
+                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium transition ${
+                      active
+                        ? "border-[var(--fin-structure)] bg-[var(--fin-structure-bg)] text-[var(--fin-structure-ink)]"
+                        : "border-[var(--rule)] bg-[var(--pane)] text-[var(--ink-2)]"
+                    }`}
+                  >
+                    {period}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-[var(--rule)] text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
                 <th scope="col" className="px-3.5 py-2 font-mono font-medium">
                   Line item (click to inspect)
                 </th>
-                {activeStatement.periods.map((period) => (
+                {activeStatement.periods.map((period, idx) => (
                   <th
                     key={period}
                     scope="col"
-                    className="px-3 py-2 text-right font-mono font-medium"
+                    className={`px-3 py-2 text-right font-mono font-medium ${
+                      idx === activePeriodIdx ? "" : "hidden @md:table-cell"
+                    }`}
                   >
                     {period}
                   </th>
@@ -374,6 +455,8 @@ export default function StatementExplorer({
                       <td
                         key={`${row.key}-${idx}`}
                         className={`px-3 py-2 text-right font-mono tabular-nums ${
+                          idx === activePeriodIdx ? "" : "hidden @md:table-cell"
+                        } ${
                           val !== null && val < 0
                             ? "text-[var(--fin-risk-ink)]"
                             : isTotal

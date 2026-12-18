@@ -2,18 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai.messages import ModelMessage
 
-from agent.ports import (
-    LessonEvidenceKind,
-    LessonMasteryTarget,
-    MasteryStorePort,
-    ModelPort,
-)
+from agent.formatting import normalize_snapshot_money
+from agent.ports import LessonEvidenceKind, LessonMasteryTarget, ModelPort
+from agent.prefetch import format_prefetched_sources_block, resolve_allowed_widgets_for_beat
 from agent.tools import (
     FinanceOperation,
     RetrieveSourceResult,
@@ -25,82 +23,29 @@ from agent.tools import (
     tool_record_evidence,
     tool_retrieve_source,
 )
+from agent.tutor_types import TutorDeps, TutorTurnExecution
 from agent.tutor_validation import validate_tutor_turn
 from agent.weave import format_tutor_context_block
-from core.dag import ConceptGraph
-from core.domain import (
-    Beat,
-    BeatAnchor,
-    CheckQuestion,
-    Concept,
-    ConceptId,
-    Mastery,
-    ModelCallRecord,
-    RemediationPath,
-    Session,
-    SessionId,
-    SlugId,
-    TrackId,
-    TutorTurn,
-    UserId,
-    WidgetEvent,
-    WidgetMount,
-)
-from retrieval.ports import RetrievalPort
-from widgets.registry import (
-    UnknownWidgetError,
-    WidgetValidationError,
-    describe_catalog_for_agent,
-)
+from core.domain import BeatAnchor, ConceptId, Mastery, SessionId, SlugId, TrackId, TutorTurn, WidgetMount
+from widgets.registry import UnknownWidgetError, WidgetValidationError, describe_catalog_for_agent
 
-PROMPT_VERSION = "tutor_v1"
+__all__ = [
+    "PROMPT_PATH",
+    "PROMPT_VERSION",
+    "TutorDeps",
+    "TutorTurnExecution",
+    "load_tutor_prompt",
+    "run_tutor_turn",
+    "tutor_agent",
+]
+
+PROMPT_VERSION = "tutor_v2"
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / f"{PROMPT_VERSION}.md"
 
 
 def load_tutor_prompt() -> str:
     """Load the versioned tutor system prompt from disk (never hardcoded inline, §5.1)."""
     return PROMPT_PATH.read_text(encoding="utf-8").strip()
-
-
-class TutorDeps(BaseModel):
-    """Explicit stateless dependency bundle passed into every tutor turn (§5.1)."""
-
-    model_config = ConfigDict(arbitrary_types_allowed=True)
-
-    user_id: UserId
-    session: Session
-    beat: Beat
-    mastery: dict[ConceptId, Mastery] = Field(default_factory=dict)
-    retrieval: RetrievalPort
-    callbacks: list[Concept] = Field(default_factory=list)
-    declared_callback_ids: list[ConceptId] = Field(default_factory=list)
-    resurfaced_callback_ids: list[ConceptId] = Field(default_factory=list)
-    concept_graph: ConceptGraph
-    mastery_store: MasteryStorePort
-    recent_widget_events: list[WidgetEvent] = Field(default_factory=list)
-    widget_states: dict[str, dict[str, Any]] = Field(default_factory=dict)
-    active_remediation: RemediationPath | None = None
-    active_concept_id: ConceptId
-    user_action: str = "start"
-    user_message: str = ""
-    check_passed: bool | None = None
-    demonstrated_concept_id: ConceptId | None = None
-    active_check: CheckQuestion | None = None
-    needs_reassembly: bool = False
-    reassembly_completed: bool = False
-    reassembly_statement: str | None = None
-    recommended_widget: str | None = None
-    max_difficulty: int = Field(default=3, ge=1, le=5)
-
-
-class TutorTurnExecution(BaseModel):
-    """Result of one tutor agent invocation pairing structured TutorTurn with its logged ModelCallRecord."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    turn: TutorTurn
-    call_record: ModelCallRecord
-    retry_count: int = Field(ge=0)
 
 
 tutor_agent: Agent[TutorDeps, TutorTurn] = Agent(
@@ -115,6 +60,9 @@ tutor_agent: Agent[TutorDeps, TutorTurn] = Agent(
 @tutor_agent.instructions
 def _build_tutor_instructions(ctx: RunContext[TutorDeps]) -> str:
     deps = ctx.deps
+    visible_widgets = [m.widget for m in (deps.previous_step_mounts or deps.beat.widgets)] or (
+        [deps.recommended_widget] if deps.recommended_widget else []
+    )
     context_block = format_tutor_context_block(
         session=deps.session,
         beat=deps.beat,
@@ -130,8 +78,20 @@ def _build_tutor_instructions(ctx: RunContext[TutorDeps]) -> str:
         reassembly_statement=deps.reassembly_statement,
         recent_widget_events=deps.recent_widget_events,
         active_check=deps.active_check,
+        user_action=deps.user_action,
+        user_message=deps.user_message,
+        check_passed=deps.check_passed,
+        check_grade_reason=deps.check_grade_reason,
+        previous_check_had_choices=deps.previous_check_had_choices,
+        viewport=deps.viewport,
+        total_beats=deps.total_beats,
+        visible_widgets=visible_widgets,
     )
-    return "\n\n".join([load_tutor_prompt(), describe_catalog_for_agent(), context_block])
+    allowed_widgets = deps.prefetched.allowed_widgets if deps.prefetched is not None else None
+    parts = [load_tutor_prompt(), describe_catalog_for_agent(allowed_widgets), context_block]
+    if deps.prefetched is not None:
+        parts.append(format_prefetched_sources_block(deps.prefetched))
+    return "\n\n".join(parts)
 
 
 @tutor_agent.tool
@@ -187,7 +147,13 @@ def mount_widget(
     report_events: bool = True,
 ) -> WidgetMount:
     """Build a validated widget with real data. Omit overrides to use the curated data as-is."""
-    _ = ctx
+    allowed = (
+        list(ctx.deps.prefetched.allowed_widgets)
+        if ctx.deps.prefetched is not None and ctx.deps.prefetched.allowed_widgets
+        else resolve_allowed_widgets_for_beat(ctx.deps.beat, ctx.deps.recommended_widget)
+    )
+    if allowed and widget not in allowed:
+        raise ModelRetry(f"Widget {widget!r} is not allowed on this step. Allowed widgets: {allowed}.")
     try:
         return tool_mount_widget(
             widget,
@@ -257,12 +223,15 @@ def compute_finance(
 ) -> dict[str, Any]:
     """Compute exact finance math via core/finance/ so the model never performs arithmetic (§7.5)."""
     _ = ctx
-    return tool_compute_finance(operation, params)
+    raw = tool_compute_finance(operation, params)
+    return {**raw, "formatted": normalize_snapshot_money(raw)}
 
 
 @tutor_agent.output_validator
 def _validate_tutor_turn(ctx: RunContext[TutorDeps], output: TutorTurn) -> TutorTurn:
     """Enforce server-side widget mount validation, mandatory reassembly, callback weaving, and plain language."""
+    if ctx.partial_output:
+        return output
     return validate_tutor_turn(ctx.deps, output, final_attempt=ctx.last_attempt)
 
 
@@ -271,6 +240,7 @@ def run_tutor_turn(
     deps: TutorDeps,
     user_prompt: str,
     model_port: ModelPort,
+    message_history: Sequence[ModelMessage] | None = None,
 ) -> TutorTurnExecution:
     """Run one stateless tutor turn via ModelPort and return validated TutorTurn + ModelCallRecord."""
     result = model_port.run_structured(
@@ -280,6 +250,7 @@ def run_tutor_turn(
         call_site="tutor",
         prompt_version=PROMPT_VERSION,
         session_id=deps.session.session_id,
+        message_history=message_history,
     )
     return TutorTurnExecution(
         turn=result.output,
