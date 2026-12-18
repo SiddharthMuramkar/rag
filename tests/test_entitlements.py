@@ -5,15 +5,21 @@ from __future__ import annotations
 import hmac
 import json
 import sqlite3
+import threading
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+import persistence.entitlement_repo as entitlement_repo_module
 from api.app import create_app
-from api.entitlements import is_billing_enabled, reconcile_payment_event
+from api.entitlements import get_billing_cutover_at, is_billing_enabled, reconcile_payment_event
 from core.domain import (
+    EntitlementStatus,
     LearnerEntitlement,
     OfferPlan,
     PaymentEventType,
@@ -21,7 +27,7 @@ from core.domain import (
     apply_payment_event,
     evaluate_course_access,
 )
-from persistence.db import Database
+from persistence.db import Connection, Database
 from persistence.entitlement_repo import EntitlementRepository
 from persistence.migrator import applied_versions, apply_migrations
 from persistence.seed import ensure_user
@@ -344,8 +350,22 @@ def test_unlock_all_preference_never_bypasses_purchase_requirement() -> None:
     assert gf_decision.reason == "grandfathered"
     assert gf_decision.grandfathered is True
 
-    legacy_decision = evaluate_course_access(
+    # Unverified has_legacy_progress=True without pre-cutover timestamp evidence NEVER grants access.
+    unverified_legacy = evaluate_course_access(
         None, billing_enabled=True, has_legacy_progress=True, unlock_all_preference=False
+    )
+    assert unverified_legacy.allowed is False
+    assert unverified_legacy.reason == "purchase_required"
+    assert unverified_legacy.grandfathered is False
+
+    # Verified pre-cutover legacy progress (strictly before billing_cutover_at) allows access.
+    legacy_decision = evaluate_course_access(
+        None,
+        billing_enabled=True,
+        has_legacy_progress=True,
+        unlock_all_preference=False,
+        legacy_progress_at=T0 - timedelta(minutes=1),
+        billing_cutover_at=T0,
     )
     assert legacy_decision.allowed is True
     assert legacy_decision.reason == "legacy_progress"
@@ -452,13 +472,15 @@ def test_repository_isolation_idempotency_rollback_and_legacy_grandfathering(tmp
         repo.record_and_apply_event(cross_event, expected_offer=FIXTURE_OFFER, now=T0)
     assert repo.get_entitlement("user_bob") is None
 
-    # Legacy progress grandfathering is strictly per-learner across enrollments, lesson_progress, and attempts.
-    assert repo.has_legacy_progress("user_alice") is False
-    assert repo.has_legacy_progress("user_bob") is False
-    assert repo.has_legacy_progress("user_carol") is False
+    # Legacy progress grandfathering is strictly per-learner and requires a cutover timestamp.
+    cutover = T0 + timedelta(seconds=1)
+    assert repo.has_legacy_progress("user_alice", before=cutover) is False
+    assert repo.has_legacy_progress("user_bob", before=cutover) is False
+    assert repo.has_legacy_progress("user_carol", before=cutover) is False
     ensure_user(db, "user_bob")
     ensure_user(db, "user_carol")
     ensure_user(db, "user_dave")
+    ensure_user(db, "user_erin")
     with db.transaction() as conn:
         conn.execute(
             "INSERT INTO tracks (track_id, number, title, purpose) VALUES (?, ?, ?, ?)",
@@ -500,10 +522,18 @@ def test_repository_isolation_idempotency_rollback_and_legacy_grandfathering(tmp
             "VALUES (?, ?, ?, ?, 'in_progress', ?)",
             ("att.dave_1", "asmt.dave_1", "user_dave", "session.1_1", T0.isoformat()),
         )
-    assert repo.has_legacy_progress("user_bob") is True
-    assert repo.has_legacy_progress("user_carol") is True
-    assert repo.has_legacy_progress("user_dave") is True
-    assert repo.has_legacy_progress("user_alice") is False
+        conn.execute(
+            "INSERT INTO session_completions (user_id, session_id, completion_kind, completed_at) "
+            "VALUES (?, ?, 'lesson_completed', ?)",
+            ("user_erin", "session.1_1", T0.isoformat()),
+        )
+    for uid in ("user_bob", "user_carol", "user_dave", "user_erin"):
+        assert repo.earliest_legacy_progress_at(uid) == T0
+        assert repo.has_legacy_progress(uid) is False
+        assert repo.has_legacy_progress(uid, before=T0) is False
+        assert repo.has_legacy_progress(uid, before=cutover) is True
+    assert repo.earliest_legacy_progress_at("user_alice") is None
+    assert repo.has_legacy_progress("user_alice", before=cutover) is False
 
 
 # --- FastAPI endpoint tests ---
@@ -513,11 +543,14 @@ def test_api_entitlements_default_flag_off_keeps_access_open_and_checkout_closed
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("DIVERSIFIED_BILLING_ENABLED", raising=False)
+    monkeypatch.delenv("DIVERSIFIED_BILLING_CUTOVER_AT", raising=False)
     monkeypatch.setenv("RAGBOT_OFFLINE", "1")
     monkeypatch.delenv("VERCEL_ENV", raising=False)
     assert is_billing_enabled() is False
+    assert get_billing_cutover_at() is None
 
     app = create_app(":memory:")
+    assert app.state.entitlement_offers == {}
     with TestClient(app) as client:
         # Store sensitive provider identifiers to verify learner response strips them.
         repo: EntitlementRepository = app.state.entitlement_repo
@@ -567,6 +600,7 @@ def test_api_entitlements_billing_enabled_isolation_signatures_unlock_all_and_gr
     monkeypatch.delenv("RAGBOT_OFFLINE", raising=False)
     monkeypatch.setenv("RAGBOT_BFF_HMAC_SECRET", bff_secret)
     monkeypatch.setenv("DIVERSIFIED_BILLING_ENABLED", "1")
+    monkeypatch.delenv("DIVERSIFIED_BILLING_CUTOVER_AT", raising=False)
     monkeypatch.delenv("DIVERSIFIED_BILLING_WEBHOOK_SECRET", raising=False)
 
     app = create_app(":memory:")
@@ -666,13 +700,20 @@ def test_api_entitlements_billing_enabled_isolation_signatures_unlock_all_and_gr
         assert bob_me.status_code == 200
         assert bob_me.json()["decision"]["allowed"] is False
 
-        # Existing learner with prior enrollment is grandfathered even without purchase.
+        # Existing learner with prior enrollment is denied when cutover is unset,
+        # and grandfathered only when their enrollment precedes DIVERSIFIED_BILLING_CUTOVER_AT.
         ensure_user(app.state.db, "user_legacy")
         with app.state.db.transaction() as conn:
             conn.execute(
                 "INSERT INTO enrollments (user_id, track_id, updated_at) VALUES (?, ?, ?)",
-                ("user_legacy", "track.1_accounting", T0.isoformat()),
+                ("user_legacy", "track.1_accounting", (T0 - timedelta(minutes=5)).isoformat()),
             )
+        legacy_no_cutover = client.get("/api/entitlements/me", headers=legacy_headers)
+        assert legacy_no_cutover.status_code == 200
+        assert legacy_no_cutover.json()["decision"]["allowed"] is False
+        assert legacy_no_cutover.json()["decision"]["reason"] == "purchase_required"
+
+        monkeypatch.setenv("DIVERSIFIED_BILLING_CUTOVER_AT", T0.isoformat())
         legacy_me = client.get("/api/entitlements/me", headers=legacy_headers)
         assert legacy_me.status_code == 200
         assert legacy_me.json()["decision"]["allowed"] is True
@@ -769,3 +810,643 @@ def test_currency_normalization_extra_forbid_and_inactive_checkout_rejection(tmp
     inactive = FIXTURE_OFFER.model_copy(update={"active": False})
     with pytest.raises(ValueError, match="not active"):
         repo.create_checkout_session(user_id="user_alice", offer=inactive, provider="test_provider", now=T0)
+
+
+# --- Fix 1: Per-learner concurrency serialization regressions ---
+
+
+class _RecordingPostgresCursor:
+    def __init__(self, log: list[tuple[str, tuple[Any, ...]]], user_id: str) -> None:
+        self._log = log
+        self._user_id = user_id
+        self.description: tuple[tuple[str], ...] = ()
+        self._rows: list[tuple[Any, ...]] = []
+        self.rowcount = 1
+
+    def execute(self, sql: str, params: Sequence[Any]) -> None:
+        normalized = " ".join(sql.split())
+        self._log.append((normalized, tuple(params)))
+        if normalized == "SELECT user_id FROM users WHERE user_id = %s FOR UPDATE":
+            self.description = (("user_id",),)
+            self._rows = [(self._user_id,)]
+        elif normalized.startswith("SELECT "):
+            self.description = (("user_id",),)
+            self._rows = []
+        else:
+            self.description = ()
+            self._rows = []
+            self.rowcount = 1
+
+    def fetchone(self) -> tuple[Any, ...] | None:
+        return self._rows[0] if self._rows else None
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return list(self._rows)
+
+
+class _RecordingPostgresRawConnection:
+    def __init__(self, log: list[tuple[str, tuple[Any, ...]]], user_id: str) -> None:
+        self._log = log
+        self._user_id = user_id
+        self.committed = False
+        self.rolled_back = False
+
+    def cursor(self) -> _RecordingPostgresCursor:
+        return _RecordingPostgresCursor(self._log, self._user_id)
+
+    def commit(self) -> None:
+        self.committed = True
+
+    def rollback(self) -> None:
+        self.rolled_back = True
+
+
+class _RecordingPostgresDatabase:
+    """Offline Postgres Database double using real persistence.db.Connection placeholder adaptation."""
+
+    def __init__(self, user_id: str) -> None:
+        self.dsn = "postgresql://offline-test/diversified"
+        self.dialect = "postgres"
+        self._user_id = user_id
+        self.transactions: list[list[tuple[str, tuple[Any, ...]]]] = []
+
+    @contextmanager
+    def transaction(self) -> Iterator[Connection]:
+        tx_log: list[tuple[str, tuple[Any, ...]]] = []
+        self.transactions.append(tx_log)
+        raw = _RecordingPostgresRawConnection(tx_log, self._user_id)
+        conn = Connection(raw=raw, dialect="postgres")
+        try:
+            yield conn
+            raw.commit()
+        except Exception:
+            raw.rollback()
+            raise
+
+
+def test_postgres_record_and_apply_event_acquires_for_update_lock_before_reads() -> None:
+    pg_db = _RecordingPostgresDatabase("user_alice")
+    repo = EntitlementRepository(pg_db)  # type: ignore[arg-type]
+    event = _make_event(event_id="evt_pg_lock_1", event_type="payment_succeeded", user_id="user_alice", occurred_at=T0)
+
+    updated, applied = repo.record_and_apply_event(event, expected_offer=FIXTURE_OFFER, now=T0)
+    assert applied is True
+    assert updated.status == "active"
+
+    # Transaction 0 is ensure_user(); Transaction 1 is record_and_apply_event().
+    assert len(pg_db.transactions) == 2
+    apply_tx = pg_db.transactions[1]
+    sqls = [sql for sql, _ in apply_tx]
+
+    lock_sql = "SELECT user_id FROM users WHERE user_id = %s FOR UPDATE"
+    assert apply_tx[0] == (lock_sql, ("user_alice",))
+
+    lock_idx = sqls.index(lock_sql)
+    payment_read_idx = next(i for i, sql in enumerate(sqls) if "FROM payment_events" in sql)
+    entitlement_read_idx = next(i for i, sql in enumerate(sqls) if "FROM learner_entitlements" in sql)
+    assert lock_idx < payment_read_idx
+    assert lock_idx < entitlement_read_idx
+
+
+def test_sqlite_record_and_apply_event_upgrades_write_lock_before_reads(tmp_path: Path) -> None:
+    db = Database(f"sqlite:///{tmp_path / 'sqlite_order.db'}")
+    apply_migrations(db)
+    recorded_txs: list[list[str]] = []
+    orig_transaction = db.transaction
+
+    @contextmanager
+    def _recording_tx() -> Iterator[Connection]:
+        tx_sqls: list[str] = []
+        recorded_txs.append(tx_sqls)
+        with orig_transaction() as conn:
+            orig_execute = conn.execute
+
+            def _tracked_execute(sql: str, params: Sequence[Any] = ()) -> Any:
+                tx_sqls.append(" ".join(sql.split()))
+                return orig_execute(sql, params)
+
+            conn.execute = _tracked_execute  # type: ignore[method-assign]
+            yield conn
+
+    db.transaction = _recording_tx  # type: ignore[method-assign]
+    repo = EntitlementRepository(db)
+    event = _make_event(event_id="evt_sqlite_lock", event_type="payment_succeeded", user_id="user_alice", occurred_at=T0)
+
+    updated, applied = repo.record_and_apply_event(event, expected_offer=FIXTURE_OFFER, now=T0)
+    assert applied is True
+    assert updated.status == "active"
+
+    apply_tx = recorded_txs[-1]
+    write_lock_sql = "UPDATE users SET updated_at = updated_at WHERE user_id = ?"
+    assert apply_tx[0] == write_lock_sql
+    payment_read_idx = next(i for i, sql in enumerate(apply_tx) if "FROM payment_events" in sql)
+    entitlement_read_idx = next(i for i, sql in enumerate(apply_tx) if "FROM learner_entitlements" in sql)
+    assert 0 < payment_read_idx
+    assert 0 < entitlement_read_idx
+
+
+def test_sqlite_concurrent_same_learner_events_never_overwrite_newer_state_and_deduplicate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dsn = f"sqlite:///{tmp_path / 'concurrent_entitlements.db'}"
+    db = Database(dsn)
+    apply_migrations(db)
+
+    real_apply = entitlement_repo_module.apply_payment_event
+
+    # Scenario 1: Older event enters critical section first and stalls while newer event races concurrently.
+    # Per-learner serialization must block the newer thread until older commits, then newer advances state cleanly.
+    older_entered = threading.Event()
+    newer_entered = threading.Event()
+    overlap_detected = False
+
+    def _gated_apply_1(
+        current: LearnerEntitlement | None,
+        event: PaymentWebhookEvent,
+        *,
+        expected_offer: OfferPlan | None,
+        seen_event_ids: frozenset[str],
+        now: datetime,
+    ) -> tuple[LearnerEntitlement, bool]:
+        nonlocal overlap_detected
+        if event.provider_event_id == "evt_race1_older":
+            older_entered.set()
+            if newer_entered.wait(timeout=0.15):
+                overlap_detected = True
+        elif event.provider_event_id == "evt_race1_newer":
+            newer_entered.set()
+        return real_apply(current, event, expected_offer=expected_offer, seen_event_ids=seen_event_ids, now=now)
+
+    monkeypatch.setattr(entitlement_repo_module, "apply_payment_event", _gated_apply_1)
+
+    older_evt_1 = _make_event(
+        event_id="evt_race1_older", event_type="payment_succeeded", user_id="user_race_1", occurred_at=T0
+    )
+    newer_evt_1 = _make_event(
+        event_id="evt_race1_newer",
+        event_type="payment_refunded",
+        user_id="user_race_1",
+        occurred_at=T0 + timedelta(minutes=5),
+    )
+    errors_1: list[BaseException] = []
+    results_1: dict[str, tuple[LearnerEntitlement, bool]] = {}
+
+    def _run_older_1() -> None:
+        try:
+            results_1["older"] = EntitlementRepository(Database(dsn)).record_and_apply_event(
+                older_evt_1, expected_offer=FIXTURE_OFFER, now=T0
+            )
+        except BaseException as exc:  # pragma: no cover - asserted empty
+            errors_1.append(exc)
+
+    def _run_newer_1() -> None:
+        try:
+            assert older_entered.wait(timeout=2.0)
+            results_1["newer"] = EntitlementRepository(Database(dsn)).record_and_apply_event(
+                newer_evt_1, expected_offer=FIXTURE_OFFER, now=T0 + timedelta(minutes=5)
+            )
+        except BaseException as exc:  # pragma: no cover - asserted empty
+            errors_1.append(exc)
+
+    t1 = threading.Thread(target=_run_older_1)
+    t2 = threading.Thread(target=_run_newer_1)
+    t1.start()
+    t2.start()
+    t1.join(timeout=5.0)
+    t2.join(timeout=5.0)
+
+    assert not errors_1
+    assert overlap_detected is False
+    assert results_1["older"][1] is True
+    assert results_1["newer"][1] is True
+    final_1 = EntitlementRepository(db).get_entitlement("user_race_1")
+    assert final_1 is not None
+    assert final_1.status == "refunded"
+    assert final_1.last_event_id == "evt_race1_newer"
+
+    # Scenario 2: Newer event arrives first and holds lock briefly while slower older event races right behind it.
+    # Older event must never overwrite the newer refunded state.
+    newer2_entered = threading.Event()
+    release_older2 = threading.Barrier(2)
+
+    def _gated_apply_2(
+        current: LearnerEntitlement | None,
+        event: PaymentWebhookEvent,
+        *,
+        expected_offer: OfferPlan | None,
+        seen_event_ids: frozenset[str],
+        now: datetime,
+    ) -> tuple[LearnerEntitlement, bool]:
+        if event.provider_event_id == "evt_race2_newer":
+            newer2_entered.set()
+            threading.Event().wait(timeout=0.05)
+        return real_apply(current, event, expected_offer=expected_offer, seen_event_ids=seen_event_ids, now=now)
+
+    monkeypatch.setattr(entitlement_repo_module, "apply_payment_event", _gated_apply_2)
+
+    newer_evt_2 = _make_event(
+        event_id="evt_race2_newer",
+        event_type="payment_refunded",
+        user_id="user_race_2",
+        occurred_at=T0 + timedelta(minutes=10),
+    )
+    older_evt_2 = _make_event(
+        event_id="evt_race2_older",
+        event_type="payment_succeeded",
+        user_id="user_race_2",
+        occurred_at=T0 + timedelta(minutes=1),
+    )
+    errors_2: list[BaseException] = []
+    results_2: dict[str, tuple[LearnerEntitlement, bool]] = {}
+
+    def _run_newer_2() -> None:
+        try:
+            release_older2.wait(timeout=2.0)
+            results_2["newer"] = EntitlementRepository(Database(dsn)).record_and_apply_event(
+                newer_evt_2, expected_offer=FIXTURE_OFFER, now=T0 + timedelta(minutes=10)
+            )
+        except BaseException as exc:  # pragma: no cover - asserted empty
+            errors_2.append(exc)
+
+    def _run_older_2() -> None:
+        try:
+            release_older2.wait(timeout=2.0)
+            assert newer2_entered.wait(timeout=2.0)
+            results_2["older"] = EntitlementRepository(Database(dsn)).record_and_apply_event(
+                older_evt_2, expected_offer=FIXTURE_OFFER, now=T0 + timedelta(minutes=11)
+            )
+        except BaseException as exc:  # pragma: no cover - asserted empty
+            errors_2.append(exc)
+
+    t3 = threading.Thread(target=_run_newer_2)
+    t4 = threading.Thread(target=_run_older_2)
+    t3.start()
+    t4.start()
+    t3.join(timeout=5.0)
+    t4.join(timeout=5.0)
+
+    assert not errors_2
+    assert results_2["newer"][1] is True
+    assert results_2["older"][1] is False
+    assert results_2["older"][0].status == "refunded"
+    final_2 = EntitlementRepository(db).get_entitlement("user_race_2")
+    assert final_2 is not None
+    assert final_2.status == "refunded"
+    assert final_2.last_event_id == "evt_race2_newer"
+
+    # Scenario 3: Concurrent duplicate delivery across 4 threads applies strictly once.
+    monkeypatch.setattr(entitlement_repo_module, "apply_payment_event", real_apply)
+    dup_barrier = threading.Barrier(4)
+    dup_event = _make_event(
+        event_id="evt_race_dup_1", event_type="payment_succeeded", user_id="user_race_dup", occurred_at=T0
+    )
+    dup_applied: list[bool] = []
+    dup_errors: list[BaseException] = []
+    dup_list_lock = threading.Lock()
+
+    def _run_dup() -> None:
+        try:
+            dup_barrier.wait(timeout=2.0)
+            _, applied = EntitlementRepository(Database(dsn)).record_and_apply_event(
+                dup_event, expected_offer=FIXTURE_OFFER, now=T0
+            )
+            with dup_list_lock:
+                dup_applied.append(applied)
+        except BaseException as exc:  # pragma: no cover - asserted empty
+            with dup_list_lock:
+                dup_errors.append(exc)
+
+    workers = [threading.Thread(target=_run_dup) for _ in range(4)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join(timeout=5.0)
+
+    assert not dup_errors
+    assert sorted(dup_applied) == [False, False, False, True]
+    with db.transaction() as conn:
+        count_row = conn.fetch_one(
+            "SELECT COUNT(*) AS cnt FROM payment_events WHERE provider = ? AND provider_event_id = ?",
+            (dup_event.provider, dup_event.provider_event_id),
+        )
+    assert count_row is not None and int(count_row["cnt"]) == 1
+    dup_ent = EntitlementRepository(db).get_entitlement("user_race_dup")
+    assert dup_ent is not None and dup_ent.status == "active"
+
+
+# --- Fix 2: Cutover-gated legacy progress & refund/revocation enforcement regressions ---
+
+
+def test_earliest_legacy_progress_at_spans_all_four_tables_and_cutover_env_parsing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("DIVERSIFIED_BILLING_CUTOVER_AT", raising=False)
+    assert get_billing_cutover_at() is None
+    monkeypatch.setenv("DIVERSIFIED_BILLING_CUTOVER_AT", "   ")
+    assert get_billing_cutover_at() is None
+    monkeypatch.setenv("DIVERSIFIED_BILLING_CUTOVER_AT", "2026-12-18T10:00:00Z")
+    assert get_billing_cutover_at() == T0
+    monkeypatch.setenv("DIVERSIFIED_BILLING_CUTOVER_AT", "2026-12-18T05:00:00-05:00")
+    assert get_billing_cutover_at() == T0
+
+    db = Database(f"sqlite:///{tmp_path / 'earliest.db'}")
+    apply_migrations(db)
+    repo = EntitlementRepository(db)
+    ensure_user(db, "user_mixed")
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO tracks (track_id, number, title, purpose) VALUES (?, ?, ?, ?)",
+            ("track.1_accounting", 1, "Accounting", "How businesses report."),
+        )
+        conn.execute(
+            "INSERT INTO modules (module_id, track_id, sort_order, title, summary) VALUES (?, ?, 1, ?, ?)",
+            ("module.1_1", "track.1_accounting", "Intro", "Intro"),
+        )
+        conn.execute(
+            "INSERT INTO sessions (session_id, module_id, track_id, sort_order, title, summary, lesson_id) "
+            "VALUES (?, ?, ?, 1, ?, ?, ?)",
+            ("session.1_1", "module.1_1", "track.1_accounting", "S1", "Sum", "lesson.1_1"),
+        )
+        conn.execute(
+            "INSERT INTO concepts (concept_id, name, plain_definition, track_id, difficulty) VALUES (?, ?, ?, ?, 1)",
+            ("concept.cash", "Cash", "Cash in bank.", "track.1_accounting"),
+        )
+        conn.execute(
+            "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, paragraphs_json) "
+            "VALUES (?, ?, 1, ?, ?, '[]')",
+            ("beat.1_1", "session.1_1", "concept.cash", "Beat 1"),
+        )
+        # Non-UTC offset: 08:00-05:00 == 13:00 UTC (later than 10:00 UTC despite smaller local clock text).
+        conn.execute(
+            "INSERT INTO enrollments (user_id, track_id, updated_at) VALUES (?, ?, ?)",
+            ("user_mixed", "track.1_accounting", "2026-12-18T08:00:00-05:00"),
+        )
+        conn.execute(
+            "INSERT INTO lesson_progress (user_id, session_id, current_beat_id, updated_at) VALUES (?, ?, ?, ?)",
+            ("user_mixed", "session.1_1", "beat.1_1", (T0 + timedelta(minutes=15)).isoformat()),
+        )
+        conn.execute(
+            "INSERT INTO assessments (assessment_id, user_id, session_id, items_json, frozen, created_at) "
+            "VALUES (?, ?, ?, '[]', 1, ?)",
+            ("asmt.mixed_1", "user_mixed", "session.1_1", (T0 + timedelta(minutes=20)).isoformat()),
+        )
+        conn.execute(
+            "INSERT INTO attempts (attempt_id, assessment_id, user_id, session_id, status, started_at) "
+            "VALUES (?, ?, ?, ?, 'submitted', ?)",
+            ("att.mixed_1", "asmt.mixed_1", "user_mixed", "session.1_1", (T0 + timedelta(minutes=20)).isoformat()),
+        )
+        # session_completions.completed_at is the earliest UTC timestamp (T0 - 30m).
+        conn.execute(
+            "INSERT INTO session_completions (user_id, session_id, completion_kind, completed_at) "
+            "VALUES (?, ?, 'test_passed', ?)",
+            ("user_mixed", "session.1_1", (T0 - timedelta(minutes=30)).isoformat()),
+        )
+
+    assert repo.earliest_legacy_progress_at("user_mixed") == T0 - timedelta(minutes=30)
+    assert repo.has_legacy_progress("user_mixed", before=T0) is True
+    assert repo.has_legacy_progress("user_mixed", before=T0 - timedelta(minutes=30)) is False
+    assert repo.has_legacy_progress("user_mixed", before=None) is False
+
+
+def test_paid_progress_cannot_bypass_refund_or_revocation_and_cutover_gates_legacy_access(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cutover = T0
+    before_cutover = cutover - timedelta(minutes=10)
+    after_cutover = cutover + timedelta(minutes=5)
+
+    # Pure domain checks: refunded/revoked ordinary learners NEVER bypass even with pre-cutover progress.
+    terminal_cases: tuple[tuple[EntitlementStatus, str], ...] = (
+        ("refunded", "entitlement_refunded"),
+        ("revoked", "entitlement_revoked"),
+    )
+    for terminal_status, expected_reason in terminal_cases:
+        terminal_ent = LearnerEntitlement(
+            user_id="user_terminal", status=terminal_status, grandfathered=False, updated_at=after_cutover
+        )
+        decision = evaluate_course_access(
+            terminal_ent,
+            billing_enabled=True,
+            has_legacy_progress=True,
+            unlock_all_preference=True,
+            legacy_progress_at=before_cutover,
+            billing_cutover_at=cutover,
+        )
+        assert decision.allowed is False
+        assert decision.reason == expected_reason
+        assert decision.grandfathered is False
+
+    # Post-cutover or equal-to-cutover or missing-cutover progress is denied for status="none".
+    for progress_at, cutover_at in (
+        (after_cutover, cutover),
+        (cutover, cutover),
+        (before_cutover, None),
+        (None, cutover),
+    ):
+        denied = evaluate_course_access(
+            None,
+            billing_enabled=True,
+            has_legacy_progress=True,
+            unlock_all_preference=False,
+            legacy_progress_at=progress_at,
+            billing_cutover_at=cutover_at,
+        )
+        assert denied.allowed is False
+        assert denied.reason == "purchase_required"
+        assert denied.grandfathered is False
+
+    # Pre-cutover progress with status="none" is allowed (even when has_legacy_progress defaults to False).
+    allowed_legacy = evaluate_course_access(
+        None,
+        billing_enabled=True,
+        legacy_progress_at=before_cutover,
+        billing_cutover_at=cutover,
+    )
+    assert allowed_legacy.allowed is True
+    assert allowed_legacy.reason == "legacy_progress"
+    assert allowed_legacy.grandfathered is True
+
+    # Explicitly grandfathered learner stays preserved regardless of cutover timestamps.
+    explicit_gf = LearnerEntitlement(user_id="user_gf", status="none", grandfathered=True, updated_at=after_cutover)
+    gf_decision = evaluate_course_access(
+        explicit_gf,
+        billing_enabled=True,
+        has_legacy_progress=False,
+        legacy_progress_at=None,
+        billing_cutover_at=None,
+    )
+    assert gf_decision.allowed is True
+    assert gf_decision.reason == "grandfathered"
+    assert gf_decision.grandfathered is True
+
+    # End-to-end API regressions with billing enabled and cutover set.
+    bff_secret = "test-bff-cutover-secret"
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    monkeypatch.delenv("RAGBOT_OFFLINE", raising=False)
+    monkeypatch.setenv("RAGBOT_BFF_HMAC_SECRET", bff_secret)
+    monkeypatch.setenv("DIVERSIFIED_BILLING_ENABLED", "1")
+    monkeypatch.setenv("DIVERSIFIED_BILLING_CUTOVER_AT", cutover.isoformat())
+
+    app = create_app(":memory:")
+    assert app.state.entitlement_offers == {}
+    repo: EntitlementRepository = app.state.entitlement_repo
+    db: Database = app.state.db
+
+    with db.transaction() as conn:
+        beat_row = conn.fetch_one("SELECT beat_id, session_id FROM beats LIMIT 1")
+        assert beat_row is not None
+        beat_id = str(beat_row["beat_id"])
+        session_id = str(beat_row["session_id"])
+
+    def _record_learner_progress(user_id: str, stamp: datetime) -> None:
+        ensure_user(db, user_id)
+        with db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO enrollments (user_id, track_id, updated_at) VALUES (?, ?, ?)",
+                (user_id, "track.1_accounting", stamp.isoformat()),
+            )
+            conn.execute(
+                "INSERT INTO lesson_progress (user_id, session_id, current_beat_id, updated_at) VALUES (?, ?, ?, ?)",
+                (user_id, session_id, beat_id, stamp.isoformat()),
+            )
+            conn.execute(
+                "INSERT INTO assessments (assessment_id, user_id, session_id, items_json, frozen, created_at) "
+                "VALUES (?, ?, ?, '[]', 1, ?)",
+                (f"asmt.{user_id}", user_id, session_id, stamp.isoformat()),
+            )
+            conn.execute(
+                "INSERT INTO attempts (attempt_id, assessment_id, user_id, session_id, status, started_at) "
+                "VALUES (?, ?, ?, ?, 'submitted', ?)",
+                (f"att.{user_id}", f"asmt.{user_id}", user_id, session_id, stamp.isoformat()),
+            )
+
+    with TestClient(app) as client:
+        # 1) Paid learner completes lessons after cutover, then gets refunded -> MUST be denied.
+        refund_user = "user_paid_then_refunded"
+        reconcile_payment_event(
+            db=db,
+            repo=repo,
+            event=_make_event(
+                event_id="evt_paid_ref_1",
+                event_type="payment_succeeded",
+                user_id=refund_user,
+                occurred_at=cutover + timedelta(minutes=1),
+            ),
+            expected_offer=FIXTURE_OFFER,
+            billing_enabled=True,
+        )
+        _record_learner_progress(refund_user, cutover + timedelta(minutes=2))
+        refund_reconciled = reconcile_payment_event(
+            db=db,
+            repo=repo,
+            event=_make_event(
+                event_id="evt_paid_ref_2",
+                event_type="payment_refunded",
+                user_id=refund_user,
+                occurred_at=cutover + timedelta(minutes=10),
+            ),
+            expected_offer=FIXTURE_OFFER,
+            billing_enabled=True,
+        )
+        assert refund_reconciled.decision.allowed is False
+        assert refund_reconciled.decision.reason == "entitlement_refunded"
+        assert refund_reconciled.decision.grandfathered is False
+
+        refund_me = client.get("/api/entitlements/me", headers=_bff_headers(refund_user, bff_secret))
+        assert refund_me.status_code == 200
+        assert refund_me.json()["decision"] == {
+            "allowed": False,
+            "reason": "entitlement_refunded",
+            "billing_enabled": True,
+            "status": "refunded",
+            "grandfathered": False,
+        }
+
+        # 2) Paid learner completes lessons after cutover, then gets access_revoked -> MUST be denied.
+        revoked_user = "user_paid_then_revoked"
+        reconcile_payment_event(
+            db=db,
+            repo=repo,
+            event=_make_event(
+                event_id="evt_paid_rev_1",
+                event_type="payment_succeeded",
+                user_id=revoked_user,
+                occurred_at=cutover + timedelta(minutes=1),
+            ),
+            expected_offer=FIXTURE_OFFER,
+            billing_enabled=True,
+        )
+        _record_learner_progress(revoked_user, cutover + timedelta(minutes=2))
+        revoked_reconciled = reconcile_payment_event(
+            db=db,
+            repo=repo,
+            event=_make_event(
+                event_id="evt_paid_rev_2",
+                event_type="access_revoked",
+                user_id=revoked_user,
+                occurred_at=cutover + timedelta(minutes=10),
+            ),
+            expected_offer=FIXTURE_OFFER,
+            billing_enabled=True,
+        )
+        assert revoked_reconciled.decision.allowed is False
+        assert revoked_reconciled.decision.reason == "entitlement_revoked"
+        assert revoked_reconciled.decision.grandfathered is False
+
+        revoked_me = client.get("/api/entitlements/me", headers=_bff_headers(revoked_user, bff_secret))
+        assert revoked_me.status_code == 200
+        assert revoked_me.json()["decision"] == {
+            "allowed": False,
+            "reason": "entitlement_revoked",
+            "billing_enabled": True,
+            "status": "revoked",
+            "grandfathered": False,
+        }
+
+        # 3) Pre-cutover legacy learner with status="none" -> allowed via legacy_progress.
+        pre_user = "user_pre_cutover"
+        ensure_user(db, pre_user)
+        with db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO lesson_progress (user_id, session_id, current_beat_id, updated_at) VALUES (?, ?, ?, ?)",
+                (pre_user, session_id, beat_id, before_cutover.isoformat()),
+            )
+        pre_me = client.get("/api/entitlements/me", headers=_bff_headers(pre_user, bff_secret))
+        assert pre_me.status_code == 200
+        assert pre_me.json()["decision"]["allowed"] is True
+        assert pre_me.json()["decision"]["reason"] == "legacy_progress"
+        assert pre_me.json()["decision"]["grandfathered"] is True
+
+        # 4) Post-cutover progress with status="none" -> denied.
+        post_user = "user_post_cutover"
+        _record_learner_progress(post_user, after_cutover)
+        post_me = client.get("/api/entitlements/me", headers=_bff_headers(post_user, bff_secret))
+        assert post_me.status_code == 200
+        assert post_me.json()["decision"]["allowed"] is False
+        assert post_me.json()["decision"]["reason"] == "purchase_required"
+        assert post_me.json()["decision"]["grandfathered"] is False
+
+        # 5) Missing cutover env denies even pre-cutover dynamic progress, while explicit grandfathered stays allowed.
+        gf_user = "user_explicit_gf"
+        repo.upsert_entitlement(
+            LearnerEntitlement(user_id=gf_user, status="none", grandfathered=True, updated_at=after_cutover)
+        )
+        monkeypatch.delenv("DIVERSIFIED_BILLING_CUTOVER_AT", raising=False)
+        pre_no_cutover = client.get("/api/entitlements/me", headers=_bff_headers(pre_user, bff_secret))
+        assert pre_no_cutover.json()["decision"]["allowed"] is False
+        assert pre_no_cutover.json()["decision"]["reason"] == "purchase_required"
+
+        gf_me = client.get("/api/entitlements/me", headers=_bff_headers(gf_user, bff_secret))
+        assert gf_me.status_code == 200
+        assert gf_me.json()["decision"]["allowed"] is True
+        assert gf_me.json()["decision"]["reason"] == "grandfathered"
+        assert gf_me.json()["decision"]["grandfathered"] is True
+
+        # 6) Default disabled billing (DIVERSIFIED_BILLING_ENABLED=0) keeps access open and checkout closed (503).
+        monkeypatch.setenv("DIVERSIFIED_BILLING_ENABLED", "0")
+        disabled_me = client.get("/api/entitlements/me", headers=_bff_headers(refund_user, bff_secret))
+        assert disabled_me.status_code == 200
+        assert disabled_me.json()["decision"]["allowed"] is True
+        assert disabled_me.json()["decision"]["reason"] == "billing_disabled"
+        assert client.post("/api/entitlements/checkout", headers=_bff_headers(refund_user, bff_secret)).status_code == 503
+    app.state.db.close()

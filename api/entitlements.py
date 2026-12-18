@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hmac
 import os
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -27,6 +28,15 @@ _PRIVATE_HEADERS = {"Cache-Control": "private, no-store"}
 def is_billing_enabled() -> bool:
     """Return True only when server-side billing enforcement is explicitly enabled."""
     return os.getenv("DIVERSIFIED_BILLING_ENABLED", "0") == "1"
+
+
+def get_billing_cutover_at() -> datetime | None:
+    """Parse optional DIVERSIFIED_BILLING_CUTOVER_AT ISO-8601 timestamp into UTC, or None when unset/blank."""
+    raw = (os.getenv("DIVERSIFIED_BILLING_CUTOVER_AT") or "").strip()
+    if not raw:
+        return None
+    parsed = datetime.fromisoformat(raw)
+    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
 
 
 class EntitlementMeResponse(BaseModel):
@@ -76,6 +86,27 @@ def _verify_webhook_signature(raw_body: bytes, signature: str) -> None:
         )
 
 
+def _evaluate_learner_access(
+    *,
+    db: Database,
+    repo: EntitlementRepository,
+    user_id: str,
+    entitlement: LearnerEntitlement | None,
+    billing_enabled: bool,
+) -> EntitlementAccessDecision:
+    cutover_at = get_billing_cutover_at()
+    earliest = repo.earliest_legacy_progress_at(user_id)
+    has_legacy = earliest is not None and cutover_at is not None and earliest < cutover_at
+    return evaluate_course_access(
+        entitlement,
+        billing_enabled=billing_enabled,
+        has_legacy_progress=has_legacy,
+        unlock_all_preference=get_unlock_all(db, user_id=user_id),
+        legacy_progress_at=earliest,
+        billing_cutover_at=cutover_at,
+    )
+
+
 def reconcile_payment_event(
     *,
     db: Database,
@@ -87,11 +118,12 @@ def reconcile_payment_event(
     """Internal service helper to record and apply one verified payment event idempotently."""
     updated, applied = repo.record_and_apply_event(event, expected_offer=expected_offer)
     enabled = is_billing_enabled() if billing_enabled is None else billing_enabled
-    decision = evaluate_course_access(
-        updated,
+    decision = _evaluate_learner_access(
+        db=db,
+        repo=repo,
+        user_id=event.user_id,
+        entitlement=updated,
         billing_enabled=enabled,
-        has_legacy_progress=repo.has_legacy_progress(event.user_id),
-        unlock_all_preference=get_unlock_all(db, user_id=event.user_id),
     )
     return EntitlementReconcileResponse(entitlement=_sanitize_entitlement(updated), decision=decision, applied=applied)
 
@@ -104,11 +136,12 @@ def get_my_entitlement(request: Request, response: Response) -> EntitlementMeRes
     repo: EntitlementRepository = request.app.state.entitlement_repo
 
     stored = repo.get_entitlement(user_id)
-    decision = evaluate_course_access(
-        stored,
+    decision = _evaluate_learner_access(
+        db=db,
+        repo=repo,
+        user_id=user_id,
+        entitlement=stored,
         billing_enabled=is_billing_enabled(),
-        has_legacy_progress=repo.has_legacy_progress(user_id),
-        unlock_all_preference=get_unlock_all(db, user_id=user_id),
     )
     learner_view = _sanitize_entitlement(stored or LearnerEntitlement(user_id=user_id, status="none"))
     response.headers.update(_PRIVATE_HEADERS)

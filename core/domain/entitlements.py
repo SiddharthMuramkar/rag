@@ -218,14 +218,22 @@ def evaluate_course_access(
     entitlement: LearnerEntitlement | None,
     *,
     billing_enabled: bool,
-    has_legacy_progress: bool,
-    unlock_all_preference: bool,
+    has_legacy_progress: bool = False,
+    unlock_all_preference: bool = False,
+    legacy_progress_at: datetime | None = None,
+    billing_cutover_at: datetime | None = None,
 ) -> EntitlementAccessDecision:
     """Evaluate course access; unlock_all_preference is strictly navigation-only and never grants paid access."""
-    _ = unlock_all_preference
+    _ = (unlock_all_preference, has_legacy_progress)
     status: EntitlementStatus = entitlement.status if entitlement is not None else "none"
     explicit_gf = entitlement.grandfathered if entitlement is not None else False
-    grandfathered = explicit_gf or has_legacy_progress
+    legacy_eligible = (
+        status not in _TERMINAL_STATUSES
+        and legacy_progress_at is not None
+        and billing_cutover_at is not None
+        and _to_utc(legacy_progress_at) < _to_utc(billing_cutover_at)
+    )
+    grandfathered = explicit_gf or legacy_eligible
 
     reason: AccessDecisionReason
     if not billing_enabled:
@@ -234,7 +242,7 @@ def evaluate_course_access(
         allowed, reason = True, "active_entitlement"
     elif explicit_gf:
         allowed, reason = True, "grandfathered"
-    elif has_legacy_progress:
+    elif legacy_eligible:
         allowed, reason = True, "legacy_progress"
     else:
         allowed, reason = False, _DENIED_REASON_BY_STATUS[status]

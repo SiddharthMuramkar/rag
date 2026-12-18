@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from contextlib import nullcontext
+import threading
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
+from weakref import WeakValueDictionary
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -23,7 +26,35 @@ _CHECKOUT_COLS = (
     "checkout_id, user_id, offer_id, provider, provider_session_id, status, "
     "amount_cents, currency, created_at, updated_at"
 )
-_LEGACY_PROGRESS_TABLES = ("lesson_progress", "enrollments", "attempts", "session_completions")
+_LEGACY_PROGRESS_SOURCES: tuple[tuple[str, str], ...] = (
+    ("lesson_progress", "updated_at"),
+    ("enrollments", "updated_at"),
+    ("attempts", "started_at"),
+    ("session_completions", "completed_at"),
+)
+
+
+class _LearnerLock:
+    __slots__ = ("lock", "__weakref__")
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+
+
+_SQLITE_LOCKS_GUARD = threading.Lock()
+_SQLITE_USER_LOCKS: WeakValueDictionary[tuple[str, str], _LearnerLock] = WeakValueDictionary()
+
+
+@contextmanager
+def _sqlite_learner_lock(dsn: str, user_id: str) -> Iterator[None]:
+    key = (dsn, user_id)
+    with _SQLITE_LOCKS_GUARD:
+        holder = _SQLITE_USER_LOCKS.get(key)
+        if holder is None:
+            holder = _LearnerLock()
+            _SQLITE_USER_LOCKS[key] = holder
+    with holder.lock:
+        yield
 
 
 class CheckoutSessionRecord(BaseModel):
@@ -149,53 +180,75 @@ class EntitlementRepository:
         now: datetime | None = None,
     ) -> tuple[LearnerEntitlement, bool]:
         """Atomically record a unique payment event and apply its entitlement transition."""
-        ensure_user(self._db, event.user_id)
-        now_utc = _to_utc(now)
-        with self._db.transaction() as conn:
-            existing = conn.fetch_one(
-                "SELECT user_id FROM payment_events WHERE provider = ? AND provider_event_id = ?",
-                (event.provider, event.provider_event_id),
-            )
-            current = self._fetch_entitlement(conn, event.user_id)
-            if existing is not None:
-                if str(existing["user_id"]) != event.user_id:
-                    raise ValueError("Payment event was already recorded for a different learner.")
-                return apply_payment_event(
-                    current, event, expected_offer=expected_offer,
-                    seen_event_ids=frozenset({event.provider_event_id}), now=now_utc,
+        lock_ctx: AbstractContextManager[None] = (
+            _sqlite_learner_lock(self._db.dsn, event.user_id)
+            if self._db.dialect == "sqlite"
+            else nullcontext()
+        )
+        with lock_ctx:
+            ensure_user(self._db, event.user_id)
+            now_utc = _to_utc(now)
+            with self._db.transaction() as conn:
+                if conn.dialect == "postgres":
+                    conn.fetch_one("SELECT user_id FROM users WHERE user_id = ? FOR UPDATE", (event.user_id,))
+                else:
+                    conn.execute("UPDATE users SET updated_at = updated_at WHERE user_id = ?", (event.user_id,))
+                existing = conn.fetch_one(
+                    "SELECT user_id FROM payment_events WHERE provider = ? AND provider_event_id = ?",
+                    (event.provider, event.provider_event_id),
                 )
+                current = self._fetch_entitlement(conn, event.user_id)
+                if existing is not None:
+                    if str(existing["user_id"]) != event.user_id:
+                        raise ValueError("Payment event was already recorded for a different learner.")
+                    return apply_payment_event(
+                        current, event, expected_offer=expected_offer,
+                        seen_event_ids=frozenset({event.provider_event_id}), now=now_utc,
+                    )
 
-            updated, applied = apply_payment_event(
-                current, event, expected_offer=expected_offer, seen_event_ids=frozenset(), now=now_utc
-            )
-            cursor = conn.execute(
-                """
-                INSERT INTO payment_events (
-                    event_row_id, provider, provider_event_id, event_type, user_id, offer_id,
-                    amount_cents, currency, provider_reference, occurred_at, applied, recorded_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (provider, provider_event_id) DO NOTHING
-                """,
-                (
-                    f"pevt.{uuid4().hex[:16]}", event.provider, event.provider_event_id, event.event_type,
-                    event.user_id, event.offer_id, event.amount_cents, event.currency,
-                    event.provider_reference, _to_utc(event.occurred_at).isoformat(),
-                    1 if applied else 0, now_utc.isoformat(),
-                ),
-            )
-            if cursor.rowcount == 0:
-                return current or LearnerEntitlement(user_id=event.user_id, status="none", updated_at=now_utc), False
-            if applied:
-                updated = self._write_entitlement(conn, updated)
-            return updated, applied
+                updated, applied = apply_payment_event(
+                    current, event, expected_offer=expected_offer, seen_event_ids=frozenset(), now=now_utc
+                )
+                cursor = conn.execute(
+                    """
+                    INSERT INTO payment_events (
+                        event_row_id, provider, provider_event_id, event_type, user_id, offer_id,
+                        amount_cents, currency, provider_reference, occurred_at, applied, recorded_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (provider, provider_event_id) DO NOTHING
+                    """,
+                    (
+                        f"pevt.{uuid4().hex[:16]}", event.provider, event.provider_event_id, event.event_type,
+                        event.user_id, event.offer_id, event.amount_cents, event.currency,
+                        event.provider_reference, _to_utc(event.occurred_at).isoformat(),
+                        1 if applied else 0, now_utc.isoformat(),
+                    ),
+                )
+                if cursor.rowcount == 0:
+                    return current or LearnerEntitlement(user_id=event.user_id, status="none", updated_at=now_utc), False
+                if applied:
+                    updated = self._write_entitlement(conn, updated)
+                return updated, applied
 
-    def has_legacy_progress(self, user_id: UserId) -> bool:
-        """Return True if the learner already has prior progress, enrollments, attempts, or completions."""
+    def earliest_legacy_progress_at(self, user_id: UserId) -> datetime | None:
+        """Return the earliest UTC timestamp across progress, enrollments, attempts, and completions."""
+        earliest: datetime | None = None
         with self._db.transaction() as conn:
-            for table in _LEGACY_PROGRESS_TABLES:
-                if conn.fetch_one(f"SELECT 1 AS found FROM {table} WHERE user_id = ? LIMIT 1", (user_id,)) is not None:
-                    return True
-        return False
+            for table, column in _LEGACY_PROGRESS_SOURCES:
+                for row in conn.fetch_all(f"SELECT {column} AS ts FROM {table} WHERE user_id = ?", (user_id,)):
+                    if row["ts"] is None:
+                        continue
+                    stamp = _parse_dt(row["ts"])
+                    if earliest is None or stamp < earliest:
+                        earliest = stamp
+        return earliest
+
+    def has_legacy_progress(self, user_id: UserId, *, before: datetime | None = None) -> bool:
+        """Return True only when the learner has recorded progress strictly before the cutover timestamp."""
+        if before is None:
+            return False
+        earliest = self.earliest_legacy_progress_at(user_id)
+        return earliest is not None and earliest < _to_utc(before)
 
     def create_checkout_session(
         self,
