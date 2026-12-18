@@ -10,6 +10,10 @@ from widgets.schemas._datasets import load_damodaran_market_data
 
 TITLE = "Risk-Free Rate Picker"
 TEACHES = "Deriving a clean local-currency risk-free rate by subtracting sovereign default spread from bond yields"
+LEVEL = 2
+INTERACTION_HINT = (
+    "pick a country, adjust the government bond yield slider, or toggle subtracting the sovereign default spread"
+)
 CONCEPT_IDS = (
     "concept.risk_free_rate",
     "concept.default_spread",

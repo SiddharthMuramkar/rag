@@ -17,6 +17,7 @@
       { "id": "rerank", "pattern": "\\brerank(s|ed|ing|er|ers)?\\b", "case_sensitive": false, "why": "Search-index jargon." },
       { "id": "live-widgets", "pattern": "\\blive widgets?\\b", "case_sensitive": false, "why": "Old product framing." },
       { "id": "widget", "pattern": "\\bwidgets?\\b", "case_sensitive": false, "why": "Implementation word; learners see 'the picture' or the tool's own name." },
+      { "id": "widget-names", "pattern": "\\b(ClinicInvoice|StatementExplorer|StatementSorter|AccrualVsCash|TimeValueLine|BondBuilder|RiskFreePicker|CountryRiskMap|CostOfEquityBuilder|WaccAssembler|CashFlowWaterfall|ValuationModel|SensitivityTornado|MultiplesComparator|RatioDrilldown|ConceptMap)\\b", "case_sensitive": true, "why": "Internal PascalCase picture component names; refer to the picture in plain English." },
       { "id": "wacc-engine", "pattern": "\\bWACC engine\\b", "case_sensitive": false, "why": "Old UI phrase." },
       { "id": "confusion-breaker", "pattern": "\\bconfusion breakers?\\b", "case_sensitive": false, "why": "Old UI phrase." },
       { "id": "uvicorn", "pattern": "\\buvicorn\\b", "case_sensitive": false, "why": "Server plumbing / startup hints." },

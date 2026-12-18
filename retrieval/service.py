@@ -3,6 +3,7 @@
 import json
 import time
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,8 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from core.domain import Hit, Query, RetrievalCallRecord, SessionId
 from persistence.db import Database
 from retrieval.ports import EmbeddingPort, RerankerPort, VectorStorePort
+from retrieval.query_rewrite import rewrite_learner_query
 
 DEFAULT_RELEVANCE_FLOOR = 0.12
+NEURAL_RELEVANCE_FLOOR = 0.01
 
 
 class SearchTrace(BaseModel):
@@ -20,6 +23,7 @@ class SearchTrace(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: Query
+    rewritten_query: str | None = None
     candidate_count: int = Field(ge=0)
     filtered_below_floor: int = Field(ge=0)
     relevance_floor: float = Field(ge=0.0)
@@ -37,15 +41,22 @@ class RetrievalService:
         store: VectorStorePort,
         reranker: RerankerPort,
         db: Database | None = None,
-        relevance_floor: float = DEFAULT_RELEVANCE_FLOOR,
+        relevance_floor: float | None = None,
         recall_multiplier: int = 4,
+        llm_rewriter: Callable[[str], str | None] | None = None,
     ) -> None:
         self._embeddings = embeddings
         self._store = store
         self._reranker = reranker
         self._db = db
-        self._relevance_floor = relevance_floor
+        if relevance_floor is not None:
+            self._relevance_floor = relevance_floor
+        elif reranker.model_id.startswith("pinecone:"):
+            self._relevance_floor = NEURAL_RELEVANCE_FLOOR
+        else:
+            self._relevance_floor = DEFAULT_RELEVANCE_FLOOR
         self._recall_multiplier = max(2, recall_multiplier)
+        self._llm_rewriter = llm_rewriter
 
     @property
     def store(self) -> VectorStorePort:
@@ -75,7 +86,10 @@ class RetrievalService:
         floor = self._relevance_floor if min_score is None else min_score
         recall_k = max(q.k * self._recall_multiplier, 20)
 
-        query_vec = self._embeddings.embed_query(q.text)
+        rewrite = rewrite_learner_query(q.text, concepts=q.concepts, llm_rewriter=self._llm_rewriter)
+        effective_query = rewrite.rewritten_query
+
+        query_vec = self._embeddings.embed_query(effective_query)
         recalled = self._store.query(
             query_vec,
             concepts=q.concepts,
@@ -106,7 +120,7 @@ class RetrievalService:
                 continue
             safe_candidates.append(Hit(chunk=chunk, score=rec.score, stage="recall"))
 
-        reranked = self._reranker.rerank(q.text, safe_candidates, top_k=q.k)
+        reranked = self._reranker.rerank(effective_query, safe_candidates, top_k=q.k)
         passing = [hit for hit in reranked if hit.score >= floor]
         below_floor = len(reranked) - len(passing)
 
@@ -129,6 +143,7 @@ class RetrievalService:
 
         return SearchTrace(
             query=q,
+            rewritten_query=effective_query if effective_query != q.text else None,
             candidate_count=len(safe_candidates),
             filtered_below_floor=below_floor,
             relevance_floor=floor,

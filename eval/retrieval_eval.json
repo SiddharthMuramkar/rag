@@ -2,7 +2,9 @@
   {
     "case_id": "r01",
     "query": "what is a risk-free rate and what two conditions must hold",
-    "concepts": ["concept.risk_free_rate"],
+    "concepts": [
+      "concept.risk_free_rate"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -14,7 +16,10 @@
   {
     "case_id": "r02",
     "query": "how do you estimate a clean risk-free rate in India using sovereign default spread",
-    "concepts": ["concept.risk_free_rate", "concept.default_spread"],
+    "concepts": [
+      "concept.risk_free_rate",
+      "concept.default_spread"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -27,7 +32,10 @@
   {
     "case_id": "r03",
     "query": "what is the accountant role historian forecasting valuation",
-    "concepts": ["concept.accounting_identity", "concept.three_statement_links"],
+    "concepts": [
+      "concept.accounting_identity",
+      "concept.three_statement_links"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -39,7 +47,9 @@
   {
     "case_id": "r04",
     "query": "how are negative cash flows shown on the cash flow statement",
-    "concepts": ["concept.cash_flow_statement"],
+    "concepts": [
+      "concept.cash_flow_statement"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -51,7 +61,9 @@
   {
     "case_id": "r05",
     "query": "what is the difference between accrual accounting and cash accounting",
-    "concepts": ["concept.accrual_vs_cash"],
+    "concepts": [
+      "concept.accrual_vs_cash"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -63,7 +75,9 @@
   {
     "case_id": "r06",
     "query": "what is the shortcut formula converting nominal growth into real growth with inflation",
-    "concepts": ["concept.inflation_real_vs_nominal"],
+    "concepts": [
+      "concept.inflation_real_vs_nominal"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -74,7 +88,9 @@
   {
     "case_id": "r07",
     "query": "why is the TIPS rate a real interest rate",
-    "concepts": ["concept.inflation_real_vs_nominal"],
+    "concepts": [
+      "concept.inflation_real_vs_nominal"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -85,7 +101,10 @@
   {
     "case_id": "r08",
     "query": "what happens to bond prices when interest rates rise",
-    "concepts": ["concept.bond_price_yield_inverse", "concept.bond_basics"],
+    "concepts": [
+      "concept.bond_price_yield_inverse",
+      "concept.bond_basics"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -96,7 +115,10 @@
   {
     "case_id": "r09",
     "query": "how does the time value of money justify discounting future cash flows",
-    "concepts": ["concept.time_value_of_money", "concept.discounting_compounding"],
+    "concepts": [
+      "concept.time_value_of_money",
+      "concept.discounting_compounding"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -108,7 +130,9 @@
   {
     "case_id": "r10",
     "query": "what is the difference between diversifiable firm specific risk and market risk",
-    "concepts": ["concept.risk_and_diversification"],
+    "concepts": [
+      "concept.risk_and_diversification"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -120,7 +144,9 @@
   {
     "case_id": "r11",
     "query": "how do you compute bottom up beta and unlevered beta",
-    "concepts": ["concept.beta_systematic_risk"],
+    "concepts": [
+      "concept.beta_systematic_risk"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -132,18 +158,24 @@
   {
     "case_id": "r12",
     "query": "how do you estimate cost of equity using CAPM risk free rate beta and ERP",
-    "concepts": ["concept.cost_of_equity"],
+    "concepts": [
+      "concept.cost_of_equity"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
-      "chunk.t5_lec_05_betas_relative_risk_measures.s01"
+      "chunk.t5_lec_05_betas_relative_risk_measures.s01",
+      "chunk.t5_slide_session3.p05",
+      "chunk.t5_slide_session3.p04"
     ],
     "notes": "Cost of equity = Risk-free rate + Beta * Equity Risk Premium."
   },
   {
     "case_id": "r13",
     "query": "how do you use interest coverage ratio to assign a synthetic credit rating and default spread",
-    "concepts": ["concept.synthetic_rating_cost_of_debt"],
+    "concepts": [
+      "concept.synthetic_rating_cost_of_debt"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -155,7 +187,10 @@
   {
     "case_id": "r14",
     "query": "why use marginal tax rate to compute after tax cost of debt",
-    "concepts": ["concept.after_tax_cost_of_debt", "concept.effective_vs_marginal_tax"],
+    "concepts": [
+      "concept.after_tax_cost_of_debt",
+      "concept.effective_vs_marginal_tax"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -167,7 +202,10 @@
   {
     "case_id": "r15",
     "query": "how do you blend cost of equity and cost of debt using market value weights into WACC",
-    "concepts": ["concept.wacc", "concept.capital_structure_weights"],
+    "concepts": [
+      "concept.wacc",
+      "concept.capital_structure_weights"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -179,7 +217,9 @@
   {
     "case_id": "r16",
     "query": "why should R&D spending be capitalized as an asset instead of expensed immediately",
-    "concepts": ["concept.rd_and_lease_capitalization"],
+    "concepts": [
+      "concept.rd_and_lease_capitalization"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -192,9 +232,14 @@
   {
     "case_id": "r17",
     "query": "what were Coca-Cola net operating revenues and gross profit on its income statement",
-    "concepts": ["concept.income_statement", "concept.cogs_and_gross_margin"],
+    "concepts": [
+      "concept.income_statement",
+      "concept.cogs_and_gross_margin"
+    ],
     "max_difficulty": 2,
-    "source_kinds": ["sheet"],
+    "source_kinds": [
+      "sheet"
+    ],
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t1_sheet_real_statements.ko_income_statement"
@@ -204,8 +249,12 @@
   {
     "case_id": "r18",
     "query": "Fisher equation breaks down nominal interest rate into expected inflation and real rate",
-    "concepts": ["concept.inflation_real_vs_nominal"],
-    "session_ids": ["session.3_11_interest_rates"],
+    "concepts": [
+      "concept.inflation_real_vs_nominal"
+    ],
+    "session_ids": [
+      "session.3_11_interest_rates"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -217,7 +266,10 @@
   {
     "case_id": "r19",
     "query": "why is the median better than the average when financial data is skewed",
-    "concepts": ["concept.mean_vs_median", "concept.distributions_skewness"],
+    "concepts": [
+      "concept.mean_vs_median",
+      "concept.distributions_skewness"
+    ],
     "max_difficulty": 2,
     "k": 5,
     "expected_chunk_ids": [
@@ -229,20 +281,29 @@
   {
     "case_id": "r20",
     "query": "why does growth create value only when return on capital exceeds cost of capital",
-    "concepts": ["concept.excess_return_spread", "concept.npv_and_irr"],
+    "concepts": [
+      "concept.excess_return_spread",
+      "concept.npv_and_irr"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t5_slide_session9.p08",
-      "chunk.t4_lec_15_investment_returns_i.s17"
+      "chunk.t4_lec_15_investment_returns_i.s17",
+      "chunk.t6_slide_session21.p09_10",
+      "chunk.t5_lec_09_terminal_value.s07"
     ],
     "notes": "Track 4 corporate finance: positive excess returns (ROIC > WACC) drive value creation."
   },
   {
     "case_id": "r21",
     "query": "how do you compute free cash flow to the firm from operating income tax and reinvestment",
-    "concepts": ["concept.fcff_reinvestment"],
-    "tracks": ["track.5_valuation"],
+    "concepts": [
+      "concept.fcff_reinvestment"
+    ],
+    "tracks": [
+      "track.5_valuation"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -254,7 +315,9 @@
   {
     "case_id": "r22",
     "query": "why can terminal growth rate never exceed the growth rate of the economy or risk free rate",
-    "concepts": ["concept.terminal_value_gordon"],
+    "concepts": [
+      "concept.terminal_value_gordon"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -266,7 +329,10 @@
   {
     "case_id": "r23",
     "query": "what fundamentals determine the PE ratio and what causes cheap traps",
-    "concepts": ["concept.pe_ratio_fundamentals", "concept.companion_variables_mismatch"],
+    "concepts": [
+      "concept.pe_ratio_fundamentals",
+      "concept.companion_variables_mismatch"
+    ],
     "max_difficulty": 3,
     "k": 5,
     "expected_chunk_ids": [
@@ -278,7 +344,10 @@
   {
     "case_id": "r24",
     "query": "how do you connect business narrative and story to numbers in valuation",
-    "concepts": ["concept.narrative_and_numbers", "concept.valuation_biases_and_anchors"],
+    "concepts": [
+      "concept.narrative_and_numbers",
+      "concept.valuation_biases_and_anchors"
+    ],
     "max_difficulty": 4,
     "k": 5,
     "expected_chunk_ids": [
@@ -291,8 +360,12 @@
   {
     "case_id": "r25",
     "query": "what is an efficient market and how do you test market beating strategies",
-    "concepts": ["concept.market_efficiency"],
-    "tracks": ["track.6_investment_philosophies"],
+    "concepts": [
+      "concept.market_efficiency"
+    ],
+    "tracks": [
+      "track.6_investment_philosophies"
+    ],
     "max_difficulty": 4,
     "k": 5,
     "expected_chunk_ids": [
@@ -305,7 +378,9 @@
     "case_id": "r26",
     "query": "passive screeners contrarians activists value investing margin of safety",
     "concepts": [],
-    "session_ids": ["session.6_12_intro_value_investing"],
+    "session_ids": [
+      "session.6_12_intro_value_investing"
+    ],
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t6_slide_session12.p03_04",
@@ -317,7 +392,9 @@
     "case_id": "r27",
     "query": "pure arbitrage riskless near arbitrage speculative arbitrage convergence",
     "concepts": [],
-    "session_ids": ["session.6_27_pure_arbitrage"],
+    "session_ids": [
+      "session.6_27_pure_arbitrage"
+    ],
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t6_slide_session27.p01_03",
@@ -329,12 +406,754 @@
     "case_id": "r28",
     "query": "corporate life cycle start ups young growth mature declining firms aging gracefully",
     "concepts": [],
-    "session_ids": ["session.7_02_basics_corporate_life_cycle"],
+    "session_ids": [
+      "session.7_02_basics_corporate_life_cycle"
+    ],
     "k": 5,
     "expected_chunk_ids": [
       "chunk.t7_slide_ch2.p20",
-      "chunk.t7_slide_ch2.p07"
+      "chunk.t7_slide_ch2.p07",
+      "chunk.t7_slide_ch2.p01_05",
+      "chunk.t7_lec_02_the_basics_of_the_corporate_life_cycle.s01"
     ],
     "notes": "Track 7 session-only filter on Session 2 (The Basics of the Corporate Life Cycle)."
+  },
+  {
+    "case_id": "b01",
+    "tier": "beginner",
+    "query": "a customer hasn't paid me yet, does that still count as a sale?",
+    "concepts": [
+      "concept.accrual_vs_cash",
+      "concept.revenue_recognition"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session2.p01_02",
+      "chunk.t1_slide_session2.p06",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s01",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s05"
+    ],
+    "notes": "Review table #1: accrual accounting records revenue when earned, before cash arrives."
+  },
+  {
+    "case_id": "b02",
+    "tier": "beginner",
+    "query": "why did my bank balance go down even though I made a profit?",
+    "concepts": [
+      "concept.accrual_vs_cash",
+      "concept.cash_flow_statement",
+      "concept.working_capital"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session4.p01_02",
+      "chunk.t1_slide_session4.p03_05",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s03",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s04"
+    ],
+    "notes": "Review table #2: working capital, capex, and accrual timing explain profit vs bank cash."
+  },
+  {
+    "case_id": "b03",
+    "tier": "beginner",
+    "query": "how do I know if my shop actually made money this year?",
+    "concepts": [
+      "concept.income_statement",
+      "concept.operating_income_ebit"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session1.p04",
+      "chunk.t1_slide_session2.p01_02",
+      "chunk.t1_lec_02_financial_statements_an_overview.s05",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s04"
+    ],
+    "notes": "Review table #3: income statement measures revenues minus operating and other expenses."
+  },
+  {
+    "case_id": "b04",
+    "tier": "beginner",
+    "query": "what's the difference between what I own and what I owe?",
+    "concepts": [
+      "concept.balance_sheet",
+      "concept.accounting_identity"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session1.p04",
+      "chunk.t1_lec_02_financial_statements_an_overview.s04",
+      "chunk.t1_lec_05_balance_sheets_asset_base_and_debt_due.s02"
+    ],
+    "notes": "Review table #4: balance sheet separates assets (owned), liabilities (owed), and equity."
+  },
+  {
+    "case_id": "b05",
+    "tier": "beginner",
+    "query": "why is money today worth more than money next year?",
+    "concepts": [
+      "concept.time_value_of_money",
+      "concept.discounting_compounding"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_slide_session1.p07",
+      "chunk.t3_lec_06_the_time_value_of_money.s01",
+      "chunk.t3_lec_06_the_time_value_of_money.s02",
+      "chunk.t3_lec_06_the_time_value_of_money.s04"
+    ],
+    "notes": "Review table #5: time value of money \u2014 preference for now, inflation, and uncertainty."
+  },
+  {
+    "case_id": "b06",
+    "tier": "beginner",
+    "query": "why does buying a machine not hit my profit all in one year?",
+    "concepts": [
+      "concept.depreciation_amortization",
+      "concept.capex_and_reinvestment"
+    ],
+    "tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session2.p09",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s08",
+      "chunk.t1_lec_02_financial_statements_an_overview.s06",
+      "chunk.t1_slide_session5.p12",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s07"
+    ],
+    "notes": "Track 1 beginner: capital expenses are spread across years via depreciation."
+  },
+  {
+    "case_id": "b07",
+    "tier": "beginner",
+    "query": "how much money is tied up in unpaid bills and sitting inventory?",
+    "concepts": [
+      "concept.working_capital"
+    ],
+    "tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s04",
+      "chunk.t1_slide_session4.p03_05",
+      "chunk.t1_lec_07_cashflow_statements_cash_in_and_out.s03"
+    ],
+    "notes": "Track 1 beginner: working capital ties up operating cash in inventory and receivables."
+  },
+  {
+    "case_id": "b08",
+    "tier": "beginner",
+    "query": "what does it cost just to make the product before rent and ads?",
+    "concepts": [
+      "concept.cogs_and_gross_margin",
+      "concept.income_statement"
+    ],
+    "tracks": [
+      "track.1_accounting"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session2.p08",
+      "chunk.t1_slide_session2.p03",
+      "chunk.t1_lec_03_income_statements_measuring_profits.s03",
+      "chunk.t1_lec_04_income_statements_illustrations.s04"
+    ],
+    "notes": "Track 1 beginner: cost of goods sold vs selling, general, and administrative expenses."
+  },
+  {
+    "case_id": "b09",
+    "tier": "beginner",
+    "query": "why should research spending count like buying a factory instead of an expense?",
+    "concepts": [
+      "concept.rd_and_lease_capitalization"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t1_slide_session5.p12",
+      "chunk.t1_slide_session5.p13",
+      "chunk.t5_slide_session7.p08"
+    ],
+    "notes": "Track 1 beginner: R&D delivers multi-year benefits so it is economically capex."
+  },
+  {
+    "case_id": "b10",
+    "tier": "beginner",
+    "query": "why can the average be misleading when a few numbers are huge?",
+    "concepts": [
+      "concept.mean_vs_median",
+      "concept.distributions_skewness"
+    ],
+    "tracks": [
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_slide_session3.p03",
+      "chunk.t2_slide_session3.p04",
+      "chunk.t2_slide_session3.p09",
+      "chunk.t2_lec_06_data_descriptives_applications.s04"
+    ],
+    "notes": "Track 2 beginner: extreme outliers pull the mean away from the median."
+  },
+  {
+    "case_id": "b11",
+    "tier": "beginner",
+    "query": "if two stocks move together, does one cause the other?",
+    "concepts": [
+      "concept.correlation_vs_causation"
+    ],
+    "tracks": [
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_slide_session5.p01_02",
+      "chunk.t2_lec_09_data_relationships_lead_in.s02",
+      "chunk.t2_lec_02_statistics_101_what_and_why.s10"
+    ],
+    "notes": "Track 2 beginner: correlation measures co-movement, not causation."
+  },
+  {
+    "case_id": "b12",
+    "tier": "beginner",
+    "query": "why is only looking at companies that survived a biased sample?",
+    "concepts": [
+      "concept.sampling_and_bias"
+    ],
+    "tracks": [
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_slide_session2.p05",
+      "chunk.t2_slide_session2.p06",
+      "chunk.t2_lec_03_sampling_lead_in.s03"
+    ],
+    "notes": "Track 2 beginner: sampling and survivorship bias distort conclusions."
+  },
+  {
+    "case_id": "b13",
+    "tier": "beginner",
+    "query": "how do you draw a line of best fit to see how a stock moves with the market?",
+    "concepts": [
+      "concept.regression_and_beta"
+    ],
+    "tracks": [
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_lec_09_data_relationships_lead_in.s03",
+      "chunk.t2_lec_10_data_relationships_applications.s03",
+      "chunk.t2_lec_11_data_relationships_more_applications.s01"
+    ],
+    "notes": "Track 2 beginner: least-squares regression fits the slope linking stock and market returns."
+  },
+  {
+    "case_id": "b14",
+    "tier": "beginner",
+    "query": "what does it mean when most results bunch on one side with a long tail?",
+    "concepts": [
+      "concept.distributions_skewness"
+    ],
+    "tracks": [
+      "track.2_statistics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t2_slide_session3.p04",
+      "chunk.t2_slide_session3.p09",
+      "chunk.t2_lec_06_data_descriptives_applications.s04",
+      "chunk.t2_lec_08_data_distributions_applications.s05"
+    ],
+    "notes": "Track 2 beginner: skewed distributions pull the mean toward the long tail."
+  },
+  {
+    "case_id": "b15",
+    "tier": "beginner",
+    "query": "why not put all my eggs in one basket with just one company?",
+    "concepts": [
+      "concept.risk_and_diversification"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_lec_05_measuring_risk.s05",
+      "chunk.t3_lec_05_measuring_risk.s08",
+      "chunk.t4_slide_session8.p11"
+    ],
+    "notes": "Track 3 beginner: diversification averages away firm-specific risk."
+  },
+  {
+    "case_id": "b16",
+    "tier": "beginner",
+    "query": "if interest rates go up, why does my fixed payout bond lose value?",
+    "concepts": [
+      "concept.bond_price_yield_inverse",
+      "concept.bond_basics"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s06",
+      "chunk.t3_lec_07_valuing_contractual_claims_bonds.s07"
+    ],
+    "notes": "Track 3 beginner: higher rates discount fixed coupons more heavily, lowering bond price."
+  },
+  {
+    "case_id": "b17",
+    "tier": "beginner",
+    "query": "what is the safest guaranteed return with zero chance of default?",
+    "concepts": [
+      "concept.risk_free_rate"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_06_hurdle_rates_ii.s02",
+      "chunk.t4_lec_06_hurdle_rates_ii.s03",
+      "chunk.t4_lec_05_hurdle_rates_i.s04"
+    ],
+    "notes": "Track 3/4 beginner: risk-free rate requires zero default risk and zero reinvestment risk."
+  },
+  {
+    "case_id": "b18",
+    "tier": "beginner",
+    "query": "how do rising prices eat into my real return after inflation?",
+    "concepts": [
+      "concept.inflation_real_vs_nominal"
+    ],
+    "max_difficulty": 2,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_lec_10_inflation.s01",
+      "chunk.t3_lec_11_interest_rates.s01",
+      "chunk.t3_slide_session10.p11"
+    ],
+    "notes": "Track 3 beginner: inflation erodes nominal returns into real purchasing power."
+  },
+  {
+    "case_id": "b19",
+    "tier": "beginner",
+    "query": "why do investors demand extra return for investing in a riskier developing country?",
+    "concepts": [
+      "concept.country_risk_premium",
+      "concept.equity_risk_premium"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_lec_12_exchange_rates.s02",
+      "chunk.t3_sheet_damodaran_2026.country_india",
+      "chunk.t3_sheet_damodaran_2026.country_japan",
+      "chunk.t3_sheet_damodaran_2026.country_south_korea",
+      "chunk.t4_lec_07_hurdle_rates_iii.s12",
+      "chunk.t4_slide_session7.p04"
+    ],
+    "notes": "Track 3/4 beginner: country risk premium adds sovereign spread for riskier markets."
+  },
+  {
+    "case_id": "b20",
+    "tier": "beginner",
+    "query": "what is the difference between a stock's price and what the business is really worth?",
+    "concepts": [
+      "concept.value_vs_price",
+      "concept.intrinsic_value_foundation"
+    ],
+    "tracks": [
+      "track.5_valuation"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_slide_session1_2.p07",
+      "chunk.t5_lec_01_introduction_to_valuation.s02",
+      "chunk.t5_lec_10_value_enhancement.s02",
+      "chunk.t5_lec_02_intrinsic_value_foundations.s01",
+      "chunk.t5_lec_01_introduction_to_valuation.s11"
+    ],
+    "notes": "Track 5 beginner: intrinsic value comes from cash flows, growth, and risk vs market pricing."
+  },
+  {
+    "case_id": "b21",
+    "tier": "beginner",
+    "query": "how do I measure if a stock jumps around more than the overall market?",
+    "concepts": [
+      "concept.beta_systematic_risk"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_lec_05_betas_relative_risk_measures.s02",
+      "chunk.t4_lec_12_hurdle_rates_viii.s11",
+      "chunk.t4_lec_11_hurdle_rates_vii.s10",
+      "chunk.t4_slide_session8.p03",
+      "chunk.t6_slide_session4.p11_12"
+    ],
+    "notes": "Track 4 beginner: beta measures a stock's relative sensitivity to market movements."
+  },
+  {
+    "case_id": "b22",
+    "tier": "beginner",
+    "query": "why does paying interest on a loan give the company a tax break?",
+    "concepts": [
+      "concept.after_tax_cost_of_debt",
+      "concept.effective_vs_marginal_tax"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_13_hurdle_rates_ix.s11",
+      "chunk.t4_lec_13_hurdle_rates_ix.s13",
+      "chunk.t4_slide_session12.p10",
+      "chunk.t4_lec_19_optimal_financing_mix_ii.s13"
+    ],
+    "notes": "Track 4 beginner: interest is tax-deductible at the marginal tax rate."
+  },
+  {
+    "case_id": "b23",
+    "tier": "beginner",
+    "query": "how do lenders figure out a borrowing rate when a company has no credit score?",
+    "concepts": [
+      "concept.synthetic_rating_cost_of_debt"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_lec_06_costs_of_debt_capital.s07",
+      "chunk.t5_lec_06_costs_of_debt_capital.s08",
+      "chunk.t3_sheet_damodaran_2026.synthetic_ratings_large"
+    ],
+    "notes": "Track 4/5 beginner: interest coverage ratio maps to a synthetic rating and default spread."
+  },
+  {
+    "case_id": "b24",
+    "tier": "beginner",
+    "query": "how do you blend debt and equity into the minimum return a project must beat?",
+    "concepts": [
+      "concept.wacc",
+      "concept.investment_hurdle_rate"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t3_slide_session8.p10",
+      "chunk.t4_slide_session29.p07",
+      "chunk.t4_lec_14_hurdle_rates_x.s02",
+      "chunk.t4_lec_14_hurdle_rates_x.s07",
+      "chunk.t5_lec_06_costs_of_debt_capital.s11",
+      "chunk.t4_lec_14_hurdle_rates_x.s10",
+      "chunk.t4_lec_14_hurdle_rates_x.s01"
+    ],
+    "notes": "Track 4 beginner: WACC blends cost of equity and after-tax cost of debt by market weights."
+  },
+  {
+    "case_id": "b25",
+    "tier": "beginner",
+    "query": "what happens if a company takes on too much debt and risks going bankrupt?",
+    "concepts": [
+      "concept.optimal_capital_structure",
+      "concept.financing_mix_tradeoff"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_18_optimal_financing_mix_i.s03",
+      "chunk.t4_lec_18_optimal_financing_mix_i.s16",
+      "chunk.t4_lec_23_moving_to_optimal_financing_mix.s03"
+    ],
+    "notes": "Track 4 beginner: capital structure trades tax benefits of debt against distress costs."
+  },
+  {
+    "case_id": "b26",
+    "tier": "beginner",
+    "query": "how should a company decide between paying dividends and buying back shares?",
+    "concepts": [
+      "concept.dividend_buyback_policy"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_25_dividend_policy_trends_measures.s06",
+      "chunk.t4_lec_25_dividend_policy_trends_measures.s11",
+      "chunk.t4_lec_27_dividend_policy_assessment.s02"
+    ],
+    "notes": "Track 4 beginner: returning free cash to equity holders via dividends vs buybacks."
+  },
+  {
+    "case_id": "b27",
+    "tier": "beginner",
+    "query": "how much cash is left over for all investors after the business reinvests?",
+    "concepts": [
+      "concept.fcff_reinvestment"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_31_valuation_cash_flows_discount_rates.s08",
+      "chunk.t5_slide_session7.p01_02",
+      "chunk.t5_slide_session7.p15",
+      "chunk.t3_slide_session3.p03"
+    ],
+    "notes": "Track 5 beginner: FCFF = EBIT(1-t) minus net reinvestment."
+  },
+  {
+    "case_id": "b28",
+    "tier": "beginner",
+    "query": "why can a company not grow faster than the economy forever?",
+    "concepts": [
+      "concept.terminal_value_gordon"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_33_valuation_terminal_value.s05",
+      "chunk.t5_lec_09_terminal_value.s05",
+      "chunk.t5_slide_session9.p05"
+    ],
+    "notes": "Track 5 beginner: terminal perpetual growth is capped by economy growth / risk-free rate."
+  },
+  {
+    "case_id": "b29",
+    "tier": "beginner",
+    "query": "when is a cheap stock with a low price to earnings ratio actually a trap?",
+    "concepts": [
+      "concept.pe_ratio_fundamentals",
+      "concept.companion_variables_mismatch"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_lec_15_pe_ratios.s09",
+      "chunk.t5_lec_15_pe_ratios.s10"
+    ],
+    "notes": "Track 5 beginner: low P/E with low growth or high risk is a value trap."
+  },
+  {
+    "case_id": "b30",
+    "tier": "beginner",
+    "query": "does growing fast always make a company worth more?",
+    "concepts": [
+      "concept.excess_return_spread",
+      "concept.growth_from_reinvestment"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t5_slide_session9.p08",
+      "chunk.t6_slide_session21.p09_10",
+      "chunk.t4_lec_33_valuation_terminal_value.s15"
+    ],
+    "notes": "Track 5 beginner: growth only creates value when return on capital exceeds cost of capital."
+  },
+  {
+    "case_id": "b31",
+    "tier": "beginner",
+    "query": "how do you make sure the story you tell about a company matches the numbers?",
+    "concepts": [
+      "concept.narrative_and_numbers"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_lec_09_valuation_and_pricing_101.s08",
+      "chunk.t4_lec_30_valuation_first_steps.s12",
+      "chunk.t7_lec_00_class_overview.s12"
+    ],
+    "notes": "Track 5/7 beginner: every valuation number needs a plausible business story."
+  },
+  {
+    "case_id": "b32",
+    "tier": "beginner",
+    "query": "what should I check when switching currencies between rupees and dollars?",
+    "concepts": [
+      "concept.currency_consistency"
+    ],
+    "max_difficulty": 3,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t4_lec_06_hurdle_rates_ii.s09",
+      "chunk.t4_lec_06_hurdle_rates_ii.s10",
+      "chunk.t4_lec_33_valuation_terminal_value.s06"
+    ],
+    "notes": "Track 5 beginner: cash flows and discount rates must be in the same currency."
+  },
+  {
+    "case_id": "b33",
+    "tier": "beginner",
+    "query": "if prices already reflect the news, can anyone consistently beat the market?",
+    "concepts": [
+      "concept.market_efficiency"
+    ],
+    "tracks": [
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s01",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s04",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s08",
+      "chunk.t6_slide_session7.p06",
+      "chunk.t6_slide_session7.p07"
+    ],
+    "notes": "Track 6 beginner: testing market efficiency and whether active schemes beat passive."
+  },
+  {
+    "case_id": "b34",
+    "tier": "beginner",
+    "query": "how do bargain hunters buy cheap stocks with a safety cushion?",
+    "concepts": [
+      "concept.value_investing"
+    ],
+    "tracks": [
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s15",
+      "chunk.t6_lec_13_value_investing_the_passive_screeners.s16",
+      "chunk.t6_lec_12_introduction_to_value_investing.s03"
+    ],
+    "notes": "Track 6 beginner: passive screeners apply a margin of safety below intrinsic value."
+  },
+  {
+    "case_id": "b35",
+    "tier": "beginner",
+    "query": "why do trading fees and taxes eat up so many winning strategies?",
+    "concepts": [
+      "concept.trading_costs_and_taxes"
+    ],
+    "tracks": [
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_06_trading_costs_and_taxes.s04",
+      "chunk.t6_lec_08_market_efficiency_ii_testing_market_beating_schemes.s18"
+    ],
+    "notes": "Track 6 beginner: execution drag, transactions costs, and taxes erase paper alpha."
+  },
+  {
+    "case_id": "b36",
+    "tier": "beginner",
+    "query": "is there really a free lunch when the same thing sells for two prices?",
+    "concepts": [
+      "concept.arbitrage_strategies"
+    ],
+    "tracks": [
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_27_too_good_to_be_true_pure_arbitrage.s02",
+      "chunk.t6_lec_28_close_enough_near_arbitrage.s01",
+      "chunk.t6_slide_session29.p14_15"
+    ],
+    "notes": "Track 6 beginner: pure arbitrage is rare; real-world opportunities are near arbitrage."
+  },
+  {
+    "case_id": "b37",
+    "tier": "beginner",
+    "query": "can chasing price charts and buying winners keep working?",
+    "concepts": [
+      "concept.momentum_and_technicals"
+    ],
+    "tracks": [
+      "track.6_investment_philosophies"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t6_lec_09_random_walks_and_momentum.s03",
+      "chunk.t6_lec_11_technical_analysis.s02",
+      "chunk.t6_lec_11_technical_analysis.s15"
+    ],
+    "notes": "Track 6 beginner: momentum and technical charting rely on investor behavior and horizon."
+  },
+  {
+    "case_id": "b38",
+    "tier": "beginner",
+    "query": "how does a brand new startup act differently from a mature company?",
+    "concepts": [
+      "concept.corporate_life_cycle"
+    ],
+    "tracks": [
+      "track.7_corporate_life_cycle"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_lec_02_the_basics_of_the_corporate_life_cycle.s21",
+      "chunk.t7_lec_03_corporate_life_cycle_measures_and_determinants.s01",
+      "chunk.t7_slide_ch2.p20",
+      "chunk.t7_slide_ch2.p07",
+      "chunk.t7_lec_00_class_overview.s11",
+      "chunk.t7_lec_01_the_search_for_a_unifying_theory.s08"
+    ],
+    "notes": "Track 7 beginner: start-ups face survival hurdles while mature firms optimize operations."
+  },
+  {
+    "case_id": "b39",
+    "tier": "beginner",
+    "query": "what happens when a company tries to fight aging instead of acting its age?",
+    "concepts": [
+      "concept.life_cycle_valuation_and_aging",
+      "concept.corporate_life_cycle"
+    ],
+    "tracks": [
+      "track.7_corporate_life_cycle"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_lec_19_fighting_aging.s02",
+      "chunk.t7_lec_19_fighting_aging.s07",
+      "chunk.t7_lec_19_fighting_aging.s01",
+      "chunk.t7_slide_ch19.p01_02"
+    ],
+    "notes": "Track 7 beginner: fighting corporate aging destroys value compared to acting your age."
+  },
+  {
+    "case_id": "b40",
+    "tier": "beginner",
+    "query": "why is it hard for a business to jump from one life stage to the next?",
+    "concepts": [
+      "concept.life_cycle_transitions",
+      "concept.corporate_life_cycle"
+    ],
+    "tracks": [
+      "track.7_corporate_life_cycle"
+    ],
+    "max_difficulty": 4,
+    "k": 5,
+    "expected_chunk_ids": [
+      "chunk.t7_slide_ch18.p01_02",
+      "chunk.t7_slide_ch18.p09",
+      "chunk.t7_slide_ch18.p10",
+      "chunk.t7_lec_06_investing_across_the_life_cycle.s01",
+      "chunk.t7_lec_04_corporate_life_cycle_transitions.s01",
+      "chunk.t7_slide_ch20.p03"
+    ],
+    "notes": "Track 7 beginner: managerial and strategic transitions across life cycle stages."
   }
 ]

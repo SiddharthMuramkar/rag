@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,6 +18,7 @@ class EvalCase(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     case_id: str = Field(min_length=1)
+    tier: Literal["expert", "beginner"] = "expert"
     query: str = Field(min_length=1)
     concepts: list[ConceptId] = Field(default_factory=list)
     session_ids: list[SessionId] | None = None
@@ -34,6 +36,7 @@ class EvalCaseResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     case_id: str
+    tier: Literal["expert", "beginner"] = "expert"
     query: str
     hit_expected: bool
     reciprocal_rank: float
@@ -50,6 +53,10 @@ class EvalReport(BaseModel):
 
     total_cases: int
     recall_at_k: float
+    expert_cases: int = 0
+    expert_recall_at_k: float = 0.0
+    beginner_cases: int = 0
+    beginner_recall_at_k: float = 0.0
     mrr: float
     concept_filter_precision: float
     difficulty_compliance: float
@@ -115,6 +122,7 @@ def run_retrieval_eval(
         results.append(
             EvalCaseResult(
                 case_id=case.case_id,
+                tier=case.tier,
                 query=case.query,
                 hit_expected=rank is not None,
                 reciprocal_rank=round(rr, 4),
@@ -127,6 +135,10 @@ def run_retrieval_eval(
 
     n = len(results)
     recall = sum(1 for r in results if r.hit_expected) / n
+    expert_rows = [r for r in results if r.tier == "expert"]
+    beginner_rows = [r for r in results if r.tier == "beginner"]
+    expert_recall = (sum(1 for r in expert_rows if r.hit_expected) / len(expert_rows)) if expert_rows else 1.0
+    beginner_recall = (sum(1 for r in beginner_rows if r.hit_expected) / len(beginner_rows)) if beginner_rows else 1.0
     mrr = sum(r.reciprocal_rank for r in results) / n
     overall_c_prec = (total_concept_valid / total_hits_checked) if total_hits_checked else 1.0
     diff_comp = sum(1 for r in results if r.difficulty_compliant) / n
@@ -134,6 +146,10 @@ def run_retrieval_eval(
     return EvalReport(
         total_cases=n,
         recall_at_k=round(recall, 4),
+        expert_cases=len(expert_rows),
+        expert_recall_at_k=round(expert_recall, 4),
+        beginner_cases=len(beginner_rows),
+        beginner_recall_at_k=round(beginner_recall, 4),
         mrr=round(mrr, 4),
         concept_filter_precision=round(overall_c_prec, 4),
         difficulty_compliance=round(diff_comp, 4),

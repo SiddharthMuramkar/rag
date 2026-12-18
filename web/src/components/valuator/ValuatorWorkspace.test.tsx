@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
+import { DISABLED_AUTH_STATE, DiversifiedAuthContext, type DiversifiedAuthState } from "@/components/auth/authContext";
 import { assertNoJargon } from "@/test/assertNoJargon";
 import { ValuatorWorkspace } from "./ValuatorWorkspace";
 
@@ -68,6 +68,14 @@ describe("ValuatorWorkspace (/learn/beta)", () => {
       "/login?returnTo=%2Flearn%2Fbeta",
     );
     expect(container.textContent).not.toMatch(/\bstudio\b/i);
+    assertNoJargon(container);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("opens directly in standard offline mode when auth is disabled (B6)", () => {
+    const { container } = renderWorkspace(DISABLED_AUTH_STATE);
+    expect(screen.getByRole("heading", { level: 1, name: "Value a business" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Sign in to open Valuation Workbench" })).toBeNull();
     assertNoJargon(container);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -189,5 +197,34 @@ describe("ValuatorWorkspace (/learn/beta)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Valuation guide" })).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("labels sensitivity cases accurately, fixes NYU links, and preserves Years 6-10 Sales-to-Capital (S14)", () => {
+    renderWorkspace();
+    expect(screen.getByText(/Accounting Lesson 1/i)).toBeInTheDocument();
+    expect(screen.queryByText(/a few years after the accounting exercise/i)).toBeNull();
+
+    const notesLink = screen.getByRole("link", { name: "read the valuation notes" });
+    expect(notesLink).toHaveAttribute(
+      "href",
+      "https://pages.stern.nyu.edu/~adamodar/pdfiles/eqnotes/dcfval.pdf",
+    );
+    expect(notesLink).toHaveAttribute("target", "_blank");
+    expect(notesLink).toHaveAttribute("rel", "noopener noreferrer");
+
+    const stepNav = screen.getByRole("list", { name: "Valuation steps" });
+    fireEvent.click(within(stepNav).getByRole("button", { name: "Estimate a value" }));
+    expect(screen.getByRole("rowheader", { name: "Higher discount rate" })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Lower discount rate" })).toBeInTheDocument();
+
+    // Full workbook model: changing Years 1–5 Sales-to-Capital does not overwrite Years 6–10
+    fireEvent.click(screen.getByRole("button", { name: "Full workbook model" }));
+    const s2c1 = screen.getByLabelText("Sales-to-Capital (Years 1–5)") as HTMLInputElement;
+    const s2c6 = screen.getByLabelText("Sales-to-Capital (Years 6–10)") as HTMLInputElement;
+    fireEvent.change(s2c6, { target: { value: "2.5" } });
+    expect(s2c6.value).toBe("2.5");
+    fireEvent.change(s2c1, { target: { value: "1.2" } });
+    expect(s2c1.value).toBe("1.2");
+    expect(s2c6.value).toBe("2.5");
   });
 });

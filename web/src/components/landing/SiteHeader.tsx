@@ -53,7 +53,6 @@ const MOBILE_NAV_LINKS = [
 ] as const;
 
 const PROGRESS_LINK = { href: PROGRESS_HREF, label: "Progress" } as const;
-const HISTORY_LINK = { href: HISTORY_HREF, label: "History" } as const;
 
 function isRouteActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
@@ -292,10 +291,8 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
-  const desktopLinks = auth.user ? [...NAV_LINKS, HISTORY_LINK] : NAV_LINKS;
-  const mobileLinks = auth.user
-    ? [...MOBILE_NAV_LINKS, PROGRESS_LINK, HISTORY_LINK]
-    : MOBILE_NAV_LINKS;
+  const desktopLinks = auth.user ? [...NAV_LINKS, PROGRESS_LINK] : NAV_LINKS;
+  const mobileLinks = auth.user ? [...MOBILE_NAV_LINKS, PROGRESS_LINK] : MOBILE_NAV_LINKS;
 
   return (
     <>
@@ -510,7 +507,7 @@ export function SiteHeader() {
               </Link>
               <AuthNavControl variant="mobile" />
               <p className="pt-1 text-[13px] leading-[1.45] text-[var(--muted)]">
-                7 structured finance courses taught from Prof. Aswath Damodaran&apos;s NYU Stern
+                7 structured finance courses built on Prof. Aswath Damodaran&apos;s public
                 curriculum.
               </p>
             </div>

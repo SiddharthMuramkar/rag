@@ -300,7 +300,7 @@ export default function ConceptMap({
       </div>
 
       {/* Main split: Track DAG columns + Selected Concept Inspector */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 @lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* Track DAG columns */}
         <div className="space-y-3">
           {visibleNodes.length === 0 ? (
@@ -308,7 +308,7 @@ export default function ConceptMap({
               No concepts match this combination of filters. Reset a filter pill above to inspect the full DAG.
             </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 @md:grid-cols-2">
               {visibleTracks.map((track) => {
                 const trackNodes = visibleNodes.filter((n) => n.track_id === track.track_id);
                 if (trackNodes.length === 0) return null;

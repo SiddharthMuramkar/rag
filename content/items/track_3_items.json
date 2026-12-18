@@ -21,7 +21,7 @@
         },
         {
           "option_id": "opt_c",
-          "label": "Enterprise value of the company (Market capitalization + Debt \u2013 Cash)"
+          "label": "Enterprise value of the company (Market capitalization + Debt – Cash)"
         },
         {
           "option_id": "opt_d",
@@ -37,28 +37,28 @@
         {
           "option_id": "opt_a",
           "label": "Accounting book value of assets",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Market capitalization of the company",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_c",
-          "label": "Enterprise value of the company (Market capitalization + Debt \u2013 Cash)",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "label": "Enterprise value of the company (Market capitalization + Debt – Cash)",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Applying a multiple (like EV/EBITDA) to current EBITDA",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         }
@@ -103,28 +103,28 @@
         {
           "option_id": "opt_a",
           "label": "The value of growth assets will always be greater than zero",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Companies that reinvest more (take more investments) will have a higher value for growth assets",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Companies that earn a high return on capital will have more valuable growth assets",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "Companies that have high expected growth in earnings/revenues will have a higher value for growth assets",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         }
@@ -165,21 +165,21 @@
         {
           "option_id": "opt_a",
           "label": "Money making companies will borrow more than money losing companies",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Companies that are more valuable (have higher value) will borrow more.",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Companies that derive the bulk of their value from growth assets and have positive earnings will borrow more",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         }
@@ -196,7 +196,7 @@
         "concept.debt_vs_equity"
       ],
       "prompt": "In a corporate life cycle, we look at where firms fall in the life cycle from start-up (baby) to decline and distress (old age). Which of the following financial characteristics would you expect to see in young companies?",
-      "explanation": "c. Mostly growth assets, primarily equity funded, no/low dividends. Young firms tend to get the bulk of their value from growth assets, don\u2019t have the earnings to service debt and need to reinvest their earnings to facilitate growth and thus cannot afford to pay dividends.",
+      "explanation": "c. Mostly growth assets, primarily equity funded, no/low dividends. Young firms tend to get the bulk of their value from growth assets, don’t have the earnings to service debt and need to reinvest their earnings to facilitate growth and thus cannot afford to pay dividends.",
       "options": [
         {
           "option_id": "opt_a",
@@ -224,28 +224,28 @@
         {
           "option_id": "opt_a",
           "label": "Mostly growth assets, primarily equity funded, high dividends",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Mostly assets in place, primarily equity funded, no/low dividends",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Mostly growth assets, more debt funded, no/low dividends",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "Mostly growth assets, more debt funded, high dividends",
-          "misconception": "Does not match Damodaran's analysis for The Structure of a Business.",
+          "misconception": null,
           "remediation_concept_id": "concept.capital_structure_weights",
           "remediation_beat_id": "beat.3_02_structure_of_business_01_framing"
         }
@@ -290,28 +290,28 @@
         {
           "option_id": "opt_a",
           "label": "Amortization of goodwill",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Depreciation of plant and equipment",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "An accounting write-off on a past investment",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "An increase in the provision for bad debts",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         }
@@ -356,28 +356,28 @@
         {
           "option_id": "opt_b",
           "label": "Investment in new plant and equipment",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Cash acquisition of another company",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Acquisition of a patent with intent to convert to commercial use",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "A capital renovation of existing assembly lines",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         }
@@ -395,7 +395,7 @@
       ],
       "prompt": "To get from earnings to cash flows, we subtract out changes in working capital. With each of the following working capital items, explain the effect on cash flows",
       "explanation": "Effects\na. Increase in inventory: Ties up cash and reduces cash flow\nb. Increase in accounts payable: Frees up cash and increases cash flow\nc. Increase in accounts receivable: Ties up cash and reduces cash flow\nd. Increase in taxes due: Frees up cash and increases cash flow\ne. Increase in cash balance: No effect. It is where the net cash flow shows up.",
-      "artifact_excerpt": "Practice problem \u2014 Cash Flows\nOptions listed in the original problem:\n- a. Increase in inventory\n- b. Increase in accounts payable\n- c. Increase in accounts receivable\n- d. Increase in taxes due\n- e. Increase in cash balance",
+      "artifact_excerpt": "Practice problem — Cash Flows\nOptions listed in the original problem:\n- a. Increase in inventory\n- b. Increase in accounts payable\n- c. Increase in accounts receivable\n- d. Increase in taxes due\n- e. Increase in cash balance",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -449,28 +449,28 @@
         {
           "option_id": "opt_a",
           "label": "High capital expenditures, high depreciation, increasing working capital",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Low capital expenditures, high depreciation, increasing working capital",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "High capital expenditures, low depreciation, increasing working capital",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "Low capital expenditures, low depreciation, increasing working capital",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         }
@@ -486,7 +486,7 @@
         "concept.cash_flows_vs_earnings",
         "concept.accrual_vs_cash"
       ],
-      "prompt": "Given our earlier discussion of corporate life cycles, where in a company\u2019s life cycle would you expect earnings to be positive and growing, while cash flows are getting more negative?",
+      "prompt": "Given our earlier discussion of corporate life cycles, where in a company’s life cycle would you expect earnings to be positive and growing, while cash flows are getting more negative?",
       "explanation": "b. Young, growth companies, just starting to turn profitable and with high growth potential. The growth rate in income will be high, but the reinvestment needed to deliver future growth will generally outweigh the profit effect, causing cash flows to become more negative (at least initially before they turn positive.",
       "options": [
         {
@@ -515,28 +515,28 @@
         {
           "option_id": "opt_a",
           "label": "Young, money-losing start-ups with high growth potential",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Mature growth companies which are profitable but are seeing growth rates come down.",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Mature companies with high earnings and low growth potential",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "Declining companies",
-          "misconception": "Does not match Damodaran's analysis for Cash Flows.",
+          "misconception": null,
           "remediation_concept_id": "concept.cash_flows_vs_earnings",
           "remediation_beat_id": "beat.3_03_cash_flows_01_framing"
         }
@@ -576,21 +576,21 @@
         {
           "option_id": "opt_a",
           "label": "It is easier to insure against uncertainty than it is to insure against risk.",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Investors should avoid uncertainty but seek out risk",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Investors should seek out uncertainty but avoid risk",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         }
@@ -634,28 +634,28 @@
         {
           "option_id": "opt_a",
           "label": "Investors will not take risk",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Investors will seek out risk",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Investors will take risk, but only if they are guaranteed that they will not lose money",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         }
@@ -695,21 +695,21 @@
         {
           "option_id": "opt_a",
           "label": "$50",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "More than $50",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "I would not play. This is gambling.",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         }
@@ -745,14 +745,14 @@
         {
           "option_id": "opt_a",
           "label": "Investor A is more risk averse than investor B",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Investors A and B are equally risk averse",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         }
@@ -767,7 +767,7 @@
       "concept_ids": [
         "concept.risk_and_diversification"
       ],
-      "prompt": "In behavioral finance, there is well documented evidence on \u201closs aversion\u201d. Which of the following is evidence of loss aversion?",
+      "prompt": "In behavioral finance, there is well documented evidence on “loss aversion”. Which of the following is evidence of loss aversion?",
       "explanation": "d. Rejecting a $60 loss to take a bet where you have a 60% chance of losing $100. The reason this is a behavioral quirk is that risk aversion, in general, should lead you to accept a guaranteed amount over an uncertain bet with the same expected value. That seems to work with gains but not with losses.",
       "options": [
         {
@@ -792,21 +792,21 @@
         {
           "option_id": "opt_a",
           "label": "Accepting a $60 gain, instead of taking a bet where you have a 60% chance of making $100.",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Rejecting a $60 gain to take a bet where you have a 60% chance of making $100.",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Accepting a $60 loss, instead of taking a bet where you have a 60% chance of losing $100.",
-          "misconception": "Does not match Damodaran's analysis for What is risk?.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_04_what_is_risk_01_framing"
         }
@@ -825,7 +825,7 @@
       ],
       "prompt": "In the mean variance framework, we assume that investors judge investments on only two dimensions, the expected return being the good and the variability of returns around that expectation being the bad. In this framework, find the best and worst investments.\nHow would you rank them?",
       "explanation": "b (Exp Return = 8% & Std Dev = 10%) is best and a (Exp Return = 3% & Std Dev = 20%) is the worst. If you wanted to rank these investments, you could compute the ratio of Expected Return to Standard deviation and rank them from highest (best) to lowest (worst).",
-      "artifact_excerpt": "Practice problem \u2014 Measuring Risk\nOptions listed in the original problem:\n- a. Expected Return = 3%, Standard deviation = 20%\n- b. Expected Return = 8%, Standard deviation = 10%\n- c. Expected Return = 8%, Standard deviation = 20%\n- d. Expected Return = 5%, Standard deviation = 10%\n- e. Expected Return = 3%, Standard deviation = 10%",
+      "artifact_excerpt": "Practice problem — Measuring Risk\nOptions listed in the original problem:\n- a. Expected Return = 3%, Standard deviation = 20%\n- b. Expected Return = 8%, Standard deviation = 10%\n- c. Expected Return = 8%, Standard deviation = 20%\n- d. Expected Return = 5%, Standard deviation = 10%\n- e. Expected Return = 3%, Standard deviation = 10%",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -880,28 +880,28 @@
         {
           "option_id": "opt_a",
           "label": "The risk that new privacy laws will restrict data gathering and access",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "The risk that users will find a different social media platform to spend their time on.",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "The risk that Mark Zuckerberg will stay on as CEO",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "The risk that Mark Zuckerberg will leave as CEO",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         }
@@ -947,28 +947,28 @@
         {
           "option_id": "opt_a",
           "label": "That you will never lose money",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "That you will have no risk in your portfolio",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "That you will make higher returns than investors who are not diversified",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "That you will have lower risk than investors who are not diversified",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         }
@@ -1014,28 +1014,28 @@
         {
           "option_id": "opt_a",
           "label": "That all investors are diversified",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "That companies are diversified across businesses",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "That most investors are diversified",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "That the founder/CEO is diversified",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         }
@@ -1081,28 +1081,28 @@
         {
           "option_id": "opt_a",
           "label": "There are no transactions costs to adding investments",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "There is no payoff to picking stocks (no private information)",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Every asset is traded",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "There is a riskfree alternative",
-          "misconception": "Does not match Damodaran's analysis for Measuring Risk.",
+          "misconception": null,
           "remediation_concept_id": "concept.beta_systematic_risk",
           "remediation_beat_id": "beat.3_05_measuring_risk_01_framing"
         }
@@ -1147,28 +1147,28 @@
         {
           "option_id": "opt_a",
           "label": "$2.477 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "$2.608 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$2.659 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "$3.000 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         }
@@ -1213,28 +1213,28 @@
         {
           "option_id": "opt_a",
           "label": "12.68%",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "52.00%",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "167.77%",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         }
@@ -1279,28 +1279,28 @@
         {
           "option_id": "opt_a",
           "label": "$73.40 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "$79.11 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$86.59 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         }
@@ -1345,28 +1345,28 @@
         {
           "option_id": "opt_a",
           "label": "$15.36 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "$16.76 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$21.75 million",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for The Time Value of Money.",
+          "misconception": null,
           "remediation_concept_id": "concept.discounting_compounding",
           "remediation_beat_id": "beat.3_06_time_value_of_money_01_framing"
         }
@@ -1384,7 +1384,7 @@
       ],
       "prompt": "In the perpetual growth model, which of the following is the most reasonable cap on the growth rate forever?",
       "explanation": "b or c. If your cash flows are in nominal terms (with inflation embedded in them), it is the nominal growth rate in the economy. If in real terms, it is the real growth rate.",
-      "artifact_excerpt": "Practice problem \u2014 The Time Value of Money\nOptions listed in the original problem:\n- a. It should not be higher than the discount rate\n- b. It should not be higher than the nominal growth rate of the economy\n- c. It should not be higher than the real growth rate of the economy\n- d. It should not be higher than the inflation rate\n- e. It should not be higher than zero",
+      "artifact_excerpt": "Practice problem — The Time Value of Money\nOptions listed in the original problem:\n- a. It should not be higher than the discount rate\n- b. It should not be higher than the nominal growth rate of the economy\n- c. It should not be higher than the real growth rate of the economy\n- d. It should not be higher than the inflation rate\n- e. It should not be higher than zero",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -1439,28 +1439,28 @@
         {
           "option_id": "opt_a",
           "label": "$800",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "$956",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$1225",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         }
@@ -1506,28 +1506,28 @@
         {
           "option_id": "opt_b",
           "label": "1.6%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "1.8%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "2.0%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "2.2%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         }
@@ -1569,21 +1569,21 @@
         {
           "option_id": "opt_a",
           "label": "A 5-year bond with a 2% coupon rate",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "A 5-year bond with a 4% coupon rate",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "A 10-year bond with a 4% coupon rate",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         }
@@ -1629,28 +1629,28 @@
         {
           "option_id": "opt_a",
           "label": "+23.1%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "-2.3%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "-9.0%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contractual Claims (Bonds).",
+          "misconception": null,
           "remediation_concept_id": "concept.bond_basics",
           "remediation_beat_id": "beat.3_07_valuing_bonds_01_framing"
         }
@@ -1667,7 +1667,7 @@
         "concept.equity_risk_premium"
       ],
       "prompt": "When you invest in the equity in a business, you are entitled to the residual cash flows. Which of the following is the best description of what that residual cash flow is?",
-      "explanation": "c. The cash flow after debt payments and reinvestment. In general, this can be computed as Net Income + Depreciation \u2013 Capital Expenditures \u2013 Change in Working Capital \u2013 (Debt Repaid \u2013 Debt Raised)",
+      "explanation": "c. The cash flow after debt payments and reinvestment. In general, this can be computed as Net Income + Depreciation – Capital Expenditures – Change in Working Capital – (Debt Repaid – Debt Raised)",
       "options": [
         {
           "option_id": "opt_a",
@@ -1695,28 +1695,28 @@
         {
           "option_id": "opt_a",
           "label": "Net Income",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "The cash flow before debt payments and reinvestment",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "The cash flow after debt payments but before reinvestment",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         }
@@ -1761,28 +1761,28 @@
         {
           "option_id": "opt_a",
           "label": "Earnings have to be positive",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "The company must be paying dividends currently",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Dividends cannot exceed earnings",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Dividends have to be expected to increase over time",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         }
@@ -1799,7 +1799,7 @@
         "concept.equity_risk_premium"
       ],
       "prompt": "You are valuing a company that reported $3.00 in earnings per share in the most recent year, on which it paid dividends of $2.00 per share. If you expect these dividends to grow at 2% a year in perpetuity and the cost of equity is 10%, estimate the value of equity per share.",
-      "explanation": "d. $25.50/share. Value per share = $2.00 (1.02)/(.10-.02) = $25.50. You have to forecast next year\u2019s dividends.",
+      "explanation": "d. $25.50/share. Value per share = $2.00 (1.02)/(.10-.02) = $25.50. You have to forecast next year’s dividends.",
       "options": [
         {
           "option_id": "opt_a",
@@ -1831,35 +1831,35 @@
         {
           "option_id": "opt_a",
           "label": "$20.00/share",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "$20.40/share",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "$25.00/share",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "$37.50/share",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_f",
           "label": "$38.25/share",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         }
@@ -1904,28 +1904,28 @@
         {
           "option_id": "opt_a",
           "label": "4.9%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "5.0%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "6.9%",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Residual Claims (Equity).",
+          "misconception": null,
           "remediation_concept_id": "concept.cost_of_equity",
           "remediation_beat_id": "beat.3_08_valuing_equity_01_framing"
         }
@@ -1970,28 +1970,28 @@
         {
           "option_id": "opt_a",
           "label": "It has to derive its value from another security or asset",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "You should have the right to buy or sell the underlying security at a specified price.",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "The right should expire at a specified point in time.",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         }
@@ -2036,28 +2036,28 @@
         {
           "option_id": "opt_a",
           "label": "-$10",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "+$20",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$25",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         }
@@ -2102,28 +2102,28 @@
         {
           "option_id": "opt_a",
           "label": "The two options should trade at the same price",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "The American option should always trade at a higher price",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "The European option should always trade at a higher price",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "The European option should trade at the same or a higher price than the American option.",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         }
@@ -2140,12 +2140,12 @@
         "concept.discounting_compounding"
       ],
       "prompt": "The Binomial model is often used to illustrate the replication process that underlies option pricing. Assume that you have a stock that is currently trading at $50, and that it can jump to $75 or $25 in the next period. If you have an option with a strike price of $40 and the riskfree rate is 5%, how much would you need to borrow to create the replicating position?",
-      "explanation": "c. $16.67. To set up the replicating portfolio, you need to solve the simultaneous equations. Since the call with a strike price of $40 will have a cash flow of $35, if the stock goes to $75, and a cash flow of zero, if the stock goes to $25. 75 D \u2013 1.05 B = 35 and 35 D -1.05 B =0, Solving for D = 0.70 and B = $16.67.",
-      "artifact_excerpt": "Practice problem \u2014 Valuing Contingent Claims (Options)\nOptions listed in the original problem:\n- a. $15.00\n- b. $16.67\n- c. $18.25\n- d. $33.33\n- e. None of the above",
+      "explanation": "c. $16.67. To set up the replicating portfolio, you need to solve the simultaneous equations. Since the call with a strike price of $40 will have a cash flow of $35, if the stock goes to $75, and a cash flow of zero, if the stock goes to $25. 75 D – 1.05 B = 35 and 35 D -1.05 B =0, Solving for D = 0.70 and B = $16.67.",
+      "artifact_excerpt": "Practice problem — Valuing Contingent Claims (Options)\nOptions listed in the original problem:\n- a. $15.00\n- b. $16.67\n- c. $18.25\n- d. $33.33\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
-          "description": "Reaches the core conclusion matching Damodaran's official solution: c. $16.67. To set up the replicating portfolio, you need to solve the simultaneous equations. Since the call with a strike price of $40 will have a cash flow of $35, if the stock goes to $75, and a cash flow of zero, if the stock goes to $25. 75 D \u2013 1.05 B = 3",
+          "description": "Reaches the core conclusion matching Damodaran's official solution: c. $16.67. To set up the replicating portfolio, you need to solve the simultaneous equations. Since the call with a strike price of $40 will have a cash flow of $35, if the stock goes to $75, and a cash flow of zero, if the stock goes to $25. 75 D – 1.05 B = 3",
           "max_points": 2
         },
         {
@@ -2167,7 +2167,7 @@
         "concept.discounting_compounding"
       ],
       "prompt": "You are given the task of valuing a 3-month call option on a stock, currently trading at $45/share. The exercise price is $50 and based upon the variance in the stock price, you computed d1=-0.39 and d2 =-0.59. If the risk free rate is 3%, what is the value of the option in the Black-Scholes model?",
-      "explanation": "c. $1.90. d1=-0.39-> N(d1) = 0.3485, d2=-0.59 -> N(d2) = 0.2778. Value of call = 45 (.3485) \u2013 50 exp^-(.03)(5) (.2778) = $1.90",
+      "explanation": "c. $1.90. d1=-0.39-> N(d1) = 0.3485, d2=-0.59 -> N(d2) = 0.2778. Value of call = 45 (.3485) – 50 exp^-(.03)(5) (.2778) = $1.90",
       "options": [
         {
           "option_id": "opt_a",
@@ -2195,28 +2195,28 @@
         {
           "option_id": "opt_a",
           "label": "$0",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "$1.00",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$ 5.00",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         }
@@ -2233,7 +2233,7 @@
         "concept.discounting_compounding"
       ],
       "prompt": "You are valuing a 5-year call option on a stock, currently trading at $45/share, with a dividend yield of 1.50%. The exercise price is $50, the standard deviation in the stock price is 40%, and the risk free rate is 3%. What is the value of the option in the Black-Scholes model?",
-      "explanation": "c. $ 14.00. d1=0.41-> N(d1) = 0.6603, d2=-0.48-> N(d2) = 0.3152. Value of call = 45 exp^-(.015)(5) (.6603) \u2013 50 exp^-(.05)(5) (.3152) = $14.00",
+      "explanation": "c. $ 14.00. d1=0.41-> N(d1) = 0.6603, d2=-0.48-> N(d2) = 0.3152. Value of call = 45 exp^-(.015)(5) (.6603) – 50 exp^-(.05)(5) (.3152) = $14.00",
       "options": [
         {
           "option_id": "opt_a",
@@ -2261,28 +2261,28 @@
         {
           "option_id": "opt_a",
           "label": "$0",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "$8.50",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$ 16.20",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Valuing Contingent Claims (Options).",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_and_diversification",
           "remediation_beat_id": "beat.3_09_valuing_options_01_framing"
         }
@@ -2326,28 +2326,28 @@
         {
           "option_id": "opt_a",
           "label": "Measured inflation is different from actual inflation.",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Measured inflation is equal to actual inflation",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Measured inflation is sometimes lower than actual inflation.",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         }
@@ -2391,28 +2391,28 @@
         {
           "option_id": "opt_b",
           "label": "10.00%",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "15.00%",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "20.75%",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         }
@@ -2456,28 +2456,28 @@
         {
           "option_id": "opt_b",
           "label": "$321",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "$466",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "$672",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         }
@@ -2492,8 +2492,8 @@
       "concept_ids": [
         "concept.inflation_real_vs_nominal"
       ],
-      "prompt": "You are looking at investing $1 million in in a friend\u2019s business, and you expect to receive $2.5 million back, ten years from now. If the annual inflation rate is expected to be 3% for the next ten years, what is the expected real return on this investment.",
-      "explanation": "a. 6.40%. In today\u2019s dollars, the expected cash flow in year 10 = 2,500/1.03^10 = $1,860. Real Return = (1860/1000)^(1/10) -1 = 6.40%",
+      "prompt": "You are looking at investing $1 million in in a friend’s business, and you expect to receive $2.5 million back, ten years from now. If the annual inflation rate is expected to be 3% for the next ten years, what is the expected real return on this investment.",
+      "explanation": "a. 6.40%. In today’s dollars, the expected cash flow in year 10 = 2,500/1.03^10 = $1,860. Real Return = (1860/1000)^(1/10) -1 = 6.40%",
       "options": [
         {
           "option_id": "opt_a",
@@ -2521,28 +2521,28 @@
         {
           "option_id": "opt_b",
           "label": "6.59%",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "9.59%",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "12.59%",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         }
@@ -2558,7 +2558,7 @@
         "concept.inflation_real_vs_nominal"
       ],
       "prompt": "You have just bought your first house for $200,000. Your aging uncle tells you that he bought his house cheap, paying only $50,000 for a similar house 30 years ago. If the average annual inflation rate over the last 30 years was 4%, how much more or less did you spend (in percent terms) in buying your house today?",
-      "explanation": "b. 23.33%. In today\u2019s dollars, your uncle paid $50,000*1.04^30 = $162,170. You paid $200,000. Percent difference = 200,000/162170-1 = 23.33%",
+      "explanation": "b. 23.33%. In today’s dollars, your uncle paid $50,000*1.04^30 = $162,170. You paid $200,000. Percent difference = 200,000/162170-1 = 23.33%",
       "options": [
         {
           "option_id": "opt_a",
@@ -2586,28 +2586,28 @@
         {
           "option_id": "opt_a",
           "label": "5.67% less",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "81.81% more",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "300.00% more",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Inflation.",
+          "misconception": null,
           "remediation_concept_id": "concept.inflation_real_vs_nominal",
           "remediation_beat_id": "beat.3_10_inflation_01_framing"
         }
@@ -2653,28 +2653,28 @@
         {
           "option_id": "opt_a",
           "label": "Double digit nominal interest rates",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Double digit real interest rates",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Negative real interest rates",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Negative nominal interest rates.",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         }
@@ -2692,7 +2692,7 @@
         "concept.after_tax_cost_of_debt"
       ],
       "prompt": "You are checking the rates on both the US 10-year treasury bond and on the US 10-year TIPs. The former is trading at an interest rate of 3% and the latter has an interest rate of 1%. What is the expected inflation rate (approximately) for the next 10 years?",
-      "explanation": "b. 2.00%. Short cut answer = Expected inflation = T.Bond rate \u2013 TIPS rate = 3%-1% = 2.00%. More precise answer = (1.03/1.01)-1 = 1.98%",
+      "explanation": "b. 2.00%. Short cut answer = Expected inflation = T.Bond rate – TIPS rate = 3%-1% = 2.00%. More precise answer = (1.03/1.01)-1 = 1.98%",
       "options": [
         {
           "option_id": "opt_a",
@@ -2720,28 +2720,28 @@
         {
           "option_id": "opt_a",
           "label": "1.00%",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "3.00%",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "4.00%",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         }
@@ -2760,7 +2760,7 @@
       ],
       "prompt": "Under which of the following conditions does it make the most sense to buy a ten-year TIPS instead of a ten-year treasury bond?",
       "explanation": "c. When you expect inflation to be high and everyone else expects inflation to be low for the next 10 years. The 10-year treasury bond rate will reflect consensus expectations about inflation and be low, but the TIPS rate is a real rate and buy buying the bond, you will get the real rate plus actual inflation",
-      "artifact_excerpt": "Practice problem \u2014 Interest Rates\nOptions listed in the original problem:\n- a. When you and everyone else expects inflation to be high for the next 10 years.\n- b. When you and everyone else expects inflation to be lowh for the next 10 years.\n- c. When you expect inflation to be low and everyone else expects inflation to be high for the next 10 years.\n- d. When you expect inflation to be high and everyone else expects inflation to be low for the next 10 years.\n- e. None of the above",
+      "artifact_excerpt": "Practice problem — Interest Rates\nOptions listed in the original problem:\n- a. When you and everyone else expects inflation to be high for the next 10 years.\n- b. When you and everyone else expects inflation to be lowh for the next 10 years.\n- c. When you expect inflation to be low and everyone else expects inflation to be high for the next 10 years.\n- d. When you expect inflation to be high and everyone else expects inflation to be low for the next 10 years.\n- e. None of the above",
       "rubric": [
         {
           "criterion_id": "crit_core_answer",
@@ -2815,28 +2815,28 @@
         {
           "option_id": "opt_a",
           "label": "Commercial paper interest rates",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "US treasury bill interest rates",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Mortgage rates",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Corporate borrowing rates",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         }
@@ -2882,28 +2882,28 @@
         {
           "option_id": "opt_a",
           "label": "Both short term and long term rates are low",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Both short term and long term rates are high",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Short term rates are low, long term rates are higher",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Interest Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.risk_free_rate",
           "remediation_beat_id": "beat.3_11_interest_rates_01_framing"
         }
@@ -2949,28 +2949,28 @@
         {
           "option_id": "opt_a",
           "label": "Differences in country risk",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Differences in company risk",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_c",
           "label": "Differences in project risk",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         }
@@ -3016,28 +3016,28 @@
         {
           "option_id": "opt_a",
           "label": "20.75 pesos/$",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "21.17 pesos/$",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "23.32 pesos/$",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         }
@@ -3054,24 +3054,24 @@
         "concept.inflation_real_vs_nominal",
         "concept.risk_free_rate"
       ],
-      "prompt": "You are trying to forecast the US $/British Pound exchange rates for the next 10 years, using expected inflation, anticipated to be 1% (annually) in the US and 2% in the UK. If the current exchange rate is $1.30/\u00a3, what is the expected exchange rate in year 10?",
-      "explanation": "b. $1.18/\u00a3. Use the differential inflation compounded over ten years. Expected exchange rate = 1.30 (1.01/1.02)^10 = $1.18/\u00a3. The dollar has less inflation. So, it appreciates relative to the pound.",
+      "prompt": "You are trying to forecast the US $/British Pound exchange rates for the next 10 years, using expected inflation, anticipated to be 1% (annually) in the US and 2% in the UK. If the current exchange rate is $1.30/£, what is the expected exchange rate in year 10?",
+      "explanation": "b. $1.18/£. Use the differential inflation compounded over ten years. Expected exchange rate = 1.30 (1.01/1.02)^10 = $1.18/£. The dollar has less inflation. So, it appreciates relative to the pound.",
       "options": [
         {
           "option_id": "opt_a",
-          "label": "$1.07/\u00a3."
+          "label": "$1.07/£."
         },
         {
           "option_id": "opt_b",
-          "label": "$1.18/\u00a3."
+          "label": "$1.18/£."
         },
         {
           "option_id": "opt_c",
-          "label": "$1.43/\u00a3."
+          "label": "$1.43/£."
         },
         {
           "option_id": "opt_d",
-          "label": "$1.58/\u00a3."
+          "label": "$1.58/£."
         },
         {
           "option_id": "opt_e",
@@ -3082,29 +3082,29 @@
       "distractors": [
         {
           "option_id": "opt_a",
-          "label": "$1.07/\u00a3.",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "label": "$1.07/£.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_c",
-          "label": "$1.43/\u00a3.",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "label": "$1.43/£.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_d",
-          "label": "$1.58/\u00a3.",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "label": "$1.58/£.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         }
@@ -3122,7 +3122,7 @@
         "concept.risk_free_rate"
       ],
       "prompt": "Now assume that you are forecasting the Indian Rupee/US $ exchange rate five years from now. If expected inflation in the US $ is expected to be 1%, but inflation in the rupee is anticipated to be 10% for the next 2 years and 6% in the following three years, what is the expected Rs/$ exchange rate in year 5, if the current exchange rate is Rs 75/US $?",
-      "explanation": "c. Rs 102.84/$. Since the inflation rate changes in Indian rupees over time from 10% in years 1-2 to 6% in the following years, you have to compound carefully: Expected exchange rate = 75*(1.1^2 *1.06^3) /(1.01^5 = Rs 102.84/\u00a3.",
+      "explanation": "c. Rs 102.84/$. Since the inflation rate changes in Indian rupees over time from 10% in years 1-2 to 6% in the following years, you have to compound carefully: Expected exchange rate = 75*(1.1^2 *1.06^3) /(1.01^5 = Rs 102.84/£.",
       "options": [
         {
           "option_id": "opt_a",
@@ -3150,28 +3150,28 @@
         {
           "option_id": "opt_a",
           "label": "Rs 54.70/$",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_b",
           "label": "Rs 95.50/$",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_d",
           "label": "Rs 114.93/$",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         },
         {
           "option_id": "opt_e",
           "label": "None of the above",
-          "misconception": "Does not match Damodaran's analysis for Exchange Rates.",
+          "misconception": null,
           "remediation_concept_id": "concept.currency_consistency",
           "remediation_beat_id": "beat.3_12_exchange_rates_01_framing"
         }

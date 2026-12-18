@@ -12,6 +12,8 @@ TITLE = "Multiples Comparator"
 TEACHES = (
     "Comparing P/E and EV/EBITDA across real peers and surfacing the companion fundamentals that expose cheap traps"
 )
+LEVEL = 3
+INTERACTION_HINT = "switch between P/E and EV/EBITDA, pick a target company, and toggle adjusting for fundamentals"
 CONCEPT_IDS = (
     "concept.pe_ratio_fundamentals",
     "concept.ev_ebitda_multiple",

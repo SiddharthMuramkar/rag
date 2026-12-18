@@ -11,6 +11,8 @@ from widgets.schemas._datasets import load_damodaran_market_data
 
 TITLE = "WACC Assembler"
 TEACHES = "Blending cost of equity and after-tax cost of debt by market-value weights into WACC"
+LEVEL = 2
+INTERACTION_HINT = "move the sliders for beta, debt cost, tax rate, and debt weight to see how WACC changes"
 CONCEPT_IDS = (
     "concept.wacc",
     "concept.cost_of_equity",

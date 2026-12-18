@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from core.domain import Session, SessionId, TrackId
+from core.domain import Lesson, LessonProgress, RemediationPath, Session, SessionId, TrackId
 from core.loader import CurriculumCatalog
 
 
@@ -55,6 +55,18 @@ def ordered_catalog_sessions(catalog: CurriculumCatalog) -> list[Session]:
     """Return every session in canonical Track 1 -> Track 7 linear order."""
     track_order = {track.track_id: track.number for track in catalog.tracks}
     return sorted(catalog.sessions, key=lambda s: (track_order[s.track_id], s.order))
+
+
+def is_lesson_ready(
+    lesson: Lesson,
+    progress: LessonProgress | None,
+    active_remediation: RemediationPath | None,
+) -> bool:
+    """Return True once every step in a lesson is finished and no refresher is open."""
+    if progress is None or active_remediation is not None:
+        return False
+    completed = set(progress.completed_beat_ids)
+    return all(beat.beat_id in completed for beat in lesson.beats)
 
 
 def _locked_reason(previous: Session) -> str:

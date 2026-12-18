@@ -1,0 +1,216 @@
+"""Step 5 tests: server prefetch, deterministic mastery writes, partial validation short-circuit, and SSE streaming."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from agent.service import LessonState
+from api.app import create_app
+from core.domain import Paragraph, SourceRef, TutorTurn
+from persistence.progression import set_unlock_all
+from widgets.registry import describe_catalog_for_agent
+
+
+def _parse_sse_frames(body: str) -> list[tuple[str, dict[str, Any]]]:
+    frames: list[tuple[str, dict[str, Any]]] = []
+    for raw_block in body.split("\n\n"):
+        block = raw_block.strip()
+        if not block:
+            continue
+        event_name = "message"
+        data_lines: list[str] = []
+        for line in block.splitlines():
+            if line.startswith("event:"):
+                event_name = line.split(":", 1)[1].strip()
+            elif line.startswith("data:"):
+                data_lines.append(line.split(":", 1)[1].strip())
+        if data_lines:
+            frames.append((event_name, json.loads("\n".join(data_lines))))
+    return frames
+
+
+def test_describe_catalog_for_agent_filters_to_allowed_widgets() -> None:
+    full = describe_catalog_for_agent()
+    scoped = describe_catalog_for_agent(["StatementExplorer"])
+    empty = describe_catalog_for_agent([])
+
+    assert "StatementExplorer" in scoped
+    assert "ValuationModel" not in scoped
+    assert len(scoped) < len(full) // 3
+    assert "none" in empty.lower()
+
+
+def test_deterministic_mastery_recorded_without_llm_record_evidence_tool() -> None:
+    """Even with a single-shot zero-tool model, step entry records introduced and check pass records working."""
+    app = create_app(":memory:")
+    set_unlock_all(app.state.db, user_id="learner-prefetch", unlock_all=True)
+    session_id = "session.1_01_financial_statements_overview"
+    service = app.state.lesson_service
+    real_port = service.model_port
+
+    class _ZeroToolPort:
+        def run_structured(self, **kwargs: Any) -> Any:
+            if kwargs.get("call_site") == "tutor":
+                deps = kwargs["deps"]
+                assert deps.prefetched is not None
+                assert deps.prefetched.retrieve_result is not None
+            return real_port.run_structured(**kwargs)
+
+    service._model_port = _ZeroToolPort()
+    try:
+        started = service.start_or_resume(user_id="learner-prefetch", session_id=session_id)
+        beat0 = started.lesson.beats[0]
+        assert beat0.concept_id in started.mastery
+        assert started.mastery[beat0.concept_id].level == "introduced"
+
+        ans = beat0.check.expected_idea if beat0.check else "three financial statements"
+        passed = service.submit_turn(
+            user_id="learner-prefetch",
+            session_id=session_id,
+            action="answer_check",
+            message=ans,
+        )
+        assert passed.can_continue is True
+        target_cid = beat0.check.concept_id if beat0.check else beat0.concept_id
+        assert passed.mastery[target_cid].level == "working"
+    finally:
+        app.state.db.close()
+
+
+def test_sse_turn_stream_emits_ack_delta_and_final_lesson_state() -> None:
+    app = create_app(":memory:")
+    session_id = "session.1_00_preview"
+    try:
+        with TestClient(app) as client:
+            start_res = client.post(f"/api/lesson/{session_id}/start")
+            assert start_res.status_code == 200
+            started = LessonState.model_validate(start_res.json())
+            assert len(started.turns) == 1
+
+            stream_res = client.post(
+                f"/api/lesson/{session_id}/turn/stream",
+                json={"action": "message", "message": "What is the balance sheet for?"},
+            )
+            assert stream_res.status_code == 200
+            assert stream_res.headers["content-type"].startswith("text/event-stream")
+
+            frames = _parse_sse_frames(stream_res.text)
+            event_names = [name for name, _ in frames]
+            assert event_names[0] == "ack"
+            assert "delta" in event_names
+            assert event_names[-1] == "final"
+
+            delta_payloads = [payload for name, payload in frames if name == "delta"]
+            assert any(len(p.get("paragraphs", [])) >= 1 for p in delta_payloads)
+
+            final_state = LessonState.model_validate(frames[-1][1])
+            assert len(final_state.turns) == 2
+            assert final_state.turns[-1].user_message == "What is the balance sheet for?"
+
+            # Check answer grading inside async SSE route must not collide with the running event loop
+            beat0 = final_state.lesson.beats[0]
+            check_ans = beat0.check.expected_idea if beat0.check else "preview"
+            check_stream = client.post(
+                f"/api/lesson/{session_id}/turn/stream",
+                json={"action": "answer_check", "message": check_ans},
+            )
+            assert check_stream.status_code == 200
+            check_frames = _parse_sse_frames(check_stream.text)
+            assert check_frames[0][0] == "ack"
+            assert check_frames[-1][0] == "final"
+            after_check = LessonState.model_validate(check_frames[-1][1])
+            assert after_check.can_continue is True
+
+            # Unknown session returns standard 404 before streaming headers
+            missing_res = client.post(
+                "/api/lesson/session.does_not_exist/turn/stream",
+                json={"action": "message", "message": "hi"},
+            )
+            assert missing_res.status_code == 404
+
+            # Locked session returns standard 403 before streaming headers
+            locked_res = client.post(
+                "/api/lesson/session.1_02_income_statements/turn/stream",
+                json={"action": "message", "message": "hi"},
+            )
+            assert locked_res.status_code == 403
+    finally:
+        app.state.db.close()
+
+
+def test_partial_output_short_circuits_tutor_validator() -> None:
+    from types import SimpleNamespace
+
+    from agent.tutor import _validate_tutor_turn
+
+    # Deliberately invalid/partial output (contains banned internal word "widget" and unvalidated mount)
+    partial_turn = TutorTurn(
+        say=[Paragraph(text="Look at this widget...", terms=[], source_refs=[])],
+        mount=[],
+        check=None,
+        advance=False,
+        cited=[
+            SourceRef(
+                chunk_id="chunk.partial",
+                source_id="src.1",
+                source_kind="slide",
+                locator="Slide 1",
+                title="Partial",
+            )
+        ],
+    )
+    fake_ctx: Any = SimpleNamespace(partial_output=True, last_attempt=False, deps=None)
+    assert _validate_tutor_turn(fake_ctx, partial_turn) is partial_turn
+
+
+def test_client_turn_id_makes_sync_and_stream_turns_idempotent() -> None:
+    """Step 10 (B6): Replaying the same client_turn_id returns existing LessonState with zero extra LLM calls."""
+    from persistence.model_calls import list_model_calls
+
+    app = create_app(":memory:")
+    session_id = "session.1_00_preview"
+    try:
+        with TestClient(app) as client:
+            start_res = client.post(f"/api/lesson/{session_id}/start")
+            assert start_res.status_code == 200
+            calls_after_start = len(list_model_calls(app.state.db, session_id=session_id))
+
+            cid = "turn-idem-abc-123"
+            first = client.post(
+                f"/api/lesson/{session_id}/turn",
+                json={"action": "message", "message": "Why track cash separately?", "client_turn_id": cid},
+            )
+            assert first.status_code == 200
+            first_state = LessonState.model_validate(first.json())
+            assert len(first_state.turns) == 2
+            assert first_state.turns[-1].client_turn_id == cid
+            calls_after_first = len(list_model_calls(app.state.db, session_id=session_id))
+            assert calls_after_first == calls_after_start + 1
+
+            # Sync replay with identical client_turn_id -> zero new turns, zero new model_calls
+            replay = client.post(
+                f"/api/lesson/{session_id}/turn",
+                json={"action": "message", "message": "Why track cash separately?", "client_turn_id": cid},
+            )
+            assert replay.status_code == 200
+            replay_state = LessonState.model_validate(replay.json())
+            assert len(replay_state.turns) == 2
+            assert replay_state.turns[-1].turn_id == first_state.turns[-1].turn_id
+            assert len(list_model_calls(app.state.db, session_id=session_id)) == calls_after_first
+
+            # SSE stream replay with identical client_turn_id -> single final frame, zero new model_calls
+            stream_replay = client.post(
+                f"/api/lesson/{session_id}/turn/stream",
+                json={"action": "message", "message": "Why track cash separately?", "client_turn_id": cid},
+            )
+            assert stream_replay.status_code == 200
+            frames = _parse_sse_frames(stream_replay.text)
+            assert [name for name, _ in frames] == ["final"]
+            stream_state = LessonState.model_validate(frames[0][1])
+            assert len(stream_state.turns) == 2
+            assert len(list_model_calls(app.state.db, session_id=session_id)) == calls_after_first
+    finally:
+        app.state.db.close()

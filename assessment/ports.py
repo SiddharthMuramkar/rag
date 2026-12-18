@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -41,3 +41,22 @@ class AttemptImmutableError(ValueError):
 
 class EmptyItemPoolError(RuntimeError):
     """Raised when a session Objective has no active Items available to sample."""
+
+
+AssessmentLockCode = Literal["session_locked", "lesson_not_ready"]
+
+
+class AssessmentLockedError(PermissionError):
+    """Raised when a learner tries to start a test for a locked or unfinished lesson."""
+
+    def __init__(
+        self,
+        session_id: SessionId,
+        *,
+        error_code: AssessmentLockCode,
+        locked_reason: str,
+    ) -> None:
+        self.session_id = session_id
+        self.error_code: AssessmentLockCode = error_code
+        self.locked_reason = locked_reason
+        super().__init__(f"Assessment for {session_id} is locked ({error_code}): {locked_reason}")

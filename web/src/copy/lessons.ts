@@ -8,7 +8,7 @@ export const LESSONS_PAGE = {
   metaTitle: "Lessons · Diversified",
   metaDescription: "Pick up where you left off, or open any lesson that is ready for you.",
   loading: "Loading your lessons…",
-  classesHeading: "All classes",
+  classesHeading: "All courses",
   tryAgain: "Try again",
 } as const;
 

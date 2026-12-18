@@ -39,6 +39,7 @@ class LessonTurnEntry(BaseModel):
     tutor_turn: TutorTurn
     remediation_path_id: SlugId | None = None
     model_call_id: SlugId | None = None
+    client_turn_id: str | None = None
     created_at: datetime
 
 
@@ -128,6 +129,15 @@ def merge_widget_state(
         return
     states = {k: dict(v) for k, v in existing.widget_states.items()}
     widget_state = {} if widget == "ValuationModel" and control == "preset_id" else dict(states.get(widget, {}))
+    if widget == "StatementSorter":
+        raw_placements = widget_state.get("initial_placements")
+        placements = dict(raw_placements) if isinstance(raw_placements, dict) else {}
+        if control == "reset":
+            placements = {}
+        elif control == "place_item" and isinstance(new_value, str) and ":" in new_value:
+            item_id, bucket_id = new_value.split(":", 1)
+            placements[item_id] = bucket_id
+        widget_state["initial_placements"] = placements
     widget_state[control] = new_value
     widget_state["_last_snapshot"] = output_snapshot
     states[widget] = widget_state
@@ -167,6 +177,24 @@ def upsert_enrollment(
     )
 
 
+def has_client_turn_id(
+    db: Database,
+    *,
+    user_id: UserId,
+    session_id: SessionId,
+    client_turn_id: str,
+) -> bool:
+    """Return True if a turn with this client_turn_id is already persisted for the session (B6)."""
+    if not client_turn_id.strip():
+        return False
+    with db.transaction() as conn:
+        row = conn.fetch_one(
+            "SELECT 1 AS found FROM lesson_turns WHERE user_id = ? AND session_id = ? AND client_turn_id = ?",
+            (user_id, session_id, client_turn_id),
+        )
+    return row is not None
+
+
 def append_lesson_turn(
     db: Database,
     *,
@@ -178,11 +206,13 @@ def append_lesson_turn(
     tutor_turn: TutorTurn,
     remediation_path_id: SlugId | None = None,
     model_call_id: SlugId | None = None,
+    client_turn_id: str | None = None,
 ) -> LessonTurnEntry:
     """Append one structured tutor turn to lesson_turns with monotonically increasing turn_index."""
     ensure_user(db, user_id)
     now = datetime.now(UTC)
     turn_id = f"lturn.{uuid4().hex[:16]}"
+    normalized_client_id = client_turn_id.strip() if client_turn_id and client_turn_id.strip() else None
     with db.transaction() as conn:
         row = conn.fetch_one(
             "SELECT COALESCE(MAX(turn_index), 0) AS max_idx FROM lesson_turns WHERE user_id = ? AND session_id = ?",
@@ -193,9 +223,9 @@ def append_lesson_turn(
             """
             INSERT INTO lesson_turns (
                 turn_id, user_id, session_id, beat_id, turn_index, user_action,
-                user_message, tutor_turn_json, remediation_path_id, model_call_id, created_at
+                user_message, tutor_turn_json, remediation_path_id, model_call_id, client_turn_id, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 turn_id,
@@ -208,6 +238,7 @@ def append_lesson_turn(
                 json.dumps(tutor_turn.model_dump(mode="json")),
                 remediation_path_id,
                 model_call_id,
+                normalized_client_id,
                 now.isoformat(),
             ),
         )
@@ -221,6 +252,7 @@ def append_lesson_turn(
         tutor_turn=tutor_turn,
         remediation_path_id=remediation_path_id,
         model_call_id=model_call_id,
+        client_turn_id=normalized_client_id,
         created_at=now,
     )
 
@@ -230,7 +262,7 @@ def list_lesson_turns(db: Database, *, user_id: UserId, session_id: SessionId) -
     with db.transaction() as conn:
         rows = conn.fetch_all(
             "SELECT turn_id, session_id, beat_id, turn_index, user_action, user_message, "
-            "tutor_turn_json, remediation_path_id, model_call_id, created_at "
+            "tutor_turn_json, remediation_path_id, model_call_id, client_turn_id, created_at "
             "FROM lesson_turns WHERE user_id = ? AND session_id = ? ORDER BY turn_index ASC",
             (user_id, session_id),
         )
@@ -245,6 +277,7 @@ def list_lesson_turns(db: Database, *, user_id: UserId, session_id: SessionId) -
             tutor_turn=TutorTurn.model_validate(json.loads(str(row["tutor_turn_json"]))),
             remediation_path_id=str(row["remediation_path_id"]) if row["remediation_path_id"] else None,
             model_call_id=str(row["model_call_id"]) if row["model_call_id"] else None,
+            client_turn_id=str(row["client_turn_id"]) if row["client_turn_id"] else None,
             created_at=datetime.fromisoformat(str(row["created_at"])),
         )
         for row in rows

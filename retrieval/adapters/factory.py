@@ -18,6 +18,9 @@ class RetrievalAdapters:
     embeddings: EmbeddingPort
     store: VectorStorePort
     reranker: RerankerPort
+    vector_store_kind: str = "memory"
+    embeddings_kind: str = "local"
+    reranker_kind: str = "lexical"
 
 
 def build_adapters(
@@ -45,6 +48,10 @@ def build_adapters(
         from retrieval.adapters.openai_embeddings import OpenAIEmbeddings
 
         embeddings = OpenAIEmbeddings()
+    elif embed_choice == "pinecone":
+        from retrieval.adapters.pinecone_store import PineconeEmbeddings
+
+        embeddings = PineconeEmbeddings()
     else:
         raise ValueError(f"Unsupported embedding provider: {embed_choice!r}")
 
@@ -69,4 +76,11 @@ def build_adapters(
     else:
         raise ValueError(f"Unsupported reranker provider: {rerank_choice!r}")
 
-    return RetrievalAdapters(embeddings=embeddings, store=store, reranker=reranker)
+    return RetrievalAdapters(
+        embeddings=embeddings,
+        store=store,
+        reranker=reranker,
+        vector_store_kind=store_choice,
+        embeddings_kind=embed_choice,
+        reranker_kind=rerank_choice,
+    )

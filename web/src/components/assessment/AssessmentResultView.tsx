@@ -3,9 +3,9 @@
 // Plain-English result of a short test: pass celebration or calm review list,
 // skills checked, and per-question feedback cards. Zero numeric percentages or IDs.
 
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CircleCheck, CircleX, LockOpen, RotateCcw } from "lucide-react";
+import { ArrowRight, BookOpen, CircleCheck, CircleX, RotateCcw } from "lucide-react";
 import type { AssessmentItemView, AssessmentResultView as ResultData } from "@/generated/api";
 import type { ItemGrade } from "@/generated/domain";
 import { COURSE_OUTLINE } from "@/generated/courseOutline";
@@ -98,7 +98,15 @@ function ItemFeedbackCard({ grade, number, prompt }: { grade: ItemGrade; number:
           {grade.correct ? "Correct" : "Not quite"}
         </span>
       </div>
-      {prompt ? <p data-course-content="" className="text-[14.5px] font-medium leading-snug text-[var(--ink)]">{prompt}</p> : null}
+      {prompt ? (
+        <div data-course-content="">
+          <MarkdownAnswer
+            text={prompt}
+            size="sm"
+            className="text-[14.5px] font-medium leading-snug text-[var(--ink)] [&_table]:font-normal"
+          />
+        </div>
+      ) : null}
       {summary || notes.length > 0 ? (
         <div
           data-feedback={grade.correct ? "correct" : "missed"}
@@ -111,7 +119,9 @@ function ItemFeedbackCard({ grade, number, prompt }: { grade: ItemGrade; number:
           {notes.length > 0 ? (
             <ul className="mt-2 space-y-1 border-t border-[var(--line)] pt-2 text-[13px] leading-relaxed text-[var(--ink-2)]">
               {notes.map((note, idx) => (
-                <li key={idx} data-course-content="">{note}</li>
+                <li key={idx} data-course-content="">
+                  <MarkdownAnswer text={note} size="sm" />
+                </li>
               ))}
             </ul>
           ) : null}
@@ -122,6 +132,9 @@ function ItemFeedbackCard({ grade, number, prompt }: { grade: ItemGrade; number:
 }
 
 export function AssessmentResultView({ result, items, retaking, onRetake }: AssessmentResultViewProps) {
+  const resultHeadingId = useId();
+  const skillsHeadingId = useId();
+  const feedbackHeadingId = useId();
   const reviews = result.passed ? [] : buildReviewLinks(result);
   const nextTitle = result.next_session_id
     ? (result.next_session_title?.trim() || resolveLessonTitle(result.next_session_id))
@@ -133,12 +146,12 @@ export function AssessmentResultView({ result, items, retaking, onRetake }: Asse
   const heroInk = result.passed ? "text-fin-cash-ink" : "text-fin-debt-ink";
   const heroBody = result.passed
     ? `${RESULT_COPY.passedBody}${result.next_session_id && nextTitle ? ` ${RESULT_COPY.nextLessonOpen}` : ""}`
-    : "Look over the notes below, then try a fresh set of questions whenever you're ready.";
+    : RESULT_COPY.notYetBody;
 
   return (
     <div data-testid="test-result" className="space-y-6">
       <section
-        aria-labelledby="result-heading"
+        aria-labelledby={resultHeadingId}
         data-result={result.passed ? "passed" : "review"}
         className={cn("lg-glass-card relative flex flex-col gap-5 overflow-hidden rounded-[20px] border p-5 sm:p-6", heroTone)}
       >
@@ -162,24 +175,12 @@ export function AssessmentResultView({ result, items, retaking, onRetake }: Asse
             </div>
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <h2 id="result-heading" className={cn("font-display text-[24px] font-semibold leading-snug tracking-[-0.02em] sm:text-[28px]", heroInk)}>
+            <h2 id={resultHeadingId} className={cn("font-display text-[24px] font-semibold leading-snug tracking-[-0.02em] sm:text-[28px]", heroInk)}>
               {result.passed ? RESULT_COPY.passed : RESULT_COPY.notYet}
             </h2>
             <p className="text-[15.5px] leading-[1.6] text-[var(--ink-2)]">{heroBody}</p>
           </div>
         </div>
-
-        {result.passed && result.next_session_id ? (
-          <div className="lg-glass-tile relative flex min-w-0 flex-col gap-1 rounded-[14px] px-4 py-3">
-            <p className="flex items-center gap-1.5 text-[12px] font-medium text-fin-cash-ink">
-              <LockOpen aria-hidden="true" className="size-3.5 shrink-0" />
-              <span>Unlocked next</span>
-            </p>
-            <p className="text-[15px] font-medium leading-snug text-[var(--ink)]">
-              {nextTitle ? <span data-course-content="">{nextTitle}</span> : RESULT_COPY.nextLessonOpen}
-            </p>
-          </div>
-        ) : null}
 
         <div className="relative flex flex-wrap items-center gap-3">
           {result.passed && result.next_session_id ? (
@@ -208,7 +209,7 @@ export function AssessmentResultView({ result, items, retaking, onRetake }: Asse
       </section>
 
       {reviews.length > 0 ? (
-        <ul aria-labelledby="result-heading" className="space-y-3">
+        <ul aria-label={RESULT_COPY.reviewListLabel} className="space-y-3">
           {reviews.map((review) => (
             <li key={review.key} className="fin-metric-tile flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-start gap-3">
@@ -229,11 +230,11 @@ export function AssessmentResultView({ result, items, retaking, onRetake }: Asse
 
       {result.objective_outcomes.length > 0 ? (
         <section
-          aria-labelledby="skills-heading"
+          aria-labelledby={skillsHeadingId}
           className="fin-widget-card flex flex-col gap-3.5 p-5"
           style={result.passed ? CASH_ACCENT : GROWTH_ACCENT}
         >
-          <h3 id="skills-heading" className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+          <h3 id={skillsHeadingId} className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
             {RESULT_COPY.skillsChecked}
           </h3>
           <ul className="space-y-2.5">
@@ -261,11 +262,11 @@ export function AssessmentResultView({ result, items, retaking, onRetake }: Asse
       ) : null}
 
       {result.item_grades.length > 0 ? (
-        <section aria-labelledby="feedback-heading" className="fin-widget-card flex flex-col gap-3.5 p-5" style={GROWTH_ACCENT}>
-          <h3 id="feedback-heading" className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+        <section aria-labelledby={feedbackHeadingId} className="fin-widget-card flex flex-col gap-3.5 p-5" style={GROWTH_ACCENT}>
+          <h3 id={feedbackHeadingId} className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
             Question feedback
           </h3>
-          <ul aria-labelledby="feedback-heading" className="space-y-3">
+          <ul className="space-y-3">
             {result.item_grades.map((grade, idx) => {
               const meta = questionIndex.get(grade.item_id);
               return (

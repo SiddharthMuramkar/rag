@@ -1,8 +1,8 @@
 """Curriculum hierarchy (Track, Module, Session, Lesson, Beat) and tutor turn contracts."""
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from core.domain.ids import (
     BeatId,
@@ -38,6 +38,25 @@ class CheckQuestion(BaseModel):
     concept_id: ConceptId
     expected_idea: str = Field(min_length=1)
     choices: list[str] | None = None
+    correct_choice: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_choices(self) -> Self:
+        if self.correct_choice is not None:
+            if not self.choices or self.correct_choice not in self.choices:
+                raise ValueError("correct_choice must be one of the authored choices.")
+        if self.choices is not None:
+            if len(self.choices) == 0:
+                object.__setattr__(self, "choices", None)
+                return self
+            if len(self.choices) < 2:
+                raise ValueError("choices must include at least two options.")
+            if self.correct_choice is None:
+                if self.expected_idea in self.choices:
+                    object.__setattr__(self, "correct_choice", self.expected_idea)
+                else:
+                    raise ValueError("choices requires an explicit correct_choice matching one of the options.")
+        return self
 
 
 class WidgetMount(BaseModel):
@@ -64,6 +83,7 @@ class Beat(BaseModel):
     title: str = Field(min_length=1)
     paragraphs: list[Paragraph] = Field(min_length=1)
     widgets: list[WidgetMount] = Field(default_factory=list)
+    allowed_widgets: list[WidgetName] = Field(default_factory=list)
     check: CheckQuestion | None = None
 
 

@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-nextjs/components";
 import { signOutAction } from "@/app/auth/actions";
 import {
   OFFLINE_MOCK_COOKIE_NAME,
   OFFLINE_MOCK_SESSION_PATH,
+  OFFLINE_MOCK_SIGNED_OUT_VALUE,
 } from "@/lib/auth/config";
 import {
   DISABLED_AUTH_STATE,
@@ -23,6 +24,23 @@ function hasOfflineMockCookie(): boolean {
     .some((part) => part.trim() === `${OFFLINE_MOCK_COOKIE_NAME}=1`);
 }
 
+function hasOfflineSignedOutCookie(): boolean {
+  if (typeof document === "undefined" || !document.cookie) {
+    return false;
+  }
+  return document.cookie
+    .split(";")
+    .some((part) => part.trim() === `${OFFLINE_MOCK_COOKIE_NAME}=${OFFLINE_MOCK_SIGNED_OUT_VALUE}`);
+}
+
+function subscribeNoop(): () => void {
+  return () => undefined;
+}
+
+function getServerSignedOutSnapshot(): boolean {
+  return false;
+}
+
 function isValidAuthUser(value: unknown): value is AuthUser {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
@@ -36,12 +54,61 @@ function isValidAuthUser(value: unknown): value is AuthUser {
   );
 }
 
-function AuthKitBridge({ children }: { children: ReactNode }) {
+function SessionExpiredBanner({ onDismiss }: { onDismiss: () => void }) {
+  const [returnTo] = useState(() =>
+    typeof window !== "undefined"
+      ? `${window.location.pathname}${window.location.search}`
+      : "/learn",
+  );
+
+  const href = `/login?returnTo=${encodeURIComponent(returnTo)}`;
+
+  return (
+    <div
+      role="status"
+      data-testid="session-expired-banner"
+      className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 border-b border-[var(--line)] bg-[var(--paper-elevated,var(--paper))] px-4 py-2.5 text-[13px] text-[var(--ink)] shadow-sm"
+    >
+      <span>Your sign-in timed out — sign in again to save your next reply.</span>
+      <a
+        href={href}
+        className="lg-btn-primary inline-flex h-7 items-center rounded-full px-3 text-[12.5px] font-semibold"
+      >
+        Sign in
+      </a>
+      <button
+        type="button"
+        onClick={onDismiss}
+        className="text-[12px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+      >
+        Dismiss
+      </button>
+    </div>
+  );
+}
+
+function AuthKitBridge({
+  sessionExpired,
+  onClearExpired,
+  children,
+}: {
+  sessionExpired: boolean;
+  onClearExpired: () => void;
+  children: ReactNode;
+}) {
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (user && sessionExpired) {
+      onClearExpired();
+    }
+  }, [user, sessionExpired, onClearExpired]);
+
   const value = useMemo<DiversifiedAuthState>(
     () => ({
       enabled: true,
       loading,
+      sessionExpired,
       user: user
         ? {
             id: user.id,
@@ -52,11 +119,12 @@ function AuthKitBridge({ children }: { children: ReactNode }) {
         : null,
       signOutAction,
     }),
-    [loading, user],
+    [loading, sessionExpired, user],
   );
 
   return (
     <DiversifiedAuthContext.Provider value={value}>
+      {sessionExpired && !user ? <SessionExpiredBanner onDismiss={onClearExpired} /> : null}
       {children}
     </DiversifiedAuthContext.Provider>
   );
@@ -70,6 +138,12 @@ function OfflineAuthBridge({
   children: ReactNode;
 }) {
   const [resolvedMockUser, setResolvedMockUser] = useState<AuthUser | null>(mockUser);
+  const [signedOutPending, setSignedOutPending] = useState(false);
+  const signedOutCookie = useSyncExternalStore(
+    subscribeNoop,
+    hasOfflineSignedOutCookie,
+    getServerSignedOutSnapshot,
+  );
 
   useEffect(() => {
     if (mockUser || !hasOfflineMockCookie()) {
@@ -108,20 +182,28 @@ function OfflineAuthBridge({
   // server action swaps the cookie and redirects home; otherwise "/" keeps the avatar.
   const signOutOfflineMock = useCallback(async () => {
     setResolvedMockUser(null);
+    setSignedOutPending(true);
     await signOutAction();
   }, []);
 
   const value = useMemo<DiversifiedAuthState>(() => {
-    if (!activeMockUser) {
-      return DISABLED_AUTH_STATE;
+    if (activeMockUser) {
+      return {
+        enabled: true,
+        loading: false,
+        user: activeMockUser,
+        signOutAction: signOutOfflineMock,
+      };
     }
-    return {
-      enabled: true,
-      loading: false,
-      user: activeMockUser,
-      signOutAction: signOutOfflineMock,
-    };
-  }, [activeMockUser, signOutOfflineMock]);
+    if (signedOutCookie || signedOutPending) {
+      return {
+        enabled: true,
+        loading: false,
+        user: null,
+      };
+    }
+    return DISABLED_AUTH_STATE;
+  }, [activeMockUser, signedOutCookie, signedOutPending, signOutOfflineMock]);
 
   return (
     <DiversifiedAuthContext.Provider value={value}>
@@ -139,13 +221,24 @@ export function AuthProvider({
   mockUser?: AuthUser | null;
   children: ReactNode;
 }) {
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const handleSessionExpired = useCallback(() => {
+    // Non-reloading expiry handler (B6): show a sticky banner instead of calling window.location.reload().
+    setSessionExpired(true);
+  }, []);
+  const clearSessionExpired = useCallback(() => {
+    setSessionExpired(false);
+  }, []);
+
   if (!enabled) {
     return <OfflineAuthBridge mockUser={mockUser}>{children}</OfflineAuthBridge>;
   }
 
   return (
-    <AuthKitProvider>
-      <AuthKitBridge>{children}</AuthKitBridge>
+    <AuthKitProvider onSessionExpired={handleSessionExpired}>
+      <AuthKitBridge sessionExpired={sessionExpired} onClearExpired={clearSessionExpired}>
+        {children}
+      </AuthKitBridge>
     </AuthKitProvider>
   );
 }

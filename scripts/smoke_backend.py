@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -45,18 +46,30 @@ def _get_json(url: str) -> dict[str, object]:
         return data
 
 
-def _post_json(url: str, payload: dict[str, object], *, expected_status: int = 200) -> dict[str, object]:
+def _post_json(
+    url: str,
+    payload: dict[str, object],
+    *,
+    expected_status: int = 200,
+    method: str = "POST",
+) -> dict[str, object]:
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers={"content-type": "application/json"},
-        method="POST",
+        method=method,
     )
-    with urllib.request.urlopen(req, timeout=5.0) as resp:
-        assert resp.status == expected_status, f"POST {url} returned HTTP {resp.status} (expected {expected_status})"
-        data = json.loads(resp.read().decode("utf-8"))
-        assert isinstance(data, dict)
-        return data
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            status = resp.status
+            raw = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        raw = exc.read().decode("utf-8")
+    assert status == expected_status, f"{method} {url} returned HTTP {status} (expected {expected_status}): {raw[:200]}"
+    data = json.loads(raw)
+    assert isinstance(data, dict)
+    return data
 
 
 def main() -> int:
@@ -181,14 +194,14 @@ def main() -> int:
 
                 catalog = _get_json(f"{base_url}/api/widgets/catalog")
                 cat_widgets = catalog.get("widgets")
-                assert isinstance(cat_widgets, list) and len(cat_widgets) == 15, (
-                    f"Expected 15 registered §6.3 widgets, got {catalog}"
+                assert isinstance(cat_widgets, list) and len(cat_widgets) == 16, (
+                    f"Expected 16 registered widgets, got {catalog}"
                 )
 
                 fixtures = _get_json(f"{base_url}/api/dev/widgets/fixtures")
                 fix_widgets = fixtures.get("widgets")
-                assert isinstance(fix_widgets, list) and len(fix_widgets) == 15, (
-                    f"Expected 15 dev widget fixtures, got {fixtures}"
+                assert isinstance(fix_widgets, list) and len(fix_widgets) == 16, (
+                    f"Expected 16 dev widget fixtures, got {fixtures}"
                 )
                 session_id = str(fixtures["default_session_id"])
                 beat_id = str(fixtures["default_beat_id"])
@@ -252,6 +265,26 @@ def main() -> int:
                 assert int(dev_items.get("total_count", 0)) >= 681, (
                     f"Expected seeded /api/dev/items pool (>=681), got {dev_items}"
                 )  # type: ignore[call-overload]
+
+                # Verify server-side assessment gating (403 lesson_not_ready & 403 session_locked) before unlock_all.
+                not_ready = _post_json(
+                    f"{base_url}/api/assessment/create",
+                    {"session_id": "session.1_02_income_statements", "resume_existing": False},
+                    expected_status=403,
+                )
+                assert (
+                    isinstance(not_ready.get("detail"), dict) and not_ready["detail"].get("error") == "lesson_not_ready"
+                )
+                locked_test = _post_json(
+                    f"{base_url}/api/assessment/create",
+                    {"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
+                    expected_status=403,
+                )
+                assert (
+                    isinstance(locked_test.get("detail"), dict)
+                    and locked_test["detail"].get("error") == "session_locked"
+                )
+                _post_json(f"{base_url}/api/curriculum/preferences", {"unlock_all": True}, method="PUT")
 
                 created_assessment = _post_json(
                     f"{base_url}/api/assessment/create",

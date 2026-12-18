@@ -25,17 +25,20 @@ export interface VisualMounts {
   keyPrefix: string;
 }
 
-/** The mount rule: latest tutor turn's mounts, else the current step's authored pictures. */
+/** The mount rule: latest non-empty mount on the current step, else the step's authored pictures (T6). */
 export function pickVisualMounts(state: LessonState): VisualMounts {
-  const latest = state.turns.length > 0 ? state.turns[state.turns.length - 1] : undefined;
-  if (latest && latest.tutor_turn.mount.length > 0) {
-    return {
-      mounts: latest.tutor_turn.mount,
-      beatId: latest.beat_id,
-      keyPrefix: `turn-${latest.turn_id}`,
-    };
-  }
   const currentId = state.progress.current_beat_id;
+  for (let i = state.turns.length - 1; i >= 0; i -= 1) {
+    const turn = state.turns[i];
+    if (currentId && turn.beat_id !== currentId) continue;
+    if (turn.tutor_turn.mount.length > 0) {
+      return {
+        mounts: turn.tutor_turn.mount,
+        beatId: turn.beat_id,
+        keyPrefix: `step-${turn.beat_id}`,
+      };
+    }
+  }
   const beat = state.lesson.beats.find((item) => item.beat_id === currentId);
   if (beat && beat.widgets.length > 0) {
     return { mounts: beat.widgets, beatId: beat.beat_id, keyPrefix: `step-${beat.beat_id}` };
@@ -89,32 +92,49 @@ export function VisualPane({
       data-testid="visual-pane"
       className="relative flex min-h-[240px] flex-1 flex-col overflow-hidden lg:min-h-0"
     >
-      {/* Desktop top-right Maximize / Restore circular orb */}
-      {showMaximize ? (
-        <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 hidden lg:flex">
-          <button
-            type="button"
-            data-testid="stage-maximize-toggle"
-            aria-label={maximized ? "Restore split view" : "Expand visual stage"}
-            aria-pressed={maximized}
-            onClick={onToggleMaximize}
-            className="lg-btn-icon pointer-events-auto h-9 w-9"
-          >
-            {maximized ? (
-              <Minimize2 className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Maximize2 className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
+      {/* Top stage header bar: Sources pill + desktop Maximize/Restore without overlapping content (S9) */}
+      {showSources || showMaximize ? (
+        <div
+          className={cn(
+            "shrink-0 items-center justify-between gap-2 border-b border-[var(--rule)] bg-[var(--pane)]/90 px-4 py-2 backdrop-blur-sm",
+            showSources ? "flex" : "hidden lg:flex",
+          )}
+        >
+          <div>
+            {showSources ? (
+              <button
+                type="button"
+                data-testid="sources-trigger"
+                aria-controls={EVIDENCE_DRAWER_ID}
+                aria-expanded={sourcesOpen}
+                onClick={onOpenSources}
+                className="lg-glass-pill inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:text-[var(--ink)] motion-reduce:transition-none"
+              >
+                <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" aria-hidden="true" />
+                <span className="tabular-nums">Sources ({citedCount})</span>
+              </button>
+            ) : null}
+          </div>
+          {showMaximize ? (
+            <button
+              type="button"
+              data-testid="stage-maximize-toggle"
+              aria-label={maximized ? "Restore split view" : "Expand visual stage"}
+              aria-pressed={maximized}
+              onClick={onToggleMaximize}
+              className="lg-btn-icon hidden h-8 w-8 lg:inline-flex"
+            >
+              {maximized ? (
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
-      <div
-        className={cn(
-          "studio-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-7",
-          showSources && "pb-16 lg:pb-16",
-        )}
-      >
+      <div className="studio-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 lg:p-7">
         {/* Prerequisite refresher tinted glass banner */}
         {refresher ? (
           <aside
@@ -123,7 +143,6 @@ export function VisualPane({
             className={cn(
               "lg-glass-tint mx-auto w-full rounded-[16px] px-4 py-3.5 text-[var(--ink)]",
               maximized ? "max-w-[920px]" : "max-w-[760px]",
-              showMaximize && "lg:pr-12",
             )}
           >
             <div className="flex items-start gap-3">
@@ -208,7 +227,6 @@ export function VisualPane({
             className={cn(
               "mx-auto w-full space-y-5",
               maximized ? "max-w-[960px]" : "max-w-[760px]",
-              showMaximize && "lg:pt-1",
             )}
           >
             {mounts.map((mount, index) => (
@@ -223,23 +241,6 @@ export function VisualPane({
           </div>
         )}
       </div>
-
-      {/* Sticky bottom-right Sources pill */}
-      {showSources ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3.5 z-20 flex justify-end px-4">
-          <button
-            type="button"
-            data-testid="sources-trigger"
-            aria-controls={EVIDENCE_DRAWER_ID}
-            aria-expanded={sourcesOpen}
-            onClick={onOpenSources}
-            className="lg-glass-pill pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:text-[var(--ink)] motion-reduce:transition-none"
-          >
-            <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" aria-hidden="true" />
-            <span className="tabular-nums">Sources ({citedCount})</span>
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

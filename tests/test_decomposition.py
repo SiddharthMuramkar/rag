@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 
 from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter, _construct_provider_model
-from agent.checks import evaluate_check_answer, find_expected_choice, is_confusion_signal
+from agent.check_grader import grade_check_answer
+from agent.checks import evaluate_choice_answer, find_expected_choice, is_confusion_signal
 from agent.decomposition import (
     advance_decomposition,
     build_decomposition_check,
@@ -53,31 +54,47 @@ class _StubRetrieval:
 
 
 def test_check_grading_handles_exact_choice_free_text_and_wrong_distractors() -> None:
+    catalog = load_curriculum()
+    port = PydanticAIModelAdapter(config=ModelRoutingConfig.offline_defaults())
+    correct = "Depreciation lowers net income and is added back on the cash flow statement because it is non-cash."
     check = CheckQuestion(
         prompt="Why does depreciation appear on both statements?",
         concept_id="concept.three_statement_links",
         expected_idea="Depreciation lowers net income on the income statement and is added back on the cash flow statement because it is a non-cash expense.",
         choices=[
-            "Depreciation lowers net income and is added back on the cash flow statement because it is non-cash.",
+            correct,
             "Depreciation is a cash outflow paid every December.",
             "Depreciation only changes the balance sheet without touching net income.",
         ],
+        correct_choice=correct,
     )
     assert find_expected_choice(check) == check.choices[0]
-    assert evaluate_check_answer(check, check.choices[0]) is True
-    assert evaluate_check_answer(check, check.choices[1]) is False
-    assert evaluate_check_answer(check, "") is False
-    # Short free-text answer with overlapping core concepts passes.
+    assert evaluate_choice_answer(check, check.choices[0]) is True
+    assert evaluate_choice_answer(check, check.choices[1]) is False
+    assert evaluate_choice_answer(check, "") is False
+
+    # Short free-text answer routes through check_grader_agent (not word overlap).
+    concept = catalog.concept_graph.get("concept.three_statement_links")
     assert (
-        evaluate_check_answer(
-            check,
-            "Depreciation lowers net income and gets added back on the cash flow statement as non-cash.",
-        )
+        grade_check_answer(
+            check=check,
+            concept=concept,
+            learner_answer="Depreciation lowers net income and gets added back on the cash flow statement as non-cash.",
+            model_port=port,
+        ).passed
         is True
     )
-    assert evaluate_check_answer(check, "random guess") is False
+    assert (
+        grade_check_answer(
+            check=check,
+            concept=concept,
+            learner_answer="random guess",
+            model_port=port,
+        ).passed
+        is False
+    )
 
-    # Check without choices falls back cleanly to token recall.
+    # Check without choices returns None from evaluate_choice_answer and grades via model port.
     open_check = CheckQuestion(
         prompt="What is WACC?",
         concept_id="concept.wacc",
@@ -85,21 +102,44 @@ def test_check_grading_handles_exact_choice_free_text_and_wrong_distractors() ->
         choices=[],
     )
     assert find_expected_choice(open_check) is None
-    assert evaluate_check_answer(open_check, "It blends cost of equity and after-tax cost of debt.") is True
-    assert evaluate_check_answer(open_check, "just dividends") is False
+    assert evaluate_choice_answer(open_check, "It blends cost of equity and after-tax cost of debt.") is None
+    wacc_concept = catalog.concept_graph.get("concept.wacc")
+    assert (
+        grade_check_answer(
+            check=open_check,
+            concept=wacc_concept,
+            learner_answer="It blends cost of equity and after-tax cost of debt.",
+            model_port=port,
+        ).passed
+        is True
+    )
+    assert (
+        grade_check_answer(
+            check=open_check,
+            concept=wacc_concept,
+            learner_answer="just dividends",
+            model_port=port,
+        ).passed
+        is False
+    )
 
 
-def test_confusion_signal_detection_covers_all_four_sources() -> None:
-    assert is_confusion_signal(user_action="confused", user_message="", check_passed=None, recent_widget_events=[])[0]
+def test_confusion_signal_triggers_only_on_button_or_failed_check() -> None:
+    """T4: Refresher detours trigger ONLY from the explicit button or a failed check, never free-text substrings."""
+    assert is_confusion_signal(user_action="confused", user_message="", check_passed=None, recent_widget_events=[]) == (
+        True,
+        "explicit_confused_action",
+    )
     assert is_confusion_signal(
         user_action="answer_check", user_message="wrong", check_passed=False, recent_widget_events=[]
     ) == (True, "failed_check_question")
+    # Ordinary questions containing "don't get" or "confused" must NOT hijack the learner into a refresher.
     assert is_confusion_signal(
         user_action="message",
-        user_message="Wait, I don't get why the bond price dropped",
+        user_message="Wait, I don't get why the bond price dropped — can you show an example?",
         check_passed=None,
         recent_widget_events=[],
-    )[0]
+    ) == (False, "none")
     bad_event = WidgetEvent(
         event_id="wevt.bad1",
         user_id="user.test",
@@ -112,23 +152,18 @@ def test_confusion_signal_detection_covers_all_four_sources() -> None:
         output_snapshot={"wrong_mental_model": True},
         recorded_at=datetime.now(UTC),
     )
-    confused, reason = is_confusion_signal(
+    assert is_confusion_signal(
         user_action="message",
         user_message="I pushed debt weight up",
         check_passed=None,
         recent_widget_events=[bad_event],
-    )
-    assert confused is True
-    assert reason == "widget_misconception:WaccAssembler.debt_weight_pct"
-    assert (
-        is_confusion_signal(
-            user_action="message",
-            user_message="That makes sense now",
-            check_passed=True,
-            recent_widget_events=[],
-        )[0]
-        is False
-    )
+    ) == (False, "none")
+    assert is_confusion_signal(
+        user_action="message",
+        user_message="That makes sense now",
+        check_passed=True,
+        recent_widget_events=[],
+    ) == (False, "none")
 
 
 def test_unbounded_dag_decomposition_walks_to_frontier_and_reassembles() -> None:
@@ -245,6 +280,16 @@ def test_decomposition_respects_partial_mastery_and_weakest_prereq_fallback() ->
     check = build_decomposition_check(graph, "concept.bond_basics")
     assert check.concept_id == "concept.bond_basics"
     assert len(check.choices) == 3
+    assert check.correct_choice == check.choices[0]
+    assert all("footnote" not in choice.lower() for choice in check.choices)
+
+    # Track 1 concepts use their authored misconceptions cleanly (T1).
+    t1_concept = graph.get("concept.income_statement")
+    assert len(t1_concept.misconceptions) >= 2
+    t1_check = build_decomposition_check(graph, "concept.income_statement")
+    assert t1_check.correct_choice == t1_concept.plain_definition
+    assert t1_check.choices[1] == t1_concept.misconceptions[0]
+    assert t1_check.choices[2] == t1_concept.misconceptions[1]
 
 
 def test_agent_tools_are_thin_typed_and_independently_testable(tmp_path: Path) -> None:

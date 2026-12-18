@@ -27,4 +27,17 @@ describe("reviewLinks", () => {
     expect(buildReviewLinks(PASSED_RESULT)).toEqual([]);
     expect(buildReviewLinks(FAILED_RESULT)).toHaveLength(1);
   });
+
+  it("deduplicates repeated summaries across concepts", () => {
+    const links = buildReviewLinks({
+      session_id: "session.1_01",
+      concept_breakdown: [
+        { concept_id: "concept.a", status: "gap", summary: "Revisit Balance Sheet.", remediation_beat_ids: ["beat.1"] },
+        { concept_id: "concept.b", status: "gap", summary: "  revisit balance sheet. ", remediation_beat_ids: ["beat.2"] },
+      ],
+    });
+    expect(links).toEqual([
+      { key: "concept.a", summary: "Revisit Balance Sheet.", href: "/learn/session.1_01?beat=beat.1", toStep: true },
+    ]);
+  });
 });

@@ -79,7 +79,7 @@ export default function CostOfEquityBuilder({
       interactive={interactive}
     >
       {/* Formula + KPI strip */}
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div className="grid gap-2.5 @sm:grid-cols-3">
         <div className="fin-metric-tile p-3.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
             Base Return (<Abbrev term="Rf" />)

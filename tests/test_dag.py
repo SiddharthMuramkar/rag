@@ -4,7 +4,7 @@ import pytest
 
 from core.dag import ConceptGraph, CycleError, UnknownConceptError
 from core.domain import Concept, ConceptEdge, Mastery, Objective, Session
-from core.loader import load_concept_graph, load_tracks
+from core.loader import load_concept_graph, load_curriculum, load_tracks
 
 
 def _mastery(concept_id: str, level: str) -> Mastery:
@@ -177,3 +177,36 @@ def test_validate_session_callbacks_enforces_weave_rule() -> None:
     errors = graph.validate_session_callbacks([s1, s2_missing_cb])
     assert len(errors) == 1
     assert "must declare at least one callback" in errors[0]
+
+    # Cross-track forward callback (e.g., Track 4 calling back a Track 5 concept) must be rejected (T3).
+    s_t4 = Session(
+        session_id="session.t4_bad",
+        module_id="module.t4_core",
+        track_id="track.4_corporate_finance",
+        order=1,
+        title="Corporate Finance Intro",
+        summary="Intro.",
+        lesson_id="lesson.t4_bad",
+        objective_ids=["obj.t4_bad"],
+        callbacks=["concept.intrinsic_value_foundation"],
+    )
+    s_t5 = Session(
+        session_id="session.t5_later",
+        module_id="module.t5_core",
+        track_id="track.5_valuation",
+        order=1,
+        title="Intrinsic Valuation",
+        summary="Introduces DCF.",
+        lesson_id="lesson.t5_later",
+        objective_ids=["obj.t5_later"],
+        callbacks=["concept.wacc"],
+    )
+    cross_errors = graph.validate_session_callbacks([s_t4, s_t5])
+    assert any("forward callback" in err for err in cross_errors)
+
+
+def test_full_curriculum_has_zero_forward_callbacks_globally() -> None:
+    """T3: Every callback across all 163 sessions must reference an earlier concept globally."""
+    catalog = load_curriculum()
+    errors = catalog.concept_graph.validate_session_callbacks(catalog.sessions)
+    assert errors == []

@@ -265,6 +265,7 @@ def test_registered_widgets_satisfy_three_file_rule() -> None:
     known_concepts = {c.concept_id for c in load_concept_graph().all_concepts()}
     specs = list_widget_specs()
     required_widgets = {
+        "ClinicInvoice",
         "StatementExplorer",
         "StatementSorter",
         "AccrualVsCash",
@@ -282,7 +283,7 @@ def test_registered_widgets_satisfy_three_file_rule() -> None:
         "ConceptMap",
     }
     assert {spec.name for spec in specs} == required_widgets, (
-        "Phase 6 requires all 15 §6.3 widgets registered under the three-file rule"
+        "All 16 registered widgets must satisfy the three-file rule"
     )
     for spec in specs:
         schema_path = REPO_ROOT / spec.module_path.replace(".", "/")
@@ -384,8 +385,8 @@ def test_curriculum_beat_widget_mounts_validate_against_registry() -> None:
                 validate_mount(mount)
                 mounted_names.add(mount.widget)
                 mount_count += 1
-    assert mount_count >= 15
-    assert len(mounted_names) == 15
+    assert mount_count >= 16
+    assert len(mounted_names) == 16
 
 
 def test_generated_typescript_types_match_pydantic_models() -> None:

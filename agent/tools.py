@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent.finance_tool import FinanceOperation, tool_compute_finance
+from agent.formatting import normalize_excerpt_money, normalize_snapshot_money
 from agent.ports import LessonEvidenceKind, LessonMasteryTarget, MasteryStorePort
 from core.domain import (
     BeatAnchor,
@@ -141,7 +142,7 @@ def tool_retrieve_source(
                 concept_ids=list(chunk.concept_ids),
                 difficulty=chunk.difficulty,
                 score=round(hit.score, 4),
-                text=chunk.text,
+                text=normalize_excerpt_money(chunk.text),
             )
         )
     return RetrieveSourceResult(
@@ -180,9 +181,9 @@ def tool_read_widget_state(
 ) -> WidgetStateSummary:
     """Return current saved widget control values and recent learner interaction events (§6.5)."""
     filtered_states = (
-        {k: dict(v) for k, v in widget_states.items() if k == widget}
+        {k: normalize_snapshot_money(v) for k, v in widget_states.items() if k == widget}
         if widget
-        else {k: dict(v) for k, v in widget_states.items()}
+        else {k: normalize_snapshot_money(v) for k, v in widget_states.items()}
     )
     filtered_events = [
         WidgetEventDigest(
@@ -191,7 +192,7 @@ def tool_read_widget_state(
             control=ev.control,
             old_value=ev.old_value,
             new_value=ev.new_value,
-            output_snapshot=dict(ev.output_snapshot),
+            output_snapshot=normalize_snapshot_money(ev.output_snapshot),
         )
         for ev in recent_events
         if widget is None or ev.widget == widget

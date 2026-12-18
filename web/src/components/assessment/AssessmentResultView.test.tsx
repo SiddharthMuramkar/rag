@@ -17,13 +17,14 @@ function expectNoIds(container: HTMLElement) {
 }
 
 describe("AssessmentResultView", () => {
-  it("says 'You passed' and points to the next lesson, with no retake", () => {
+  it("says 'You passed' and points to the next lesson once, with no retake", () => {
     const { container } = renderResult(PASSED_RESULT);
     expect(screen.getByRole("heading", { name: "You passed" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Next lesson: Reading the Balance Sheet" })).toHaveAttribute(
       "href",
       "/learn/session.3_4_next",
     );
+    expect(screen.getAllByText("Reading the Balance Sheet")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Take the test again" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Review/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Back to lessons" })).toHaveAttribute("href", "/learn");
@@ -36,7 +37,7 @@ describe("AssessmentResultView", () => {
     const { container } = renderResult(FAILED_RESULT, onRetake);
     expect(screen.getByRole("heading", { name: "Not yet. Review these, then try again" })).toBeInTheDocument();
 
-    const reviews = screen.getByRole("list", { name: "Not yet. Review these, then try again" });
+    const reviews = screen.getByRole("list", { name: "What to review next" });
     const items = within(reviews).getAllByRole("listitem");
     expect(items).toHaveLength(1);
     expect(items[0]).toHaveTextContent("WACC weights need work");
@@ -76,6 +77,56 @@ describe("AssessmentResultView", () => {
 
   it("shows the retaking state on the button", () => {
     render(<AssessmentResultView result={FAILED_RESULT} retaking onRetake={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Getting new questions…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Starting your retake…" })).toBeDisabled();
+  });
+
+  it("renders markdown tables in question prompts and criterion notes", () => {
+    const tablePrompt = "Compare the two years:\n\n| Year | R&D |\n| --- | --- |\n| 2024 | $100 |\n";
+    render(
+      <AssessmentResultView
+        result={{
+          ...FAILED_RESULT,
+          item_grades: [
+            {
+              item_id: "item.tbl_1",
+              objective_id: "obj.1_05a",
+              concept_ids: ["concept.rd_and_lease_capitalization"],
+              correct: false,
+              justification: "Review the **R&D** schedule.",
+              criterion_scores: [
+                {
+                  criterion_id: "crit.rd",
+                  points_awarded: 0,
+                  max_points: 1,
+                  justification: "| Year | Value |\n| --- | --- |\n| 2024 | $100 |",
+                },
+              ],
+              remediation: null,
+            },
+          ],
+        }}
+        items={[
+          {
+            item_id: "item.tbl_1",
+            item_type: "multiple_choice",
+            objective_id: "obj.1_05a",
+            concept_ids: ["concept.rd_and_lease_capitalization"],
+            prompt: tablePrompt,
+            options: [],
+            unit: null,
+            accepts_work: false,
+            prompt_items: [],
+            categories: [],
+            artifact_excerpt: null,
+            initial_props: null,
+            is_interleaved_review: false,
+          },
+        ]}
+        retaking={false}
+        onRetake={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole("table")).toHaveLength(2);
+    expect(screen.queryByText(/\| --- \|/)).toBeNull();
   });
 });

@@ -1,12 +1,19 @@
-name: Live Eval (Manual Vercel AI Gateway)
+name: Live Eval (Nightly & Manual)
 
 on:
+  schedule:
+    - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:
       models:
-        description: Comma-separated Vercel AI Gateway model IDs
+        description: Comma-separated model IDs (LithosAI or Vercel AI Gateway)
         required: false
-        default: deepseek/deepseek-v4.1-flash,google/gemini-2.5-flash,google/gemini-2.5-flash-lite,openai/gpt-5-mini,anthropic/claude-haiku-4.5
+        default: deepseek-ai/DeepSeek-V4.1-Flash
+        type: string
+      max_turns:
+        description: Hard maximum live LLM turns per model run
+        required: false
+        default: "40"
         type: string
       run_golden_eval:
         description: Run the local Damodaran retrieval benchmark
@@ -14,7 +21,7 @@ on:
         default: true
         type: boolean
       run_live_pytest:
-        description: Run the grounded tutor benchmark for each model via Vercel AI Gateway
+        description: Run the grounded tutor + 10 beginner journeys against live models
         required: false
         default: true
         type: boolean
@@ -28,8 +35,8 @@ concurrency:
 
 jobs:
   live-eval:
-    name: Damodaran Retrieval and Live Gateway Tutor
-    if: ${{ inputs.run_golden_eval || inputs.run_live_pytest }}
+    name: Damodaran Retrieval and Live Beginner Journeys
+    if: ${{ github.event_name == 'schedule' || inputs.run_golden_eval || inputs.run_live_pytest }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -46,19 +53,21 @@ jobs:
         run: uv run python -m retrieval.cli ingest
 
       - name: Run the golden retrieval benchmark
-        if: ${{ inputs.run_golden_eval }}
+        if: ${{ github.event_name == 'schedule' || inputs.run_golden_eval }}
         env:
           RAGBOT_OFFLINE: "1"
         shell: bash
         run: uv run python -m retrieval.cli eval | tee eval/live-retrieval-report.txt
 
-      - name: Run the live tutor benchmark
-        if: ${{ inputs.run_live_pytest }}
+      - name: Run the live tutor and 10 beginner journeys
+        if: ${{ github.event_name == 'schedule' || inputs.run_live_pytest }}
         env:
           RAGBOT_OFFLINE: "0"
+          LITHOSAI_API_KEY: ${{ secrets.LITHOSAI_API_KEY }}
           AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
-          LIVE_TUTOR_MODELS: ${{ inputs.models }}
-        run: uv run pytest -v -m live tests/test_live_tutor.py --junitxml=eval/live-tutor-junit.xml
+          LIVE_TUTOR_MODELS: ${{ inputs.models || 'deepseek-ai/DeepSeek-V4.1-Flash' }}
+          LIVE_EVAL_MAX_TURNS: ${{ inputs.max_turns || '40' }}
+        run: uv run pytest -v -s -m live tests/test_live_tutor.py --junitxml=eval/live-tutor-junit.xml
 
       - name: Upload evaluation reports
         if: ${{ always() }}

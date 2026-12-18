@@ -12,7 +12,7 @@ export const ATTRIBUTION =
   "Based on Prof. Aswath Damodaran's publicly available NYU Stern classes. Not affiliated with or endorsed by Prof. Damodaran or NYU.";
 
 export const SITE_DESCRIPTION =
-  "Learn finance from zero, step by step: 7 interactive courses, 163 guided lessons, and 136 short tests based on Prof. Aswath Damodaran's NYU Stern curriculum.";
+  "Learn finance from zero, step by step: 7 interactive courses, 163 guided lessons, and 136 short tests based on Prof. Aswath Damodaran's public finance curriculum.";
 
 export const HERO = {
   title: "Learn finance, one clear step at a time.",
@@ -23,12 +23,12 @@ export const HERO = {
   browseCta: (lessons: number) => `Browse all ${lessons} lessons`,
   scopeParts: (totals: { tracks: number; lessons: number; tests: number }) =>
     [
-      `${totals.tracks} classes`,
+      `${totals.tracks} courses`,
       `${totals.lessons} lessons`,
       `${totals.tests} short tests`,
     ] as const,
   scope: (totals: { tracks: number; lessons: number; tests: number }) =>
-    `${totals.tracks} classes · ${totals.lessons} lessons · ${totals.tests} short tests`,
+    `${totals.tracks} courses · ${totals.lessons} lessons · ${totals.tests} short tests`,
 } as const;
 
 export const TRY_LESSON = {
@@ -67,7 +67,7 @@ export const HOW_IT_WORKS = {
 } as const;
 
 export const COURSE = {
-  heading: "7 classes, in order",
+  heading: "7 courses, in order",
   intro: (_classes: number, lessons: number) => {
     void _classes;
     return `${lessons} lessons building step by step from reading financial statements to valuing a business.`;
@@ -139,7 +139,7 @@ export function faqItems(totals: { tracks: number; lessons: number; tests: numbe
     },
     {
       question: "How do the short tests work?",
-      answer: `Across the ${totals.tracks} classes and ${totals.lessons} lessons, ${totals.tests} lessons end with a short test on your own. During a short test the tutor steps away with no hints, your answers are checked automatically, and you can review and retake any test.`,
+      answer: `Across the ${totals.tracks} courses and ${totals.lessons} lessons, ${totals.tests} lessons end with a short test on your own. During a short test the tutor steps away with no hints, your answers are checked automatically, and you can review and retake any test.`,
     },
     {
       question: "How long does it take, and can I go at my own pace?",
@@ -149,7 +149,7 @@ export function faqItems(totals: { tracks: number; lessons: number; tests: numbe
     {
       question: "Are the lessons based on real company examples?",
       answer:
-        "Yes. Throughout the classes, concepts are worked through using real company financial statements, filings, and market figures so you practice reading the same numbers businesses report.",
+        "Yes. Throughout the courses, concepts are worked through using real company financial statements, filings, and market figures so you practice reading the same numbers businesses report.",
     },
     {
       question: "Where does the course material come from?",
@@ -219,7 +219,7 @@ export const PRIVACY = {
     },
     {
       title: "Cookies and browser storage",
-      body: "We use essential authentication cookies solely to keep you signed in and protect the sign-in flow; signing out clears them. We also use your browser's localStorage to remember two display choices on your device: your light or dark theme appearance preference and your lesson pane split preference (diversified-split-ratio).",
+      body: "We use essential authentication cookies solely to keep you signed in and protect the sign-in flow; signing out clears them. We also use your browser's localStorage on your device for your light or dark theme preference, your lesson pane split preference (diversified-split-ratio), and local Valuation Workbench drafts (diversified:guided-valuation:* and diversified:fcff-valuator:*), plus temporary tab storage (sessionStorage, diversified:pending-turn:*) to recover an in-flight lesson reply if the page reloads.",
     },
     {
       title: "No advertising trackers or third-party analytics",

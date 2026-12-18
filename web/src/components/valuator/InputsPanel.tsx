@@ -408,12 +408,11 @@ export function InputsPanel({ inputs, output, onChange }: InputsPanelProps) {
               max={6}
               step={0.05}
               format="ratio"
-              onChange={(v) => patch({ salesToCapital1To5: v, salesToCapital6To10: v })}
+              onChange={(v) => patch({ salesToCapital1To5: v })}
               benchmarkText={`Ind ${fmtRatio(regionBench.salesToCapital, 2)}`}
               onApplyBenchmark={() =>
                 patch({
                   salesToCapital1To5: Math.max(0.25, regionBench.salesToCapital),
-                  salesToCapital6To10: Math.max(0.25, regionBench.salesToCapital),
                 })
               }
             />

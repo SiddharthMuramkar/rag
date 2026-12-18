@@ -161,3 +161,91 @@ export function bffPost<T>(path: string, body?: unknown, init?: BffInit): Promis
 export function bffPut<T>(path: string, body?: unknown, init?: BffInit): Promise<T> {
   return bffRequest<T>("PUT", path, body, init);
 }
+
+export interface BffStreamOptions {
+  signal?: AbortSignal;
+  headers?: HeadersInit;
+  onEvent: (event: string, data: unknown) => void;
+}
+
+function dispatchSseBlock(block: string, onEvent: (event: string, data: unknown) => void): void {
+  const trimmed = block.trim();
+  if (!trimmed) return;
+  let eventName = "message";
+  const dataLines: string[] = [];
+  for (const rawLine of trimmed.split(/\r?\n/)) {
+    if (rawLine.startsWith("event:")) {
+      eventName = rawLine.slice(6).trim() || "message";
+    } else if (rawLine.startsWith("data:")) {
+      dataLines.push(rawLine.slice(5).trim());
+    }
+  }
+  if (dataLines.length === 0) return;
+  const parsed = parseBody(dataLines.join("\n"));
+  onEvent(eventName, parsed.value);
+}
+
+/** POST to a streaming SSE endpoint through the BFF, invoking onEvent per SSE frame. */
+export async function bffPostStream(
+  path: string,
+  body: unknown,
+  options: BffStreamOptions,
+): Promise<void> {
+  const url = bffUrl(path);
+  const headers = new Headers(options.headers);
+  headers.set("accept", "text/event-stream, application/json");
+  const hasBody = body !== undefined;
+  if (hasBody && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: options.signal,
+      method: "POST",
+      headers,
+      body: hasBody ? JSON.stringify(body) : undefined,
+    });
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw new BffError("unreachable", 0, error);
+  }
+
+  if (!response.ok) {
+    const parsed = parseBody(await response.text());
+    const errBody = parsed.value;
+    const detail = hasKey(errBody, "detail") ? errBody.detail : errBody;
+    throw new BffError(classifyStatus(response.status, errBody), response.status, detail);
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("text/event-stream") || !response.body) {
+    const parsed = parseBody(await response.text());
+    if (!parsed.json) throw new BffError("server", response.status, parsed.value);
+    options.onEvent("final", parsed.value);
+    return;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) {
+      buffer += decoder.decode(value, { stream: !done });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() ?? "";
+      for (const block of blocks) {
+        dispatchSseBlock(block, options.onEvent);
+      }
+    }
+    if (done) {
+      buffer += decoder.decode();
+      if (buffer.trim()) dispatchSseBlock(buffer, options.onEvent);
+      break;
+    }
+  }
+}

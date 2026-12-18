@@ -177,7 +177,7 @@ export default function MultiplesComparator({
       </div>
 
       {/* Headline verdict strip */}
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div className="grid gap-2.5 @sm:grid-cols-3">
         <div className="fin-metric-tile p-3.5">
           <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
             {stats.target.ticker} Headline {metricLabel}
@@ -302,7 +302,7 @@ export default function MultiplesComparator({
       </div>
 
       {/* Stress companion inputs on selected target */}
-      <div className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4 md:grid-cols-2">
+      <div className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4 @md:grid-cols-2">
         <WidgetSlider
           label={`${stats.target.ticker} Expected Growth Assumption`}
           ariaLabel="Target Expected Growth (%)"

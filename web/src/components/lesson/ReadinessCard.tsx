@@ -22,7 +22,7 @@ export interface ReadinessCardProps {
 /** Visible when the learner can act on it: ready, finished, on the last step, or every step done. */
 export function shouldShowReadiness(state: LessonState): boolean {
   if (state.ready_for_assessment || state.session_completed) return true;
-  const beats = state.lesson.beats;
+  const beats = [...state.lesson.beats].sort((a, b) => a.order - b.order);
   if (beats.length === 0) return true;
   const last = beats[beats.length - 1];
   if (last && state.progress.current_beat_id === last.beat_id) return true;

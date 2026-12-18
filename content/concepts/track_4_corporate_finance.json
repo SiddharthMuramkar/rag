@@ -3,11 +3,16 @@
     {
       "concept_id": "concept.investment_hurdle_rate",
       "name": "Investment Hurdle Rate",
-      "plain_definition": "The minimum return a project must earn to justify the risk of the capital put into it \u2014 set by the risk of the project, not the cash sitting in the bank.",
+      "plain_definition": "The minimum return a project must earn to justify the risk of the capital put into it — set by the risk of the project, not the cash sitting in the bank.",
       "track_id": "track.4_corporate_finance",
       "introduced_in_session_id": "session.4_00_class_overview",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Using cash sitting in the bank makes a project cheap or 'free' to fund, so it needs a lower hurdle rate.",
+        "Every division inside a diversified company should use the exact same company-wide hurdle rate regardless of project risk.",
+        "A project's hurdle rate depends on how cheaply the parent company can borrow money today rather than the risk of the project's own cash flows."
+      ]
     },
     {
       "concept_id": "concept.npv_and_irr",
@@ -19,6 +24,11 @@
       "abbreviations": [
         "NPV",
         "IRR"
+      ],
+      "misconceptions": [
+        "Always pick the project with the highest Internal Rate of Return (IRR) even when comparing a tiny project against a much larger positive-NPV project.",
+        "A positive accounting profit over a project's life guarantees a positive Net Present Value (NPV) once you account for timing and capital cost.",
+        "IRR assumes intermediate project cash flows can sit safely in cash rather than being reinvested at the IRR itself."
       ]
     },
     {
@@ -31,6 +41,11 @@
       "abbreviations": [
         "ROIC",
         "WACC"
+      ],
+      "misconceptions": [
+        "Any fast revenue or earnings growth automatically makes a company more valuable, even if new projects earn less than WACC.",
+        "A high Return on Equity (ROE) proves management picks superior projects, ignoring how heavy borrowing can inflate ROE without improving operations.",
+        "Once a company becomes mature, its Return on Invested Capital (ROIC) must immediately collapse to its cost of capital even with durable brand advantages."
       ]
     },
     {
@@ -42,6 +57,11 @@
       "difficulty": 3,
       "abbreviations": [
         "D/E"
+      ],
+      "misconceptions": [
+        "Debt is always cheaper than equity because the stated interest rate on a bond is lower than the cost of equity, ignoring how extra leverage raises equity beta.",
+        "Zero debt is always the safest and smartest financing policy because avoiding lenders eliminates every form of financial cost.",
+        "Accounting book values of debt and equity should set the weights in WACC because balance-sheet numbers move less than market prices."
       ]
     },
     {
@@ -53,6 +73,11 @@
       "difficulty": 3,
       "abbreviations": [
         "WACC"
+      ],
+      "misconceptions": [
+        "Matching the industry average debt ratio guarantees an optimal capital structure, even if the entire sector is over-borrowing or your tax rate differs.",
+        "Every firm should immediately borrow up to its theoretical optimal debt ratio through an aggressive overnight buyback regardless of takeover risk or project quality.",
+        "Insisting on a top AAA or AA bond rating protects shareholders for free, overlooking billions in lost tax shields and foregone firm value."
       ]
     },
     {
@@ -64,6 +89,11 @@
       "difficulty": 3,
       "abbreviations": [
         "FCFE"
+      ],
+      "misconceptions": [
+        "Dividends are safer than capital gains because a cash check arrives today, ignoring that the share price drops by roughly the dividend on the ex-dividend day.",
+        "A high dividend payout ratio or fat dividend yield automatically signals a healthy business, even when a company borrows cash to pay dividends it cannot afford.",
+        "Cash held back by management belongs to the company rather than its stockholders, so building a giant cash pile is harmless regardless of management's track record."
       ]
     }
   ],

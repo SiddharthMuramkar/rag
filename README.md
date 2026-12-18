@@ -1,26 +1,31 @@
-# ragbot
+# Diversified
 
-A finance course built around Aswath Damodaran’s teaching materials.
+A guided finance curriculum built around Prof. Aswath Damodaran's teaching materials — lectures, slides, practice questions, and valuation workbook.
 
-- **Lessons** take a beginner through seven courses and 47 lessons. Predict what happens, try a visual, ask for help, and apply the idea to a new case. A graded test ends each lesson.
-- **Open Q&A** answers free questions with citations.
-- **Valuation workbench** walks through a clinic's cash flow, risk, and value range, with a guide to the original Excel workbook. Open it from the journey or at `/learn/beta`.
+- **Guided lessons** walk beginners through 7 courses and 163 lessons (76 concepts, 135 prerequisite edges). Each lesson combines a plain-English tutor, interactive visuals, comprehension checks, and adaptive prerequisite detours.
+- **Short tests** sit on an isolated surface (`/test/:assessmentId`) drawing from 681 real Damodaran post-class practice questions across 136 testable lessons (plus 27 exercise-only lessons).
+- **Progress & concept map** tracks mastery (`unseen → introduced → working → solid`) with time decay and auditable evidence at `/progress`. Only passing an isolated short test promotes a concept to `solid`.
+- **Valuation workbench** walks through a fictional clinic's cash flows, discount rate, and valuation range alongside a bridge to Damodaran's Excel workbook at `/learn/beta`.
 
-| # | Code | Course | Lessons |
-| --- | --- | --- | --- |
-| 1 | ACC-101 | Accounting | 8 |
-| 2 | STAT-102 | Statistics | 6 |
-| 3 | FIN-103 | Foundations of Finance | 6 |
-| 4 | CF-201 | Corporate Finance | 8 |
-| 5 | VAL-301 | Valuation | 8 |
-| 6 | INV-401 | Investment Philosophies | 6 |
-| 7 | CLC-501 | The Corporate Life Cycle | 5 |
+| # | Course | Lessons |
+| --- | --- | ---: |
+| 1 | Accounting | 12 |
+| 2 | Statistics | 14 |
+| 3 | Foundations of Finance | 12 |
+| 4 | Corporate Finance | 37 |
+| 5 | Valuation | 25 |
+| 6 | Investment Philosophies | 42 |
+| 7 | The Corporate Life Cycle | 21 |
+| | **Total** | **163** |
 
+```text
+browser ──> Next.js WorkOS BFF (web/src/app/api/bff/[...path]/route.ts)
+        ──> FastAPI (app:app via api/app.py)
+        ──> 5 bounded subsystems: core/ · agent/ · widgets/ · retrieval/ · assessment/ · mastery/
+        ──> SQLite locally / Neon PostgreSQL in production (persistence/)
 ```
-browser ──> Next.js BFF (/api/rag/*) ──> FastAPI (ragbot serve) ──> Pydantic AI agents + retriever
-                                                                     offline: deterministic models + local BM25
-                                                                     live:    LithosAI or Vercel AI Gateway + Pinecone
-```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) and [SPEC.md](SPEC.md) for system contracts and design rules.
 
 ## Requirements
 
@@ -29,127 +34,121 @@ browser ──> Next.js BFF (/api/rag/*) ──> FastAPI (ragbot serve) ──> 
 
 ## Offline dev mode (no keys, no network)
 
-Offline mode runs the whole product on deterministic local models and a BM25 index over the committed `prepared/` corpus. It needs no API keys and calls nothing outside the machine. Tests, CI and the E2E suite all run this way.
+Offline mode runs the entire app on deterministic local models and an in-memory search index over `prepared/` with zero external network calls. All CI checks and E2E suites run this way.
 
 ```bash
-# 1. Backend on :8000
-RAGBOT_OFFLINE=1 uv run ragbot serve          # --host 127.0.0.1 --port 8000 --reload
+# 1. Build the local retrieval index (once)
+RAGBOT_OFFLINE=1 uv run python -m retrieval.cli ingest
 
-# 2. Web app on :3000 (RAGBOT_OFFLINE=1 here too: the web app then asks for no sign-in)
+# 2. Backend on :8000
+RAGBOT_OFFLINE=1 uv run uvicorn app:app --host 127.0.0.1 --port 8000 --reload
+
+# 3. Web app on :3000 (RAGBOT_OFFLINE=1 skips WorkOS sign-in locally)
 pnpm --dir web install
 RAGBOT_OFFLINE=1 pnpm --dir web dev
 ```
 
-Open http://localhost:3000/learn. The journey map lists the 7 courses in order, and a new learner finds only Course 1 Lesson 1 open. Opening it starts the lesson: no "Start" click is needed. The **Unlock All / Jump Ahead** switch opens every lesson at once, and switching it off returns to the sequential order. `/learn?mode=qa` is Open Q&A across all courses.
+Open `http://localhost:3000/learn`. A new learner starts with Course 1 Lesson 1 open. The **Unlock all / Jump ahead** switch opens every lesson and persists via `PUT /api/curriculum/preferences`.
 
-To try the valuation workbench locally, start the web app with `RAGBOT_OFFLINE=1 RAGBOT_OFFLINE_MOCK_USER=1 pnpm --dir web dev`, then open `/learn/beta`. This uses the offline test learner.
-
-Course progress is saved in the browser by default. You can also export and import it as JSON from the syllabus drawer. To keep it on the server too, set `RAGBOT_STATE_DB=/path/to/progress.sqlite`. The web app then loads the learner's journey from `GET /api/course/journey` and saves changes back in the background, so mastery and the Unlock All preference survive a reload and follow the learner to another browser.
+To test the valuation workbench locally with a mock signed-in learner, run `RAGBOT_OFFLINE=1 RAGBOT_OFFLINE_MOCK_USER=1 pnpm --dir web dev` and visit `/learn/beta`.
 
 ## Live mode
 
-Unset `RAGBOT_OFFLINE` and put the keys in `.env` at the repo root (git-ignored; existing shell variables win):
+Unset `RAGBOT_OFFLINE` and configure credentials in `.env` (backend) and your local web env file (see `web/.env.example`):
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `LITHOSAI_API_KEY` | LithosAI | Authenticates model requests to LithosAI |
-| `AI_GATEWAY_API_KEY` | Vercel AI Gateway | Authenticates model requests to Vercel AI Gateway |
-| `RAGBOT_PROVIDER` | no | Chooses `lithosai`, `vercel`, or `auto`. In auto mode, the Gateway takes precedence when configured |
-| `PINECONE_API_KEY` | live | Hybrid vector search and reranker (`PineconeRetriever`) |
-| `RAGBOT_OFFLINE` | no | `1` selects offline mode |
-| `RAGBOT_STATE_DB` | no | SQLite file for server-side course progress |
-| `DATABASE_URL` | no | Postgres for server-side course progress (`PostgresStateStore`, psycopg 3). Live only, and it wins over `RAGBOT_STATE_DB` |
-| `RAGBOT_BFF_HMAC_SECRET` | no | Shared by the web BFF and the backend. The BFF signs the learner id it forwards, and the live backend then answers 401 to an unsigned or forged one |
-| `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`, `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | live (web) | WorkOS sign-in, which the web app requires unless it runs with `RAGBOT_OFFLINE=1`. They go in `web/.env.local` (see `web/.env.example`). The signed-in user's id is the learner id; offline it is `offline-learner` |
-| `LOGFIRE_TOKEN` | no | Traces to Logfire (`LOGFIRE_API_KEY` also works) |
-| `RAGBOT_API_URL` | no | Where the web BFF finds the backend. Default `http://127.0.0.1:8000` |
-| `RAGBOT_TUTOR_MODEL` | no | Overrides the tutor model for the selected provider |
-
-Live mode needs a Pinecone index built from the corpus. The slide PNGs in `assets/` are served from disk and are not committed.
-
-```bash
-uv run ragbot ingest --dry-run      # counts and token estimate, no network
-uv run ragbot ingest                # embeds and upserts to Pinecone
-uv run ragbot serve
-```
-
-`GET /health` reports the mode, provider, model, and whether each credential is present.
-
-## Course architecture
-
-- **Catalog:** `ragbot/course/catalog.py` defines the lessons, steps, retrieval queries, and visual types. `ragbot/course/guided_cases.py` contains the authored practice cases. `web/src/lib/curriculum/curriculum.ts` mirrors the course outline.
-- **Journey and unlock order:** `ragbot/course/state.py` opens lessons in order, Course 1 to 7 and Lesson 1 to N: a lesson opens when the one before it is passed at 75% or more. `unlock_all_mode` opens everything. The server computes the journey (`course_journey`); the web app shows it and holds no copy of the rule. A locked lesson's welcome is refused with HTTP 409 and the reason.
-- **Lesson state machine:** the same module drives each lesson: welcome, explore, advance, unlock the exam, grade, then review a weak concept and retake. The browser sends its state with every request (`session_state`), so the server can stay stateless unless a progress store is set.
-- **Progress store:** `ragbot/course/storage.py` has one `ProgressStore` protocol and two backends, one row per learner: SQLite (`RAGBOT_STATE_DB`) and Postgres (`DATABASE_URL`, live only). Lesson turns and preferences save to it; the browser posts the graded state back through `POST /api/course/progress`.
-- **Tutor:** `ragbot/ai/agents.py` runs the selected model with the lesson context and retrieved excerpts. `ragbot/ai/capabilities.py` handles grounding and selects a teaching approach for help. Use `RAGBOT_PROVIDER` and `RAGBOT_TUTOR_MODEL` to select a live provider and tutor model.
-- **Visuals:** lesson turns build approved visual components with the same data the tutor sees. The course service sends the components as A2UI messages. The browser catalog renders the matching React components and calculates previews locally.
-- **Widget-to-tutor loop:** inside a lesson, a widget's "Share with Tutor" button sends `report_widget_interaction` to `POST /api/a2ui/action`. That becomes a `widget_interaction` tutor turn, which explains what the learner's change showed.
-- **Mastery test:** questions come from the lesson's key takeaways, worked numeric problems and the course's post-class question bank. The answer key stays on the server. The pass mark is 75%, and a miss sends the learner to the weak concept. A pass is celebrated in a dialog that names what it unlocked.
-- **Web studio:** `/learn` is the journey map. `RagWorkspace.tsx` renders lessons. `web/src/lib/course/useCourseSession.ts` reads turn events and sends lesson actions. See [How to change it yourself](SPEC.md#8-how-to-change-it-yourself) for the relevant entry points.
-
-Replay the clinic lesson against the real API in-process with a synthetic learner and zero keys:
+| `LITHOSAI_API_KEY` | LithosAI | Authenticates tutor / grading requests to LithosAI |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway | Authenticates model requests via Vercel AI Gateway (`VERCEL_AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` also supported) |
+| `OPENAI_API_KEY` | OpenAI / embeddings | Authenticates direct OpenAI models and `OpenAIEmbeddings` |
+| `ANTHROPIC_API_KEY` | Anthropic | Authenticates direct Anthropic models |
+| `RAGBOT_PROVIDER` | no | Selects `lithosai`, `vercel`, `openai`, `anthropic`, or `auto` |
+| `TUTOR_MODEL` | no | Overrides the tutor model for the active provider |
+| `GRADING_MODEL` | no | Overrides the isolated rubric & check grading model |
+| `ITEM_GEN_MODEL` | no | Overrides the offline pre-test item generator model |
+| `PINECONE_API_KEY` | live search | Vector search & reranking via `retrieval/adapters/pinecone_store.py` |
+| `DIVERSIFIED_VECTOR_STORE` | no | `pinecone` or `memory` |
+| `DIVERSIFIED_EMBEDDINGS` | no | `pinecone`, `openai`, or `local` |
+| `DIVERSIFIED_RERANKER` | no | `pinecone` or `local` |
+| `DATABASE_URL` | live DB | Neon PostgreSQL DSN (`psycopg` 3); locally defaults to SQLite (`DIVERSIFIED_DB_DSN`) |
+| `RAGBOT_BFF_HMAC_SECRET` | live auth | Shared HMAC-SHA256 secret signing `x-learner-id` between Next.js BFF and FastAPI |
+| `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`, `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | live web | WorkOS AuthKit sign-in for the Next.js app |
+| `RAGBOT_MAINTAINER_IDS` | maintainer | Comma-separated learner IDs allowed to access `/api/dev/*` |
+| `LOGFIRE_TOKEN` | no | Sends traces to Logfire (`LOGFIRE_API_KEY` also supported) |
+| `RAGBOT_API_URL` | no | Backend URL reached by the Next.js BFF (default `http://127.0.0.1:8000`) |
+| `RAGBOT_OFFLINE` | no | `1` selects offline deterministic mode (local dev & tests only) |
 
 ```bash
-uv run python scripts/replay_lesson_turn.py
+# Ingest corpus chunks and verify retrieval recall
+uv run python -m retrieval.cli ingest
+uv run python -m retrieval.cli eval
+uv run uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-The replay prints the query, returned source IDs, validated tutor reply, and props for the prediction and statement visuals.
+`GET /health` reports database dialect and live catalog counts.
+
+## Architecture & core contracts
+
+- **Curriculum & DAG (`core/`):** `content/curriculum/tracks.json`, `content/concepts/*.json`, and `content/sessions/*.json` hold the 7 courses, 163 lessons, 76 concepts, and 135 prerequisite edges. `core/loader.py`, `core/progression.py`, and `core/dag.py` enforce linear unlocking and cross-track prerequisites.
+- **Tutor (`agent/`):** `agent/service.py`, `agent/turn_planner.py`, `agent/decomposition.py`, and `agent/tutor.py` drive structured `TutorTurn` replies validated against `agent/tutor_validation.py` and `agent/plain_language.py`. Provider SDKs live strictly inside `agent/adapters/pydantic_ai_adapter.py`.
+- **Interactive pictures (`widgets/` & `web/widgets/`):** Registered in `widgets/registry.py` under the three-file rule (`widgets/schemas/*.py`, `widgets/registry.py`, `web/widgets/*.tsx`), validated server-side and client-side (`web/src/components/widgets/WidgetRenderer.tsx`). Client calculations mirror `core/finance/` in `web/src/lib/financeMath.ts` and `web/src/lib/finance/calculators.ts`.
+- **Retrieval (`retrieval/`):** Five-stage ingestion pipeline (`retrieval/pipeline/`) plus `retrieval/service.py` and adapters in `retrieval/adapters/` (`memory_store.py`, `pinecone_store.py`, `openai_embeddings.py`). Post-class test/solution files are strictly excluded from tutor search.
+- **Isolated short tests (`assessment/` & `api/assessment.py`):** Never imports `agent` or `retrieval`. Samples frozen assessments from `content/items/*.json`, strips answer keys while in progress, grades deterministically (`assessment/grader.py`, `assessment/open_graders.py`) plus isolated rubric grading (`assessment/adapters/rubric_grader.py`), and enforces critical objectives (`100%`) plus the canonical **two-thirds (`>= 2/3`)** pass mark (`PASS_THRESHOLD_FRACTION` in `assessment/remediation.py`).
+- **Persistence (`persistence/` & `migrations/`):** Dialect-normalized SQLite/PostgreSQL storage (`persistence/db.py`, `persistence/migrator.py`, `persistence/lessons.py`, `persistence/assessment_repo.py`, `persistence/mastery_repo.py`, `persistence/progression.py`).
+- **Generated TypeScript contracts (`scripts/generate_ts_types.py`):** Compiles Pydantic schemas to `web/src/generated/domain.ts`, `web/src/generated/api.ts`, `web/src/generated/widgets.ts`, `web/src/generated/widgetRegistry.ts`, and `web/src/generated/courseOutline.ts`.
 
 ## Verification
 
 ```bash
-pnpm --dir web exec playwright install chromium     # once
-./scripts/verify.sh                                 # locked offline checks, production build and Chromium
+pnpm --dir web exec playwright install chromium   # once
+./scripts/verify.sh                               # locked offline checks, TS codegen, coverage, build, smoke, Playwright E2E
 ```
 
-The Chromium suite in `web/e2e/` starts an offline backend with a temporary SQLite store and two web servers for signed-out and mock signed-in learners:
-
-1. `/learn` shows the 7 courses, ACC-101 to CLC-501, with only Course 1 Lesson 1 open.
-2. Course 1 Lesson 1 welcomes itself with a streamed greeting and a clickable concept map.
-3. "I don't understand" makes the tutor adapt: a simpler visual appears under the Adapted Visual Breakdown pill.
-4. Every concept, then a failed Mastery Test, its remediation and a passed retake: Lesson 1 is mastered and Lesson 2 opens.
-5. A reload and a brand-new browser find the same, from the backend's SQLite store.
-6. Unlock All opens Course 7 at once, and the store keeps the preference.
-7. With every lesson open, a later lesson's slider updates its outputs live and reaches the tutor.
-
-A last test covers progress export and import, and Open Q&A with sources. The suite resets its learner before it starts, so it can be rerun against the same store (`PLAYWRIGHT_STATE_DB=/path/to/file` keeps the file; by default it is made in a temp directory and removed).
-
-Tests marked `live` call real APIs and are deselected by default. Run them only with keys set and on purpose. `tests/test_live_mode_dry.py` checks the live wiring with placeholder keys and the network blocked: `deepseek-ai/DeepSeek-V4.1-Flash` on the LithosAI provider for every agent role, the Pinecone retriever, the `PostgresStateStore` chosen by `DATABASE_URL`, and the app's journey and preferences routes on it (through a fake driver).
+Tests marked `@pytest.mark.live` (e.g., `tests/test_live_tutor.py`) call external providers and are deselected during offline verification. Run them intentionally with provider credentials and a turn cap.
 
 ## Layout
 
-| Path | What it is |
+| Path | What it owns |
 | --- | --- |
-| `ragbot/server.py` | FastAPI app: chat SSE bridge, course routes, A2UI action handler, assets |
-| `ragbot/course/` | Catalog, lesson state machine, post-class question loader, progress storage, course orchestrator |
-| `ragbot/ai/` | Pydantic AI agents, the three tutor capabilities, provider factory, offline models, output schemas |
-| `ragbot/retrieval/` | `Retriever` protocol, `LocalCorpusRetriever` (offline), `PineconeRetriever` (live) |
-| `catalog/damodaran_catalog.json` | Custom A2UI v1.0 catalog: the basic components plus 17 course widgets |
-| `web/src/app/api/rag/[...path]/route.ts` | BFF proxy. Forwards only content-type, accept and last-event-id, and sets the learner id itself. Streams SSE and PNG |
-| `web/src/components/studio/` | Journey map, Unlock All switch, completion dialog, Lesson Flow rail, lesson stage, mastery banner, syllabus drawer, progress export |
-| `web/src/components/widgets/` | The 17 course widgets (pure SVG charts) and the grounded Markdown renderer |
-| `web/src/lib/a2ui/` | Zod schemas, A2UI processor and catalog, SSE parser, chat hook, action bridge |
-| `web/e2e/` | Playwright offline E2E suite: the beginner journey, end to end |
+| `app.py` | Uvicorn & Vercel backend entrypoint (`app = create_app()`) |
+| `core/` | Pure domain models (`core/domain/`), deterministic finance math (`core/finance/`), loader, progression, DAG |
+| `persistence/` | SQLite/PostgreSQL DB adapter, migration runner, curriculum seeding, typed repositories |
+| `migrations/` | Ordered SQLite + PostgreSQL DDL migrations |
+| `retrieval/` | Corpus ingestion pipeline, `RetrievalService`, Pinecone/memory/embedding adapters, retrieval eval |
+| `widgets/` | Python widget schemas, central registry, fixture builders |
+| `agent/` | Structured tutor agent, turn planner, check grading, DAG decomposition, provider adapters |
+| `assessment/` | Isolated short-test runtime, frozen sampler, deterministic & rubric graders, remediation |
+| `mastery/` | Time-decay schedule, resurfacing queue, `ConceptMap` projections |
+| `api/` | Thin FastAPI routers (`api/app.py`, `api/lesson.py`, `api/assessment.py`, `api/curriculum.py`, `api/mastery.py`, `api/widgets.py`, `api/entitlements.py`, `api/history.py`, `api/dev*.py`) |
+| `web/src/app/api/bff/[...path]/route.ts` | WorkOS BFF proxy signing `x-learner-id` and streaming SSE/JSON responses |
+| `web/src/components/lesson/` | Two-pane lesson workspace (`LessonShell.tsx`, `useLessonSession.ts`, `ChatPane.tsx`, `VisualPane.tsx`) |
+| `web/src/components/assessment/` | Isolated short-test surface (`AssessmentSurface.tsx`, `QuestionCard.tsx`, `AssessmentResultView.tsx`) |
+| `web/widgets/` | Interactive React + SVG teaching pictures |
+| `web/e2e/` | Offline Playwright browser E2E suite |
 
 ## HTTP surface
 
-All under `/api` (except `/health`). Envelope keys are snake_case. A2UI payloads are camelCase, as the protocol requires.
+All routes live under `/api` (except `GET /health`). Payloads are snake_case JSON (plus SSE on streaming lesson turns). See `api/ARCHITECTURE.md` for full parameter contracts.
 
-| Method and path | Returns |
+| Method and path | Purpose |
 | --- | --- |
-| `GET /health` | Status, mode, index name, models, key presence (booleans) |
-| `GET /api/corpus/facets` | Module and source-kind counts |
-| `GET /api/assets/{path}` | A slide PNG. Traversal outside `assets/` is rejected |
-| `POST /api/chat/stream` | Open Q&A, as `text/event-stream`: phase, answer, sources, A2UI surfaces, done. Errors come as `error` then `done` |
-| `POST /api/a2ui/action` | A widget action. Course actions come back as the course request to make (`course_action`) |
-| `GET /api/course/catalog` | Tracks, courses, lessons and step previews |
-| `GET /api/course/lessons/{id}` | A lesson's blueprint and its corpus and post-class coverage |
-| `POST /api/course/lessons/{id}/turn` | A tutor turn as SSE: `welcome_lesson`, `start_step`, `user_message`, `widget_interaction`, `still_confused`, `advance_step` or `remediate`. Frames: phases, `answer_delta` (the answer as it is written), `lesson_state` (with the journey), `answer`, sources, A2UI surfaces, and `adaptive_widget` when the tutor swaps the widget. A locked lesson's welcome is a 409 |
-| `POST /api/course/turn/stream` | The same turn with the lesson in the body |
-| `POST /api/course/assessment/generate` | A fresh mastery test and its `LessonAssessmentCard` surface (no answer key) |
-| `POST /api/course/assessment/grade` | The graded attempt, the updated learner state and the next lesson |
-| `GET /api/course/journey` | The learner's journey: every course and lesson with its lock state and reason, what is mastered, the recommended lesson, and the stored state |
-| `POST /api/course/preferences` | Sets `unlock_all_mode` and returns the new journey |
-| `GET`/`POST /api/course/progress` | Server-side progress, when a progress store is set (`persisted` says whether one is) |
-
-Refusals (the course material does not contain the answer) suppress images and widgets. The answer text is still shown.
+| `GET /health` | Database dialect and catalog counts |
+| `GET /api/curriculum` | 7 courses, modules, 163 lessons, unlock/completion state, `unlock_all` |
+| `PUT /api/curriculum/preferences` | Persist `unlock_all` preference |
+| `GET /api/curriculum/concepts/{concept_id}` | Concept drawer card with plain definition, prerequisites, mastery |
+| `POST /api/lesson/{session_id}/start` | Start or restore a lesson (`LessonState`) |
+| `POST /api/lesson/{session_id}/turn` | Submit a learner turn (`start`, `message`, `answer_check`, `confused`, `continue`, `jump_beat`) |
+| `POST /api/lesson/{session_id}/progress` | Save beat position and widget states |
+| `POST /api/lesson/{session_id}/complete` | Complete an exercise-only lesson (`has_test=False`) |
+| `POST /api/assessment/create` | Sample and freeze a short test (or resume `in_progress`) |
+| `GET /api/assessment/session/{session_id}` | List attempts for a lesson |
+| `GET /api/assessment/{assessment_id}` | Fetch answer-key-stripped items and draft answers |
+| `POST /api/assessment/{assessment_id}/save` | Append-only draft answer save while `in_progress` |
+| `POST /api/assessment/{assessment_id}/discard` | Discard an active attempt cleanly |
+| `POST /api/assessment/{assessment_id}/submit` | Seal attempt, grade deterministically + rubric, write mastery evidence |
+| `GET /api/assessment/{assessment_id}/result` | Fetch immutable per-concept diagnostic result |
+| `GET /api/mastery` · `GET /api/mastery/{concept_id}` | Mastery overview, decay queue, `ConceptMap`, and evidence ledger |
+| `GET /api/widgets/catalog` · `POST /api/widgets/events` | Registered picture schemas and typed learner interaction events |
+| `GET /api/course/history` | Read-only prior-course history for signed-in learners |
+| `GET /api/entitlements/me` | Sanitized entitlement status (`DIVERSIFIED_BILLING_ENABLED`) |
+| `GET/POST /api/dev/*` | Maintainer-only retrieval playground, widget gallery, item pool, and call traces |

@@ -185,7 +185,7 @@ def test_cross_track_session_weaves_declared_callbacks_out_loud(monkeypatch: pyt
         all_terms = {cid for p in opening_turn["say"] for cid in p["terms"]}
         assert "balance sheet" in combined_text
         assert "concept.balance_sheet" in all_terms
-        assert "across classes" in combined_text
+        assert "across courses" in combined_text
 
 
 def test_decayed_earlier_concept_resurfaces_inside_later_track_lesson(monkeypatch: pytest.MonkeyPatch) -> None:

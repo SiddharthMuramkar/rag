@@ -45,33 +45,39 @@ test.describe("landing interactive story showcase", () => {
     const playback = showcase.locator('[data-playback-control="true"]');
     await expect(playback).toBeVisible();
     if ((await playback.getAttribute("aria-pressed")) === "false") {
+      await expect(playback).toHaveAttribute("aria-label", "Pause automatic story preview");
       await playback.click();
     }
     await expect(playback).toHaveAttribute("aria-pressed", "true");
+    await expect(playback).toHaveAttribute("aria-label", "Resume automatic story preview");
 
-    // Chapter 1: Plain English profit-to-cash bridge
+    // Chapter 1: Plain English real ClinicInvoice picture
     await tablist.getByRole("tab", { name: "Plain English" }).click();
-    await expect(showcase).toContainText("From Reported Profit to Cash in the Bank");
-    await expect(showcase.getByRole("img", { name: /Profit to cash bridge/i })).toBeVisible();
+    await expect(showcase).toContainText("Your Clinic Made a Profit — Where Did the Cash Go?");
+    await expect(showcase.getByRole("radio", { name: "Next month" })).toBeChecked();
+    await expect(showcase).toContainText("$83,000");
+    await showcase.getByRole("radio", { name: "This month" }).check();
+    await expect(showcase).toContainText("$103,000");
+    await expect(showcase).toContainText("$18,000");
 
-    // Chapter 2: Live Models compound growth sliders
+    // Chapter 2: Live Models real TimeValueLine picture
     await tablist.getByRole("tab", { name: "Live Models" }).click();
-    const rateSlider = showcase.getByRole("slider", { name: "Annual return" });
-    const yearsSlider = showcase.getByRole("slider", { name: "Years invested" });
+    const rateSlider = showcase.getByRole("slider", { name: "Discount Rate (%)" });
+    const yearsSlider = showcase.getByRole("slider", { name: "Time Horizon (Years)" });
     await expect(rateSlider).toBeVisible();
     await expect(yearsSlider).toBeVisible();
     await rateSlider.fill("12");
-    await yearsSlider.fill("30");
-    await expect(showcase).toContainText("12%");
-    await expect(showcase).toContainText("30 years");
-    await expect(showcase).toContainText("$299,599");
+    await yearsSlider.fill("15");
+    await expect(showcase).toContainText("12.00%");
+    await expect(showcase).toContainText("15 years");
+    await expect(showcase).toContainText("$68,109");
 
     // Chapter 3: Simpler View everyday analogy
     await tablist.getByRole("tab", { name: "Simpler View" }).click();
     await expect(showcase).toContainText("The Neighborhood Coffee Shop Test");
 
-    // Chapter 4: Exam Check interactive choices
-    await tablist.getByRole("tab", { name: "Exam Check" }).click();
+    // Chapter 4: Practice Check interactive choices
+    await tablist.getByRole("tab", { name: "Practice Check" }).click();
     const examPanel = showcase.getByRole("tabpanel").last();
     const choiceButtons = examPanel.getByRole("button");
     expect(await choiceButtons.count()).toBeGreaterThanOrEqual(3);
@@ -226,6 +232,9 @@ test.describe("landing roadmap, curriculum catalog, how-it-works, and public rou
     await expect(startLearning).toHaveAttribute("href", "/learn");
     await expect(banner.getByRole("button", { name: ACCOUNT_MENU_LABEL, exact: true })).toBeVisible();
     await expect(banner.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+    await expect(
+      signedInPage.getByRole("contentinfo").getByRole("link", { name: "Sign in", exact: true }),
+    ).toHaveCount(0);
 
     await startLearning.click();
     await expect(signedInPage).toHaveURL((url) => url.pathname === "/learn");

@@ -143,9 +143,9 @@ export function evaluateGuidedValuation(inputs: GuidedValuationInputs) {
   const last = periods[periods.length - 1];
   periods.push({ ...last, label: "Beyond the forecast", isTerminal: true });
   const scenarios = ([
-    ["Low", inputs.sensitivity],
+    ["Higher discount rate", inputs.sensitivity],
     ["Base", 0],
-    ["High", -inputs.sensitivity],
+    ["Lower discount rate", -inputs.sensitivity],
   ] as const).map(([label, shift]) => {
     const discountRate = wacc === null ? null : wacc + shift;
     const timeline = issue || discountRate === null ? null : computeCashFlowTimeline({

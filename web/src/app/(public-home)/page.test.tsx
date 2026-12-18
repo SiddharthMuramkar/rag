@@ -11,9 +11,9 @@ import {
   COURSE_STATS,
   CURRICULUM_HREF,
   FIRST_LESSON_HREF,
-  HISTORY_HREF,
   HOW_IT_WORKS_HREF,
   JOURNEY_HREF,
+  PROGRESS_HREF,
   courseJourneyHref,
 } from "@/lib/curriculum/courseCatalog";
 import { assertNoJargon } from "@/test/assertNoJargon";
@@ -77,11 +77,15 @@ describe("HomePage (restored PR #57 public storefront)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
 
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(primaryNav).getByRole("link", { name: "History" })).toHaveAttribute(
+    expect(within(primaryNav).getByRole("link", { name: "Progress" })).toHaveAttribute(
       "href",
-      HISTORY_HREF,
+      PROGRESS_HREF,
     );
+    expect(within(primaryNav).queryByRole("link", { name: "History" })).toBeNull();
     expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("contentinfo")).queryByRole("link", { name: "Sign in" }),
+    ).toBeNull();
   });
 
   it("composes the 6 .rex-pane landing bands inside <main>, plus header and footer panes", () => {
@@ -103,7 +107,7 @@ describe("HomePage (restored PR #57 public storefront)", () => {
     const { container } = renderHome();
 
     expect(
-      screen.getByRole("link", { name: "NYU Stern Finance · Made Interactive" }),
+      screen.getByRole("link", { name: "Prof. Damodaran's Curriculum · Made Interactive" }),
     ).toHaveAttribute("href", HOW_IT_WORKS_HREF);
     expect(
       screen.getByRole("heading", { level: 1, name: /Understand money,\s*business, and value\./ }),
@@ -128,18 +132,39 @@ describe("HomePage (restored PR #57 public storefront)", () => {
       "Plain English",
       "Live Models",
       "Simpler View",
-      "Exam Check",
+      "Practice Check",
     ]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("From Reported Profit to Cash in the Bank")).toBeInTheDocument();
+
+    const playbackBtn = screen.getByRole("button", {
+      name: /(Pause|Resume) automatic story preview/,
+    });
+    const initialPaused = playbackBtn.getAttribute("aria-pressed") === "true";
+    expect(playbackBtn).toHaveAccessibleName(
+      initialPaused ? "Resume automatic story preview" : "Pause automatic story preview",
+    );
+    fireEvent.click(playbackBtn);
+    expect(playbackBtn).toHaveAttribute("aria-pressed", String(!initialPaused));
+    expect(playbackBtn).toHaveAccessibleName(
+      initialPaused ? "Pause automatic story preview" : "Resume automatic story preview",
+    );
+
+    expect(
+      screen.getByText("Your Clinic Made a Profit — Where Did the Cash Go?"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Next month" })).toBeChecked();
+    expect(screen.getByText("$83,000")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "This month" }));
+    expect(screen.getByText("$103,000")).toBeInTheDocument();
+    expect(screen.getAllByText("$18,000").length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(tabs[1]!);
     expect(tabs[1]).toHaveAttribute("aria-selected", "true");
-    const rateSlider = screen.getByRole("slider", { name: "Annual return" });
+    const rateSlider = screen.getByRole("slider", { name: "Discount Rate (%)" });
     expect(rateSlider).toHaveValue("8");
-    expect(screen.getByRole("slider", { name: "Years invested" })).toHaveValue("20");
+    expect(screen.getByRole("slider", { name: "Time Horizon (Years)" })).toHaveValue("10");
     fireEvent.change(rateSlider, { target: { value: "10" } });
-    expect(screen.getAllByText("$67,275").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("$61,446").length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(tabs[2]!);
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
@@ -186,7 +211,7 @@ describe("HomePage (restored PR #57 public storefront)", () => {
     expect(screen.getByText("YouTube + Notes")).toBeInTheDocument();
     expect(screen.getByText(/7 structured courses in clear sequence/)).toBeInTheDocument();
     expect(
-      screen.getByText(/136 short tests with real NYU Stern exam questions/),
+      screen.getByText(/136 short tests with Prof\. Damodaran's practice questions/),
     ).toBeInTheDocument();
     expect(screen.getByText(/163 focused guided lessons with saved progress/)).toBeInTheDocument();
 
@@ -199,7 +224,7 @@ describe("HomePage (restored PR #57 public storefront)", () => {
 
     expect(courseBtn).toHaveAttribute("aria-pressed", "true");
     expect(stockTipBtn).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("Grounded in NYU Stern lectures")).toBeInTheDocument();
+    expect(screen.getByText("Grounded in Prof. Damodaran's lectures")).toBeInTheDocument();
 
     fireEvent.click(stockTipBtn);
     expect(stockTipBtn).toHaveAttribute("aria-pressed", "true");
@@ -224,7 +249,7 @@ describe("HomePage (restored PR #57 public storefront)", () => {
       "Start with a real story",
       "Explore hands-on",
       "Slow down anytime",
-      "Pass real NYU Stern checks",
+      "Pass Prof. Damodaran's practice checks",
     ]) {
       expect(screen.getByRole("heading", { level: 3, name: stepTitle })).toBeInTheDocument();
     }
@@ -289,11 +314,13 @@ describe("HomePage (restored PR #57 public storefront)", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      within(closingSection).getByText("All 7 NYU Stern courses in clear order"),
+      within(closingSection).getByText("All 7 structured finance courses in clear order"),
     ).toBeInTheDocument();
     expect(within(closingSection).getByText("163 guided interactive lessons")).toBeInTheDocument();
     expect(
-      within(closingSection).getByText("681 real exam questions across 136 short tests"),
+      within(closingSection).getByText(
+        "683 of Prof. Damodaran's practice questions across 136 short tests",
+      ),
     ).toBeInTheDocument();
     expect(
       within(closingSection).getByRole("link", { name: "Browse the full curriculum" }),

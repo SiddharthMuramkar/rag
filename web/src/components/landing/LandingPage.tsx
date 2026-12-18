@@ -82,9 +82,9 @@ export function LandingPage() {
   const firstCourse = COURSE_CATALOG[0];
 
   const includedHighlights = [
-    `All ${COURSE_STATS.courses} NYU Stern courses in clear order`,
+    `All ${COURSE_STATS.courses} structured finance courses in clear order`,
     `${COURSE_STATS.lessons} guided interactive lessons`,
-    `${COURSE_STATS.examQuestions} real exam questions across ${COURSE_STATS.tests} short tests`,
+    `${COURSE_STATS.examQuestions} of Prof. Damodaran's practice questions across ${COURSE_STATS.tests} short tests`,
     "Progress saved automatically across devices",
   ] as const;
 
@@ -101,7 +101,7 @@ export function LandingPage() {
           >
             <div className="mx-auto w-full max-w-[1240px]">
               <VisionPill href={HOW_IT_WORKS_HREF}>
-                NYU Stern Finance · Made Interactive
+                Prof. Damodaran&apos;s Curriculum · Made Interactive
               </VisionPill>
 
               <div className="mt-6 grid grid-cols-1 gap-y-6 min-[1101px]:grid-cols-12 min-[1101px]:items-end min-[1101px]:gap-x-8">
@@ -120,9 +120,10 @@ export function LandingPage() {
                     className="rex-stagger-in text-[17px] leading-[1.54] tracking-[-0.012em] text-[var(--ink-2)] min-[761px]:text-[18.5px]"
                     style={staggerStyle(1)}
                   >
-                    Step-by-step interactive courses built on NYU Stern&apos;s legendary finance
-                    curriculum, designed for everyday learners. Plain-English explanations, hands-on
-                    visuals, and real exam checks — zero finance background needed.
+                    Step-by-step interactive courses built on Prof. Aswath Damodaran&apos;s public
+                    finance curriculum, designed for everyday learners. Plain-English explanations,
+                    hands-on visuals, and Prof. Damodaran&apos;s practice questions — zero finance
+                    background needed.
                   </p>
 
                   <div className="rex-cta-group rex-stagger-in mt-6" style={staggerStyle(2)}>
@@ -362,9 +363,10 @@ export function LandingPage() {
             titleGradient="No finance background required."
             description={
               <p>
-                An NYU Stern finance education distilled into {COURSE_STATS.courses} structured
-                courses, {COURSE_STATS.lessons} guided lessons, and {COURSE_STATS.tests} short tests
-                — sign in with Google to save your progress as you go.
+                Prof. Aswath Damodaran&apos;s public finance curriculum distilled into{" "}
+                {COURSE_STATS.courses} structured courses, {COURSE_STATS.lessons} guided lessons,
+                and {COURSE_STATS.tests} short tests — sign in with Google to save your progress as
+                you go.
               </p>
             }
             highlights={includedHighlights}

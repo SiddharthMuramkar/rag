@@ -71,16 +71,44 @@ const PROSE_SIZE = {
   sm: "space-y-2 text-[13.5px] [&_h1]:text-[17px] [&_h2]:text-[15.5px] [&_h3]:text-[14.5px]",
 } as const;
 
+const INLINE_COMPONENTS: Components = {
+  ...COMPONENTS,
+  p({ children }) {
+    return <span>{children}</span>;
+  },
+};
+
 export function MarkdownAnswer({
   text,
   size = "md",
+  inline = false,
   className,
 }: {
   text: string;
   size?: "sm" | "md";
+  inline?: boolean;
   className?: string;
 }) {
   const normalized = useMemo(() => normalizeDamodaranMarkdown(text), [text]);
+  if (inline) {
+    return (
+      <span
+        className={cn(
+          "markdown-answer min-w-0 break-words [&_strong]:font-semibold [&_code]:rounded-[4px] [&_code]:bg-[var(--wash)] [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.88em]",
+          className,
+        )}
+        data-markdown-answer=""
+      >
+        <Markdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeKatex]}
+          components={INLINE_COMPONENTS}
+        >
+          {normalized}
+        </Markdown>
+      </span>
+    );
+  }
   return (
     <div className={cn(PROSE_BASE, PROSE_SIZE[size], className)} data-markdown-answer="">
       <Markdown

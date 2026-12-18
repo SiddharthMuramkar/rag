@@ -8,7 +8,12 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.identity import resolve_user_id
-from assessment.ports import AssessmentNotFoundError, AttemptImmutableError, EmptyItemPoolError
+from assessment.ports import (
+    AssessmentLockedError,
+    AssessmentNotFoundError,
+    AttemptImmutableError,
+    EmptyItemPoolError,
+)
 from assessment.runtime import AssessmentRuntime
 from assessment.views import (
     AssessmentAttemptView,
@@ -66,6 +71,16 @@ def create_assessment(body: AssessmentCreateRequest, request: Request) -> Assess
         )
     except AssessmentNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AssessmentLockedError as exc:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": exc.error_code,
+                "session_id": exc.session_id,
+                "locked_reason": exc.locked_reason,
+                "message": exc.locked_reason,
+            },
+        ) from exc
     except EmptyItemPoolError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

@@ -26,6 +26,7 @@ import type {
 const STATEMENT_SORTER_PROPS: StatementSorterProps = {
   title: "Sort Unfamiliar Filing Line Items",
   explanation: "Place each real filing line item into its statement and category.",
+  initial_placements: {},
   buckets: [
     {
       bucket_id: "bs_liability",
@@ -404,6 +405,8 @@ describe("Phase 6 interactive React widgets", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Income Statement — Revenue/i }));
     expect(screen.getByText(/inflates today's earnings/i)).toBeInTheDocument();
+    expect(screen.getByText(/Common mistake:/i)).toBeInTheDocument();
+    expect(screen.queryByText(/creating an obligation on the Balance Sheet/i)).not.toBeInTheDocument();
     expect(onEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         control: "place_item",
@@ -418,6 +421,7 @@ describe("Phase 6 interactive React widgets", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Balance Sheet — Liability/i }));
     expect(screen.getByText(/creating an obligation on the Balance Sheet/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mistake avoided:/i)).toBeInTheDocument();
     expect(onEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         control: "place_item",
@@ -430,6 +434,19 @@ describe("Phase 6 interactive React widgets", () => {
         }),
       }),
     );
+  });
+
+  it("StatementSorter restores persisted initial_placements on remount (T6)", () => {
+    render(
+      <StatementSorter
+        props={{ ...STATEMENT_SORTER_PROPS, initial_placements: { deferred_rev: "bs_liability" } }}
+        interactive={true}
+        reportEvents={true}
+        onWidgetEvent={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getByText("Sorted")).toBeInTheDocument();
   });
 
   it("AccrualVsCash steps quarters, compares accrual vs cash, and emits step_period", () => {

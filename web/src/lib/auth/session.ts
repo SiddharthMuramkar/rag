@@ -1,9 +1,12 @@
 import { withAuth } from "@workos-inc/authkit-nextjs";
+import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import {
   getOfflineMockUser,
   isOfflineAuthBypassEnabled,
   isWorkosAuthConfigured,
+  OFFLINE_MOCK_COOKIE_NAME,
+  OFFLINE_MOCK_SIGNED_OUT_VALUE,
   type OfflineMockUser,
 } from "./config";
 
@@ -26,6 +29,18 @@ export interface ServerAuthSession {
 export async function getServerAuthSession(): Promise<ServerAuthSession> {
   const mockUser = getOfflineMockUser();
   if (mockUser) {
+    try {
+      const cookieStore = await cookies();
+      if (cookieStore.get(OFFLINE_MOCK_COOKIE_NAME)?.value === OFFLINE_MOCK_SIGNED_OUT_VALUE) {
+        return {
+          enabled: true,
+          user: null,
+          isOfflineMock: true,
+        };
+      }
+    } catch {
+      // Outside a Next.js request scope (e.g., unit tests without cookies()), fall back to the active mock user.
+    }
     return {
       enabled: true,
       user: mockUser,

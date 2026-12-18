@@ -138,7 +138,7 @@ export function TestInProgress({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {saving ? (
+            {saving && !submitting ? (
               <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)]">
                 <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
                 {ANSWER_COPY.saving}
@@ -146,7 +146,7 @@ export function TestInProgress({
             ) : null}
             <button
               type="button"
-              disabled={saving || submitting}
+              disabled={submitting}
               onClick={() => void onFinish()}
               className="lg-btn-primary inline-flex h-10 items-center justify-center gap-2 px-5 text-[14px] font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >

@@ -94,7 +94,7 @@ export default function RiskFreePicker({
       </div>
 
       {/* Decomposition tiles */}
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div className="grid gap-2.5 @sm:grid-cols-3">
         <div className="fin-metric-tile p-3.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
             10-Yr Govt Bond (<Abbrev term={entry.currency} />)
@@ -133,7 +133,7 @@ export default function RiskFreePicker({
       </div>
 
       {/* Controls */}
-      <div className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4 md:grid-cols-2">
+      <div className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-4 @md:grid-cols-2">
         <WidgetSlider
           label={`Local 10-Yr Government Bond Yield (${entry.currency})`}
           ariaLabel="Local 10-Yr Government Bond Yield (%)"

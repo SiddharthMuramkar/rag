@@ -1,11 +1,12 @@
 """Structured Pydantic AI tutor agent, adaptive decomposition, and lesson orchestration (§5)."""
 
+from agent.check_grader import CheckGradeResult, grade_check_answer
 from agent.decomposition import (
     DecompositionDecision,
     advance_decomposition,
     build_decomposition_check,
     build_reassembly_statement,
-    evaluate_check_answer,
+    evaluate_choice_answer,
     is_confusion_signal,
     select_widget_for_concept,
 )
@@ -30,6 +31,7 @@ from agent.tutor import (
 
 __all__ = [
     "CallSite",
+    "CheckGradeResult",
     "DecompositionDecision",
     "LessonState",
     "MasteryStorePort",
@@ -47,7 +49,8 @@ __all__ = [
     "advance_decomposition",
     "build_decomposition_check",
     "build_reassembly_statement",
-    "evaluate_check_answer",
+    "evaluate_choice_answer",
+    "grade_check_answer",
     "is_confusion_signal",
     "load_tutor_prompt",
     "run_tutor_turn",

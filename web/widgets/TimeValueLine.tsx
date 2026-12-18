@@ -185,7 +185,7 @@ export default function TimeValueLine({
       interactive={interactive}
     >
       {/* KPI summary tiles */}
-      <div data-tvm-kpi-grid="" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tvm-kpi-grid="" className="grid gap-2.5 @sm:grid-cols-2 @lg:grid-cols-4">
         <div className="fin-metric-tile p-3.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
             Undiscounted Sum
@@ -239,7 +239,7 @@ export default function TimeValueLine({
       {/* Interactive sliders */}
       <div
         data-tvm-slider-grid=""
-        className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4 md:grid-cols-3"
+        className="grid gap-4 rounded-[14px] border border-[var(--rule)] bg-[var(--pane)] p-4 @md:grid-cols-3"
       >
         <WidgetSlider
           label="Discount Rate"

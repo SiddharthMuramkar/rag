@@ -224,14 +224,14 @@ test.describe("public storefront and catalog", () => {
     await liveTab.click();
     await expect(liveTab).toHaveAttribute("aria-selected", "true");
 
-    const rateSlider = showcase.getByRole("slider", { name: "Annual return" });
+    const rateSlider = showcase.getByRole("slider", { name: "Discount Rate (%)" });
     await rateSlider.fill("10");
     await expect(rateSlider).toHaveValue("10");
-    await expect(showcase).toContainText("$67,275");
+    await expect(showcase).toContainText("$61,446");
 
-    const examTab = tablist.getByRole("tab", { name: "Exam Check" });
-    await examTab.click();
-    await expect(examTab).toHaveAttribute("aria-selected", "true");
+    const practiceTab = tablist.getByRole("tab", { name: "Practice Check" });
+    await practiceTab.click();
+    await expect(practiceTab).toHaveAttribute("aria-selected", "true");
     const panel = showcase.getByRole("tabpanel").last();
     await panel.getByRole("button").first().click();
     await expect(panel.getByRole("status")).toBeVisible();

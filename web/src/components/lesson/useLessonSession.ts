@@ -11,18 +11,27 @@ import type {
   LessonState,
   LessonTurnRequest,
 } from "@/generated/api";
-import type { WidgetEvent } from "@/generated/domain";
+import type { Paragraph, WidgetEvent } from "@/generated/domain";
 import { onPreferencesChanged } from "@/components/chrome/preferencesEvent";
-import { bffPost } from "@/lib/bff";
+import { BffError, bffPost, bffPostStream } from "@/lib/bff";
 import { isAbort, lockedFrom, plainError, type LockedInfo } from "./lessonErrors";
 import { CHAT, LESSON_PAGE, READINESS, ACTIONS } from "@/copy/lesson";
 
 export type LessonPhase = "loading" | "ready" | "locked" | "error";
 export type { LockedInfo };
 
+export interface PendingTurn {
+  clientTurnId: string;
+  beatId: string;
+  userAction: LessonTurnRequest["action"];
+  userMessage: string;
+  streamingParagraphs: Paragraph[];
+}
+
 export interface LessonSession {
   phase: LessonPhase;
   state: LessonState | null;
+  pendingTurn: PendingTurn | null;
   locked: LockedInfo | null;
   loadError: string | null;
   actionError: string | null;
@@ -44,22 +53,102 @@ export interface LessonSession {
   recordWidgetEvent: (event: WidgetEvent) => void;
 }
 
-export function lessonPath(sessionId: string, action: "start" | "turn" | "complete"): string {
+export function detectViewport(): "split" | "stacked" {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return "split";
+  }
+  return window.matchMedia("(min-width: 1024px)").matches ? "split" : "stacked";
+}
+
+export function pendingTurnStorageKey(sessionId: string): string {
+  return `diversified:pending-turn:${sessionId}`;
+}
+
+interface StoredPendingTurn {
+  client_turn_id: string;
+  payload: LessonTurnRequest;
+}
+
+function readPendingTurn(sessionId: string): StoredPendingTurn | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(pendingTurnStorageKey(sessionId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredPendingTurn> | null;
+    if (
+      parsed &&
+      typeof parsed.client_turn_id === "string" &&
+      parsed.client_turn_id.length > 0 &&
+      parsed.payload &&
+      typeof parsed.payload === "object" &&
+      typeof parsed.payload.action === "string"
+    ) {
+      return { client_turn_id: parsed.client_turn_id, payload: parsed.payload };
+    }
+  } catch {
+    // Ignore storage read / JSON errors.
+  }
+  return null;
+}
+
+function savePendingTurn(sessionId: string, entry: StoredPendingTurn): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(pendingTurnStorageKey(sessionId), JSON.stringify(entry));
+  } catch {
+    // Ignore storage quota or private-mode errors.
+  }
+}
+
+function clearPendingTurn(sessionId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(pendingTurnStorageKey(sessionId));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function lessonPath(
+  sessionId: string,
+  action: "start" | "turn" | "turn/stream" | "complete",
+): string {
   return `/api/lesson/${encodeURIComponent(sessionId)}/${action}`;
 }
 
-/** Merge one recorded picture change into saved picture states (same shape as before). */
+/** Merge one recorded picture change into saved picture states (mirrors persistence/lessons.py). */
 export function mergeWidgetEvent(
   states: Record<string, Record<string, unknown>>,
   event: WidgetEvent,
 ): Record<string, Record<string, unknown>> {
+  const prev = states[event.widget] ?? {};
+  const nextWidgetState: Record<string, unknown> = {
+    ...prev,
+    [event.control]: event.new_value,
+    _last_snapshot: event.output_snapshot,
+  };
+  if (event.widget === "StatementSorter") {
+    if (event.control === "reset") {
+      nextWidgetState.initial_placements = {};
+    } else if (
+      event.control === "place_item" &&
+      typeof event.new_value === "string" &&
+      event.new_value.includes(":")
+    ) {
+      const splitIdx = event.new_value.indexOf(":");
+      const itemId = event.new_value.slice(0, splitIdx);
+      const bucketId = event.new_value.slice(splitIdx + 1);
+      const existing =
+        prev.initial_placements && typeof prev.initial_placements === "object"
+          ? { ...(prev.initial_placements as Record<string, string>) }
+          : {};
+      existing[itemId] = bucketId;
+      nextWidgetState.initial_placements = existing;
+    }
+  }
   return {
     ...states,
-    [event.widget]: {
-      ...(states[event.widget] ?? {}),
-      [event.control]: event.new_value,
-      _last_snapshot: event.output_snapshot,
-    },
+    [event.widget]: nextWidgetState,
   };
 }
 
@@ -67,6 +156,7 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   const router = useRouter();
   const [phase, setPhase] = useState<LessonPhase>("loading");
   const [state, setState] = useState<LessonState | null>(null);
+  const [pendingTurn, setPendingTurn] = useState<PendingTurn | null>(null);
   const [locked, setLocked] = useState<LockedInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -78,6 +168,8 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   const stateRef = useRef<LessonState | null>(null);
   const busyRef = useRef(false);
   const jumpedInitialRef = useRef<string | null>(null);
+  const resumedTurnIdRef = useRef<string | null>(null);
+  const sendTurnRef = useRef<((payload: LessonTurnRequest) => Promise<void>) | null>(null);
   const failedRef = useRef<LessonTurnRequest | "complete" | "test" | null>(null);
 
   const applyState = useCallback((next: LessonState) => {
@@ -111,12 +203,16 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
         ) {
           jumpedInitialRef.current = jumpKey;
           try {
-            const body: LessonTurnRequest = { action: "jump_beat", beat_id: initialBeatId };
+            const body: LessonTurnRequest = {
+              action: "jump_beat",
+              beat_id: initialBeatId,
+              viewport: detectViewport(),
+            };
             next = await bffPost<LessonState>(lessonPath(sessionId, "turn"), body, { signal });
           } catch (error) {
             if (isAbort(error)) throw error;
             // Keep the started lesson, but say the jump did not happen.
-            failedRef.current = { action: "jump_beat", beat_id: initialBeatId };
+            failedRef.current = { action: "jump_beat", beat_id: initialBeatId, viewport: detectViewport() };
             setActionError(plainError(error, CHAT.turnError));
           }
         }
@@ -124,6 +220,19 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
         setLocked(null);
         applyState(next);
         setPhase("ready");
+
+        const stored = readPendingTurn(sessionId);
+        if (stored) {
+          const alreadyPersisted = next.turns.some(
+            (turn) => turn.client_turn_id === stored.client_turn_id,
+          );
+          if (alreadyPersisted) {
+            clearPendingTurn(sessionId);
+          } else if (resumedTurnIdRef.current !== stored.client_turn_id) {
+            resumedTurnIdRef.current = stored.client_turn_id;
+            void sendTurnRef.current?.(stored.payload);
+          }
+        }
       } catch (error) {
         if (signal.aborted || isAbort(error)) return;
         const info = lockedFrom(error);
@@ -157,22 +266,75 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
       setSubmitting(true);
       setActionError(null);
       failedRef.current = null;
+      const clientTurnId =
+        payload.client_turn_id?.trim() ||
+        (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `turn-${Date.now()}`);
+      const beatId = payload.beat_id ?? stateRef.current?.progress.current_beat_id ?? "";
+      setPendingTurn({
+        clientTurnId,
+        beatId,
+        userAction: payload.action,
+        userMessage: payload.message ?? payload.selected_choice ?? "",
+        streamingParagraphs: [],
+      });
+
+      const body: LessonTurnRequest = {
+        ...payload,
+        viewport: payload.viewport ?? detectViewport(),
+        client_turn_id: clientTurnId,
+      };
+      savePendingTurn(sessionId, { client_turn_id: clientTurnId, payload: body });
+      let receivedFinal = false;
+      let streamError: BffError | null = null;
       try {
-        applyState(await bffPost<LessonState>(lessonPath(sessionId, "turn"), payload));
+        await bffPostStream(lessonPath(sessionId, "turn/stream"), body, {
+          onEvent: (event, data) => {
+            if (event === "delta" && data && typeof data === "object" && "paragraphs" in data) {
+              const paragraphs = Array.isArray((data as { paragraphs?: unknown }).paragraphs)
+                ? ((data as { paragraphs: Paragraph[] }).paragraphs)
+                : [];
+              setPendingTurn((prev) =>
+                prev && prev.clientTurnId === clientTurnId
+                  ? { ...prev, streamingParagraphs: paragraphs }
+                  : prev,
+              );
+            } else if (event === "final" && data && typeof data === "object") {
+              receivedFinal = true;
+              clearPendingTurn(sessionId);
+              setPendingTurn(null);
+              applyState(data as LessonState);
+            } else if (event === "error") {
+              streamError = new BffError("server", 502, data);
+            }
+          },
+        });
+        if (streamError) throw streamError;
+        if (!receivedFinal) {
+          throw new BffError("server", 502, { message: "Stream closed before final state." });
+        }
       } catch (error) {
+        setPendingTurn(null);
         const info = lockedFrom(error);
-        if (info) enterLocked(info);
-        else {
-          failedRef.current = payload;
+        if (info) {
+          clearPendingTurn(sessionId);
+          enterLocked(info);
+        } else {
+          failedRef.current = body;
           setActionError(plainError(error, CHAT.turnError));
         }
       } finally {
+        setPendingTurn(null);
         busyRef.current = false;
         setSubmitting(false);
       }
     },
     [sessionId, applyState, enterLocked],
   );
+  useEffect(() => {
+    sendTurnRef.current = sendTurn;
+  }, [sendTurn]);
 
   const sendMessage = useCallback(
     (text: string) => {
@@ -254,8 +416,9 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   const retry = useCallback(() => setReloadTick((n) => n + 1), []);
   const clearActionError = useCallback(() => {
     failedRef.current = null;
+    clearPendingTurn(sessionId);
     setActionError(null);
-  }, []);
+  }, [sessionId]);
 
   const retryAction = useCallback(() => {
     const failed = failedRef.current;
@@ -266,7 +429,7 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
   }, [complete, startTest, sendTurn]);
 
   return {
-    phase, state, locked, loadError, actionError, submitting, completing, startingTest,
+    phase, state, pendingTurn, locked, loadError, actionError, submitting, completing, startingTest,
     retry, clearActionError, retryAction, sendMessage, answerCheck, confused, continueLesson,
     jumpTo, complete, startTest, recordWidgetEvent,
   };

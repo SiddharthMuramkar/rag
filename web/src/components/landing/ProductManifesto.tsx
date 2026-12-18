@@ -26,7 +26,7 @@ const COMPARISON_ROWS: readonly ComparisonRow[] = [
     dimension: "Trusted accuracy",
     aiChat: "Invents formulas or guesses stock views",
     youtube: "Quality varies widely by channel",
-    diversified: "Every answer grounded in NYU Stern lectures",
+    diversified: "Every answer grounded in Prof. Damodaran's lectures",
   },
   {
     dimension: "Clear step-by-step order",
@@ -41,10 +41,10 @@ const COMPARISON_ROWS: readonly ComparisonRow[] = [
     diversified: "Interactive visuals + one-tap simpler view",
   },
   {
-    dimension: "Real exam checks",
+    dimension: "Practice checks",
     aiChat: "No real grading or proof it stuck",
     youtube: "No feedback on what you missed",
-    diversified: `${COURSE_STATS.tests} short tests with real NYU Stern exam questions`,
+    diversified: `${COURSE_STATS.tests} short tests with Prof. Damodaran's practice questions`,
   },
   {
     dimension: "Self-paced fluency",
@@ -79,7 +79,7 @@ export interface HonestyDemoProps {
 }
 
 /**
- * Interactive Honesty Demo showing grounded teaching from NYU Stern lectures vs.
+ * Interactive Honesty Demo showing grounded teaching from Prof. Damodaran's lectures vs.
  * a calm, principled refusal when asked for stock tips.
  */
 export function HonestyDemo({
@@ -179,7 +179,7 @@ export function HonestyDemo({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-fin-cash-border bg-fin-cash-bg px-2.5 py-1 text-[12px] font-medium text-fin-cash-ink">
                     <BookOpenCheck className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                    <span>Grounded in NYU Stern lectures</span>
+                    <span>Grounded in Prof. Damodaran&apos;s lectures</span>
                   </span>
                   <span className="text-[12px] text-[var(--muted)]">
                     Accounting &amp; Valuation
@@ -275,8 +275,8 @@ export function ProductManifesto({
               </div>
 
               <p className="max-w-[30rem] text-[15.5px] leading-[1.55] text-[var(--muted)] lg:text-right">
-                Compare an open chatbot or scattered lecture playlists against a calm, guided NYU
-                Stern learning path.
+                Compare an open chatbot or scattered lecture playlists against a calm, guided
+                finance learning path.
               </p>
             </div>
 

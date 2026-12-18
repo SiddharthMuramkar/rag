@@ -122,7 +122,7 @@ export default function AccrualVsCash({
       </div>
 
       {/* Side-by-side comparison */}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 @md:grid-cols-2">
         <div className="rounded-[14px] border border-[var(--fin-equity-border)] bg-[var(--paper)] p-4">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fin-equity-ink)]">
             Accrual Income Statement ({cumulative ? `Q1–${activePeriod.period_id.toUpperCase()}` : activePeriod.period_id.toUpperCase()})
@@ -169,7 +169,7 @@ export default function AccrualVsCash({
       </div>
 
       {/* Balance sheet bridge counters */}
-      <div className="grid gap-2.5 sm:grid-cols-4">
+      <div className="grid gap-2.5 @sm:grid-cols-2 @lg:grid-cols-4">
         <div className="fin-metric-tile p-3">
           <p className="font-mono text-[10.5px] uppercase text-[var(--muted)]">Cash − Profit Gap</p>
           <p className="mt-1 font-mono text-[16px] font-semibold tabular-nums text-[var(--ink)]">

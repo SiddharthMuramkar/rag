@@ -194,6 +194,19 @@ def test_deterministic_graders_all_five_item_types_and_anti_spoofing() -> None:
     assert g_mc_bad.remediation.beat_id == "beat.1_02_income_statements_01_framing"
     assert "Official solution:" in g_mc_bad.justification
 
+    # 1b. Track 2-6 MC distractor with misconception=None degrades cleanly without boilerplate (S4)
+    mc_null_item = items_by_id["item.5_15_pe_ratios_q01"]
+    assert isinstance(mc_null_item, MultipleChoiceItem)
+    g_mc_null = grade_item(
+        mc_null_item,
+        _response_for(mc_null_item.item_id, {"selected_option_id": "opt_a"}),
+        rubric_grader=stub_pass,
+    )
+    assert g_mc_null.correct is False
+    assert "Does not match Damodaran" not in g_mc_null.justification
+    assert "Not quite. The right choice is:" in g_mc_null.justification
+    assert "Official solution:" in g_mc_null.justification
+
     # Unanswered MC
     g_mc_empty = grade_item(mc_item, None, rubric_grader=stub_pass)
     assert g_mc_empty.correct is False
@@ -391,10 +404,34 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     session_id = "session.1_02_income_statements"
     dependent_session_id = "session.1_02a_income_statements_illustrations"
 
-    # 0. Complete the 2 exercise-only intro sessions linearly so session.1_02_income_statements unlocks.
+    # 0. Brand-new learner hits 403 session_locked on locked lesson, then 403 lesson_not_ready until steps finish (§4.3, S5).
     assert client.post("/api/assessment/create", json={"session_id": "session.1_00_preview"}).status_code == 422
+    locked_res = client.post("/api/assessment/create", json={"session_id": session_id, "resume_existing": False})
+    assert locked_res.status_code == 403
+    assert locked_res.json()["detail"]["error"] == "session_locked"
+
     assert client.post("/api/lesson/session.1_00_preview/complete").status_code == 200
     assert client.post("/api/lesson/session.1_01_financial_statements_overview/complete").status_code == 200
+
+    not_ready_res = client.post("/api/assessment/create", json={"session_id": session_id, "resume_existing": False})
+    assert not_ready_res.status_code == 403
+    assert not_ready_res.json()["detail"]["error"] == "lesson_not_ready"
+
+    # Mark all beats of session.1_02_income_statements finished so the short test unlocks cleanly.
+    from core.domain import LessonProgress
+    from persistence.lessons import upsert_lesson_progress
+
+    lesson_1_02 = app.state.catalog.get_lesson(session_id)
+    upsert_lesson_progress(
+        app.state.db,
+        LessonProgress(
+            user_id="offline-learner",
+            session_id=session_id,
+            current_beat_id=lesson_1_02.beats[-1].beat_id,
+            completed_beat_ids=[b.beat_id for b in lesson_1_02.beats],
+            updated_at=datetime.now(UTC),
+        ),
+    )
 
     # 1. Create frozen assessment and confirm answer keys & explanations are stripped (§4.2)
     create_res = client.post("/api/assessment/create", json={"session_id": session_id, "resume_existing": False})
@@ -403,7 +440,7 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     aid_discard = attempt_view["assessment_id"]
     assert attempt_view["frozen"] is True
     assert attempt_view["status"] == "in_progress"
-    assert len(attempt_view["items"]) == 5
+    assert len(attempt_view["items"]) == 6
 
     forbidden_answer_keys = {
         "correct_option_id",
@@ -556,7 +593,15 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     hist = client.get(f"/api/assessment/session/{session_id}").json()
     assert len(hist["attempts"]) == 3
 
-    # 5. Retake on a large-pool session (>6 items) serves a distinct frozen item set (§4.3)
+    # 5. Retake on a large-pool session (>6 items): locked first (403), then unlocks when unlock_all=True (§4.3, S5)
+    locked_big = client.post(
+        "/api/assessment/create",
+        json={"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
+    )
+    assert locked_big.status_code == 403
+    assert locked_big.json()["detail"]["error"] == "session_locked"
+
+    assert client.put("/api/curriculum/preferences", json={"unlock_all": True}).status_code == 200
     big_1 = client.post(
         "/api/assessment/create",
         json={"session_id": "session.5_07_estimating_cash_flows", "resume_existing": False},
@@ -654,3 +699,90 @@ def test_dev_items_review_generation_edit_and_deactivation(tmp_path: Path, monke
     active_ids = {it["item_id"] for it in active_only["items"]}
     assert first_gen_id in active_ids
     assert second_gen_id not in active_ids
+
+
+def test_remediation_synthesizes_plain_deduped_gaps_and_avoids_pass_downgrade() -> None:
+    """S1: never dump raw Misclassified/arrow strings, deduplicate reasons, and keep 4/5 passed concepts solid."""
+    from assessment.remediation import evaluate_attempt_outcome
+    from core.domain import ItemGrade, RemediationTarget
+
+    catalog = load_curriculum()
+    session_id = "session.1_02_income_statements"
+    lesson = catalog.get_lesson(session_id)
+    objectives = catalog.get_objectives(session_id)
+    obj_id = objectives[0].objective_id
+    titles = {c.concept_id: c.name for c in catalog.concept_graph.all_concepts()}
+
+    # 1. Classification failure touching 3 concepts must produce 3 crisp, distinct sentences with zero raw arrows.
+    cls_grade = ItemGrade(
+        item_id="item.1_02_income_statements_cls01",
+        objective_id=obj_id,
+        concept_ids=["concept.income_statement", "concept.balance_sheet", "concept.cash_flow_statement"],
+        correct=False,
+        justification=(
+            "Misclassified 4 of 4: Net Operating Revenues ($37,266M) -> Income Statement "
+            "(Revenues earned over a period belong on the income statement.)"
+        ),
+        remediation=RemediationTarget(
+            concept_id="concept.income_statement",
+            reason="Net Operating Revenues ($37,266M) -> Income Statement (Revenues earned.)",
+        ),
+    )
+    ev_fail = evaluate_attempt_outcome(lesson=lesson, objectives=objectives, grades=[cls_grade], concept_titles=titles)
+    assert ev_fail.passed is False
+    summaries = [row.summary for row in ev_fail.concept_breakdown]
+    assert len(summaries) == 3
+    assert len(set(summaries)) == 3
+    for text in summaries:
+        assert "Misclassified" not in text
+        assert "->" not in text
+        assert "Official solution" not in text
+
+    # 2. Passing at 4/5 keeps the passed concept solid while flagging a separate 0/1 concept as a gap.
+    grades_4_of_5 = [
+        ItemGrade(
+            item_id=f"item.ok_{i}",
+            objective_id=obj_id,
+            concept_ids=["concept.income_statement"],
+            correct=True,
+            justification="Correct.",
+        )
+        for i in range(4)
+    ] + [
+        ItemGrade(
+            item_id="item.miss_5",
+            objective_id=obj_id,
+            concept_ids=["concept.income_statement", "concept.balance_sheet"],
+            correct=False,
+            justification="Incorrect — Prepaid cash is recorded as a liability until earned.",
+            remediation=RemediationTarget(
+                concept_id="concept.balance_sheet",
+                reason="Prepaid cash is recorded as a liability until earned.",
+            ),
+        )
+    ]
+    ev_pass = evaluate_attempt_outcome(
+        lesson=lesson, objectives=objectives, grades=grades_4_of_5, concept_titles=titles
+    )
+    assert ev_pass.passed is True
+    by_cid = {row.concept_id: row for row in ev_pass.concept_breakdown}
+    assert by_cid["concept.income_statement"].status == "solid"
+    assert by_cid["concept.balance_sheet"].status == "gap"
+    assert "Prepaid cash is recorded as a liability until earned." in by_cid["concept.balance_sheet"].summary
+
+    # 3. 3-point interpretation rubric passes at 2/3 (canonical two-thirds pass mark).
+    int_item = next(
+        it
+        for it in load_seed_items(catalog)
+        if isinstance(it, InterpretationItem) and sum(c.max_points for c in it.rubric) >= 3
+    )
+    stub_two_thirds = _StubRubricGrader(score_ratio=2 / 3)
+    graded_two_thirds = grade_item(
+        int_item,
+        _response_for(int_item.item_id, {"text": "Solid partial explanation covering two of three points."}),
+        rubric_grader=stub_two_thirds,
+    )
+    awarded = sum(c.points_awarded for c in graded_two_thirds.criterion_scores)
+    total = sum(c.max_points for c in graded_two_thirds.criterion_scores)
+    assert awarded * 3 >= total * 2
+    assert graded_two_thirds.correct is True

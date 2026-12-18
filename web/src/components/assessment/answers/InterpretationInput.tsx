@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { MarkdownAnswer } from "@/components/widgets/MarkdownAnswer";
 import { ANSWER_COPY } from "@/copy/assessment";
 import { cn } from "@/lib/cn";
 import {
@@ -24,9 +25,9 @@ export function InterpretationInput({ item, answer, saving, savedAt, onSaveDraft
       {item.artifact_excerpt ? (
         <blockquote
           data-course-content=""
-          className="lg-glass-tile whitespace-pre-wrap rounded-[12px] border-l-2 border-l-fin-growth p-4 text-[14.5px] leading-[1.6] text-[var(--ink)]"
+          className="lg-glass-tile rounded-[12px] border-l-2 border-l-fin-growth p-4 text-[14.5px] leading-[1.6] text-[var(--ink)]"
         >
-          {item.artifact_excerpt}
+          <MarkdownAnswer text={item.artifact_excerpt} size="sm" className="text-[var(--ink)]" />
         </blockquote>
       ) : null}
       <div className="space-y-1.5">

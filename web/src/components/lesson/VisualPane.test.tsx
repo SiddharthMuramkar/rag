@@ -20,10 +20,24 @@ const TURN_WITH_PICTURE = turn({
 });
 
 describe("pickVisualMounts", () => {
-  it("prefers the latest tutor reply's pictures", () => {
+  it("prefers the latest tutor reply's pictures on the current step with a stable step key", () => {
     const picked = pickVisualMounts(withState({ turns: [START_TURN, TURN_WITH_PICTURE] }));
     expect(picked.mounts).toEqual([WACC_MOUNT]);
-    expect(picked.keyPrefix).toBe("turn-turn.3");
+    expect(picked.keyPrefix).toBe("step-beat.1_02_01_revenue");
+    expect(picked.beatId).toBe("beat.1_02_01_revenue");
+  });
+
+  it("keeps the earlier picture from the same step when a follow-up reply has mount: [] (T6)", () => {
+    const followUp = turn({
+      turn_id: "turn.4",
+      turn_index: 4,
+      beat_id: "beat.1_02_01_revenue",
+      user_action: "message",
+      tutor_turn: { ...START_TURN.tutor_turn, mount: [] },
+    });
+    const picked = pickVisualMounts(withState({ turns: [START_TURN, TURN_WITH_PICTURE, followUp] }));
+    expect(picked.mounts).toEqual([WACC_MOUNT]);
+    expect(picked.keyPrefix).toBe("step-beat.1_02_01_revenue");
     expect(picked.beatId).toBe("beat.1_02_01_revenue");
   });
 
@@ -56,6 +70,25 @@ describe("VisualPane", () => {
     expect(screen.getByLabelText("Debt Weight (%)")).toHaveValue("35");
     expect(screen.queryByText(PICTURE.empty)).not.toBeInTheDocument();
     assertNoJargon(container);
+  });
+
+  it("renders Sources and Maximize buttons in the top stage bar without floating over the widget (S9)", () => {
+    const onOpenSources = vi.fn();
+    const onToggleMaximize = vi.fn();
+    render(
+      <VisualPane
+        state={ON_STEP_TWO}
+        onEventRecorded={vi.fn()}
+        citedCount={2}
+        onOpenSources={onOpenSources}
+        onToggleMaximize={onToggleMaximize}
+      />,
+    );
+    const sourcesBtn = screen.getByTestId("sources-trigger");
+    const maxBtn = screen.getByTestId("stage-maximize-toggle");
+    expect(sourcesBtn).toHaveTextContent("Sources (2)");
+    expect(sourcesBtn.closest("div")?.parentElement).toBe(maxBtn.parentElement);
+    expect(sourcesBtn.closest("div")?.parentElement?.className).not.toContain("absolute");
   });
 
   it("shows one plain sentence when a picture cannot be drawn", () => {

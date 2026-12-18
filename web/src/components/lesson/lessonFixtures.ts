@@ -32,6 +32,7 @@ const CHECK = {
   concept_id: "concept.income_statement",
   expected_idea: "It measures revenues and expenses over a period of time.",
   choices: ["Revenues and expenses over a period of time.", "Cash in the bank on one exact afternoon."],
+  correct_choice: "Revenues and expenses over a period of time.",
 };
 
 function beat(order: number, id: string, title: string, conceptId: string, widgets: WidgetMount[] = []): Beat {
@@ -43,6 +44,7 @@ function beat(order: number, id: string, title: string, conceptId: string, widge
     concept_id: conceptId,
     paragraphs: [{ text: `${title}, in plain words.`, terms: [conceptId], source_refs: [] }],
     widgets,
+    allowed_widgets: widgets.map((w) => w.widget),
     check: null,
   };
 }
@@ -75,6 +77,7 @@ export function turn(overrides: Partial<LessonTurnEntry> & { turn_id: string }):
     },
     remediation_path_id: null,
     model_call_id: "mcall.1",
+    client_turn_id: null,
     created_at: "2026-12-16T08:00:00Z",
     ...overrides,
   };
@@ -129,6 +132,7 @@ export const BASE_STATE: LessonState = {
   session_completed: false,
   next_session_id: FIXTURE_NEXT_ID,
   next_session_title: FIXTURE_NEXT_TITLE,
+  can_continue: true,
   ready_for_assessment: false,
   readiness_message: "2 beats remaining in this session.",
 };
@@ -145,6 +149,7 @@ export const CONCEPT_CARD: ConceptCardResponse = {
     track_id: "track.1_accounting",
     difficulty: 1,
     abbreviations: ["P&L"],
+    misconceptions: [],
     introduced_in_session_id: "session.1_01_financial_statements_overview",
   },
   mastery: {
@@ -164,6 +169,7 @@ export const CONCEPT_CARD: ConceptCardResponse = {
       track_id: "track.1_accounting",
       difficulty: 1,
       abbreviations: [],
+      misconceptions: [],
       introduced_in_session_id: null,
     },
   ],

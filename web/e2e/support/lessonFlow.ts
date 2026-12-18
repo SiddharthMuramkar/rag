@@ -8,14 +8,41 @@ import type { LessonState } from "@/generated/api";
 
 import { activeCheck, fetchLessonState, passingCheckAnswer } from "./answers";
 
-/** Matches the BFF POST the lesson page sends for one turn of `sessionId`. */
+/** Matches the BFF POST the lesson page sends for one turn of `sessionId` (streaming or JSON). */
 export function isLessonTurn(sessionId: string): (res: Response) => boolean {
   const turnPath = `/api/bff/api/lesson/${encodeURIComponent(sessionId)}/turn`;
-  return (res) => res.request().method() === "POST" && new URL(res.url()).pathname === turnPath;
+  const streamPath = `${turnPath}/stream`;
+  return (res) => {
+    if (res.request().method() !== "POST") return false;
+    const pathname = new URL(res.url()).pathname;
+    return pathname === turnPath || pathname === streamPath;
+  };
+}
+
+function parseSseFinalState(body: string, what: string): LessonState {
+  const frames = body.replace(/\r\n/g, "\n").split("\n\n");
+  for (let i = frames.length - 1; i >= 0; i -= 1) {
+    const frame = frames[i];
+    if (!frame.trim()) continue;
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const line of frame.split("\n")) {
+      if (line.startsWith("event:")) eventName = line.slice(6).trim();
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+    }
+    if (eventName === "final" && dataLines.length > 0) {
+      return JSON.parse(dataLines.join("\n")) as LessonState;
+    }
+  }
+  throw new Error(`${what}: SSE stream had no final LessonState frame.`);
 }
 
 async function turnState(res: Response, what: string): Promise<LessonState> {
   expect(res.ok(), `${what}: HTTP ${res.status()}`).toBe(true);
+  const contentType = res.headers()["content-type"] ?? "";
+  if (contentType.includes("text/event-stream")) {
+    return parseSseFinalState(await res.text(), what);
+  }
   return (await res.json()) as LessonState;
 }
 

@@ -188,24 +188,27 @@ export default function ValuationModel({
     });
   };
 
-  const validDetail =
-    detail &&
-    detail.value_per_share !== null &&
-    detail.operating_value !== null &&
-    detail.equity_value !== null &&
-    detail.pv_terminal_value !== null &&
-    detail.terminal_share_pct !== null &&
-    detail.gap_to_price_pct !== null
-      ? {
-          ...detail,
-          value_per_share: detail.value_per_share,
-          operating_value: detail.operating_value,
-          equity_value: detail.equity_value,
-          pv_terminal_value: detail.pv_terminal_value,
-          terminal_share_pct: detail.terminal_share_pct,
-          gap_to_price_pct: detail.gap_to_price_pct,
-        }
-      : null;
+  const validDetail = useMemo(
+    () =>
+      detail &&
+      detail.value_per_share !== null &&
+      detail.operating_value !== null &&
+      detail.equity_value !== null &&
+      detail.pv_terminal_value !== null &&
+      detail.terminal_share_pct !== null &&
+      detail.gap_to_price_pct !== null
+        ? {
+            ...detail,
+            value_per_share: detail.value_per_share,
+            operating_value: detail.operating_value,
+            equity_value: detail.equity_value,
+            pv_terminal_value: detail.pv_terminal_value,
+            terminal_share_pct: detail.terminal_share_pct,
+            gap_to_price_pct: detail.gap_to_price_pct,
+          }
+        : null,
+    [detail],
+  );
 
   const terminalPreview = useMemo(() => {
     if (!validDetail || validDetail.years.length === 0) return null;
@@ -263,7 +266,7 @@ export default function ValuationModel({
       ) : null}
 
       {/* Valuation Verdict Banner */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2.5 @sm:grid-cols-2 @lg:grid-cols-4">
         <div className="fin-metric-tile border-[var(--fin-cash-border)] p-3.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fin-cash-ink)]">
             Intrinsic Value ({shareUnitLabel})
@@ -336,7 +339,7 @@ export default function ValuationModel({
       </div>
 
       {/* Assumption Controls — grouped into Operating Story, Terminal & Risk, Balance Sheet Bridge */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 @lg:grid-cols-3">
         <div className="space-y-3 rounded-[14px] border border-[var(--rule)] bg-[var(--paper)] p-3.5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fin-cash-ink)]">
             1. Growth &amp; Operating Story

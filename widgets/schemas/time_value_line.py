@@ -10,6 +10,8 @@ from core.finance.tvm_bonds import discount_cash_flows
 
 TITLE = "Time Value Line"
 TEACHES = "Discounting future cash flows across rates and time horizons"
+LEVEL = 1
+INTERACTION_HINT = "move the discount rate, years, and annual cash flow sliders to watch present value update"
 CONCEPT_IDS = (
     "concept.time_value_of_money",
     "concept.discounting_compounding",

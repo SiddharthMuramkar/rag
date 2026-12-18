@@ -19,6 +19,7 @@ class Concept(BaseModel):
     introduced_in_session_id: SessionId | None = None
     difficulty: Annotated[int, Field(ge=1, le=5)]
     abbreviations: list[str] = Field(default_factory=list)
+    misconceptions: list[str] = Field(default_factory=list)
 
 
 class ConceptEdge(BaseModel):

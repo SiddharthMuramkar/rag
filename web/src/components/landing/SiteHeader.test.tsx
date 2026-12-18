@@ -123,6 +123,7 @@ describe("SiteHeader desktop navigation", () => {
     expect(curriculumLink).toHaveAttribute("aria-current", "page");
     expect(howItWorksLink).toHaveAttribute("href", HOW_IT_WORKS_HREF);
     expect(howItWorksLink).not.toHaveAttribute("aria-current");
+    expect(within(primaryNav).queryByRole("link", { name: "Progress" })).toBeNull();
     expect(within(primaryNav).queryByRole("link", { name: "History" })).toBeNull();
 
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
@@ -146,15 +147,16 @@ describe("SiteHeader desktop navigation", () => {
     expect(screen.getByRole("button", { name: "Dark mode" })).toBeInTheDocument();
   });
 
-  it("shows the History tab and interactive AuthNavControl popover when signed in", () => {
-    mockPathname = "/history";
+  it("shows the Progress tab and interactive AuthNavControl popover when signed in", () => {
+    mockPathname = "/progress";
     const { container } = renderHeader(SIGNED_IN);
     assertNoJargon(container);
 
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
-    const historyLink = within(primaryNav).getByRole("link", { name: "History" });
-    expect(historyLink).toHaveAttribute("href", HISTORY_HREF);
-    expect(historyLink).toHaveAttribute("aria-current", "page");
+    const progressLink = within(primaryNav).getByRole("link", { name: "Progress" });
+    expect(progressLink).toHaveAttribute("href", PROGRESS_HREF);
+    expect(progressLink).toHaveAttribute("aria-current", "page");
+    expect(within(primaryNav).queryByRole("link", { name: "History" })).toBeNull();
 
     // Signed-in desktop moves appearance inside Account menu instead of rendering a standalone toggle.
     expect(screen.queryByRole("button", { name: "Dark mode" })).toBeNull();
@@ -287,10 +289,7 @@ describe("SiteHeader mobile drawer", () => {
       "href",
       PROGRESS_HREF,
     );
-    expect(within(mobileNav).getByRole("link", { name: "History" })).toHaveAttribute(
-      "href",
-      HISTORY_HREF,
-    );
+    expect(within(mobileNav).queryByRole("link", { name: "History" })).toBeNull();
     expect(within(dialog).getByText("Alex Learner")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     assertNoJargon(container);

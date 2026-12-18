@@ -8,14 +8,17 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { ErrorBanner } from "@/components/workspace/ErrorBanner";
+import { MarkdownAnswer } from "@/components/widgets/MarkdownAnswer";
 import type { LessonState, LessonTurnEntry } from "@/generated/api";
 import { LESSON_PAGE } from "@/copy/lesson";
 import { CheckCard } from "./CheckCard";
 import { ReadinessCard, shouldShowReadiness } from "./ReadinessCard";
 import { TutorMessage, type StepHeaderMeta } from "./TutorMessage";
+import type { PendingTurn } from "./useLessonSession";
 
 export interface ChatPaneProps {
   state: LessonState;
+  pendingTurn?: PendingTurn | null;
   submitting: boolean;
   completing: boolean;
   startingTest: boolean;
@@ -38,6 +41,7 @@ function prefersReducedMotion(): boolean {
 
 export function ChatPane({
   state,
+  pendingTurn = null,
   submitting,
   completing,
   startingTest,
@@ -54,8 +58,23 @@ export function ChatPane({
   const endRef = useRef<HTMLDivElement>(null);
   const turnCount = state.turns.length;
   const latest = turnCount > 0 ? state.turns[turnCount - 1] : undefined;
-  const check = latest?.tutor_turn.check ?? null;
+  const currentBeatCompleted =
+    !state.active_remediation &&
+    state.progress.completed_beat_ids.includes(state.progress.current_beat_id);
+  const hideCheckWhilePending = pendingTurn?.userAction === "answer_check";
+  const check =
+    state.session_completed || currentBeatCompleted || hideCheckWhilePending
+      ? null
+      : (latest?.tutor_turn.check ?? null);
+  const readinessVisible = shouldShowReadiness(state);
   const busy = submitting || completing || startingTest;
+  const pendingLearnerText =
+    pendingTurn &&
+    (pendingTurn.userAction === "message" || pendingTurn.userAction === "answer_check") &&
+    pendingTurn.userMessage.trim()
+      ? pendingTurn.userMessage.trim()
+      : null;
+  const streamingCount = pendingTurn?.streamingParagraphs.length ?? 0;
 
   const beatMetaMap = useMemo(() => {
     const ordered = [...state.lesson.beats].sort((a, b) => a.order - b.order);
@@ -105,22 +124,28 @@ export function ChatPane({
     };
   }
 
-  // Bring the newest reply and check card clear of the floating footer.
+  // Bring the newest reply, check card, error banner, or readiness card clear of the floating footer.
   useEffect(() => {
-    if (turnCount === 0) return;
+    if (turnCount === 0 && !pendingTurn && !actionError && !readinessVisible) return;
     const behavior = prefersReducedMotion() ? "auto" : "smooth";
     const pane = paneRef.current;
     const end = endRef.current;
     if (pane && pane.scrollHeight > pane.clientHeight) {
       const paneBottom = pane.getBoundingClientRect().bottom;
       const endBottom = end?.getBoundingClientRect().bottom ?? paneBottom;
-      if (turnCount > 1 || endBottom > paneBottom - 160) {
+      if (
+        turnCount > 1 ||
+        Boolean(pendingTurn) ||
+        Boolean(actionError) ||
+        readinessVisible ||
+        endBottom > paneBottom - 160
+      ) {
         pane.scrollTo?.({ top: pane.scrollHeight, behavior });
       }
       return;
     }
     end?.scrollIntoView?.({ block: "nearest", behavior });
-  }, [turnCount]);
+  }, [turnCount, pendingTurn, streamingCount, actionError, readinessVisible]);
 
   return (
     <div
@@ -170,7 +195,49 @@ export function ChatPane({
         />
       ))}
 
-      {check ? <CheckCard key={latest?.turn_id} check={check} disabled={busy} onAnswer={onAnswerCheck} /> : null}
+      {pendingTurn ? (
+        <div data-testid="pending-turn" className="space-y-4">
+          {pendingLearnerText ? (
+            <div className="flex justify-end">
+              <p
+                data-testid="learner-message"
+                data-course-content=""
+                className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-[6px] bg-[var(--ink)] px-4 py-2.5 text-[14.5px] leading-[1.55] text-[var(--paper)] shadow-[var(--glass-shadow-sm)]"
+              >
+                {pendingLearnerText}
+              </p>
+            </div>
+          ) : null}
+          {pendingTurn.streamingParagraphs.length > 0 ? (
+            <article data-testid="streaming-tutor-message" aria-live="polite" className="space-y-3.5">
+              {pendingTurn.streamingParagraphs.map((paragraph, idx) => (
+                <div key={`${pendingTurn.clientTurnId}-p-${idx}`} data-course-content="">
+                  <MarkdownAnswer
+                    text={paragraph.text}
+                    className="text-[15.5px] leading-[1.68] text-[var(--ink)]"
+                  />
+                </div>
+              ))}
+            </article>
+          ) : (
+            <div
+              aria-hidden="true"
+              data-testid="tutor-thinking"
+              className="inline-flex items-center gap-2 text-[13.5px] text-[var(--muted)]"
+            >
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 animate-pulse rounded-full bg-[var(--blue)] motion-reduce:animate-none"
+              />
+              <span>Thinking…</span>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {check ? (
+        <CheckCard key={latest?.turn_id} turnId={latest?.turn_id} check={check} disabled={busy} onAnswer={onAnswerCheck} />
+      ) : null}
 
       {actionError ? (
         <div className="space-y-1.5">
@@ -192,7 +259,7 @@ export function ChatPane({
         </div>
       ) : null}
 
-      {shouldShowReadiness(state) ? (
+      {readinessVisible ? (
         <ReadinessCard
           state={state}
           busy={busy}

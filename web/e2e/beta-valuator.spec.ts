@@ -38,21 +38,22 @@ async function expectNoStudioCopy(page: Page, label: string): Promise<void> {
 }
 
 test.describe("Valuation Workbench (/learn/beta)", () => {
-  test("signed-out visitors see a clean sign-in gate with zero jargon and zero /api/rag/ requests", async ({
+  test("offline local visitors open Valuation Workbench directly with zero jargon and zero /api/rag/ requests", async ({
     page,
   }) => {
     const ragRequests = trackRagRequests(page);
     await page.goto("/learn/beta");
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Sign in to open Valuation Workbench" }),
-    ).toBeVisible();
-    await expect(page.locator('a[href="/login?returnTo=%2Flearn%2Fbeta"]')).toBeVisible();
-    await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("href", "/");
+    await expect(page.getByRole("heading", { level: 1, name: "Value a business" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sample clinic", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expectQuietHeader(page, { signedIn: false, label: "offline /learn/beta" });
 
-    expect(ragRequests, "guest /learn/beta must not call /api/rag/").toEqual([]);
-    await expectNoJargon(page, "guest /learn/beta");
-    await expectNoStudioCopy(page, "guest /learn/beta");
+    expect(ragRequests, "offline /learn/beta must not call /api/rag/").toEqual([]);
+    await expectNoJargon(page, "offline /learn/beta");
+    await expectNoStudioCopy(page, "offline /learn/beta");
   });
 
   test("guided walkthrough runs all 4 steps and opens the pure-local Valuation guide slide-over", async ({

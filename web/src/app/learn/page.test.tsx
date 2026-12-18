@@ -136,7 +136,7 @@ describe("/learn page (CourseJourneyView)", () => {
 
     await screen.findByRole("heading", { level: 1, name: "Your course journey" });
 
-    // Header navigation links: Curriculum, Valuation, Progress, History
+    // Header navigation links: Curriculum, Valuation, Progress (History lives in Account menu)
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Curriculum" })).toHaveAttribute(
       "href",
@@ -149,7 +149,7 @@ describe("/learn page (CourseJourneyView)", () => {
       "href",
       "/progress",
     );
-    expect(within(nav).getByRole("link", { name: "History" })).toHaveAttribute("href", "/history");
+    expect(within(nav).queryByRole("link", { name: "History" })).toBeNull();
 
     // Signed-in Account menu contains journey shortcuts and Unlock all lessons checkbox
     const accountTrigger = screen.getByRole("button", { name: "Account menu" });
@@ -162,6 +162,10 @@ describe("/learn page (CourseJourneyView)", () => {
     expect(within(menu).getByRole("menuitem", { name: /Valuation Workbench/i })).toHaveAttribute(
       "href",
       "/learn/beta",
+    );
+    expect(within(menu).getByRole("menuitem", { name: /History/i })).toHaveAttribute(
+      "href",
+      "/history",
     );
     expect(within(menu).getByRole("menuitemcheckbox", { name: /Unlock all lessons/i })).toHaveAttribute(
       "aria-checked",

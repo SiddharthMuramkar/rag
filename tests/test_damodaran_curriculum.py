@@ -40,11 +40,11 @@ def test_all_seven_damodaran_classes_have_exact_session_and_test_counts() -> Non
         assert sum(not s.has_test for s in sessions) == non_test_s
 
 
-def test_all_15_widgets_mounted_and_valid_across_curriculum() -> None:
+def test_all_16_widgets_mounted_and_valid_across_curriculum() -> None:
     """Every registered widget is mounted on at least one session beat and every mount validates against its schema."""
     catalog = load_curriculum()
     expected_widgets = {spec.name for spec in list_widget_specs()}
-    assert len(expected_widgets) == 15
+    assert len(expected_widgets) == 16
 
     mounted_widgets: set[str] = set()
     for lesson in catalog.lessons_by_session.values():
@@ -61,7 +61,7 @@ def test_damodaran_item_pool_and_corpus_sources_coverage_and_isolation() -> None
     """Item pool covers 136/136 testable sessions; tutor corpus covers 163/163 sessions with zero postclass leaks."""
     catalog = load_curriculum()
     items = load_seed_items(catalog)
-    assert len(items) == 681
+    assert len(items) == 683
     counts_by_type = Counter(it.item_type for it in items)
     assert set(counts_by_type.keys()) == {
         "multiple_choice",

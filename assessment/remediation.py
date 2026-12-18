@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,6 +20,15 @@ from core.domain import (
 )
 from core.loader import CurriculumCatalog
 from core.progression import compute_curriculum_progression
+
+#: Canonical pass mark across non-critical objectives and rubric grading (two-thirds, exact integer ratio).
+PASS_THRESHOLD_FRACTION: tuple[int, int] = (2, 3)
+
+
+def meets_pass_threshold(earned: int, total: int) -> bool:
+    """Return True when ``earned / total`` meets the canonical two-thirds pass mark."""
+    num, den = PASS_THRESHOLD_FRACTION
+    return total > 0 and (earned * den >= total * num)
 
 
 class ObjectiveOutcome(BaseModel):
@@ -73,6 +83,70 @@ def find_remediation_beats(
     return resolved
 
 
+_RAW_GRADER_MARKERS = (
+    "Misclassified ",
+    " -> ",
+    "Does not match Damodaran",
+    "Review this concept in the lesson",
+    "outside ±",
+    "Could not parse",
+    "Unit mismatch:",
+    "No numeric value",
+    "No answer",
+    "Selected option",
+    "Received ",
+    "Stub rubric",
+)
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+
+def _first_plain_sentence(raw: str) -> str | None:
+    """Extract one concise plain-English sentence from a grader reason, rejecting raw telemetry dumps."""
+    text = raw.split("Official solution:", 1)[0].strip()
+    for prefix in ("Incorrect — ", "Incorrect - "):
+        if text.startswith(prefix):
+            text = text[len(prefix) :].strip()
+    text = " ".join(text.split())
+    if not text or any(marker in text for marker in _RAW_GRADER_MARKERS):
+        return None
+    sentence = _SENTENCE_SPLIT.split(text, maxsplit=1)[0].strip()
+    if len(sentence) > 140:
+        clipped = sentence[:140].rsplit(" ", 1)[0].rstrip(" ,;:-")
+        sentence = f"{clipped}."
+    elif sentence[-1] not in ".!?":
+        sentence = f"{sentence}."
+    return sentence
+
+
+def _synthesize_gap_summary(
+    title: str,
+    concept_reasons: Sequence[str],
+    failed_justifications: Sequence[str],
+    *,
+    used_reasons: set[str],
+) -> str:
+    """Build one crisp, deduplicated plain-English gap sentence per missed concept."""
+    for raw in concept_reasons:
+        sentence = _first_plain_sentence(raw)
+        if sentence is None:
+            continue
+        key = sentence.lower()
+        if key not in used_reasons:
+            used_reasons.add(key)
+            return f"Review {title}: {sentence}"
+
+    combined = " ".join((*concept_reasons, *failed_justifications))
+    if "No answer" in combined or "No numeric value" in combined:
+        return f"Review {title} — answer the question on this idea before moving on."
+    if "Misclassified " in combined or " -> " in combined:
+        return f"Review {title} — double-check which line items belong here."
+    if "Unit mismatch:" in combined:
+        return f"Review {title} — check both the number and its unit."
+    if "outside ±" in combined or "Received " in combined:
+        return f"Review {title} — walk through the numbers one step at a time."
+    return f"Review {title} — revisit this idea in the lesson before trying again."
+
+
 def evaluate_attempt_outcome(
     *,
     lesson: Lesson,
@@ -90,12 +164,12 @@ def evaluate_attempt_outcome(
                 lesson,
                 allow_fallback=(grade.remediation.concept_id in session_concept_ids),
             )
-            updated_target = RemediationTarget(
+            target = RemediationTarget(
                 concept_id=grade.remediation.concept_id,
                 beat_id=beats[0] if beats else None,
                 reason=grade.remediation.reason,
             )
-            enriched_grades.append(grade.model_copy(update={"remediation": updated_target}))
+            enriched_grades.append(grade.model_copy(update={"remediation": target}))
         else:
             enriched_grades.append(grade)
 
@@ -103,25 +177,22 @@ def evaluate_attempt_outcome(
     for grade in enriched_grades:
         grades_by_obj.setdefault(grade.objective_id, []).append(grade)
 
-    objective_outcomes: list[ObjectiveOutcome] = []
-    for obj in objectives:
-        obj_grades = grades_by_obj.get(obj.objective_id, [])
-        total = len(obj_grades)
-        correct_count = sum(1 for g in obj_grades if g.correct)
-        if obj.critical:
-            obj_passed = total > 0 and correct_count == total
-        else:
-            obj_passed = total > 0 and (correct_count * 3 >= total * 2)
-        objective_outcomes.append(
-            ObjectiveOutcome(
-                objective_id=obj.objective_id,
-                statement=obj.description,
-                critical=obj.critical,
-                passed=obj_passed,
-                items_correct=correct_count,
-                items_total=total,
-            )
+    objective_outcomes = [
+        ObjectiveOutcome(
+            objective_id=obj.objective_id,
+            statement=obj.description,
+            critical=obj.critical,
+            passed=(
+                (len(og) > 0 and sum(g.correct for g in og) == len(og))
+                if obj.critical
+                else meets_pass_threshold(sum(g.correct for g in og), len(og))
+            ),
+            items_correct=sum(g.correct for g in og),
+            items_total=len(og),
         )
+        for obj in objectives
+        for og in (grades_by_obj.get(obj.objective_id, []),)
+    ]
 
     failed_critical = [o.objective_id for o in objective_outcomes if o.critical and not o.passed]
     overall_passed = len(failed_critical) == 0 and all(o.passed for o in objective_outcomes)
@@ -146,35 +217,31 @@ def evaluate_attempt_outcome(
                 explicit_beats_by_concept.setdefault(rcid, []).append(grade.remediation.beat_id)
             gap_reasons.setdefault(rcid, []).append(grade.remediation.reason)
 
+    failed_critical_set = set(failed_critical)
+    used_reasons: set[str] = set()
     breakdown: list[ConceptBreakdown] = []
     for cid in ordered_concepts:
         title = concept_titles.get(cid, cid)
         hits = concept_hits.get(cid, [])
         failed_hits = [g for g in hits if not g.correct]
-        if not failed_hits and cid not in gap_reasons:
+        correct_count = len(hits) - len(failed_hits)
+        hit_failed_critical = any(g.objective_id in failed_critical_set for g in failed_hits)
+        concept_passed = (not failed_hits and cid not in gap_reasons) or (
+            not hit_failed_critical and meets_pass_threshold(correct_count, len(hits))
+        )
+        if concept_passed:
             breakdown.append(
-                ConceptBreakdown(
-                    concept_id=cid,
-                    status="solid",
-                    summary=f"You have {title}.",
-                    remediation_beat_ids=[],
-                )
+                ConceptBreakdown(concept_id=cid, status="solid", summary=f"You have {title}.", remediation_beat_ids=[])
             )
         else:
-            reasons = gap_reasons.get(cid) or [failed_hits[0].justification]
             beats = find_remediation_beats(
-                cid,
-                lesson,
-                explicit_beats_by_concept.get(cid, ()),
-                allow_fallback=(cid in session_concept_ids),
+                cid, lesson, explicit_beats_by_concept.get(cid, ()), allow_fallback=(cid in session_concept_ids)
+            )
+            summary = _synthesize_gap_summary(
+                title, gap_reasons.get(cid, ()), [g.justification for g in failed_hits], used_reasons=used_reasons
             )
             breakdown.append(
-                ConceptBreakdown(
-                    concept_id=cid,
-                    status="gap",
-                    summary=f"You do not yet have {title}: {reasons[0]}",
-                    remediation_beat_ids=beats,
-                )
+                ConceptBreakdown(concept_id=cid, status="gap", summary=summary, remediation_beat_ids=beats)
             )
 
     return AttemptEvaluation(

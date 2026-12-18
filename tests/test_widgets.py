@@ -41,6 +41,7 @@ from widgets.schemas.wacc_assembler import build_fixture as build_wacc_fixture
 from widgets.schemas.wacc_assembler import compute_wacc_snapshot
 
 EXPECTED_REGISTERED_WIDGETS = {
+    "ClinicInvoice",
     "StatementExplorer",
     "StatementSorter",
     "AccrualVsCash",
@@ -439,3 +440,149 @@ def test_schema_drift_breaks_codegen_check_loudly(tmp_path: Path, monkeypatch: p
     widgets_ts.write_text(stale, encoding="utf-8")
 
     assert ts_gen.main() == 1
+
+
+def test_widget_levels_hints_allowed_guard_and_sorter_persistence() -> None:
+    """Step 7: catalog exposes level/interaction_hint, validator enforces allowed_widgets + mount sticky fallback, sorter persists placements."""
+    from pydantic_ai import ModelRetry
+
+    from agent.tutor_types import TutorDeps
+    from agent.tutor_validation import validate_tutor_turn
+    from core.domain import Beat, LessonProgress, Paragraph, TutorTurn
+    from core.loader import load_curriculum
+    from persistence.lessons import get_lesson_progress, merge_widget_state, upsert_lesson_progress
+    from persistence.mastery_repo import MasteryRepository
+    from retrieval.adapters.local_embeddings import LocalHashEmbeddings
+    from retrieval.adapters.memory_store import InMemoryVectorStore, LexicalHybridReranker
+    from retrieval.service import RetrievalService
+
+    catalog_text = describe_catalog_for_agent(["StatementSorter", "AccrualVsCash"])
+    assert "StatementSorter [L2]" in catalog_text
+    assert "How learner interacts:" in catalog_text
+    assert "ValuationModel" not in catalog_text
+
+    # StatementSorter placement accumulation + reset in persistence
+    db = Database("sqlite:///:memory:")
+    try:
+        apply_migrations(db)
+        seed_baseline_rows(db, load_tracks(), load_concept_graph())
+        upsert_lesson_progress(
+            db,
+            LessonProgress(
+                user_id="learner_sorter",
+                session_id=DEV_WIDGETS_SESSION_ID,
+                current_beat_id=DEV_WIDGETS_BEAT_ID,
+                updated_at=datetime.now(UTC),
+            ),
+        )
+        merge_widget_state(
+            db,
+            user_id="learner_sorter",
+            session_id=DEV_WIDGETS_SESSION_ID,
+            widget="StatementSorter",
+            control="place_item",
+            new_value="deferred_rev:bs_liability",
+            output_snapshot={"placed_count": 1},
+        )
+        merge_widget_state(
+            db,
+            user_id="learner_sorter",
+            session_id=DEV_WIDGETS_SESSION_ID,
+            widget="StatementSorter",
+            control="place_item",
+            new_value="capex_line:cf_investing",
+            output_snapshot={"placed_count": 2},
+        )
+        prog = get_lesson_progress(db, user_id="learner_sorter", session_id=DEV_WIDGETS_SESSION_ID)
+        assert prog is not None
+        assert prog.widget_states["StatementSorter"]["initial_placements"] == {
+            "deferred_rev": "bs_liability",
+            "capex_line": "cf_investing",
+        }
+        merge_widget_state(
+            db,
+            user_id="learner_sorter",
+            session_id=DEV_WIDGETS_SESSION_ID,
+            widget="StatementSorter",
+            control="reset",
+            new_value="reset",
+            output_snapshot={"placed_count": 0},
+        )
+        prog_after = get_lesson_progress(db, user_id="learner_sorter", session_id=DEV_WIDGETS_SESSION_ID)
+        assert prog_after is not None
+        assert prog_after.widget_states["StatementSorter"]["initial_placements"] == {}
+
+        # Validator enforces allowed_widgets and preserves previous_step_mounts on empty mount: []
+        cur = load_curriculum()
+        sess = cur.get_session("session.1_00_preview")
+        beat = Beat(
+            beat_id="beat.test_allowed",
+            session_id=sess.session_id,
+            order=2,
+            title="Test Allowed",
+            concept_id="concept.accrual_vs_cash",
+            paragraphs=[Paragraph(text="Step text.")],
+            allowed_widgets=["AccrualVsCash"],
+            widgets=[WidgetMount(widget="AccrualVsCash", props={})],
+        )
+        retrieval = RetrievalService(
+            embeddings=LocalHashEmbeddings(),
+            store=InMemoryVectorStore(),
+            reranker=LexicalHybridReranker(),
+            db=db,
+        )
+        deps = TutorDeps(
+            user_id="learner_sorter",
+            session=sess,
+            beat=beat,
+            retrieval=retrieval,
+            concept_graph=cur.concept_graph,
+            mastery_store=MasteryRepository(db),
+            active_concept_id="concept.accrual_vs_cash",
+            user_action="message",
+            previous_step_mounts=[WidgetMount(widget="AccrualVsCash", props={})],
+        )
+        disallowed_turn = TutorTurn(
+            say=[Paragraph(text="Here is a model.")],
+            mount=[WidgetMount(widget="ValuationModel", props={})],
+        )
+        with pytest.raises(ModelRetry, match="not allowed"):
+            validate_tutor_turn(deps, disallowed_turn, final_attempt=False)
+
+        # Empty mount on follow-up preserves previous_step_mounts (T6)
+        followup_turn = TutorTurn(say=[Paragraph(text="Here is a quick analogy.")], mount=[])
+        preserved = validate_tutor_turn(deps, followup_turn, final_attempt=False)
+        assert len(preserved.mount) == 1
+        assert preserved.mount[0].widget == "AccrualVsCash"
+    finally:
+        db.close()
+
+
+def test_clinic_invoice_snapshot_reconciles_assets_and_equity() -> None:
+    """ClinicInvoice keeps profit fixed while cash & customer receivables shift and Assets == Equity."""
+    from widgets.schemas.clinic_invoice import build_fixture, compute_clinic_invoice_snapshot
+
+    fixture = build_fixture()
+    unpaid = compute_clinic_invoice_snapshot(fixture, paid=False)
+    paid = compute_clinic_invoice_snapshot(fixture, paid=True)
+
+    assert unpaid.profit == 18000.0
+    assert unpaid.ending_cash == 83000.0
+    assert unpaid.customer_owes == 20000.0
+    assert unpaid.equipment_bought == 15000.0
+    assert unpaid.total_assets == unpaid.owner_equity == 118000.0
+
+    assert paid.profit == 18000.0
+    assert paid.ending_cash == 103000.0
+    assert paid.customer_owes == 0.0
+    assert paid.equipment_bought == 15000.0
+    assert paid.total_assets == paid.owner_equity == 118000.0
+
+    ev = validate_event(
+        "ClinicInvoice",
+        control="payment_timing",
+        old_value=False,
+        new_value=True,
+        output_snapshot=paid.model_dump(mode="json"),
+    )
+    assert ev.control == "payment_timing"

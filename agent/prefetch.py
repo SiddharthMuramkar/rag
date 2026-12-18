@@ -1,0 +1,164 @@
+"""Server-side turn prefetching and deterministic mastery recording (T7: 3 LLM round trips -> 1)."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from agent.ports import MasteryStorePort
+from agent.tools import RetrieveSourceResult, WidgetStateSummary, tool_read_widget_state, tool_retrieve_source
+from core.dag import ConceptGraph
+from core.domain import Beat, ConceptId, RemediationPath, Session, UserId, WidgetEvent
+from retrieval.ports import RetrievalPort
+
+
+class PrefetchedTurnContext(BaseModel):
+    """Grounded retrieval excerpts, formatted widget state, and step-scoped widgets fetched before the LLM call."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: str
+    retrieve_result: RetrieveSourceResult
+    widget_summary: WidgetStateSummary
+    allowed_widgets: list[str] = Field(default_factory=list)
+
+
+def resolve_allowed_widgets_for_beat(beat: Beat, recommended_widget: str | None = None) -> list[str]:
+    """Return the deduplicated list of widget names allowed on this beat."""
+    explicit = getattr(beat, "allowed_widgets", None)
+    names: list[str] = []
+    if explicit:
+        names.extend(str(w) for w in explicit if w)
+    else:
+        names.extend(m.widget for m in beat.widgets)
+    if recommended_widget and recommended_widget not in names:
+        names.append(recommended_widget)
+    return list(dict.fromkeys(names))
+
+
+def prefetch_turn_context(
+    *,
+    retrieval: RetrievalPort,
+    session: Session,
+    beat: Beat,
+    concept_graph: ConceptGraph,
+    active_concept_id: ConceptId,
+    max_difficulty: int,
+    user_action: str,
+    user_message: str,
+    active_remediation: RemediationPath | None,
+    widget_states: dict[str, dict[str, Any]],
+    recent_widget_events: Sequence[WidgetEvent],
+    recommended_widget: str | None = None,
+) -> PrefetchedTurnContext:
+    """Prefetch grounded course excerpts and formatted widget state before invoking the tutor LLM."""
+    concept = concept_graph.get(active_concept_id)
+    query_text = (
+        user_message.strip()
+        if user_action == "message" and user_message.strip()
+        else f"{session.title} {beat.title} {concept.name}"
+    )
+
+    if active_remediation is not None:
+        res = tool_retrieve_source(
+            retrieval,
+            text=query_text,
+            concepts=[active_concept_id],
+            max_difficulty=max_difficulty,
+            k=3,
+            closest_fallback_concept=active_concept_id,
+        )
+    else:
+        res = tool_retrieve_source(
+            retrieval,
+            text=query_text,
+            session_ids=[session.session_id],
+            max_difficulty=max_difficulty,
+            k=3,
+            closest_fallback_concept=active_concept_id,
+        )
+        if not res.found:
+            res = tool_retrieve_source(
+                retrieval,
+                text=query_text,
+                concepts=[active_concept_id],
+                tracks=[session.track_id],
+                max_difficulty=max_difficulty,
+                k=3,
+                closest_fallback_concept=active_concept_id,
+            )
+
+    widget_summary = tool_read_widget_state(widget_states, list(recent_widget_events))
+    allowed = resolve_allowed_widgets_for_beat(beat, recommended_widget)
+    return PrefetchedTurnContext(
+        query=query_text,
+        retrieve_result=res,
+        widget_summary=widget_summary,
+        allowed_widgets=allowed,
+    )
+
+
+def record_deterministic_mastery(
+    *,
+    mastery_store: MasteryStorePort,
+    concept_graph: ConceptGraph,
+    user_id: UserId,
+    beat: Beat,
+    user_action: str,
+    active_concept_id: ConceptId,
+    active_remediation: RemediationPath | None,
+    check_passed: bool | None,
+    demonstrated_concept_id: ConceptId | None,
+) -> None:
+    """Record introduced/working mastery deterministically on step entry and check pass without an LLM tool round."""
+    if user_action in ("start", "continue", "jump_beat"):
+        concept = concept_graph.get(active_concept_id)
+        mastery_store.record_lesson_evidence(
+            user_id=user_id,
+            concept_id=active_concept_id,
+            kind="lesson_ack",
+            target_level="introduced",
+            source_id=beat.beat_id,
+            summary=f"Introduced {concept.name} in the step “{beat.title}”.",
+        )
+        return
+
+    if check_passed is True and demonstrated_concept_id is not None:
+        demo_ids: list[ConceptId] = [demonstrated_concept_id]
+        if active_remediation is None and beat.check is not None and beat.check.concept_id not in demo_ids:
+            demo_ids.append(beat.check.concept_id)
+        if active_remediation is None and beat.concept_id not in demo_ids:
+            demo_ids.append(beat.concept_id)
+        for cid in demo_ids:
+            demo = concept_graph.get(cid)
+            mastery_store.record_lesson_evidence(
+                user_id=user_id,
+                concept_id=demo.concept_id,
+                kind="beat_check",
+                target_level="working",
+                source_id=beat.beat_id,
+                summary=f"Showed {demo.name} with a correct answer in the step “{beat.title}”.",
+            )
+
+
+def format_prefetched_sources_block(prefetched: PrefetchedTurnContext) -> str:
+    """Format prefetched excerpts with exact SourceRef fields so the tutor can reply in 1 LLM call."""
+    res = prefetched.retrieve_result
+    lines = [
+        "## Prefetched Course Sources (cite directly — no need to call retrieve_source unless changing topic)",
+        f"Search query: {prefetched.query!r}",
+    ]
+    if res.found and res.hits:
+        for idx, (hit, ref) in enumerate(zip(res.hits[:3], res.source_refs[:3], strict=False), start=1):
+            snippet = " ".join(hit.text.split())[:360]
+            lines.append(
+                f"{idx}. chunk_id={ref.chunk_id} | source_id={ref.source_id} | "
+                f"source_kind={ref.source_kind} | locator={ref.locator!r} | title={ref.title!r}\n"
+                f"   excerpt={snippet}"
+            )
+    else:
+        closest = res.closest_covered_concept or "none"
+        lines.append(f"No direct hit above relevance floor (closest_covered_concept={closest}). {res.guidance}")
+    return "\n".join(lines)

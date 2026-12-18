@@ -9,12 +9,17 @@
       "difficulty": 2,
       "abbreviations": [
         "DCF"
+      ],
+      "misconceptions": [
+        "Thinking a company's intrinsic value equals whatever its stock traded at yesterday, rather than the present value of expected future cash flows.",
+        "Believing a massive 50-row spreadsheet guarantees accuracy, when intrinsic value truly rests on four pillars: existing cash flows, growth, risk, and terminal value.",
+        "Assuming every asset can be valued by discounting cash flows, even non-cash-flow collectibles like fine art or gold that can only be priced by supply and demand."
       ]
     },
     {
       "concept_id": "concept.fcff_reinvestment",
       "name": "Free Cash Flow to the Firm (FCFF)",
-      "plain_definition": "Operating profit after taxes minus net reinvestment in capital expenditures and working capital \u2014 the cash available to pay both lenders and shareholders.",
+      "plain_definition": "Operating profit after taxes minus net reinvestment in capital expenditures and working capital — the cash available to pay both lenders and shareholders.",
       "track_id": "track.5_valuation",
       "introduced_in_session_id": "session.5_07_estimating_cash_flows",
       "difficulty": 2,
@@ -22,6 +27,11 @@
         "FCFF",
         "EBIT",
         "CapEx"
+      ],
+      "misconceptions": [
+        "Assuming operating profit (EBIT) or EBITDA equals spendable cash flow, forgetting to subtract taxes and the reinvestment needed to fund growth.",
+        "Subtracting interest expense when calculating Free Cash Flow to the Firm, which double-counts debt costs already captured inside the cost of capital.",
+        "Treating depreciation as a cash bill leaving the bank account rather than a non-cash accounting charge that reduces net capital expenditures."
       ]
     },
     {
@@ -33,6 +43,10 @@
       "difficulty": 3,
       "abbreviations": [
         "FCFE"
+      ],
+      "misconceptions": [
+        "Equating Free Cash Flow to Equity with the actual cash dividend paid out, when FCFE measures potential cash available to shareholders after reinvestment and debt service.",
+        "Ignoring net new borrowing or debt repayments when computing equity cash flows, even though taking on or retiring debt directly changes cash left for owners."
       ]
     },
     {
@@ -44,6 +58,10 @@
       "difficulty": 3,
       "abbreviations": [
         "ROIC"
+      ],
+      "misconceptions": [
+        "Forecasting rapid revenue and profit growth for five years while keeping capital expenditures and working capital flat, as if growth costs nothing.",
+        "Assuming reinvesting more cash always raises company value, even when a business earns a return on capital below its cost of capital."
       ]
     },
     {
@@ -55,6 +73,10 @@
       "difficulty": 3,
       "abbreviations": [
         "TV"
+      ],
+      "misconceptions": [
+        "Setting a perpetual terminal growth rate at 6% or 8% because a company grew fast recently, ignoring the limit that no firm can outgrow the economy forever.",
+        "Dropping reinvestment to zero in the terminal year while keeping positive perpetual growth, which treats permanent growth as free and inflates value."
       ]
     },
     {
@@ -66,6 +88,10 @@
       "difficulty": 3,
       "abbreviations": [
         "EV"
+      ],
+      "misconceptions": [
+        "Dividing the present value of operating cash flows directly by share count without first adding excess cash and subtracting the market value of debt.",
+        "Using historical book debt or basic share count in the equity bridge instead of market value of debt and fully diluted shares including option claims."
       ]
     },
     {
@@ -75,7 +101,11 @@
       "track_id": "track.5_valuation",
       "introduced_in_session_id": "session.5_08_estimating_growth",
       "difficulty": 3,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Treating a single valuation per-share figure as an exact fact instead of testing how sharply value moves when the top two or three assumptions shift.",
+        "Spending hours fine-tuning minor line items while overlooking load-bearing levers like cost of capital, target operating margin, and revenue growth."
+      ]
     },
     {
       "concept_id": "concept.value_vs_price",
@@ -84,7 +114,11 @@
       "track_id": "track.5_valuation",
       "introduced_in_session_id": "session.5_14_relative_valuation",
       "difficulty": 2,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Believing a peer multiple measures intrinsic value, when multiples actually measure relative market price and can make a bubble stock look cheap beside a bigger bubble.",
+        "Assuming market price must snap back to intrinsic value within weeks, when investor mood and momentum can keep price detached from value for years."
+      ]
     },
     {
       "concept_id": "concept.pe_ratio_fundamentals",
@@ -96,6 +130,10 @@
       "abbreviations": [
         "P/E",
         "PEG"
+      ],
+      "misconceptions": [
+        "Assuming a stock at 10x earnings is automatically cheaper than one at 25x without checking whether slower growth, lower ROE, or higher risk justifies the discount.",
+        "Mixing trailing P/E for one company with forward P/E for a rival, or trusting a sector average P/E pulled sky-high by extreme right-tail outliers."
       ]
     },
     {
@@ -109,12 +147,16 @@
         "EV/EBITDA",
         "EV",
         "EBITDA"
+      ],
+      "misconceptions": [
+        "Thinking Enterprise Value subtracts cash merely because a buyer could spend it to pay down debt, rather than for consistency since cash interest is absent from EBITDA.",
+        "Relying on a fixed rule of thumb like 'under 6x EBITDA is cheap' across every market cycle without checking taxes, WACC, or looming equipment replacement costs."
       ]
     },
     {
       "concept_id": "concept.companion_variables_mismatch",
       "name": "Companion Variables & Cheap Traps",
-      "plain_definition": "A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable \u2014 lower growth, lower ROE, or higher risk \u2014 explains the discount.",
+      "plain_definition": "A stock with a low P/E or EV/EBITDA is not automatically cheap if its companion variable — lower growth, lower ROE, or higher risk — explains the discount.",
       "track_id": "track.5_valuation",
       "introduced_in_session_id": "session.5_17_book_value_multiples",
       "difficulty": 3,
@@ -122,6 +164,10 @@
         "P/E",
         "EV/EBITDA",
         "ROE"
+      ],
+      "misconceptions": [
+        "Buying the lowest-multiple company in a peer table on sight, overlooking that low Price-to-Book usually signals weak ROE and low EV/Sales usually reflects thin margins.",
+        "Using a single peak commodity year's margin or return on equity as the companion variable, which can disguise a cyclical top as an undervalued mismatch."
       ]
     },
     {
@@ -131,7 +177,11 @@
       "track_id": "track.5_valuation",
       "introduced_in_session_id": "session.5_18_revenue_multiples",
       "difficulty": 3,
-      "abbreviations": []
+      "abbreviations": [],
+      "misconceptions": [
+        "Using inconsistent ratios like Price-to-EBITDA or Price-to-Sales across firms with different debt loads, which makes heavily levered companies appear artificially cheap.",
+        "Choosing comparable firms solely by industry label instead of matching businesses on the fundamentals that actually govern multiples: cash flows, growth, and risk."
+      ]
     }
   ],
   "edges": [

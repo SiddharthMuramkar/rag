@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, BookOpen, ChevronLeft, History } from "lucide-react";
+import { BarChart3, BookOpen, ChevronLeft } from "lucide-react";
 import type { AuthMenuItem } from "@/components/auth/AuthNavControl";
 import { AuthOrThemeSlot } from "@/components/auth/AuthOrThemeSlot";
 import { DiversifiedLogo } from "@/components/brand/BrandMark";
@@ -107,14 +107,6 @@ export default function ProgressPage() {
                 <BarChart3 aria-hidden="true" className="size-3.5 shrink-0 text-[var(--blue)]" />
                 <span>{NAV.progress}</span>
               </Link>
-
-              <Link
-                href={HISTORY_HREF}
-                className="lg-btn-ghost hidden h-8 items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] md:inline-flex sm:px-3 sm:text-[13px]"
-              >
-                <History aria-hidden="true" className="size-3.5 shrink-0" />
-                <span>History</span>
-              </Link>
             </div>
           </nav>
 
@@ -151,6 +143,16 @@ export default function ProgressPage() {
         </section>
 
         <ProgressDashboard />
+
+        <p className="pt-2 text-[13.5px] text-[var(--muted)]">
+          Looking for results from an earlier version of the course?{" "}
+          <Link
+            href={HISTORY_HREF}
+            className="font-medium text-[var(--ink-2)] underline underline-offset-4 transition-colors hover:text-[var(--ink)]"
+          >
+            View History
+          </Link>
+        </p>
       </main>
     </div>
   );

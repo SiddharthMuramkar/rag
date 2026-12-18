@@ -110,6 +110,87 @@ describe("hydrateMountWithSavedState", () => {
     expect("preset_id" in hydrated.props).toBe(false);
   });
 
+  it("hydrates StatementSorter initial_placements and mapped control keys across all interactive widgets (T6)", () => {
+    const sorterMount: WidgetMount = {
+      widget: "StatementSorter",
+      props: { title: "Sort", explanation: "Sort", buckets: [], items: [], initial_placements: {} },
+      anchor: "after_text",
+      interactive: true,
+      report_events: true,
+    };
+    const hydratedSorter = hydrateMountWithSavedState(sorterMount, {
+      StatementSorter: {
+        place_item: "capex_line:cf_investing",
+        initial_placements: { deferred_rev: "bs_liability", capex_line: "cf_investing" },
+      },
+    });
+    expect(hydratedSorter.props.initial_placements).toEqual({
+      deferred_rev: "bs_liability",
+      capex_line: "cf_investing",
+    });
+
+    const cases: Array<{
+      widget: string;
+      props: Record<string, unknown>;
+      saved: Record<string, unknown>;
+      expected: Record<string, unknown>;
+    }> = [
+      {
+        widget: "AccrualVsCash",
+        props: { initial_period_index: 0 },
+        saved: { step_period: 2 },
+        expected: { initial_period_index: 2 },
+      },
+      {
+        widget: "RiskFreePicker",
+        props: { initial_country: "United States", deduct_default_spread: true },
+        saved: { country_select: "Brazil", deduct_default_spread: false },
+        expected: { initial_country: "Brazil", deduct_default_spread: false },
+      },
+      {
+        widget: "CountryRiskMap",
+        props: { initial_country: "Brazil", initial_revenue_exposure_pct: 100 },
+        saved: { country_select: "India", revenue_exposure_pct: 40 },
+        expected: { initial_country: "India", initial_revenue_exposure_pct: 40 },
+      },
+      {
+        widget: "SensitivityTornado",
+        props: { selected_driver: "wacc_pct", shock_scale: 1 },
+        saved: { select_driver: "target_operating_margin_pct", shock_scale: 1.5 },
+        expected: { selected_driver: "target_operating_margin_pct", shock_scale: 1.5 },
+      },
+      {
+        widget: "MultiplesComparator",
+        props: { initial_metric: "pe", initial_target_ticker: "KO" },
+        saved: { metric_toggle: "ev_ebitda", target_ticker: "PEP" },
+        expected: { initial_metric: "ev_ebitda", initial_target_ticker: "PEP" },
+      },
+      {
+        widget: "RatioDrilldown",
+        props: { initial_company_id: "coca_cola", initial_ratio_key: "operating_margin_pct", initial_stress_pct: 0 },
+        saved: { company_select: "netflix", ratio_select: "interest_coverage", numerator_stress_pct: -20 },
+        expected: { initial_company_id: "netflix", initial_ratio_key: "interest_coverage", initial_stress_pct: -20 },
+      },
+      {
+        widget: "ConceptMap",
+        props: { selected_concept_id: "concept.wacc", highlight_cross_track_only: false },
+        saved: { select_concept: "concept.income_statement", toggle_cross_track_only: true },
+        expected: { selected_concept_id: "concept.income_statement", highlight_cross_track_only: true },
+      },
+    ];
+
+    for (const c of cases) {
+      const m: WidgetMount = {
+        widget: c.widget,
+        props: c.props,
+        anchor: "after_text",
+        interactive: true,
+        report_events: true,
+      };
+      expect(hydrateMountWithSavedState(m, { [c.widget]: c.saved }).props).toEqual(c.expected);
+    }
+  });
+
   it("returns mount unchanged when no saved state exists for that widget", () => {
     const mount: WidgetMount = {
       widget: "BondBuilder",

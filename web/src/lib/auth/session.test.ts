@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { withAuthMock, unstableRethrowMock } = vi.hoisted(() => ({
+const { withAuthMock, unstableRethrowMock, cookiesMock } = vi.hoisted(() => ({
   withAuthMock: vi.fn(),
   unstableRethrowMock: vi.fn(),
+  cookiesMock: vi.fn(),
 }));
 
 vi.mock("@workos-inc/authkit-nextjs", () => ({
   withAuth: withAuthMock,
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: cookiesMock,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -36,6 +41,7 @@ function setWorkosEnv() {
 describe("getServerAuthSession", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    cookiesMock.mockResolvedValue({ get: () => undefined });
     for (const key of ENV_KEYS) {
       savedEnv.set(key, process.env[key]);
       delete process.env[key];
@@ -58,6 +64,18 @@ describe("getServerAuthSession", () => {
     expect(session.enabled).toBe(true);
     expect(session.isOfflineMock).toBe(true);
     expect(session.user?.email).toBe("alex@example.com");
+    expect(withAuthMock).not.toHaveBeenCalled();
+  });
+
+  it("respects the signed-out offline mock cookie (B6)", async () => {
+    process.env.RAGBOT_OFFLINE = "1";
+    process.env.RAGBOT_OFFLINE_MOCK_USER = "1";
+    cookiesMock.mockResolvedValueOnce({
+      get: (name: string) => (name === "diversified_offline_mock" ? { value: "0" } : undefined),
+    });
+
+    const session = await getServerAuthSession();
+    expect(session).toEqual({ enabled: true, user: null, isOfflineMock: true });
     expect(withAuthMock).not.toHaveBeenCalled();
   });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AssessmentItemView, DraftAnswerView } from "@/generated/api";
+import { MarkdownAnswer } from "@/components/widgets/MarkdownAnswer";
 import { TEST_COPY } from "@/copy/assessment";
 import { AssessmentItemInput } from "./AssessmentItemInput";
 import type { AnswerUpdate } from "./answers/shared";
@@ -47,13 +48,13 @@ export function QuestionCard({
         </div>
       ) : null}
 
-      <h2
-        id={`question-${item.item_id}`}
-        data-course-content=""
-        className="whitespace-pre-wrap font-display text-[18px] font-semibold leading-[1.48] tracking-[-0.015em] text-[var(--ink)] sm:text-[19.5px]"
-      >
-        {item.prompt}
-      </h2>
+      <div id={`question-${item.item_id}`} data-course-content="" className="min-w-0">
+        <MarkdownAnswer
+          text={item.prompt}
+          size="md"
+          className="font-display text-[18px] font-semibold leading-[1.48] tracking-[-0.015em] text-[var(--ink)] sm:text-[19.5px] [&_table]:font-sans [&_table]:font-normal"
+        />
+      </div>
 
       <div className="min-w-0">
         <AssessmentItemInput

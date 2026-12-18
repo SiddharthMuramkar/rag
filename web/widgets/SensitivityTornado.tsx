@@ -118,7 +118,7 @@ export default function SensitivityTornado({
       interactive={interactive}
     >
       {/* Top 3 drivers summary strip */}
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div className="grid gap-2.5 @sm:grid-cols-3">
         {topThree.map((bar, idx) => (
           <div
             key={bar.driver_key}

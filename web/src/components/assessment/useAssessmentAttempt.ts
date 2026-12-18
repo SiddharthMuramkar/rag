@@ -17,7 +17,7 @@ import type { AnswerRecord, AnswerUpdate } from "./answers/shared";
 
 interface PendingSave {
   answer: AnswerRecord;
-  done: Promise<void>;
+  done: Promise<boolean>;
 }
 
 function createAttemptWrites() {
@@ -129,7 +129,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
       // so an older write cannot land after a newer one.
       const pending: PendingSave = {
         answer,
-        done: (previous?.done ?? Promise.resolve()).then(async () => {
+        done: (previous?.done ?? Promise.resolve(true)).then(async () => {
           try {
             const draft = await bffPost<DraftAnswerView>(testPath(assessmentId, "/save"), {
               item_id: itemId,
@@ -137,14 +137,16 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
               work_shown: workShown ?? null,
             });
             writes.saved.set(itemId, draft.answer);
-            if (writesRef.current !== writes) return;
+            if (writesRef.current !== writes) return false;
             setAttempt((prev) =>
               prev ? { ...prev, draft_answers: { ...prev.draft_answers, [itemId]: draft } } : prev,
             );
+            return true;
           } catch (error) {
             if (writesRef.current === writes && writes.pending.get(itemId) === pending) {
               setActionError(bffErrorMessage(error));
             }
+            return false;
           } finally {
             if (writes.pending.get(itemId) === pending) writes.pending.delete(itemId);
             if (writesRef.current === writes && writes.pending.size === 0) setSaving(false);
@@ -159,11 +161,20 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
 
   const submit = useCallback(async () => {
     const writes = writesRef.current;
-    if (writes.submitting || writes.pending.size > 0) return;
+    if (writes.submitting) return;
     writes.submitting = true;
     setSubmitting(true);
     setActionError(null);
     try {
+      while (writes.pending.size > 0) {
+        const inflight = Array.from(writes.pending.values(), (entry) => entry.done);
+        const results = await Promise.all(inflight);
+        if (writesRef.current !== writes) return;
+        if (results.some((ok) => !ok)) {
+          writes.submitting = false;
+          return;
+        }
+      }
       const graded = await bffPost<AssessmentResultView>(testPath(assessmentId, "/submit"));
       if (writesRef.current !== writes) return;
       setResult(graded);
@@ -204,6 +215,12 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
           session_id: sessionId,
           resume_existing: false,
         });
+        if (next.assessment_id === assessmentId) {
+          retakingRef.current = false;
+          setRetaking(false);
+          reload();
+          return;
+        }
         router.push(`/test/${encodeURIComponent(next.assessment_id)}`);
       } catch (error) {
         retakingRef.current = false;
@@ -211,7 +228,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
         setRetaking(false);
       }
     },
-    [router],
+    [assessmentId, reload, router],
   );
 
   return {

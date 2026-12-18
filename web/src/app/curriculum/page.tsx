@@ -201,7 +201,7 @@ export default function CurriculumPage() {
                 Start gently from Course 1 — or jump ahead anytime.
               </h2>
               <p className="mt-3 text-[16px] leading-[1.58] text-[var(--ink-2)]">
-                Diversified organizes Prof. Aswath Damodaran&apos;s NYU Stern finance curriculum
+                Diversified organizes Prof. Aswath Damodaran&apos;s public finance curriculum
                 into {COURSE_STATS.courses} calm, self-paced courses ({COURSE_STATS.lessons} guided
                 lessons and {COURSE_STATS.tests} short tests) with interactive tools and clear
                 explanations — built for lasting clarity, never stock tips.
