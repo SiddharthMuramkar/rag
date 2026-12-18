@@ -27,7 +27,7 @@ export function SiteFooter() {
               <Link
                 href="/"
                 aria-label="Diversified home"
-                className="inline-flex w-fit items-center rounded-full"
+                className="inline-flex min-h-[28px] w-fit items-center rounded-full"
               >
                 <DiversifiedLogo compact />
               </Link>

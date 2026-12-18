@@ -216,7 +216,7 @@ export function DiversifiedLogo({
     <span
       data-orientation="horizontal"
       className={cn(
-        "group inline-flex select-none items-center leading-none",
+        "group inline-flex min-h-[28px] select-none items-center leading-none",
         compact ? "gap-2" : "gap-2.5",
         className,
       )}
