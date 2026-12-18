@@ -1,7 +1,7 @@
 "use client";
 
 // Data hook for one short test. Same endpoints and payloads as before the
-// redesign; only the transport (bffGet/bffPost) and the error copy changed.
+// redesign. Keep draft writes ordered before submitting for grading.
 // Errors are always learner-safe copy from bffErrorMessage.
 
 import { useRouter } from "next/navigation";
@@ -13,7 +13,20 @@ import type {
 } from "@/generated/api";
 import { bffErrorMessage, bffGet, bffPost } from "@/lib/bff";
 
-export type AnswerRecord = Record<string, unknown>;
+import type { AnswerRecord, AnswerUpdate } from "./answers/shared";
+
+interface PendingSave {
+  answer: AnswerRecord;
+  done: Promise<void>;
+}
+
+function createAttemptWrites() {
+  return {
+    pending: new Map<string, PendingSave>(),
+    saved: new Map<string, AnswerRecord>(),
+    submitting: false,
+  };
+}
 
 export interface AssessmentAttemptState {
   attempt: AssessmentAttemptView | null;
@@ -27,7 +40,7 @@ export interface AssessmentAttemptState {
   submitting: boolean;
   retaking: boolean;
   reload: () => void;
-  saveDraft: (itemId: string, answer: AnswerRecord, workShown?: string) => Promise<void>;
+  saveDraft: (itemId: string, answer: AnswerUpdate, workShown?: string) => Promise<void>;
   submit: () => Promise<void>;
   discard: () => Promise<boolean>;
   startFresh: (sessionId: string) => Promise<void>;
@@ -50,8 +63,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
   const [revision, setRevision] = useState(0);
   const prevAssessmentIdRef = useRef(assessmentId);
   const retakingRef = useRef(false);
-  const inFlightSavesRef = useRef(0);
-  const saveSeqByItemRef = useRef<Record<string, number>>({});
+  const writesRef = useRef(createAttemptWrites());
 
   useEffect(() => {
     return () => {
@@ -65,8 +77,7 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
     if (prevAssessmentIdRef.current !== assessmentId) {
       prevAssessmentIdRef.current = assessmentId;
       retakingRef.current = false;
-      inFlightSavesRef.current = 0;
-      saveSeqByItemRef.current = {};
+      writesRef.current = createAttemptWrites();
       setAttempt(null);
       setResult(null);
       setActionError(null);
@@ -104,47 +115,66 @@ export function useAssessmentAttempt(assessmentId: string): AssessmentAttemptSta
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
   const saveDraft = useCallback(
-    async (itemId: string, answer: AnswerRecord, workShown?: string) => {
-      const seq = (saveSeqByItemRef.current[itemId] ?? 0) + 1;
-      saveSeqByItemRef.current[itemId] = seq;
-      inFlightSavesRef.current += 1;
+    async (itemId: string, update: AnswerUpdate, workShown?: string) => {
+      const writes = writesRef.current;
+      if (writes.submitting) return;
+
+      const previous = writes.pending.get(itemId);
+      const current = previous?.answer ?? writes.saved.get(itemId) ?? attempt?.draft_answers[itemId]?.answer ?? {};
+      const answer = typeof update === "function" ? update(current) : update;
       setSaving(true);
       setActionError(null);
-      try {
-        const draft = await bffPost<DraftAnswerView>(testPath(assessmentId, "/save"), {
-          item_id: itemId,
-          answer,
-          work_shown: workShown ?? null,
-        });
-        if (saveSeqByItemRef.current[itemId] !== seq) return;
-        setAttempt((prev) =>
-          prev ? { ...prev, draft_answers: { ...prev.draft_answers, [itemId]: draft } } : prev,
-        );
-      } catch (error) {
-        if (saveSeqByItemRef.current[itemId] === seq) {
-          setActionError(bffErrorMessage(error));
-        }
-      } finally {
-        inFlightSavesRef.current = Math.max(0, inFlightSavesRef.current - 1);
-        if (inFlightSavesRef.current === 0) setSaving(false);
-      }
+
+      // Each request replaces the entire answer. Queue edits to the same question
+      // so an older write cannot land after a newer one.
+      const pending: PendingSave = {
+        answer,
+        done: (previous?.done ?? Promise.resolve()).then(async () => {
+          try {
+            const draft = await bffPost<DraftAnswerView>(testPath(assessmentId, "/save"), {
+              item_id: itemId,
+              answer,
+              work_shown: workShown ?? null,
+            });
+            writes.saved.set(itemId, draft.answer);
+            if (writesRef.current !== writes) return;
+            setAttempt((prev) =>
+              prev ? { ...prev, draft_answers: { ...prev.draft_answers, [itemId]: draft } } : prev,
+            );
+          } catch (error) {
+            if (writesRef.current === writes && writes.pending.get(itemId) === pending) {
+              setActionError(bffErrorMessage(error));
+            }
+          } finally {
+            if (writes.pending.get(itemId) === pending) writes.pending.delete(itemId);
+            if (writesRef.current === writes && writes.pending.size === 0) setSaving(false);
+          }
+        }),
+      };
+      writes.pending.set(itemId, pending);
+      await pending.done;
     },
-    [assessmentId],
+    [assessmentId, attempt],
   );
 
   const submit = useCallback(async () => {
+    const writes = writesRef.current;
+    if (writes.submitting || writes.pending.size > 0) return;
+    writes.submitting = true;
     setSubmitting(true);
     setActionError(null);
     try {
       const graded = await bffPost<AssessmentResultView>(testPath(assessmentId, "/submit"));
+      if (writesRef.current !== writes) return;
       setResult(graded);
       setAttempt((prev) =>
         prev ? { ...prev, status: "submitted", submitted_at: graded.submitted_at } : prev,
       );
     } catch (error) {
-      setActionError(bffErrorMessage(error));
+      writes.submitting = false;
+      if (writesRef.current === writes) setActionError(bffErrorMessage(error));
     } finally {
-      setSubmitting(false);
+      if (writesRef.current === writes) setSubmitting(false);
     }
   }, [assessmentId]);
 

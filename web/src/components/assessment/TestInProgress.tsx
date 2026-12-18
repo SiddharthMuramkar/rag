@@ -8,14 +8,14 @@ import type { AssessmentAttemptView } from "@/generated/api";
 import { TEST_COPY, questionOf } from "@/copy/assessment";
 import { QuestionCard } from "./QuestionCard";
 import { QuestionNav } from "./QuestionNav";
-import type { AnswerRecord } from "./answers/shared";
+import type { AnswerUpdate } from "./answers/shared";
 
 export interface TestInProgressProps {
   attempt: AssessmentAttemptView;
   saving: boolean;
   submitting: boolean;
   actionError: string | null;
-  onSaveDraft: (itemId: string, answer: AnswerRecord, workShown?: string) => Promise<void>;
+  onSaveDraft: (itemId: string, answer: AnswerUpdate, workShown?: string) => Promise<void>;
   onFinish: () => Promise<void>;
   onDiscard: () => Promise<boolean>;
 }
@@ -97,7 +97,7 @@ export function TestInProgress({
             {TEST_COPY.next}
           </button>
         ) : null}
-        <button type="button" disabled={submitting} onClick={() => void onFinish()} className={PRIMARY}>
+        <button type="button" disabled={saving || submitting} onClick={() => void onFinish()} className={PRIMARY}>
           {submitting ? TEST_COPY.finishing : TEST_COPY.finish}
         </button>
       </div>

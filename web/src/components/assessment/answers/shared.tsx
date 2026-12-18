@@ -7,6 +7,7 @@ import type { AssessmentItemView } from "@/generated/api";
 import { ANSWER_COPY } from "@/copy/assessment";
 
 export type AnswerRecord = Record<string, unknown>;
+export type AnswerUpdate = AnswerRecord | ((current: AnswerRecord) => AnswerRecord);
 
 export interface AnswerInputProps {
   item: AssessmentItemView;
@@ -14,7 +15,7 @@ export interface AnswerInputProps {
   workShown: string;
   saving: boolean;
   savedAt: string | null;
-  onSaveDraft: (nextAnswer: AnswerRecord, nextWorkShown?: string) => Promise<void>;
+  onSaveDraft: (nextAnswer: AnswerUpdate, nextWorkShown?: string) => Promise<void>;
 }
 
 export const FIELD_LABEL_CLASS = "block text-[14px] font-medium text-[var(--ink-2)]";

@@ -48,7 +48,7 @@ function draft(itemId: string, answer: Record<string, unknown>): DraftAnswerView
   return { item_id: itemId, answer, work_shown: null, answered_at: "2026-12-16T10:01:00Z" };
 }
 
-type Route = (url: string, init: RequestInit | undefined) => Response | undefined;
+type Route = (url: string, init: RequestInit | undefined) => Response | Promise<Response> | undefined;
 
 function stubFetch(attempt: AssessmentAttemptView, extra: Route = () => undefined) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -183,6 +183,53 @@ describe("AssessmentSurface", () => {
     );
     expect(screen.getByRole("button", { name: "Move the debt slider" })).toHaveAttribute("data-weight", "25");
     assertNoJargon(container);
+  });
+
+  it("preserves rapid classification choices and waits to finish until both are saved", async () => {
+    const firstSave = Promise.withResolvers<Response>();
+    const secondSave = Promise.withResolvers<Response>();
+    let saveCount = 0;
+    const spy = stubFetch(FULL_ATTEMPT, (url) => {
+      if (url === `${BASE}/save`) return saveCount++ === 0 ? firstSave.promise : secondSave.promise;
+      if (url === `${BASE}/submit`) return json(FAILED_RESULT);
+      return undefined;
+    });
+    renderSurface();
+    const finish = await screen.findByRole("button", { name: "Finish test" });
+    fireEvent.click(screen.getByRole("button", { name: /^Question 3,/ }));
+    const factoryFire = screen.getByRole("combobox", { name: "Factory fire at one plant" });
+    const recession = screen.getByRole("combobox", { name: "Economy-wide recession" });
+    fireEvent.change(factoryFire, { target: { value: "Firm-Specific" } });
+    recession.focus();
+    fireEvent.change(recession, { target: { value: "Systematic" } });
+    expect(recession).toHaveFocus();
+
+    const firstAnswer = { mapping: { "Factory fire at one plant": "Firm-Specific" } };
+    const secondAnswer = { mapping: { ...firstAnswer.mapping, "Economy-wide recession": "Systematic" } };
+    const itemId = "item.cls_3";
+    await waitFor(() => expect(bodyOf(spy, `${BASE}/save`)).toEqual([
+      { item_id: itemId, answer: firstAnswer, work_shown: null },
+    ]));
+    expect(finish).toBeDisabled();
+    fireEvent.click(finish);
+    expect(bodyOf(spy, `${BASE}/submit`)).toEqual([]);
+
+    firstSave.resolve(json(draft(itemId, firstAnswer)));
+    await waitFor(() => expect(bodyOf(spy, `${BASE}/save`)).toEqual([
+      { item_id: itemId, answer: firstAnswer, work_shown: null },
+      { item_id: itemId, answer: secondAnswer, work_shown: null },
+    ]));
+    expect(finish).toBeDisabled();
+
+    secondSave.resolve(json(draft(itemId, secondAnswer)));
+    await waitFor(() => expect(finish).toBeEnabled());
+    expect(factoryFire).toHaveValue("Firm-Specific");
+    expect(recession).toHaveValue("Systematic");
+    expect(recession).toHaveFocus();
+
+    fireEvent.click(finish);
+    await screen.findByRole("heading", { name: "Not yet. Review these, then try again" });
+    expect(bodyOf(spy, `${BASE}/submit`)).toEqual([undefined]);
   });
 
   it("finishes the test and shows a plain result with review links", async () => {

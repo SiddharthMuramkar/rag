@@ -10,7 +10,7 @@ export function ClassificationInput({ item, answer, saving, savedAt, onSaveDraft
   const mapping = objectField(answer, "mapping");
 
   const choose = (row: string, group: string) => {
-    void onSaveDraft({ mapping: { ...mapping, [row]: group } });
+    void onSaveDraft((current) => ({ mapping: { ...objectField(current, "mapping"), [row]: group } }));
   };
 
   return (
