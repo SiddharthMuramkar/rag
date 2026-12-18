@@ -194,7 +194,9 @@ async def post_reconcile_entitlement(request: Request, response: Response) -> En
 
     offers: dict[str, OfferPlan] = getattr(request.app.state, "entitlement_offers", {})
     if not offers:
-        raise HTTPException(status_code=503, detail="No verified billing offer is configured.", headers=_PRIVATE_HEADERS)
+        raise HTTPException(
+            status_code=503, detail="No verified billing offer is configured.", headers=_PRIVATE_HEADERS
+        )
     expected_offer = offers.get(event.offer_id)
     if expected_offer is None:
         raise HTTPException(status_code=400, detail="Unknown or unverified offer_id.", headers=_PRIVATE_HEADERS)

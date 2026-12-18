@@ -420,7 +420,18 @@ def test_migration_004_applies_cleanly_alongside_001_to_003_and_enforces_constra
             "INSERT INTO payment_events (event_row_id, provider, provider_event_id, event_type, user_id, "
             "offer_id, amount_cents, currency, occurred_at, applied, recorded_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
-            ("pevt.1", "stripe", "evt_dup", "payment_succeeded", "user_alice", "offer.1", 1000, "USD", T0.isoformat(), T0.isoformat()),
+            (
+                "pevt.1",
+                "stripe",
+                "evt_dup",
+                "payment_succeeded",
+                "user_alice",
+                "offer.1",
+                1000,
+                "USD",
+                T0.isoformat(),
+                T0.isoformat(),
+            ),
         )
     with pytest.raises(sqlite3.IntegrityError):
         with db.transaction() as conn:
@@ -428,7 +439,18 @@ def test_migration_004_applies_cleanly_alongside_001_to_003_and_enforces_constra
                 "INSERT INTO payment_events (event_row_id, provider, provider_event_id, event_type, user_id, "
                 "offer_id, amount_cents, currency, occurred_at, applied, recorded_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
-                ("pevt.2", "stripe", "evt_dup", "payment_succeeded", "user_alice", "offer.1", 1000, "USD", T0.isoformat(), T0.isoformat()),
+                (
+                    "pevt.2",
+                    "stripe",
+                    "evt_dup",
+                    "payment_succeeded",
+                    "user_alice",
+                    "offer.1",
+                    1000,
+                    "USD",
+                    T0.isoformat(),
+                    T0.isoformat(),
+                ),
             )
 
 
@@ -930,7 +952,9 @@ def test_sqlite_record_and_apply_event_upgrades_write_lock_before_reads(tmp_path
 
     db.transaction = _recording_tx  # type: ignore[method-assign]
     repo = EntitlementRepository(db)
-    event = _make_event(event_id="evt_sqlite_lock", event_type="payment_succeeded", user_id="user_alice", occurred_at=T0)
+    event = _make_event(
+        event_id="evt_sqlite_lock", event_type="payment_succeeded", user_id="user_alice", occurred_at=T0
+    )
 
     updated, applied = repo.record_and_apply_event(event, expected_offer=FIXTURE_OFFER, now=T0)
     assert applied is True
@@ -1448,7 +1472,9 @@ def test_paid_progress_cannot_bypass_refund_or_revocation_and_cutover_gates_lega
         assert disabled_me.status_code == 200
         assert disabled_me.json()["decision"]["allowed"] is True
         assert disabled_me.json()["decision"]["reason"] == "billing_disabled"
-        assert client.post("/api/entitlements/checkout", headers=_bff_headers(refund_user, bff_secret)).status_code == 503
+        assert (
+            client.post("/api/entitlements/checkout", headers=_bff_headers(refund_user, bff_secret)).status_code == 503
+        )
     app.state.db.close()
 
 

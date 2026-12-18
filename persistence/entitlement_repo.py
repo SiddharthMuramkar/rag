@@ -153,10 +153,16 @@ class EntitlementRepository:
                 updated_at = excluded.updated_at, last_event_id = excluded.last_event_id
             """,
             (
-                saved.user_id, saved.status, saved.offer_id, saved.provider,
-                saved.provider_customer_id, saved.provider_reference, 1 if saved.grandfathered else 0,
+                saved.user_id,
+                saved.status,
+                saved.offer_id,
+                saved.provider,
+                saved.provider_customer_id,
+                saved.provider_reference,
+                1 if saved.grandfathered else 0,
                 _to_utc(saved.granted_at).isoformat() if saved.granted_at is not None else None,
-                updated_at.isoformat(), saved.last_event_id,
+                updated_at.isoformat(),
+                saved.last_event_id,
             ),
         )
         return saved
@@ -195,8 +201,11 @@ class EntitlementRepository:
                     if str(existing["user_id"]) != event.user_id:
                         raise ValueError("Payment event was already recorded for a different learner.")
                     return apply_payment_event(
-                        current, event, expected_offer=expected_offer,
-                        seen_event_ids=frozenset({event.provider_event_id}), now=now_utc,
+                        current,
+                        event,
+                        expected_offer=expected_offer,
+                        seen_event_ids=frozenset({event.provider_event_id}),
+                        now=now_utc,
                     )
 
                 updated, applied = apply_payment_event(
@@ -211,10 +220,18 @@ class EntitlementRepository:
                     ON CONFLICT (provider, provider_event_id) DO NOTHING
                     """,
                     (
-                        f"pevt.{uuid4().hex[:16]}", event.provider, event.provider_event_id, event.event_type,
-                        event.user_id, event.offer_id, event.amount_cents, event.currency,
-                        event.provider_reference, _to_utc(event.occurred_at).isoformat(),
-                        1 if applied else 0, now_utc.isoformat(),
+                        f"pevt.{uuid4().hex[:16]}",
+                        event.provider,
+                        event.provider_event_id,
+                        event.event_type,
+                        event.user_id,
+                        event.offer_id,
+                        event.amount_cents,
+                        event.currency,
+                        event.provider_reference,
+                        _to_utc(event.occurred_at).isoformat(),
+                        1 if applied else 0,
+                        now_utc.isoformat(),
                     ),
                 )
                 if cursor.rowcount == 0:
@@ -264,10 +281,15 @@ class EntitlementRepository:
         now_utc = _to_utc(now)
         rec = CheckoutSessionRecord(
             checkout_id=checkout_id or f"chk.{uuid4().hex[:16]}",
-            user_id=user_id, offer_id=offer.offer_id, provider=provider,
-            provider_session_id=provider_session_id, status="created",
-            amount_cents=offer.amount_cents, currency=offer.currency,
-            created_at=now_utc, updated_at=now_utc,
+            user_id=user_id,
+            offer_id=offer.offer_id,
+            provider=provider,
+            provider_session_id=provider_session_id,
+            status="created",
+            amount_cents=offer.amount_cents,
+            currency=offer.currency,
+            created_at=now_utc,
+            updated_at=now_utc,
         )
         with self._db.transaction() as conn:
             conn.execute(
@@ -278,8 +300,16 @@ class EntitlementRepository:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    rec.checkout_id, rec.user_id, rec.offer_id, rec.provider, rec.provider_session_id,
-                    rec.status, rec.amount_cents, rec.currency, rec.created_at.isoformat(), rec.updated_at.isoformat(),
+                    rec.checkout_id,
+                    rec.user_id,
+                    rec.offer_id,
+                    rec.provider,
+                    rec.provider_session_id,
+                    rec.status,
+                    rec.amount_cents,
+                    rec.currency,
+                    rec.created_at.isoformat(),
+                    rec.updated_at.isoformat(),
                 ),
             )
         return rec
