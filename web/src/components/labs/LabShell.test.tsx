@@ -751,4 +751,140 @@ describe("LabShell", () => {
     );
     assertNoJargon(container);
   });
+
+  it("invokes POST /api/labs/lab.1_1/skip before selecting an anchor and navigates to Lesson 1.05", async () => {
+    bffGet.mockResolvedValueOnce(makeLabList({ anchor: null }));
+    const { container } = renderLab();
+
+    await screen.findByText("Choose your Anchor Company");
+    const skipBtn = screen.getByRole("button", { name: /skip lab 1\.1 for now/i });
+    expect(screen.queryByRole("link", { name: /skip lab 1\.1 for now/i })).not.toBeInTheDocument();
+
+    bffPost.mockResolvedValueOnce({
+      brief_id: "brief.base.1_1.cost.abc123",
+      user_id: "offline-learner",
+      lab_id: "lab.1_1",
+      class_number: 1,
+      ticker: "COST",
+      peer_ticker: "NVDA",
+      verdict: {
+        primary_call: "baseline_snapshot",
+        secondary_call: null,
+        is_baseline_snapshot: true,
+      },
+      evidence_pills: [],
+      falsifier: "Neutral filing baseline.",
+      trap_outcomes: [],
+      revision_count: 0,
+      created_at: "2026-03-01T12:00:00Z",
+      updated_at: "2026-03-01T12:00:00Z",
+    });
+
+    fireEvent.click(skipBtn);
+    await waitFor(() => {
+      expect(bffPost).toHaveBeenCalledWith("/api/labs/lab.1_1/skip", {});
+      expect(routerPush).toHaveBeenCalledWith(
+        "/learn/session.1_05_accounting_inconsistencies",
+      );
+    });
+    assertNoJargon(container);
+  });
+
+  it("offers inline Phase 1 skip in Lab 1.1 without reopening the Anchor picker and hides skip on Lab 1.2 gate", async () => {
+    bffGet.mockResolvedValueOnce(
+      makeLabList({
+        anchor: {
+          user_id: "offline-learner",
+          ticker: "CMG",
+          selected_at: "2026-03-01T12:00:00Z",
+          updated_at: "2026-03-01T12:00:00Z",
+        },
+      }),
+    );
+    bffPost.mockResolvedValueOnce(makeWorkspace());
+
+    const { container, unmount } = renderLab();
+    const workspacePane = await screen.findByTestId("lab-workspace-pane");
+
+    // Quiet header contract remains intact (<= 4 controls in header).
+    const header = document.querySelector("header");
+    expect(header).not.toBeNull();
+    const headerControls =
+      within(header as HTMLElement).queryAllByRole("button").length +
+      within(header as HTMLElement).queryAllByRole("link").length;
+    expect(headerControls).toBeLessThanOrEqual(4);
+
+    // Inline skip lives in Phase 1 workspace (no modal reopen needed).
+    const inlineSkip = within(workspacePane).getByRole("button", {
+      name: /skip lab 1\.1 for now/i,
+    });
+    bffPost.mockResolvedValueOnce({
+      brief_id: "brief.base.1_1.cmg.abc123",
+      user_id: "offline-learner",
+      lab_id: "lab.1_1",
+      class_number: 1,
+      ticker: "CMG",
+      peer_ticker: "LLY",
+      verdict: {
+        primary_call: "baseline_snapshot",
+        secondary_call: null,
+        is_baseline_snapshot: true,
+      },
+      evidence_pills: [],
+      falsifier: "Neutral filing baseline.",
+      trap_outcomes: [],
+      revision_count: 0,
+      created_at: "2026-03-01T12:00:00Z",
+      updated_at: "2026-03-01T12:00:00Z",
+    });
+
+    fireEvent.click(inlineSkip);
+    await waitFor(() => {
+      expect(bffPost).toHaveBeenCalledWith("/api/labs/lab.1_1/skip", {});
+      expect(routerPush).toHaveBeenCalledWith(
+        "/learn/session.1_05_accounting_inconsistencies",
+      );
+    });
+    assertNoJargon(container);
+    unmount();
+
+    // Lab 1.2 is a Class-end gate and must NOT render an inline skip button.
+    const lab12Catalog = makeLabList({
+      anchor: {
+        user_id: "offline-learner",
+        ticker: "CMG",
+        selected_at: "2026-03-01T12:00:00Z",
+        updated_at: "2026-03-01T12:00:00Z",
+      },
+      labs: [
+        {
+          ...makeLabList().labs[0],
+          lab: {
+            ...makeLabList().labs[0].lab,
+            lab_id: "lab.1_2",
+            after_session_id: "session.1_06a_financial_ratios_illustrations",
+            title: "Lab 1.2: First-Pass Stock Screen",
+            is_class_gate: true,
+          },
+          next_lesson_session_id: "session.2_00_preview",
+        },
+      ],
+    });
+    bffGet.mockResolvedValueOnce(lab12Catalog);
+    bffPost.mockResolvedValueOnce(
+      makeWorkspace({
+        lab: lab12Catalog.labs[0].lab,
+        session: {
+          ...makeWorkspace().session,
+          lab_id: "lab.1_2",
+        },
+      }),
+    );
+
+    renderLab({ labId: "lab.1_2" });
+    const lab12Pane = await screen.findByTestId("lab-workspace-pane");
+    expect(
+      within(lab12Pane).queryByRole("button", { name: /skip/i }),
+    ).not.toBeInTheDocument();
+  });
 });

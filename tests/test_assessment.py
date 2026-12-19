@@ -422,13 +422,29 @@ def test_end_to_end_isolated_assessment_critical_gate_immutability_retake_and_so
     from persistence.lessons import upsert_lesson_progress
 
     lesson_1_02 = app.state.catalog.get_lesson(session_id)
+    if lesson_1_02.beats:
+        beat_ids = [b.beat_id for b in lesson_1_02.beats]
+        visual_state: dict[str, object] = {}
+    else:
+        slug = session_id.removeprefix("session.")
+        beat_ids = [f"beat.{slug}.rung_{r.rung}" for r in lesson_1_02.rungs]
+        with app.state.db.transaction() as conn:
+            for r, bid in zip(lesson_1_02.rungs, beat_ids, strict=True):
+                conn.execute(
+                    "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, "
+                    "paragraphs_json, widgets_json, check_json) VALUES (?, ?, ?, ?, ?, '[]', '[]', NULL) "
+                    "ON CONFLICT (beat_id) DO NOTHING",
+                    (bid, session_id, r.rung, r.concept_ids[0], r.title),
+                )
+        visual_state = {"ladder": {"wrap_up_reached": True}}
     upsert_lesson_progress(
         app.state.db,
         LessonProgress(
             user_id="offline-learner",
             session_id=session_id,
-            current_beat_id=lesson_1_02.beats[-1].beat_id,
-            completed_beat_ids=[b.beat_id for b in lesson_1_02.beats],
+            current_beat_id=beat_ids[-1],
+            completed_beat_ids=beat_ids,
+            visual_state=visual_state,
             updated_at=datetime.now(UTC),
         ),
     )

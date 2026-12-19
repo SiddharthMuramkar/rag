@@ -94,3 +94,9 @@ export function scoreOf(score: number, max: number | null): string {
 export function triesLabel(n: number): string {
   return `${n} ${n === 1 ? "try" : "tries"}`;
 }
+
+/** "No revisions" / "1 revision" / "2 revisions" for a saved Decision Brief. */
+export function revisionsLabel(count: number): string {
+  if (count <= 0) return "No revisions";
+  return count === 1 ? "1 revision" : `${count} revisions`;
+}

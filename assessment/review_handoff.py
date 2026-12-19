@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 
+import core.progression as core_progression
 from assessment.ports import AssessmentNotFoundError, AttemptImmutableError
-from assessment.remediation import find_remediation_beats
-from assessment.views import AssessmentReviewHandoffResponse, ReviewHandoffView
+from assessment.remediation import find_remediation_beats, strip_rubric_points
+from assessment.views import AssessmentReviewHandoffResponse, PostTestMilestoneView, ReviewHandoffView
 from core.domain import (
     Assessment,
     Attempt,
@@ -23,6 +24,7 @@ from core.domain import (
     SessionId,
     UserId,
 )
+from core.lab_milestones import lab_milestone_after_session
 from core.loader import CurriculumCatalog
 from persistence.assessment_repo import AssessmentRepository
 from persistence.misconception_repo import MisconceptionRepository
@@ -95,7 +97,7 @@ def _clean_handoff_summary(
 ) -> str:
     """Produce a calm, answer-key-free concept review prompt without exposing test solutions."""
     if breakdown_entry is not None and breakdown_entry.status == "gap":
-        cleaned = " ".join(breakdown_entry.summary.split("Official solution:", 1)[0].split()).strip()
+        cleaned = strip_rubric_points(breakdown_entry.summary.split("Official solution:", 1)[0]).strip()
         if cleaned:
             return cleaned
     return f"Review {concept_title} with the tutor in {target_session_title}."
@@ -215,3 +217,29 @@ def record_review_handoff(
                 updated_at=recorded_at,
             )
     return AssessmentReviewHandoffResponse(handoff=matched, reviewed_count=reviewed_count)
+
+
+def build_post_test_milestone(
+    *,
+    session_id: SessionId,
+    passed: bool,
+    completed_lab_ids: Collection[str],
+) -> PostTestMilestoneView | None:
+    """Return an optional Lab offer or incomplete Class-end gate CTA anchored after a passed test."""
+    if not passed:
+        return None
+    milestone = lab_milestone_after_session(session_id)
+    if milestone is None:
+        return None
+    enabled = set(core_progression.default_enabled_lab_ids())
+    if milestone.lab_id not in enabled or milestone.lab_id in set(completed_lab_ids):
+        return None
+    unlocks_class = milestone.class_number + 1 if milestone.is_class_gate and milestone.class_number < 7 else None
+    return PostTestMilestoneView(
+        lab_id=milestone.lab_id,
+        title=milestone.title,
+        summary=milestone.summary,
+        is_class_gate=milestone.is_class_gate,
+        unlocks_class_number=unlocks_class,
+        href=f"/learn/lab/{milestone.lab_id}",
+    )

@@ -531,7 +531,11 @@ def test_missed_interleaved_review_preserves_solid_passes_current_lesson_and_rec
         assert misc_repo.list_misconceptions(user_id=user_id, states=("active",), concept_ids=(cur_cid,)) == []
 
         # Passing a subsequent interleaved_review restores confidence, advances review_stage 0->1, resolves misconception
-        misc_repo.mark_reviewed(active_earlier[0].misconception_id, updated_at=t_test + timedelta(minutes=5))
+        misc_repo.mark_reviewed(
+            active_earlier[0].misconception_id,
+            user_id=user_id,
+            updated_at=t_test + timedelta(minutes=5),
+        )
         t_recover = t_test + timedelta(days=1)
         clock_now[0] = t_recover
         next_sid = next(
@@ -1228,13 +1232,29 @@ def test_runtime_and_submission_read_completed_lab_ids_from_lab_repo(monkeypatch
 
         def _finish_lesson_beats(session_id: str) -> None:
             lesson = catalog.get_lesson(session_id)
+            if lesson.beats:
+                beat_ids = [b.beat_id for b in lesson.beats]
+                visual_state: dict[str, object] = {}
+            else:
+                slug = session_id.removeprefix("session.")
+                beat_ids = [f"beat.{slug}.rung_{r.rung}" for r in lesson.rungs]
+                with db.transaction() as conn:
+                    for r, bid in zip(lesson.rungs, beat_ids, strict=True):
+                        conn.execute(
+                            "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, "
+                            "paragraphs_json, widgets_json, check_json) VALUES (?, ?, ?, ?, ?, '[]', '[]', NULL) "
+                            "ON CONFLICT (beat_id) DO NOTHING",
+                            (bid, session_id, r.rung, r.concept_ids[0], r.title),
+                        )
+                visual_state = {"ladder": {"wrap_up_reached": True}}
             upsert_lesson_progress(
                 db,
                 LessonProgress(
                     user_id=user_id,
                     session_id=session_id,
-                    current_beat_id=lesson.beats[-1].beat_id,
-                    completed_beat_ids=[b.beat_id for b in lesson.beats],
+                    current_beat_id=beat_ids[-1],
+                    completed_beat_ids=beat_ids,
+                    visual_state=visual_state,
                     updated_at=t0,
                 ),
             )
@@ -1343,5 +1363,230 @@ def test_runtime_and_submission_read_completed_lab_ids_from_lab_repo(monkeypatch
         attempt_t5 = rt.create_assessment(user_id=user_id, session_id=first_t5, resume_existing=False)
         assert attempt_t5.session_id == first_t5
         assert len(attempt_t5.items) >= 1
+    finally:
+        db.close()
+
+
+def test_remediation_and_review_handoffs_strip_rubric_point_fractions() -> None:
+    """Learner-facing concept breakdowns and review handoffs must never expose rubric point fractions."""
+    from assessment.remediation import evaluate_attempt_outcome
+    from assessment.review_handoff import build_review_handoffs
+    from core.domain import Assessment, ConceptBreakdown, ItemGrade, RemediationTarget
+
+    catalog = load_curriculum()
+    session_id = "session.1_02_income_statements"
+    lesson = catalog.get_lesson(session_id)
+    objectives = catalog.get_objectives(session_id)
+    obj = objectives[0]
+    cid = obj.concept_ids[0]
+    concept_titles = {c.concept_id: c.name for c in catalog.concept_graph.all_concepts()}
+
+    missed_grade = ItemGrade(
+        item_id="item.interp_rubric_strip",
+        objective_id=obj.objective_id,
+        concept_ids=[cid],
+        correct=False,
+        justification="Did not meet rubric (0/3 pts): answer missed the financial mechanism in the excerpt.",
+        criterion_scores=[],
+        remediation=RemediationTarget(
+            concept_id=cid,
+            beat_id=None,
+            reason="Did not meet rubric (0/3 pts): answer missed the financial mechanism in the excerpt.",
+        ),
+        role="current_lesson",
+    )
+    outcome = evaluate_attempt_outcome(
+        lesson=lesson,
+        objectives=[obj],
+        grades=[missed_grade],
+        concept_titles=concept_titles,
+    )
+    assert len(outcome.concept_breakdown) == 1
+    summary = outcome.concept_breakdown[0].summary
+    assert "(0/3 pts)" not in summary
+    assert "0/3" not in summary
+    assert "pts" not in summary.lower()
+    assert "answer missed the financial mechanism in the excerpt" in summary
+
+    # Even if a stored breakdown had legacy rubric points, build_review_handoffs strips them.
+    fake_assessment = Assessment(
+        assessment_id="asmt.strip_test",
+        user_id="u_strip_test",
+        session_id=session_id,
+        created_at=datetime(2026, 12, 6, 10, 0, tzinfo=UTC),
+        items=[_make_mc_item(item_id="item.interp_rubric_strip", objective_id=obj.objective_id, concept_id=cid)],
+    )
+    legacy_breakdown = [
+        ConceptBreakdown(
+            concept_id=cid,
+            status="gap",
+            summary="Review Cost of Goods Sold: Incomplete interpretation (1/3 points): tighten the missing detail.",
+            remediation_beat_ids=[],
+        )
+    ]
+    handoffs = build_review_handoffs(
+        catalog=catalog,
+        assessment=fake_assessment,
+        grades=[missed_grade],
+        breakdown=legacy_breakdown,
+    )
+    assert len(handoffs) == 1
+    assert "1/3" not in handoffs[0].summary
+    assert "points" not in handoffs[0].summary.lower()
+    assert "tighten the missing detail" in handoffs[0].summary
+
+
+def test_post_test_milestone_offers_lab1_1_after_1_04a_and_lab1_2_gate_after_1_06a() -> None:
+    """Passing 1_04a exposes optional Lab 1.1 alongside 1_05; passing 1_06a exposes Lab 1.2 gate until completed."""
+    from core.domain import DecisionBrief, EvidencePill, LabVerdict, LessonProgress
+    from persistence.lab_repo import LabRepository
+    from persistence.lessons import upsert_lesson_progress
+    from persistence.progression import record_session_completion
+
+    catalog = load_curriculum()
+    db = Database("sqlite:///:memory:")
+    try:
+        apply_migrations(db)
+        seed_baseline_rows(db, catalog.tracks, catalog.concept_graph, catalog=catalog)
+        asmt_repo = AssessmentRepository(db)
+        mastery_repo = MasteryRepository(db)
+        lab_repo = LabRepository(db)
+        user_id = "u_post_test_labs"
+        t0 = datetime(2026, 12, 6, 10, 0, tzinfo=UTC)
+
+        def _ready_lesson(session_id: str) -> None:
+            lesson = catalog.get_lesson(session_id)
+            slug = session_id.removeprefix("session.")
+            beat_ids = [b.beat_id for b in lesson.beats] or [f"beat.{slug}.rung_{r.rung}" for r in lesson.rungs]
+            if not lesson.beats:
+                with db.transaction() as conn:
+                    for r, bid in zip(lesson.rungs, beat_ids, strict=True):
+                        conn.execute(
+                            "INSERT INTO beats (beat_id, session_id, sort_order, concept_id, title, "
+                            "paragraphs_json, widgets_json, check_json) VALUES (?, ?, ?, ?, ?, '[]', '[]', NULL) "
+                            "ON CONFLICT (beat_id) DO NOTHING",
+                            (bid, session_id, r.rung, r.concept_ids[0], r.title),
+                        )
+            upsert_lesson_progress(
+                db,
+                LessonProgress(
+                    user_id=user_id,
+                    session_id=session_id,
+                    current_beat_id=beat_ids[-1],
+                    completed_beat_ids=beat_ids,
+                    visual_state={} if lesson.beats else {"ladder": {"wrap_up_reached": True}},
+                    updated_at=t0,
+                ),
+            )
+            for obj in catalog.get_objectives(session_id):
+                _replace_objective_pool(
+                    asmt_repo,
+                    obj.objective_id,
+                    [
+                        _make_mc_item(
+                            item_id=f"item.ptm_{obj.objective_id}_{i}",
+                            objective_id=obj.objective_id,
+                            concept_id=obj.concept_ids[0],
+                        )
+                        for i in range(3)
+                    ],
+                )
+
+        rt = AssessmentRuntime(
+            catalog=catalog,
+            repo=asmt_repo,
+            mastery_repo=mastery_repo,
+            rubric_grader=_AlwaysPassRubricGrader(),
+            clock=lambda: t0,
+        )
+
+        # Complete lessons prior to 1_04a.
+        s_1_04a = "session.1_04a_cashflow_statements_illustrations"
+        s_1_05 = "session.1_05_accounting_inconsistencies"
+        for s in catalog.sessions:
+            if s.track_id == "track.1_accounting" and s.session_id == s_1_04a:
+                break
+            record_session_completion(db, user_id=user_id, session_id=s.session_id, completion_kind="test_passed")
+        _ready_lesson(s_1_04a)
+
+        # Failing 1_04a does NOT offer Lab 1.1.
+        fail_att = rt.create_assessment(user_id=user_id, session_id=s_1_04a, resume_existing=False)
+        for it in fail_att.items:
+            rt.save_response(
+                user_id=user_id,
+                assessment_id=fail_att.assessment_id,
+                item_id=it.item_id,
+                answer={"selected_option_id": "opt_b"},
+            )
+        fail_res = rt.submit_assessment(user_id=user_id, assessment_id=fail_att.assessment_id)
+        assert fail_res.passed is False
+        assert fail_res.next_lab_milestone is None
+
+        # Passing 1_04a offers optional Lab 1.1 alongside Next: 1_05.
+        pass_att = rt.create_assessment(user_id=user_id, session_id=s_1_04a, resume_existing=False)
+        for it in pass_att.items:
+            rt.save_response(
+                user_id=user_id,
+                assessment_id=pass_att.assessment_id,
+                item_id=it.item_id,
+                answer={"selected_option_id": "opt_a"},
+            )
+        pass_res = rt.submit_assessment(user_id=user_id, assessment_id=pass_att.assessment_id)
+        assert pass_res.passed is True
+        assert pass_res.next_session_id == s_1_05
+        assert pass_res.next_lab_milestone is not None
+        assert pass_res.next_lab_milestone.lab_id == "lab.1_1"
+        assert pass_res.next_lab_milestone.title.startswith("Lab 1.1: Follow the Cash")
+        assert pass_res.next_lab_milestone.is_class_gate is False
+        assert pass_res.next_lab_milestone.unlocks_class_number is None
+        assert pass_res.next_lab_milestone.href == "/learn/lab/lab.1_1"
+
+        # Complete remaining Class 1 lessons through 1_06a.
+        s_1_06a = "session.1_06a_financial_ratios_illustrations"
+        for s in catalog.sessions:
+            if s.track_id == "track.1_accounting" and s.session_id != s_1_06a:
+                record_session_completion(db, user_id=user_id, session_id=s.session_id, completion_kind="test_passed")
+        _ready_lesson(s_1_06a)
+
+        att_1_06a = rt.create_assessment(user_id=user_id, session_id=s_1_06a, resume_existing=False)
+        for it in att_1_06a.items:
+            rt.save_response(
+                user_id=user_id,
+                assessment_id=att_1_06a.assessment_id,
+                item_id=it.item_id,
+                answer={"selected_option_id": "opt_a"},
+            )
+        res_1_06a = rt.submit_assessment(user_id=user_id, assessment_id=att_1_06a.assessment_id)
+        assert res_1_06a.passed is True
+        assert res_1_06a.next_session_id is None
+        assert res_1_06a.next_lab_milestone is not None
+        assert res_1_06a.next_lab_milestone.lab_id == "lab.1_2"
+        assert res_1_06a.next_lab_milestone.title.startswith("Lab 1.2: First-Pass Stock Screen")
+        assert res_1_06a.next_lab_milestone.is_class_gate is True
+        assert res_1_06a.next_lab_milestone.unlocks_class_number == 2
+        assert res_1_06a.next_lab_milestone.href == "/learn/lab/lab.1_2"
+
+        # Completing Lab 1.2 unlocks Class 2 and clears the pending milestone CTA.
+        brief = DecisionBrief(
+            brief_id="brief.ptm_lab_1_2",
+            user_id=user_id,
+            lab_id="lab.1_2",
+            class_number=1,
+            ticker="COST",
+            peer_ticker="XOM",
+            verdict=LabVerdict(primary_call="Safe Cushion", secondary_call="Watchlist"),
+            evidence_pills=[
+                EvidencePill(label="ROIC", computed_path="/computed/roic", formatted_value="20%"),
+                EvidencePill(label="Coverage", computed_path="/computed/cov", formatted_value="15x"),
+            ],
+            falsifier="If coverage drops below 3x I would revise my call.",
+            created_at=t0,
+            updated_at=t0,
+        )
+        lab_repo.save_decision_brief(brief)
+        lab_repo.record_lab_completion(user_id=user_id, lab_id="lab.1_2", brief_id=brief.brief_id, completed_at=t0)
+        res_after = rt.get_result(user_id=user_id, assessment_id=att_1_06a.assessment_id)
+        assert res_after.next_session_id == "session.2_00_preview"
+        assert res_after.next_lab_milestone is None
     finally:
         db.close()

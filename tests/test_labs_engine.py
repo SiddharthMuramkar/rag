@@ -491,9 +491,61 @@ def test_phase2_err_blocks_writes_misconception_and_revise_brief_resolves(tmp_pa
     assert done_final["saved_brief"]["revision_count"] == 1  # type: ignore[index]
     assert "lab.1_1" in lab_repo.list_completed_lab_ids(user_id=uid)
 
-    # Misconceptions resolved + active recall advanced without granting 'solid'.
+    # Misconceptions resolved, but active recall is NOT advanced because [ERR] triggered + brief was revised (#104-G4).
     assert misc_repo.list_misconceptions(user_id=uid, states=["active"]) == []
     assert len(misc_repo.list_misconceptions(user_id=uid, states=["resolved"])) >= 1
+    mastery = mastery_repo.get_mastery(uid)
+    assert mastery["concept.cash_flow_statement"].review_stage == 0
+    assert mastery["concept.cash_flow_statement"].level != "solid"
+
+
+def test_phase2_error_free_defense_advances_active_recall(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Completing Phase 2 defense error-free (zero [ERR] triggers, revision_count == 0) advances active recall (#104-G4)."""
+    import asyncio
+
+    from labs.stream import stream_lab_turn_sse
+
+    db, service, _spy, _ret, lab_repo, misc_repo, mastery_repo, record_comp = _build_lab_service(tmp_path)
+    uid = "learner.lab.clean_recall"
+    record_comp(
+        db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed"
+    )
+    mastery_repo.record_lesson_evidence(
+        user_id=uid,
+        concept_id="concept.cash_flow_statement",
+        kind="beat_check",
+        target_level="working",
+        source_id="session.1_04_cashflow_statements",
+        summary="Completed Lesson 1.04 beat check.",
+    )
+    service.select_anchor(user_id=uid, ticker="COST")
+    service.start_lab(user_id=uid, lab_id="lab.1_1")
+    service.commit_lab(user_id=uid, lab_id="lab.1_1", inputs=_accurate_cost_inputs())
+
+    async def _run_turn(msg: str) -> list[tuple[str, dict[str, object]]]:
+        raw = [frame async for frame in stream_lab_turn_sse(service, user_id=uid, lab_id="lab.1_1", message=msg)]
+        return _parse_sse_frames(raw)
+
+    f1 = asyncio.run(
+        _run_turn(
+            "Costco's operating cash flow is 171.44% of Net Income thanks to upfront membership fees and payables "
+            "float, and Headline FCF of $6,629M comfortably covers dividends and share repurchases."
+        )
+    )
+    assert f1[-1][1]["active_blockers"] == []
+    assert f1[-1][1]["stress_questions_asked"] == 1
+
+    f2 = asyncio.run(
+        _run_turn(
+            "If comparable warehouse traffic slows and payables float unwinds, OCF could dip below Net Income; "
+            "until then I keep Cash-Backed."
+        )
+    )
+    done = f2[-1][1]
+    assert done["session"]["status"] == "completed"  # type: ignore[index]
+    assert done["saved_brief"]["revision_count"] == 0  # type: ignore[index]
+    assert "lab.1_1" in lab_repo.list_completed_lab_ids(user_id=uid)
+    assert misc_repo.list_misconceptions(user_id=uid, states=["active"]) == []
     mastery = mastery_repo.get_mastery(uid)
     assert mastery["concept.cash_flow_statement"].review_stage >= 1
     assert mastery["concept.cash_flow_statement"].level != "solid"

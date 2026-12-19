@@ -7,11 +7,7 @@ import { RESULT_COPY, TEST_COPY } from "@/copy/assessment";
 import type { ReviewHandoffView } from "@/generated/api";
 import type { ItemGrade } from "@/generated/domain";
 import { cn } from "@/lib/cn";
-import { reviewHandoffHref } from "./reviewLinks";
-
-function stripRubricPoints(text: string): string {
-  return text.replace(/\s*\(\d+\s*\/\s*\d+(?:\s*(?:pts?|points?))?\)/gi, "").trim();
-}
+import { reviewHandoffHref, stripRubricPoints } from "./reviewLinks";
 
 function criterionNotes(grade: ItemGrade): string[] {
   const main = stripRubricPoints(grade.justification);

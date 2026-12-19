@@ -2,7 +2,7 @@
 // Shows a calm empty state before Lab 1.1; renders saved Decision Briefs in order
 // without raw timestamps, raw ids, or gamification.
 
-import { classLabel, PROGRESS_COPY } from "@/copy/progress";
+import { classLabel, PROGRESS_COPY, revisionsLabel } from "@/copy/progress";
 import type { DecisionBriefRow } from "./progressModel";
 
 interface DecisionBriefTimelineProps {
@@ -74,7 +74,11 @@ export function DecisionBriefTimeline({ anchorTicker, rows }: DecisionBriefTimel
                     <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink-2)]">
                       {PROGRESS_COPY.baselineLabel}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="rounded-full border border-[var(--rule)] bg-[var(--pane)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink-2)]">
+                      {revisionsLabel(row.revisionCount)}
+                    </span>
+                  )}
                 </div>
               </div>
 
