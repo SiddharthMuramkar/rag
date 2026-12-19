@@ -2,10 +2,21 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DISABLED_AUTH_STATE, DiversifiedAuthContext } from "@/components/auth/authContext";
 import { stepOf } from "@/copy/strings";
-import { ACTIONS, CHECK, COMPOSER, LESSON_PAGE, LOCKED, PICTURE } from "@/copy/lesson";
+import { ACTIONS, CHECK, COMPOSER, LADDER, LESSON_PAGE, LOCKED, PICTURE } from "@/copy/lesson";
 import { BffError } from "@/lib/bff";
 import { assertNoJargon } from "@/test/assertNoJargon";
-import { ANSWER_TURN, BASE_STATE, CONCEPT_CARD, FIXTURE_PREVIOUS_TITLE, FIXTURE_SESSION_ID, START_TURN, withState } from "./lessonFixtures";
+import {
+  ACCRUAL_V2_SNAPSHOT,
+  ANSWER_TURN,
+  BASE_STATE,
+  CLINIC_V2_SNAPSHOT,
+  CONCEPT_CARD,
+  FIXTURE_PREVIOUS_TITLE,
+  FIXTURE_SESSION_ID,
+  START_TURN,
+  makeV2LadderState,
+  withState,
+} from "./lessonFixtures";
 import { LessonShell, visitedStepIds } from "./LessonShell";
 import { lessonPath } from "./useLessonSession";
 
@@ -79,10 +90,14 @@ describe("visitedStepIds", () => {
 });
 
 describe("LessonShell", () => {
-  it("shows a plain opening message while the lesson starts", () => {
+  it("shows a plain opening message while the lesson starts with Visual left and Tutor right", () => {
     bffPost.mockReturnValueOnce(new Promise(() => {}));
-    renderShell();
+    const { container } = renderShell();
     expect(screen.getByRole("status")).toHaveTextContent(LESSON_PAGE.opening);
+    const panes = Array.from(container.querySelectorAll<HTMLElement>("[data-skeleton-pane]")).map(
+      (el) => el.dataset.skeletonPane,
+    );
+    expect(panes).toEqual(["visual", "conversation"]);
   });
 
   it("renders the whole lesson in plain words: header, conversation, picture and actions", async () => {
@@ -101,6 +116,15 @@ describe("LessonShell", () => {
     expect(within(chat).getByRole("button", { name: CHECK.submit })).toBeInTheDocument();
 
     expect(screen.getByTestId("visual-pane")).toHaveTextContent(PICTURE.empty);
+    // Flipped desktop layout: Visual sits in the left pane, Tutor conversation sits in the right pane.
+    const leftPane = document.querySelector('section[data-pane="left"]');
+    const rightPane = document.querySelector('section[data-pane="right"]');
+    expect(leftPane).not.toBeNull();
+    expect(rightPane).not.toBeNull();
+    expect(within(leftPane as HTMLElement).getByTestId("visual-pane")).toBeInTheDocument();
+    expect(within(rightPane as HTMLElement).getByTestId("chat-pane")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Lesson" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Visual" })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByPlaceholderText(COMPOSER.placeholderWithCheck)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: ACTIONS.confused })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: ACTIONS.continue })).toBeInTheDocument();
@@ -247,5 +271,107 @@ describe("LessonShell", () => {
     renderShell();
     await screen.findByTestId("chat-pane");
     expect(screen.getAllByRole("button", { name: "Finish lesson" })).toHaveLength(1);
+  });
+
+  it("renders a v2_ladder workspace with VisualRenderer left, local math sync, changed-input deltas, and Ladder controls", async () => {
+    const baseV2 = makeV2LadderState();
+    const v2State = makeV2LadderState({
+      progress: {
+        ...baseV2.progress,
+        active_rung: 1,
+        visual_state: {
+          active_surface: CLINIC_V2_SNAPSHOT,
+          history: [ACCRUAL_V2_SNAPSHOT],
+        },
+      },
+      can_continue: false,
+    });
+    bffPost.mockResolvedValueOnce(v2State);
+    renderShell();
+
+    await screen.findByTestId("chat-pane");
+    expect(screen.getByTestId("step-pill")).toHaveTextContent(stepOf(1, 3));
+    expect(screen.getByText("Clinic Cash vs. Accrual Profit")).toBeInTheDocument();
+    expect(screen.getByText("83,000 USD")).toBeInTheDocument();
+    expect(screen.getByTestId("visual-history-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("ladder-next-step")).toHaveTextContent(LADDER.nextStep);
+    expect(screen.getByRole("button", { name: LADDER.digDeeper })).toBeInTheDocument();
+
+    // Flip toggle locally -> updates synchronously at 60 fps and sends delta with next Tutor message
+    fireEvent.click(screen.getByRole("switch", { name: /Collect Billed Invoice Now/i }));
+    expect(screen.getByText("103,000 USD")).toBeInTheDocument();
+
+    bffPostStream.mockImplementationOnce(
+      async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        opts.onEvent("final", v2State);
+      },
+    );
+    const box = screen.getByPlaceholderText(COMPOSER.placeholder);
+    fireEvent.change(box, { target: { value: "Cash just matched revenue now!" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+
+    await waitFor(() => expect(bffPostStream).toHaveBeenCalledTimes(1));
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      lessonPath(FIXTURE_SESSION_ID, "turn/stream"),
+      expect.objectContaining({
+        action: "message",
+        message: "Cash just matched revenue now!",
+        visual_context: expect.objectContaining({
+          surface_id: "surf.clinic_scenario",
+          send_data_model: true,
+          changed_inputs: [{ path: "/inputs/collect_invoice", value: true }],
+        }),
+      }),
+      expect.any(Object),
+    );
+    assertNoJargon(document.body);
+  });
+
+  it("shows optional practice with Skip practice on v2_ladder step 3 and clean Finish lesson wrap-up on non-tested lessons", async () => {
+    const baseV2 = makeV2LadderState();
+    const v2WrapUp = makeV2LadderState({
+      progress: { ...baseV2.progress, active_rung: 3 },
+      has_test: true,
+      ready_for_assessment: false,
+      can_continue: false,
+    });
+    bffPost.mockResolvedValueOnce(v2WrapUp);
+    const first = renderShell();
+
+    await screen.findByTestId("optional-practice-card");
+    expect(screen.getByRole("heading", { name: LADDER.optionalPracticeHeading })).toBeInTheDocument();
+
+    bffPostStream.mockImplementationOnce(
+      async (_path: string, _body: unknown, opts: { onEvent: (event: string, data: unknown) => void }) => {
+        opts.onEvent("final", v2WrapUp);
+      },
+    );
+    fireEvent.click(screen.getByTestId("skip-practice-button"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("optional-practice-card")).not.toBeInTheDocument(),
+    );
+    expect(bffPostStream).toHaveBeenLastCalledWith(
+      lessonPath(FIXTURE_SESSION_ID, "turn/stream"),
+      expect.objectContaining({ action: "continue", ladder_command: "skip_practice" }),
+      expect.any(Object),
+    );
+    // Isolated Mastery Test is available from ReadinessCard even with unverified goals
+    expect(screen.getByRole("button", { name: "Take the test" })).not.toBeDisabled();
+    assertNoJargon(document.body);
+    first.unmount();
+
+    // Non-tested v2_ladder lesson (like 1_00): clean Finish lesson wrap-up with zero test button
+    const nonTestedWrapUp = makeV2LadderState({
+      progress: { ...baseV2.progress, active_rung: 3 },
+      has_test: false,
+      ready_for_assessment: false,
+      can_continue: false,
+    });
+    bffPost.mockResolvedValueOnce(nonTestedWrapUp);
+    renderShell();
+    await screen.findByTestId("readiness-card");
+    expect(screen.getAllByRole("button", { name: "Finish lesson" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Take the test" })).not.toBeInTheDocument();
+    assertNoJargon(document.body);
   });
 });

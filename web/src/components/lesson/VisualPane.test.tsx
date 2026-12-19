@@ -1,9 +1,18 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildConceptMapProps, buildMastery, concept } from "@/components/progress/progressFixtures";
-import { PICTURE } from "@/copy/lesson";
+import { PICTURE, VISUAL_HISTORY } from "@/copy/lesson";
 import { assertNoJargon } from "@/test/assertNoJargon";
-import { BASE_STATE, START_TURN, WACC_MOUNT, turn, withState } from "./lessonFixtures";
+import {
+  ACCRUAL_V2_SNAPSHOT,
+  BASE_STATE,
+  CLINIC_V2_SNAPSHOT,
+  START_TURN,
+  WACC_MOUNT,
+  makeV2LadderState,
+  turn,
+  withState,
+} from "./lessonFixtures";
 import { VisualPane, pickVisualMounts } from "./VisualPane";
 
 const WACC_TITLE = "Assembling the Weighted Average Cost of Capital";
@@ -163,6 +172,62 @@ describe("VisualPane", () => {
       );
     });
     expect(await screen.findByText("Unseen")).toBeInTheDocument();
+    assertNoJargon(container);
+  });
+
+  it("renders a v2 VisualSurfaceSnapshot with local-first 60 fps math sync and notifies onInputChange", () => {
+    const onInputChange = vi.fn();
+    const { container } = render(
+      <VisualPane
+        state={makeV2LadderState()}
+        v2Surface={CLINIC_V2_SNAPSHOT}
+        onEventRecorded={vi.fn()}
+        onVisualInputChange={onInputChange}
+      />,
+    );
+
+    expect(screen.getByText("Clinic Cash vs. Accrual Profit")).toBeInTheDocument();
+    expect(screen.getByText("83,000 USD")).toBeInTheDocument();
+
+    const toggle = screen.getByRole("switch", { name: /Collect Billed Invoice Now/i });
+    fireEvent.click(toggle);
+
+    expect(screen.getByText("103,000 USD")).toBeInTheDocument();
+    expect(onInputChange).toHaveBeenCalledWith(
+      "/inputs/collect_invoice",
+      true,
+      expect.objectContaining({ surface_id: "surf.clinic_scenario" }),
+    );
+    assertNoJargon(container);
+  });
+
+  it("toggles a collapsible Visual history strip for prior surfaces and returns cleanly to the live surface", () => {
+    const { container } = render(
+      <VisualPane
+        state={makeV2LadderState()}
+        v2Surface={CLINIC_V2_SNAPSHOT}
+        v2History={[ACCRUAL_V2_SNAPSHOT]}
+        onEventRecorded={vi.fn()}
+      />,
+    );
+
+    const historyToggle = screen.getByTestId("visual-history-toggle");
+    expect(historyToggle).toHaveTextContent(VISUAL_HISTORY.toggleLabel(1));
+    expect(historyToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("visual-history-strip")).not.toBeInTheDocument();
+
+    fireEvent.click(historyToggle);
+    expect(historyToggle).toHaveAttribute("aria-expanded", "true");
+    const strip = screen.getByTestId("visual-history-strip");
+    expect(strip).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: ACCRUAL_V2_SNAPSHOT.title }));
+    expect(screen.getByText(VISUAL_HISTORY.viewingBanner)).toBeInTheDocument();
+    expect(screen.getByText("Q1 Accrual Profit")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("visual-history-return"));
+    expect(screen.queryByText(VISUAL_HISTORY.viewingBanner)).not.toBeInTheDocument();
+    expect(screen.getByText("Clinic Cash vs. Accrual Profit")).toBeInTheDocument();
     assertNoJargon(container);
   });
 });

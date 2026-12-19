@@ -18,8 +18,8 @@ afterEach(() => window.localStorage.clear());
 function renderSplit() {
   const utils = render(
     <ResizableSplitPane
-      left={<p>Conversation text</p>}
-      right={<p>Picture area</p>}
+      left={<p>Picture area</p>}
+      right={<p>Conversation text</p>}
       footer={<button type="button">Continue</button>}
     />,
   );
@@ -107,5 +107,77 @@ describe("ResizableSplitPane", () => {
     fireEvent.keyDown(handle, { key: "Enter" });
     expect(now(handle)).toBe(SPLIT_RESET);
     expect(window.localStorage.getItem(SPLIT_STORAGE_KEY)).toBe(String(SPLIT_RESET));
+  });
+
+  it("anchors the footer to the right pane and hides it when the left visual pane is maximized", () => {
+    const { container, rerender } = render(
+      <ResizableSplitPane
+        left={<p>Picture area</p>}
+        right={<p>Conversation text</p>}
+        footer={<button type="button">Continue</button>}
+        footerPane="right"
+        maximize="split"
+      />,
+    );
+    const footer = container.querySelector<HTMLElement>('[data-pane="footer"]');
+    expect(footer).not.toBeNull();
+    expect(footer?.className).toContain("lg:right-5");
+    expect(footer?.className).not.toContain("lg:hidden");
+
+    rerender(
+      <ResizableSplitPane
+        left={<p>Picture area</p>}
+        right={<p>Conversation text</p>}
+        footer={<button type="button">Continue</button>}
+        footerPane="right"
+        maximize="left"
+      />,
+    );
+    expect(container.querySelector('[data-pane="footer"]')?.className).toContain("lg:hidden");
+    expect(container.querySelector('section[data-pane="right"]')?.className).toContain("lg:hidden");
+    expect(container.querySelector('section[data-pane="left"]')?.className).toContain("lg:flex-1");
+  });
+
+  it("orders Lesson first and Visual second on mobile when flipped, keeping footer on Lesson tab", () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <ResizableSplitPane
+        left={<p>Picture area</p>}
+        right={<p>Conversation text</p>}
+        footer={<button type="button">Continue</button>}
+        footerPane="right"
+        mobileActivePane="right"
+        onMobilePaneChange={onChange}
+        leftTabLabel="Visual"
+        rightTabLabel="Lesson"
+        leftHasContent
+      />,
+    );
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Lesson", "Visual"]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[1]).toHaveAttribute("aria-selected", "false");
+    expect(container.querySelector('section[data-pane="left"]')?.classList.contains("hidden")).toBe(true);
+    expect(container.querySelector('section[data-pane="right"]')?.classList.contains("hidden")).toBe(false);
+    expect(container.querySelector('[data-pane="footer"]')?.classList.contains("hidden")).toBe(false);
+
+    fireEvent.keyDown(tabs[0]!, { key: "End" });
+    expect(onChange).toHaveBeenCalledWith("left");
+
+    rerender(
+      <ResizableSplitPane
+        left={<p>Picture area</p>}
+        right={<p>Conversation text</p>}
+        footer={<button type="button">Continue</button>}
+        footerPane="right"
+        mobileActivePane="left"
+        onMobilePaneChange={onChange}
+        leftTabLabel="Visual"
+        rightTabLabel="Lesson"
+        leftHasContent
+      />,
+    );
+    expect(container.querySelector('[data-pane="footer"]')?.classList.contains("hidden")).toBe(true);
+    assertNoJargon(container);
   });
 });

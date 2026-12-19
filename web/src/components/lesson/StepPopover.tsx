@@ -5,17 +5,22 @@
 // step shows a blue dot + halo ring, visited steps can be revisited, and future
 // steps stay disabled. Focus returns to the pill on close.
 
-import { Check, ChevronDown, GraduationCap } from "lucide-react";
+import { Check, ChevronDown, Flag, GraduationCap } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import type { Beat } from "@/generated/domain";
+import type { Beat, LadderRung, RungNumber } from "@/generated/domain";
 import { cn } from "@/lib/cn";
-import { STEPS } from "@/copy/lesson";
+import { LADDER, STEPS } from "@/copy/lesson";
+import { rungBeatId, sortedRungs } from "./ladderControls";
 
 export type StepStatus = "done" | "current" | "visited" | "available" | "future";
 
 export interface StepPopoverProps {
   beats: readonly Beat[];
+  /** Optional v2_ladder rungs; when present, every step is learner-clickable (jump ahead or revisit). */
+  rungs?: readonly LadderRung[];
+  /** Current active rung (1 | 2 | 3) on v2_ladder lessons. */
+  activeRung?: number;
   currentBeatId: string;
   completedBeatIds: readonly string[];
   /** Steps the learner has already been on (from earlier turns). */
@@ -24,12 +29,18 @@ export interface StepPopoverProps {
   activeRemediation?: boolean;
   busy?: boolean;
   onJump: (beatId: string) => void;
+  /** Jump to any rung on a v2_ladder lesson (revisit earlier or jump ahead). */
+  onJumpRung?: (rung: RungNumber) => void;
+  /** Jump directly to the lesson wrap-up on a v2_ladder lesson. */
+  onJumpWrapUp?: () => void;
   /** Optional lesson title shown as calm subtitle inside the popover. */
   lessonTitle?: string | null;
   /** True when this lesson closes with a short test. */
   hasTest?: boolean;
   /** True when the learner can open the short test right now. */
   readyForAssessment?: boolean;
+  /** Allow explicit early launch of the short test even before all goals are verified (v2_ladder). */
+  allowEarlyTest?: boolean;
   /** True when the learner has completed this lesson. */
   completed?: boolean;
   /** Opens the short test from the popover's bottom action row. */
@@ -69,15 +80,20 @@ function enabledButtons(container: HTMLElement | null): HTMLButtonElement[] {
 
 export function StepPopover({
   beats,
+  rungs = [],
+  activeRung = 1,
   currentBeatId,
   completedBeatIds,
   visitedBeatIds,
   activeRemediation = false,
   busy = false,
   onJump,
+  onJumpRung,
+  onJumpWrapUp,
   lessonTitle = null,
   hasTest = false,
   readyForAssessment = false,
+  allowEarlyTest = false,
   completed = false,
   onStartTest,
   closeSignal = 0,
@@ -98,11 +114,22 @@ export function StepPopover({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
 
+  const orderedRungs = sortedRungs(rungs);
+  const isLadderMode = orderedRungs.length > 0;
   const ordered = [...beats].sort((a, b) => a.order - b.order);
   const completedSet = new Set(completedBeatIds);
   const visitedSet = new Set(visitedBeatIds);
-  const currentIndex = Math.max(0, ordered.findIndex((beat) => beat.beat_id === currentBeatId));
-  const completedCount = ordered.filter((beat) => completedSet.has(beat.beat_id)).length;
+  const totalCount = isLadderMode ? orderedRungs.length : ordered.length;
+  const currentIndex = isLadderMode
+    ? Math.max(0, orderedRungs.findIndex((item) => item.rung === activeRung))
+    : Math.max(0, ordered.findIndex((beat) => beat.beat_id === currentBeatId));
+  const completedCount = isLadderMode
+    ? completed
+      ? orderedRungs.length
+      : orderedRungs.filter(
+          (item) => item.rung < activeRung || completedSet.has(rungBeatId(item.rung)),
+        ).length
+    : ordered.filter((beat) => completedSet.has(beat.beat_id)).length;
 
   const updateAnchor = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -170,9 +197,11 @@ export function StepPopover({
     buttons[next]?.focus();
   }
 
-  if (ordered.length === 0) return null;
+  if (totalCount === 0) return null;
 
-  const canOpenTest = hasTest && readyForAssessment && !busy && Boolean(onStartTest);
+  const testEnabled = readyForAssessment || allowEarlyTest;
+  const canOpenTest = hasTest && testEnabled && !busy && Boolean(onStartTest);
+  const showWrapUpAction = isLadderMode && !completed && Boolean(onJumpWrapUp);
 
   return (
     <div ref={rootRef} className="relative inline-flex shrink-0 items-center">
@@ -204,14 +233,14 @@ export function StepPopover({
         ) : (
           <span className="tabular-nums">
             <span className="sr-only">
-              Step {currentIndex + 1} of {ordered.length}
+              Step {currentIndex + 1} of {totalCount}
             </span>
             <span aria-hidden="true">
               <span className="font-semibold text-[var(--ink)]">{currentIndex + 1}</span>
               <span aria-hidden="true" className="mx-1 text-[var(--faint)]">
                 /
               </span>
-              <span className="text-[var(--muted)]">{ordered.length}</span>
+              <span className="text-[var(--muted)]">{totalCount}</span>
             </span>
           </span>
         )}
@@ -242,7 +271,7 @@ export function StepPopover({
                       {STEPS.listLabel}
                     </h2>
                     <span className="text-[11.5px] tabular-nums text-[var(--muted)]">
-                      {completedCount} of {ordered.length}
+                      {completedCount} of {totalCount}
                     </span>
                   </div>
                   {lessonTitle ? (
@@ -259,100 +288,187 @@ export function StepPopover({
 
                 <nav aria-label={STEPS.listLabel}>
                   <ol className="studio-scroll flex max-h-[340px] flex-col gap-0.5 overflow-y-auto">
-                    {ordered.map((beat, index) => {
-                      const status = stepStatus(
-                        beat.beat_id,
-                        currentBeatId,
-                        completedSet,
-                        visitedSet,
-                        ordered,
-                        activeRemediation,
-                      );
-                      const isCurrent = status === "current";
-                      const isCurrentDone = isCurrent && completedSet.has(beat.beat_id);
-                      const disabled = status === "future" || busy;
-                      return (
-                        <li key={beat.beat_id}>
-                          <button
-                            type="button"
-                            data-step-status={status}
-                            aria-current={isCurrent ? "step" : undefined}
-                            disabled={disabled}
-                            onClick={() => {
-                              close(true);
-                              if (!isCurrent) onJump(beat.beat_id);
-                            }}
-                            className={cn(
-                              "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
-                              isCurrent
-                                ? "lg-glass-tile-active"
-                                : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
-                              disabled && "cursor-not-allowed opacity-55",
-                            )}
-                          >
-                            <StepMarker index={index} status={status} isCompleted={isCurrentDone} />
-                            <span
-                              data-course-content=""
-                              className="min-w-0 flex-1 pt-0.5 text-[13px] font-medium leading-snug text-[var(--ink)]"
-                            >
-                              {beat.title}
-                            </span>
-                            {isCurrent ? (
-                              <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">
-                                {isCurrentDone ? `${STEPS.done} · ${STEPS.now}` : STEPS.now}
-                              </span>
-                            ) : status === "done" ? (
-                              <span className="sr-only">{STEPS.done}</span>
-                            ) : status === "future" ? (
-                              <span className="sr-only">{STEPS.notYet}</span>
-                            ) : null}
-                          </button>
-                        </li>
-                      );
-                    })}
+                    {isLadderMode
+                      ? orderedRungs.map((item, index) => {
+                          const isCurrent = item.rung === activeRung;
+                          const isDone =
+                            completed ||
+                            item.rung < activeRung ||
+                            completedSet.has(rungBeatId(item.rung));
+                          const status: StepStatus = isCurrent
+                            ? "current"
+                            : isDone
+                              ? "done"
+                              : "available";
+                          return (
+                            <li key={item.rung}>
+                              <button
+                                type="button"
+                                data-step-status={status}
+                                aria-current={isCurrent ? "step" : undefined}
+                                disabled={busy}
+                                onClick={() => {
+                                  close(true);
+                                  if (!isCurrent) onJumpRung?.(item.rung);
+                                }}
+                                className={cn(
+                                  "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                                  isCurrent
+                                    ? "lg-glass-tile-active"
+                                    : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
+                                  busy && "cursor-not-allowed opacity-55",
+                                )}
+                              >
+                                <StepMarker
+                                  index={index}
+                                  status={status}
+                                  isCompleted={isCurrent && isDone}
+                                />
+                                <span
+                                  data-course-content=""
+                                  className="min-w-0 flex-1 pt-0.5 text-[13px] font-medium leading-snug text-[var(--ink)]"
+                                >
+                                  {item.title}
+                                </span>
+                                {isCurrent ? (
+                                  <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">
+                                    {isDone ? `${STEPS.done} · ${STEPS.now}` : STEPS.now}
+                                  </span>
+                                ) : status === "done" ? (
+                                  <span className="sr-only">{STEPS.done}</span>
+                                ) : null}
+                              </button>
+                            </li>
+                          );
+                        })
+                      : ordered.map((beat, index) => {
+                          const status = stepStatus(
+                            beat.beat_id,
+                            currentBeatId,
+                            completedSet,
+                            visitedSet,
+                            ordered,
+                            activeRemediation,
+                          );
+                          const isCurrent = status === "current";
+                          const isCurrentDone = isCurrent && completedSet.has(beat.beat_id);
+                          const disabled = status === "future" || busy;
+                          return (
+                            <li key={beat.beat_id}>
+                              <button
+                                type="button"
+                                data-step-status={status}
+                                aria-current={isCurrent ? "step" : undefined}
+                                disabled={disabled}
+                                onClick={() => {
+                                  close(true);
+                                  if (!isCurrent) onJump(beat.beat_id);
+                                }}
+                                className={cn(
+                                  "flex w-full items-start gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                                  isCurrent
+                                    ? "lg-glass-tile-active"
+                                    : "border border-transparent enabled:cursor-pointer enabled:hover:bg-[var(--glass-tile-hover)]",
+                                  disabled && "cursor-not-allowed opacity-55",
+                                )}
+                              >
+                                <StepMarker
+                                  index={index}
+                                  status={status}
+                                  isCompleted={isCurrentDone}
+                                />
+                                <span
+                                  data-course-content=""
+                                  className="min-w-0 flex-1 pt-0.5 text-[13px] font-medium leading-snug text-[var(--ink)]"
+                                >
+                                  {beat.title}
+                                </span>
+                                {isCurrent ? (
+                                  <span className="mt-0.5 shrink-0 text-[11px] font-medium text-[var(--blue)]">
+                                    {isCurrentDone ? `${STEPS.done} · ${STEPS.now}` : STEPS.now}
+                                  </span>
+                                ) : status === "done" ? (
+                                  <span className="sr-only">{STEPS.done}</span>
+                                ) : status === "future" ? (
+                                  <span className="sr-only">{STEPS.notYet}</span>
+                                ) : null}
+                              </button>
+                            </li>
+                          );
+                        })}
                   </ol>
                 </nav>
 
-                {hasTest ? (
-                  <div className="lg-glass-divider mt-2 border-t pt-2">
-                    <button
-                      type="button"
-                      data-testid="step-popover-test-action"
-                      disabled={!canOpenTest}
-                      onClick={() => {
-                        close(false);
-                        onStartTest?.();
-                      }}
-                      className={cn(
-                        "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
-                        canOpenTest
-                          ? "cursor-pointer hover:bg-[var(--glass-tile-hover)]"
-                          : "cursor-not-allowed opacity-55",
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
+                {showWrapUpAction || hasTest ? (
+                  <div className="lg-glass-divider mt-2 space-y-1 border-t pt-2">
+                    {showWrapUpAction ? (
+                      <button
+                        type="button"
+                        data-testid="step-popover-wrap-up"
+                        disabled={busy}
+                        onClick={() => {
+                          close(true);
+                          onJumpWrapUp?.();
+                        }}
                         className={cn(
-                          "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
-                          readyForAssessment
-                            ? "border border-[var(--fin-growth-border)] bg-[var(--fin-growth-bg)] text-[var(--fin-growth-ink)]"
-                            : "bg-[var(--fill-soft)] text-[var(--muted)]",
+                          "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                          busy
+                            ? "cursor-not-allowed opacity-55"
+                            : "cursor-pointer hover:bg-[var(--glass-tile-hover)]",
                         )}
                       >
-                        <GraduationCap className="size-3.5" />
-                      </span>
-                      <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-[var(--ink)]">
-                        Short test
-                      </span>
-                      <span
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--fill-soft)] text-[var(--muted)]"
+                        >
+                          <Flag className="size-3.5" />
+                        </span>
+                        <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-[var(--ink)]">
+                          {LADDER.jumpWrapUp}
+                        </span>
+                      </button>
+                    ) : null}
+
+                    {hasTest ? (
+                      <button
+                        type="button"
+                        data-testid="step-popover-test-action"
+                        disabled={!canOpenTest}
+                        onClick={() => {
+                          close(false);
+                          onStartTest?.();
+                        }}
                         className={cn(
-                          "shrink-0 text-[11px] font-medium",
-                          readyForAssessment ? "text-[var(--blue)]" : "text-[var(--muted)]",
+                          "flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] motion-reduce:transition-none",
+                          canOpenTest
+                            ? "cursor-pointer hover:bg-[var(--glass-tile-hover)]"
+                            : "cursor-not-allowed opacity-55",
                         )}
                       >
-                        {readyForAssessment ? "Start" : STEPS.notYet}
-                      </span>
-                    </button>
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
+                            testEnabled
+                              ? "border border-[var(--fin-growth-border)] bg-[var(--fin-growth-bg)] text-[var(--fin-growth-ink)]"
+                              : "bg-[var(--fill-soft)] text-[var(--muted)]",
+                          )}
+                        >
+                          <GraduationCap className="size-3.5" />
+                        </span>
+                        <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-[var(--ink)]">
+                          Short test
+                        </span>
+                        <span
+                          className={cn(
+                            "shrink-0 text-[11px] font-medium",
+                            testEnabled ? "text-[var(--blue)]" : "text-[var(--muted)]",
+                          )}
+                        >
+                          {testEnabled ? LADDER.startTestNow : STEPS.notYet}
+                        </span>
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

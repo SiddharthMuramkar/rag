@@ -1,0 +1,225 @@
+// Pure helpers for v2_ladder Abstraction Ladder navigation, deep-link resolution,
+// 7-frame SSE visual updates, and forward-compatible turn payloads.
+// Keeps v1_beats LessonTurnRequest payloads strictly limited to v1 keys (extra="forbid").
+
+import {
+  applyVisualEnvelope,
+  createInitialSurfaceState,
+  snapshotToSurfaceState,
+  surfaceStateToSnapshot,
+} from "@/components/visuals";
+import type { LessonState, LessonTurnRequest } from "@/generated/api";
+import type { Beat, LadderRung, RungNumber, WidgetMount } from "@/generated/domain";
+import {
+  validateVisualEnvelope,
+  validateVisualSurfaceSnapshot,
+  type VisualEnvelope,
+  type VisualSurfaceSnapshot,
+} from "@/generated/visuals";
+import type { TurnVisualContext } from "./visualState";
+
+export type LadderCommand = "continue" | "jump_rung" | "jump_wrap_up" | "skip_practice";
+
+export interface V2LessonTurnPayload extends LessonTurnRequest {
+  rung?: RungNumber | null;
+  ladder_command?: LadderCommand | null;
+  focus_concept_id?: string | null;
+  visual_context?: TurnVisualContext | null;
+}
+
+export interface PendingVisualState {
+  visualMounts: WidgetMount[];
+  visualSurface: VisualSurfaceSnapshot | null;
+  visualEnvelopes: VisualEnvelope[];
+}
+
+export function isV2Ladder(state: LessonState | null | undefined): boolean {
+  return Boolean(
+    state &&
+      state.lesson.pedagogy_version === "v2_ladder" &&
+      state.lesson.rungs.length > 0,
+  );
+}
+
+export function sortedRungs(rungs: readonly LadderRung[]): LadderRung[] {
+  return [...rungs].sort((a, b) => a.rung - b.rung);
+}
+
+export function rungBeatId(rung: RungNumber): string {
+  return `rung_${rung}`;
+}
+
+export function parseRungParam(raw: string | null | undefined): RungNumber | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (trimmed === "1") return 1;
+  if (trimmed === "2") return 2;
+  if (trimmed === "3") return 3;
+  return null;
+}
+
+export function parseRungFromBeatId(beatId: string | null | undefined): RungNumber | null {
+  if (!beatId) return null;
+  const match = /^rung[_.-]?([123])$/i.exec(beatId.trim());
+  if (!match?.[1]) return null;
+  return parseRungParam(match[1]);
+}
+
+export function activeRungNumber(state: LessonState): RungNumber {
+  const ordered = sortedRungs(state.lesson.rungs);
+  const raw = state.progress.active_rung;
+  const direct = ordered.find((item) => item.rung === raw);
+  if (direct) return direct.rung;
+  const fromBeat = parseRungFromBeatId(state.progress.current_beat_id);
+  if (fromBeat && ordered.some((item) => item.rung === fromBeat)) return fromBeat;
+  return ordered[0]?.rung ?? 1;
+}
+
+export function finalRungNumber(state: LessonState): RungNumber {
+  const ordered = sortedRungs(state.lesson.rungs);
+  return ordered[ordered.length - 1]?.rung ?? 3;
+}
+
+export function isOnFinalRung(state: LessonState): boolean {
+  const ordered = sortedRungs(state.lesson.rungs);
+  if (ordered.length === 0) return false;
+  return activeRungNumber(state) >= ordered[ordered.length - 1]!.rung;
+}
+
+export function completedRungCount(state: LessonState): number {
+  const ordered = sortedRungs(state.lesson.rungs);
+  if (ordered.length === 0) return 0;
+  if (state.session_completed) return ordered.length;
+  const active = activeRungNumber(state);
+  const doneIds = new Set(state.progress.completed_beat_ids);
+  return ordered.filter(
+    (item) => item.rung < active || doneIds.has(rungBeatId(item.rung)),
+  ).length;
+}
+
+export function resolveTargetRung(
+  rungs: readonly LadderRung[],
+  requestedRung: RungNumber | null | undefined,
+  requestedConceptId: string | null | undefined,
+): RungNumber | null {
+  const ordered = sortedRungs(rungs);
+  if (ordered.length === 0) return null;
+  if (requestedRung && ordered.some((item) => item.rung === requestedRung)) {
+    return requestedRung;
+  }
+  const concept = requestedConceptId?.trim();
+  if (concept) {
+    const match = ordered.find((item) => item.concept_ids.includes(concept));
+    if (match) return match.rung;
+  }
+  return null;
+}
+
+export function resolveTargetBeatForConcept(
+  beats: readonly Beat[],
+  requestedConceptId: string | null | undefined,
+): string | null {
+  const concept = requestedConceptId?.trim();
+  if (!concept) return null;
+  const ordered = [...beats].sort((a, b) => a.order - b.order);
+  return ordered.find((beat) => beat.concept_id === concept)?.beat_id ?? null;
+}
+
+/**
+ * Strip v2-only keys when targeting v1_beats so api/lesson.py's extra="forbid"
+ * never rejects Classes 2-7 turns, while preserving v2 Ladder fields on v2_ladder lessons.
+ */
+export function buildLessonTurnPayload(
+  v2Enabled: boolean,
+  payload: V2LessonTurnPayload,
+  viewport: "split" | "stacked",
+  clientTurnId: string,
+): V2LessonTurnPayload {
+  const base: LessonTurnRequest = {
+    action: payload.action,
+    ...(payload.message !== undefined ? { message: payload.message } : {}),
+    ...(payload.beat_id !== undefined ? { beat_id: payload.beat_id } : {}),
+    ...(payload.selected_choice !== undefined ? { selected_choice: payload.selected_choice } : {}),
+    viewport: payload.viewport ?? viewport,
+    client_turn_id: clientTurnId,
+  };
+  if (!v2Enabled) {
+    return base;
+  }
+  return {
+    ...base,
+    ...(payload.rung !== undefined && payload.rung !== null ? { rung: payload.rung } : {}),
+    ...(payload.ladder_command !== undefined && payload.ladder_command !== null
+      ? { ladder_command: payload.ladder_command }
+      : {}),
+    ...(payload.focus_concept_id !== undefined && payload.focus_concept_id !== null
+      ? { focus_concept_id: payload.focus_concept_id }
+      : {}),
+    ...(payload.visual_context !== undefined && payload.visual_context !== null
+      ? { visual_context: payload.visual_context }
+      : {}),
+  };
+}
+
+/** Reduce a pre-prose SSE `visual` event carrying legacy mounts, a v2 snapshot, and/or v2 envelopes. */
+export function reduceSseVisualFrame(
+  prev: PendingVisualState,
+  payload: Record<string, unknown>,
+): PendingVisualState {
+  let visualMounts = prev.visualMounts;
+  let visualSurface = prev.visualSurface;
+  let visualEnvelopes = prev.visualEnvelopes;
+
+  const rawMounts = Array.isArray(payload.mounts)
+    ? (payload.mounts as WidgetMount[])
+    : Array.isArray(payload.mount)
+      ? (payload.mount as WidgetMount[])
+      : [];
+  if (rawMounts.length > 0) {
+    const byWidget = new Map<string, WidgetMount>();
+    for (const existing of visualMounts) byWidget.set(existing.widget, existing);
+    for (const incoming of rawMounts) byWidget.set(incoming.widget, incoming);
+    visualMounts = [...byWidget.values()];
+  }
+
+  const candidateSnapshot = payload.snapshot ?? payload.surface;
+  if (candidateSnapshot && typeof candidateSnapshot === "object") {
+    const validated = validateVisualSurfaceSnapshot(candidateSnapshot);
+    if (validated.ok) {
+      visualSurface = validated.data;
+    }
+  }
+
+  const rawEnvelopes = Array.isArray(payload.envelopes)
+    ? payload.envelopes
+    : payload.envelope && typeof payload.envelope === "object"
+      ? [payload.envelope]
+      : [];
+
+  if (rawEnvelopes.length > 0) {
+    const accepted: VisualEnvelope[] = [];
+    for (const item of rawEnvelopes) {
+      if (!item || typeof item !== "object") continue;
+      const validated = validateVisualEnvelope(item);
+      if (validated.ok) accepted.push(validated.data);
+    }
+
+    if (accepted.length > 0) {
+      visualEnvelopes = [...visualEnvelopes, ...accepted];
+      let state = visualSurface
+        ? snapshotToSurfaceState(visualSurface)
+        : createInitialSurfaceState();
+      for (const env of accepted) {
+        state = applyVisualEnvelope(state, env);
+      }
+      const nextSnap = surfaceStateToSnapshot(state);
+      if (nextSnap) {
+        visualSurface = nextSnap;
+      } else if (state.deleted) {
+        visualSurface = null;
+      }
+    }
+  }
+
+  return { visualMounts, visualSurface, visualEnvelopes };
+}

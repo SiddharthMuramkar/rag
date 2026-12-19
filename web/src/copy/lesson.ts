@@ -49,6 +49,25 @@ export const PICTURE = {
   saveError: "We couldn't save that change. Try again.",
 } as const;
 
+export const VISUAL_HISTORY = {
+  toggleLabel: (count: number) => `Earlier visuals (${count})`,
+  regionLabel: "Earlier visuals",
+  currentLabel: "Current visual",
+  viewingBanner: "Viewing an earlier visual",
+  backToCurrent: "Back to current",
+} as const;
+
+export const LADDER = {
+  nextStep: "Next step",
+  jumpWrapUp: "Jump to wrap-up",
+  jumpWrapUpMessage: "Let's jump to the wrap-up for this lesson.",
+  optionalPracticeHeading: "Optional practice",
+  skipPractice: "Skip practice",
+  skipPracticeMessage: "I'd like to skip optional practice and go to the wrap-up.",
+  digDeeper: "Dig deeper",
+  startTestNow: "Start",
+} as const;
+
 export const SPLITTER = {
   label: "Resize the conversation and picture",
 } as const;

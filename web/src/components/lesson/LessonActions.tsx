@@ -7,12 +7,20 @@
 
 import { ArrowRight, Check, GraduationCap, Sparkles } from "lucide-react";
 import type { LessonState } from "@/generated/api";
-import { ACTIONS, COMPOSER, READINESS } from "@/copy/lesson";
+import type { RungNumber } from "@/generated/domain";
+import { ACTIONS, COMPOSER, LADDER, READINESS } from "@/copy/lesson";
 import { Composer } from "./Composer";
+import { activeRungNumber, isV2Ladder, sortedRungs } from "./ladderControls";
 import { shouldShowReadiness } from "./ReadinessCard";
 
 export const FOLLOW_UP_CHIPS = [
   "Tell me more",
+  "Walk me through a numeric example",
+  "Give me an everyday analogy",
+] as const;
+
+export const V2_FOLLOW_UP_CHIPS = [
+  LADDER.digDeeper,
   "Walk me through a numeric example",
   "Give me an everyday analogy",
 ] as const;
@@ -23,6 +31,8 @@ export interface LessonActionsProps {
   disabled: boolean;
   onConfused: () => void;
   onContinue: () => void;
+  /** v2_ladder: lets the learner move directly to the next step whenever ready. */
+  onJumpRung?: (rung: RungNumber) => void;
   onSend: (text: string) => void | Promise<void>;
   /** Optional callbacks so the primary CTA can start the short test or finish an exercise-only lesson. */
   onStartTest?: () => void;
@@ -63,6 +73,7 @@ export function LessonActions({
   disabled,
   onConfused,
   onContinue,
+  onJumpRung,
   onSend,
   onStartTest,
   onComplete,
@@ -71,17 +82,32 @@ export function LessonActions({
 }: LessonActionsProps) {
   const showContinue = canContinue(state);
   const blocked = submitting || disabled;
+  const v2 = isV2Ladder(state);
 
   const orderedBeats = [...state.lesson.beats].sort((a, b) => a.order - b.order);
   const currentBeatIndex = orderedBeats.findIndex(
     (beat) => beat.beat_id === state.progress.current_beat_id,
   );
-  const onLastStep = orderedBeats.length > 0 && currentBeatIndex === orderedBeats.length - 1;
+  const orderedRungs = v2 ? sortedRungs(state.lesson.rungs) : [];
+  const currentRung = v2 ? activeRungNumber(state) : 1;
+  const nextRung = v2
+    ? (orderedRungs.find((item) => item.rung > currentRung)?.rung ?? null)
+    : null;
+  const onLastStep = v2
+    ? nextRung === null
+    : orderedBeats.length > 0 && currentBeatIndex === orderedBeats.length - 1;
 
   const readinessShown = shouldShowReadiness(state);
+  const showLadderNextStep =
+    v2 &&
+    !showContinue &&
+    !state.session_completed &&
+    nextRung !== null &&
+    Boolean(onJumpRung);
 
   const showStartTest =
     !showContinue &&
+    !showLadderNextStep &&
     !readinessShown &&
     state.has_test &&
     state.ready_for_assessment &&
@@ -90,6 +116,7 @@ export function LessonActions({
 
   const showFinishLesson =
     !showContinue &&
+    !showLadderNextStep &&
     !readinessShown &&
     !state.has_test &&
     !state.session_completed &&
@@ -103,12 +130,13 @@ export function LessonActions({
   const hasOpenCheck = !state.session_completed && !currentBeatCompleted && Boolean(latest?.tutor_turn.check);
   const showFollowUpChips = !state.session_completed && !hasOpenCheck;
   const showConfused = !state.session_completed;
+  const followUpChips = v2 ? V2_FOLLOW_UP_CHIPS : FOLLOW_UP_CHIPS;
 
   return (
     <div data-testid="lesson-actions" className="space-y-2">
       <div className="flex flex-wrap items-center justify-end gap-1.5 px-1">
         {showFollowUpChips
-          ? FOLLOW_UP_CHIPS.map((prompt) => (
+          ? followUpChips.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
@@ -132,6 +160,17 @@ export function LessonActions({
             className="lg-btn-primary h-9 shrink-0 gap-1.5 rounded-full px-4 text-[13.5px] font-semibold disabled:opacity-50"
           >
             <span>{ACTIONS.continue}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        ) : showLadderNextStep && nextRung !== null ? (
+          <button
+            type="button"
+            disabled={blocked}
+            onClick={() => onJumpRung?.(nextRung)}
+            data-testid="ladder-next-step"
+            className="lg-btn-glass h-9 shrink-0 gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-[var(--ink)] disabled:opacity-50"
+          >
+            <span>{LADDER.nextStep}</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
         ) : showStartTest ? (
