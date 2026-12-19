@@ -210,7 +210,9 @@ test.describe("Class 1 v2_ladder real-backend progression (#97 & #98)", () => {
 
     await takeTest.click();
     await expect(page).toHaveURL(/\/test\/[^/?#]+$/);
-    await expect(page.getByRole("heading", { level: 1, name: /Short test · Income Statements/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Short test ·\s*(?:\d+\.\s*)?Income Statements/i }),
+    ).toBeVisible();
     await expectNoJargon(page, "1_02 Mastery Test handoff");
     await expectNoLeaks(page, "1_02 Mastery Test handoff");
   });
