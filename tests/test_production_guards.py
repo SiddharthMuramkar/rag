@@ -18,29 +18,39 @@ def test_model_site_limits_and_env_overrides(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setenv("RAGBOT_OFFLINE", "0")
     monkeypatch.setenv("RAGBOT_PROVIDER", "lithosai")
     monkeypatch.setenv("LITHOSAI_API_KEY", "test-key")
-    monkeypatch.delenv("TUTOR_MAX_TOKENS", raising=False)
-    monkeypatch.delenv("TUTOR_TIMEOUT_S", raising=False)
-    monkeypatch.delenv("TUTOR_REASONING_EFFORT", raising=False)
-    monkeypatch.delenv("GRADING_MAX_TOKENS", raising=False)
+    for key in (
+        "TUTOR_MAX_TOKENS",
+        "TUTOR_TIMEOUT_S",
+        "TUTOR_REASONING_EFFORT",
+        "CHECK_GRADING_MAX_TOKENS",
+        "GRADING_MAX_TOKENS",
+    ):
+        monkeypatch.delenv(key, raising=False)
 
     cfg = ModelRoutingConfig.from_env()
-    assert cfg.tutor.max_tokens == 1200
-    assert cfg.tutor.timeout_s == 30.0
-    assert cfg.tutor.reasoning_effort is None
-    assert cfg.grading.max_tokens == 200
-    assert cfg.grading.timeout_s == 20.0
-    assert cfg.item_generation.max_tokens == 1400
+    assert cfg.tutor.max_tokens == 1600
+    assert cfg.tutor.timeout_s == 25.0
+    assert cfg.tutor.reasoning_effort == "none"
+    assert cfg.tutor_deep.max_tokens == 4096
+    assert cfg.tutor_deep.timeout_s == 45.0
+    assert cfg.tutor_deep.reasoning_effort == "low"
+    assert cfg.check_grading.max_tokens == 300
+    assert cfg.check_grading.timeout_s == 15.0
+    assert cfg.rubric_grading.max_tokens == 4096
+    assert cfg.rubric_grading.timeout_s == 45.0
+    assert cfg.item_generation.max_tokens == 6000
+    assert cfg.item_generation.timeout_s == 90.0
 
     monkeypatch.setenv("TUTOR_MAX_TOKENS", "900")
     monkeypatch.setenv("TUTOR_TIMEOUT_S", "45.5")
     monkeypatch.setenv("TUTOR_REASONING_EFFORT", "low")
-    monkeypatch.setenv("GRADING_MAX_TOKENS", "150")
+    monkeypatch.setenv("CHECK_GRADING_MAX_TOKENS", "150")
 
     cfg2 = ModelRoutingConfig.from_env()
     assert cfg2.tutor.max_tokens == 900
     assert cfg2.tutor.timeout_s == 45.5
     assert cfg2.tutor.reasoning_effort == "low"
-    assert cfg2.grading.max_tokens == 150
+    assert cfg2.check_grading.max_tokens == 150
 
 
 def test_build_model_settings_passes_tokens_timeout_and_reasoning() -> None:
@@ -49,7 +59,7 @@ def test_build_model_settings_passes_tokens_timeout_and_reasoning() -> None:
 
     live_site = ModelSiteConfig(
         provider="lithos",
-        model_id="deepseek-ai/DeepSeek-V4.1-Flash",
+        model_id="deepseek-ai/DeepSeek-V4.1-Flash-ultra",
         temperature=0.25,
         max_tokens=1100,
         timeout_s=25.0,
@@ -60,7 +70,7 @@ def test_build_model_settings_passes_tokens_timeout_and_reasoning() -> None:
     assert settings["temperature"] == 0.25
     assert settings["max_tokens"] == 1100
     assert settings["timeout"] == 25.0
-    assert settings["extra_body"] == {"reasoning_effort": "low"}
+    assert settings["openai_reasoning_effort"] == "low"
 
 
 def test_production_refuses_sqlite_database(monkeypatch: pytest.MonkeyPatch) -> None:

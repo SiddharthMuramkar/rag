@@ -315,7 +315,7 @@ def test_full_session_flow_with_midway_decomposition_reassembly_and_exact_resume
         headers=headers,
     ).json()
     tutor_calls = [mc for mc in calls["model_calls"] if mc["call_site"] == "tutor"]
-    grading_calls = [mc for mc in calls["model_calls"] if mc["call_site"] == "grading"]
+    grading_calls = [mc for mc in calls["model_calls"] if mc["call_site"] == "check_grading"]
     assert len(tutor_calls) == len(cur_state["turns"])
     assert len(grading_calls) >= 1
     assert all(mc["first_attempt_valid"] is True for mc in calls["model_calls"])
@@ -575,12 +575,12 @@ def test_validate_tutor_turn_pins_active_check_verbatim() -> None:
 
 
 def test_output_validator_retries_then_swaps_on_last_attempt() -> None:
-    """Tutor output validator retries on leaked jargon while retries remain, then sanitizes on the final attempt."""
-    from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+    """Tutor output validator scrubs internal terms inline (zero retry) and retries hard pacing errors until final attempt."""
+    from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
     from pydantic_ai.models.function import AgentInfo, FunctionModel
 
     from agent.tutor import TutorDeps, tutor_agent
-    from core.domain import Paragraph, TutorTurn
+    from core.domain import Paragraph, TutorReply
     from persistence.db import Database
     from persistence.mastery_repo import MasteryRepository
     from persistence.migrator import apply_migrations
@@ -606,38 +606,33 @@ def test_output_validator_retries_then_swaps_on_last_attempt() -> None:
             user_action="continue",
         )
 
-        # Case 1: Model leaks on every attempt -> retries twice (3 calls total), final attempt sanitizes cleanly.
-        always_leaky_calls = 0
+        # Case 1: Internal-term leak scrubs inline on attempt 1 with zero retries.
+        inline_calls = 0
 
         def _always_leaky(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-            nonlocal always_leaky_calls
-            always_leaky_calls += 1
-            out_tool = info.output_tools[0].name
-            payload = TutorTurn(say=[Paragraph(text="Drag the widget to explore the corpus.")]).model_dump(mode="json")
-            return ModelResponse(parts=[ToolCallPart(tool_name=out_tool, args=payload)])
+            nonlocal inline_calls
+            inline_calls += 1
+            payload = TutorReply(say=[Paragraph(text="Drag the widget to explore the corpus.")]).model_dump_json()
+            return ModelResponse(parts=[TextPart(content=payload)])
 
         res = tutor_agent.run_sync("Start", deps=deps, model=FunctionModel(_always_leaky))
-        assert always_leaky_calls == 3
+        assert inline_calls == 1
         assert res.output.say[0].text == "Drag the picture to explore the course."
 
-        # Case 2: Model leaks on attempt 1, receives ModelRetry feedback, and writes plain English on attempt 2.
+        # Case 2: Hard semantic pacing violation retries on attempt 1 and succeeds on attempt 2.
         retry_then_clean_calls = 0
+        too_long = " ".join(["revenue"] * 180)
 
         def _retry_then_clean(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
             nonlocal retry_then_clean_calls
             retry_then_clean_calls += 1
-            out_tool = info.output_tools[0].name
-            text = (
-                "Drag the widget to explore the corpus."
-                if retry_then_clean_calls == 1
-                else "Try a number in the picture on the right."
-            )
-            payload = TutorTurn(say=[Paragraph(text=text)]).model_dump(mode="json")
-            return ModelResponse(parts=[ToolCallPart(tool_name=out_tool, args=payload)])
+            text = too_long if retry_then_clean_calls == 1 else "Try a number in the picture beside the chat."
+            payload = TutorReply(say=[Paragraph(text=text)]).model_dump_json()
+            return ModelResponse(parts=[TextPart(content=payload)])
 
         res2 = tutor_agent.run_sync("Start", deps=deps, model=FunctionModel(_retry_then_clean))
         assert retry_then_clean_calls == 2
-        assert res2.output.say[0].text == "Try a number in the picture on the right."
+        assert res2.output.say[0].text == "Try a number in the picture beside the chat."
     finally:
         db.close()
         app.state.db.close()

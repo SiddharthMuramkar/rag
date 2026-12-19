@@ -1,4 +1,4 @@
-"""Async SSE turn streaming orchestration over StreamingModelPort with graceful sync fallback (T7)."""
+"""Async 7-frame SSE turn streaming over StreamingModelPort (`ack/status/visual/delta/reset/final/error`, §6.3)."""
 
 from __future__ import annotations
 
@@ -11,10 +11,18 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic_ai.messages import ModelMessage
 
-from agent.ports import PUBLIC_MODEL_ERROR_MESSAGE, ModelExecutionError, ModelPort, StreamingModelPort
+from agent.ports import (
+    PUBLIC_MODEL_ERROR_MESSAGE,
+    CallSite,
+    ModelExecutionError,
+    ModelPort,
+    StreamChunk,
+    StreamingModelPort,
+)
 from agent.tutor import PROMPT_VERSION, run_tutor_turn, tutor_agent
 from agent.tutor_types import PlannedTurn, TutorDeps, TutorTurnExecution, ViewportMode
-from core.domain import BeatId, Lesson, Session, SessionId, TutorTurn, UserId
+from agent.tutor_validation import assemble_tutor_turn, resolve_step_visual_mounts
+from core.domain import BeatId, Lesson, Session, SessionId, TutorReply, UserId
 from persistence.lessons import UserTurnAction
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError
 
@@ -22,6 +30,14 @@ _LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from agent.service import LessonState, TutorLessonService
+
+_INITIAL_STATUS_BY_ACTION: dict[str, str] = {
+    "answer_check": "Checking your answer…",
+    "confused": "Finding a simpler way to explain this…",
+    "continue": "Preparing the next step…",
+    "jump_beat": "Opening that step…",
+    "start": "Preparing your lesson…",
+}
 
 
 @dataclass(frozen=True)
@@ -43,33 +59,39 @@ def format_sse_frame(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, separators=(',', ':'))}\n\n"
 
 
+def _initial_status_copy(action: UserTurnAction) -> str:
+    return _INITIAL_STATUS_BY_ACTION.get(action, "Thinking through your question…")
+
+
 async def stream_tutor_turn(
     *,
     deps: TutorDeps,
     user_prompt: str,
     model_port: ModelPort,
     message_history: Sequence[ModelMessage] | None = None,
-) -> AsyncIterator[tuple[TutorTurn | None, TutorTurnExecution | None]]:
-    """Yield `(partial_turn, None)` snapshots followed by `(None, final_execution)`."""
+) -> AsyncIterator[tuple[StreamChunk[TutorReply] | None, TutorTurnExecution | None]]:
+    """Yield `(stream_chunk, None)` events followed by `(None, final_execution)`."""
+    call_site: CallSite = "tutor_deep" if deps.use_deep_tutor else "tutor"
     if isinstance(model_port, StreamingModelPort):
         async for chunk in model_port.run_structured_stream(
             agent=tutor_agent,
             user_prompt=user_prompt,
             deps=deps,
-            call_site="tutor",
+            call_site=call_site,
             prompt_version=PROMPT_VERSION,
             session_id=deps.session.session_id,
             message_history=message_history,
         ):
             if chunk.is_final and chunk.result is not None:
                 execution = TutorTurnExecution(
-                    turn=chunk.result.output,
+                    turn=assemble_tutor_turn(deps, chunk.result.output),
+                    reply=chunk.result.output,
                     call_record=chunk.result.call_record,
                     retry_count=chunk.result.retry_count,
                 )
                 yield (None, execution)
             else:
-                yield (chunk.output, None)
+                yield (chunk, None)
         return
 
     execution = run_tutor_turn(
@@ -93,48 +115,102 @@ async def stream_lesson_turn_sse(
     viewport: ViewportMode = "split",
     client_turn_id: str | None = None,
 ) -> AsyncIterator[str]:
-    """Emit `ack`, progressive `delta`, and authoritative `final` (or `error`) SSE frames for one turn."""
-    prepared_or_state = await asyncio.to_thread(
-        service.prepare_submitted_turn,
+    """Emit the 7-frame SSE contract: `ack`, `status`, `visual`, `delta`, `reset`, `final`, `error`."""
+    preflight = await asyncio.to_thread(
+        service.preflight_submitted_turn,
         user_id=user_id,
         session_id=session_id,
-        action=action,
-        message=message,
-        beat_id=beat_id,
-        selected_choice=selected_choice,
-        viewport=viewport,
         client_turn_id=client_turn_id,
     )
+    if not isinstance(preflight, str):
+        replay_state: LessonState = preflight
+        yield format_sse_frame("final", replay_state.model_dump(mode="json"))
+        return
+
+    # Open the stream immediately before check grading, retrieval prefetch, or model invocation.
+    yield format_sse_frame("ack", {"session_id": session_id, "beat_id": preflight, "action": action})
+    last_status = _initial_status_copy(action)
+    yield format_sse_frame("status", {"message": last_status})
+
+    try:
+        prepared_or_state = await asyncio.to_thread(
+            service.prepare_submitted_turn,
+            user_id=user_id,
+            session_id=session_id,
+            action=action,
+            message=message,
+            beat_id=beat_id,
+            selected_choice=selected_choice,
+            viewport=viewport,
+            client_turn_id=client_turn_id,
+        )
+    except ModelExecutionError as exc:
+        _LOGGER.warning("Turn preparation model call failed: call_id=%s", exc.call_record.call_id)
+        yield format_sse_frame(
+            "error",
+            {
+                "error": "model_execution_failed",
+                "call_id": exc.call_record.call_id,
+                "message": PUBLIC_MODEL_ERROR_MESSAGE,
+                "retryable": True,
+            },
+        )
+        return
+    except RetrievalBackendError:
+        yield format_sse_frame(
+            "error",
+            {"error": "retrieval_unavailable", "message": PUBLIC_RETRIEVAL_ERROR_MESSAGE, "retryable": True},
+        )
+        return
+    except Exception:
+        _LOGGER.exception("Unexpected failure preparing streamed tutor turn for session=%s", session_id)
+        yield format_sse_frame(
+            "error",
+            {"error": "stream_failed", "message": PUBLIC_MODEL_ERROR_MESSAGE, "retryable": True},
+        )
+        return
+
     if not isinstance(prepared_or_state, PreparedTurn):
         state: LessonState = prepared_or_state
         yield format_sse_frame("final", state.model_dump(mode="json"))
         return
 
     prepared = prepared_or_state
-    yield format_sse_frame(
-        "ack",
-        {
-            "beat_id": prepared.plan.beat.beat_id,
-            "action": prepared.action,
-            "check_passed": prepared.plan.check_passed,
-        },
-    )
+    last_visual_key = ""
+    step_mounts = resolve_step_visual_mounts(prepared.deps)
+    if step_mounts:
+        mounts_json = [m.model_dump(mode="json") for m in step_mounts]
+        last_visual_key = json.dumps(mounts_json, sort_keys=True)
+        yield format_sse_frame("visual", {"mounts": mounts_json})
 
     last_sent_key = ""
     final_execution: TutorTurnExecution | None = None
     try:
-        async for partial, execution in stream_tutor_turn(
+        async for chunk, execution in stream_tutor_turn(
             deps=prepared.deps,
             user_prompt=prepared.prompt,
             model_port=service.model_port,
             message_history=prepared.message_history,
         ):
-            if partial is not None and partial.say:
-                paragraphs_json = [p.model_dump(mode="json") for p in partial.say]
-                dedupe_key = json.dumps(paragraphs_json, sort_keys=True)
-                if dedupe_key != last_sent_key:
-                    last_sent_key = dedupe_key
-                    yield format_sse_frame("delta", {"paragraphs": paragraphs_json})
+            if chunk is not None:
+                if chunk.kind == "status" and chunk.status and chunk.status != last_status:
+                    last_status = chunk.status
+                    yield format_sse_frame("status", {"message": chunk.status})
+                elif chunk.kind == "visual" and chunk.visual:
+                    v_key = json.dumps(chunk.visual, sort_keys=True)
+                    if v_key != last_visual_key:
+                        last_visual_key = v_key
+                        yield format_sse_frame("visual", chunk.visual)
+                elif chunk.kind == "reset":
+                    last_sent_key = ""
+                    reason = chunk.reason or chunk.status or "Refining the explanation…"
+                    yield format_sse_frame("reset", {"reason": reason})
+                elif chunk.kind == "delta" and chunk.output is not None and chunk.output.say:
+                    paragraphs_json = [p.model_dump(mode="json") for p in chunk.output.say]
+                    dedupe_key = json.dumps(paragraphs_json, sort_keys=True)
+                    if dedupe_key != last_sent_key:
+                        last_sent_key = dedupe_key
+                        yield format_sse_frame("delta", {"paragraphs": paragraphs_json})
             if execution is not None:
                 final_execution = execution
     except ModelExecutionError as exc:
@@ -145,25 +221,28 @@ async def stream_lesson_turn_sse(
                 "error": "model_execution_failed",
                 "call_id": exc.call_record.call_id,
                 "message": PUBLIC_MODEL_ERROR_MESSAGE,
+                "retryable": True,
             },
         )
         return
     except RetrievalBackendError:
         yield format_sse_frame(
             "error",
-            {"error": "retrieval_unavailable", "message": PUBLIC_RETRIEVAL_ERROR_MESSAGE},
+            {"error": "retrieval_unavailable", "message": PUBLIC_RETRIEVAL_ERROR_MESSAGE, "retryable": True},
         )
         return
     except Exception:
         _LOGGER.exception("Unexpected failure while streaming tutor turn for session=%s", session_id)
         yield format_sse_frame(
             "error",
-            {"error": "stream_failed", "message": PUBLIC_MODEL_ERROR_MESSAGE},
+            {"error": "stream_failed", "message": PUBLIC_MODEL_ERROR_MESSAGE, "retryable": True},
         )
         return
 
     if final_execution is None:
-        yield format_sse_frame("error", {"error": "empty_stream", "message": "Tutor reply ended unexpectedly."})
+        yield format_sse_frame(
+            "error", {"error": "empty_stream", "message": "Tutor reply ended unexpectedly.", "retryable": True}
+        )
         return
 
     try:
@@ -177,7 +256,11 @@ async def stream_lesson_turn_sse(
         _LOGGER.exception("Failed to persist streamed tutor turn for session=%s", session_id)
         yield format_sse_frame(
             "error",
-            {"error": "turn_persist_failed", "message": "Unable to save this turn. Please try again."},
+            {
+                "error": "turn_persist_failed",
+                "message": "Unable to save this turn. Please try again.",
+                "retryable": True,
+            },
         )
         return
     yield format_sse_frame("final", final_state.model_dump(mode="json"))

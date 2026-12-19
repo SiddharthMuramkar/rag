@@ -96,7 +96,7 @@ def grade_check_answer(
         agent=check_grader_agent,
         user_prompt=f"Grade this learner answer: {cleaned!r}",
         deps=deps,
-        call_site="grading",
+        call_site="check_grading",
         prompt_version=CHECK_GRADER_PROMPT_VERSION,
         session_id=session_id,
     )

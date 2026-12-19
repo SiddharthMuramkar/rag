@@ -11,7 +11,7 @@ import type {
   LessonState,
   LessonTurnRequest,
 } from "@/generated/api";
-import type { Paragraph, WidgetEvent } from "@/generated/domain";
+import type { Paragraph, WidgetEvent, WidgetMount } from "@/generated/domain";
 import { onPreferencesChanged } from "@/components/chrome/preferencesEvent";
 import { BffError, bffPost, bffPostStream } from "@/lib/bff";
 import { isAbort, lockedFrom, plainError, type LockedInfo } from "./lessonErrors";
@@ -25,6 +25,8 @@ export interface PendingTurn {
   beatId: string;
   userAction: LessonTurnRequest["action"];
   userMessage: string;
+  statusText: string | null;
+  visualMounts: WidgetMount[];
   streamingParagraphs: Paragraph[];
 }
 
@@ -321,6 +323,8 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
         beatId,
         userAction: payload.action,
         userMessage: payload.message ?? payload.selected_choice ?? "",
+        statusText: null,
+        visualMounts: [],
         streamingParagraphs: [],
       });
 
@@ -339,16 +343,60 @@ export function useLessonSession(sessionId: string, initialBeatId: string | null
             signal: controller.signal,
             onEvent: (event, data) => {
               if (epochRef.current !== epoch) return;
-              if (event === "delta" && data && typeof data === "object" && "paragraphs" in data) {
-                const paragraphs = Array.isArray((data as { paragraphs?: unknown }).paragraphs)
-                  ? ((data as { paragraphs: Paragraph[] }).paragraphs)
+              const obj = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+              if (event === "ack" && obj) {
+                const ackBeatId = typeof obj.beat_id === "string" ? obj.beat_id : null;
+                if (ackBeatId) {
+                  setPendingTurn((prev) =>
+                    prev && prev.clientTurnId === clientTurnId && !prev.beatId
+                      ? { ...prev, beatId: ackBeatId }
+                      : prev,
+                  );
+                }
+              } else if (event === "status" && obj && typeof obj.message === "string") {
+                const statusMessage = obj.message.trim();
+                if (statusMessage) {
+                  setPendingTurn((prev) =>
+                    prev && prev.clientTurnId === clientTurnId
+                      ? { ...prev, statusText: statusMessage }
+                      : prev,
+                  );
+                }
+              } else if (event === "visual" && obj) {
+                const rawMounts = Array.isArray(obj.mounts)
+                  ? (obj.mounts as WidgetMount[])
+                  : Array.isArray(obj.mount)
+                    ? (obj.mount as WidgetMount[])
+                    : [];
+                if (rawMounts.length > 0) {
+                  setPendingTurn((prev) => {
+                    if (!prev || prev.clientTurnId !== clientTurnId) return prev;
+                    const byWidget = new Map<string, WidgetMount>();
+                    for (const existing of prev.visualMounts) byWidget.set(existing.widget, existing);
+                    for (const incoming of rawMounts) byWidget.set(incoming.widget, incoming);
+                    return { ...prev, visualMounts: [...byWidget.values()] };
+                  });
+                }
+              } else if (event === "reset") {
+                const reason =
+                  obj && typeof obj.reason === "string" && obj.reason.trim()
+                    ? obj.reason.trim()
+                    : "Refining the explanation…";
+                setPendingTurn((prev) =>
+                  prev && prev.clientTurnId === clientTurnId
+                    ? { ...prev, streamingParagraphs: [], statusText: reason }
+                    : prev,
+                );
+              } else if (event === "delta" && obj && "paragraphs" in obj) {
+                const paragraphs = Array.isArray(obj.paragraphs)
+                  ? (obj.paragraphs as Paragraph[])
                   : [];
                 setPendingTurn((prev) =>
                   prev && prev.clientTurnId === clientTurnId
                     ? { ...prev, streamingParagraphs: paragraphs }
                     : prev,
                 );
-              } else if (event === "final" && data && typeof data === "object") {
+              } else if (event === "final" && obj) {
                 receivedFinal = true;
                 clearPendingTurn(sessionId);
                 setPendingTurn(null);

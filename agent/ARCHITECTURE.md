@@ -6,29 +6,36 @@
 - Versioned tutor instructions from `agent/prompts/tutor_v2.md` (loaded from disk, never inline in Python).
 
 ## What comes out
-- Schema-validated `TutorTurn` objects (`say`, `mount`, `check`, `advance`, `cited`) — the UI renders typed paragraphs, clickable concept terms, and server-validated widgets rather than parsing raw prose.
+- Lean `TutorReply` structured output (`NativeOutput(TutorReply, strict=True)`) streamed via `agent.run_stream_events()`, then assembled server-side into authoritative `TutorTurn` objects (`say`, `mount`, `check`, `advance`, `cited`) — the UI renders typed paragraphs, clickable concept terms, and server-validated widgets rather than parsing raw prose.
+- 7-frame SSE lesson turns (`ack`, `status`, `visual`, `delta`, `reset`, `final`, `error`) opening immediately before check grading, retrieval prefetch, or model invocation, plus a thin synchronous `/turn` path for deterministic offline tests.
 - Restorable `LessonState` payloads pairing transcript history, beat position, widget controls, active/past `RemediationPath` detours, decayed/resurfaced callbacks, and an honest assessment readiness signal.
-- Persisted `ModelCallRecord` rows capturing call-site, model ID, prompt version, token counts, latency, first-attempt validity, and errors.
+- Persisted `ModelCallRecord` rows (SQL + Logfire) capturing call-site, provider, model ID, prompt version, reasoning effort, input/cached/output tokens, TTFT, latency, fallback usage, first-attempt validity, and errors.
 
 ## Module map
-- `agent/service.py` — `TutorLessonService` orchestrator connecting SQL persistence, linear progression (`ProgressionRepository` + `core/progression.py`), `turn_planner`, `weave`, `complete_non_test_session`, and `run_tutor_turn` (also re-exports `LessonState`, `SessionLockedError`, `UnknownSessionError`).
+- `agent/service.py` — `TutorLessonService` orchestrator connecting SQL persistence, linear progression (`ProgressionRepository` + `core/progression.py`), `preflight_submitted_turn` (pre-SSE 404/403 and idempotent replay), `prepare_submitted_turn`, `finalize_prepared_turn`, `turn_planner`, `weave`, `complete_non_test_session`, and `run_tutor_turn` (also re-exports `LessonState`, `SessionLockedError`, `UnknownSessionError`).
+- `agent/tutor_stream.py` — Async 7-frame SSE turn streamer (`stream_tutor_turn`, `stream_lesson_turn_sse`, `PreparedTurn`, `format_sse_frame`) emitting immediate `ack`/`status`, pre-prose `visual`, incremental `delta`, `reset` on hard semantic rejection, authoritative `final`, and `error` with `call_id` on failure.
+- `agent/history.py` — Multi-turn message history builder (`build_message_history`), fresh widget-event filter, volatile memory-envelope hydration into the trailing user prompt (`prepare_planned_turn_deps`), and atomic turn + mastery + `reviewed` misconception persistence (`finalize_turn_persistence`, never persisting the volatile envelope into `lesson_turns`).
+- `agent/lesson_ops.py` — Session unlock checks (`load_unlocked_session`), deterministic deep-tutor escalation (`should_escalate_to_deep_tutor`), `LessonState` hydration, checkpoint saves, non-test completion, and check grading dispatch.
 - `agent/lesson_state.py` — `LessonState` payload model (including `has_test`, `session_completed`, `next_session_id`), session unlock errors (`UnknownSessionError`, `SessionLockedError`), honest assessment/exercise readiness messaging, and widget state merging.
 - `agent/turn_planner.py` — Pure deterministic state machine (`PlannedTurn`, `plan_start_turn`, `plan_lesson_turn`) computing beat progression, check grading, and remediation transitions before calling the model.
-- `agent/tutor.py` — Single Pydantic AI `tutor_agent` definition, `TutorDeps`, `TutorTurnExecution`, prompt loading (`PROMPT_VERSION`, `load_tutor_prompt`), dynamic instructions, thin `@tutor_agent.tool` bindings (with session-scoped `retrieve_source` falling back to track/concept scope on empty session hits), and `run_tutor_turn`.
-- `agent/tutor_validation.py` — Server-side `TutorTurn` output validator enforcing widget mount validation/fixture hydration, mandatory reassembly chains, pacing limits, and the plain-language guard (`validate_plain_language`). Rigid Beat-1 callback name-drop enforcement is retired (#93) in favor of organic prerequisite/Anchor bridges.
+- `agent/tutor.py` — Single Pydantic AI `tutor_agent` (`Agent[TutorDeps, TutorReply]` with `NativeOutput(TutorReply, strict=True)`), prompt loading (`PROMPT_VERSION`, `load_tutor_prompt`), dynamic instructions, thin `@tutor_agent.tool` bindings (`retrieve_source`, `compute_finance`, `mount_widget`, `read_widget_state`, `get_mastery`, `record_evidence`), and `run_tutor_turn` (routing to `tutor_deep` when `deps.use_deep_tutor` is set).
+- `agent/tutor_types.py` — Shared `TutorDeps`, `PlannedTurn`, `TutorTurnExecution`, and `ViewportMode` types.
+- `agent/tutor_validation.py` — Server-side `TutorReply` / `TutorTurn` output validators enforcing mandatory reassembly chains, brevity/pacing, deterministic step visual mounting (`resolve_step_visual_mounts`), server-side `TutorTurn` assembly (`assemble_tutor_turn`), and inline plain-language scrubbing (`validate_plain_language`). Rigid Beat-1 callback name-drop enforcement is retired (#93) in favor of organic prerequisite/Anchor bridges.
 - `agent/plain_language.py` — The internal words that must never reach a learner (`INTERNAL_TERMS`, `find_internal_terms`, `replace_internal_terms`), mirroring the "system" tier of `web/src/copy/bannedJargon.json`.
 - `agent/tools.py` — Pure, independently testable tool implementations (`retrieve_source`, `mount_widget`, `read_widget_state`, `get_mastery`, `record_evidence`) with zero DB or HTTP coupling.
 - `agent/finance_tool.py` — Deterministic `compute_finance` adapter delegating all financial math through `visuals/calculators.py` → `core/finance/` so the model never computes arithmetic in prose.
 - `agent/decomposition.py` — Unbounded DAG frontier walking (`advance_decomposition`), widget selection per prerequisite, remediation probe generation, and explicit reassembly statements.
 - `agent/checks.py` — Deterministic authored multiple-choice matching (`evaluate_choice_answer`, `find_expected_choice`) and confusion signal detection (`is_confusion_signal`).
-- `agent/check_grader.py` — Free-text in-lesson check grading (`grade_check_answer`, `check_grader_agent`, `agent/prompts/check_grader_v1.md`).
+- `agent/check_grader.py` — Free-text in-lesson check grading (`grade_check_answer`, `check_grader_agent`, `agent/prompts/check_grader_v1.md`) routed through `call_site="check_grading"`.
 - `agent/weave.py` — Cross-track callback resolution (`resolve_lesson_weave`, defaulting to `<= 1` resurfaced overdue concept) and static lesson context formatting (`format_tutor_context_block`, keeping volatile learner memory out of system instructions).
 - `agent/memory_envelope.py` — Pure three-layer volatile cross-Class memory assembler (`assemble_memory_envelope`, `format_volatile_memory_envelope`, `attach_volatile_memory_envelope`) injected strictly into the trailing user turn message: `<= 1` overdue prerequisite recall cue, `<= 3` neutral in-scope `active` misconception cues, and Anchor Company carryover (single-line Anchor Brief Echo in connected Classes 2–7 Lessons, compact prior Decision Brief digests in Labs, zero raw filing tables).
-- `agent/history.py` — Multi-turn message history builder, fresh widget-event filter, volatile memory-envelope hydration into the trailing user prompt (`prepare_planned_turn_deps`), and atomic turn + mastery + `reviewed` misconception persistence (`finalize_turn_persistence`, never persisting the volatile envelope into `lesson_turns`).
-- `agent/ports.py` — Protocol boundaries (`ModelPort`, `MasteryStorePort`), `ModelExecutionError`, and env-driven per-call-site routing (`TUTOR_MODEL`, `ITEM_GEN_MODEL`, `GRADING_MODEL`, `RAGBOT_PROVIDER`, `RAGBOT_OFFLINE`).
+- `agent/routing.py` — 5-call-site LithosAI-primary routing matrix (`tutor`, `tutor_deep`, `check_grading`, `rubric_grading`, `item_generation`), explicit `ModelRoutingConfig.from_env()` with zero implicit `OPENAI_API_KEY` sniffing, fail-fast production guard (no silent `offline` fallback), and optional `RAGBOT_FALLBACK_MODEL`.
+- `agent/ports.py` — Protocol boundaries (`ModelPort`, `StreamingModelPort`, `MasteryStorePort`), `CallSite`, `StreamChunk`, `ModelExecutionError`, `PUBLIC_MODEL_ERROR_MESSAGE`, and re-exports from `agent/routing.py`.
 - `agent/prompts/tutor_v2.md` — Reviewable, versioned tutor system prompt encoding plain-language-first teaching, grounding, widgets, and mandatory reassembly rules.
-- `agent/adapters/pydantic_ai_adapter.py` — Sole provider-SDK boundary implementing `ModelPort`, per-call-site model construction, and SQL `model_calls` logging.
-- `agent/adapters/offline_adapter.py` & `agent/adapters/offline_composer.py` — Deterministic offline `FunctionModel` executing real tools and composing grounded `TutorTurn` payloads for zero-key dev and tests.
+- `agent/adapters/provider_factory.py` — Provider SDK construction (`OpenAICompatibleProvider('lithosai', ...)` with `openai_chat_streaming_repeats_usage_totals=True` and `reasoning_content` profile, `MoonshotAIProvider`, OpenAI, Anthropic, offline), per-site `ModelSettings`, and logged Pydantic AI `FallbackModel` cascade (`ultra → fast → base` + optional cross-provider fallback).
+- `agent/adapters/event_stream.py` — Native `agent.run_stream_events()` bridge parsing incremental partial `NativeOutput` JSON with inline internal-term scrubbing, mapping internal tool calls to plain-English `status`, emitting `visual` on `mount_widget` completion, and emitting `reset` strictly on `ModelResponseRejectedEvent`.
+- `agent/adapters/pydantic_ai_adapter.py` — `PydanticAIModelAdapter` implementing `ModelPort` and `StreamingModelPort` with `UsageLimits(request_limit=4)` on tutor turns, SQL `model_calls` persistence, Logfire telemetry emission, and `ModelExecutionError` carrying `call_record`.
+- `agent/adapters/offline_adapter.py` & `agent/adapters/offline_composer.py` — Deterministic offline `FunctionModel` (sync + async streaming) executing real tools and composing grounded `TutorReply` payloads for zero-key dev and tests.
 - `agent/adapters/excerpt_cleaning.py` — Stdlib-only text tidying for offline turns: `clean_excerpt` (retrieved slide/transcript text), `clean_course_paragraph` (authored step text), and `clip` (sentence-aware shortening).
 - `agent/adapters/widget_reactions.py` — Finance calculation summaries, learner widget manipulation reactions, and Capstone valuation interrogation prompts for offline turns.
 - `agent/adapters/offline_assessment_models.py` — Deterministic offline `FunctionModel` implementations for isolated rubric grading and pre-test item generation.
@@ -39,17 +46,20 @@
 | --- | --- |
 | Tutor teaching tone, plain-language rules, or reassembly wording | `agent/prompts/tutor_v2.md` |
 | Beat progression, check pass/fail transitions, or jump/continue behavior | `agent/turn_planner.py` |
-| Comprehension check grading or confusion phrases/signals | `agent/checks.py` |
+| Comprehension check grading or confusion phrases/signals | `agent/checks.py` & `agent/check_grader.py` |
 | Confusion decomposition, DAG frontier walk, or reassembly chain text | `agent/decomposition.py` |
 | Cross-track callbacks or static lesson context formatting | `agent/weave.py` |
 | Volatile trailing user-turn cross-Class memory envelope (overdue recall `<= 1`, active misconceptions `<= 3`, Anchor Brief Echo / Lab digests) | `agent/memory_envelope.py` (wired in `agent/history.py`) |
-| Server-side `TutorTurn` validation (widget fixture hydration, reassembly, pacing, plain words) | `agent/tutor_validation.py` |
-| Tutor tools, `TutorDeps`, or Pydantic AI agent wiring | `agent/tutor.py` & `agent/tools.py` |
+| Server-side `TutorReply` validation, step visual mounts, or `TutorTurn` assembly | `agent/tutor_validation.py` |
+| Tutor tools, `TutorDeps`, `NativeOutput`, or Pydantic AI agent wiring | `agent/tutor.py` & `agent/tools.py` |
+| 7-frame SSE streaming (`ack`/`status`/`visual`/`delta`/`reset`/`final`/`error`) | `agent/tutor_stream.py` & `agent/adapters/event_stream.py` |
+| Deep-tutor escalation rules or conversation history projection | `agent/lesson_ops.py` & `agent/history.py` |
 | Arithmetic / finance formulas exposed to the tutor | `agent/finance_tool.py` (and math in `core/finance/`) |
-| Model provider routing, env vars, or `ModelPort` / `MasteryStorePort` contracts | `agent/ports.py` |
-| LLM provider SDK construction or SQL `model_calls` logging | `agent/adapters/pydantic_ai_adapter.py` |
+| 5-call-site LithosAI routing matrix, env vars, or fail-fast config | `agent/routing.py` & `agent/ports.py` |
+| Provider SDK wiring, `OpenAIModelProfile`, or logged `FallbackModel` chain | `agent/adapters/provider_factory.py` |
+| Telemetry persistence (`provider`, `ttft_ms`, cache hits, fallback) & SQL/Logfire logging | `agent/adapters/pydantic_ai_adapter.py` |
 | Offline widget event reactions or Capstone assumption interrogation | `agent/adapters/widget_reactions.py` & `agent/adapters/offline_composer.py` |
-| Offline tutor tool choreography | `agent/adapters/offline_adapter.py` |
+| Offline tutor tool choreography (sync + streaming) | `agent/adapters/offline_adapter.py` |
 | Assessment readiness copy, unlock errors, or widget control merging | `agent/lesson_state.py` |
 | Words the tutor must never show a learner, or their plain stand-ins | `agent/plain_language.py` (keep `bannedJargon.json` in step) |
 | How offline turns tidy slide headings, links, quote marks, or garbled text | `agent/adapters/excerpt_cleaning.py` |
@@ -82,11 +92,10 @@
   - Examples: widget becomes picture, corpus becomes course, `TutorTurn` becomes reply.
   - Every pattern copies a rule in the "system" tier of `web/src/copy/bannedJargon.json`, the same list the web uses in its jargon checks.
   - "beat" and "session" are left out on purpose: Damodaran's own course text uses them.
-- How it runs: `validate_tutor_turn` (in `agent/tutor_validation.py`) calls `validate_plain_language` last, after widget, reassembly and callback checks. It checks only `say`, because the check shown to the learner is always the authored one.
-  - Default: a leaked word raises `ModelRetry` naming the word and the plain alternative, so the model rewrites its reply.
-  - With `final_attempt=True`: it swaps each leaked word for its plain stand-in and logs a warning instead of failing the turn.
-- Output validator wiring: `_validate_tutor_turn` in `agent/tutor.py` passes `final_attempt=ctx.last_attempt`, so leaked words trigger `ModelRetry` while retries remain and are swapped to plain stand-ins on the final attempt instead of failing the turn.
+- How it runs:
+  - During live SSE streaming (`agent/adapters/event_stream.py`), `_parse_partial_paragraphs` scrubs leaked internal terms deterministically inline before emitting `delta` frames.
+  - On final validation (`agent/tutor_validation.py`), `validate_plain_language` deterministically replaces any leaked internal term in `say` with its plain stand-in and logs a warning — zero `ModelRetry` and zero `event: reset` for simple word leaks. Hard semantic violations (missing reassembly, brevity violation) still raise `ModelRetry` and emit `event: reset` during streaming.
 - The backend never reads files under `web/`. `tests/test_plain_copy.py` does three things:
   - keeps `INTERNAL_TERMS` in step with `bannedJargon.json`;
-  - covers retry-then-swap;
+  - verifies inline plain-language scrubbing without retries;
   - runs an offline lesson in every class to confirm the replies stay free of jargon.
