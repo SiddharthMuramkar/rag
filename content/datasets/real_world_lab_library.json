@@ -225,7 +225,7 @@
           "balance_sheet": "R5.htm",
           "cash_flow": "R8.htm",
           "debt": "R27.htm",
-          "leases": "R51.htm, R54.htm"
+          "leases": "R51.htm, R52.htm, R54.htm"
         }
       },
       "income_statements": [
@@ -314,17 +314,18 @@
           "short_term_debt": 75.0,
           "current_liabilities": 37108.0,
           "long_term_debt": 5713.0,
-          "operating_lease_current": 190.0,
-          "operating_lease_noncurrent": 2478.0,
-          "finance_lease_current": 95.0,
-          "finance_lease_noncurrent": 1384.0,
+          "operating_lease_current": 208.0,
+          "operating_lease_noncurrent": 2460.0,
+          "finance_lease_current": 78.0,
+          "finance_lease_noncurrent": 1401.0,
           "finance_lease_in_headline_debt": false,
           "total_liabilities": 47935.0,
           "retained_earnings": 22650.0,
           "noncontrolling_interest": 0.0,
           "book_equity": 29164.0,
           "notes": {
-            "deferred_membership_fees": 2854.0
+            "deferred_membership_fees": 2854.0,
+            "goodwill_in_other_lt_assets": 994.0
           }
         },
         {
@@ -354,7 +355,8 @@
           "noncontrolling_interest": 0.0,
           "book_equity": 35803.0,
           "notes": {
-            "deferred_membership_fees": 3006.0
+            "deferred_membership_fees": 3006.0,
+            "goodwill_in_other_lt_assets": 994.0
           }
         }
       ],
@@ -423,8 +425,8 @@
         ],
         "thereafter_commitment": 2399.0,
         "uncommenced_lease_commitments": 1667.0,
-        "variable_lease_cost": 0.0,
-        "bs_location_note": "Op leases: $192M in Other current, $2,414M LT line; Finance leases ($1,413M) sit in Other current ($94M) and Other LT ($1,319M) outside headline debt (Note 6 R51/R54)."
+        "variable_lease_cost": 195.0,
+        "bs_location_note": "Op leases: $192M in Other current, $2,414M LT line; Finance leases ($1,413M) sit in Other current ($94M) and Other LT ($1,319M) outside headline debt (Note 5 R51/R52/R54)."
       },
       "revenue_shock_split": {
         "variable_cost": 264279.0,
@@ -859,21 +861,21 @@
         "weighted_avg_term_years": 14.1,
         "reported_operating_lease_pv": 5075.814,
         "y1_to_y5_commitments": [
-          521.0,
-          569.0,
-          553.0,
-          537.0,
-          513.0
+          521.413,
+          569.2,
+          553.401,
+          536.731,
+          513.146
         ],
-        "thereafter_commitment": 4781.0,
-        "uncommenced_lease_commitments": 834.44,
+        "thereafter_commitment": 4780.639,
+        "uncommenced_lease_commitments": 834.442,
         "variable_lease_cost": 129.31,
-        "bs_location_note": "Pure ASC 842 on-BS operating lease liabilities: $302.38M current + $4,773.43M LT ($5,075.81M total vs $0 bonds; Note 8 R65-R69)."
+        "bs_location_note": "Pure ASC 842 on-BS operating lease liabilities: $302.38M current + $4,773.43M LT ($5,075.81M total vs $0 bonds; Note 9 R65-R69)."
       },
       "revenue_shock_split": {
         "variable_cost": 5900.744,
         "fixed_cost": 4089.059,
-        "methodology_note": "Food/beverage/packaging ($3,527.0M) + 50% labor ($1,495.8M) + 50% other restaurant opex ($877.9M) variable; occupancy, G&A, D&A, and remaining 50% labor/other fixed."
+        "methodology_note": "Food/beverage/packaging ($3,527.0M) + 50% labor ($1,495.8M) + 50% other restaurant opex ($877.9M) variable; occupancy, G&A, D&A, pre-opening/impairment, and remaining 50% labor/other fixed."
       },
       "contrast_peers": {
         "lab.1_1": "LLY",
@@ -907,7 +909,7 @@
             }
           ],
           "neutral_filing_truths": [
-            "FY2025 share repurchases ($2,425.5M) equaled 167.6% of Headline Free Cash Flow ($1,447.6M), reducing cash and short-term investments while Book Equity declined from $3,655.5M to $2,830.6M.",
+            "FY2025 share repurchases ($2,425.5M) equaled 167.6% of Headline Free Cash Flow ($1,447.6M), reducing cash and marketable investments while Book Equity declined from $3,655.5M to $2,830.6M.",
             "Cash Flow ending cash ($385.9M) ties directly to Balance Sheet unrestricted cash ($350.5M) plus noncurrent restricted cash ($35.4M)."
           ],
           "computed_metrics": {
@@ -3947,9 +3949,9 @@
         "R51.htm",
         "R54.htm"
       ],
-      "deterministic_truth": "Membership fees ($5,907M) equal 50.6% of EBIT; adding $2,606M op leases and $1,413M hidden footnote finance leases moves Basis B ROIC from 42.59% to 35.65% (3.85% margin x 12.28x capital turnover x (1 - 24.69%)) and Debt/EBITDA from 0.43x to 0.71x (+$1,667M uncommenced leases off-BS).",
+      "deterministic_truth": "Membership fees ($5,907M) equal 50.6% of EBIT; adding $2,606M op leases and $1,413M hidden footnote finance leases moves After-Tax ROIC from 42.58% (Basis A) to 35.65% (Basis B) (3.85% margin x 12.28x capital turnover x (1 - 24.69%)) and Debt/EBITDA from 0.43x to 0.71x (+$1,667M uncommenced leases off-BS).",
       "concept_error_trigger": "Learner screens out Costco on its 3.85% operating margin without checking Margin x Capital Turnover, or misses $1,413M of finance leases buried outside headline debt lines.",
-      "concept_error_prompt": "Costco's operating margin is just 3.85%, yet its Basis B After-Tax ROIC is 35.65% \u2014 higher than Microsoft and Eli Lilly. Show how Margin x Capital Turnover explains that paradox, and point to the $1,413M of finance leases in Note 6 (R51) that headline debt misses.",
+      "concept_error_prompt": "Costco's operating margin is just 3.85%, yet its Basis B After-Tax ROIC is 35.65% \u2014 higher than Microsoft and Eli Lilly. Show how Margin x Capital Turnover explains that paradox, and point to the $1,413M of finance leases in Note 5 (R51) that headline debt misses.",
       "opinion_stress_trigger": "Learner correctly decomposes ROIC into Margin x Turnover and includes hidden finance leases.",
       "opinion_stress_prompt": "Membership fees supply over half of Costco's operating profit while warehouse turnover powers 35.65% ROIC. Does that capital efficiency earn a top watchlist slot, or does dependence on membership renewals leave too little margin for error?"
     },
@@ -3987,7 +3989,7 @@
       ],
       "deterministic_truth": "Chipotle carries $0 bonds but $5,075.8M in ASC 842 on-BS operating leases (1.79x Book Equity; $4,463M ROU = 49.6% of Assets), shifting ROIC from 83.04% (Basis A) to 21.57% (Basis B), Debt/EBITDA from 0.00x to 2.21x, and adding +$278.2M (+14.4%) imputed lease interest to EBIT; capitalizing leases again on top of Basis B double-counts debt to $10.2B.",
       "concept_error_trigger": "Learner calls Chipotle 'debt-free' using Basis A (83.0% ROIC, 0.00x D/EBITDA), OR runs pre-ASC 842 lease debt capitalization on top of Basis B and double-counts leases to $10.2B.",
-      "concept_error_prompt": "Chipotle's Balance Sheet shows $0 in bonds (R3), yet Note 8 (R65-R68) shows $5,075.8M of operating lease liabilities already on the Balance Sheet. Explain both mistakes: why calling Chipotle debt-free inflates ROIC to 83%, AND why adding PV(leases) a second time double-counts debt under ASC 842.",
+      "concept_error_prompt": "Chipotle's Balance Sheet shows $0 in bonds (R3), yet Note 9 (R65-R68) shows $5,075.8M of operating lease liabilities already on the Balance Sheet. Explain both mistakes: why calling Chipotle debt-free inflates ROIC to 83%, AND why adding PV(leases) a second time double-counts debt under ASC 842.",
       "opinion_stress_trigger": "Learner applies post-ASC 842 Basis B cleanly without double-counting and recognizes the +$278.2M EBIT uplift.",
       "opinion_stress_prompt": "Even after putting all $5.08B of restaurant leases into Invested Capital, Chipotle still earns 21.57% After-Tax ROIC at 2.21x Debt/EBITDA. Does that lease-adjusted profile still signal a durable moat to you, or does lease leverage narrow your comfort margin?"
     },
