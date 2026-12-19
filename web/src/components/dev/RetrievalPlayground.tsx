@@ -256,7 +256,7 @@ export function RetrievalPlayground() {
       selectedConcepts.length > 0 || Boolean(selectedSessionId) || Boolean(selectedTrack);
     if (!previewOnly && !hasScope) {
       setSearchError(
-        "Select at least one concept, lesson, or track filter — or enable preview-only tangent mode.",
+        "Select at least one concept filter (or a lesson/track filter, or preview-only tangent mode).",
       );
       return;
     }
@@ -585,10 +585,14 @@ export function RetrievalPlayground() {
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                   Concept filter ({selectedConcepts.length} selected)
                 </span>
-                {selectedConcepts.length > 0 && (
+                {(selectedConcepts.length > 0 || selectedSessionId || selectedTrack) && (
                   <button
                     type="button"
-                    onClick={() => setSelectedConcepts([])}
+                    onClick={() => {
+                      setSelectedConcepts([]);
+                      setSelectedSessionId("");
+                      setSelectedTrack("");
+                    }}
                     className="font-mono text-[11px] text-[var(--blue)] underline"
                   >
                     Clear

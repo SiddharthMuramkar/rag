@@ -119,6 +119,7 @@ export interface RetrievalCallRecord {
   top_score: number | null;
   latency_ms: number;
   session_id: string | null;
+  preview_only: boolean;
   created_at: string;
 }
 

@@ -135,4 +135,5 @@ class RetrievalCallRecord(BaseModel):
     top_score: float | None = None
     latency_ms: int = Field(ge=0)
     session_id: SessionId | None = None
+    preview_only: bool = False
     created_at: datetime

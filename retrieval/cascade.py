@@ -1,23 +1,49 @@
-"""Defense-in-depth candidate filtering, trace models, cascade merging, and SQL call-log helpers (§7.4)."""
+"""Defense-in-depth candidate filtering, trace models, and confidence-tiered cascade widening (§7.4)."""
 
 from __future__ import annotations
 
-import json
-from collections.abc import Sequence
-from datetime import datetime
-from typing import TYPE_CHECKING, Literal
+from collections.abc import Callable, Sequence
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.domain import ConceptId, Hit, Query, RetrievalCallRecord, SessionId, SourceKind, TrackId
-from persistence.db import Database
+from retrieval.call_log import SessionScopedRetrieval, persist_retrieval_call, read_recent_calls
 from retrieval.ports import ScoredRecord
-from retrieval.query_rewrite import RewriteTier
-
-if TYPE_CHECKING:
-    from retrieval.service import RetrievalService
+from retrieval.query_rewrite import QueryRewriteResult, RewriteTier, expand_query_with_llm
 
 CascadeTier = Literal["lesson", "class_widen", "tangent_preview", "direct"]
+
+__all__ = [
+    "CascadeTier",
+    "SearchTrace",
+    "SessionScopedRetrieval",
+    "StageRunner",
+    "filter_safe_candidates",
+    "merge_reranked_hits",
+    "persist_retrieval_call",
+    "read_recent_calls",
+    "resolve_exclude_source_kinds",
+    "run_cascade_widening",
+]
+
+
+class StageRunner(Protocol):
+    """Callable matching `RetrievalService._run_stage` for multi-stage cascade orchestration."""
+
+    def __call__(
+        self,
+        query_text: str,
+        *,
+        concepts: Sequence[ConceptId] = (),
+        session_ids: Sequence[SessionId] | None = None,
+        tracks: Sequence[TrackId] | None = None,
+        max_difficulty: int | None = None,
+        source_kinds: Sequence[SourceKind] | None = None,
+        exclude_source_kinds: Sequence[SourceKind] | None = None,
+        preview_only: bool = False,
+        k: int = 5,
+    ) -> tuple[list[Hit], list[Hit]]: ...
 
 
 class SearchTrace(BaseModel):
@@ -101,93 +127,93 @@ def merge_reranked_hits(primary: Sequence[Hit], secondary: Sequence[Hit], *, top
     return merged[:top_k]
 
 
-def persist_retrieval_call(db: Database, record: RetrievalCallRecord) -> None:
-    """Insert one RetrievalCallRecord into the retrieval_calls observability table."""
-    with db.transaction() as conn:
-        conn.execute(
-            "INSERT INTO retrieval_calls ("
-            "call_id, query_text, concept_filters_json, track_filters_json, max_difficulty, "
-            "candidate_count, hit_chunk_ids_json, top_score, latency_ms, session_id, created_at"
-            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                record.call_id,
-                record.query_text,
-                json.dumps(record.concept_filters),
-                json.dumps(record.track_filters),
-                record.max_difficulty,
-                record.candidate_count,
-                json.dumps(record.hit_chunk_ids),
-                record.top_score,
-                record.latency_ms,
-                record.session_id,
-                record.created_at.isoformat(),
-            ),
-        )
-
-
-def read_recent_calls(
-    db: Database,
+def run_cascade_widening(
     *,
-    limit: int = 25,
-    session_id: SessionId | None = None,
-) -> list[RetrievalCallRecord]:
-    """Read recent retrieval_calls rows from SQL for /dev/retrieval and per-session traces."""
-    bounded = max(1, min(limit, 200))
-    with db.transaction() as conn:
-        if session_id is not None:
-            rows = conn.fetch_all(
-                "SELECT call_id, query_text, concept_filters_json, track_filters_json, max_difficulty, "
-                "candidate_count, hit_chunk_ids_json, top_score, latency_ms, session_id, created_at "
-                "FROM retrieval_calls WHERE session_id = ? ORDER BY created_at DESC LIMIT ?",
-                (session_id, bounded),
-            )
-        else:
-            rows = conn.fetch_all(
-                "SELECT call_id, query_text, concept_filters_json, track_filters_json, max_difficulty, "
-                "candidate_count, hit_chunk_ids_json, top_score, latency_ms, session_id, created_at "
-                "FROM retrieval_calls ORDER BY created_at DESC LIMIT ?",
-                (bounded,),
-            )
-    return [
-        RetrievalCallRecord(
-            call_id=row["call_id"],
-            query_text=row["query_text"],
-            concept_filters=json.loads(row["concept_filters_json"]),
-            track_filters=json.loads(row["track_filters_json"]),
-            max_difficulty=row["max_difficulty"],
-            candidate_count=int(row["candidate_count"]),
-            hit_chunk_ids=json.loads(row["hit_chunk_ids_json"]),
-            top_score=row["top_score"],
-            latency_ms=int(row["latency_ms"]),
-            session_id=row["session_id"],
-            created_at=datetime.fromisoformat(row["created_at"]),
+    q: Query,
+    rewrite: QueryRewriteResult,
+    safe: list[Hit],
+    reranked: list[Hit],
+    cascade_tier: CascadeTier,
+    widen_floor: float,
+    exclude_kinds: tuple[SourceKind, ...] | None,
+    widen_tracks: Sequence[TrackId] | None,
+    widen_concepts: Sequence[ConceptId] | None,
+    run_stage: StageRunner,
+    llm_rewriter: Callable[[str], str | None] | None,
+) -> tuple[list[Hit], list[Hit], CascadeTier, QueryRewriteResult, int]:
+    """Run confidence-tiered widening (`tangent_preview`, `class_widen`, or LLM rewrite retry) when tier 1 is weak."""
+    top_score = reranked[0].score if reranked else 0.0
+    if reranked and top_score >= widen_floor:
+        return safe, reranked, cascade_tier, rewrite, 0
+
+    llm_ms = 0
+    tier1_ids = {h.chunk.chunk_id for h in reranked}
+    if q.preview_only:
+        if llm_rewriter is not None:
+            rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=llm_rewriter, base_result=rewrite)
+        s2, r2 = run_stage(
+            rewrite.rewritten_query,
+            max_difficulty=q.max_difficulty,
+            source_kinds=q.source_kinds,
+            preview_only=True,
+            k=min(q.k, 5),
         )
-        for row in rows
-    ]
+        merged = merge_reranked_hits(reranked, r2, top_k=min(q.k, 5))
+        if any(h.chunk.chunk_id not in tier1_ids for h in merged):
+            cascade_tier = "tangent_preview"
+        return [*safe, *s2], merged, cascade_tier, rewrite, llm_ms
 
-
-class SessionScopedRetrieval:
-    """Thin RetrievalPort adapter that stamps a SessionId onto every retrieval_calls observability row."""
-
-    def __init__(self, inner: RetrievalService, session_id: SessionId) -> None:
-        self._inner = inner
-        self._session_id = session_id
-
-    def search(self, q: Query) -> list[Hit]:
-        return self._inner.search_with_trace(q, session_id=self._session_id).hits
-
-    def search_with_trace(
-        self,
-        q: Query,
-        *,
-        min_score: float | None = None,
-        widen_tracks: Sequence[TrackId] | None = None,
-        widen_concepts: Sequence[ConceptId] | None = None,
-    ) -> SearchTrace:
-        return self._inner.search_with_trace(
-            q,
-            session_id=self._session_id,
-            min_score=min_score,
-            widen_tracks=widen_tracks,
-            widen_concepts=widen_concepts,
+    if widen_tracks or widen_concepts:
+        widen_t = list(widen_tracks) if widen_tracks else None
+        widen_c = list(widen_concepts or ())
+        s2, r2 = run_stage(
+            rewrite.rewritten_query,
+            concepts=widen_c,
+            tracks=widen_t,
+            max_difficulty=q.max_difficulty,
+            source_kinds=q.source_kinds,
+            exclude_source_kinds=exclude_kinds,
+            preview_only=False,
+            k=q.k,
         )
+        merged = merge_reranked_hits(reranked, r2, top_k=q.k)
+        if any(h.chunk.chunk_id not in tier1_ids for h in merged):
+            cascade_tier = "class_widen"
+        safe, reranked = [*safe, *s2], merged
+        top_after = reranked[0].score if reranked else 0.0
+        if top_after < widen_floor and llm_rewriter is not None:
+            rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=llm_rewriter, base_result=rewrite)
+            if rewrite.used_llm:
+                s3, r3 = run_stage(
+                    rewrite.rewritten_query,
+                    concepts=widen_c,
+                    tracks=widen_t,
+                    max_difficulty=q.max_difficulty,
+                    source_kinds=q.source_kinds,
+                    exclude_source_kinds=exclude_kinds,
+                    preview_only=False,
+                    k=q.k,
+                )
+                merged3 = merge_reranked_hits(reranked, r3, top_k=q.k)
+                if any(h.chunk.chunk_id not in tier1_ids for h in merged3):
+                    cascade_tier = "class_widen"
+                safe, reranked = [*safe, *s3], merged3
+        return safe, reranked, cascade_tier, rewrite, llm_ms
+
+    if llm_rewriter is not None:
+        rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=llm_rewriter, base_result=rewrite)
+        if rewrite.used_llm:
+            s2, r2 = run_stage(
+                rewrite.rewritten_query,
+                concepts=q.concepts,
+                session_ids=q.session_ids,
+                tracks=q.tracks,
+                max_difficulty=q.max_difficulty,
+                source_kinds=q.source_kinds,
+                exclude_source_kinds=exclude_kinds,
+                preview_only=False,
+                k=q.k,
+            )
+            return [*safe, *s2], merge_reranked_hits(reranked, r2, top_k=q.k), cascade_tier, rewrite, llm_ms
+
+    return safe, reranked, cascade_tier, rewrite, llm_ms

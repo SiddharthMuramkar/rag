@@ -15,10 +15,10 @@ from retrieval.cascade import (
     SearchTrace,
     SessionScopedRetrieval,
     filter_safe_candidates,
-    merge_reranked_hits,
     persist_retrieval_call,
     read_recent_calls,
     resolve_exclude_source_kinds,
+    run_cascade_widening,
 )
 from retrieval.ports import (
     EmbeddingPort,
@@ -73,7 +73,9 @@ class RetrievalService:
         self._db = db
         is_neural = reranker.model_id.startswith("pinecone:")
         self._relevance_floor = (
-            relevance_floor if relevance_floor is not None else (NEURAL_RELEVANCE_FLOOR if is_neural else DEFAULT_RELEVANCE_FLOOR)
+            relevance_floor
+            if relevance_floor is not None
+            else (NEURAL_RELEVANCE_FLOOR if is_neural else DEFAULT_RELEVANCE_FLOOR)
         )
         self._cascade_widen_floor = (
             cascade_widen_floor
@@ -85,21 +87,36 @@ class RetrievalService:
         self._llm_rewriter = llm_rewriter
 
     @property
-    def store(self) -> VectorStorePort: return self._store
+    def store(self) -> VectorStorePort:
+        return self._store
+
     @property
-    def embeddings(self) -> EmbeddingPort: return self._embeddings
+    def embeddings(self) -> EmbeddingPort:
+        return self._embeddings
+
     @property
-    def sparse_embeddings(self) -> SparseEmbeddingPort | None: return self._sparse_embeddings
+    def sparse_embeddings(self) -> SparseEmbeddingPort | None:
+        return self._sparse_embeddings
+
     @property
-    def reranker(self) -> RerankerPort: return self._reranker
+    def reranker(self) -> RerankerPort:
+        return self._reranker
+
     @property
-    def llm_rewriter(self) -> Callable[[str], str | None] | None: return self._llm_rewriter
+    def llm_rewriter(self) -> Callable[[str], str | None] | None:
+        return self._llm_rewriter
+
     @property
-    def relevance_floor(self) -> float: return self._relevance_floor
+    def relevance_floor(self) -> float:
+        return self._relevance_floor
+
     @property
-    def cascade_widen_floor(self) -> float: return self._cascade_widen_floor
+    def cascade_widen_floor(self) -> float:
+        return self._cascade_widen_floor
+
     @property
-    def hybrid_enabled(self) -> bool: return self._sparse_embeddings is not None
+    def hybrid_enabled(self) -> bool:
+        return self._sparse_embeddings is not None
 
     def search(self, q: Query) -> list[Hit]:
         """Run concept/session-filtered hybrid two-stage search and return hits above relevance floor."""
@@ -121,9 +138,7 @@ class RetrievalService:
         recall_k = max(k * self._recall_multiplier, 20)
         try:
             query_vec = self._embeddings.embed_query(query_text)
-            sparse_vec = (
-                self._sparse_embeddings.embed_sparse_query(query_text) if self._sparse_embeddings else None
-            )
+            sparse_vec = self._sparse_embeddings.embed_sparse_query(query_text) if self._sparse_embeddings else None
             recalled = self._store.query(
                 query_vec,
                 sparse_vector=sparse_vec,
@@ -141,7 +156,9 @@ class RetrievalService:
             raise
         except Exception as exc:
             _LOGGER.exception("Retrieval recall backend failed for store=%s", self._store.store_id)
-            raise RetrievalBackendError("Course reference search is temporarily unavailable. Please try again.") from exc
+            raise RetrievalBackendError(
+                "Course reference search is temporarily unavailable. Please try again."
+            ) from exc
 
         safe = filter_safe_candidates(
             recalled,
@@ -158,7 +175,9 @@ class RetrievalService:
             raise
         except Exception as exc:
             _LOGGER.exception("Retrieval reranker backend failed for model=%s", self._reranker.model_id)
-            raise RetrievalBackendError("Course reference search is temporarily unavailable. Please try again.") from exc
+            raise RetrievalBackendError(
+                "Course reference search is temporarily unavailable. Please try again."
+            ) from exc
         return safe, reranked
 
     def search_with_trace(
@@ -185,64 +204,40 @@ class RetrievalService:
             if self._llm_rewriter is not None:
                 rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=self._llm_rewriter, base_result=rewrite)
             safe, reranked = self._run_stage(
-                rewrite.rewritten_query, max_difficulty=q.max_difficulty, source_kinds=q.source_kinds,
-                preview_only=True, k=min(q.k, 5),
+                rewrite.rewritten_query,
+                max_difficulty=q.max_difficulty,
+                source_kinds=q.source_kinds,
+                preview_only=True,
+                k=min(q.k, 5),
             )
             cascade_tier: CascadeTier = "tangent_preview"
         else:
             safe, reranked = self._run_stage(
-                rewrite.rewritten_query, concepts=q.concepts, session_ids=q.session_ids, tracks=q.tracks,
-                max_difficulty=q.max_difficulty, source_kinds=q.source_kinds,
-                exclude_source_kinds=exclude_kinds, preview_only=False, k=q.k,
+                rewrite.rewritten_query,
+                concepts=q.concepts,
+                session_ids=q.session_ids,
+                tracks=q.tracks,
+                max_difficulty=q.max_difficulty,
+                source_kinds=q.source_kinds,
+                exclude_source_kinds=exclude_kinds,
+                preview_only=False,
+                k=q.k,
             )
             cascade_tier = "lesson" if q.session_ids else "direct"
-            top_score = reranked[0].score if reranked else 0.0
             lesson_top = reranked[0].score if reranked else None
-            tier1_ids = {h.chunk.chunk_id for h in reranked}
-            if not reranked or top_score < widen_floor:
-                if q.preview_only:
-                    if self._llm_rewriter is not None:
-                        rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=self._llm_rewriter, base_result=rewrite)
-                    s2, r2 = self._run_stage(
-                        rewrite.rewritten_query, max_difficulty=q.max_difficulty, source_kinds=q.source_kinds,
-                        preview_only=True, k=min(q.k, 5),
-                    )
-                    merged = merge_reranked_hits(reranked, r2, top_k=min(q.k, 5))
-                    if any(h.chunk.chunk_id not in tier1_ids for h in merged):
-                        cascade_tier = "tangent_preview"
-                    safe, reranked = [*safe, *s2], merged
-                elif widen_tracks or widen_concepts:
-                    s2, r2 = self._run_stage(
-                        rewrite.rewritten_query, concepts=list(widen_concepts or ()),
-                        tracks=list(widen_tracks) if widen_tracks else None, max_difficulty=q.max_difficulty,
-                        source_kinds=q.source_kinds, exclude_source_kinds=exclude_kinds, preview_only=False, k=q.k,
-                    )
-                    merged = merge_reranked_hits(reranked, r2, top_k=q.k)
-                    if any(h.chunk.chunk_id not in tier1_ids for h in merged):
-                        cascade_tier = "class_widen"
-                    safe, reranked = [*safe, *s2], merged
-                    top_after = reranked[0].score if reranked else 0.0
-                    if top_after < widen_floor and self._llm_rewriter is not None:
-                        rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=self._llm_rewriter, base_result=rewrite)
-                        if rewrite.used_llm:
-                            s3, r3 = self._run_stage(
-                                rewrite.rewritten_query, concepts=list(widen_concepts or ()),
-                                tracks=list(widen_tracks) if widen_tracks else None, max_difficulty=q.max_difficulty,
-                                source_kinds=q.source_kinds, exclude_source_kinds=exclude_kinds, preview_only=False, k=q.k,
-                            )
-                            merged3 = merge_reranked_hits(reranked, r3, top_k=q.k)
-                            if any(h.chunk.chunk_id not in tier1_ids for h in merged3):
-                                cascade_tier = "class_widen"
-                            safe, reranked = [*safe, *s3], merged3
-                elif self._llm_rewriter is not None:
-                    rewrite, llm_ms = expand_query_with_llm(q.text, llm_rewriter=self._llm_rewriter, base_result=rewrite)
-                    if rewrite.used_llm:
-                        s2, r2 = self._run_stage(
-                            rewrite.rewritten_query, concepts=q.concepts, session_ids=q.session_ids, tracks=q.tracks,
-                            max_difficulty=q.max_difficulty, source_kinds=q.source_kinds,
-                            exclude_source_kinds=exclude_kinds, preview_only=False, k=q.k,
-                        )
-                        safe, reranked = [*safe, *s2], merge_reranked_hits(reranked, r2, top_k=q.k)
+            safe, reranked, cascade_tier, rewrite, llm_ms = run_cascade_widening(
+                q=q,
+                rewrite=rewrite,
+                safe=safe,
+                reranked=reranked,
+                cascade_tier=cascade_tier,
+                widen_floor=widen_floor,
+                exclude_kinds=exclude_kinds,
+                widen_tracks=widen_tracks,
+                widen_concepts=widen_concepts,
+                run_stage=self._run_stage,
+                llm_rewriter=self._llm_rewriter,
+            )
 
         passing = [hit for hit in reranked if hit.score >= floor]
         latency_ms = max(0, int((time.perf_counter() - t0) * 1000))
@@ -257,6 +252,7 @@ class RetrievalService:
             top_score=passing[0].score if passing else None,
             latency_ms=latency_ms,
             session_id=session_id,
+            preview_only=q.preview_only,
             created_at=datetime.now(UTC),
         )
         if self._db is not None:

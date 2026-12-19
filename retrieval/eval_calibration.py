@@ -103,7 +103,9 @@ def check_eval_gates(
 
     if live:
         if report.expert_cases > 0 and (report.expert_recall_at_k < 0.90 or report.expert_mrr < 0.75):
-            failures.append(f"live expert recall={report.expert_recall_at_k:.4f} (<0.90) or mrr={report.expert_mrr:.4f} (<0.75)")
+            failures.append(
+                f"live expert recall={report.expert_recall_at_k:.4f} (<0.90) or mrr={report.expert_mrr:.4f} (<0.75)"
+            )
         if report.beginner_regression_cases > 0 and (
             report.beginner_regression_recall_at_k < 0.90 or report.beginner_regression_mrr < 0.70
         ):
@@ -220,7 +222,10 @@ def recommend_floors(
     lesson_hit_scores = [
         t.lesson_top_score
         for c, t in zip(cases, traces, strict=True)
-        if not c.out_of_corpus and c.session_ids and c.category != "cross_lesson_widen" and t.lesson_top_score is not None
+        if not c.out_of_corpus
+        and c.session_ids
+        and c.category != "cross_lesson_widen"
+        and t.lesson_top_score is not None
     ]
     if widen_scores and lesson_hit_scores:
         low_edge = max(widen_scores)

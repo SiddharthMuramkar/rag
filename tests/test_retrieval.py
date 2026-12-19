@@ -661,7 +661,10 @@ def test_pinecone_metadata_deduplicates_large_chunks_under_40kb() -> None:
             return "pinecone:bge-reranker-v2-m3"
 
         def rerank(self, query: str, candidates: Any, top_k: int) -> list[Hit]:
-            return [Hit(chunk=c.chunk, score=max(0.5, NEURAL_RELEVANCE_FLOOR + 0.05), stage="rerank") for c in list(candidates)[:top_k]]
+            return [
+                Hit(chunk=c.chunk, score=max(0.5, NEURAL_RELEVANCE_FLOOR + 0.05), stage="rerank")
+                for c in list(candidates)[:top_k]
+            ]
 
     store = InMemoryVectorStore()
     emb = LocalHashEmbeddings()
