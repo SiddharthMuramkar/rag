@@ -1,4 +1,4 @@
-"""Typed FastAPI router and service wiring for Real-World Labs (§8, #104)."""
+"""Typed FastAPI router and service wiring for Real-World Labs & Decision Brief timeline (§8, #102, #104)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent.adapters.pydantic_ai_adapter import PydanticAIModelAdapter
 from agent.ports import PUBLIC_MODEL_ERROR_MESSAGE, CallSite, ModelExecutionError, ModelPort
 from api.identity import resolve_user_id
-from core.domain import AnchorCompanySelection, DecisionBrief, LabId, UserId
+from core.domain import AnchorCompanySelection, DecisionBrief, LabId, TickerSymbol, UserId
+from core.lab_milestones import REAL_WORLD_LAB_MILESTONES
 from labs.errors import (
     AnchorRequiredError,
     InvalidLabInputError,
@@ -32,6 +33,8 @@ from persistence.progression import get_unlock_all, list_completed_session_ids
 from retrieval.ports import PUBLIC_RETRIEVAL_ERROR_MESSAGE, RetrievalBackendError, RetrievalPort
 
 router = APIRouter(prefix="/api/labs", tags=["labs"])
+
+_LAB_TITLES: dict[LabId, str] = {m.lab_id: m.title for m in REAL_WORLD_LAB_MILESTONES}
 
 
 class AnchorSelectRequest(BaseModel):
@@ -75,12 +78,14 @@ class LabTurnStreamRequest(BaseModel):
     message: str = Field(default="", max_length=4000)
 
 
-class LabBriefListResponse(BaseModel):
-    """Chronological persisted Decision Briefs (including neutral baseline snapshots)."""
+class DecisionBriefsResponse(BaseModel):
+    """Chronological Anchor Company Decision Brief timeline for /progress and cross-Class carry-over."""
 
     model_config = ConfigDict(extra="forbid")
 
+    anchor_company: AnchorCompanySelection | None = None
     briefs: list[DecisionBrief] = Field(default_factory=list)
+    lab_titles: dict[LabId, str] = Field(default_factory=dict)
 
 
 class _DbLabProgressionAdapter:
@@ -178,10 +183,21 @@ def post_select_anchor_company(body: AnchorSelectRequest, request: Request) -> A
         raise _http_error_for_lab(exc) from exc
 
 
-@router.get("/briefs", response_model=LabBriefListResponse)
-def get_decision_briefs(request: Request) -> LabBriefListResponse:
-    """Return chronological persisted Decision Briefs (including neutral baseline snapshots)."""
-    return LabBriefListResponse(briefs=_service(request).list_briefs(user_id=resolve_user_id(request)))
+@router.get("/briefs", response_model=DecisionBriefsResponse)
+def list_decision_briefs(
+    request: Request,
+    ticker: TickerSymbol | None = None,
+) -> DecisionBriefsResponse:
+    """Return the Learner's Anchor Company selection and saved Decision Briefs in chronological order."""
+    lab_repo: LabRepository = request.app.state.lab_repo
+    user_id = resolve_user_id(request)
+    anchor_company = lab_repo.get_anchor_company(user_id)
+    briefs = lab_repo.list_decision_briefs(user_id=user_id, ticker=ticker)
+    return DecisionBriefsResponse(
+        anchor_company=anchor_company,
+        briefs=briefs,
+        lab_titles=dict(_LAB_TITLES),
+    )
 
 
 @router.post("/{lab_id}/skip", response_model=DecisionBrief)

@@ -28,7 +28,7 @@
 - `api/labs.py` (`/api/labs`):
   - `GET /api/labs` — active Anchor Company, Core-8 onboarding cards (4 starters + all 8), and client-safe Lab availability (Trap Cards stripped).
   - `POST /api/labs/anchor` — select or switch the Learner's persistent Anchor Company (switching resets active Phase 1 state and persists a neutral `baseline_snapshot`).
-  - `GET /api/labs/briefs` — chronological persisted `DecisionBrief` history (including neutral `baseline_snapshot` records).
+  - `GET /api/labs/briefs` — signed-in learner's selected Anchor Company, chronological saved `DecisionBrief` timeline (including neutral `baseline_snapshot` records, optional `?ticker=` filter), and plain-English titles for all 17 Real-World Labs.
   - `POST /api/labs/{lab_id}/skip` — records a neutral `baseline_snapshot` when skipping optional Labs (rejected on Class-end gates).
   - `POST /api/labs/{lab_id}/start`, `POST /api/labs/{lab_id}/checkpoint`, `POST /api/labs/{lab_id}/commit` — Phase 1 workspace start/resume (with validated A2UI `visual_surface`), checkpoint save / **Revise Brief** reopen, and draft commitment into Phase 2 defense.
   - `POST /api/labs/{lab_id}/turn/stream` — 7-frame SSE streaming endpoint for Phase 1 Socratic hints (`tutor`, zero Trap Cards) and Phase 2 *Defend Your Call* (`tutor_deep`, server-only active-pair Trap Cards, `[ERR]` misconception gating, `[OP]` stress question, completed `DecisionBrief` save).
@@ -78,6 +78,7 @@
 | Real-World Lab catalog, Anchor picker, Phase 1/2 HTTP/SSE endpoints, or Decision Brief history | `api/labs.py` or `labs/` (then run `scripts/generate_ts_types.py`) |
 | Isolated assessment endpoints or view payloads | `api/assessment.py` or `assessment/views.py` (then run `scripts/generate_ts_types.py`) |
 | Mastery overview, decay queue, or Concept ledger payloads | `api/mastery.py` or `mastery/views.py` (then run `scripts/generate_ts_types.py`) |
+| Anchor Company and Decision Brief timeline endpoint | `api/labs.py` or `persistence/lab_repo.py` (then run `scripts/generate_ts_types.py`) |
 | Widget catalog, mount validation, or event endpoints | `api/widgets.py` (then run `scripts/generate_ts_types.py`) |
 | Non-LLM deterministic finance compute RPC endpoint | `api/finance.py` or `visuals/calculators.py` (then run `scripts/generate_ts_types.py`) |
 | Prior-course history compatibility endpoint | `api/history.py` or `persistence/legacy_history.py` |

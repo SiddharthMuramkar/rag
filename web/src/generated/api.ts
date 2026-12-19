@@ -40,10 +40,26 @@ export interface ModuleOverview {
   sessions: SessionOverview[];
 }
 
-/** One of the seven top-level Classes paired with its authored Modules, Sessions, and completion progress. */
+/** One Real-World Lab milestone anchored inside a Class (recommended mid-Class or Class-end gate). */
+export interface LabMilestoneOverview {
+  lab_id: string;
+  track_id: string;
+  class_number: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  after_session_id: string;
+  title: string;
+  summary: string;
+  is_class_gate: boolean;
+  enabled: boolean;
+  unlocked: boolean;
+  completed: boolean;
+  locked_reason: string | null;
+}
+
+/** One of the seven top-level Classes paired with its authored Modules, Sessions, and Real-World Labs. */
 export interface TrackOverview {
   track: Track;
   modules: ModuleOverview[];
+  labs: LabMilestoneOverview[];
   completed_count: number;
   total_count: number;
   unlocked: boolean;
@@ -75,6 +91,13 @@ export interface ConceptCardResponse {
   prerequisites: Concept[];
   dependents: Concept[];
   introduced_in_session_title: string | null;
+}
+
+/** Chronological Anchor Company Decision Brief timeline for /progress and cross-Class carry-over. */
+export interface DecisionBriefsResponse {
+  anchor_company: AnchorCompanySelection | null;
+  briefs: DecisionBrief[];
+  lab_titles: Record<string, string>;
 }
 
 /** One persisted learner-tutor exchange inside a Session, restored on resume and inspected in /dev/traces. */
@@ -737,11 +760,6 @@ export interface LabCommitRequest {
 /** Submit a Phase 1 optional hint question or Phase 2 defense response over SSE. */
 export interface LabTurnStreamRequest {
   message?: string;
-}
-
-/** Chronological persisted Decision Briefs (including neutral baseline snapshots). */
-export interface LabBriefListResponse {
-  briefs: DecisionBrief[];
 }
 
 /** Read-only summary of one lesson from the previous course catalog. */

@@ -12,8 +12,11 @@ from core.domain import (
     DecisionBrief,
     LabDefinition,
     LabId,
+    LabPhase,
     LabSessionState,
+    LabSessionStatus,
     LabVerdict,
+    Paragraph,
     TickerSymbol,
     UserId,
 )
@@ -22,6 +25,7 @@ from labs.firewall import strip_trap_cards_for_client
 from labs.library import get_baseline_snapshot
 from labs.library_models import Core8CompanyEntry
 from labs.models import (
+    LabCallSiteTag,
     LabConversationTurn,
     LabPhase1Inputs,
     LabRemediationNotice,
@@ -61,6 +65,42 @@ def parse_string_set(visual_state: dict[str, Any], key: str) -> set[str]:
     return {str(v) for v in raw if isinstance(v, str) and v} if isinstance(raw, list) else set()
 
 
+def append_lab_turns(
+    visual_state: dict[str, Any],
+    *,
+    phase: LabPhase,
+    learner_message: str,
+    tutor_paragraphs: list[Paragraph],
+    call_site: LabCallSiteTag,
+    now: datetime,
+) -> list[dict[str, object]]:
+    """Append learner + tutor turns to visual_state.turns as JSON-serializable dicts."""
+    turns = parse_turns(visual_state)
+    safe_say = tutor_paragraphs or [
+        Paragraph(text="Review the filing numbers in your workspace and try your defense again.")
+    ]
+    turns.append(
+        LabConversationTurn(
+            turn_id=f"lturn.{uuid4().hex[:12]}",
+            role="learner",
+            phase=phase,
+            paragraphs=[Paragraph(text=learner_message)],
+            created_at=now,
+        )
+    )
+    turns.append(
+        LabConversationTurn(
+            turn_id=f"lturn.{uuid4().hex[:12]}",
+            role="tutor",
+            phase=phase,
+            paragraphs=safe_say,
+            created_at=now,
+            call_site=call_site,
+        )
+    )
+    return [t.model_dump(mode="json") for t in turns]
+
+
 def fresh_visual_state(*, skipped: bool = False) -> dict[str, Any]:
     """Create a clean visual_state dictionary for a new or anchor-reset Lab session."""
     return {
@@ -74,6 +114,29 @@ def fresh_visual_state(*, skipped: bool = False) -> dict[str, Any]:
         "skipped": skipped,
         "saved_brief_id": None,
     }
+
+
+def build_new_lab_session(
+    *,
+    user_id: UserId,
+    lab_id: LabId,
+    anchor_ticker: TickerSymbol,
+    peer_ticker: TickerSymbol,
+    status: LabSessionStatus = "in_progress",
+    visual_state: dict[str, Any] | None = None,
+) -> LabSessionState:
+    """Create a fresh LabSessionState starting in Phase 1 (investigate)."""
+    return LabSessionState(
+        user_id=user_id,
+        lab_id=lab_id,
+        anchor_ticker=anchor_ticker,
+        peer_ticker=peer_ticker,
+        phase="investigate",
+        status=status,
+        visual_state=visual_state if visual_state is not None else fresh_visual_state(),
+        draft_brief=None,
+        updated_at=datetime.now(UTC),
+    )
 
 
 def make_baseline_brief_id(*, user_id: UserId, lab_id: LabId, ticker: TickerSymbol) -> BriefId:
@@ -194,7 +257,5 @@ def project_lab1_1_workspace_view(
         saved_brief=saved_brief,
         can_revise_brief=can_revise,
         next_lesson_session_id=LAB1_1_NEXT_SESSION_ID if lab.lab_id == "lab.1_1" else None,
-        visual_surface=build_lab1_1_visual_surface(
-            anchor=anchor, peer=peer, workspace=workspace, inputs=inputs
-        ),
+        visual_surface=build_lab1_1_visual_surface(anchor=anchor, peer=peer, workspace=workspace, inputs=inputs),
     )

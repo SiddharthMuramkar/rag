@@ -50,11 +50,7 @@ async def stream_lab_turn_sse(
     )
     yield _sse_frame("status", {"status": initial_status})
 
-    agent: Any = (
-        build_lab_hint_agent()
-        if prepared.session.phase == "investigate"
-        else build_lab_defense_agent()
-    )
+    agent: Any = build_lab_hint_agent() if prepared.session.phase == "investigate" else build_lab_defense_agent()
     model_port = service.model_port
     final_reply: LabHintReply | LabDefenseReply | None = None
 

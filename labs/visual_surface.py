@@ -11,6 +11,7 @@ from core.domain.visuals import (
     FlowLinkSpec,
     MetricItem,
     MetricStrip,
+    SemanticTone,
     TableRowSpec,
     VisualStage,
     VisualSurfaceSnapshot,
@@ -90,10 +91,10 @@ def build_lab1_1_visual_surface(
             )
         )
 
-    ocf_tone = "positive" if (a_chk.ocf_to_ni_pct or 0.0) >= 100.0 else "neutral"
-    fcf_tone = "positive" if a_chk.headline_fcf > 0 else "negative"
-    payout_tone = "negative" if a_chk.payout_exceeds_fcf else "positive"
-    cash_tone = "positive" if a_chk.cash_reconciles else "negative"
+    ocf_tone: SemanticTone = "positive" if (a_chk.ocf_to_ni_pct or 0.0) >= 100.0 else "neutral"
+    fcf_tone: SemanticTone = "positive" if a_chk.headline_fcf > 0 else "negative"
+    payout_tone: SemanticTone = "negative" if a_chk.payout_exceeds_fcf else "positive"
+    cash_tone: SemanticTone = "positive" if a_chk.cash_reconciles else "negative"
 
     snapshot = VisualSurfaceSnapshot(
         surface_id=f"surf.lab_1_1_{anchor.ticker.lower()}_{peer.ticker.lower()}",

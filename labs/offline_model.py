@@ -30,8 +30,7 @@ def _offline_hint_reply(deps: LabPromptDeps) -> LabHintReply:
         first = mismatches[0]
         p1 = Paragraph(
             text=(
-                f"Look closely at {deps.anchor_name} ({deps.anchor_ticker}) on Step {first.step}: "
-                f"{first.expected_hint}"
+                f"Look closely at {deps.anchor_name} ({deps.anchor_ticker}) on Step {first.step}: {first.expected_hint}"
             )
         )
     else:
@@ -152,7 +151,7 @@ class LabModelPortAdapter:
         *,
         delegate: ModelPort | None,
         is_offline_site: Callable[[CallSite], bool],
-        on_call_record: Callable[[ModelCallRecord], None] | None = None,
+        on_call_record: Callable[[ModelCallRecord], Any] | None = None,
     ) -> None:
         self._delegate = delegate
         self._is_offline_site = is_offline_site

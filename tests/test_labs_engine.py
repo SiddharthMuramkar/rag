@@ -176,6 +176,7 @@ class _SpyModelPort:
 
 
 def _build_lab_service(tmp_path):  # type: ignore[no-untyped-def]
+    from core.loader import load_concept_graph, load_curriculum
     from labs.offline_model import LabModelPortAdapter
     from labs.ports import LabRuntimeDeps
     from labs.service import RealWorldLabService
@@ -189,7 +190,6 @@ def _build_lab_service(tmp_path):  # type: ignore[no-untyped-def]
         list_completed_session_ids,
         record_session_completion,
     )
-    from core.loader import load_concept_graph, load_curriculum
     from persistence.seed import seed_baseline_rows
 
     db = Database(str(tmp_path / "labs_engine.sqlite3"))
@@ -256,7 +256,9 @@ def test_anchor_picker_gating_skip_baseline_and_anchor_switch(tmp_path) -> None:
         service.start_lab(user_id=uid, lab_id="lab.1_1")
 
     # Complete 1_04a -> lab.1_1 unlocks and is offered.
-    record_comp(db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed")
+    record_comp(
+        db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed"
+    )
     listing_open = service.list_labs(user_id=uid)
     lab11_open = next(item for item in listing_open.labs if item.lab.lab_id == "lab.1_1")
     assert lab11_open.unlocked is True
@@ -302,13 +304,17 @@ def test_trap_card_firewall_and_phase1_hint_routing(tmp_path) -> None:  # type: 
 
     db, service, spy_model, retrieval, _lab_repo, _misc, _mast, record_comp = _build_lab_service(tmp_path)
     uid = "learner.lab.firewall"
-    record_comp(db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed")
+    record_comp(
+        db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed"
+    )
     service.select_anchor(user_id=uid, ticker="COST")
 
     traps = get_filing_traps_for_pair("lab.1_1", anchor_ticker="COST", peer_ticker="NVDA")
     assert len(traps) >= 1
     forbidden_secrets = [
-        t for trap in traps for t in (trap.trap_id, trap.concept_error_trigger, trap.concept_error_prompt, trap.opinion_stress_prompt)
+        t
+        for trap in traps
+        for t in (trap.trap_id, trap.concept_error_trigger, trap.concept_error_prompt, trap.opinion_stress_prompt)
     ]
 
     listed_json = service.list_labs(user_id=uid).model_dump_json()
@@ -360,7 +366,9 @@ def test_phase2_err_blocks_writes_misconception_and_revise_brief_resolves(tmp_pa
 
     db, service, spy_model, _ret, lab_repo, misc_repo, mastery_repo, record_comp = _build_lab_service(tmp_path)
     uid = "learner.lab.err"
-    record_comp(db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed")
+    record_comp(
+        db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed"
+    )
     mastery_repo.record_lesson_evidence(
         user_id=uid,
         concept_id="concept.cash_flow_statement",
@@ -379,10 +387,7 @@ def test_phase2_err_blocks_writes_misconception_and_revise_brief_resolves(tmp_pa
     service.commit_lab(user_id=uid, lab_id="lab.1_1", inputs=mistaken)
 
     async def _run_turn(msg: str) -> list[tuple[str, dict[str, object]]]:
-        raw = [
-            frame
-            async for frame in stream_lab_turn_sse(service, user_id=uid, lab_id="lab.1_1", message=msg)
-        ]
+        raw = [frame async for frame in stream_lab_turn_sse(service, user_id=uid, lab_id="lab.1_1", message=msg)]
         return _parse_sse_frames(raw)
 
     # Phase 2 defense turn 1 -> routed to tutor_deep, catches [ERR], writes active misconception, blocks completion.
@@ -450,18 +455,19 @@ def test_phase2_accepts_defensible_opinion_verdict_with_zero_buy_sell_advice(tmp
 
     db, service, _spy, _ret, lab_repo, misc_repo, _mast, record_comp = _build_lab_service(tmp_path)
     uid = "learner.lab.op"
-    record_comp(db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed")
+    record_comp(
+        db, user_id=uid, session_id="session.1_04a_cashflow_statements_illustrations", completion_kind="test_passed"
+    )
     service.select_anchor(user_id=uid, ticker="COST")
     service.start_lab(user_id=uid, lab_id="lab.1_1")
 
     # Learner picks "Cash Mirage" or "Mixed — Watch Closely" (not forced into "Cash-Backed") with accurate numbers.
-    service.commit_lab(user_id=uid, lab_id="lab.1_1", inputs=_accurate_cost_inputs(primary_call="Mixed — Watch Closely"))
+    service.commit_lab(
+        user_id=uid, lab_id="lab.1_1", inputs=_accurate_cost_inputs(primary_call="Mixed — Watch Closely")
+    )
 
     async def _run_turn(msg: str) -> list[tuple[str, dict[str, object]]]:
-        raw = [
-            frame
-            async for frame in stream_lab_turn_sse(service, user_id=uid, lab_id="lab.1_1", message=msg)
-        ]
+        raw = [frame async for frame in stream_lab_turn_sse(service, user_id=uid, lab_id="lab.1_1", message=msg)]
         return _parse_sse_frames(raw)
 
     # First check [ERR] prose trigger even with clean Phase 1 numbers: claiming negative working capital = insolvency.
@@ -473,7 +479,9 @@ def test_phase2_accepts_defensible_opinion_verdict_with_zero_buy_sell_advice(tmp
 
     # Revise and defend cleanly keeping "Mixed — Watch Closely".
     service.checkpoint_lab(user_id=uid, lab_id="lab.1_1", reopen_phase1=True)
-    service.commit_lab(user_id=uid, lab_id="lab.1_1", inputs=_accurate_cost_inputs(primary_call="Mixed — Watch Closely"))
+    service.commit_lab(
+        user_id=uid, lab_id="lab.1_1", inputs=_accurate_cost_inputs(primary_call="Mixed — Watch Closely")
+    )
 
     f1 = asyncio.run(
         _run_turn(
@@ -501,6 +509,12 @@ def test_phase2_accepts_defensible_opinion_verdict_with_zero_buy_sell_advice(tmp
         if t["role"] == "tutor"
         for p in t["paragraphs"]
     ).lower()
-    for forbidden_advice in ("buy the stock", "sell the stock", "strong buy", "price target", "you should buy", "you should sell"):
+    for forbidden_advice in (
+        "buy the stock",
+        "sell the stock",
+        "strong buy",
+        "price target",
+        "you should buy",
+        "you should sell",
+    ):
         assert forbidden_advice not in tutor_text
-

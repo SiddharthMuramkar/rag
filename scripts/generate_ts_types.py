@@ -34,6 +34,7 @@ from api.curriculum import (  # noqa: E402
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
+    LabMilestoneOverview,
     ModuleOverview,
     SessionOverview,
     TrackOverview,
@@ -73,7 +74,7 @@ from api.finance import (  # noqa: E402
 )
 from api.labs import (  # noqa: E402
     AnchorSelectRequest,
-    LabBriefListResponse,
+    DecisionBriefsResponse,
     LabCheckpointRequest,
     LabCommitRequest,
     LabSkipRequest,
@@ -421,11 +422,13 @@ API_UNIONS: tuple[tuple[str, str], ...] = (
 API_MODELS: tuple[type[BaseModel], ...] = (
     SessionOverview,
     ModuleOverview,
+    LabMilestoneOverview,
     TrackOverview,
     CurriculumOverviewResponse,
     CurriculumPreferencesRequest,
     CurriculumPreferencesResponse,
     ConceptCardResponse,
+    DecisionBriefsResponse,
     LessonTurnEntry,
     LessonState,
     LessonTurnRequest,
@@ -493,7 +496,6 @@ API_MODELS: tuple[type[BaseModel], ...] = (
     LabCheckpointRequest,
     LabCommitRequest,
     LabTurnStreamRequest,
-    LabBriefListResponse,
     LegacyLesson,
     LegacyAttempt,
     LegacyHistory,

@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from core.domain import ConceptId, Paragraph, TrapOutcome
+from core.domain import ConceptId, Paragraph, TrapOutcome, TrapOutcomeStatus
 from labs.library_models import FilingTrapSpec
 from labs.models import LabPhase1Verification, LabRemediationNotice
 
@@ -218,7 +218,7 @@ def build_final_trap_outcomes(
     outcomes: list[TrapOutcome] = []
     for trap in active_traps:
         err_card, op_card = trap.to_trap_cards()
-        err_status = "resolved" if trap.trap_id in had_prior_error_traps else "clear"
+        err_status: TrapOutcomeStatus = "resolved" if trap.trap_id in had_prior_error_traps else "clear"
         outcomes.append(
             TrapOutcome(
                 trap_id=err_card.trap_id,

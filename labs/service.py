@@ -5,14 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from core.domain import (
-    AnchorCompanySelection,
-    DecisionBrief,
-    LabDefinition,
-    LabId,
-    LabSessionState,
-    UserId,
-)
+from core.domain import AnchorCompanySelection, DecisionBrief, LabDefinition, LabId, LabSessionState, UserId
 from labs.errors import (
     AnchorRequiredError,
     InvalidLabInputError,
@@ -41,6 +34,7 @@ from labs.prompts import LabDefenseReply, LabHintReply
 from labs.state import (
     build_baseline_decision_brief,
     build_committed_draft_brief,
+    build_new_lab_session,
     fresh_visual_state,
     parse_phase1_inputs,
     project_lab1_1_workspace_view,
@@ -159,11 +153,7 @@ class RealWorldLabService:
         existing = self._deps.repository.get_lab_session(user_id=user_id, lab_id=LAB1_1_ID)
         if existing is not None and existing.status != "completed":
             self._deps.repository.save_lab_session(
-                LabSessionState(
-                    user_id=user_id, lab_id=LAB1_1_ID, anchor_ticker=new_ticker, peer_ticker=peer,
-                    phase="investigate", status="in_progress", visual_state=fresh_visual_state(),
-                    draft_brief=None, updated_at=datetime.now(UTC),
-                )
+                build_new_lab_session(user_id=user_id, lab_id=LAB1_1_ID, anchor_ticker=new_ticker, peer_ticker=peer)
             )
         briefs = self._deps.repository.list_decision_briefs(user_id=user_id)
         if not any(b.lab_id == LAB1_1_ID and b.ticker == new_ticker for b in briefs):
@@ -190,10 +180,13 @@ class RealWorldLabService:
             vs = dict(existing.visual_state) if existing is not None else fresh_visual_state(skipped=True)
             vs["skipped"] = True
             self._deps.repository.save_lab_session(
-                LabSessionState(
-                    user_id=user_id, lab_id=lab.lab_id, anchor_ticker=anchor.ticker, peer_ticker=peer,
-                    phase="investigate", status="not_started", visual_state=vs,
-                    draft_brief=None, updated_at=datetime.now(UTC),
+                build_new_lab_session(
+                    user_id=user_id,
+                    lab_id=lab.lab_id,
+                    anchor_ticker=anchor.ticker,
+                    peer_ticker=peer,
+                    status="not_started",
+                    visual_state=vs,
                 )
             )
         return baseline
@@ -215,10 +208,8 @@ class RealWorldLabService:
                 existing = existing.model_copy(update={"status": "in_progress", "updated_at": datetime.now(UTC)})
                 self._deps.repository.save_lab_session(existing)
             return anchor, peer, existing
-        created = LabSessionState(
-            user_id=user_id, lab_id=lab.lab_id, anchor_ticker=anchor.ticker, peer_ticker=peer.ticker,
-            phase="investigate", status="in_progress", visual_state=fresh_visual_state(),
-            draft_brief=None, updated_at=datetime.now(UTC),
+        created = build_new_lab_session(
+            user_id=user_id, lab_id=lab.lab_id, anchor_ticker=anchor.ticker, peer_ticker=peer.ticker
         )
         self._deps.repository.save_lab_session(created)
         return anchor, peer, created
@@ -252,9 +243,7 @@ class RealWorldLabService:
         self._deps.repository.save_lab_session(updated)
         return project_lab1_1_workspace_view(lab=lab, anchor=anchor, peer=peer, session=updated)
 
-    def commit_lab(
-        self, *, user_id: UserId, lab_id: LabId, inputs: LabPhase1Inputs | None = None
-    ) -> LabWorkspaceView:
+    def commit_lab(self, *, user_id: UserId, lab_id: LabId, inputs: LabPhase1Inputs | None = None) -> LabWorkspaceView:
         """Lock Phase 1 verdict, 2-3 evidence pills, and falsifier into draft_brief and enter Phase 2 defense."""
         lab = self._require_lab1_1_runtime(lab_id)
         anchor, peer, session = self._load_or_init_session(user_id=user_id, lab=lab)
@@ -267,7 +256,13 @@ class RealWorldLabService:
         )
         vs["revision_pending"] = False
         updated = session.model_copy(
-            update={"phase": "defend", "status": "in_progress", "visual_state": vs, "draft_brief": draft, "updated_at": now}
+            update={
+                "phase": "defend",
+                "status": "in_progress",
+                "visual_state": vs,
+                "draft_brief": draft,
+                "updated_at": now,
+            }
         )
         self._deps.repository.save_lab_session(updated)
         return project_lab1_1_workspace_view(lab=lab, anchor=anchor, peer=peer, session=updated)

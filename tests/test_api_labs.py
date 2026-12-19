@@ -118,10 +118,17 @@ def test_skip_lab_and_anchor_switch_persist_neutral_baseline_snapshots(lab_clien
 
     briefs_res = lab_client.get("/api/labs/briefs")
     assert briefs_res.status_code == 200
-    briefs = briefs_res.json()["briefs"]
+    briefs_body = briefs_res.json()
+    assert briefs_body["anchor_company"]["ticker"] == "CMG"
+    assert len(briefs_body["lab_titles"]) == 17
+    briefs = briefs_body["briefs"]
     tickers = {(b["ticker"], b["verdict"]["is_baseline_snapshot"]) for b in briefs}
     assert ("COST", True) in tickers
     assert ("CMG", True) in tickers
+
+    filtered = lab_client.get("/api/labs/briefs?ticker=COST")
+    assert filtered.status_code == 200
+    assert all(b["ticker"] == "COST" for b in filtered.json()["briefs"])
 
 
 def test_lab1_1_sse_hint_commit_err_revise_and_clean_defense_cycle(lab_client: TestClient) -> None:
@@ -183,11 +190,7 @@ def test_lab1_1_sse_hint_commit_err_revise_and_clean_defense_cycle(lab_client: T
     # Phase 2 defense Turn 1: trigger [ERR] conceptual mistake (claiming buybacks were fully covered by FCF).
     err_res = lab_client.post(
         "/api/labs/lab.1_1/turn/stream",
-        json={
-            "message": (
-                "Chipotle's buybacks were fully covered by headline FCF and we can ignore restricted cash."
-            )
-        },
+        json={"message": ("Chipotle's buybacks were fully covered by headline FCF and we can ignore restricted cash.")},
     )
     assert err_res.status_code == 200
     err_frames = _parse_sse_frames(err_res.text)
