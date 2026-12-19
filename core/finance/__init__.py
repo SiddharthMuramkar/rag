@@ -17,6 +17,13 @@ from core.finance.dcf import (
     compute_simple_fcff_valuation,
     compute_terminal_value,
 )
+from core.finance.lab_checks import (
+    Lab11CashCheckResult,
+    Lab12ScreenResult,
+    compute_lab1_1_cash_check,
+    compute_lab1_2_screen,
+    stress_test_revenue_shock,
+)
 from core.finance.multiples import (
     MultiplesSummary,
     compute_multiples,
@@ -32,6 +39,12 @@ from core.finance.sensitivity import (
     compute_cash_flow_waterfall,
     compute_fcff_model,
     compute_fcff_tornado,
+)
+from core.finance.simple_models import (
+    RevenueStressResult,
+    SimplePnlResult,
+    compute_revenue_stress,
+    compute_simple_pnl,
 )
 from core.finance.statements import (
     BalanceSheetResult,
@@ -70,12 +83,16 @@ __all__ = [
     "FcffValuationDetail",
     "FcffYearProjection",
     "IncomeStatementResult",
+    "Lab11CashCheckResult",
+    "Lab12ScreenResult",
     "LeaseCapitalizationResult",
     "MultiplesSummary",
     "OperatingToEquityBridgeResult",
     "RdCapitalizationResult",
+    "RevenueStressResult",
     "RiskFreeRateResult",
     "SimpleFcffValuationResult",
+    "SimplePnlResult",
     "TerminalValueResult",
     "TornadoAnalysisResult",
     "TornadoDriverBar",
@@ -89,13 +106,17 @@ __all__ = [
     "compute_fcff_model",
     "compute_fcff_tornado",
     "compute_income_statement",
+    "compute_lab1_1_cash_check",
+    "compute_lab1_2_screen",
     "compute_lease_capitalization",
     "compute_levered_beta",
     "compute_market_value_of_debt",
     "compute_multiples",
     "compute_operating_to_equity_bridge",
     "compute_rd_capitalization",
+    "compute_revenue_stress",
     "compute_simple_fcff_valuation",
+    "compute_simple_pnl",
     "compute_terminal_value",
     "compute_wacc",
     "discount_cash_flows",
@@ -104,4 +125,5 @@ __all__ = [
     "implied_stable_pe",
     "present_value",
     "price_bond",
+    "stress_test_revenue_shock",
 ]

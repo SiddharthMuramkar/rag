@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 
+from agent.lesson_ops import should_escalate_to_deep_tutor
 from agent.memory_envelope import assemble_memory_envelope, attach_volatile_memory_envelope
 from agent.ports import MasteryStorePort
 from agent.prefetch import PrefetchedTurnContext, prefetch_turn_context, record_deterministic_mastery
@@ -130,6 +131,7 @@ def build_tutor_deps(
         reassembly_statement=plan.reassembly_statement,
         recommended_widget=plan.recommended_widget,
         previous_step_mounts=latest_step_mounts(prior_turns, plan.beat.beat_id),
+        use_deep_tutor=should_escalate_to_deep_tutor(action, plan, prior_turns),
         prefetched=prefetched,
         max_difficulty=max_diff,
         viewport=viewport,

@@ -1,17 +1,19 @@
-"""Deterministic Pydantic AI FunctionModel executing real tools for zero-key dev and tests (§5.4)."""
+"""Deterministic Pydantic AI FunctionModel executing real tools for zero-key dev and tests (§5.4, §6.3)."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 from pydantic import BaseModel
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from agent.adapters.offline_composer import compose_offline_turn
 from agent.formatting import resolve_widget_unit_scale
 from agent.tutor import TutorDeps
+from core.domain import TutorReply
 from widgets.schemas.valuation_model import default_valuation_presets
 
 _KO_FCFF_PARAMS: dict[str, Any] = {
@@ -142,99 +144,121 @@ def _extract_tool_returns(messages: list[ModelMessage]) -> dict[str, Any]:
     return results
 
 
-def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
-    """Create a deterministic FunctionModel exercising the real Pydantic AI agent & tool loop."""
-
-    def _model_fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        returns = _extract_tool_returns(messages)
-        if deps.prefetched is not None:
-            returns.setdefault("retrieve_source", deps.prefetched.retrieve_result.model_dump(mode="json"))
-            returns.setdefault("read_widget_state", deps.prefetched.widget_summary.model_dump(mode="json"))
-            if not _extract_tool_returns(messages):
-                prefetch_calls: list[ToolCallPart] = []
-                if deps.recommended_widget:
-                    prefetch_calls.append(
-                        ToolCallPart(tool_name="mount_widget", args={"widget": deps.recommended_widget})
-                    )
-                finance_call = _resolve_finance_tool_call(deps)
-                if finance_call is not None:
-                    op, params = finance_call
-                    prefetch_calls.append(
-                        ToolCallPart(tool_name="compute_finance", args={"operation": op, "params": params})
-                    )
-                if prefetch_calls:
-                    return ModelResponse(parts=prefetch_calls)
-            turn = compose_offline_turn(deps, returns)
-            output_tool = info.output_tools[0].name
-            return ModelResponse(parts=[ToolCallPart(tool_name=output_tool, args=turn.model_dump(mode="json"))])
-
-        if not returns:
-            concept = deps.concept_graph.get(deps.active_concept_id)
-            query_text = (
-                deps.user_message.strip()
-                if deps.user_action == "message" and deps.user_message.strip()
-                else f"{deps.session.title} {deps.beat.title} {concept.name}"
-            )
-            retrieve_args: dict[str, Any] = {
-                "text": query_text,
-                "max_difficulty": deps.max_difficulty,
-                "k": 3,
-            }
-            if deps.active_remediation is not None:
-                retrieve_args["concepts"] = [deps.active_concept_id]
-            else:
-                retrieve_args["session_ids"] = [deps.session.session_id]
-            calls: list[ToolCallPart] = [
-                ToolCallPart(tool_name="retrieve_source", args=retrieve_args),
-                ToolCallPart(tool_name="read_widget_state", args={}),
-            ]
+def _plan_offline_round(deps: TutorDeps, messages: list[ModelMessage]) -> tuple[list[ToolCallPart], dict[str, Any]]:
+    raw_returns = _extract_tool_returns(messages)
+    returns = dict(raw_returns)
+    if deps.prefetched is not None:
+        returns.setdefault("retrieve_source", deps.prefetched.retrieve_result.model_dump(mode="json"))
+        returns.setdefault("read_widget_state", deps.prefetched.widget_summary.model_dump(mode="json"))
+        if not raw_returns:
+            prefetch_calls: list[ToolCallPart] = []
             if deps.recommended_widget:
-                calls.append(ToolCallPart(tool_name="mount_widget", args={"widget": deps.recommended_widget}))
+                prefetch_calls.append(ToolCallPart(tool_name="mount_widget", args={"widget": deps.recommended_widget}))
             finance_call = _resolve_finance_tool_call(deps)
             if finance_call is not None:
                 op, params = finance_call
-                calls.append(ToolCallPart(tool_name="compute_finance", args={"operation": op, "params": params}))
-            if deps.user_action in ("start", "continue", "jump_beat"):
-                calls.append(
-                    ToolCallPart(
-                        tool_name="record_evidence",
-                        args={
-                            "concept_id": deps.active_concept_id,
-                            "kind": "lesson_ack",
-                            "target_level": "introduced",
-                            "source_id": deps.beat.beat_id,
-                            "summary": f"Introduced {concept.name} in the step “{deps.beat.title}”.",
-                        },
-                    )
+                prefetch_calls.append(
+                    ToolCallPart(tool_name="compute_finance", args={"operation": op, "params": params})
                 )
-            elif deps.check_passed is True and deps.demonstrated_concept_id:
-                demo_ids: list[str] = [deps.demonstrated_concept_id]
-                if (
-                    deps.active_remediation is None
-                    and deps.beat.check is not None
-                    and deps.beat.check.concept_id not in demo_ids
-                ):
-                    demo_ids.append(deps.beat.check.concept_id)
-                if deps.active_remediation is None and deps.beat.concept_id not in demo_ids:
-                    demo_ids.append(deps.beat.concept_id)
-                for cid in demo_ids:
-                    demo = deps.concept_graph.get(cid)
-                    calls.append(
-                        ToolCallPart(
-                            tool_name="record_evidence",
-                            args={
-                                "concept_id": demo.concept_id,
-                                "kind": "beat_check",
-                                "target_level": "working",
-                                "source_id": deps.beat.beat_id,
-                                "summary": f"Showed {demo.name} with a correct answer in the step “{deps.beat.title}”.",
-                            },
-                        )
-                    )
+            if prefetch_calls:
+                return prefetch_calls, returns
+        return [], returns
+
+    if raw_returns:
+        return [], returns
+
+    concept = deps.concept_graph.get(deps.active_concept_id)
+    query_text = (
+        deps.user_message.strip()
+        if deps.user_action == "message" and deps.user_message.strip()
+        else f"{deps.session.title} {deps.beat.title} {concept.name}"
+    )
+    retrieve_args: dict[str, Any] = {"text": query_text, "max_difficulty": deps.max_difficulty, "k": 3}
+    if deps.active_remediation is not None:
+        retrieve_args["concepts"] = [deps.active_concept_id]
+    else:
+        retrieve_args["session_ids"] = [deps.session.session_id]
+
+    calls: list[ToolCallPart] = [
+        ToolCallPart(tool_name="retrieve_source", args=retrieve_args),
+        ToolCallPart(tool_name="read_widget_state", args={}),
+    ]
+    if deps.recommended_widget:
+        calls.append(ToolCallPart(tool_name="mount_widget", args={"widget": deps.recommended_widget}))
+    finance_call = _resolve_finance_tool_call(deps)
+    if finance_call is not None:
+        op, params = finance_call
+        calls.append(ToolCallPart(tool_name="compute_finance", args={"operation": op, "params": params}))
+    if deps.user_action in ("start", "continue", "jump_beat"):
+        calls.append(
+            ToolCallPart(
+                tool_name="record_evidence",
+                args={
+                    "concept_id": deps.active_concept_id,
+                    "kind": "lesson_ack",
+                    "target_level": "introduced",
+                    "source_id": deps.beat.beat_id,
+                    "summary": f"Introduced {concept.name} in the step “{deps.beat.title}”.",
+                },
+            )
+        )
+    elif deps.check_passed is True and deps.demonstrated_concept_id:
+        demo_ids: list[str] = [deps.demonstrated_concept_id]
+        if (
+            deps.active_remediation is None
+            and deps.beat.check is not None
+            and deps.beat.check.concept_id not in demo_ids
+        ):
+            demo_ids.append(deps.beat.check.concept_id)
+        if deps.active_remediation is None and deps.beat.concept_id not in demo_ids:
+            demo_ids.append(deps.beat.concept_id)
+        for cid in demo_ids:
+            demo = deps.concept_graph.get(cid)
+            calls.append(
+                ToolCallPart(
+                    tool_name="record_evidence",
+                    args={
+                        "concept_id": demo.concept_id,
+                        "kind": "beat_check",
+                        "target_level": "working",
+                        "source_id": deps.beat.beat_id,
+                        "summary": f"Showed {demo.name} with a correct answer in the step “{deps.beat.title}”.",
+                    },
+                )
+            )
+    return calls, returns
+
+
+def _compose_offline_reply(deps: TutorDeps, returns: dict[str, Any]) -> TutorReply:
+    turn = compose_offline_turn(deps, returns)
+    return TutorReply(
+        say=turn.say,
+        cited_chunk_ids=list(dict.fromkeys(ref.chunk_id for ref in turn.cited)),
+        advance_suggestion=turn.advance,
+    )
+
+
+def build_offline_tutor_model(deps: TutorDeps) -> FunctionModel:
+    """Create a deterministic FunctionModel exercising real tools and native event streaming."""
+
+    def _model_fn(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        calls, returns = _plan_offline_round(deps, messages)
+        if calls:
             return ModelResponse(parts=calls)
+        reply = _compose_offline_reply(deps, returns)
+        return ModelResponse(parts=[TextPart(content=reply.model_dump_json())])
 
-        turn = compose_offline_turn(deps, returns)
-        output_tool = info.output_tools[0].name
-        return ModelResponse(parts=[ToolCallPart(tool_name=output_tool, args=turn.model_dump(mode="json"))])
+    async def _stream_fn(messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str | DeltaToolCalls]:
+        calls, returns = _plan_offline_round(deps, messages)
+        if calls:
+            yield {
+                idx: DeltaToolCall(name=call.tool_name, json_args=call.args_as_json_str())
+                for idx, call in enumerate(calls)
+            }
+            return
+        raw = _compose_offline_reply(deps, returns).model_dump_json()
+        step = max(24, len(raw) // 4)
+        for start in range(0, len(raw), step):
+            yield raw[start : start + step]
 
-    return FunctionModel(_model_fn)
+    return FunctionModel(_model_fn, stream_function=_stream_fn)

@@ -26,9 +26,19 @@ export interface VisualMounts {
   keyPrefix: string;
 }
 
-/** The mount rule: latest non-empty mount on the current step, else the step's authored pictures (T6). */
-export function pickVisualMounts(state: LessonState): VisualMounts {
+/** The mount rule: streamed pre-prose mounts first, then latest non-empty mount on the current step, else step authored pictures (T6). */
+export function pickVisualMounts(
+  state: LessonState,
+  pendingMounts?: readonly WidgetMount[] | null,
+): VisualMounts {
   const currentId = state.progress.current_beat_id;
+  if (pendingMounts && pendingMounts.length > 0) {
+    return {
+      mounts: [...pendingMounts],
+      beatId: currentId ?? null,
+      keyPrefix: `step-${currentId || "pending"}`,
+    };
+  }
   for (let i = state.turns.length - 1; i >= 0; i -= 1) {
     const turn = state.turns[i];
     if (currentId && turn.beat_id !== currentId) continue;
@@ -56,6 +66,8 @@ function conceptLabelFromState(state: LessonState, conceptId: string): string {
 
 export interface VisualPaneProps {
   state: LessonState;
+  /** Pre-prose visual mounts received over SSE before the final turn commits. */
+  pendingMounts?: readonly WidgetMount[] | null;
   onEventRecorded: (event: WidgetEvent) => void;
   /** True when the visual pane is expanded to full workspace width on desktop. */
   maximized?: boolean;
@@ -75,6 +87,7 @@ const REFRESHER_TINT_STYLE = {
 
 export function VisualPane({
   state,
+  pendingMounts = null,
   onEventRecorded,
   maximized = false,
   onToggleMaximize,
@@ -82,7 +95,7 @@ export function VisualPane({
   sourcesOpen = false,
   onOpenSources,
 }: VisualPaneProps) {
-  const { mounts, beatId, keyPrefix } = pickVisualMounts(state);
+  const { mounts, beatId, keyPrefix } = pickVisualMounts(state, pendingMounts);
   const widgetStates = state.progress.widget_states;
   const refresher = state.active_remediation;
   const showMaximize = Boolean(onToggleMaximize) && (mounts.length > 0 || maximized);

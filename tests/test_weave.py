@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 import agent.adapters.pydantic_ai_adapter as adapter_mod
@@ -21,6 +21,7 @@ from core.domain import (
     Chunk,
     Paragraph,
     SourceRef,
+    TutorReply,
     TutorTurn,
 )
 from core.loader import load_curriculum
@@ -286,12 +287,14 @@ def test_beat1_callback_name_drop_validator_is_retired_without_retry(
     calls = {"count": 0}
 
     def organic_opening_model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        _ = messages
+        _ = (messages, info)
         calls["count"] += 1
-        tool_name = info.output_tools[0].name if info.output_tools else "final_result"
-        if not info.output_tools:
-            return ModelResponse(parts=[TextPart(content=organic_turn.model_dump_json())])
-        return ModelResponse(parts=[ToolCallPart(tool_name=tool_name, args=organic_turn.model_dump(mode="json"))])
+        organic_reply = TutorReply(
+            say=organic_turn.say,
+            cited_chunk_ids=[ref.chunk_id for ref in organic_turn.cited],
+            advance_suggestion=False,
+        )
+        return ModelResponse(parts=[TextPart(content=organic_reply.model_dump_json())])
 
     monkeypatch.setattr(
         adapter_mod,

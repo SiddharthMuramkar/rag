@@ -51,6 +51,12 @@ describe("pickVisualMounts", () => {
   it("is empty when neither the reply nor the step has a picture", () => {
     expect(pickVisualMounts(BASE_STATE).mounts).toEqual([]);
   });
+
+  it("prefers pre-prose pendingMounts received over SSE before the final turn commits", () => {
+    const picked = pickVisualMounts(BASE_STATE, [WACC_MOUNT]);
+    expect(picked.mounts).toEqual([WACC_MOUNT]);
+    expect(picked.beatId).toBe(BASE_STATE.progress.current_beat_id);
+  });
 });
 
 afterEach(() => vi.unstubAllGlobals());

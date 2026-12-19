@@ -10,7 +10,7 @@
 
 ## Module Inventory
 - `api/__init__.py` — Re-exports `create_app`.
-- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 classes, 163 sessions, 76 concepts, 148 edges), seeds baseline rows and 683 assessment pool items, verifies non-empty retrieval corpus on Vercel `production`/`preview`, configures opt-in Logfire telemetry (`api/telemetry.py`), wires services onto `app.state`, mounts learner and maintainer routers, maps model/retrieval outages to safe 502/503 responses, and serves `GET /health`.
+- `api/app.py` — App factory (`create_app`): resolves database DSN (`DATABASE_URL`, or `DIVERSIFIED_PREVIEW_DATABASE_URL` / `/tmp/diversified-preview.db` on preview), runs SQL migrations, loads the curriculum (7 classes, 163 sessions, 76 concepts, 148 edges), seeds baseline rows and 683 assessment pool items, validates explicit provider/model routing (failing fast in production without silent `offline` fallback), verifies non-empty retrieval corpus on Vercel `production`/`preview`, configures opt-in Logfire telemetry (`api/telemetry.py`), wires services onto `app.state`, mounts learner and maintainer routers, maps exhausted provider calls to HTTP `502` with `call_id` (and retrieval outages to `503`), and serves `GET /health`.
 - `api/telemetry.py` — Opt-in Logfire + Pydantic AI telemetry (`configure_telemetry`), active only when `LOGFIRE_TOKEN`/`LOGFIRE_API_KEY` is set, with PII/header scrubbing and `include_content=False` by default.
 - `api/identity.py` — Signed WorkOS BFF identity gate (`resolve_user_id`, `require_maintainer`, `is_local_offline`).
 - `api/curriculum.py` (`/api/curriculum`):
@@ -19,9 +19,12 @@
   - `GET /api/curriculum/concepts/{concept_id}` — clickable Concept Drawer card with plain definition, mastery, prerequisites, dependents, and origin session title.
 - `api/lesson.py` (`/api/lesson`):
   - `POST /api/lesson/{session_id}/start` — start at Beat 1 or restore exact beat, turns, active remediation, and widget state.
-  - `POST /api/lesson/{session_id}/turn` — submit a learner message, check answer, confusion signal, beat continuation, or beat jump.
+  - `POST /api/lesson/{session_id}/turn` — thin synchronous turn endpoint for deterministic offline tests and jump-beat requests.
+  - `POST /api/lesson/{session_id}/turn/stream` — 7-frame SSE streaming turn endpoint (`ack`, `status`, `visual`, `delta`, `reset`, `final`, `error`) opening immediately before check grading or model calls.
   - `POST /api/lesson/{session_id}/progress` — save beat position and widget states without invoking the tutor model.
   - `POST /api/lesson/{session_id}/complete` — marks an exercise-only (`has_test=False`) session complete and returns updated state + `next_session_id`.
+- `api/lesson_visual_state.py` (`/api/lesson`):
+  - `GET /api/lesson/{lesson_id}/visual-state`, `POST /api/lesson/{lesson_id}/visual-state` — local-first, zero-LLM checkpoint persistence & reload for active A2UI Visual surfaces in `lesson_progress.visual_state_json`.
 - `api/assessment.py` (`/api/assessment` — isolated, zero `agent`/`retrieval` imports):
   - `POST /api/assessment/create` — sample and freeze a fresh Assessment from `item_pool` (or resume `in_progress`).
   - `GET /api/assessment/session/{session_id}` — list past and active attempts for one Session.
@@ -40,6 +43,8 @@
   - `POST /api/widgets/validate` — server-side `WidgetMount` validation returning a normalized mount or explicit errors.
   - `POST /api/widgets/events` — validates typed `WidgetEvent` payloads against widget schemas, persists to `widget_events`, and merges state into `lesson_progress.widget_states`.
   - `GET /api/widgets/events` — lists recent persisted `WidgetEvent` rows.
+- `api/finance.py` (`/api/finance` — non-LLM, zero `agent`/`retrieval`/`persistence` imports):
+  - `POST /api/finance/compute` — validates typed `FinanceComputeRequest` (`operation`, `params`, optional `unit_scale`), dispatches deterministically through `visuals.calculators.dispatch_finance_calculation`, returns `FinanceComputeResponse` with structured `result` plus flattened `/computed/*` `DataModelEntry` rows, and rejects invalid inputs with HTTP 422.
 - `api/history.py` (`/api/course/history`):
   - `GET /api/course/history` — read-only compatibility endpoint returning the signed-in learner's previous-course lessons and paginated `test_attempts` via `persistence/legacy_history.py` (`Cache-Control: private, no-store`; rejects `offline-learner` with 401).
 - `api/entitlements.py` (`/api/entitlements`, feature-flagged by `DIVERSIFIED_BILLING_ENABLED`, default `0`):
@@ -52,8 +57,11 @@
 - `api/dev_items.py` (`/api/dev/items`, maintainer-only):
   - `GET /api/dev/items`, `POST /api/dev/items/generate`, `PATCH /api/dev/items/{item_id}` — pre-test item pool inspection, grounded generation (`reviewed=False`), approval, editing, and deactivation.
 - `api/dev_traces.py` (`/api/dev`, maintainer-only):
-  - `GET /api/dev/calls` — recent `model_calls` and `retrieval_calls` rows.
-  - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace for one learner Session.
+  - `GET /api/dev/calls` — recent `model_calls` (including `provider`, `reasoning_effort`, `cached_input_tokens`, `ttft_ms`, `fallback_used`), `retrieval_calls`, and aggregate `DevTracesSummary` (avg/P90 TTFT, prompt-cache hit rate, fallback rate, error count).
+  - `GET /api/dev/sessions/{session_id}/trace` — end-to-end chronological trace and telemetry `summary` for one learner Session.
+- `api/dev_visuals.py` (`/api/dev/visuals`, maintainer-only):
+  - `GET /api/dev/visuals/macros` — returns all 10 A2UI v1.0 primitive rules, cognitive caps, and server-built validated previews for all registered `@macro` surfaces.
+  - `POST /api/dev/visuals/macros/{macro_name}/preview` — renders a deterministic `@macro` preview with custom parameter overrides (zero LLM calls).
 
 ## Which File To Edit
 | To change... | Edit |
@@ -66,6 +74,7 @@
 | Mastery overview, decay queue, or Concept ledger payloads | `api/mastery.py` or `mastery/views.py` (then run `scripts/generate_ts_types.py`) |
 | Anchor Company and Decision Brief timeline endpoint | `api/labs.py` or `persistence/lab_repo.py` (then run `scripts/generate_ts_types.py`) |
 | Widget catalog, mount validation, or event endpoints | `api/widgets.py` (then run `scripts/generate_ts_types.py`) |
+| Non-LLM deterministic finance compute RPC endpoint | `api/finance.py` or `visuals/calculators.py` (then run `scripts/generate_ts_types.py`) |
 | Prior-course history compatibility endpoint | `api/history.py` or `persistence/legacy_history.py` |
 | Feature-flagged purchase entitlements, checkout gate, or signed reconciliation endpoints | `api/entitlements.py`, `persistence/entitlement_repo.py`, or `core/domain/entitlements.py` |
 | Maintainer retrieval playground or widget gallery fixtures | `api/dev.py` (then run `scripts/generate_ts_types.py`) |

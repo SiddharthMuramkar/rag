@@ -15,11 +15,14 @@ from api.curriculum import router as curriculum_router
 from api.dev import router as dev_router
 from api.dev_items import router as dev_items_router
 from api.dev_traces import router as dev_traces_router
+from api.dev_visuals import router as dev_visuals_router
 from api.entitlements import router as entitlements_router
+from api.finance import router as finance_router
 from api.history import router as history_router
 from api.identity import require_maintainer, resolve_user_id
 from api.labs import router as labs_router
 from api.lesson import router as lesson_router
+from api.lesson_visual_state import router as lesson_visual_state_router
 from api.mastery import router as mastery_router
 from api.telemetry import configure_telemetry
 from api.widgets import router as widgets_router
@@ -96,10 +99,10 @@ def create_app(
     active_model_port: ModelPort = model_port or PydanticAIModelAdapter(db=db)
     if production and not allow_offline_prod and isinstance(active_model_port, PydanticAIModelAdapter):
         cfg = active_model_port.config
-        if cfg.tutor.provider == "offline" or cfg.grading.provider == "offline":
+        if any(site.provider == "offline" for site in cfg.all_sites()):
             raise RuntimeError(
                 "Production refuses to boot with offline model defaults. "
-                "Configure TUTOR_MODEL/GRADING_MODEL (or RAGBOT_PROVIDER=lithosai) and API keys."
+                "Configure RAGBOT_PROVIDER=lithosai or explicit provider:model env vars and API keys."
             )
     lesson_service = TutorLessonService(
         db=db,
@@ -149,15 +152,17 @@ def create_app(
         curriculum_router,
         lesson_router,
         labs_router,
+        lesson_visual_state_router,
         assessment_router,
         mastery_router,
         widgets_router,
+        finance_router,
         history_router,
         entitlements_router,
     )
     for router in learner_routers:
         app.include_router(router, dependencies=[Depends(resolve_user_id)])
-    for router in (dev_router, dev_items_router, dev_traces_router):
+    for router in (dev_router, dev_items_router, dev_traces_router, dev_visuals_router):
         app.include_router(router, dependencies=[Depends(require_maintainer)])
 
     @app.exception_handler(ModelExecutionError)

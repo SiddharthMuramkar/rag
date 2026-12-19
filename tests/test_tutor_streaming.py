@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from agent.service import LessonState
 from api.app import create_app
-from core.domain import Paragraph, SourceRef, TutorTurn
+from core.domain import Paragraph
 from persistence.progression import set_unlock_all
 from widgets.registry import describe_catalog_for_agent
 
@@ -145,25 +145,16 @@ def test_partial_output_short_circuits_tutor_validator() -> None:
     from types import SimpleNamespace
 
     from agent.tutor import _validate_tutor_turn
+    from core.domain import TutorReply
 
-    # Deliberately invalid/partial output (contains banned internal word "widget" and unvalidated mount)
-    partial_turn = TutorTurn(
+    # Deliberately invalid/partial output (contains banned internal word "widget")
+    partial_reply = TutorReply(
         say=[Paragraph(text="Look at this widget...", terms=[], source_refs=[])],
-        mount=[],
-        check=None,
-        advance=False,
-        cited=[
-            SourceRef(
-                chunk_id="chunk.partial",
-                source_id="src.1",
-                source_kind="slide",
-                locator="Slide 1",
-                title="Partial",
-            )
-        ],
+        cited_chunk_ids=["chunk.partial"],
+        advance_suggestion=False,
     )
     fake_ctx: Any = SimpleNamespace(partial_output=True, last_attempt=False, deps=None)
-    assert _validate_tutor_turn(fake_ctx, partial_turn) is partial_turn
+    assert _validate_tutor_turn(fake_ctx, partial_reply) is partial_reply
 
 
 def test_client_turn_id_makes_sync_and_stream_turns_idempotent() -> None:
