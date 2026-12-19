@@ -238,35 +238,38 @@ def test_ratio_stress_macro_matches_golden_all_in_coverage_and_revenue_stress() 
 
 
 def test_lab_workspace_macro_matches_golden_lab1_1_and_lab1_2_and_cognitive_caps() -> None:
-    # Costco FY2025 golden parity.
+    # Costco FY2026 audited golden parity (from content/datasets/real_world_lab_library.json).
     cost_lab = build_macro_snapshot("lab_workspace", {"lab_id": "lab_1_1", "company": "COST"})
     assert cost_lab.mode == "lab"
     dm_cost = _dm(cost_lab)
-    assert dm_cost["/computed/fcf"] == 7837.0
-    assert dm_cost["/computed/fcf_ex_sbc"] == 6973.0
-    assert dm_cost["/computed/fcf_to_ni_pct"] == 96.77
-    assert dm_cost["/computed/basis_a_roic_pct"] == 39.85
-    assert dm_cost["/computed/basis_b_roic_pct"] == 34.92
-    assert dm_cost["/computed/roic_basis_shift_pp"] == -4.93
-    assert dm_cost["/computed/all_in_coverage"] == 37.98
+    assert dm_cost["/computed/fcf"] == 9382.0
+    assert dm_cost["/computed/fcf_ex_sbc"] == 8458.0
+    assert dm_cost["/computed/fcf_ex_rsu_tax"] == 9021.0
+    assert dm_cost["/computed/fcf_to_ni_pct"] == 101.69
+    assert dm_cost["/computed/basis_a_roic_pct"] == 42.58
+    assert dm_cost["/computed/basis_b_roic_pct"] == 35.65
+    assert dm_cost["/computed/roic_basis_shift_pp"] == -6.93
+    assert dm_cost["/computed/all_in_coverage"] == 51.53
     assert dm_cost["/computed/cash_reconciles"] is True
 
-    # Chipotle FY2025 golden parity (Basis A 83.02% -> Basis B 21.57%, payout exceeds FCF, all-in cov 7.96x -> 3.63x).
+    # Chipotle FY2025 audited golden parity (Basis A 83.04% -> Basis B 21.57%, payout exceeds FCF, all-in cov 7.96x -> 3.63x).
     cmg_lab = build_macro_snapshot("lab_workspace", {"lab_id": "lab_1_2", "company": "CMG"})
     dm_cmg = _dm(cmg_lab)
-    assert dm_cmg["/computed/fcf"] == 1447.6
-    assert dm_cmg["/computed/fcf_ex_sbc"] == 1342.6
-    assert dm_cmg["/computed/basis_a_roic_pct"] == 83.02
+    assert dm_cmg["/computed/fcf"] == 1447.59
+    assert dm_cmg["/computed/fcf_ex_sbc"] == 1328.05
+    assert dm_cmg["/computed/fcf_ex_rsu_tax"] == 1398.13
+    assert dm_cmg["/computed/basis_a_roic_pct"] == 83.04
     assert dm_cmg["/computed/basis_b_roic_pct"] == 21.57
-    assert dm_cmg["/computed/roic_basis_shift_pp"] == -61.45
+    assert dm_cmg["/computed/roic_basis_shift_pp"] == -61.47
     assert dm_cmg["/computed/roic_after_tax_pct"] == 21.57
     assert dm_cmg["/computed/all_in_coverage"] == 7.96
-    assert dm_cmg["/computed/payout_funding_gap"] == 977.9
+    assert dm_cmg["/computed/payout_funding_gap"] == 977.93
     assert dm_cmg["/computed/payout_exceeds_fcf"] is True
     assert dm_cmg["/computed/cash_reconciles"] is True
 
     cmg_basis_a = build_macro_snapshot("lab_workspace", {"lab_id": "lab_1_2", "company": "CMG", "post_asc842": False})
-    assert _dm(cmg_basis_a)["/computed/roic_after_tax_pct"] == 83.02
+    assert _dm(cmg_basis_a)["/computed/roic_after_tax_pct"] == 83.04
+    assert _dm(cmg_basis_a)["/computed/all_in_coverage"] == "N/A"
 
     cmg_down = build_macro_snapshot(
         "lab_workspace",
@@ -286,7 +289,7 @@ def test_lab_workspace_macro_matches_golden_lab1_1_and_lab1_2_and_cognitive_caps
     assert len(all_ctrls) <= 6
     assert any(ctrl.control_kind == "preset" for ctrl in all_ctrls)
 
-    for company in ("COST", "NVDA", "XOM", "CMG"):
+    for company in ("COST", "CMG", "PG", "MSFT", "LLY", "NVDA", "XOM", "DAL"):
         for lab_id in ("lab_1_1", "lab_1_2"):
             snap = build_macro_snapshot(
                 "lab_workspace",

@@ -180,14 +180,15 @@ class LabRepository:
         if connection is None:
             ensure_user(self._db, brief.user_id)
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
-            conn.execute(
+            cursor = conn.execute(
                 f"INSERT INTO decision_briefs ({_BRIEF_COLS}) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT (brief_id) DO UPDATE SET "
                 "ticker = excluded.ticker, peer_ticker = excluded.peer_ticker, "
                 "verdict_json = excluded.verdict_json, evidence_pills_json = excluded.evidence_pills_json, "
                 "falsifier = excluded.falsifier, trap_outcomes_json = excluded.trap_outcomes_json, "
-                "revision_count = excluded.revision_count, updated_at = excluded.updated_at",
+                "revision_count = excluded.revision_count, updated_at = excluded.updated_at "
+                "WHERE decision_briefs.user_id = excluded.user_id",
                 (
                     brief.brief_id,
                     brief.user_id,
@@ -204,6 +205,10 @@ class LabRepository:
                     _utc(brief.updated_at).isoformat(),
                 ),
             )
+            if int(cursor.rowcount or 0) != 1:
+                raise PermissionError(
+                    f"Decision brief {brief.brief_id!r} belongs to another user and cannot be overwritten."
+                )
         return brief
 
     def list_decision_briefs(
@@ -243,6 +248,12 @@ class LabRepository:
             ensure_user(self._db, user_id)
         ts_iso = _utc(completed_at).isoformat()
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
+            owner_row = conn.fetch_one(
+                "SELECT user_id FROM decision_briefs WHERE brief_id = ?",
+                (brief_id,),
+            )
+            if owner_row is None or str(owner_row["user_id"]) != user_id:
+                raise PermissionError(f"Decision brief {brief_id!r} does not belong to user {user_id!r}.")
             conn.execute(
                 "INSERT INTO lab_completions (user_id, lab_id, brief_id, completed_at) "
                 "VALUES (?, ?, ?, ?) "

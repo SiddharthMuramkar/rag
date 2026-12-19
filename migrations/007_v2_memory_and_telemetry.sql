@@ -31,3 +31,7 @@ CREATE TABLE IF NOT EXISTS misconception_ledger (
 
 CREATE INDEX IF NOT EXISTS idx_misconception_ledger_user_state_concept
     ON misconception_ledger(user_id, state, concept_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_misconception_ledger_open_source
+    ON misconception_ledger(user_id, concept_id, source_kind, source_id)
+    WHERE state IN ('active', 'reviewed');

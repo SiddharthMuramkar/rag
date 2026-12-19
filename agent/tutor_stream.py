@@ -94,7 +94,8 @@ async def stream_tutor_turn(
                 yield (chunk, None)
         return
 
-    execution = run_tutor_turn(
+    execution = await asyncio.to_thread(
+        run_tutor_turn,
         deps=deps,
         user_prompt=user_prompt,
         model_port=model_port,

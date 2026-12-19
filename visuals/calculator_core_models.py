@@ -16,12 +16,14 @@ from visuals.calculator_class1_models import (
     Lab12ScreenParams,
     Lab12StressTestParams,
     LeaseCapitalizationParams,
+    MaturityYearsInt,
     NonNegFloat,
-    PosInt,
+    ProjectionYearsInt,
     RdCapitalizationParams,
     RevenueStressParams,
     SimplePnlParams,
     StrictCalcParams,
+    TvmYearsFloat,
 )
 
 FinanceOperation = Literal[
@@ -52,19 +54,19 @@ FinanceOperation = Literal[
 class PresentValueParams(StrictCalcParams):
     future_cash_flow: FiniteFloat
     discount_rate_pct: FiniteFloat
-    years: NonNegFloat
+    years: TvmYearsFloat
 
 
 class FutureValueParams(StrictCalcParams):
     present_cash_flow: FiniteFloat
     annual_rate_pct: FiniteFloat
-    years: NonNegFloat
+    years: TvmYearsFloat
 
 
 class PriceBondParams(StrictCalcParams):
     face_value: NonNegFloat
     coupon_rate_pct: NonNegFloat
-    maturity_years: PosInt
+    maturity_years: MaturityYearsInt
     yield_pct: FiniteFloat
 
 
@@ -110,7 +112,7 @@ class FcffModelParams(StrictCalcParams):
     debt: FiniteFloat = 0.0
     shares_outstanding: FiniteFloat
     current_market_price: FiniteFloat = 0.0
-    projection_years: PosInt = 5
+    projection_years: ProjectionYearsInt = 5
 
 
 class MultiplesParams(StrictCalcParams):

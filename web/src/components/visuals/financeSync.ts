@@ -5,7 +5,12 @@ import {
   isClass1LocalOperation,
   type Class1LocalOperation,
 } from "@/lib/finance/class1Math";
-import { isComputedPath, parseJsonPointer } from "./pointer";
+import {
+  FORBIDDEN_POINTER_SEGMENTS,
+  hasForbiddenPointerSegment,
+  isComputedPath,
+  parseJsonPointer,
+} from "./pointer";
 import type { LocalVisualCalculator, RemoteComputeConfig } from "./useVisualMathSync";
 
 export type FinanceOperationName = FinanceComputeRequest["operation"];
@@ -17,6 +22,33 @@ function isVisualScalar(value: unknown): value is VisualScalar {
     typeof value === "number" ||
     typeof value === "boolean"
   );
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function deepCloneSafe(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => deepCloneSafe(item));
+  }
+  if (isPlainObject(value)) {
+    return deepCloneSafeRecord(value);
+  }
+  return value;
+}
+
+function deepCloneSafeRecord(
+  source: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const clone: Record<string, unknown> = {};
+  for (const key of Object.keys(source)) {
+    if (FORBIDDEN_POINTER_SEGMENTS.has(key)) continue;
+    clone[key] = deepCloneSafe(source[key]);
+  }
+  return clone;
 }
 
 /**
@@ -51,12 +83,14 @@ export function flattenComputedEntries(
     }
     if (value && typeof value === "object") {
       for (const [key, sub] of Object.entries(value as Record<string, unknown>)) {
+        if (FORBIDDEN_POINTER_SEGMENTS.has(key)) continue;
         walk(`${path}/${key}`, sub);
       }
     }
   };
 
   for (const [key, val] of Object.entries(payload)) {
+    if (FORBIDDEN_POINTER_SEGMENTS.has(key)) continue;
     walk(`${base}/${key}`, val);
   }
   return entries;
@@ -70,25 +104,34 @@ export function inputsRecordToParams(
   inputs: Readonly<Record<string, DataModelValue>>,
   baseParams?: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = baseParams ? { ...baseParams } : {};
+  const out: Record<string, unknown> = baseParams ? deepCloneSafeRecord(baseParams) : {};
   for (const [path, value] of Object.entries(inputs)) {
-    const tokens = parseJsonPointer(path);
-    if (!tokens || tokens.length < 2 || tokens[0] !== "inputs") continue;
+    let tokens: string[];
+    try {
+      tokens = parseJsonPointer(path);
+    } catch {
+      continue;
+    }
+    if (tokens.length < 2 || tokens[0] !== "inputs") continue;
     const segments = tokens.slice(1);
+    if (hasForbiddenPointerSegment(segments)) continue;
+    const clonedValue = Array.isArray(value) ? [...value] : value;
     if (segments.length === 1) {
-      out[segments[0]] = value;
+      out[segments[0]] = clonedValue;
       continue;
     }
     let cursor: Record<string, unknown> = out;
     for (let i = 0; i < segments.length - 1; i += 1) {
       const seg = segments[i];
-      const existing = cursor[seg];
-      if (!existing || typeof existing !== "object" || Array.isArray(existing)) {
+      const existing = Object.prototype.hasOwnProperty.call(cursor, seg)
+        ? cursor[seg]
+        : undefined;
+      if (!isPlainObject(existing)) {
         cursor[seg] = {};
       }
       cursor = cursor[seg] as Record<string, unknown>;
     }
-    cursor[segments[segments.length - 1]] = value;
+    cursor[segments[segments.length - 1]] = clonedValue;
   }
   return out;
 }
@@ -174,7 +217,7 @@ export function createFinanceOperationSync(options: FinanceOperationSyncOptions)
 
   const remoteCompute: RemoteComputeConfig = {
     operation,
-    baseParams: baseParams ? { ...baseParams } : undefined,
+    baseParams: baseParams ? deepCloneSafeRecord(baseParams) : undefined,
     unitScale,
     endpoint,
     debounceMs,

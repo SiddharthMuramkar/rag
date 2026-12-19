@@ -1,12 +1,14 @@
 """Strict A2UI v1.0 wire envelope models for server-driven Visual surfaces (ADR-0001)."""
 
+import math
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from core.domain.ids import ComponentId, SurfaceId
 from core.domain.visual_bindings import (
     DATA_PATH_PATTERN,
+    FORBIDDEN_POINTER_SEGMENTS,
     AnnotationBinding,
     ChartMode,
     ComputedBinding,
@@ -18,6 +20,7 @@ from core.domain.visual_bindings import (
     TermSign,
     VisualMode,
     VisualPrimitiveName,
+    validate_safe_pointer_path,
 )
 from core.domain.visual_components import (
     Callout,
@@ -45,6 +48,19 @@ from core.domain.visual_components import (
 VisualScalar = str | int | float | bool | None
 DataModelValue = VisualScalar | list[VisualScalar]
 
+MAX_COMPONENTS_PER_SURFACE = 64
+MAX_DATA_MODEL_ENTRIES = 256
+MAX_CHANGED_INPUTS = 64
+MAX_STRING_VALUE_LEN = 4096
+MAX_LIST_VALUE_LEN = 256
+
+
+def _validate_visual_scalar(val: VisualScalar) -> None:
+    if isinstance(val, float) and not math.isfinite(val):
+        raise ValueError("data model numeric values must be finite")
+    if isinstance(val, str) and len(val) > MAX_STRING_VALUE_LEN:
+        raise ValueError(f"data model string value exceeds {MAX_STRING_VALUE_LEN} characters")
+
 
 class DataModelEntry(BaseModel):
     """One strictly typed RFC 6901 JSON Pointer entry written into a Visual surface data model."""
@@ -53,6 +69,23 @@ class DataModelEntry(BaseModel):
 
     path: str = Field(pattern=DATA_PATH_PATTERN)
     value: DataModelValue
+
+    @field_validator("path")
+    @classmethod
+    def _reject_forbidden_segments(cls, value: str) -> str:
+        return validate_safe_pointer_path(value)
+
+    @field_validator("value")
+    @classmethod
+    def _validate_value_bounds(cls, value: DataModelValue) -> DataModelValue:
+        if isinstance(value, list):
+            if len(value) > MAX_LIST_VALUE_LEN:
+                raise ValueError(f"data model list value exceeds {MAX_LIST_VALUE_LEN} items")
+            for item in value:
+                _validate_visual_scalar(item)
+        else:
+            _validate_visual_scalar(value)
+        return value
 
 
 class CreateSurface(BaseModel):
@@ -74,7 +107,7 @@ class UpdateComponents(BaseModel):
 
     kind: Literal["updateComponents"] = "updateComponents"
     surface_id: SurfaceId
-    components: list[VisualComponent] = Field(min_length=1)
+    components: list[VisualComponent] = Field(min_length=1, max_length=MAX_COMPONENTS_PER_SURFACE)
 
 
 class UpdateDataModel(BaseModel):
@@ -84,7 +117,7 @@ class UpdateDataModel(BaseModel):
 
     kind: Literal["updateDataModel"] = "updateDataModel"
     surface_id: SurfaceId
-    entries: list[DataModelEntry] = Field(min_length=1)
+    entries: list[DataModelEntry] = Field(min_length=1, max_length=MAX_DATA_MODEL_ENTRIES)
 
 
 class DeleteSurface(BaseModel):
@@ -105,7 +138,7 @@ class VisualAction(BaseModel):
     surface_id: SurfaceId
     component_id: ComponentId
     action_name: str = Field(min_length=1)
-    changed_inputs: list[DataModelEntry] = Field(default_factory=list)
+    changed_inputs: list[DataModelEntry] = Field(default_factory=list, max_length=MAX_CHANGED_INPUTS)
     send_data_model: bool = True
 
 
@@ -118,8 +151,8 @@ class VisualSurfaceSnapshot(BaseModel):
     catalog_id: str = Field(default="diversified.v2", min_length=1)
     mode: VisualMode = "lesson"
     title: str = Field(min_length=1)
-    components: list[VisualComponent] = Field(min_length=1)
-    data_model: list[DataModelEntry] = Field(default_factory=list)
+    components: list[VisualComponent] = Field(min_length=1, max_length=MAX_COMPONENTS_PER_SURFACE)
+    data_model: list[DataModelEntry] = Field(default_factory=list, max_length=MAX_DATA_MODEL_ENTRIES)
 
 
 VisualEnvelope = Annotated[
@@ -128,6 +161,10 @@ VisualEnvelope = Annotated[
 ]
 
 __all__ = [
+    "FORBIDDEN_POINTER_SEGMENTS",
+    "MAX_CHANGED_INPUTS",
+    "MAX_COMPONENTS_PER_SURFACE",
+    "MAX_DATA_MODEL_ENTRIES",
     "AnnotationBinding",
     "Callout",
     "ChartMode",
@@ -169,4 +206,5 @@ __all__ = [
     "VisualScalar",
     "VisualStage",
     "VisualSurfaceSnapshot",
+    "validate_safe_pointer_path",
 ]

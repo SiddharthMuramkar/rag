@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { DataModelValue } from "@/generated/visuals";
+import { flattenComputedEntries, inputsRecordToParams } from "./financeSync";
 import {
   encodeJsonPointer,
   formatVisualValue,
+  hasForbiddenPointerSegment,
   isAnnotationPath,
   isComputedPath,
   isInputPath,
@@ -13,6 +15,7 @@ import {
   resolveInput,
   resolvePointer,
 } from "./pointer";
+import { applyVisualEnvelope, createInitialSurfaceState } from "./reducer";
 
 describe("RFC 6901 JSON Pointer resolver and visual value formatter", () => {
   it("parses and encodes RFC 6901 escapes (~1 -> /, ~0 -> ~) in canonical order", () => {
@@ -77,5 +80,116 @@ describe("RFC 6901 JSON Pointer resolver and visual value formatter", () => {
     expect(formatVisualValue(false)).toBe("No");
     expect(formatVisualValue("Cash-Backed")).toBe("Cash-Backed");
     expect(formatVisualValue(["A", "B"])).toBe("A, B");
+  });
+});
+
+describe("B1 prototype-pollution hardening for JSON Pointers and financeSync", () => {
+  const maliciousPaths = [
+    "/inputs/__proto__/polluted",
+    "/inputs/nested/__proto__/polluted",
+    "/inputs/constructor/prototype/polluted",
+    "/inputs/prototype/polluted",
+    "/computed/__proto__/polluted",
+    "/computed/constructor/polluted",
+    "/annotations/__proto__/polluted",
+    "/annotations/prototype/polluted",
+  ];
+
+  it("rejects __proto__, constructor, and prototype segments across all pointer helpers", () => {
+    for (const path of maliciousPaths) {
+      expect(hasForbiddenPointerSegment(path.split("/"))).toBe(true);
+      expect(isValidDataModelPath(path)).toBe(false);
+      expect(isInputPath(path)).toBe(false);
+      expect(isComputedPath(path)).toBe(false);
+      expect(isAnnotationPath(path)).toBe(false);
+      expect(() => parseJsonPointer(path)).toThrow(/forbidden/i);
+    }
+
+    expect(() => encodeJsonPointer(["inputs", "__proto__", "polluted"])).toThrow(/forbidden/i);
+    expect(() => encodeJsonPointer(["inputs", "constructor", "prototype"])).toThrow(/forbidden/i);
+    expect(() => encodeJsonPointer(["computed", "prototype"])).toThrow(/forbidden/i);
+
+    const model = new Map<string, DataModelValue>([["/inputs/rate", 5]]);
+    expect(resolvePointer(model, "/inputs/__proto__/polluted")).toBeUndefined();
+    expect(resolvePointer(model, "__proto__", "/inputs")).toBeUndefined();
+    expect(resolvePointer(model, "constructor", "/inputs")).toBeUndefined();
+  });
+
+  it("never pollutes Object.prototype in inputsRecordToParams or flattenComputedEntries", () => {
+    const baseParams: Record<string, unknown> = {
+      nested: { rate: 5, items: [10, 20] },
+      list: [1, 2, 3],
+    };
+
+    const params = inputsRecordToParams(
+      {
+        "/inputs/__proto__/polluted": "yes",
+        "/inputs/constructor/prototype/polluted": "yes",
+        "/inputs/nested/__proto__/polluted": "yes",
+        "/inputs/prototype/polluted": "yes",
+        "/inputs/nested/rate": 8,
+        "/inputs/list": [4, 5],
+      },
+      baseParams,
+    );
+
+    expect("polluted" in {}).toBe(false);
+    expect((Object.prototype as Record<string, unknown>).polluted).toBeUndefined();
+    expect((params.nested as Record<string, unknown>).rate).toBe(8);
+    expect(params.list).toEqual([4, 5]);
+
+    // Deep-clone guarantee: caller's baseParams must NOT be mutated
+    expect((baseParams.nested as Record<string, unknown>).rate).toBe(5);
+    expect((baseParams.nested as Record<string, unknown>).items).toEqual([10, 20]);
+    expect(baseParams.list).toEqual([1, 2, 3]);
+    expect(params.nested).not.toBe(baseParams.nested);
+
+    // flattenComputedEntries skips dangerous keys even when crafted via Object.defineProperty
+    const tricky: Record<string, unknown> = { safe: 42 };
+    Object.defineProperty(tricky, "__proto__", {
+      value: { polluted: "yes" },
+      enumerable: true,
+    });
+    Object.defineProperty(tricky, "constructor", {
+      value: { polluted: "yes" },
+      enumerable: true,
+    });
+    const entries = flattenComputedEntries(tricky);
+    expect(entries).toEqual([{ path: "/computed/safe", value: 42 }]);
+    expect("polluted" in {}).toBe(false);
+  });
+
+  it("rejects poisoned updateDataModel envelopes containing forbidden pointers", () => {
+    let state = createInitialSurfaceState();
+    state = applyVisualEnvelope(state, {
+      kind: "createSurface",
+      surface_id: "surf.sec_test",
+      catalog_id: "diversified.v2",
+      mode: "lesson",
+      title: "Security Check",
+    });
+    // Poisoned envelope is atomically rejected with errors and zero writes
+    state = applyVisualEnvelope(state, {
+      kind: "updateDataModel",
+      surface_id: "surf.sec_test",
+      entries: [
+        { path: "/inputs/rate", value: 7 },
+        { path: "/inputs/__proto__/polluted", value: "bad" },
+        { path: "/computed/constructor/polluted", value: "bad" },
+      ],
+    });
+    expect(state.errors.length).toBeGreaterThan(0);
+    expect(state.dataModel.size).toBe(0);
+    expect(state.dataModel.has("/inputs/__proto__/polluted")).toBe(false);
+    expect(state.dataModel.has("/computed/constructor/polluted")).toBe(false);
+    expect("polluted" in {}).toBe(false);
+
+    // Subsequent valid envelope still applies cleanly
+    state = applyVisualEnvelope(state, {
+      kind: "updateDataModel",
+      surface_id: "surf.sec_test",
+      entries: [{ path: "/inputs/rate", value: 7 }],
+    });
+    expect(state.dataModel.get("/inputs/rate")).toBe(7);
   });
 });

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
@@ -24,6 +25,7 @@ from agent.adapters.provider_factory import (
     logfire_ready,
     resolve_winning_model_info,
 )
+from agent.adapters.redaction import redact_provider_error
 from agent.ports import (
     CallSite,
     DepsT,
@@ -155,7 +157,7 @@ class PydanticAIModelAdapter:
         _emit_logfire_model_call(record)
         return record
 
-    def _record_success(
+    def _build_success_record(
         self,
         meta: _CallMeta,
         *,
@@ -185,29 +187,30 @@ class PydanticAIModelAdapter:
             session_id=meta.session_id,
             created_at=meta.started_at,
         )
-        return self._persist_record(record), retry_count
+        return record, retry_count
 
-    def _record_error(self, meta: _CallMeta, exc: Exception) -> ModelExecutionError:
-        record = self._persist_record(
-            ModelCallRecord(
-                call_id=meta.call_id,
-                call_site=meta.call_site,
-                provider=meta.site.provider,
-                model_id=meta.site.model_id,
-                prompt_version=meta.prompt_version,
-                reasoning_effort=meta.site.reasoning_effort,
-                input_tokens=0,
-                output_tokens=0,
-                latency_ms=max(0, int((time.perf_counter() - meta.t0) * 1000)),
-                fallback_used=meta.tracker.fallback_used,
-                first_attempt_valid=False,
-                error=f"{type(exc).__name__}: {exc}",
-                session_id=meta.session_id,
-                created_at=meta.started_at,
-            )
+    def _build_error_record(self, meta: _CallMeta, exc: Exception) -> ModelCallRecord:
+        safe_error = redact_provider_error(f"{type(exc).__name__}: {exc}")
+        return ModelCallRecord(
+            call_id=meta.call_id,
+            call_site=meta.call_site,
+            provider=meta.site.provider,
+            model_id=meta.site.model_id,
+            prompt_version=meta.prompt_version,
+            reasoning_effort=meta.site.reasoning_effort,
+            input_tokens=0,
+            output_tokens=0,
+            latency_ms=max(0, int((time.perf_counter() - meta.t0) * 1000)),
+            fallback_used=meta.tracker.fallback_used,
+            first_attempt_valid=False,
+            error=safe_error,
+            session_id=meta.session_id,
+            created_at=meta.started_at,
         )
+
+    def _make_execution_error(self, meta: _CallMeta, record: ModelCallRecord, exc: Exception) -> ModelExecutionError:
         return ModelExecutionError(
-            f"Model call {meta.call_id} failed at {meta.call_site} ({meta.site.model_id}): {exc}",
+            f"Model call {meta.call_id} failed at {meta.call_site} ({meta.site.model_id}): {type(exc).__name__}",
             call_record=record,
         )
 
@@ -233,12 +236,15 @@ class PydanticAIModelAdapter:
                 usage_limits=_usage_limits_for_site(call_site),
             )
             ttft_ms = max(0, int((time.perf_counter() - meta.t0) * 1000))
-            record, retry_count = self._record_success(
+            record, retry_count = self._build_success_record(
                 meta, usage=result.usage, new_msgs=result.new_messages(), ttft_ms=ttft_ms
             )
-            return ModelRunResult(output=result.output, call_record=record, retry_count=retry_count)
+            return ModelRunResult(
+                output=result.output, call_record=self._persist_record(record), retry_count=retry_count
+            )
         except Exception as exc:
-            raise self._record_error(meta, exc) from exc
+            err_record = self._persist_record(self._build_error_record(meta, exc))
+            raise self._make_execution_error(meta, err_record, exc) from exc
 
     async def run_structured_stream(
         self,
@@ -272,13 +278,15 @@ class PydanticAIModelAdapter:
             if not outcome_box:
                 raise RuntimeError("Event stream ended without producing a final AgentRunResultEvent.")
             outcome = outcome_box[-1]
-            record, retry_count = self._record_success(
+            record, retry_count = self._build_success_record(
                 meta,
                 usage=outcome.result.usage,
                 new_msgs=outcome.result.new_messages(),
                 ttft_ms=outcome.ttft_ms,
             )
+            record = await asyncio.to_thread(self._persist_record, record)
             run_result = ModelRunResult(output=outcome.result.output, call_record=record, retry_count=retry_count)
             yield StreamChunk(kind="final", output=outcome.result.output, is_final=True, result=run_result)
         except Exception as exc:
-            raise self._record_error(meta, exc) from exc
+            err_record = await asyncio.to_thread(self._persist_record, self._build_error_record(meta, exc))
+            raise self._make_execution_error(meta, err_record, exc) from exc

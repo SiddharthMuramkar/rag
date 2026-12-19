@@ -80,16 +80,22 @@ def list_lesson_progress_for_user(db: Database, *, user_id: UserId) -> dict[Sess
     return {prog.session_id: prog for prog in (_progress_from_row(row) for row in rows)}
 
 
-def upsert_lesson_progress(db: Database, progress: LessonProgress) -> LessonProgress:
-    """Continuously save beat position, rung, visual state, goal evidence, and widget states for resume."""
+def upsert_lesson_progress(db: Database, progress: LessonProgress, *, preserve_v2: bool = False) -> LessonProgress:
+    """Save beat position and widget states, optionally preserving existing v2 rung/visual/goal columns."""
     ensure_user(db, progress.user_id)
+    v2_updates = (
+        ""
+        if preserve_v2
+        else (
+            "active_rung = excluded.active_rung, visual_state_json = excluded.visual_state_json, "
+            "goal_evidence_json = excluded.goal_evidence_json, "
+        )
+    )
     sql = (
         f"INSERT INTO lesson_progress ({_PROGRESS_COLS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (user_id, session_id) DO UPDATE SET "
         "current_beat_id = excluded.current_beat_id, completed_beat_ids_json = excluded.completed_beat_ids_json, "
-        "widget_states_json = excluded.widget_states_json, active_rung = excluded.active_rung, "
-        "visual_state_json = excluded.visual_state_json, goal_evidence_json = excluded.goal_evidence_json, "
-        "updated_at = excluded.updated_at"
+        f"widget_states_json = excluded.widget_states_json, {v2_updates}updated_at = excluded.updated_at"
     )
     params = (
         progress.user_id,

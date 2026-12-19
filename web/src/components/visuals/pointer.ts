@@ -10,20 +10,42 @@ const COMPUTED_PATH_RE = /^\/computed\/[A-Za-z0-9_~.-]+(?:\/[A-Za-z0-9_~.-]+)*$/
 const INPUT_PATH_RE = /^\/inputs\/[A-Za-z0-9_~.-]+(?:\/[A-Za-z0-9_~.-]+)*$/;
 const ANNOTATION_PATH_RE = /^\/annotations\/[A-Za-z0-9_~.-]+(?:\/[A-Za-z0-9_~.-]+)*$/;
 
+/** Prototype-pollution segments rejected anywhere in RFC 6901 pointers. */
+export const FORBIDDEN_POINTER_SEGMENTS: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+export function hasForbiddenPointerSegment(segments: readonly string[]): boolean {
+  return segments.some((segment) => FORBIDDEN_POINTER_SEGMENTS.has(segment));
+}
+
+function hasForbiddenRawPathSegment(path: string): boolean {
+  if (!path.startsWith("/")) return false;
+  for (const raw of path.slice(1).split("/")) {
+    const decoded = raw.replace(/~1/g, "/").replace(/~0/g, "~");
+    if (FORBIDDEN_POINTER_SEGMENTS.has(raw) || FORBIDDEN_POINTER_SEGMENTS.has(decoded)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function isValidDataModelPath(path: string): boolean {
-  return DATA_PATH_RE.test(path);
+  return DATA_PATH_RE.test(path) && !hasForbiddenRawPathSegment(path);
 }
 
 export function isComputedPath(path: string): boolean {
-  return COMPUTED_PATH_RE.test(path);
+  return COMPUTED_PATH_RE.test(path) && !hasForbiddenRawPathSegment(path);
 }
 
 export function isInputPath(path: string): boolean {
-  return INPUT_PATH_RE.test(path);
+  return INPUT_PATH_RE.test(path) && !hasForbiddenRawPathSegment(path);
 }
 
 export function isAnnotationPath(path: string): boolean {
-  return ANNOTATION_PATH_RE.test(path);
+  return ANNOTATION_PATH_RE.test(path) && !hasForbiddenRawPathSegment(path);
 }
 
 /** Decode an RFC 6901 JSON Pointer into unescaped reference tokens (~1 -> /, then ~0 -> ~). */
@@ -32,15 +54,22 @@ export function parseJsonPointer(pointer: string): string[] {
   if (!pointer.startsWith("/")) {
     throw new Error(`Invalid RFC 6901 JSON Pointer "${pointer}": must start with "/".`);
   }
-  return pointer
-    .slice(1)
-    .split("/")
-    .map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"));
+  const rawSegments = pointer.slice(1).split("/");
+  const decodedSegments = rawSegments.map((segment) =>
+    segment.replace(/~1/g, "/").replace(/~0/g, "~"),
+  );
+  if (hasForbiddenPointerSegment(rawSegments) || hasForbiddenPointerSegment(decodedSegments)) {
+    throw new Error(`Forbidden RFC 6901 JSON Pointer segment in "${pointer}".`);
+  }
+  return decodedSegments;
 }
 
 /** Encode reference tokens into a canonical RFC 6901 JSON Pointer string. */
 export function encodeJsonPointer(segments: readonly string[]): string {
   if (segments.length === 0) return "";
+  if (hasForbiddenPointerSegment(segments)) {
+    throw new Error("Forbidden RFC 6901 JSON Pointer segment.");
+  }
   return `/${segments.map((seg) => seg.replace(/~/g, "~0").replace(/\//g, "~1")).join("/")}`;
 }
 
@@ -60,12 +89,21 @@ export function resolvePointer(
       ? `${basePath.replace(/\/$/, "")}/${pointer.replace(/^\//, "")}`
       : `/${pointer}`;
 
+  if (hasForbiddenRawPathSegment(absolutePath)) {
+    return undefined;
+  }
+
   if (dataModel.has(absolutePath)) {
     return dataModel.get(absolutePath);
   }
 
   // Support array index traversal when a parent pointer stores a VisualScalar[].
-  const segments = parseJsonPointer(absolutePath);
+  let segments: string[];
+  try {
+    segments = parseJsonPointer(absolutePath);
+  } catch {
+    return undefined;
+  }
   if (segments.length >= 2) {
     const lastToken = segments[segments.length - 1];
     if (/^(?:0|[1-9][0-9]*)$/.test(lastToken)) {

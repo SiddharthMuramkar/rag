@@ -369,21 +369,21 @@ def test_misconception_ledger_deterministic_transitions_and_postgres_dialect() -
 
         # Deterministic active -> reviewed -> resolved
         t1 = t0 + timedelta(hours=1)
-        reviewed = repo.mark_reviewed(m1.misconception_id, updated_at=t1)
+        reviewed = repo.mark_reviewed(m1.misconception_id, user_id="u_misc", updated_at=t1)
         assert reviewed.state == "reviewed"
         assert reviewed.resolved_at is None
 
         with pytest.raises(ValueError, match="Cannot transition"):
-            repo.transition_state(m1.misconception_id, to_state="active", at=t1)
+            repo.transition_state(m1.misconception_id, user_id="u_misc", to_state="active", at=t1)
 
         t2 = t0 + timedelta(hours=2)
-        resolved = repo.mark_resolved(m1.misconception_id, resolved_at=t2)
+        resolved = repo.mark_resolved(m1.misconception_id, user_id="u_misc", resolved_at=t2)
         assert resolved.state == "resolved"
         assert resolved.resolved_at == t2
 
         # Backward transitions from resolved are rejected
         with pytest.raises(ValueError, match="Cannot transition"):
-            repo.mark_reviewed(m1.misconception_id, updated_at=t2 + timedelta(minutes=1))
+            repo.mark_reviewed(m1.misconception_id, user_id="u_misc", updated_at=t2 + timedelta(minutes=1))
 
         # Re-observing after resolution creates a fresh active record while preserving resolved history
         m1_again = repo.record_misconception(
@@ -462,7 +462,7 @@ def test_misconception_ledger_deterministic_transitions_and_postgres_dialect() -
             concept_ids=("concept.wacc", "concept.balance_sheet"),
             connection=pg_conn,
         )
-        repo.mark_reviewed("misc.pg1", updated_at=t1, connection=pg_conn)
+        repo.mark_reviewed("misc.pg1", user_id="u_pg", updated_at=t1, connection=pg_conn)
         repo.resolve_for_concept(user_id="u_pg", concept_id="concept.wacc", resolved_at=t2, connection=pg_conn)
         assert recorded_sql
         for sql, params in recorded_sql:

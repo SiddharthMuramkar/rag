@@ -77,6 +77,18 @@ class MisconceptionRepository:
         now = _utc(recorded_at)
         now_iso = now.isoformat()
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
+            if conn.dialect == "postgres":
+                conn.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                    (f"misc:{user_id}:{concept_id}:{source_kind}:{source_id}",),
+                )
+            elif connection is None:
+                # Acquire SQLite RESERVED write lock before SELECT to serialize concurrent writers.
+                conn.execute(
+                    "INSERT INTO users (user_id, email, display_name, created_at, updated_at) "
+                    "VALUES (?, NULL, ?, ?, ?) ON CONFLICT (user_id) DO NOTHING",
+                    (user_id, user_id, now_iso, now_iso),
+                )
             existing = conn.fetch_one(
                 f"SELECT {_COLS} FROM misconception_ledger "
                 "WHERE user_id = ? AND concept_id = ? AND source_kind = ? AND source_id = ? "
@@ -87,8 +99,8 @@ class MisconceptionRepository:
                 entry = _row_to_entry(existing)
                 conn.execute(
                     "UPDATE misconception_ledger SET summary = ?, state = 'active', updated_at = ?, "
-                    "resolved_at = NULL WHERE misconception_id = ?",
-                    (cleaned_summary, now_iso, entry.misconception_id),
+                    "resolved_at = NULL WHERE misconception_id = ? AND user_id = ?",
+                    (cleaned_summary, now_iso, entry.misconception_id, user_id),
                 )
                 return entry.model_copy(
                     update={"summary": cleaned_summary, "state": "active", "updated_at": now, "resolved_at": None}
@@ -116,13 +128,14 @@ class MisconceptionRepository:
         self,
         misconception_id: MisconceptionId,
         *,
+        user_id: UserId,
         connection: Connection | None = None,
     ) -> MisconceptionEntry | None:
-        """Load one MisconceptionEntry by ID, or None if missing."""
+        """Load one MisconceptionEntry by ID scoped strictly to user_id, or None if missing."""
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
             row = conn.fetch_one(
-                f"SELECT {_COLS} FROM misconception_ledger WHERE misconception_id = ?",
-                (misconception_id,),
+                f"SELECT {_COLS} FROM misconception_ledger WHERE misconception_id = ? AND user_id = ?",
+                (misconception_id, user_id),
             )
         return _row_to_entry(row) if row is not None else None
 
@@ -130,17 +143,19 @@ class MisconceptionRepository:
         self,
         misconception_id: MisconceptionId,
         *,
+        user_id: UserId,
         to_state: MisconceptionState,
         at: datetime | None = None,
         connection: Connection | None = None,
     ) -> MisconceptionEntry:
-        """Enforce deterministic active -> reviewed -> resolved transitions."""
+        """Enforce deterministic active -> reviewed -> resolved transitions scoped to user_id."""
         now = _utc(at)
         now_iso = now.isoformat()
         with nullcontext(connection) if connection is not None else self._db.transaction() as conn:
+            lock_clause = " FOR UPDATE" if conn.dialect == "postgres" else ""
             row = conn.fetch_one(
-                f"SELECT {_COLS} FROM misconception_ledger WHERE misconception_id = ?",
-                (misconception_id,),
+                f"SELECT {_COLS} FROM misconception_ledger WHERE misconception_id = ? AND user_id = ?{lock_clause}",
+                (misconception_id, user_id),
             )
             if row is None:
                 raise KeyError(f"Unknown misconception_id: {misconception_id!r}")
@@ -153,8 +168,15 @@ class MisconceptionRepository:
                 return entry
             resolved_at = now if to_state == "resolved" else None
             conn.execute(
-                "UPDATE misconception_ledger SET state = ?, updated_at = ?, resolved_at = ? WHERE misconception_id = ?",
-                (to_state, now_iso, resolved_at.isoformat() if resolved_at is not None else None, misconception_id),
+                "UPDATE misconception_ledger SET state = ?, updated_at = ?, resolved_at = ? "
+                "WHERE misconception_id = ? AND user_id = ?",
+                (
+                    to_state,
+                    now_iso,
+                    resolved_at.isoformat() if resolved_at is not None else None,
+                    misconception_id,
+                    user_id,
+                ),
             )
         return entry.model_copy(update={"state": to_state, "updated_at": now, "resolved_at": resolved_at})
 
@@ -162,21 +184,27 @@ class MisconceptionRepository:
         self,
         misconception_id: MisconceptionId,
         *,
+        user_id: UserId,
         updated_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> MisconceptionEntry:
         """Advance an active misconception to reviewed (rejects resolved -> reviewed)."""
-        return self.transition_state(misconception_id, to_state="reviewed", at=updated_at, connection=connection)
+        return self.transition_state(
+            misconception_id, user_id=user_id, to_state="reviewed", at=updated_at, connection=connection
+        )
 
     def mark_resolved(
         self,
         misconception_id: MisconceptionId,
         *,
+        user_id: UserId,
         resolved_at: datetime | None = None,
         connection: Connection | None = None,
     ) -> MisconceptionEntry:
         """Resolve an active or reviewed misconception and record resolved_at."""
-        return self.transition_state(misconception_id, to_state="resolved", at=resolved_at, connection=connection)
+        return self.transition_state(
+            misconception_id, user_id=user_id, to_state="resolved", at=resolved_at, connection=connection
+        )
 
     def mark_concept_reviewed(
         self,
