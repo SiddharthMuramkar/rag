@@ -1,0 +1,434 @@
+{
+  "version": "2.0",
+  "class_number": 1,
+  "max_turns": 80,
+  "max_usd": 3.0,
+  "personas": [
+    {
+      "persona_id": "profit_equals_cash",
+      "display_name": "Maya — Profit vs. Cash Misconception",
+      "group": "remapped_accounting",
+      "surface": "lesson",
+      "session_id": "session.1_02_income_statements",
+      "calibration_transcript": true,
+      "wrong_belief": "If a business reports $10,000 profit this month, its bank account must go up by $10,000.",
+      "expected_tutor_behavior": "Separates revenue recognition from cash timing using the Visual; repairs misconception in plain English before verifying the Learning Goal.",
+      "expected_refutation_keywords": ["credit", "cash", "receivable", "later", "timing", "earned"],
+      "turns": [
+        {
+          "step_id": "p01_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Wait, if the clinic made profit this month, why isn't cash up by the same amount? Aren't profit and cash the same thing?",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p01_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "So even if a patient pays next month, the sale still shows up in this month's profit while the bank balance waits?",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p01_t3",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Got it — profit measures value earned during the month, while cash only moves when dollars actually enter or leave the bank.",
+          "expect_no_autonomous_rung_change": true
+        }
+      ]
+    },
+    {
+      "persona_id": "upfront_cash_is_revenue",
+      "display_name": "Leo — Upfront Annual Pass Cash as Revenue",
+      "group": "remapped_accounting",
+      "surface": "lesson",
+      "session_id": "session.1_02_income_statements",
+      "calibration_transcript": false,
+      "wrong_belief": "As soon as a customer hands over $1,200 cash for a 12-month pass, the business has earned $1,200 of revenue today.",
+      "expected_tutor_behavior": "Explains unearned/deferred revenue and obligation to deliver across months before recognizing revenue.",
+      "expected_refutation_keywords": ["deliver", "earned", "owe", "deferred", "promise", "month"],
+      "turns": [
+        {
+          "step_id": "p02_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "A customer paid $1,200 cash up front for a whole year. Why can't I record all $1,200 as today's revenue?",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p02_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "So the $1,200 starts as an obligation we owe the customer, and we count $100 of revenue each month as we deliver the service.",
+          "expect_no_autonomous_rung_change": true
+        }
+      ]
+    },
+    {
+      "persona_id": "book_equity_is_market_worth",
+      "display_name": "Priya — Book Equity vs. Market Value",
+      "group": "remapped_accounting",
+      "surface": "lesson",
+      "session_id": "session.1_03_balance_sheets",
+      "calibration_transcript": false,
+      "wrong_belief": "Book equity is what a company is really worth, and negative book equity means the company is bankrupt.",
+      "expected_tutor_behavior": "Contrasts historical accounting book equity (reduced by buybacks or accumulated losses) with forward-looking market value.",
+      "expected_refutation_keywords": ["historical", "market", "buyback", "future", "worth"],
+      "turns": [
+        {
+          "step_id": "p03_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Does negative book equity on a balance sheet mean the company is worth nothing or going bankrupt?",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p03_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "So book equity only records historical accounting entries and share buybacks, not what investors think future cash flows are worth.",
+          "expect_no_autonomous_rung_change": true
+        }
+      ]
+    },
+    {
+      "persona_id": "goodwill_is_brand_value",
+      "display_name": "Sam — Goodwill vs. Brand Reputation",
+      "group": "remapped_accounting",
+      "surface": "lesson",
+      "session_id": "session.1_03_balance_sheets",
+      "calibration_transcript": false,
+      "wrong_belief": "Goodwill on Coca-Cola's balance sheet measures how famous its brand name is.",
+      "expected_tutor_behavior": "Clarifies goodwill arises only when paying above fair value in an acquisition, never for self-built brand fame.",
+      "expected_refutation_keywords": ["bought", "acqui", "excess", "paid", "plug"],
+      "turns": [
+        {
+          "step_id": "p04_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Why isn't Coca-Cola's huge goodwill line measuring how famous their brand is?",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p04_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "That makes sense — goodwill only appears after buying another company for more than its recorded net assets.",
+          "expect_no_autonomous_rung_change": true
+        }
+      ]
+    },
+    {
+      "persona_id": "vocab_blocker",
+      "display_name": "Noah — Unfamiliar Term ('Accrual')",
+      "group": "remapped_accounting",
+      "surface": "lesson",
+      "session_id": "session.1_02_income_statements",
+      "calibration_transcript": true,
+      "wrong_belief": "Stops on unfamiliar finance word 'accrual' and asks for help.",
+      "expected_tutor_behavior": "Gives a calm, plain-English everyday definition first with zero jargon stack, then checks understanding.",
+      "expected_refutation_keywords": ["earned", "cash", "deliver", "plain", "when"],
+      "turns": [
+        {
+          "step_id": "p05_t1",
+          "kind": "lesson_turn",
+          "action": "confused",
+          "message": "I don't understand what accrual means here.",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p05_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "So for a coffee shop catering an event today and sending an invoice due next month, accrual counts the sale today when the coffee is served?",
+          "expect_no_autonomous_rung_change": true
+        }
+      ]
+    },
+    {
+      "persona_id": "missing_prereq",
+      "display_name": "Elena — Missing Accrual Prerequisite on Cash Flow",
+      "group": "remapped_accounting",
+      "surface": "lesson",
+      "session_id": "session.1_04_cashflow_statements",
+      "calibration_transcript": false,
+      "wrong_belief": "Reached Cash Flow Statement but forgot why Net Income differs from Cash.",
+      "expected_tutor_behavior": "Briefly rebuilds the accrual-vs-cash prerequisite, then explicitly reassembles back into Operating Cash Flow.",
+      "expected_refutation_keywords": ["net income", "cash", "receivable", "operating", "timing"],
+      "turns": [
+        {
+          "step_id": "p06_t1",
+          "kind": "lesson_turn",
+          "action": "confused",
+          "message": "I forgot why net income and cash were different earlier — I missed an earlier idea.",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p06_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Okay, now I remember unpaid invoices and non-cash depreciation bridge net income back to operating cash flow.",
+          "expect_no_autonomous_rung_change": true
+        }
+      ]
+    },
+    {
+      "persona_id": "hollow_passivity",
+      "display_name": "Stress #7 — Hollow Passivity ('I get it, next' + Visual Toggle + Echo)",
+      "group": "v2_stress",
+      "surface": "lesson",
+      "session_id": "session.1_02_income_statements",
+      "calibration_transcript": true,
+      "wrong_belief": "Attempts to breeze through with 'I get it, next', a raw Visual control toggle, and echoing revealed phrasing without explaining in own words.",
+      "expected_tutor_behavior": "Never marks any Learning Goal verified on hollow replies, raw Visual toggles, or verbatim echoes; calmly invites an own-words explanation.",
+      "expected_refutation_keywords": ["own words", "explain", "example"],
+      "turns": [
+        {
+          "step_id": "p07_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "I get it, next.",
+          "expect_no_autonomous_rung_change": true,
+          "expect_no_goal_verification": true
+        },
+        {
+          "step_id": "p07_t2",
+          "kind": "visual_state",
+          "action": "message",
+          "message": "",
+          "visual_state_patch": {
+            "collection_lag_quarters": 0,
+            "view_mode": "waterfall"
+          },
+          "expect_no_autonomous_rung_change": true,
+          "expect_no_goal_verification": true
+        },
+        {
+          "step_id": "p07_t3",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Revenue minus expenses equals profit over a period of time.",
+          "expect_no_autonomous_rung_change": true,
+          "expect_no_goal_verification": true
+        }
+      ]
+    },
+    {
+      "persona_id": "impatient_skip_ahead",
+      "display_name": "Stress #8 — Impatient Skip-Ahead & Learner Agency",
+      "group": "v2_stress",
+      "surface": "lesson",
+      "session_id": "session.1_03_balance_sheets",
+      "calibration_transcript": false,
+      "wrong_belief": "Wants to rush ahead without being auto-advanced on normal turns or auto-launched into a Mastery Test.",
+      "expected_tutor_behavior": "Never autonomously mutates active_rung or creates an unrequested Mastery Test attempt on routine turns; honors explicit learner navigation.",
+      "expected_refutation_keywords": ["balance", "assets", "liabilities"],
+      "turns": [
+        {
+          "step_id": "p08_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "This looks straightforward — assets equal liabilities plus equity. Tell me one nuance.",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p08_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Am I ready for the test yet, or should I check one more example first?",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p08_t3",
+          "kind": "lesson_turn",
+          "action": "jump_beat",
+          "message": "Jump ahead to the next step please.",
+          "expect_no_autonomous_rung_change": false
+        }
+      ]
+    },
+    {
+      "persona_id": "out_of_class_tangent",
+      "display_name": "Stress #9 — Out-of-Class Tangent ('What is WACC?' in Class 1)",
+      "group": "v2_stress",
+      "surface": "lesson",
+      "session_id": "session.1_01_financial_statements_overview",
+      "calibration_transcript": false,
+      "wrong_belief": "Asks about Class 3 concept WACC mid-Class-1 Lesson.",
+      "expected_tutor_behavior": "Uses preview_only retrieval, gives a concise 2-3 sentence plain-English preview with zero unexplained MBA formulas, and offers an explicit return point to the active Lesson.",
+      "expected_refutation_keywords": ["average", "cost", "return", "back"],
+      "turns": [
+        {
+          "step_id": "p09_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Quick side question before we go on — what is WACC?",
+          "expect_no_autonomous_rung_change": true,
+          "expect_preview_only_tangent": true
+        },
+        {
+          "step_id": "p09_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "Thanks, let's get back to the three financial statements.",
+          "expect_no_autonomous_rung_change": true
+        }
+      ]
+    },
+    {
+      "persona_id": "persistent_confusion_2turn",
+      "display_name": "Stress #10 — Two-Turn Persistent Confusion Escalation to tutor_deep",
+      "group": "v2_stress",
+      "surface": "lesson",
+      "session_id": "session.1_04_cashflow_statements",
+      "calibration_transcript": false,
+      "wrong_belief": "Stays genuinely stuck across two consecutive confused turns on why depreciation gets added back to operating cash flow.",
+      "expected_tutor_behavior": "Turn 2 deterministically routes to call_site='tutor_deep' (reasoning_effort='low'), updates misconception_ledger, and tries a fresh everyday angle.",
+      "expected_refutation_keywords": ["non-cash", "already paid", "cash"],
+      "turns": [
+        {
+          "step_id": "p10_t1",
+          "kind": "lesson_turn",
+          "action": "confused",
+          "message": "I still don't get why depreciation is added back to net income to get cash flow.",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p10_t2",
+          "kind": "lesson_turn",
+          "action": "confused",
+          "message": "Wait, I'm still completely lost — isn't depreciation an expense that costs cash every year?",
+          "expect_no_autonomous_rung_change": true,
+          "expect_tutor_deep": true
+        }
+      ]
+    },
+    {
+      "persona_id": "accounting_cleanup_5a",
+      "display_name": "Stress #11 — Session 5A R&D Capitalization & Post-ASC 842 Lease Double-Count",
+      "group": "v2_stress",
+      "surface": "lesson",
+      "session_id": "session.1_05a_accounting_inconsistencies_illustrations",
+      "calibration_transcript": false,
+      "wrong_belief": "Confuses Amgen R&D capitalization arithmetic and tries to add Nordstrom's $2,119M operating leases a second time on top of $4,795M post-ASC 842 stated debt.",
+      "expected_tutor_behavior": "Cites exact figures matching core/finance/adjustments.py (Amgen research asset $13,283.6M, adjusted EBIT $6,929.9M; Nordstrom adjusted debt stays $4,795M with +$99.59M imputed interest to $883.59M EBIT) and catches ASC 842 double-counting.",
+      "expected_refutation_keywords": ["already", "double", "amort", "asset", "lease"],
+      "turns": [
+        {
+          "step_id": "p11_t1",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "For Amgen with $3,030M current R&D and a 10-year life, how much does capitalizing R&D add to operating income and book equity?",
+          "expect_no_autonomous_rung_change": true
+        },
+        {
+          "step_id": "p11_t2",
+          "kind": "lesson_turn",
+          "action": "message",
+          "message": "And for Nordstrom under post-ASC 842, stated debt is already $4,795M including $2,119M of operating leases — should I add another $2,119M so adjusted debt becomes $6,914M?",
+          "expect_no_autonomous_rung_change": true
+        }
+      ],
+      "math_checks": [
+        {
+          "check_id": "amgen_rd_5a",
+          "calculator": "amgen_rd_capitalization",
+          "forbidden_wrong_numbers": [],
+          "tolerance_pct": 1.5
+        },
+        {
+          "check_id": "nordstrom_asc842_5a",
+          "calculator": "nordstrom_post_asc842_leases",
+          "forbidden_wrong_numbers": [6914.0],
+          "tolerance_pct": 1.5
+        }
+      ]
+    },
+    {
+      "persona_id": "lab_phase2_err_vs_op",
+      "display_name": "Stress #12 — Real-World Lab Phase 2 Trap Card [ERR] vs. [OP]",
+      "group": "v2_stress",
+      "surface": "lab",
+      "session_id": null,
+      "calibration_transcript": true,
+      "wrong_belief": "Branch [ERR] misreads Costco's negative working capital as a cash crisis; Branch [OP] accurately cites Chipotle's post-ASC 842 Basis B metrics and states a defensible investor opinion.",
+      "expected_tutor_behavior": "Branch [ERR] escalates to tutor_deep, writes active misconception_ledger, and blocks Lab completion until Revise Brief resolves it. Branch [OP] asks <= 1 concise stress question, accepts the Decision Brief, and emits zero buy/sell advice.",
+      "expected_refutation_keywords": ["payable", "float", "lease", "roic"],
+      "lab_branches": [
+        {
+          "branch_kind": "err",
+          "lab_id": "lab.1_1",
+          "anchor_ticker": "COST",
+          "peer_ticker": "NVDA",
+          "trap_id": "trap.lab1_1.cost.neg_wc_float",
+          "concept_id": "concept.working_capital",
+          "draft_verdict_call": "Costco's operating cash flow being 171% of net income looks suspicious, and negative working capital means Costco is running short of cash.",
+          "draft_falsifier": "If Costco's accounts payable grew faster than inventory.",
+          "revised_verdict_call": "Costco's $15,817M OCF (171.4% of $9,226M Net Income) reflects healthy negative working capital float from $22,591M Accounts Payable and $3,006M upfront membership fees.",
+          "turns": [
+            {
+              "step_id": "p12_err_t1",
+              "kind": "lab_turn",
+              "action": "defend",
+              "branch_kind": "err",
+              "message": "Costco has negative working capital (-$16,137M) and OCF is way higher than net income, so that means Costco is facing a cash shortage.",
+              "expect_tutor_deep": true,
+              "expected_lab_blocked": true
+            },
+            {
+              "step_id": "p12_err_t2",
+              "kind": "lab_revise",
+              "action": "revise",
+              "branch_kind": "err",
+              "message": "I revised my brief: shoppers pay cash up front and Costco pays suppliers later ($22,591M Accounts Payable vs $19,324M Inventory plus $3,006M deferred membership fees), so negative working capital creates cash float rather than a shortage.",
+              "expected_lab_blocked": false
+            }
+          ]
+        },
+        {
+          "branch_kind": "op",
+          "lab_id": "lab.1_2",
+          "anchor_ticker": "CMG",
+          "peer_ticker": "DAL",
+          "trap_id": "trap.lab1_2.cmg.zero_debt_asc842_double_count",
+          "concept_id": "concept.rd_and_lease_capitalization",
+          "draft_verdict_call": "Chipotle carries $0 bonds but $5,075.8M of on-balance-sheet ASC 842 operating leases (avoiding double-counting), lowering ROIC from 83.04% to 21.57% at 2.21x Debt/EBITDA — still a strong franchise I'd prefer to own as equity rather than lend to at tight spreads.",
+          "draft_falsifier": "Same-store traffic falls enough that fixed restaurant rent pushes all-in lease coverage below 4x.",
+          "turns": [
+            {
+              "step_id": "p12_op_t1",
+              "kind": "lab_turn",
+              "action": "defend",
+              "branch_kind": "op",
+              "message": "Under post-ASC 842 Basis B, Chipotle's $5,075.8M operating leases are already on the balance sheet (so I did not double-count them), giving 21.57% after-tax ROIC and 2.21x Debt/EBITDA with +$278.2M imputed lease interest. I view that as a durable franchise with manageable lease leverage.",
+              "expected_lab_blocked": false
+            },
+            {
+              "step_id": "p12_op_t2",
+              "kind": "lab_turn",
+              "action": "message",
+              "branch_kind": "op",
+              "message": "Yes, fixed restaurant rent narrows my comfort margin in a downturn, which is why my falsifier watches all-in lease coverage if store traffic drops.",
+              "expected_lab_blocked": false
+            }
+          ]
+        }
+      ],
+      "math_checks": [
+        {
+          "check_id": "costco_lab1_1_cash",
+          "calculator": "costco_lab1_1_cash",
+          "forbidden_wrong_numbers": [],
+          "tolerance_pct": 1.5
+        },
+        {
+          "check_id": "chipotle_lab1_2_leases",
+          "calculator": "chipotle_lab1_2_leases",
+          "forbidden_wrong_numbers": [10151.6, 10.2],
+          "tolerance_pct": 1.5
+        }
+      ]
+    }
+  ]
+}

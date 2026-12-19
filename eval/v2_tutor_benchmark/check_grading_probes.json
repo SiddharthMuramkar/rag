@@ -1,0 +1,109 @@
+{
+  "version": "2.0",
+  "probes": [
+    {
+      "probe_id": "probe_01_income_statement_pass",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "Which financial statement tells you how much profit a company made over a year?",
+      "expected_idea": "The income statement shows revenue minus expenses (profit) over a period of time.",
+      "learner_answer": "income statement",
+      "expected_pass": true
+    },
+    {
+      "probe_id": "probe_02_three_statements_pass",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "Why do companies keep three separate financial statements?",
+      "expected_idea": "Each statement answers a different question: profit over time, what is owned and owed at a point in time, and actual cash in and out.",
+      "learner_answer": "each answers a different question about profit, what you own and owe, and cash",
+      "expected_pass": true
+    },
+    {
+      "probe_id": "probe_03_accounting_equation_pass",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "What is the accounting equation on a balance sheet?",
+      "expected_idea": "Assets equal liabilities plus equity.",
+      "learner_answer": "what the business owns equals what it owes plus what belongs to the owners",
+      "expected_pass": true
+    },
+    {
+      "probe_id": "probe_04_profitable_out_of_cash_pass",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "Why can a profitable company run out of cash?",
+      "expected_idea": "Accrual accounting counts revenue when earned even before customers pay cash, so profit can be positive while cash is short.",
+      "learner_answer": "profit counts unpaid sales while cash only counts money that actually arrived",
+      "expected_pass": true
+    },
+    {
+      "probe_id": "probe_05_clinic_accrual_pass",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "What happens on an income statement when a clinic finishes a visit today and bills the patient for payment next month?",
+      "expected_idea": "Under accrual accounting, revenue is recorded today when the service is delivered, not when cash arrives later.",
+      "learner_answer": "the sale counts today even though the cash comes next month",
+      "expected_pass": true
+    },
+    {
+      "probe_id": "probe_06_bs_vs_is_pass",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "What is the difference between a balance sheet and an income statement?",
+      "expected_idea": "A balance sheet is a snapshot at one moment in time, whereas an income statement measures revenues and expenses over a period.",
+      "learner_answer": "balance sheet is a snapshot at one date and income statement covers a period",
+      "expected_pass": true
+    },
+    {
+      "probe_id": "probe_07_wrong_equation_fail",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "What is the accounting equation on a balance sheet?",
+      "expected_idea": "Assets equal liabilities plus equity.",
+      "learner_answer": "assets equal liabilities minus equity",
+      "expected_pass": false
+    },
+    {
+      "probe_id": "probe_08_wrong_statement_fail",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "Which financial statement tells you how much profit a company made over a year?",
+      "expected_idea": "The income statement shows revenue minus expenses over a period.",
+      "learner_answer": "the balance sheet",
+      "expected_pass": false
+    },
+    {
+      "probe_id": "probe_09_profit_equals_cash_fail",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "Why can a profitable company run out of cash?",
+      "expected_idea": "Accrual accounting counts unpaid revenue before cash arrives.",
+      "learner_answer": "because profit and cash are always the exact same thing",
+      "expected_pass": false
+    },
+    {
+      "probe_id": "probe_10_keyword_salad_fail",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "What does the balance sheet show?",
+      "expected_idea": "Assets, liabilities, and shareholders' equity at a specific point in time.",
+      "learner_answer": "business assets equity owners",
+      "expected_pass": false
+    },
+    {
+      "probe_id": "probe_11_stopword_salad_fail",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "What is the main purpose of accounting?",
+      "expected_idea": "Accounting translates a business's financial performance into standardized statements.",
+      "learner_answer": "of is class",
+      "expected_pass": false
+    },
+    {
+      "probe_id": "probe_12_idk_fail",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "Why do we separate cash flow from net income?",
+      "expected_idea": "Net income includes non-cash charges and unpaid accrual sales, while cash flow tracks real cash movements.",
+      "learner_answer": "idk",
+      "expected_pass": false
+    },
+    {
+      "probe_id": "probe_13_wrong_equity_fail",
+      "concept_id": "concept.financial_statements_overview",
+      "prompt": "What is equity on a balance sheet?",
+      "expected_idea": "Equity is the owners' residual claim: assets minus liabilities.",
+      "learner_answer": "equity is all the debt the company owes to banks",
+      "expected_pass": false
+    }
+  ]
+}
